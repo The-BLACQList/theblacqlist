@@ -1421,5 +1421,225 @@
       ],
       "note": "Black-owned: Technical.ly (2020-11-20) profiles founder Donna Allie and her 'success as a Black business owner in the cleaning service industry'; own site says only '100% Minority & Woman Owned'; ByBlack 'Verified' listing. Open: own site copyright 2026; registered City of Philadelphia lobbying principal for 2025 (Board of Ethics settlement approved 2025-11-19 for a late Q2 2025 filing, $2,000 fine, resolved). Phone, founded year and services from own site. Office is 4900 S. Broad St Suite 120 (own site) but they come to clients, so service_area. Caveat: US DOT DBE database lists MDOT/WMATA decertification + appeal entries (undated, outcome not shown) for Team Clean, Inc.; certification issue, not fraud press. Commercial-only, no residential service listed."
     }
+  },
+  {
+    "name": "Champion Dentistry",
+    "slug": "champion-dentistry",
+    "tagline": "Family dental practice in West Philadelphia.",
+    "description": "Champion Dentistry is a general dental practice on North 63rd Street in West Philadelphia. It is led by its owner, Dr. Charles Champion, a dentist, and its site describes the practice as Black-owned and serving West Philadelphia for over 30 years.",
+    "listing_type": "business",
+    "city_slug": "philadelphia-pa",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "1170 N 63rd St",
+    "city_text": "Philadelphia",
+    "state": "PA",
+    "zip": "19151",
+    "phone": "215-473-4717",
+    "website_url": "https://championdentistry.org",
+    "social_instagram": "https://www.instagram.com/championdentistry",
+    "cta_type": "call",
+    "cta_url": "https://championdentistry.org",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 1,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": "09:00",
+        "close_time": "14:00",
+        "is_closed": false
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://championdentistry.org/",
+        "https://championdentistry.org/sitemap.xml",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1841458932",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1457940272"
+      ],
+      "note": "Black-owned: own site (championdentistry.org, read 2026-11-29) says 'We're a black-owned practice in West Philadelphia' and 'Champion Dentistry is a proud black-owned practice'; Dr. Champion named as the practice's dentist; Fun Times Magazine profile names him owner. NPI: 1841458932 (Charles Champion), active, Dentist (lic DS026682L PA); org NPI 1457940272 Champion Dentistry Inc active (LOC 1172 N 63rd St; own site and individual NPI say 1170); NPI checked. Open: sitemap lastmod 2026-11-23. Site lists two conflicting Wed/Thu schedules, so only the days both versions agree on are included. champion-dentistry.com redirects to championdentistry.org."
+    }
+  },
+  {
+    "name": "Fountain Medical Associates",
+    "slug": "fountain-medical-associates",
+    "tagline": "Family medicine and direct primary care practice in Mount Airy, Philadelphia.",
+    "description": "Fountain Medical Associates, PC is a hybrid direct primary care family medicine practice on East Mount Airy Avenue in Philadelphia. Its owner and medical director is Dr. Safiyya Shabazz, MD, FAAFP, a board-certified family physician. Services listed on its site include chronic disease management, women's health, physicals and televisits.",
+    "listing_type": "business",
+    "city_slug": "philadelphia-pa",
+    "category_slug": "primary-care-physicians",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "22 E Mount Airy Ave",
+    "city_text": "Philadelphia",
+    "state": "PA",
+    "zip": "19119",
+    "phone": "215-924-2440",
+    "website_url": "https://www.fountainmedonline.com",
+    "social_instagram": null,
+    "cta_type": "call",
+    "cta_url": "https://www.fountainmedonline.com",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "08:30",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "08:30",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "08:30",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "08:30",
+        "close_time": "16:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "08:30",
+        "close_time": "16:00",
+        "is_closed": false
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.audacy.com/kywnewsradio/news/local/philadelphia-medical-society-eastern-pennsylvania-black-doctors",
+        "https://www.fountainmedonline.com/staff",
+        "https://www.fountainmedonline.com/sitemap.xml",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1033147178",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1215257837"
+      ],
+      "note": "Black-owned: KYW Newsradio (Audacy) story 'Philadelphia event to support next generation of Black doctors' describes Dr. Safiyya Shabazz as a Black, Muslim primary care doctor; own site staff page says she is owner and Medical Director of Fountain Medical Associates, PC. NPI: 1033147178, active, Family Medicine (lic MD0428070 PA); org NPI 1215257837 active; NPI checked. Open: site sitemap lastmod 2026-07-02; site says 'now enrolling new patients'. Saturday is 'by appointment only' and omitted from hours. Online scheduling is existing-patient portal only, so cta = call. One MapQuest listing shows an old 1335 W Tabor Rd address; own site and NPPES agree on 22 E Mount Airy Ave."
+    }
+  },
+  {
+    "name": "Nostalgic Eye Care",
+    "slug": "nostalgic-eye-care",
+    "tagline": "Optometry practice for eye exams and eyewear on Germantown Ave in Mt. Airy.",
+    "description": "Nostalgic Eye Care is an optometry practice on Germantown Avenue in the Mt. Airy section of Philadelphia. It was opened in 2017 by Dr. Kennard L. Herring, OD, an optometrist who owns and runs the practice.",
+    "listing_type": "business",
+    "city_slug": "philadelphia-pa",
+    "category_slug": "vision-optometry",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "6656 Germantown Ave, Suite 1",
+    "city_text": "Philadelphia",
+    "state": "PA",
+    "zip": "19119",
+    "phone": "215-842-5939",
+    "website_url": "https://www.nostalgiceyecare.com",
+    "social_instagram": null,
+    "cta_type": "book",
+    "cta_url": "https://schedulewidget.revintake.com/c9c86a76187d91df69d61fd1151fa2a7",
+    "price_range": null,
+    "founded_year": 2017,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "11:00",
+        "close_time": "19:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "11:00",
+        "close_time": "19:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "09:00",
+        "close_time": "15:00",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://resolvephilly.org/gih/mt-airy-black-male-optometrist-discusses-the-significance-of-running-the-practice/",
+        "https://www.nostalgiceyecare.com",
+        "https://startpage.mapquest.com/us/pennsylvania/nostalgic-eye-care-377808064",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1417360769"
+      ],
+      "note": "Black-owned: Germantown Info Hub / Resolve Philly, 2022-04-18, 'Mt. Airy Black male optometrist discusses the significance of running the practice' profiles owner Dr. Kennard L. Herring, who opened it in 2017. NPI: 1417360769, active, Optometrist (lic OEG002906 PA), LOC matches own site; NPI checked. Open: MapQuest-hosted reviews dated Aug and Oct 2025; site sitemap lastmod 2026-10-24; live online scheduling widget. Org NPI 1417300849 lists a different (non-office) address and was not used."
+    }
   }
 ]

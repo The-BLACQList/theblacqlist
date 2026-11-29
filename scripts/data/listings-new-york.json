@@ -1530,5 +1530,334 @@
       ],
       "note": "Black-owned: Black Enterprise (2023) calls it 'the Black-owned Brooklyn-based laundromat', owner Theo DuPree. Open: CBS New York feature dated 2026-06-23 (family-owned, GM Kirk Kennedy, monthly music/comedy). Address 314 Rogers Ave 11225 is NOT first-party: from NYC DOHMH inspection listing and atly.com directory (via search; DOHMH page not fetchable), consistent with 2023 news (Rogers Ave & Montgomery St). No own website, phone or Instagram found; 2023 news hours (8:30am-11pm) not used. Founded 2023 per opening coverage."
     }
+  },
+  {
+    "name": "Elevation Dental Studio",
+    "slug": "elevation-dental-studio",
+    "tagline": "General and cosmetic dental practice on Gramatan Ave in Mount Vernon, NY.",
+    "description": "Elevation Dental Studio is a dental practice on Gramatan Avenue in Mount Vernon, New York, offering general and cosmetic dentistry. It was founded by Dr. Mitz-Ann Alexis-Edmond, a dentist who owns the practice.",
+    "listing_type": "business",
+    "city_slug": "new-york-ny",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "545 Gramatan Ave, Unit B",
+    "city_text": "Mount Vernon",
+    "state": "NY",
+    "zip": "10552",
+    "phone": "914-259-8559",
+    "website_url": "https://www.elevationdentalstudio.com",
+    "social_instagram": "https://www.instagram.com/elevationdentalstudio/",
+    "cta_type": "book",
+    "cta_url": "https://www.patientsreach.com/schedule/ef063936-74be-11ed-ae21-02812e505b51/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 2,
+        "open_time": "10:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "11:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://hudsonvalley.news12.com/national-black-business-month-elevation-dental-studio-in-mount-vernon",
+        "https://www.elevationdentalstudio.com",
+        "https://www.elevationdentalstudio.com/sitemap_index.xml",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1467003160"
+      ],
+      "note": "Black-owned: News12 (2023-08-17) 'National Black Business Month: Elevation Dental Studio in Mount Vernon', part of its Black-owned business series, profiles founder Dr. Mitz-Ann Alexis-Edmond, described as a dentist and person of color (the article does not use the word 'Black' about her directly). NPI: org 1467003160 'Elevation Dental Studio, DMD, P.C.', active, Dentist General Practice, LOC matches own site; no individual NPI found under her name; NPI checked. Open: blog post 2026-11-18; sitemap lastmod 2026-11-25; live online scheduling. Mon/Sun 'by appointment' and Sat not listed, so omitted from hours. Phone 914-259-8559 is the existing-patient line on own site and matches NPPES (new patients: 914-252-3238). MERGE 2026-11-29: kept published: News12 ran it in its National Black Business Month series, which it introduces as 'a spotlight on Black-owned enterprises'; her own words say 'person of color'. On the double-check list."
+    }
+  },
+  {
+    "name": "Open Bright Pediatric Dentistry",
+    "slug": "open-bright-pediatric-dentistry",
+    "tagline": "Pediatric dental practice for children and teens in East Harlem, Manhattan.",
+    "description": "Open Bright Pediatric Dentistry is a children's dental practice on East 110th Street in Manhattan. It is a privately operated practice that describes itself as Black woman-owned, led by Dr. Laurence Hyacinthe, DMD, a board-certified pediatric dentist.",
+    "listing_type": "business",
+    "city_slug": "new-york-ny",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "20 E 110th St, 3rd Floor",
+    "city_text": "New York",
+    "state": "NY",
+    "zip": "10029",
+    "phone": "347-292-1757",
+    "website_url": "https://www.openbrightnyc.com",
+    "social_instagram": null,
+    "cta_type": "call",
+    "cta_url": "https://www.openbrightnyc.com",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 6,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.openbrightnyc.com/",
+        "https://startpage.mapquest.com/us/new-york/open-bright-pediatric-dentistry-378050443",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1346438561",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1568702041"
+      ],
+      "note": "Black-owned: own site (read 2026-11-29) says 'A Black-woman-owned, privately operated dental practice' and 'We are a Black woman-owned dental practice'; org NPI 1568702041 Open Bright Pediatric Dentistry P.C. carries Dr. Hyacinthe's license 052837. NPI: 1346438561 (Laurence Hyacinthe), active, Pediatric Dentistry (lic 052837 NY); NPI checked. Open: MapQuest-hosted reviews dated 2026-10-13 and 2026-11-03; footer (c) 2026. Booking link is a URL shortener, so cta = call with own site."
+    }
+  },
+  {
+    "name": "GlamDerm",
+    "slug": "glamderm",
+    "tagline": "Medical and cosmetic dermatology practice in Gramercy, Manhattan, and Scarsdale.",
+    "description": "GlamDerm is a dermatology practice offering medical and cosmetic dermatology at East 18th Street in Gramercy, Manhattan, with a second office in Scarsdale, New York. It was founded by Dr. Lian Mack, MD, a dermatologist.",
+    "listing_type": "business",
+    "city_slug": "new-york-ny",
+    "category_slug": "specialty-medicine",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "130 E 18th St, Suite 1U",
+    "city_text": "New York",
+    "state": "NY",
+    "zip": "10003",
+    "phone": "212-674-0004",
+    "website_url": "https://glamderm.com",
+    "social_instagram": "https://www.instagram.com/glamderm/",
+    "cta_type": "book",
+    "cta_url": "https://www.zocdoc.com/practice/glamderm-gramercy-laser-and-medical-dermatology-44577",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 1,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://travelnoire.com/50-in-50-black-dermatologists-across-the-united-states",
+        "https://magazine.columbia.edu/article/skin-care-lian-mack",
+        "https://glamderm.com",
+        "https://awards.marieclaire.com/beauty/LianMack",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1083878623"
+      ],
+      "note": "Black-owned: Travel Noire '50 In 50: Black Dermatologists Across The United States' (updated 2021-02-05) names Lian Mack, MD of GlamDerm at 130 E 18th St; Columbia Magazine calls her founder of the New York practice GlamDerm. NPI: 1083878623, active, Dermatology (lic 245368 NY); NPPES location is an older 200 W 57th St address, so address taken from own site; NPI checked. Open: sitemap lastmod 2026-10-02; Marie Claire 2026 Beauty Awards judge page (Oct 2026). cta_url is the practice's Zocdoc page linked from its own site. Weekend hours not listed on site, so omitted."
+    }
+  },
+  {
+    "name": "Ingleton Dermatology",
+    "slug": "ingleton-dermatology",
+    "tagline": "Medical, surgical and cosmetic dermatology practice in NoHo, Manhattan.",
+    "description": "Ingleton Dermatology is a dermatology practice on East 4th Street in Manhattan offering medical, surgical and cosmetic dermatology. It is owned and led by Dr. Rosemarie Ingleton, MD, a dermatologist who serves as its medical director.",
+    "listing_type": "business",
+    "city_slug": "new-york-ny",
+    "category_slug": "specialty-medicine",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "14 E 4th St, Suite 504",
+    "city_text": "New York",
+    "state": "NY",
+    "zip": "10012",
+    "phone": "212-673-7100",
+    "website_url": "https://www.ingletonmd.com",
+    "social_instagram": "https://instagram.com/ingletondermatology",
+    "cta_type": "book",
+    "cta_url": "https://www.ingletonmd.com/booking",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "09:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "09:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "09:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "09:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://travelnoire.com/50-in-50-black-dermatologists-across-the-united-states",
+        "https://bkreader.com/2014/11/06/face-time-dr-rosemarie-ingleton/",
+        "https://www.ingletonmd.com",
+        "https://startpage.mapquest.com/us/new-york/ingleton-dermatology-373404122",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1366414567"
+      ],
+      "note": "Black-owned: Travel Noire '50 In 50: Black Dermatologists Across The United States' (updated 2021-02-05) names Rosemarie Ingleton, MD of Ingleton Dermatology; BK Reader (2014-11-06) and Jamaica Observer (2010) profiles describe her as owner of her practice. NPI: 1366414567, active, Dermatology (lic 183798 NY); NPI checked. Open: MapQuest-hosted reviews dated 2026-05-05 and 2026-07-07; sitemap lastmod 2026-07-30. Own site says Suite 504, NPPES says Suite 505; own site used. Saturday hours (one Saturday a month) omitted."
+    }
+  },
+  {
+    "name": "SmileSpace",
+    "slug": "smilespace",
+    "tagline": "Dental practice with offices in Clinton Hill, Boerum Hill and Harlem.",
+    "description": "SmileSpace is a dental practice founded by Dr. Corey L. Black, DMD, who serves as founder and CEO. Its first office is on Fulton Street in Clinton Hill, Brooklyn; it expanded to Harlem in 2023 and lists a third office on Atlantic Avenue in Boerum Hill.",
+    "listing_type": "business",
+    "city_slug": "new-york-ny",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "1035 Fulton St, Suite 1",
+    "city_text": "Brooklyn",
+    "state": "NY",
+    "zip": "11238",
+    "phone": "347-391-4279",
+    "website_url": "https://www.smilespace.com",
+    "social_instagram": "https://www.instagram.com/smilespacenyc/",
+    "cta_type": "call",
+    "cta_url": "https://www.smilespace.com",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://mapquest.com//us/new-york/smilespace-426040730",
+        "https://www.smilespace.com/",
+        "https://natlawreview.com/press-releases/nyc-dentist-dr-corey-l-black-marks-five-years-smilespacetm-new-barclays",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1952839318",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1043991342"
+      ],
+      "note": "Black-owned: only a directory/listing description on MapQuest ('operates as a black-owned business'); own site and press release do not state it, so draft. NPI: 1952839318 (Corey Black), active, Dentist, LOC 1035 Fulton St Ste 1 Brooklyn; org NPI 1043991342 Corey Black DMD PLLC active (Harlem); NPI checked. Open: MapQuest-hosted review 2025-10-24; press release April 2026 on Barclays-area office; sitemap lastmod 2026-11-10. Phone from NPPES. No direct booking URL found, so cta = call."
+    }
   }
 ]

@@ -2161,5 +2161,124 @@
       ],
       "note": "Black-owned: directory only - BuyBlack.org lists it as Black-owned (unclaimed) and Laundromaty (mirrors Google attributes) shows 'Identifies as Black-owned' and 'Identifies as women-owned'. Open: Yelp listing titled 'Updated March 2026', 38 reviews, not marked closed (seen in search result title; Yelp page itself returned 403). Address/zip from that 2026 Yelp listing and BuyBlack. Own sites thewashingtonlaundromat.com (DNS fails) and washingtonlaundromat.net (404) are down as of 2026-11-29, so website null; a search snippet of the old site said it was founded by sisters Kasey and Brice and opened May 2020, not verified first-party so left out. Phone (504) 218-4446 seen only on directories, left null. Hours 7AM-7PM daily on directories only, left []. Re-check open status before publishing."
     }
+  },
+  {
+    "name": "Smile Philosophy Dental Care",
+    "slug": "smile-philosophy-dental-care",
+    "tagline": "General dental practice on North Broad Street in New Orleans.",
+    "description": "Smile Philosophy Dental Care is a general dental practice on North Broad Street in New Orleans. It was founded and is owned by Dr. Lauren Stennis, DDS, a general dentist, and offers preventive, restorative and cosmetic care including crowns and veneers.",
+    "listing_type": "business",
+    "city_slug": "new-orleans-la",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "837 North Broad St., Suite 2A",
+    "city_text": "New Orleans",
+    "state": "LA",
+    "zip": "70119",
+    "phone": "504-304-4981",
+    "website_url": "https://www.new-orleans-dental.com/",
+    "social_instagram": null,
+    "cta_type": "call",
+    "cta_url": "https://www.new-orleans-dental.com/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 6,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://ceoworld.biz/2025/12/11/lauren-stennis-building-a-new-model-for-community-focused-dentistry/",
+        "https://www.new-orleans-dental.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1720653850"
+      ],
+      "note": "Black-owned: CEOWORLD magazine 2025-12-11 profile, 'one of the few Black-owned general dentistry offices in the area', section 'Founding Smile Philosophy Dental Care'. NPI: org 1720653850 SMILE PHILOSOPHY DENTAL CARE, active, Clinic/Center Dental, authorized official Lauren Stennis, Owner; individual 1417278151 LAUREN DIMES STENNIS DDS, active. NPI checked. Open: CEOWORLD profile 2025-12-11; own site (c) 2026. Address, phone (existing patients; new patients 504-800-6152) and hours from own site; NPI LOC says 701 N Broad St, own site used. Friday is 'by appointment only' (stored as closed). Appointment request form only, cta call."
+    }
+  },
+  {
+    "name": "Elite Therapy",
+    "slug": "elite-therapy",
+    "tagline": "Counseling practice in Harvey on the West Bank of New Orleans, in person and online.",
+    "description": "Elite Therapy is a counseling practice in Harvey, Louisiana, on the West Bank of the New Orleans area, offering in-person and virtual therapy sessions. It was founded in 2018 by Arianne L. Washington, LPC-S, a licensed professional counselor and supervisor who owns the practice.",
+    "listing_type": "business",
+    "city_slug": "new-orleans-la",
+    "category_slug": "mental-health-therapy",
+    "location_type": "hybrid",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "1901 Manhattan Blvd, Suite F104",
+    "city_text": "Harvey",
+    "state": "LA",
+    "zip": "70058",
+    "phone": "504-354-1296",
+    "website_url": "https://www.elitetherapy.love/",
+    "social_instagram": null,
+    "cta_type": "call",
+    "cta_url": "https://www.elitetherapy.love/",
+    "price_range": null,
+    "founded_year": 2018,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.elitetherapy.love/about",
+        "https://shoppeblack.us/black-owned-mental-health-practices/",
+        "https://www.elitetherapy.love/blog",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1376180059",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1376082214"
+      ],
+      "note": "Black-owned: own site About page: 'Arianne L. Washington, LPC-S is the proud owner and driving force behind Elite Therapy' and 'As a Black woman...', 'Founded in 2018'; also on ShoppeBlack's Black-owned mental health practices list. NPI: 1376082214 (ARIANNE LEE WASHINGTON), active, Counselor, LA LPC lic 6635; org NPI 1376180059 ELITE THERAPY, authorized official Arianne Washington, Owner, last updated 2025-10-10. NPI checked. Open: own site blog post dated 2025-05-28 and a post referencing 2026. ADDRESS FROM NPPES: own site shows no street address; address is the org NPI LOCATION (the individual NPI lists Bldg D Suite 208 at a different record), so suite should be confirmed. Phone from own site, matches org NPI. hybrid = office plus virtual sessions. No online booking found, cta call."
+    }
   }
 ]

@@ -2152,5 +2152,165 @@
       ],
       "note": "Black-owned: only an Angi listing attribute 'Black Owned & Operated' (seen in search-result text; Angi page blocked automated reads). Own Our Story page says she is a member of the National Association of Black Professional Organizers, which is not an ownership statement. Draft. Open: founder's blog post dated 2025-02-19 on tanishalyonsporter.com (linked to the business); live Calendly booking link. Phone, Instagram and service area from own site."
     }
+  },
+  {
+    "name": "A Mindful Way Counseling & Wellness",
+    "slug": "a-mindful-way-counseling-wellness",
+    "tagline": "Online therapy practice serving clients across California, founded by an LMFT in 2014.",
+    "description": "A Mindful Way Counseling & Wellness is a private psychotherapy practice offering online sessions to clients across California. It was founded in 2014 by Marilyn Julia Brown, LMFT, who describes it as liberation-psychotherapy based. Sessions are held by video, not in an office.",
+    "listing_type": "business",
+    "city_slug": "los-angeles-ca",
+    "category_slug": "mental-health-therapy",
+    "location_type": "virtual",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "El Segundo",
+    "state": "CA",
+    "zip": null,
+    "phone": "424-272-1804",
+    "website_url": "https://www.amindfulwaycounseling.com/",
+    "social_instagram": "amindfulwaytherapists",
+    "cta_type": "contact",
+    "cta_url": "https://www.amindfulwaycounseling.com/",
+    "price_range": null,
+    "founded_year": 2014,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://marilynjulia.com/",
+        "https://www.amindfulwaycounseling.com/",
+        "https://www.psychologytoday.com/us/therapists/marilyn-julia-brown-inglewood-ca/1190275",
+        "https://www.rula.com/providers/CA/1679759120-marilyn-brown",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=BROWN&first_name=MARILYN&state=CA"
+      ],
+      "note": "Black-owned: founder's own site marilynjulia.com (live 2026) says she founded A Mindful Way Counseling in 2014 and writes about 'my black messy mindful life' and living mindfully as a Black person in America; Psychology Today (verified) also says she is a Black disabled woman. NPI: 1679759120 (Marilyn Julia Brown LMFT), active, Marriage & Family Therapist, CA lic 52309; NPI location 302 W Grand Ave Ste 7, El Segundo 90245, 424-272-1804, matching the practice site. Open: founder site pages updated 2026-04 and 2026-05 (sitemap); Psychology Today and Rula profiles live 2026-11-29 (Rula says not accepting new patients). Virtual: Psychology Today, Therapy for Black Girls and Rula all say online only, so address/zip null; city_text El Segundo from own site + NPPES. Category mental-health-therapy per caller rule (counseling-only), not telehealth-services. Practice site blog last dated 2022."
+    }
+  },
+  {
+    "name": "Releford Foot and Ankle Institute",
+    "slug": "releford-foot-and-ankle-institute",
+    "tagline": "Podiatry practice for foot and ankle care on North Prairie Avenue in Inglewood.",
+    "description": "Releford Foot and Ankle Institute is a podiatry practice in Inglewood offering foot and ankle care. Its founder and medical director is Dr. Bill J. Releford, DPM, a podiatrist who also founded the Black Barbershop Health Outreach Program. The office is on North Prairie Avenue in Inglewood.",
+    "listing_type": "business",
+    "city_slug": "los-angeles-ca",
+    "category_slug": "specialty-medicine",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "455 N Prairie Ave",
+    "city_text": "Inglewood",
+    "state": "CA",
+    "zip": "90301",
+    "phone": "310-412-0183",
+    "website_url": "https://www.relefordinstitute.com/",
+    "social_instagram": null,
+    "cta_type": "call",
+    "cta_url": "https://www.relefordinstitute.com/contact",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": "10:00",
+        "close_time": "14:00",
+        "is_closed": false
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.relefordinstitute.com/about",
+        "https://www.foxla.com/news/bloom-ranch-inside-la-countys-largest-black-owned-farm",
+        "https://www.relefordinstitute.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=RELEFORD&first_name=BILL&state=CA",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&organization_name=RELEFORD%2A"
+      ],
+      "note": "Black-owned: own site /about names Dr. Bill J. Releford, DPM as founder and medical director of the institute; FOX LA, 2025-02-24, describes him as the owner of the largest Black-owned ranch in LA County (Black identity from news; that article is about his ranch, not the practice). NPI: org 1083918148 (Releford Foot and Ankle Institute), active, at 455 N Prairie Ave 90301, 310-412-0183, matching own site; individual 1043316748 (Bill J Releford DPM), active, Podiatrist, CA lic E3630 (its location, 333 E Nutwood St, is stale). Open: own site lists current hours and has blog posts dated Aug 2025; FOX LA 2025-02-24. Caveat: press says he has largely shifted to ranching, so his own clinical hours are unclear. Hours and address from own site. Founded year not firmly stated, so null."
+    }
+  },
+  {
+    "name": "Dusk to Dawn Urgent Care",
+    "slug": "dusk-to-dawn-urgent-care",
+    "tagline": "Urgent care clinic in Paramount, the first site of a Black-owned Southern California chain",
+    "description": "Dusk to Dawn Urgent Care is an urgent care clinic on Paramount Boulevard in Paramount, in Los Angeles County. It was founded in 2001 by Dr. Vinson Eugene Allen, a physician, and has since added locations in Lancaster, Anaheim, Lynwood and Long Beach.",
+    "listing_type": "business",
+    "city_slug": "los-angeles-ca",
+    "category_slug": "urgent-care",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "15745 Paramount Blvd",
+    "city_text": "Paramount",
+    "state": "CA",
+    "zip": "90723",
+    "phone": "562-808-2273",
+    "website_url": "https://www.dusktodawnurgentcare.com/",
+    "social_instagram": null,
+    "cta_type": "call",
+    "cta_url": "https://www.dusktodawnurgentcare.com/locations-2/",
+    "price_range": null,
+    "founded_year": 2001,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://labusinessjournal.com/?p=184891",
+        "https://www.dusktodawnurgentcare.com/",
+        "https://www.dusktodawnurgentcare.com/locations-2/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=CA&organization_name=DUSK+TO+DAWN%2A",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=ALLEN&first_name=EUGENE&state=CA&city=PARAMOUNT"
+      ],
+      "note": "Black-owned: LA Business Journal 2026-05-11 calls it one of the country's few Black-owned urgent care centers, with owner and founder Dr. Vinson Allen, founded 2001 in Paramount; own site says he founded the nation's first Black-owned urgent care chain. NPI: org 1225182801 (Eugene Allen MD Inc), active, Emergency Medicine, location 15745 Paramount Blvd 90723, phone 562-808-2273, matching own site; individual 1760427579 (Eugene Allen D.O.), active, CA lic 20A6802. NPI checked; license board not checked. Open: LA Business Journal profile 2026-05-11; own site live with a locations page. Own site gives conflicting hours (Mon-Fri 9-5 vs 9-9 plus weekends), so hours are left empty; site footer reads (c) 2027. Row covers the Paramount site only."
+    }
   }
 ]

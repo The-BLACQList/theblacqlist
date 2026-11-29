@@ -61,6 +61,10 @@ const SCHEMA_TYPE_BY_CATEGORY: Record<string, string> = {
   dentists: 'Dentist',
   'primary-care-physicians': 'Physician',
   'pediatric-healthcare': 'Physician',
+  // Ticket 295: the healthcare subcategories that had no rows until then.
+  'specialty-medicine': 'Physician',
+  'mental-behavioral-health': 'MedicalBusiness',
+  'telehealth-services': 'MedicalBusiness',
   'urgent-care': 'MedicalClinic',
   pharmacies: 'Pharmacy',
   'vision-optometry': 'Optician',

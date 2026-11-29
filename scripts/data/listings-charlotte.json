@@ -1451,5 +1451,598 @@
       ],
       "note": "Black-owned: only the business's own Thumbtack profile text ('a trusted, Black-owned handyman service') - self-listing on a marketplace, no press or own site found, hence draft. Open: Thumbtack reviews dated 2025-06-24 through 2025-07-17. No own website, phone or owner name found; services and years in business from Thumbtack."
     }
+  },
+  {
+    "name": "Dasling Dentistry",
+    "slug": "dasling-dentistry",
+    "tagline": "General dental practice in the University City area of Charlotte.",
+    "description": "Dasling Dentistry is a general dental practice in Charlotte's University City area. Dr. Tiky Swain, DDS joined the practice in 2008 and bought it about five years later; she also owns Doby's Bridge Dentistry in Indian Land, SC.",
+    "listing_type": "business",
+    "city_slug": "charlotte-nc",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "8420 University Executive Park Dr, Suite 805",
+    "city_text": "Charlotte",
+    "state": "NC",
+    "zip": "28262",
+    "phone": "704-594-9250",
+    "website_url": "https://www.daslingdentistry.com/",
+    "social_instagram": "https://www.instagram.com/daslingdentistry/",
+    "cta_type": "book",
+    "cta_url": "https://www.daslingdentistry.com/appointments/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "07:30",
+        "close_time": "16:30",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "07:30",
+        "close_time": "16:30",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "07:30",
+        "close_time": "16:30",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "07:30",
+        "close_time": "16:30",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 6,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.thecharlottepost.com/news/2026/03/08/health/dentist-motivated-to-pay-it-forward-to-the-underserved/",
+        "https://www.daslingdentistry.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=SWAIN&first_name=TIKY"
+      ],
+      "note": "Black-owned: The Charlotte Post (Mar 8 2026) profiles owner Dr. Tiky Swain, who speaks of 'being a Black woman dentist' and bought the practice. NPI: 1013065796, active, Dentist General Practice (NC lic 8225). Open: Charlotte Post Mar 2026; site footer 2026. Address, phone and hours from own site."
+    }
+  },
+  {
+    "name": "Harlow Dental",
+    "slug": "harlow-dental",
+    "tagline": "Family dental practice with three Charlotte offices, including Steele Creek.",
+    "description": "Harlow Dental is a family dental practice with offices in Steele Creek, on East 7th Street and on Eastway Drive in Charlotte. It is owned by Dr. H. Justin Harlow, DDS.",
+    "listing_type": "business",
+    "city_slug": "charlotte-nc",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "10922 South Tryon St, Suite D",
+    "city_text": "Charlotte",
+    "state": "NC",
+    "zip": "28273",
+    "phone": "704-588-1515",
+    "website_url": "https://www.harlowdentalnc.com/",
+    "social_instagram": "https://www.instagram.com/harlow.dental/",
+    "cta_type": "call",
+    "cta_url": "https://www.harlowdentalnc.com/contact",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "07:00",
+        "close_time": "16:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "10:00",
+        "close_time": "15:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "07:00",
+        "close_time": "16:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "07:00",
+        "close_time": "16:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "09:00",
+        "close_time": "14:00",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://afrotech.com/harlow-dentistry-largest-charlotte/",
+        "https://www.harlowdentalnc.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=NC&organization_name=H.+JUSTIN+HARLOW%2A"
+      ],
+      "note": "Black-owned: Afrotech (Oct 10 2024) quotes Dr. H. Justin Harlow: 'We are here as a Black-owned provider in Charlotte'. NPI: org 1861930273 H. JUSTIN HARLOW, DDS PA, active, updated 2026-10-08 (also 1063057479 updated 2026-10-08). Open: NPPES records updated Oct 2026; Eastway office opened Aug 5 2024; no dated content on own site. Address, phone and hours (Steele Creek office) from own site; other offices 2607 E 7th St Ste 102 and 3211 Eastway Dr Ste 10."
+    }
+  },
+  {
+    "name": "Smile Savvy Cosmetic Dentistry",
+    "slug": "smile-savvy-cosmetic-dentistry",
+    "tagline": "General and cosmetic dentistry at the Shoppes at Highland Creek in Charlotte.",
+    "description": "Smile Savvy Cosmetic Dentistry offers general, restorative and cosmetic dentistry at the Shoppes at Highland Creek in north Charlotte. It was opened in February 2014 by co-owners Dr. Andrew Lyons, DDS and Dr. Joya Lyons, DDS.",
+    "listing_type": "business",
+    "city_slug": "charlotte-nc",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "5818 Highland Shoppes Dr, Suite C1",
+    "city_text": "Charlotte",
+    "state": "NC",
+    "zip": "28269",
+    "phone": "704-233-3327",
+    "website_url": "https://smilesavvydentistry.com/",
+    "social_instagram": "https://www.instagram.com/drdrewlyons_drjoyalyons/",
+    "cta_type": "book",
+    "cta_url": "https://book2.getweave.com/c660c161-35ee-400d-9cb1-08100303c8f2/request-appointment?source=WEBSITE",
+    "price_range": null,
+    "founded_year": 2014,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.thecharlottepost.com/news/2023/09/10/health/true-partnership-couples-balance-dentistry-and-marriage/",
+        "https://www.findablackdoctor.com/?p=3569812",
+        "https://smilesavvydentistry.com/meet-the-doctors/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=NC&organization_name=SMILE+SAVVY%2A"
+      ],
+      "note": "Black-owned: FindABlackDoctor listings 'Black-Owned: Yes' for both Drs. Lyons only (directory, draft). NPI: org 1861817454 ANDREW D. LYONS II, DDS, PA, active, General Practice, at the same suite (NPPES gives Prosperity Church Rd street name); Joya Lyons 1114236585 active. Open: site footer 2026, live Weave booking. Address and phone from own site. Hours left empty: only Tue-Thu listed. MERGE 2026-11-29: published: The Charlotte Post (2023-09-10) opens 'Two Black-owned dental practices in Charlotte are run by married couples' and profiles this practice, saying Drs. Andrew and Joya Lyons opened it in 2014 and are its owners (article read 2026-11-29)."
+    }
+  },
+  {
+    "name": "Young & Polite Children's Dentistry",
+    "slug": "young-polite-childrens-dentistry",
+    "tagline": "Pediatric dentistry for infants through teens in University City and Waxhaw.",
+    "description": "Young & Polite Children's Dentistry is a pediatric dental practice owned by Dr. Robert Young Jr. and Dr. Lorette Polite-Young. The main office is in University City in north Charlotte, with a second office in Waxhaw, and it sees children from infancy through the teen years.",
+    "listing_type": "business",
+    "city_slug": "charlotte-nc",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "3010 Baucom Rd, Suite 100",
+    "city_text": "Charlotte",
+    "state": "NC",
+    "zip": "28269",
+    "phone": "704-587-7336",
+    "website_url": "https://youngandpolite.com/",
+    "social_instagram": null,
+    "cta_type": "book",
+    "cta_url": "https://app.nexhealth.com/appt/young-and-polite-childrens-dentistry?lid=132886,132885&pid=284199888&atid=280806,280809,286428,286434",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "07:00",
+        "close_time": "16:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "07:00",
+        "close_time": "16:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "07:00",
+        "close_time": "16:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "07:00",
+        "close_time": "16:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "07:00",
+        "close_time": "12:00",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.thecharlottepost.com/news/2023/09/10/health/true-partnership-couples-balance-dentistry-and-marriage/",
+        "https://youngandpolite.com/about/news/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1366971384"
+      ],
+      "note": "Black-owned: The Charlotte Post (Sep 10 2023) says two Black-owned dental practices in Charlotte are run by married couples and names 'Drs. Robert Young and Lorette Polite-Young, owners of Young and Polite Children's Dentistry'; own site 'Meet The Doctors' lists both. NPI: org 1366971384 YOUNG AND POLITE YOUNG DDS PA, active, Pediatric Dentistry, LOCATION 3010 Baucom Rd Ste 100; individual NPIs 1932210549 (Polite-Young) and 1043321730 (Robert L. Young) active. NPI checked. Open: own news posts dated Aug 29 2025, Aug 4 2025, Mar 20 2025; site (c) 2026; live NexHealth booking. Hours are the University office's (Fri 7-12, closed first Friday of each month). Second office: 2514 Cuthbertson Rd Ste B, Waxhaw NC 28173, 704-843-4516. Also seen: THOME & YOUNG DDS PLLC org NPIs (Aug 2023) at the same offices, which suggests a newer partner entity; ownership split not confirmed."
+    }
+  },
+  {
+    "name": "New World Dentistry",
+    "slug": "new-world-dentistry",
+    "tagline": "General dental practice on Weddington Road in Concord.",
+    "description": "New World Dentistry is a general dental practice on Weddington Road in Concord, part of the Charlotte metro. It is led by Dr. Jayne E. Kalu, DMD, DDS, whose professional association is registered to the practice address.",
+    "listing_type": "business",
+    "city_slug": "charlotte-nc",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "4995 Weddington Road NW, Suite 40",
+    "city_text": "Concord",
+    "state": "NC",
+    "zip": "28027",
+    "phone": "704-918-5560",
+    "website_url": "https://newworlddentistry.com/",
+    "social_instagram": null,
+    "cta_type": "book",
+    "cta_url": "https://booking.mytooth.io/9uid54qR278qjdksjAyh92VcC4v8b4CB",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.findablackdoctor.com/?p=3569854",
+        "https://newworlddentistry.com/meet-our-doctor/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=NC&organization_name=NEW+WORLD+DENT%2A"
+      ],
+      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft); own site says she is from Nigeria, does not say 'Black'. NPI: org 1659820330 JAYNE E KALU DMD PA, active, Dental Clinic, same address; Kalu 1639304892 active. Open: live mytooth online booking, site footer 2026 (agency credit); FindABlackDoctor photo Dec 2024 - thin. Address and phone from own site; hours not listed."
+    }
+  },
+  {
+    "name": "Premier Pharmacy and Wellness Center",
+    "slug": "premier-pharmacy-and-wellness-center",
+    "tagline": "Independent pharmacy with free delivery and an on-site wellness clinic on Monroe Road.",
+    "description": "Premier Pharmacy and Wellness Center is an independent community pharmacy on Monroe Road in east Charlotte, opened in 2015 by pharmacist Dr. Martez Prince. It offers free prescription delivery, immunizations, medication therapy management, multi-dose packaging and an on-site wellness clinic.",
+    "listing_type": "business",
+    "city_slug": "charlotte-nc",
+    "category_slug": "pharmacies",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "3010 Monroe Rd, Suite 101",
+    "city_text": "Charlotte",
+    "state": "NC",
+    "zip": "28205",
+    "phone": "704-496-9182",
+    "website_url": "https://www.yourwellnesskey.com/",
+    "social_instagram": null,
+    "cta_type": "call",
+    "cta_url": null,
+    "price_range": null,
+    "founded_year": 2015,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "09:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "09:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "09:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "09:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "09:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.wsoctv.com/living/features/black-owned-business-spotlight-premier-pharmacy-and-wellness-center/912246169/",
+        "https://www.yourwellnesskey.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1568843241"
+      ],
+      "note": "HUMAN CHECK (activity): ownership evidence is high, but kept as draft because 2025-26 activity is weak. Black-owned: WSOC 'Black-owned business spotlight' (Jun 5 2020) profiles Dr. Martez L. Prince, a FAMU pharmacist who opened Premier on Monroe Road. NPI: org 1568843241 (and LTC 1982236584), active, Community/Retail Pharmacy, NC lic 12668, LOCATION 3010 Monroe Rd Ste 101; Prince NPI 1407158629 active. All last updated 2022-07-13. Open: own site is live with refill and app links and says '10 Years In Business' (opened Oct 2015, so that text is from Oct 2025 or later), but there is no dated post. Hours from own site (Sat/Sun closed; WSOC 2020 listed Sat 9-3)."
+    }
+  },
+  {
+    "name": "Complete Care DPC",
+    "slug": "complete-care-dpc",
+    "tagline": "Membership-based direct primary care office in Ballantyne, south Charlotte.",
+    "description": "Complete Care DPC is a direct primary care practice in the Ballantyne area of south Charlotte, seeing patients by appointment on a membership model. It was founded and is led by Dr. Bukie Adefabi, MD, a family medicine physician.",
+    "listing_type": "business",
+    "city_slug": "charlotte-nc",
+    "category_slug": "primary-care-physicians",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "17210 Lancaster Hwy, Suite 408",
+    "city_text": "Charlotte",
+    "state": "NC",
+    "zip": "28277",
+    "phone": "803-855-1707",
+    "website_url": "https://completecaredpc.com/",
+    "social_instagram": null,
+    "cta_type": "call",
+    "cta_url": "https://completecaredpc.com/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://blackhealth.org/provider/bukie-adefabi-nc/",
+        "https://completecaredpc.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=ADEFABI&state=NC"
+      ],
+      "note": "Black-owned: Black Health directory self-identification only (recorded Sep 2026; directory, draft). Own site: 'founded and led by Dr. Bukie Adefabi'. NPI: 1023271954, active, Family Medicine (NC lic), LOCATION matches; org 1326821158 COMPLETE CARE DIRECT PRIMARY CARE, LLC active (mailing-style McDowell St address). Open: Black Health listing re-verified Sep 2026, site footer 2026, live meet-and-greet booking (URL not captured, so cta is call). Address, phone and hours from own site."
+    }
+  },
+  {
+    "name": "Eastway Medical Clinic & Urgent Care",
+    "slug": "eastway-medical-clinic",
+    "tagline": "Internal medicine and walk-in care clinic on Eastway Drive in Charlotte.",
+    "description": "Eastway Medical Clinic & Urgent Care is an internal medicine and urgent care clinic on Eastway Drive in Charlotte serving patients of all ages. Its physicians are Dr. Joseph Okoye, MD and Dr. Sylvia Okoye, MD, both internists.",
+    "listing_type": "business",
+    "city_slug": "charlotte-nc",
+    "category_slug": "primary-care-physicians",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "1220 Eastway Drive",
+    "city_text": "Charlotte",
+    "state": "NC",
+    "zip": "28205",
+    "phone": "704-360-8893",
+    "website_url": "https://www.eastwaymedicalclinic.com/",
+    "social_instagram": null,
+    "cta_type": "call",
+    "cta_url": "https://www.eastwaymedicalclinic.com/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "08:30",
+        "close_time": "17:30",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "08:30",
+        "close_time": "17:30",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "08:30",
+        "close_time": "17:30",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "08:30",
+        "close_time": "17:30",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "08:30",
+        "close_time": "17:30",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.findablackdoctor.com/?p=3567864",
+        "https://www.eastwaymedicalclinic.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=NC&organization_name=EASTWAY+MEDICAL%2A"
+      ],
+      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' (Dr. Joseph Okoye) and Black Health directory listing only (directories, draft); own site does not state who owns it. NPI: org 1447604376 EASTWAY MEDICAL CLINIC & URGENT CARE, PLLC, active; Joseph Okoye 1063407625 active, Internal Medicine, updated 2025-02-23. Open: NPI update Feb 2025; site image uploads dated Oct 2026. Address, phone and hours from own site (appointment page is a request form)."
+    }
+  },
+  {
+    "name": "Femelle Gynecology and Wellness",
+    "slug": "femelle-gynecology-and-wellness",
+    "tagline": "Gynecology, menopause, postpartum and obesity medicine care in south Charlotte.",
+    "description": "Femelle Gynecology and Wellness, opened in 2025 as Femwell Gynecology and Wellness, is a gynecology practice founded by OB-GYNs Dr. E. Nicole Parson and Dr. Tiffany Bates. It offers annual exams, fibroid and infertility care, postpartum and menopause support, obesity medicine and mental health support.",
+    "listing_type": "business",
+    "city_slug": "charlotte-nc",
+    "category_slug": "specialty-medicine",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "7006 Shannon Willow Rd, Suite A",
+    "city_text": "Charlotte",
+    "state": "NC",
+    "zip": "28226",
+    "phone": "980-960-0526",
+    "website_url": "https://femellegyn.com/",
+    "social_instagram": "https://www.instagram.com/femellehealth_clt/",
+    "cta_type": "book",
+    "cta_url": "https://providers.priviahealth.com/search?network_affiliation=Femelle+Gynecology+and+Wellness&sort=relevance%2Cnetworks%2Cavailability_density_best",
+    "price_range": null,
+    "founded_year": 2025,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.wsoctv.com/news/local/black-women-owned-medical-practice-address-healthcare-gaps-charlotte/I5UQ3PYV75BZBPBS6YXCKNJJRI/",
+        "https://www.priviahealth.com/blog/how-two-entrepreneurial-doctors-launched-a-successful-practice",
+        "https://femellegyn.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1588950729"
+      ],
+      "note": "HUMAN CHECK: ownership evidence is high, but kept as draft because of the billing structure. Black-owned: WSOC (Feb 26 2026) 'A Black women-owned medical practice', Parson and Bates 'opened a practice of their own' in 2025; Privia blog says they 'are co-owners of Femwell Gynecology and Wellness' and partnered with Privia Medical Group - North Carolina. NPI: Parson 1588950729 and Bates 1437597176, both active OB-GYN at 7006 Shannon Willow Rd Ste A (updated Mar 2025). Their only org NPI, 1407669997, is FORSYTH MEDICAL GROUP, LLC dba Femwell (Privia's NC medical-group entity, used by about 30 independent NC practices); both doctors also appear in Novant's provider directory. Not Novant-owned per sources seen. Open: WSOC Feb 2026; own site (c) 2026 under the new name Femelle (femwellgyn.com redirects). Phone from NPPES (not on site). Hours not published."
+    }
   }
 ]

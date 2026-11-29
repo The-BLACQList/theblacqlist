@@ -2141,7 +2141,7 @@
     "description": "A Black woman-owned chiropractic practice in West Midtown specializing in prenatal, pediatric, wellness, and family chiropractic care.",
     "listing_type": "business",
     "city_slug": "atlanta-ga",
-    "category_slug": "healthcare",
+    "category_slug": "chiropractic-physical-therapy",
     "location_type": "physical",
     "status": "published",
     "is_featured": false,
@@ -2166,7 +2166,7 @@
     "description": "A Black-owned chiropractic and wellness practice specializing in spinal adjustments, therapeutic massage, nutrition, and personalized treatment plans.",
     "listing_type": "business",
     "city_slug": "atlanta-ga",
-    "category_slug": "healthcare",
+    "category_slug": "chiropractic-physical-therapy",
     "location_type": "physical",
     "status": "published",
     "is_featured": false,
@@ -2191,7 +2191,7 @@
     "description": "A Black-owned chiropractic and wellness practice offering chiropractic care in the Buckhead/Morosgo area of Atlanta.",
     "listing_type": "business",
     "city_slug": "atlanta-ga",
-    "category_slug": "healthcare",
+    "category_slug": "chiropractic-physical-therapy",
     "location_type": "physical",
     "status": "published",
     "is_featured": false,
@@ -2216,7 +2216,7 @@
     "description": "A Black-owned chiropractic and rehabilitation practice in Southwest Atlanta offering chiropractic care.",
     "listing_type": "business",
     "city_slug": "atlanta-ga",
-    "category_slug": "healthcare",
+    "category_slug": "chiropractic-physical-therapy",
     "location_type": "physical",
     "status": "published",
     "is_featured": false,
@@ -2241,7 +2241,7 @@
     "description": "A Black-owned dental practice in Midtown Atlanta providing general and family dentistry for patients of all ages.",
     "listing_type": "business",
     "city_slug": "atlanta-ga",
-    "category_slug": "healthcare",
+    "category_slug": "dentists",
     "location_type": "physical",
     "status": "published",
     "is_featured": false,
@@ -2266,7 +2266,7 @@
     "description": "A Black-owned counseling and wellness practice in Atlanta offering individual therapy for depression, trauma, anxiety, and relationship issues, with virtual sessions available.",
     "listing_type": "business",
     "city_slug": "atlanta-ga",
-    "category_slug": "healthcare",
+    "category_slug": "mental-health-therapy",
     "location_type": "physical",
     "status": "published",
     "is_featured": false,
@@ -5258,6 +5258,704 @@
         "https://www.instagram.com/quickmount/"
       ],
       "note": "Black-owned: own Instagram bio says 'Black Owned Business 👊🏿 Leading the way for innovative TV Mounting & Home Automation' (bio text as indexed by web search, seen 2026-11-29). Open: founder confirmed on 2026-11-29 that the account posts in 2025-26 (checked while signed in). Atlanta: founder confirmed on 2026-11-29; the bio itself shows no city. Not the same as the national QuickMountTV franchise (no link found)."
+    }
+  },
+  {
+    "name": "Eastside Dental Group",
+    "slug": "eastside-dental-group",
+    "tagline": "Family and general dental practice in Norcross with evening and weekend hours.",
+    "description": "Eastside Dental Group is a general dental practice in Norcross serving Gwinnett County. It was co-founded and is co-owned by Dr. Dejuanquaries Stephens, DMD and Dr. DeVonte Johnson, DMD.",
+    "listing_type": "business",
+    "city_slug": "atlanta-ga",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "2055 Beaver Ruin Road, Suite E",
+    "city_text": "Norcross",
+    "state": "GA",
+    "zip": "30071",
+    "phone": "770-559-6202",
+    "website_url": "https://eastsidedentalgroup.com/",
+    "social_instagram": null,
+    "cta_type": "book",
+    "cta_url": "https://eastsidedentalgroup.com/patient-information/scheduling/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": "09:00",
+        "close_time": "14:00",
+        "is_closed": false
+      },
+      {
+        "day": 1,
+        "open_time": "11:00",
+        "close_time": "20:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "07:00",
+        "close_time": "19:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "07:00",
+        "close_time": "19:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "07:00",
+        "close_time": "19:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "11:00",
+        "close_time": "20:00",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": "09:00",
+        "close_time": "14:00",
+        "is_closed": false
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.audacy.com/waok/news/local/black-business-spotlight-eastside-dental-and-accessible-care",
+        "https://eastsidedentalgroup.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=GA&organization_name=EASTSIDE+DENTAL%2A"
+      ],
+      "note": "Black-owned: Audacy WAOK 'Black Business Spotlight' (Dec 4 2025) features co-owners Dr. Stephens and Dr. Johnson; Gwinnett Chamber says they cofounded it. NPI: org 1326855396, active (enumerated 2024-12-13), dental; Stephens 1346813227 and Johnson 1851054746 active. Open: WAOK Dec 2025; site footer 2026. Address, phone and hours from own site."
+    }
+  },
+  {
+    "name": "Lee's Family Pharmacy",
+    "slug": "lees-family-pharmacy",
+    "tagline": "Independent family pharmacy serving Southwest Atlanta and South Fulton.",
+    "description": "Lee's Family Pharmacy is an independent community pharmacy on the south side of Atlanta. It is owned by pharmacists Dr. Stedman Lee and Dr. Sylvester Lee and serves Southwest Atlanta and South Fulton.",
+    "listing_type": "business",
+    "city_slug": "atlanta-ga",
+    "category_slug": "pharmacies",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "1218 Fairburn Rd SW, Suite 103",
+    "city_text": "Atlanta",
+    "state": "GA",
+    "zip": "30331",
+    "phone": "404-696-8330",
+    "website_url": null,
+    "social_instagram": null,
+    "cta_type": "call",
+    "cta_url": null,
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.blackenterprise.com/black-owned-pharmacy-community/",
+        "https://www.blackenterprise.com/black-owned-pharmacy-community/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=GA&organization_name=LEE%27S+FAMILY+PHARMACY%2A"
+      ],
+      "note": "Black-owned: Black Enterprise list of Black-owned pharmacies (Aug 25 2025) names Drs. Stedman and Sylvester Lee as owners and says it recently relocated to South Fulton. NPI: org 1760525240 LEES FAMILY PHARMACY LLC, active, Community/Retail Pharmacy; Stedman Lee PharmD NPI 1609496454 active. Open: Black Enterprise Aug 2025. No own website found. Address, suite and phone are from the NPPES LOCATION record (updated 2023-11-19), not first-party; older aggregator listings show an MLK Dr address."
+    }
+  },
+  {
+    "name": "Sol Direct Primary Care",
+    "slug": "sol-direct-primary-care",
+    "tagline": "Membership-based direct primary care in East Point serving Southwest Atlanta.",
+    "description": "Sol Direct Primary Care is a physician-owned direct primary care practice in East Point focused on women's health and wellness. It was founded in 2023 by Dr. Michelle Cooke, MD, a family medicine physician, and moved to its Church Street office in 2024.",
+    "listing_type": "business",
+    "city_slug": "atlanta-ga",
+    "category_slug": "primary-care-physicians",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "2860 Church Street",
+    "city_text": "East Point",
+    "state": "GA",
+    "zip": "30344",
+    "phone": "470-839-3129",
+    "website_url": "https://sol-dpc.org",
+    "social_instagram": "https://www.instagram.com/sol_dpc/",
+    "cta_type": "book",
+    "cta_url": "http://sol-dpc.ac-page.com/BookNow",
+    "price_range": null,
+    "founded_year": 2023,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://dpcnews.com/opinion/dei-done-right-how-dpc-lets-diversity-drive-better-care/",
+        "https://sol-dpc.org",
+        "https://dpcnews.com/practice-announcements/sol-dpc-in-atlanta-georgia/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=COOKE&first_name=MICHELLE&state=GA"
+      ],
+      "note": "Black-owned: Dr. Michelle Cooke writes 'As a Black woman' and is bylined 'owner & founder' of Sol DPC in DPC News (May 20 2024, updated Dec 5 2024); site tagline 'Atlanta's home for Black women's health & wellness'. NPI: 1568759264, active, Family Medicine (GA lic). NPI LOCATION is an older address (3886 Princeton Lakes Way); address/phone from own site. Open: own site has 2026 page content and live booking with 2027 dates. Founded 2023 per DPC News practice announcement (Apr 17 2023) and Atlanta News First (Nov 25 2023). Hours left empty: site lists only Tue-Fri by appointment."
+    }
+  },
+  {
+    "name": "WestsideMed",
+    "slug": "westsidemed",
+    "tagline": "Walk-in urgent care and primary care on Marietta Boulevard in northwest Atlanta.",
+    "description": "WestsideMed is a walk-in urgent care and primary care clinic on Atlanta's Westside founded by family nurse practitioner Ariel Esteves. It offers same-day sick visits, physicals, X-rays, lab work, EKGs, vaccinations and chronic care, and is open seven days a week.",
+    "listing_type": "business",
+    "city_slug": "atlanta-ga",
+    "category_slug": "urgent-care",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "2250 Marietta Blvd NW, Suite 306",
+    "city_text": "Atlanta",
+    "state": "GA",
+    "zip": "30318",
+    "phone": "404-692-1050",
+    "website_url": "https://www.westsidemedatl.com",
+    "social_instagram": null,
+    "cta_type": "book",
+    "cta_url": "https://drchrono.com/scheduling/offices/dGhpcyBpcyAxNiBjaGFyc7zfzINZIsXHwd1mxGOgMNQ=",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": "09:00",
+        "close_time": "13:00",
+        "is_closed": false
+      },
+      {
+        "day": 1,
+        "open_time": "09:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "09:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "09:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "09:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "09:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": "09:00",
+        "close_time": "13:00",
+        "is_closed": false
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.ajc.com/pulse/nurse-opens-clinic-to-fill-westsides-medical-needs/24AZ4Q4JXNDNJLZPR63KHXES4I/",
+        "https://www.westsidemedatl.com/provider/ariel-esteves-enp-fnp-bc",
+        "https://www.westsidemedatl.com/blog",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1891088662"
+      ],
+      "note": "Black-owned: AJC (Sep 16 2021) 'As a Black female nurse practitioner, Ariel Esteves breaks the mold of what a clinic owner looks like' (Nurse opens clinic to fill Westside's medical needs), same suite address; own site calls her 'the founder of WestsideMed'. NPI: 1891088662 (Esteves), active, Family NP, GA lic RN189458, LOCATION 2250 Marietta Blvd NW Ste 306, updated 2026-07-30; org NPI 1407431174 WESTSIDE URGENT CARE LLC same address/phone. NPI checked. Open: own blog posts dated Oct 12 2026, Sep 15 2026, Aug 11 2026; site (c) 2026; live drchrono booking. Owner is an NP, not an MD/DO (clinic also lists Ned Okarter, MD). Address/phone/hours from own site; Solv/Birdeye show older hours. founded_year null: AJC 2021 does not give the opening year."
+    }
+  },
+  {
+    "name": "Art of Aesthetics Dental Studio",
+    "slug": "art-of-aesthetics-dental-studio",
+    "tagline": "General and cosmetic dental studio on Peachtree Road in Atlanta.",
+    "description": "Art of Aesthetics Dental Studio is a general and cosmetic dental practice on Peachtree Road in Atlanta that opened in August 2023. It is run as a partnership by dentists Dr. Quodarrius Toney, Dr. David Motoban and Dr. Jessica Davis.",
+    "listing_type": "business",
+    "city_slug": "atlanta-ga",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "3930 Peachtree Rd NE, Suite 203",
+    "city_text": "Atlanta",
+    "state": "GA",
+    "zip": "30319",
+    "phone": "470-484-8840",
+    "website_url": "https://theartofaesthetic.com/",
+    "social_instagram": null,
+    "cta_type": "book",
+    "cta_url": "https://schedule.jarvisanalytics.com/frame/aoa-dtxa?location_id=2721783537301439",
+    "price_range": null,
+    "founded_year": 2023,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.blackenterprise.com/glorilla-dentist-new-atlanta-practice/",
+        "https://theartofaesthetic.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=MOTOBAN&state=GA"
+      ],
+      "note": "Black-owned: Black Enterprise (Aug 21 2023) reports Black dentists Toney, Motoban and Davis opened the practice as partners (grand opening Aug 19 2023). NPI: David Motoban 1669147161, active GA dentist (NPI LOCATION Fayetteville GA); Toney 1699420166 active with a TN LOCATION; no org NPI found. Open: live online scheduler; site image uploads dated Jun-Jul 2025. Address/phone from own site. Practice also has a Beverly Hills location. MERGE 2026-11-29: draft: no NPI at the Atlanta address (Toney NPI is at Professional Smile Aesthetics, Germantown TN, same owner), and the only 2025-26 sign is Jun-Jul 2025 media uploads (pass-2 check)."
+    }
+  },
+  {
+    "name": "Brookhaven Dental Group",
+    "slug": "brookhaven-dental-group",
+    "tagline": "Boutique general dental practice on Peachtree Road in Brookhaven.",
+    "description": "Brookhaven Dental Group is a boutique general dental practice on Peachtree Road in Brookhaven. It was created by Dr. Charlene R. Brown, DDS after she returned to Atlanta following dental school.",
+    "listing_type": "business",
+    "city_slug": "atlanta-ga",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "4060 Peachtree Rd NE, Suite H",
+    "city_text": "Brookhaven",
+    "state": "GA",
+    "zip": "30319",
+    "phone": "404-549-2650",
+    "website_url": "https://www.brookhavendentalgroup.com/",
+    "social_instagram": null,
+    "cta_type": "book",
+    "cta_url": "https://www.zocdoc.com/booking-link/dentist/charlene-brown-dds-664322",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "08:00",
+        "close_time": "15:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 6,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.findablackdoctor.com/?p=3570013",
+        "https://www.brookhavendentalgroup.com/dr-charlene-brown/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=GA&organization_name=BROOKHAVEN+DENTAL%2A"
+      ],
+      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft); own site does not state owner explicitly. NPI: org 1295602282 BROOKHAVEN DENTAL GROUP LLC, active, enumerated 2025-10-22; Brown individual 1104219492 active, General Practice, same address. Open: org NPI Oct 2025, site footer 2026, live Zocdoc booking. Address, phone and hours from own site."
+    }
+  },
+  {
+    "name": "Greenbriar Dental Care",
+    "slug": "greenbriar-dental-care",
+    "tagline": "Long-running general dental practice on Greenbriar Parkway in Southwest Atlanta.",
+    "description": "Greenbriar Dental Care is a general dental practice in Southwest Atlanta that has served the area since 1983. Dr. Gloria Clarke, DDS acquired the practice in 2000 and continues to lead it.",
+    "listing_type": "business",
+    "city_slug": "atlanta-ga",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "2841 Greenbriar Pkwy SW",
+    "city_text": "Atlanta",
+    "state": "GA",
+    "zip": "30331",
+    "phone": "404-344-5000",
+    "website_url": "https://greenbriardentalcare.com/",
+    "social_instagram": "https://instagram.com/greenbriardentalcare.ga",
+    "cta_type": "book",
+    "cta_url": "https://www.patientsreach.com/schedule/GreenbriarDentalCare/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.findablackdoctor.com/?p=3570031",
+        "https://greenbriardentalcare.com/meet-dr-clarke/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=GA&organization_name=GREENBRIAR+DENTAL%2A"
+      ],
+      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft). 1983 opening and 2000 acquisition from that FindABlackDoctor bio (aggregator). NPI: org 1174979082 GREENBRIAR DENTAL CARE, P.C., active, under Clarke's GA license 11500; Clarke individual 1407999477 active, General Practice. Open: live online scheduler; site footer 2026. Address/phone from own site (NPPES adds Ste X306). Hours not listed."
+    }
+  },
+  {
+    "name": "Growth & Guidance Counseling",
+    "slug": "growth-guidance-counseling",
+    "tagline": "Private therapy practice with an office in Marietta serving metro Atlanta.",
+    "description": "Growth & Guidance Counseling is a therapy private practice with offices in three states, including an office in Marietta that opened in January 2024. It was founded by Jalinia Logan, LCSW, who serves as founder and clinical director.",
+    "listing_type": "business",
+    "city_slug": "atlanta-ga",
+    "category_slug": "mental-health-therapy",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "2551 Roswell Rd, Suite 410",
+    "city_text": "Marietta",
+    "state": "GA",
+    "zip": "30062",
+    "phone": "888-464-6177",
+    "website_url": "https://growthguidancecounselingservices.com/",
+    "social_instagram": null,
+    "cta_type": "book",
+    "cta_url": "https://growthguidancecounselingservices.com/book",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.blackenterprise.com/black-woman-entrepreneu-mental-health-practices-3-states/",
+        "https://cobbchamber.org/?p=42686",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=LOGAN&first_name=JALINIA"
+      ],
+      "note": "Black-owned: Black Enterprise (Mar 1 2026) profiles founder Jalinia Logan as 'the Black woman entrepreneur who owns mental health practices in 3 states'; Cobb Chamber release (Jan 5 2024) calls it a 'black owned therapy private practice'. NPI: 1316587520, active, Social Worker Clinical; NPI LOCATION is Mokena IL (IL license), org NPI 1023641685 is Oak Lawn IL - no GA location record found, so GA match rests on the Cobb Chamber grand opening. Open: Black Enterprise Mar 2026. Address/phone from own site. The booking page submits an appointment request. MERGE 2026-11-29: draft and moved to mental-health-therapy: owner and org NPIs are in Illinois, no Georgia NPI for the Marietta office, so Georgia activity is unproven (pass-2 check)."
+    }
+  },
+  {
+    "name": "Intown Pediatric & Adolescent Medicine",
+    "slug": "intown-pediatric-adolescent-medicine",
+    "tagline": "Independent pediatric practice in Glenwood Park with offices across intown Atlanta.",
+    "description": "Intown Pediatric & Adolescent Medicine is an independent pediatric practice founded in 2006 by Dr. Deneta H. Sells, MD, FAAP. Its main office is in Glenwood Park, with additional locations in Brookhaven and Decatur.",
+    "listing_type": "business",
+    "city_slug": "atlanta-ga",
+    "category_slug": "pediatric-healthcare",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "490 Bill Kennedy Way SE, Suite 101",
+    "city_text": "Atlanta",
+    "state": "GA",
+    "zip": "30316",
+    "phone": "404-446-4726",
+    "website_url": "https://intownpediatrics.com/",
+    "social_instagram": null,
+    "cta_type": "call",
+    "cta_url": "https://intownpediatrics.com/",
+    "price_range": null,
+    "founded_year": 2006,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.findablackdoctor.com/?p=3569593",
+        "https://metroatlantaceo.com/news/2025/09/intown-pediatrics-adolescent-medicine-celebrates-19-years-exceptional-pediatric-care-and-community-service-atlanta",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=SELLS&first_name=DENETA&state=GA"
+      ],
+      "note": "Black-owned: FindABlackDoctor directory listing marked 'Black-Owned: Yes' only (directory, draft). Founder and 2006 date from Metro Atlanta CEO (Sep 9 2025). NPI: 1114982998 Sells, active, Pediatrics (GA lic); org NPI 1457375073. Open: Metro Atlanta CEO Sep 2025; own site posted a Nov 25 Thanksgiving schedule. Address/phone from own site (Glenwood office). Hours left empty: Sunday not listed."
+    }
+  },
+  {
+    "name": "Lighthouse Pediatrics",
+    "slug": "lighthouse-pediatrics",
+    "tagline": "Independent pediatric practice on Piedmont Road in Buckhead, Atlanta.",
+    "description": "Lighthouse Pediatrics is a pediatric practice on Piedmont Road in Atlanta caring for children and teens. It was started in 2022 by Dr. Brittany Wilson, MD, a board-certified pediatrician.",
+    "listing_type": "business",
+    "city_slug": "atlanta-ga",
+    "category_slug": "pediatric-healthcare",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "3610 Piedmont Road NE, Suite 100",
+    "city_text": "Atlanta",
+    "state": "GA",
+    "zip": "30305",
+    "phone": "470-697-1396",
+    "website_url": "https://lighthousepediatriccare.com/",
+    "social_instagram": "https://www.instagram.com/lighthousepediatrics/",
+    "cta_type": "call",
+    "cta_url": "https://lighthousepediatriccare.com/",
+    "price_range": null,
+    "founded_year": 2022,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.findablackdoctor.com/?p=3569408",
+        "https://lighthousepediatriccare.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=GA&organization_name=LIGHTHOUSE+PEDIATRIC%2A"
+      ],
+      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft). 2022 start date from that FindABlackDoctor bio (aggregator); consistent with org NPI enumerated 2022-04-21. NPI: org 1861136483 LIGHTHOUSE PEDIATRICS LLC, active, Pediatrics; Wilson 1043497985 active, Pediatrics, same address. Open: own site newsletter dated Aug 11 2026, footer 2026. Address, phone and hours from own site; no online booking (portal only)."
+    }
+  },
+  {
+    "name": "Pediatric Works",
+    "slug": "pediatric-works",
+    "tagline": "Concierge pediatric practice in Sandy Springs, membership-based with no insurance.",
+    "description": "Pediatric Works is a concierge pediatric practice in the Sandy Springs area of Atlanta. It was founded by Dr. Kimberly Works, MD, FAAP, and operates on a membership model without insurance billing.",
+    "listing_type": "business",
+    "city_slug": "atlanta-ga",
+    "category_slug": "pediatric-healthcare",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "6065 Lake Forrest Dr, Suite 250",
+    "city_text": "Atlanta",
+    "state": "GA",
+    "zip": "30328",
+    "phone": "404-301-2191",
+    "website_url": "https://www.pediatricworks.co/",
+    "social_instagram": "https://www.instagram.com/pediatricworks/",
+    "cta_type": "book",
+    "cta_url": "https://api.leadconnectorhq.com/widget/booking/kuq1CZxiPz8sWVJXERJF",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://iamblackbusiness.com/directory/health-and-wellness/pediatric-works",
+        "https://www.pediatricworks.co/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=GA&organization_name=PEDIATRIC+WORKS%2A"
+      ],
+      "note": "Black-owned: I Am Black Business directory listing only (directory, draft); member of the Atlanta Black Chambers per that listing. NPI: org 1871292979 PEDIATRIC WORKS, active, at the Lake Forrest address; Dr. Works' individual NPI 1285992073 is active with a Tifton LOCATION. Open: live online booking widget; site footer 2025. Address/phone from own site."
+    }
+  },
+  {
+    "name": "SOCAH Center",
+    "slug": "socah-center",
+    "tagline": "Dermatology and hair loss practice in Atlanta focused on skin of color.",
+    "description": "SOCAH Center (Skin of Culture and Hair Center) is a dermatology practice in Atlanta offering medical dermatology, hair loss care and cosmetic dermatology for skin of color and textured hair. It was founded in 2015 by Dr. Nikki D. Hill, MD, FAAD, a board-certified dermatologist.",
+    "listing_type": "business",
+    "city_slug": "atlanta-ga",
+    "category_slug": "specialty-medicine",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "2296 Henderson Mill Rd, Suite 300",
+    "city_text": "Atlanta",
+    "state": "GA",
+    "zip": "30345",
+    "phone": "404-474-2301",
+    "website_url": "https://socahcenter.com/",
+    "social_instagram": "https://www.instagram.com/socahcenter/",
+    "cta_type": "book",
+    "cta_url": "https://socahcenter.com/schedule/",
+    "price_range": null,
+    "founded_year": 2015,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.findablackdoctor.com/?p=3568095",
+        "https://socahcenter.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=HILL&first_name=NIKKI&state=GA"
+      ],
+      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft); own site says founder but uses 'skin of color', not 'Black'. NPI: 1447568506 Nikki Hill, active, Dermatology (GA lic 71694), LOCATION matches; org NPI 1013384064 NIKKI D. HILL MD LLC (Tucker, older address). Open: site 'Last updated October 2026', blog posts dated Oct 7 2026. Address/phone from own site. Hours not listed on site."
+    }
+  },
+  {
+    "name": "Leah J. McFerren, OD, PC",
+    "slug": "leah-j-mcferren-od",
+    "tagline": "Independent optometry office on Virginia Avenue in College Park.",
+    "description": "Leah J. McFerren, OD, PC is an independent optometry practice in College Park offering eye exams, eyewear and contact lenses. It is led by Dr. Leah J. McFerren, OD, whose name the professional corporation carries.",
+    "listing_type": "business",
+    "city_slug": "atlanta-ga",
+    "category_slug": "vision-optometry",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "1704 Virginia Ave",
+    "city_text": "College Park",
+    "state": "GA",
+    "zip": "30337",
+    "phone": "404-768-3500",
+    "website_url": "https://drleahmcferren.com/",
+    "social_instagram": null,
+    "cta_type": "book",
+    "cta_url": "https://scheduler.eyefinity.com/index.html?domainName=drleahmcferren.com",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "09:30",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "09:30",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "09:30",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "09:30",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "09:30",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.findablackdoctor.com/?p=3569902",
+        "https://drleahmcferren.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=MCFERREN&first_name=LEAH&state=GA"
+      ],
+      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft). NPI: 1508943713, active, Optometrist (GA lic OPT01216), LOCATION matches (NPPES phone ends 3800; own site 3500 used). Open: weakest activity of the set - live Eyefinity online scheduler; FindABlackDoctor profile photo Jan 2025; no dated content on own site. Address, phone and hours from own site."
     }
   }
 ]

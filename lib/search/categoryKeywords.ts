@@ -57,14 +57,15 @@ export const CATEGORY_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
 
   // Healthcare and wellness
   dentists: ['dentist', 'teeth', 'tooth', 'dental', 'orthodontist', 'braces', 'cleaning teeth'],
-  'primary-care-physicians': ['doctor', 'physician', 'checkup', 'physical exam', 'clinic'],
+  // Ticket 295: "internal medicine" otherwise lands on Specialty Medicine by name.
+  'primary-care-physicians': ['doctor', 'physician', 'checkup', 'physical exam', 'clinic', 'primary care', 'family medicine', 'internal medicine', 'internist'],
   'mental-behavioral-health': ['psychiatrist', 'psychologist', 'anxiety', 'depression'],
   'mental-health-therapy': ['therapist', 'therapy', 'counselor', 'counseling'],
   'urgent-care': ['urgent', 'walk in clinic'],
   'vision-optometry': ['eye', 'eyes', 'glasses', 'contacts', 'optometrist', 'eye doctor'],
   'telehealth-services': ['virtual doctor', 'online doctor', 'telemedicine'],
   pharmacies: ['pharmacy', 'pharmacist', 'prescription', 'drugstore', 'rx'],
-  'specialty-medicine': ['dermatologist', 'obgyn', 'gynecologist', 'cardiologist', 'specialist', 'midwife', 'doula'],
+  'specialty-medicine': ['dermatologist', 'obgyn', 'ob gyn', 'obstetrician', 'gynecologist', 'cardiologist', 'specialist', 'midwife', 'doula'],
   'pediatric-healthcare': ['pediatrician', 'kids doctor'],
   'fitness-studios': ['gym', 'workout', 'fitness', 'boxing', 'dance class', 'spin'],
   'personal-trainers': ['trainer', 'personal training', 'weight loss'],

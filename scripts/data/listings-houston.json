@@ -1006,7 +1006,7 @@
     "description": "A Black woman-owned dental practice noted for its all-Black-women doctor team. It is located on Westheimer Road in Houston.",
     "listing_type": "business",
     "city_slug": "houston-tx",
-    "category_slug": "healthcare",
+    "category_slug": "dentists",
     "location_type": "physical",
     "status": "published",
     "is_featured": false,
@@ -1031,7 +1031,7 @@
     "description": "A Black-owned dental practice in Houston's Medical Center and Museum District area.",
     "listing_type": "business",
     "city_slug": "houston-tx",
-    "category_slug": "healthcare",
+    "category_slug": "dentists",
     "location_type": "physical",
     "status": "published",
     "is_featured": false,
@@ -2155,6 +2155,241 @@
         "https://texasbettymillercleaning.com/"
       ],
       "note": "Black-owned: only a self-written directory listing (Leadstal) - 'As a women-owned, Black-owned business'; own site says only 'Proudly Women Owned'. Owner not named. Open: own site blog posts dated 2026-08-26 through 2026-11-25, (c) 2026, booking page live. Phone from own site (matches the directory). Own site also mentions 'Orange County' once (template text?). Directory claims '15 years' - not used. Draft: directory-only ownership evidence."
+    }
+  },
+  {
+    "name": "Poindexter Dental",
+    "slug": "poindexter-dental",
+    "tagline": "Family dental office on Cullen Boulevard in Houston's Sunnyside neighborhood.",
+    "description": "Poindexter Dental is a general dental practice at 7703 Cullen Blvd in Sunnyside, Houston, opened in 1956 by Dr. Zeb Poindexter Jr. It is now run by Dr. Zeb F. Poindexter III, DDS, who took over the practice in 2004, and offers checkups, crowns, bridges and implants.",
+    "listing_type": "business",
+    "city_slug": "houston-tx",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "7703 Cullen Blvd",
+    "city_text": "Houston",
+    "state": "TX",
+    "zip": "77051",
+    "phone": "713-244-5501",
+    "website_url": "http://www.poindexterdental.com/",
+    "social_instagram": "https://www.instagram.com/poindexterdental/",
+    "cta_type": "call",
+    "cta_url": "http://www.poindexterdental.com/",
+    "price_range": null,
+    "founded_year": 1956,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.click2houston.com/news/local/2024/04/05/this-is-for-the-future-generation-three-generations-of-black-dental-professionals-thrive-in-sunnyside-community",
+        "https://startpage.mapquest.com/us/texas/poindexter-dental-23488000",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1073545992"
+      ],
+      "note": "Black-owned: KPRC Click2Houston 2024-04-05 'three generations of Black dental professionals'; Dr. Zeb Poindexter III took over the business his father founded in 1956 (own site links the story). NPI: 1073545992 (ZEB FERDINAN POINDEXTER DDS), active, Dentist, LOC 7703 Cullen Blvd; org NPI 1710067749 POINDEXTER DENTAL INCORPORATED, active, authorized official Zeb Poindexter, President. NPI checked. Open: MapQuest reviews '4 months ago' and '6 months ago' as of 2026-11-29; own site footer (c) 2026. Phone 713-244-5501 is from own site (NPI LOC phone is 713-734-7611). Hours not on own site (aggregators say Mon-Thu 8-5), left []. founded_year from KPRC. No online booking found, cta call. MapQuest shows a 'Closed' badge that matches its Fri-Sun hours, not a permanent closure."
+    }
+  },
+  {
+    "name": "iCare Pediatrics",
+    "slug": "icare-pediatrics",
+    "tagline": "Pediatric practice in Webster, TX, caring for children from birth to age 21.",
+    "description": "iCare Pediatrics is a pediatric primary care practice in Webster, Texas, founded and owned by La Tosha Holmes, MSN, CPNP-PC, a pediatric nurse practitioner. It began as a virtual and home-visit practice and moved into a permanent Webster office in 2021, serving patients from birth to age 21.",
+    "listing_type": "business",
+    "city_slug": "houston-tx",
+    "category_slug": "pediatric-healthcare",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "9 Professional Park Drive, Suite C",
+    "city_text": "Webster",
+    "state": "TX",
+    "zip": "77598",
+    "phone": "832-284-7083",
+    "website_url": "https://icarepediatrics.com/",
+    "social_instagram": "https://www.instagram.com/icarepediatrics/",
+    "cta_type": "call",
+    "cta_url": "https://icarepediatrics.com/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "09:00",
+        "close_time": "15:30",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": "08:00",
+        "close_time": "12:00",
+        "is_closed": false
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.blackenterprise.com/single-mom-of-2-opens-first-black-owned-pediatric-practice-in-galveston-county-texas/",
+        "https://reviews.birdeye.com/icare-pediatrics-177000188387855",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1841664489"
+      ],
+      "note": "Black-owned: Black Enterprise 2022-08-18, 'first Black-owned pediatric practice in Galveston County', La Tosha Holmes is the owner. NPI: 1841664489, active, Nurse Practitioner Pediatrics, LOC 9 Professional Park Dr Ste 9C Webster; org NPI 1396410528 ICARE PEDIATRICS PLLC, active, authorized official La Tosha Holmes, Owner/Provider (org LOC is the older 218 W Nasa Pkwy Ste B). NPI checked. Open: Birdeye Google reviews '2 weeks ago' and '3 weeks ago' as of 2026-11-29; own site (c) 2026. Address, phone and hours from own site (own site says Suite C; NPI and Birdeye say Ste 9C). Patient portal exists but no public booking, cta call."
+    }
+  },
+  {
+    "name": "InTouch Primary Care",
+    "slug": "intouch-primary-care",
+    "tagline": "Direct primary care membership practice in Sugar Land, TX.",
+    "description": "InTouch Primary Care is a direct primary care practice in Sugar Land, Texas, offering membership-based primary care for individuals, families and small businesses with no insurance required. It was founded by Dr. Adelola (Lola) Ashaye, MD, a family medicine physician, who opened the practice in 2020.",
+    "listing_type": "business",
+    "city_slug": "houston-tx",
+    "category_slug": "primary-care-physicians",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "2333 Town Center Drive, Suite 250",
+    "city_text": "Sugar Land",
+    "state": "TX",
+    "zip": "77478",
+    "phone": "713-280-9985",
+    "website_url": "https://intouchprimarycare.com/",
+    "social_instagram": "https://instagram.com/intouchprimary/",
+    "cta_type": "book",
+    "cta_url": "https://calendly.com/intouchprimarycare/15min",
+    "price_range": null,
+    "founded_year": 2020,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "09:00",
+        "close_time": "16:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "09:00",
+        "close_time": "16:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "09:00",
+        "close_time": "16:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "09:00",
+        "close_time": "16:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 6,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.buzzsprout.com/1611619/episodes/18641379-black-physician-entrepreneurship-how-dr-lola-ashaye-built-a-direct-primary-care-practice-in-texas",
+        "https://intouchprimarycare.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1114184868"
+      ],
+      "note": "Black-owned: My DPC Story podcast episode 2026-02-08, 'Black Physician Entrepreneurship: How Dr Lola Ashaye built a direct primary care practice in Texas' (profile interview); Doximity lists her as owner, launched 2020. NPI: 1114184868 (ADELOLA ASHAYE MD), active, Family Medicine, LOC 2333 Town Center Dr Ste 250 Sugar Land 77478, updated 2025-11-07. NPI checked. Open: own-site blog posts dated 2026-11-19, 2026-11-24 and 2026-11-26; live Calendly booking. Address, phone, hours (Mon-Thu 9-4 only) from own site. founded_year 2020 from Doximity (not first-party). Least sure: Black identity rests on the podcast title, not a written article."
+    }
+  },
+  {
+    "name": "Moore Mental Health & Behavioral Services",
+    "slug": "moore-mental-health-behavioral-services",
+    "tagline": "Psychology practice in northwest Houston offering testing and therapy.",
+    "description": "Moore Mental Health & Behavioral Services is a psychology practice on Champion Forest Drive in northwest Houston, Texas, offering psychological testing and therapy. It was founded by Dr. Melissa A. Moore, PsyD, a licensed psychologist and licensed specialist in school psychology.",
+    "listing_type": "business",
+    "city_slug": "houston-tx",
+    "category_slug": "mental-behavioral-health",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "13810 Champion Forest Dr, Suite 150",
+    "city_text": "Houston",
+    "state": "TX",
+    "zip": "77069",
+    "phone": "281-415-1280",
+    "website_url": "https://moorementalhealth.com/",
+    "social_instagram": null,
+    "cta_type": "call",
+    "cta_url": "https://moorementalhealth.com/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://shoppeblack.us/black-owned-mental-health-practices/",
+        "https://moorementalhealth.com/staff/meet-dr-melissa-moore",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1609131127",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1639428980"
+      ],
+      "note": "Black-owned: DRAFT. Only Black evidence is ShoppeBlack's undated 'Black-owned mental health practices' list, which names the practice but not the clinician; own site says Dr. Melissa A. Moore, PsyD is the founder but makes no Black statement. NPI: 1609131127 (MELISSA MOORE, PsyD), active, Clinical Psychologist, TX lic 36006, LOC matches own site, last updated 2026-11-02; org NPI 1639428980, authorized official Melissa Moore, Owner (older LOC 17030 Nanes Dr, 77090). Open: WEAK, the only 2025-26 sign is the NPI update dated 2026-11-02; own blog posts date from 2018. Office hours by request, left []. Address and phone from own site."
     }
   }
 ]

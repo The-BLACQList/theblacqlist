@@ -1959,5 +1959,79 @@
       ],
       "note": "Black-owned: only through Black Chamber of Memphis membership (Construction, Home Improvement & Trade Services); no explicit Black statement, and no owner named on the chamber page (directory listings name Earnest Wells), so draft. Open: own site (c) 2026, many 2025-26 dated posts. Phone and Instagram from own site. Hours from the chamber page (Mon-Sat 8am-6pm, Sun closed). Kept as service_area (works on site); a commercial office suite exists but is left out. founded_year null: only a third-party mirror says 'since 1969' and the chamber says 'over five decades'; unconfirmed."
     }
+  },
+  {
+    "name": "Professional Smile Aesthetics",
+    "slug": "professional-smile-aesthetics",
+    "tagline": "General and cosmetic dental office on Professional Plaza Drive in Germantown.",
+    "description": "Professional Smile Aesthetics is Dr. Anthony V. Price's general and cosmetic dentistry office in Germantown, serving the Memphis area. Services include general and restorative care, crowns and bridges, clear aligners and veneers.",
+    "listing_type": "business",
+    "city_slug": "memphis-tn",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "3100 Professional Plaza Dr",
+    "city_text": "Germantown",
+    "state": "TN",
+    "zip": "38138",
+    "phone": "901-295-2995",
+    "website_url": "https://www.professionalsmileaesthetics.com/",
+    "social_instagram": "https://www.instagram.com/memphisdentist",
+    "cta_type": "call",
+    "cta_url": "https://www.professionalsmileaesthetics.com/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.findablackdoctor.com/?p=3569997",
+        "https://www.professionalsmileaesthetics.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=TN&organization_name=PROFESSIONAL+SMILE%2A"
+      ],
+      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft). NPI: org 1508761834 PROFESSIONAL SMILES AESTHETICS, active, Dentist General Practice, enumerated 2026-10-08 at this address; Price individual 1093036139 active (older Kirby Rd LOCATION). Open: org NPI Oct 2026, site footer 2026. Address and phone from own site. Hours left empty: weekends not listed (site shows Mon-Fri 9-4)."
+    }
+  },
+  {
+    "name": "Muse Primary Care & Obstetrics",
+    "slug": "muse-primary-care-obstetrics",
+    "tagline": "Family medicine and obstetrics practice on Park Avenue in East Memphis.",
+    "description": "Muse Primary Care & Obstetrics is a family medicine and women's health practice in East Memphis that also offers some laser and body-contouring services. Dr. Katosha A. Muse, MD, board-certified in family medicine and obstetrics, opened the practice in February 2015.",
+    "listing_type": "business",
+    "city_slug": "memphis-tn",
+    "category_slug": "primary-care-physicians",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "6005 Park Ave, Suite 501",
+    "city_text": "Memphis",
+    "state": "TN",
+    "zip": "38119",
+    "phone": "901-590-2565",
+    "website_url": "https://museprimarycare.com/",
+    "social_instagram": "https://www.instagram.com/dr901_aesthetics/",
+    "cta_type": "call",
+    "cta_url": "https://museprimarycare.com/",
+    "price_range": null,
+    "founded_year": 2015,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.findablackdoctor.com/?p=3567612",
+        "https://museprimarycare.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=TN&organization_name=MUSE%2A"
+      ],
+      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft). Feb 2015 opening from that FindABlackDoctor bio (aggregator); org NPI enumerated 2015-01-14. NPI: org 1154710184 MUSE PRIMARY CARE & OBSTETRICS, active; Muse 1366763435 active, M.D., same address. Open: site footer 2026, image uploads 2025-2026. Address and phone from own site. Hours left empty: only Mon-Wed listed. Instagram handle is the practice's aesthetics account."
+    }
   }
 ]

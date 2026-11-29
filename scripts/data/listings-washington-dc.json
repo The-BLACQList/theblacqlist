@@ -3225,5 +3225,112 @@
       ],
       "note": "Black-owned: only a self-written MapQuest business listing ('began as a small, black-owned and woman-owned and operated business in 2019'), seen via search snippet; the page itself would not load. CanvasRebel interview (2024-04-08) has the owner describing her African (Rwandan/Ugandan) heritage, but no 'Black-owned' wording; own site says nothing on ownership. Open: Instagram post dated 2026-11-27. Phone shown on own site (a hidden link there points to a different number, 240-575-0005). Founded 2019 is from the self-listing only, so left null. Own site shows a K St NW office address; not used (service_area)."
     }
+  },
+  {
+    "name": "Waldorf Dental Care",
+    "slug": "waldorf-dental-care",
+    "tagline": "General, restorative and cosmetic dentistry in Waldorf, Maryland.",
+    "description": "Waldorf Dental Care is a general dentistry office on Crain Highway in Waldorf, Maryland, led by Dr. Kenneth D. Shumate, DDS. The practice offers cleanings, restorative work, implants and cosmetic dentistry, and Dr. Shumate has run it since 2013.",
+    "listing_type": "business",
+    "city_slug": "washington-dc",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "3010 Crain Hwy, Suite 202",
+    "city_text": "Waldorf",
+    "state": "MD",
+    "zip": "20601",
+    "phone": "240-518-8928",
+    "website_url": "https://www.waldorfdentalcare.com",
+    "social_instagram": null,
+    "cta_type": "call",
+    "cta_url": "https://www.waldorfdentalcare.com",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 1,
+        "open_time": "10:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "07:45",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "07:45",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "07:45",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "08:30",
+        "close_time": "12:30",
+        "is_closed": false
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.waldorfdentalcare.com/dental-team",
+        "https://www.waldorfdentalcare.com/",
+        "https://www.waldorfdentalcare.com/dental-team?format=json-pretty",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=SHUMATE&first_name=KENNETH"
+      ],
+      "note": "Black-owned: own site team page says 'Dr Shumate is an African American Dentist in Waldorf MD and has operated this dental practice since 2013' and that he is a National Dental Association member; homepage says 'Dr. Shumate is one of a few black dentist in Waldorf MD' and 'Welcome to the office of Dr. Kenneth Shumate' (wording is 'operated', not 'owner'). NPI: 1417236613, active, Dentist General Practice (lic 14944 MD), Kenneth Demetric Shumate DDS at 3010 Crain Hwy Suite 202, Waldorf MD 20601, ph 240-518-8928. Open: Squarespace page data for /dental-team updated 2026-05-08; footer (c) 2026. Address, phone and hours from own site, matching NPPES. Hours Mon-Fri only as posted (Sat/Sun not stated; site says by appointment only, lunch closure 12:30-2:00 daily, not encoded). No online booking, so cta = call. city_slug washington-dc as DC metro (Charles County MD). founded_year left null (site says operated since 2013, not founded). Instagram null: site names @WaldorfDentalCare without saying the platform."
+    }
+  },
+  {
+    "name": "Center for Dermatology and Dermatologic Surgery",
+    "slug": "center-for-dermatology-and-dermatologic-surgery",
+    "tagline": "Medical and surgical dermatology practice in Washington, DC's West End.",
+    "description": "Center for Dermatology and Dermatologic Surgery is a dermatology practice at 2311 M Street NW in Washington, DC, with a second office in Annapolis, Maryland. It was founded by Dr. Cheryl M. Burgess, MD, FAAD, a dermatologist who serves as its president.",
+    "listing_type": "business",
+    "city_slug": "washington-dc",
+    "category_slug": "specialty-medicine",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "2311 M St NW, Suite 504",
+    "city_text": "Washington",
+    "state": "DC",
+    "zip": "20037",
+    "phone": "202-955-5757",
+    "website_url": "https://www.ctr4dermatology.com",
+    "social_instagram": "https://www.instagram.com/ctr4dermatology/",
+    "cta_type": "call",
+    "cta_url": "https://www.ctr4dermatology.com",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://travelnoire.com/50-in-50-black-dermatologists-across-the-united-states",
+        "https://www.ctr4dermatology.com/cheryl-m-burgess/",
+        "https://www.ctr4dermatology.com/sitemap_index.xml",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1881756872"
+      ],
+      "note": "Black-owned: Travel Noire '50 In 50: Black Dermatologists Across The United States' (2019, updated 2021-02-05) lists Cheryl Burgess MD, FAAD at 2311 M Street NW Suite 504 (the practice address; the list does not print the practice name); own site bio says she founded the Center for Dermatology and Dermatologic Surgery. NPI: 1881756872, active, Dermatology (lic MD15582 DC), NPI checked. Open: site sitemap lastmod 2026-11-10; footer (c) 2026. Address and phone match own site and NPPES. Site has an appointment request form only (no live booking), so cta = call. founded_year left null (1988 seen only on a third-party conference bio)."
+    }
   }
 ]
