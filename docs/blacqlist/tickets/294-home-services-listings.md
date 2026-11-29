@@ -1,6 +1,6 @@
 # Ticket 294: Black-Owned Home Services Listings
 
-**Status:** Built, PR open. One migration (new subcategory) plus 58 seed rows. Merge, the staging seed and the prod seed each wait for the founder's OK.
+**Status:** Merged #430 (`7107c6c`), live on staging and prod 2026-11-29. One migration (new subcategory) plus 58 seed rows; Quick Mount added after in a follow-up PR (59 rows, 35 published).
 
 ## Why
 
@@ -40,8 +40,7 @@ On 2026-11-29 the founder asked for "a comprehensive search and insertion of bla
 
 ## Not Done Here
 
-- **Quick Mount** (TV mounting): Instagram bio says Black-owned, but no city is known. Not in any city file.
-- Volume is under the target (58 vs about 160). The second passes found little under the strict bar; see the sourcing doc.
+- Volume is under the target (59 vs about 160). The second passes found little under the strict bar; see the sourcing doc.
 - Existing listings were not moved into Laundry & Dry Cleaning. Dry-run `suggest-subcategories.ts --into=laundry-dry-cleaning` on staging after the migration.
 
 ## Rollout
@@ -50,4 +49,4 @@ On 2026-11-29 the founder asked for "a comprehensive search and insertion of bla
 2. Staging: apply migration `20261208000000`; `pnpm seed:launch --yes --categories=cleaning-services,laundry-dry-cleaning,organizing-staging,smart-home-installation,landscaping-outdoor,home-repair-renovation`; geocode; embed; spot-check search ("laundromat", "TV mounting", "closet", "house cleaning Houston").
 3. Prod (GATE-DATA): same migration, same scoped seed, geocode. Embeddings fill on the daily cron.
 
-**Undo:** the seed is insert-only, so undo is a delete by slug of the 58 new rows (list in the sourcing doc), then `DELETE FROM categories WHERE slug = 'laundry-dry-cleaning'` once it has no listings.
+**Undo:** the seed is insert-only, so undo is a delete by slug of the 59 new rows (list in the sourcing doc), then `DELETE FROM categories WHERE slug = 'laundry-dry-cleaning'` once it has no listings.

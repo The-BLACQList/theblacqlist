@@ -1,6 +1,6 @@
 # Black-Owned Home Services: Sourcing (Ticket 294)
 
-Researched 2026-11-29. **58 new listings: 34 published, 24 draft.** Web research only; no business was contacted.
+Researched 2026-11-29. **59 new listings: 35 published, 24 draft.** Web research only; no business was contacted.
 
 ## Evidence Bar
 
@@ -12,7 +12,7 @@ Researched 2026-11-29. **58 new listings: 34 published, 24 draft.** Web research
 
 | City          | Published | Draft  |
 | ------------- | --------- | ------ |
-| Atlanta       | 12        | 4      |
+| Atlanta       | 13        | 4      |
 | Houston       | 2         | 2      |
 | Dallas        | 2         | 3      |
 | Memphis       | 2         | 4      |
@@ -25,14 +25,14 @@ Researched 2026-11-29. **58 new listings: 34 published, 24 draft.** Web research
 | Chicago       | 1         | 3      |
 | Detroit       | 1         | 2      |
 | Los Angeles   | 2         | 2      |
-| **Total**     | **34**    | **24** |
+| **Total**     | **35**    | **24** |
 
 | Category                 | Published | Draft |
 | ------------------------ | --------- | ----- |
 | Cleaning                 | 14        | 10    |
 | Laundry & Dry Cleaning   | 9         | 2     |
 | Organizing & Staging     | 4         | 4     |
-| Smart Home & TV Mounting | 0         | 1     |
+| Smart Home & TV Mounting | 1         | 1     |
 | Landscaping              | 3         | 3     |
 | Handyman & Repair        | 4         | 4     |
 
@@ -48,13 +48,10 @@ These meet the bar, but one leg is thinner than the rest:
 - **Let Us Love Your Lawn** (Atlanta) and **Our Community Laundromat** (Detroit): 2025-26 activity rests on the own site's live booking and sitemap dates, no dated review or post.
 - **Pearl Lee's Washtub** (Brooklyn): street address is from a listing site, not the business.
 
-## Held Out
-
-- **Quick Mount** (TV mounting): Instagram bio says Black-owned, but nothing ties it to a city. Not in any city file until its location is confirmed. Row kept in the research scratch only.
-
 ## Published After the Founder's Check
 
 - **Infinite Handyman Services** and **Artisan Carpentry** (Atlanta): own Instagram bio says Black-owned, but logged-out Instagram hides post dates. The founder checked both signed in on 2026-11-29, saw 2025-26 posts, and they are now published.
+- **Quick Mount** (Atlanta, TV mounting): first held out because nothing tied it to a city. The founder confirmed it posts in 2025-26 and is in Atlanta (2026-11-29); added in a follow-up PR and published.
 
 ## Rows
 
@@ -67,6 +64,7 @@ These meet the bar, but one leg is thinner than the rest:
 | Atlanta       | Grand Landscapes (`grand-landscapes`)                                           | Landscaping              | published | Black-owned: VoyageATL interview (2020-12-16) with Kaylin Johnson, who says ownership was transferred to her 'because I am a double minority, being that I am a black woman'. Open: Rockdale County HUB and SBE Database dated 2025-02-28 lists Kaylin Johnson / Conyers; own site (c) 2026 seen 2026-11-29 (GoDaddy auto-year, weaker). BBB start date 2019-11-20 (third-party, not used for founded_year).                                                                                                                                                                                                                                                                                                                                                                                                                    | [1](https://voyageatl.com/interview/inspiring-conversations-kaylin-johnson-grand-landscapes/) [2](https://rockdalecountyga.gov/wp-content/uploads/2025/02/HUB-and-SBE-Database-02282025.pdf) [3](https://grandlandscapesga.com/)                                                                                                                                                             |
 | Atlanta       | Happy Labor (`happy-labor`)                                                     | Landscaping              | published | Black-owned: own site says 'Happy Labor is proudly Black-Owned'. Open: own site (c) 2026, seen 2026-11-29; site cites a Best of Georgia 2025 award and Nextdoor Neighborhood Fave 2023-2025 (badges shown on own site, not checked with the awarding bodies).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | [1](https://www.happylaborllc.com/)                                                                                                                                                                                                                                                                                                                                                          |
 | Atlanta       | Infinite Handyman Services (`infinite-handyman-services`)                       | Handyman & Repair        | published | Black-owned: own Instagram bio says 'Reliable Handyman Services across Atlanta Mon-Fri 5p-8p Sat-Sun 7a-7p Black Owned!'. Open: NOT confirmed. Logged-out Instagram shows no post dates; founder to check signed in before publishing. Bio text as indexed by web search (profile not readable logged out), seen 2026-11-29. City (Rex) and phone are third-party: BBB, MapQuest and Yelp per search results (BBB page returned 403 to a direct read; HomeAdvisor/Angi list College Park). Hours from the Instagram bio only, so hours left empty. Angi says in business since 2014 (third-party, not used). No own website found; a Facebook page exists (facebook.com/infinitehandyman).                                                                                                                                      | [1](https://www.instagram.com/infinitehandyman/) [2](https://www.bbb.org/us/ga/rex/profile/handyman/infinite-handyman-services-0443-28141388) [3](https://www.mapquest.com/us/georgia/infinite-handyman-services-431806841)                                                                                                                                                                  |
+| Atlanta       | Quick Mount (`quick-mount`)                                                     | Smart Home & TV Mounting | published | Black-owned: own Instagram bio says 'Black Owned Business' (TV mounting and home automation). Open and in Atlanta: founder confirmed both on 2026-11-29 (signed in). No site, phone or address; bookings by Instagram message. | [1](https://www.instagram.com/quickmount/) |
 | Atlanta       | Let Us Love Your Lawn (`let-us-love-your-lawn`)                                 | Landscaping              | published | Black-owned: own About page says 'As a Black-owned business in Atlanta...'. Open: own sitemap lastmod 2026-10-20 (also 2025-09-04), seen 2026-11-29. Activity proof is the sitemap date only; no Instagram found.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | [1](https://www.letusloveyourlawn.com/)                                                                                                                                                                                                                                                                                                                                                      |
 | Atlanta       | M2S Cleaning Services (`m2s-cleaning-services`)                                 | Cleaning                 | published | Black-owned: own site calls it 'a black-owned and operated commercial and residential cleaning service' (also female-owned). Open: online booking live; service prices on own site updated 2025-08-24 and 2026-01-24, page last updated 2026-11-17, seen 2026-11-29. Hours from own site. Phone has a 657 area code but the business is Mableton-based per own site.                                                                                                                                                                                                                                                                                                                                                                                                                                                            | [1](https://www.m2scleaningservices.com/) [2](https://www.m2scleaningservices.com/services)                                                                                                                                                                                                                                                                                                  |
 | Atlanta       | Mac n Jac Cleaners (`mac-n-jac-cleaners`)                                       | Laundry & Dry Cleaning   | published | Black-owned: own site says 'As a Black, family, and veteran-owned business'. Open: home page modified 2026-11-14 and contact pages 2026-10-30 (WordPress API), home-page video uploaded 2026-11, seen 2026-11-29. Address, phone and hours are the Camp Creek location; Cascade location is 2271 Cascade Rd SW, Atlanta 30311, (404) 758-4848. Founded 1947 is the brand's start, not the current owner's.                                                                                                                                                                                                                                                                                                                                                                                                                      | [1](https://www.macnjaccleanersatl.com/) [2](https://www.macnjaccleanersatl.com/about-us/)                                                                                                                                                                                                                                                                                                   |
