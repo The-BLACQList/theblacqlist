@@ -5500,7 +5500,7 @@
     "name": "Art of Aesthetics Dental Studio",
     "slug": "art-of-aesthetics-dental-studio",
     "tagline": "General and cosmetic dental studio on Peachtree Road in Atlanta.",
-    "description": "Art of Aesthetics Dental Studio is a general and cosmetic dental practice on Peachtree Road in Atlanta that opened in August 2023. It is run as a partnership by dentists Dr. Quodarrius Toney, Dr. David Motoban and Dr. Jessica Davis.",
+    "description": "Art of Aesthetics Dental Studio is a general and cosmetic dental practice on Peachtree Road in Atlanta that opened in August 2023. It is led by Dr. Quodarrius \"Dr. Q\" Toney, DDS, with Dr. Jessica Davis, DMD.",
     "listing_type": "business",
     "city_slug": "atlanta-ga",
     "category_slug": "dentists",
@@ -5528,9 +5528,12 @@
       "sources": [
         "https://www.blackenterprise.com/glorilla-dentist-new-atlanta-practice/",
         "https://theartofaesthetic.com/",
-        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=MOTOBAN&state=GA"
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=MOTOBAN&state=GA",
+        "https://www.24-7pressrelease.com/press-release/514319/dr-q-americas-best-dentist-marks-1st-anniversary-with-free-dental-care-event;",
+        "https://theartofaesthetic.com/about/",
+        "https://theartofaesthetic.com/page-sitemap.xml"
       ],
-      "note": "Black-owned: Black Enterprise (Aug 21 2023) reports Black dentists Toney, Motoban and Davis opened the practice as partners (grand opening Aug 19 2023). NPI: David Motoban 1669147161, active GA dentist (NPI LOCATION Fayetteville GA); Toney 1699420166 active with a TN LOCATION; no org NPI found. Open: live online scheduler; site image uploads dated Jun-Jul 2025. Address/phone from own site. Practice also has a Beverly Hills location. MERGE 2026-11-29: draft: no NPI at the Atlanta address (Toney NPI is at Professional Smile Aesthetics, Germantown TN, same owner), and the only 2025-26 sign is Jun-Jul 2025 media uploads (pass-2 check)."
+      "note": "Black-owned: Black Enterprise (Aug 21 2023) says 'the Black doctors' Toney, Motoban and Davis opened the joint practice (grand opening Aug 19 2023); a self-issued 24-7 Press Release (Sep 14 2024) calls Dr. Q 'the proud owner of Art of Aesthetics dental studio'. Own About page (checked 2026-11-29) now features Dr. Q ('The man behind the brand') and Dr. Jess only; Motoban no longer listed. NPI: Toney 1699420166 active, TN license, LOCATION Germantown TN (Professional Smile Aesthetics); Motoban 1669147161 active, GA, LOCATION Fayetteville GA; possible Jessica Davis DMD 1376217661, LOCATION Kennesaw GA (unconfirmed match); no org NPI and nothing in NPPES at 3930 Peachtree Rd. Open: own sitemap shows homepage updated 2026-07-21 and shop 2026-07-17; live online scheduler; hours Mon-Fri 8-5 on own site. Address/phone from own site. Practice also has a Beverly Hills location. Still draft (pass 2, 2026-11-29): no NPI ties a GA-licensed owner to the Atlanta office; GA license lookup blocked by a bot check."
     }
   },
   {
@@ -5610,7 +5613,7 @@
         "https://www.brookhavendentalgroup.com/dr-charlene-brown/",
         "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=GA&organization_name=BROOKHAVEN+DENTAL%2A"
       ],
-      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft); own site does not state owner explicitly. NPI: org 1295602282 BROOKHAVEN DENTAL GROUP LLC, active, enumerated 2025-10-22; Brown individual 1104219492 active, General Practice, same address. Open: org NPI Oct 2025, site footer 2026, live Zocdoc booking. Address, phone and hours from own site."
+      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' (directory, draft; it also calls her owner); own Dr. Charlene Brown page (checked 2026-11-29) says 'Shortly after her return to Atlanta, Brookhaven Dental Group was created' with no owner word and no mention of Black. A Rolling Out piece (Oct 29 2022) on Dr. Charlene Brown exists but returned 403, not read. NPI: org 1295602282 BROOKHAVEN DENTAL GROUP LLC, active, enumerated 2025-10-22; Brown individual 1104219492 active, General Practice, same address. Vitals shows her GA license 'Expired' 2025 (aggregator, likely stale; GA board lookup blocked, not verified). Open: org NPI Oct 2025, site footer 2026, live Zocdoc booking. Address, phone and hours from own site."
     }
   },
   {
@@ -5647,7 +5650,7 @@
         "https://greenbriardentalcare.com/meet-dr-clarke/",
         "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=GA&organization_name=GREENBRIAR+DENTAL%2A"
       ],
-      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft). 1983 opening and 2000 acquisition from that FindABlackDoctor bio (aggregator). NPI: org 1174979082 GREENBRIAR DENTAL CARE, P.C., active, under Clarke's GA license 11500; Clarke individual 1407999477 active, General Practice. Open: live online scheduler; site footer 2026. Address/phone from own site (NPPES adds Ste X306). Hours not listed."
+      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft). 1983 opening and 2000 acquisition from that FindABlackDoctor bio (aggregator); own Meet Dr. Clarke page (checked 2026-11-29) says only that she 'is proud to continue the legacy' of the practice, no owner wording, no mention of Black. NPI: org 1174979082 GREENBRIAR DENTAL CARE, P.C., active, under Clarke's GA license 11500; Clarke individual 1407999477 active, General Practice. Vitals shows her GA license 'Expired' 2025 (aggregator, likely stale; GA board lookup blocked by a bot check, not verified). Open: live online scheduler; site footer 2026; no dated 2025-26 item. Address/phone from own site (NPPES adds Ste 306). Hours not listed."
     }
   },
   {
@@ -5666,14 +5669,57 @@
     "city_text": "Marietta",
     "state": "GA",
     "zip": "30062",
-    "phone": "888-464-6177",
+    "phone": "770-527-1913",
     "website_url": "https://growthguidancecounselingservices.com/",
     "social_instagram": null,
     "cta_type": "book",
     "cta_url": "https://growthguidancecounselingservices.com/book",
     "price_range": null,
     "founded_year": null,
-    "hours": [],
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "10:00",
+        "close_time": "20:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "10:00",
+        "close_time": "20:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "10:00",
+        "close_time": "20:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "10:00",
+        "close_time": "20:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "10:00",
+        "close_time": "19:00",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": "10:00",
+        "close_time": "14:00",
+        "is_closed": false
+      }
+    ],
     "links": [],
     "_verified": {
       "on": "2026-11-29",
@@ -5682,9 +5728,11 @@
       "sources": [
         "https://www.blackenterprise.com/black-woman-entrepreneu-mental-health-practices-3-states/",
         "https://cobbchamber.org/?p=42686",
-        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=LOGAN&first_name=JALINIA"
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=LOGAN&first_name=JALINIA",
+        "https://growthguidancecounselingservices.com/team-member/jalinia-logan/",
+        "https://growthguidancecounselingservices.com/blog/"
       ],
-      "note": "Black-owned: Black Enterprise (Mar 1 2026) profiles founder Jalinia Logan as 'the Black woman entrepreneur who owns mental health practices in 3 states'; Cobb Chamber release (Jan 5 2024) calls it a 'black owned therapy private practice'. NPI: 1316587520, active, Social Worker Clinical; NPI LOCATION is Mokena IL (IL license), org NPI 1023641685 is Oak Lawn IL - no GA location record found, so GA match rests on the Cobb Chamber grand opening. Open: Black Enterprise Mar 2026. Address/phone from own site. The booking page submits an appointment request. MERGE 2026-11-29: draft and moved to mental-health-therapy: owner and org NPIs are in Illinois, no Georgia NPI for the Marietta office, so Georgia activity is unproven (pass-2 check)."
+      "note": "Black-owned: own site footer says 'A Black-owned group therapy practice serving Georgia, Illinois, and Florida' and lists Jalinia Logan as 'Founder - CEO' (checked 2026-11-29); Black Enterprise (Mar 1 2026) profiles Logan as 'the Black woman entrepreneur who owns mental health practices in 3 states'; Cobb Chamber release (Jan 5 2024) calls it a 'black owned therapy private practice'. NPI: owner 1316587520, active, Social Worker Clinical, IL license, LOCATION Mokena IL; org 1023641685 Oak Lawn IL. No NPI at the Marietta office. Own site lists GA clinicians Kaylah Keitt (NPI 1134029614, GA APC license, LOCATION Marietta 30064 at a different address, enumerated 2026-11-09) and Marjorie Bonheur (NPI 1194412213, GA LMSW, LOCATION Alpharetta). Open: blog posts dated Oct 7 2026, footer 2026, Black Enterprise Mar 2026. Address, Georgia phone and hours from own Georgia location page. The booking page submits an appointment request. Still draft (pass 2, 2026-11-29): owner holds no GA license/NPI and nothing in NPPES ties a clinician to 2551 Roswell Rd; GA license board lookup (verify.sos.ga.gov) blocked by a bot check."
     }
   },
   {
@@ -5719,9 +5767,11 @@
       "sources": [
         "https://www.findablackdoctor.com/?p=3569593",
         "https://metroatlantaceo.com/news/2025/09/intown-pediatrics-adolescent-medicine-celebrates-19-years-exceptional-pediatric-care-and-community-service-atlanta",
-        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=SELLS&first_name=DENETA&state=GA"
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=SELLS&first_name=DENETA&state=GA",
+        "https://intownpediatrics.com/meet-us/;",
+        "https://intownpediatrics.com/"
       ],
-      "note": "Black-owned: FindABlackDoctor directory listing marked 'Black-Owned: Yes' only (directory, draft). Founder and 2006 date from Metro Atlanta CEO (Sep 9 2025). NPI: 1114982998 Sells, active, Pediatrics (GA lic); org NPI 1457375073. Open: Metro Atlanta CEO Sep 2025; own site posted a Nov 25 Thanksgiving schedule. Address/phone from own site (Glenwood office). Hours left empty: Sunday not listed."
+      "note": "Black-owned: FindABlackDoctor directory listing marked 'Black-Owned: Yes' only (directory, draft); own site, Metro Atlanta CEO (Sep 2025) and searches on 2026-11-29 found no news, own-site or certification source saying Black-owned. Founder: own Meet Us page says 'Dr. Sells opened Intown Pediatric and Adolescent Medicine in September 2006'; Metro Atlanta CEO agrees. NPI: 1114982998 Sells, active, Pediatrics (GA lic); org NPI 1457375073, LOCATION matches. Open: own blog posts dated Nov 26 2026 and Oct 7 2026; Metro Atlanta CEO Sep 2025. Address/phone from own site (Glenwood office); other offices Brookhaven and Decatur. Hours left empty: Sunday not listed."
     }
   },
   {
@@ -5801,44 +5851,7 @@
         "https://lighthousepediatriccare.com/",
         "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=GA&organization_name=LIGHTHOUSE+PEDIATRIC%2A"
       ],
-      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft). 2022 start date from that FindABlackDoctor bio (aggregator); consistent with org NPI enumerated 2022-04-21. NPI: org 1861136483 LIGHTHOUSE PEDIATRICS LLC, active, Pediatrics; Wilson 1043497985 active, Pediatrics, same address. Open: own site newsletter dated Aug 11 2026, footer 2026. Address, phone and hours from own site; no online booking (portal only)."
-    }
-  },
-  {
-    "name": "Pediatric Works",
-    "slug": "pediatric-works",
-    "tagline": "Concierge pediatric practice in Sandy Springs, membership-based with no insurance.",
-    "description": "Pediatric Works is a concierge pediatric practice in the Sandy Springs area of Atlanta. It was founded by Dr. Kimberly Works, MD, FAAP, and operates on a membership model without insurance billing.",
-    "listing_type": "business",
-    "city_slug": "atlanta-ga",
-    "category_slug": "pediatric-healthcare",
-    "location_type": "physical",
-    "status": "draft",
-    "is_featured": false,
-    "ownership_label": "black_owned",
-    "address_line_1": "6065 Lake Forrest Dr, Suite 250",
-    "city_text": "Atlanta",
-    "state": "GA",
-    "zip": "30328",
-    "phone": "404-301-2191",
-    "website_url": "https://www.pediatricworks.co/",
-    "social_instagram": "https://www.instagram.com/pediatricworks/",
-    "cta_type": "book",
-    "cta_url": "https://api.leadconnectorhq.com/widget/booking/kuq1CZxiPz8sWVJXERJF",
-    "price_range": null,
-    "founded_year": null,
-    "hours": [],
-    "links": [],
-    "_verified": {
-      "on": "2026-11-29",
-      "verdict": "open",
-      "confidence": "medium",
-      "sources": [
-        "https://iamblackbusiness.com/directory/health-and-wellness/pediatric-works",
-        "https://www.pediatricworks.co/",
-        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=GA&organization_name=PEDIATRIC+WORKS%2A"
-      ],
-      "note": "Black-owned: I Am Black Business directory listing only (directory, draft); member of the Atlanta Black Chambers per that listing. NPI: org 1871292979 PEDIATRIC WORKS, active, at the Lake Forrest address; Dr. Works' individual NPI 1285992073 is active with a Tifton LOCATION. Open: live online booking widget; site footer 2025. Address/phone from own site."
+      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft); own site and newsletters name 'Dr. Wilson's Corner' but never say owner, founder or Black (checked 2026-11-29). Opening date: own Dec 2022 newsletter says 'Lighthouse Pediatrics first opened its doors on October 17, 2022' (https://irp.cdn-website.com/64a43303/files/uploaded/December-2022_v4.pdf). NPI: org 1861136483 LIGHTHOUSE PEDIATRICS LLC, active, Pediatrics; Wilson 1043497985 active, Pediatrics, same address. Open: own site newsletter dated Aug 11 2026, footer 2026. Address, phone and hours from own site; no online booking (portal only)."
     }
   },
   {
@@ -5873,9 +5886,11 @@
       "sources": [
         "https://www.findablackdoctor.com/?p=3568095",
         "https://socahcenter.com/",
-        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=HILL&first_name=NIKKI&state=GA"
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=HILL&first_name=NIKKI&state=GA",
+        "https://socahcenter.com/about-us/;",
+        "https://voyageatl.com/interview/meet-skin-culture-hair-center-socah-center-atlanta-ga-30345"
       ],
-      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft); own site says founder but uses 'skin of color', not 'Black'. NPI: 1447568506 Nikki Hill, active, Dermatology (GA lic 71694), LOCATION matches; org NPI 1013384064 NIKKI D. HILL MD LLC (Tucker, older address). Open: site 'Last updated October 2026', blog posts dated Oct 7 2026. Address/phone from own site. Hours not listed on site."
+      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft); own site says founder but uses 'skin of color' / 'textured hair and deeper skin tones', not 'Black'; VoyageATL interviews (Mar 14 2017, Aug 28 2019) confirm she opened the practice in 2015 but never say Black (checked 2026-11-29). Emory Healthcare lists her under 'Emory Healthcare Network' affiliation at the SOCAH address (network, not employment). NPI: 1447568506 Nikki Hill, active, Dermatology (GA lic 71694), LOCATION matches; org NPI 1013384064 NIKKI D. HILL MD LLC (Tucker, older address). Open: site 'Last updated October 2026', blog posts dated Oct 7 2026. Address/phone from own site. Hours not listed on site."
     }
   },
   {
@@ -5953,9 +5968,10 @@
       "sources": [
         "https://www.findablackdoctor.com/?p=3569902",
         "https://drleahmcferren.com/",
-        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=MCFERREN&first_name=LEAH&state=GA"
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=MCFERREN&first_name=LEAH&state=GA",
+        "https://drleahmcferren.com/sitemap.xml"
       ],
-      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft). NPI: 1508943713, active, Optometrist (GA lic OPT01216), LOCATION matches (NPPES phone ends 3800; own site 3500 used). Open: weakest activity of the set - live Eyefinity online scheduler; FindABlackDoctor profile photo Jan 2025; no dated content on own site. Address, phone and hours from own site."
+      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft). Own Our Practice page (checked 2026-11-29): 'She has been in practice since 1989', member of the National Optometric Association; no owner or Black wording (NOA membership is not ownership evidence). NPI: 1508943713, active, Optometrist (GA lic OPT01216), LOCATION matches (NPPES phone ends 3800; own site 3500 used). Open: weakest activity of the set - live Eyefinity online scheduler; own sitemap lastmod 2026-10-10 on every page (bulk regeneration); FindABlackDoctor profile photo Jan 2025; no dated content on own site. Address, phone and hours from own site."
     }
   }
 ]
