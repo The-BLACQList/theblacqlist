@@ -1384,5 +1384,42 @@
       ],
       "note": "FDIC record: active, MDI status Black or African American owned, established 03/23/1992, report date 06/30/2026. Branch address and phone from the bank's locations page (Progress Plaza)."
     }
+  },
+  {
+    "name": "Team Clean",
+    "slug": "team-clean",
+    "tagline": "Commercial janitorial, disinfecting and specialty cleaning across Philadelphia.",
+    "description": "Team Clean is a Philadelphia commercial cleaning and janitorial company founded in 1983 by Donna Allie, PhD, who remains founder, president and CEO. It cleans government buildings, offices, schools, warehouses, stadiums and life-science sites, and offers disinfection, biohazard and hoarding clean-up.",
+    "listing_type": "business",
+    "city_slug": "philadelphia-pa",
+    "category_slug": "cleaning-services",
+    "location_type": "service_area",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Philadelphia",
+    "state": "PA",
+    "zip": null,
+    "phone": "267-514-8326",
+    "website_url": "https://team-clean.com/",
+    "social_instagram": "https://www.instagram.com/team_clean_inc/",
+    "cta_type": "get-quote",
+    "cta_url": "https://team-clean.com/",
+    "price_range": null,
+    "founded_year": 1983,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://technical.ly/philly/2020/11/20/team-clean-donna-allie/",
+        "https://team-clean.com/",
+        "https://www.phila.gov/ethicsboard/settlement%20agreements/sa_teamclean_approvedbyBoard_11.19.25.pdf"
+      ],
+      "note": "Black-owned: Technical.ly (2020-11-20) profiles founder Donna Allie and her 'success as a Black business owner in the cleaning service industry'; own site says only '100% Minority & Woman Owned'; ByBlack 'Verified' listing. Open: own site copyright 2026; registered City of Philadelphia lobbying principal for 2025 (Board of Ethics settlement approved 2025-11-19 for a late Q2 2025 filing, $2,000 fine, resolved). Phone, founded year and services from own site. Office is 4900 S. Broad St Suite 120 (own site) but they come to clients, so service_area. Caveat: US DOT DBE database lists MDOT/WMATA decertification + appeal entries (undated, outcome not shown) for Team Clean, Inc.; certification issue, not fraud press. Commercial-only, no residential service listed."
+    }
   }
 ]

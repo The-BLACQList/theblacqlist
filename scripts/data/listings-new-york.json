@@ -1377,5 +1377,158 @@
       ],
       "note": "Black-owned: Black-Owned Brooklyn profile names the owners. Open: own shop lists Tue to Sun hours and current products, though no dated 2025 or 2026 item was found."
     }
+  },
+  {
+    "name": "Stuy Wash N Dry",
+    "slug": "stuy-wash-n-dry",
+    "tagline": "Laundromats with wash-and-fold, dry cleaning and pickup and delivery in Brooklyn.",
+    "description": "Stuy Wash N Dry is a family-run laundromat chain opened in 2019 by Victor and Sharon Holliday, with seven Brooklyn stores in Bedford-Stuyvesant and East New York. It offers self-service laundry, wash-and-fold, dry cleaning, sneaker cleaning and pickup and delivery.",
+    "listing_type": "business",
+    "city_slug": "new-york-ny",
+    "category_slug": "laundry-dry-cleaning",
+    "location_type": "hybrid",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "213 Stuyvesant Avenue",
+    "city_text": "Brooklyn",
+    "state": "NY",
+    "zip": "11221",
+    "phone": "718-455-2021",
+    "website_url": "https://www.stuywashndryny.com/",
+    "social_instagram": "https://www.instagram.com/stuywashndry/",
+    "cta_type": "visit",
+    "cta_url": "https://www.stuywashndryny.com/",
+    "price_range": null,
+    "founded_year": 2019,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.stuywashndryny.com/",
+        "https://brooklyn.news12.com/2025/02/25/black-history-month-stuy-wash-n-dry-more-than-just-a-laundromat/6H0MhgJ4LBecRH6HFV9F2M",
+        "https://www.instagram.com/stuywashndry/"
+      ],
+      "note": "Black-owned: own site says 'proudly Black-owned, woman-owned, and family-owned'; News12 Black History Month feature (2025-02-25) on owners Victor and Sharon Holliday; Instagram bio 'Black/Woman Owned Laundromat'. Open: News12 2025-02-25; Instagram posts Feb-Dec 2025. Address, zip and phone are the Stuyvesant Ave store from own site (site lists 7 stores; Putnam Ave 958 is the pickup/delivery center, 917-966-4835). Founded 2019 from News12. Hours not listed on own site."
+    }
+  },
+  {
+    "name": "Sudsy Water Laundry & Dry Cleaners",
+    "slug": "sudsy-water-laundry-dry-cleaners",
+    "tagline": "Laundromat, wash-and-fold and dry cleaning in Harlem and the Upper East Side.",
+    "description": "Sudsy Water Laundry & Dry Cleaners offers self-service laundry, wash-and-fold, dry cleaning and commercial laundry in Manhattan. Owner LaChena Clark opened the first Sudsy Water in the Bronx in 2009 and now runs stores in Harlem and on the Upper East Side.",
+    "listing_type": "business",
+    "city_slug": "new-york-ny",
+    "category_slug": "laundry-dry-cleaning",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "2394 Adam Clayton Powell Jr Blvd",
+    "city_text": "New York",
+    "state": "NY",
+    "zip": "10030",
+    "phone": "646-692-9505",
+    "website_url": "https://sudsywater.com/",
+    "social_instagram": null,
+    "cta_type": "visit",
+    "cta_url": "https://sudsywater.com/",
+    "price_range": null,
+    "founded_year": 2009,
+    "hours": [
+      {
+        "day": "monday",
+        "open_time": "06:00",
+        "close_time": "21:00",
+        "is_closed": false
+      },
+      {
+        "day": "tuesday",
+        "open_time": "06:00",
+        "close_time": "21:00",
+        "is_closed": false
+      },
+      {
+        "day": "wednesday",
+        "open_time": "06:00",
+        "close_time": "21:00",
+        "is_closed": false
+      },
+      {
+        "day": "thursday",
+        "open_time": "06:00",
+        "close_time": "21:00",
+        "is_closed": false
+      },
+      {
+        "day": "friday",
+        "open_time": "06:00",
+        "close_time": "21:00",
+        "is_closed": false
+      },
+      {
+        "day": "saturday",
+        "open_time": "06:00",
+        "close_time": "21:00",
+        "is_closed": false
+      },
+      {
+        "day": "sunday",
+        "open_time": "06:00",
+        "close_time": "21:00",
+        "is_closed": false
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://amsterdamnews.com/news/2023/03/16/keepin-it-real-sudsy-with-black-entrepreneur-lachena-clark/",
+        "https://sudsywater.com/"
+      ],
+      "note": "Black-owned: Amsterdam News (2023-03-16) profile 'Keepin' it real Sudsy with Black entrepreneur LaChena Clark' (owner; M/WBE certified); own site does not state ownership. Open: own site footer 'Copyright 2026' with current hours and phones. Address, phone and hours (daily 6am-9pm, holidays excepted) are the Harlem store from own site; zip 10030 is not on own site, taken from a directory listing seen in search. Second store: 172 E. 89th St (917-472-7079, daily 7am-9pm). Founded 2009 (first Bronx store) per Amsterdam News."
+    }
+  },
+  {
+    "name": "Pearl Lee's Washtub",
+    "slug": "pearl-lees-washtub",
+    "tagline": "Crown Heights laundromat with a bar, coffee and live events.",
+    "description": "Pearl Lee's Washtub is a laundromat and bar on Rogers Avenue in Crown Heights, Brooklyn, opened in 2023 by Theo DuPree and named after a family matriarch. Customers can do laundry while ordering drinks, coffee and food, and it hosts monthly live music and comedy nights.",
+    "listing_type": "business",
+    "city_slug": "new-york-ny",
+    "category_slug": "laundry-dry-cleaning",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "314 Rogers Avenue",
+    "city_text": "Brooklyn",
+    "state": "NY",
+    "zip": "11225",
+    "phone": null,
+    "website_url": null,
+    "social_instagram": null,
+    "cta_type": "visit",
+    "cta_url": null,
+    "price_range": null,
+    "founded_year": 2023,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.blackenterprise.com/black-owned-brooklyn-laundromat-goes-viral-for-having-a-bar/amp/",
+        "https://www.cbsnews.com/newyork/news/brooklyn-laundromats-hangout-spaces/",
+        "https://www.atly.com/location/Pearl-Lee's-Washtub"
+      ],
+      "note": "Black-owned: Black Enterprise (2023) calls it 'the Black-owned Brooklyn-based laundromat', owner Theo DuPree. Open: CBS New York feature dated 2026-06-23 (family-owned, GM Kirk Kennedy, monthly music/comedy). Address 314 Rogers Ave 11225 is NOT first-party: from NYC DOHMH inspection listing and atly.com directory (via search; DOHMH page not fetchable), consistent with 2023 news (Rogers Ave & Montgomery St). No own website, phone or Instagram found; 2023 news hours (8:30am-11pm) not used. Founded 2023 per opening coverage."
+    }
   }
 ]

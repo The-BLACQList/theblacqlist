@@ -83,6 +83,7 @@ const SCHEMA_TYPE_BY_CATEGORY: Record<string, string> = {
   'flooring-tile': 'HomeAndConstructionBusiness',
   'carpentry-woodworking': 'HomeAndConstructionBusiness',
   'moving-storage': 'MovingCompany',
+  'laundry-dry-cleaning': 'DryCleaningOrLaundry',
   'clothing-boutiques': 'ClothingStore',
   'streetwear-urban-fashion': 'ClothingStore',
   'formal-occasion-wear': 'ClothingStore',

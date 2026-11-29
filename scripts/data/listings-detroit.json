@@ -1460,5 +1460,158 @@
       ],
       "note": "Black-owned: owner Rachael Adadevoh-Woods named by CityBird (Feb 2025). Open: own site live, footer 2026. Phone not confirmed."
     }
+  },
+  {
+    "name": "Cleaning Goals LLC",
+    "slug": "cleaning-goals-llc",
+    "tagline": "Home, office and church cleaning serving Ecorse and the Downriver area.",
+    "description": "Cleaning Goals LLC is a family-run cleaning business based in Ecorse that describes itself as Black-owned on its Thumbtack profile. It offers residential, commercial and church cleaning, including deep cleans, move-in and move-out cleans and basic housekeeping, across the Downriver area.",
+    "listing_type": "business",
+    "city_slug": "detroit-mi",
+    "category_slug": "cleaning-services",
+    "location_type": "service_area",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Ecorse",
+    "state": "MI",
+    "zip": null,
+    "phone": null,
+    "website_url": null,
+    "social_instagram": null,
+    "cta_type": "get-quote",
+    "cta_url": "https://www.thumbtack.com/mi/ecorse/house-cleaning/cleaning-goals-llc/service/546289816639143938",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.thumbtack.com/mi/ecorse/house-cleaning/cleaning-goals-llc/service/546289816639143938"
+      ],
+      "note": "Black-owned: self-statement in the business's own About text on Thumbtack (\"a Black-owned, family-run cleaning business proudly serving the Downriver area\"), a third-party profile, so draft. Open: Thumbtack reviews dated May 31, Jun 3 and Jun 4, 2025. No own website, phone or Instagram found; cta_url is the Thumbtack profile (aggregator). Services and area taken from that profile. founded_year left null (profile only says '1 year in business')."
+    }
+  },
+  {
+    "name": "Odd Jobs Landscape & Pavers",
+    "slug": "odd-jobs-landscape-pavers",
+    "tagline": "Paver patios, outdoor kitchens and landscape design across Oakland County.",
+    "description": "Odd Jobs Landscape & Pavers is a West Bloomfield landscaping company that builds brick paver patios, retaining walls, fire pits, outdoor kitchens and pool decks, and does landscape design, sod and outdoor lighting. It serves Oakland County and nearby areas including Southfield, Royal Oak, Troy, Novi and Detroit.",
+    "listing_type": "business",
+    "city_slug": "detroit-mi",
+    "category_slug": "landscaping-outdoor",
+    "location_type": "service_area",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "West Bloomfield",
+    "state": "MI",
+    "zip": null,
+    "phone": "(248) 302-9175",
+    "website_url": "https://odd-jobs.co",
+    "social_instagram": "https://www.instagram.com/oddjobs.mi",
+    "cta_type": "get-quote",
+    "cta_url": "https://odd-jobs.co/contact/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://blac.media/stories/the-blac-list-detroit-area-black-owned-landscaping-companies",
+        "https://odd-jobs.co"
+      ],
+      "note": "Black-owned: listed in BLAC magazine's 'Detroit-area Black-owned landscaping companies' list (May 16, 2022); the list names no owner and the own site has no Black-owned statement, so kept as draft out of caution (BLAC is a curated media list and could support published if an owner is confirmed). Open: own site (c) 2025, three blog posts dated June 16, 2026, June 2026 image uploads. Phone and Instagram from own site."
+    }
+  },
+  {
+    "name": "Our Community Laundromat",
+    "slug": "our-community-laundromat",
+    "tagline": "Coin laundry, wash-and-fold pickup and a community pop-up space in northwest Detroit.",
+    "description": "Our Community Laundromat (OCL Detroit) is a laundromat in Detroit's Bethune Community neighborhood owned by La Cesha Brintley, opened in 2022 with a Motor City Match grant. It offers self-service coin laundry, commercial and residential wash-and-fold pickup, and a pop-up space used for children's reading, senior and small-business programs.",
+    "listing_type": "business",
+    "city_slug": "detroit-mi",
+    "category_slug": "laundry-dry-cleaning",
+    "location_type": "hybrid",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "15429 Schaefer Hwy",
+    "city_text": "Detroit",
+    "state": "MI",
+    "zip": "48227",
+    "phone": "(313) 340-9440",
+    "website_url": "https://www.ocldetroit.com/",
+    "social_instagram": null,
+    "cta_type": "book",
+    "cta_url": "https://www.ocldetroit.com/book-online",
+    "price_range": null,
+    "founded_year": 2022,
+    "hours": [
+      {
+        "day": "monday",
+        "open_time": "07:00",
+        "close_time": "19:00",
+        "is_closed": false
+      },
+      {
+        "day": "tuesday",
+        "open_time": "07:00",
+        "close_time": "19:00",
+        "is_closed": false
+      },
+      {
+        "day": "wednesday",
+        "open_time": "07:00",
+        "close_time": "19:00",
+        "is_closed": false
+      },
+      {
+        "day": "thursday",
+        "open_time": "07:00",
+        "close_time": "19:00",
+        "is_closed": false
+      },
+      {
+        "day": "friday",
+        "open_time": "07:00",
+        "close_time": "19:00",
+        "is_closed": false
+      },
+      {
+        "day": "saturday",
+        "open_time": "07:00",
+        "close_time": "19:00",
+        "is_closed": false
+      },
+      {
+        "day": "sunday",
+        "open_time": "07:00",
+        "close_time": "19:00",
+        "is_closed": false
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://detroitmi.gov/news/more-just-place-wash-clothes-motor-city-match-winner-our-community-laundromat-doubles-neighborhood",
+        "https://www.degc.org/post/more-than-just-a-place-to-wash-clothes-motor-city-match-winner-opens-laundromat-that-doubles-as-a",
+        "https://www.ocldetroit.com/",
+        "https://www.ocldetroit.com/sitemap.xml",
+        "https://www.ocldetroit.com/book-online"
+      ],
+      "note": "Black-owned: City of Detroit news page and DEGC release (Mar 2022) call it a Black-owned, woman-owned laundromat run by La Cesha Brintley, a Motor City Match winner. Open: own site live 2026-11-29 with hours and 'Schedule Pickup' booking; its sitemap shows pages lastmod 2026-10-25 and booking-services lastmod 2026-10-05. No dated post or review was found, so the 2026 activity rests on the site sitemap dates and live booking. Address, zip, phone and hours (7am-7pm all week) from own site. hybrid = storefront plus wash-and-fold pickup. founded_year 2022 from the city/DEGC opening story. Own site does not say Black-owned or name the owner."
+    }
   }
 ]

@@ -3072,5 +3072,158 @@
       ],
       "note": "Address from Zabihah and Baltimore Watchdog. Black-owned per Baltimore Watchdog (2019, co-owner Ricardo Thomas) and Visit Maryland. CAVEAT: no website or phone; latest activity is June 2025 photos. Facebook: facebook.com/sweet2thcakes. Distance to Metro is an estimate. Nearest stop: Morgan Boulevard (Blue/Silver), about 1.3 mi (estimate). Held as draft 2026-10-19: no site or phone, newest activity June 2025. Added for tester ask (Metro and airport coverage), 2026-10-19."
     }
+  },
+  {
+    "name": "Sonwray Garment Care",
+    "slug": "sonwray-garment-care",
+    "tagline": "Laundromat, wash-and-fold and laundry pickup and delivery in Washington, DC.",
+    "description": "Sonwray Garment Care runs self-service laundromats in Washington, DC, plus wash-and-fold and residential pickup and delivery across the DC metro area. The U.S. Chamber of Commerce CO-100 2026 profile describes it as a Black-owned, family-owned business founded in 2024, with Tomeka Wray as managing partner.",
+    "listing_type": "business",
+    "city_slug": "washington-dc",
+    "category_slug": "laundry-dry-cleaning",
+    "location_type": "hybrid",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "1104 Bladensburg Rd NE",
+    "city_text": "Washington",
+    "state": "DC",
+    "zip": "20002",
+    "phone": "(202) 388-0831",
+    "website_url": "https://www.sonwraygarmentcare.com/",
+    "social_instagram": "https://www.instagram.com/sonwraygarmentcare",
+    "cta_type": "book",
+    "cta_url": "https://app.trycents.com/new-order/YWs0/home",
+    "price_range": null,
+    "founded_year": 2024,
+    "hours": [
+      {
+        "day": "monday",
+        "open_time": "07:00",
+        "close_time": "20:00",
+        "is_closed": false
+      },
+      {
+        "day": "tuesday",
+        "open_time": "07:00",
+        "close_time": "20:00",
+        "is_closed": false
+      },
+      {
+        "day": "wednesday",
+        "open_time": "07:00",
+        "close_time": "20:00",
+        "is_closed": false
+      },
+      {
+        "day": "thursday",
+        "open_time": "07:00",
+        "close_time": "20:00",
+        "is_closed": false
+      },
+      {
+        "day": "friday",
+        "open_time": "07:00",
+        "close_time": "20:00",
+        "is_closed": false
+      },
+      {
+        "day": "saturday",
+        "open_time": "07:00",
+        "close_time": "20:00",
+        "is_closed": false
+      },
+      {
+        "day": "sunday",
+        "open_time": "07:00",
+        "close_time": "20:00",
+        "is_closed": false
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.uschamber.com/co/profiles/sonwray-garment-care",
+        "https://www.sonwraygarmentcare.com/"
+      ],
+      "note": "Black-owned: U.S. Chamber CO-100 2026 honoree profile says 'a Black-owned, minority-owned small business' (managing partner Tomeka Wray, founded 2024); own site says family-owned only. Open: own site (c) 2026 with live Cents booking; 2026 CO-100 honoree. Address/zip/hours = Trinidad store on own site (daily 7am-8pm, last load 7pm); second store 3127 Mt. Pleasant St NW 20010 not listed here. Own site shows two phones, (202) 388-0831 and (202) 525-2949, without saying which store each belongs to."
+    }
+  },
+  {
+    "name": "Clean Moves",
+    "slug": "clean-moves",
+    "tagline": "Move-in, move-out and deep cleaning across DC, Maryland and Northern Virginia.",
+    "description": "Clean Moves is a cleaning company based in Bowie, Maryland, doing move-in and move-out, deep, residential, commercial, turnover and student-housing cleaning. It serves Washington, DC, and parts of Maryland and Northern Virginia under the line 'We Clean You Move'.",
+    "listing_type": "business",
+    "city_slug": "washington-dc",
+    "category_slug": "cleaning-services",
+    "location_type": "service_area",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Bowie",
+    "state": "MD",
+    "zip": null,
+    "phone": "(855) 308-1188",
+    "website_url": "https://wecleanyoumove.com/",
+    "social_instagram": "https://www.instagram.com/wecleanyoumove/",
+    "cta_type": "book",
+    "cta_url": "https://wecleanyoumove.com/book-your-cleaning-today/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://byblack.us/business/clean-moves",
+        "https://wecleanyoumove.com/",
+        "https://www.instagram.com/wecleanyoumove/"
+      ],
+      "note": "Black-owned: only the ByBlack directory listing ('Clean Moves is a black-owned cleaning company', 'Verified by ByBlack', no certification date shown); own site and Instagram do not say it, owner not named. Open: own site (c) 2026 with booking page; Instagram post dated 2026-11-16. Phone from own site."
+    }
+  },
+  {
+    "name": "Hūza Home Harmony",
+    "slug": "huza-home-harmony",
+    "tagline": "Home decluttering, organizing and styling across the Washington, DC metro area.",
+    "description": "Hūza Home Harmony offers whole-home decluttering, organizing, move management and home styling across the DC, Maryland and Virginia area. It is run by organizer and stylist Malaika Lubega and was earlier named Huza Home Concepts.",
+    "listing_type": "business",
+    "city_slug": "washington-dc",
+    "category_slug": "organizing-staging",
+    "location_type": "service_area",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Washington",
+    "state": "DC",
+    "zip": null,
+    "phone": "(227) 204-9120",
+    "website_url": "https://huzahomeharmony.com/",
+    "social_instagram": "https://www.instagram.com/huzahomeharmony/",
+    "cta_type": "contact",
+    "cta_url": "https://huzahomeharmony.com/contact",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://phoenix-integration.aws.mapquest.com/us/district-of-columbia/huza-home-harmony-429196533",
+        "https://canvasrebel.com/meet-malaika-lubega",
+        "https://www.instagram.com/huzahomeharmony/"
+      ],
+      "note": "Black-owned: only a self-written MapQuest business listing ('began as a small, black-owned and woman-owned and operated business in 2019'), seen via search snippet; the page itself would not load. CanvasRebel interview (2024-04-08) has the owner describing her African (Rwandan/Ugandan) heritage, but no 'Black-owned' wording; own site says nothing on ownership. Open: Instagram post dated 2026-11-27. Phone shown on own site (a hidden link there points to a different number, 240-575-0005). Founded 2019 is from the self-listing only, so left null. Own site shows a K St NW office address; not used (service_area)."
+    }
   }
 ]

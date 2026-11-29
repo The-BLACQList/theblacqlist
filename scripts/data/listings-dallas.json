@@ -1487,5 +1487,295 @@
       ],
       "note": "Black business chamber: own site and Dallas Observer Feb 2025. Open: own site with a 2025 gala page and 2025 copyright. Top-up 2026-10-15: dropped 'Building A' so the address geocodes; suite kept."
     }
+  },
+  {
+    "name": "Keep It Klean Co.",
+    "slug": "keep-it-klean-co",
+    "tagline": "Home, move-out and commercial cleaning across Dallas–Fort Worth.",
+    "description": "Keep It Klean Co. is a family-run cleaning company led by a husband and wife, with Leon Brown listed as owner. It offers residential, commercial, industrial and specialty cleaning, including deep cleans, make-ready turnovers, hoarder cleanouts, floor care and carpet and upholstery extraction across the Dallas–Fort Worth area.",
+    "listing_type": "business",
+    "city_slug": "dallas-tx",
+    "category_slug": "cleaning-services",
+    "location_type": "service_area",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Dallas",
+    "state": "TX",
+    "zip": null,
+    "phone": null,
+    "website_url": null,
+    "social_instagram": null,
+    "cta_type": "contact",
+    "cta_url": null,
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://texasmetronews.com/black-business-keep-it-klean-co/",
+        "https://www.dallasblackchamber.org/members-directory/keep-it-klean-co."
+      ],
+      "note": "Black-owned: Texas Metro News 'Black Business' profile (2026-09-08) calls it a 'family-owned, Black-owned cleaning company'; Dallas Black Chamber member page (owner Leon Brown, lastmod 2025-11-03) says 'Black owned husband and wife led'. Open: TMN profile dated 2026-09-08. Own domain keepitkleanco.com currently serves a parked/consent page, so website_url and cta_url null; phone (469) 402-9376 appears only in TMN, not own site/Google, so left null. Chamber lists hours (Mon–Fri 6a–11p, Sat 6a–5p, Sun by appt) – not own site, so hours []. city_text from chamber address (Blair Rd, Dallas 75231; not published)."
+    }
+  },
+  {
+    "name": "In Sight Organizer",
+    "slug": "in-sight-organizer",
+    "tagline": "Home organizing, decluttering, packing and unpacking across Dallas–Fort Worth.",
+    "description": "In Sight Organizer is a Dallas home and business organizing company owned by Amber Danielle. Its teams handle sorting and decluttering, packing and unpacking, haul-away and donation, home staging and decorating, home office organizing and move planning across the DFW Metroplex.",
+    "listing_type": "business",
+    "city_slug": "dallas-tx",
+    "category_slug": "organizing-staging",
+    "location_type": "service_area",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Dallas",
+    "state": "TX",
+    "zip": null,
+    "phone": "(817) 715-3535",
+    "website_url": "https://insightorganizer.com/",
+    "social_instagram": "https://www.instagram.com/insight_organizer",
+    "cta_type": "get-quote",
+    "cta_url": "https://insightorganizer.com/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": "monday",
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": "tuesday",
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": "wednesday",
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": "thursday",
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": "friday",
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": "saturday",
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://insightorganizer.com/"
+      ],
+      "note": "Black-owned: own site footer reads 'Black Owned Business · Women Owned Business · Dallas, Texas'; owner Amber Danielle named on site. Open: site shows Google reviews dated Aug 4, Aug 9, Aug 21 and Oct 18, 2026; booking via quote form + $140 deposit. Sunday 'by appointment' omitted from hours. Site links two Instagram handles (@insight_organizer in footer, @insightorganizer in header) – used footer handle. Copyright line says 2018 (not used as founded_year)."
+    }
+  },
+  {
+    "name": "Valor & Vine Landscaping LLC",
+    "slug": "valor-and-vine-landscaping",
+    "tagline": "Lawn care, landscaping and outdoor property work in Celina and nearby towns.",
+    "description": "Valor & Vine Landscaping LLC is a veteran-owned, family-operated landscaping company based in Celina, Texas. It offers routine lawn maintenance, landscaping and exterior property services for homes and businesses, with free estimates, in Celina and surrounding areas.",
+    "listing_type": "business",
+    "city_slug": "dallas-tx",
+    "category_slug": "landscaping-outdoor",
+    "location_type": "service_area",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Celina",
+    "state": "TX",
+    "zip": null,
+    "phone": "(469) 768-4301",
+    "website_url": "https://www.valorvinelandscaping.com/",
+    "social_instagram": "https://www.instagram.com/valorandvinelandscaping",
+    "cta_type": "get-quote",
+    "cta_url": "https://www.valorvinelandscaping.com/consultation",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": "monday",
+        "open_time": "07:00",
+        "close_time": "19:00",
+        "is_closed": false
+      },
+      {
+        "day": "tuesday",
+        "open_time": "07:00",
+        "close_time": "19:00",
+        "is_closed": false
+      },
+      {
+        "day": "wednesday",
+        "open_time": "07:00",
+        "close_time": "19:00",
+        "is_closed": false
+      },
+      {
+        "day": "thursday",
+        "open_time": "07:00",
+        "close_time": "19:00",
+        "is_closed": false
+      },
+      {
+        "day": "friday",
+        "open_time": "07:00",
+        "close_time": "19:00",
+        "is_closed": false
+      },
+      {
+        "day": "saturday",
+        "open_time": "07:00",
+        "close_time": "19:00",
+        "is_closed": false
+      },
+      {
+        "day": "sunday",
+        "open_time": "09:00",
+        "close_time": "18:00",
+        "is_closed": false
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://texasmetronews.com/black-business-valor-vine-landscaping-llc/",
+        "https://www.valorvinelandscaping.com/contact"
+      ],
+      "note": "Black-owned: only evidence is placement in Texas Metro News' 'Black Business' spotlight series (2026-08-17); the text itself says 'veteran-owned, faith-based, family-operated' and does not say Black, and own site has no Black-ownership statement – hence draft. Open: TMN profile 2026-08-17; own site live with phone, hours and estimate form (home page also shows 'COMING SOON' banners). Owners not named."
+    }
+  },
+  {
+    "name": "SMZ Luxe Homes",
+    "slug": "smz-luxe-homes",
+    "tagline": "Kitchen, bath and full-home remodels plus interior design in Dallas–Fort Worth.",
+    "description": "SMZ Luxe Homes is a boutique design-build and interior design firm led by principal designer Shayla Mackey. It handles kitchen, bathroom and full-home renovations, new construction interiors and furnishings, serving Dallas, Arlington and other DFW cities.",
+    "listing_type": "business",
+    "city_slug": "dallas-tx",
+    "category_slug": "home-repair-renovation",
+    "location_type": "service_area",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Dallas",
+    "state": "TX",
+    "zip": null,
+    "phone": "(918) 360-1466",
+    "website_url": "https://smzluxehomes.com/",
+    "social_instagram": "https://www.instagram.com/smzluxehomes",
+    "cta_type": "contact",
+    "cta_url": "https://smzluxehomes.com/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.dallasblackchamber.org/members-directory/smz-luxe-homes",
+        "https://smzluxehomes.com/"
+      ],
+      "note": "Black-owned: Dallas Black Chamber of Commerce member directory lists owner Shayla Mackey (entry lastmod 2025-01-19). Brief allows a Black chamber listing with owner named for published, but DBCC also lists non-Black corporate members (e.g. ZenBusiness, HelmsBriscoe), so kept as draft; no explicit Black statement on own site. Open: own site © 2026 with active remodeling blog. Chamber gives Arlington 76017; own site contact says Dallas, TX – used Dallas. Site says 'Since 2000' (career/firm unclear), so founded_year null."
+    }
+  },
+  {
+    "name": "Up Closets of Collin County",
+    "slug": "up-closets-of-collin-county",
+    "tagline": "Custom closet, pantry, garage and Murphy bed systems installed across Collin County.",
+    "description": "Up Closets of Collin County is a locally owned Up Closets franchise run by Rashad and Tierra Carter. It designs and installs custom walk-in and reach-in closets, pantries, garage storage, mudrooms, laundry rooms and Murphy beds for homes in Collin County and nearby north DFW cities.",
+    "listing_type": "business",
+    "city_slug": "dallas-tx",
+    "category_slug": "home-repair-renovation",
+    "location_type": "service_area",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Aubrey",
+    "state": "TX",
+    "zip": null,
+    "phone": "(469) 689-0527",
+    "website_url": "https://upclosets.com/collin-county/",
+    "social_instagram": null,
+    "cta_type": "get-quote",
+    "cta_url": "https://upclosets.com/collin-county/contact/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": "monday",
+        "open_time": "10:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": "tuesday",
+        "open_time": "10:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": "wednesday",
+        "open_time": "10:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": "thursday",
+        "open_time": "10:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": "friday",
+        "open_time": "10:00",
+        "close_time": "18:00",
+        "is_closed": false
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://texasmetronews.com/black-business-up-closets-of-collin-county/",
+        "https://upclosets.com/collin-county/"
+      ],
+      "note": "Black-owned: Texas Metro News 'Black Business' spotlight (2026-02-22) profiles owners Tierra and Rashad Carter; article text does not say 'Black' explicitly, so draft. Franchise: own location page says 'Locally Owned And Operated By Rashad & Tierra Carter'. Open: location page © 2026, dateModified 2026-11-27. city_text Aubrey from own page schema address (not published); hours from own page schema. Only national @upclosets Instagram found, so social_instagram null."
+    }
   }
 ]

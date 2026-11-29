@@ -107,6 +107,10 @@ export const INTENT_FAMILIES: Readonly<Record<string, readonly string[]>> = {
   book: ['bookstore', 'bookshop'],
   wine: ['winery', 'vineyard'],
   beer: ['brewery', 'brewing'],
+  // Ticket 294. One way: "laundry" never adds "cleaning" (house cleaners).
+  laundromat: ['laundry', 'wash and fold'],
+  laundry: ['laundromat', 'wash and fold', 'dry cleaning'],
+  landscaper: ['landscaping', 'lawn care'],
 }
 
 // ─── "IT" the trade, not "it" the word ───────────────────────────────────────
