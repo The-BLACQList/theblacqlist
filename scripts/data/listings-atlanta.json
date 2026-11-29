@@ -5224,5 +5224,40 @@
       ],
       "note": "Black-owned: own Instagram bio says 'Custom Carpentry, Custom Cabinetry, Built-ins, Atlanta, GA. We are a Black-owned custom carpentry shop'. Open: NOT confirmed. Logged-out Instagram shows no post dates; founder to check signed in before publishing. Bio text as indexed by web search (profile not readable logged out), seen 2026-11-29. Atlanta from the bio. Closets not mentioned in the bio, so not claimed. No website, phone or address found in two searches. Founder confirmed on 2026-11-29 that the account posts in 2025-26 (checked while signed in); published on that."
     }
+  },
+  {
+    "name": "Quick Mount",
+    "slug": "quick-mount",
+    "tagline": "TV mounting and home automation installs in Atlanta, booked through Instagram.",
+    "description": "Quick Mount, LLC describes itself on Instagram as a Black-owned business offering TV mounting and home automation installation in the Atlanta area. It takes bookings by direct message or through the contact button on its Instagram profile.",
+    "listing_type": "business",
+    "city_slug": "atlanta-ga",
+    "category_slug": "smart-home-installation",
+    "location_type": "service_area",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Atlanta",
+    "state": "GA",
+    "zip": null,
+    "phone": null,
+    "website_url": null,
+    "social_instagram": "https://www.instagram.com/quickmount/",
+    "cta_type": "contact",
+    "cta_url": "https://www.instagram.com/quickmount/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.instagram.com/quickmount/"
+      ],
+      "note": "Black-owned: own Instagram bio says 'Black Owned Business 👊🏿 Leading the way for innovative TV Mounting & Home Automation' (bio text as indexed by web search, seen 2026-11-29). Open: founder confirmed on 2026-11-29 that the account posts in 2025-26 (checked while signed in). Atlanta: founder confirmed on 2026-11-29; the bio itself shows no city. Not the same as the national QuickMountTV franchise (no link found)."
+    }
   }
 ]
