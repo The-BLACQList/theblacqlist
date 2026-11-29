@@ -20,12 +20,24 @@ This document defines what to monitor, where to look, alert thresholds, and the 
 
 ### Alert Configuration (configure in Sentry → Alerts → Create Alert Rule)
 
-| Rule name             | Condition                                            | Action                                              |
-| --------------------- | ---------------------------------------------------- | --------------------------------------------------- |
-| P1 error spike        | >5 unique issues in 1 hour                           | Post to Slack `#incidents`                          |
-| P0 error storm        | >20 unique issues in 1 hour                          | Post to Slack `#incidents` + email on-call engineer |
-| New high-volume error | Any single issue exceeds 10 occurrences              | Post to Slack `#incidents` for P1 triage            |
-| Auth callback failure | Error matching `auth.callback` exceeds 3 occurrences | Post to Slack `#incidents` — check auth config      |
+**Where alerts go (ticket 296, 2026-11-29):** every rule notifies the founder by **email and the Sentry mobile app** (Sentry → User Settings → Notifications → Mobile, after installing the app). There is no Slack `#incidents` channel; earlier versions of this plan named one that never existed.
+
+| Rule name | Type | Condition | Action |
+| --- | --- | --- | --- |
+| New issue | Issue alert | A new issue is created (environment `production`) | Email + mobile app |
+| Regression | Issue alert | An issue changes state from resolved to unresolved | Email + mobile app |
+| Error spike (existing) | Issue alert | ≥5 events in 5 minutes | Email + mobile app (add the app to the existing rule) |
+| Uptime failure | Uptime monitor alert | Any of the 3 uptime monitors fails (see below) | Email + mobile app |
+| Missed or failed check-in | Cron monitor alert | `early-warning` misses an hourly check-in or reports an error | Email + mobile app |
+| Slow pages | Metric alert | p75 LCP > 4s over 1 hour (environment `production`) | Email + mobile app |
+| Slow API | Metric alert | p75 transaction duration > 3s over 1 hour, `transaction.op:http.server` | Email + mobile app |
+
+**Uptime monitors (3):** `/api/health`, `/api/health/supabase`, and `/api/health/flows` (replaces the old `/` monitor). All three paths bypass Vercel Bot Protection with exact-path firewall rules; a page path like `/` gets a 429 challenge, which is why the old `/` monitor was red.
+
+**What raises an issue on its own:**
+
+- `/api/health/flows` raises `Flow check failed: <check>` (one issue per check: search, listing, signIn, checkout, claim) and answers 503.
+- The hourly `early-warning` cron raises `Canary: …` when the site is up but nothing is happening. Thresholds are in `lib/health/canary.ts`.
 
 ### Weekly Sentry Review (every Monday)
 
@@ -215,7 +227,7 @@ Summary:
 
 ### Week 3 and Beyond
 
-- Sentry handles asynchronous alerts (Slack `#incidents` for spikes)
+- Sentry handles asynchronous alerts (email + Sentry mobile app, Section 1)
 - Weekly manual review every Monday (30 minutes)
 - Supabase: check only when an alert fires or during weekly review
 - Vercel: review after every deployment
