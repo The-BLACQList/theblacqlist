@@ -1946,43 +1946,43 @@
     "founded_year": 2017,
     "hours": [
       {
-        "day": "monday",
+        "day": 1,
         "open_time": "08:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "tuesday",
+        "day": 2,
         "open_time": "08:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "wednesday",
+        "day": 3,
         "open_time": "08:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "thursday",
+        "day": 4,
         "open_time": "08:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "friday",
+        "day": 5,
         "open_time": "08:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "saturday",
+        "day": 6,
         "open_time": "08:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "sunday",
+        "day": 0,
         "open_time": null,
         "close_time": null,
         "is_closed": true
@@ -2025,43 +2025,43 @@
     "founded_year": 2019,
     "hours": [
       {
-        "day": "monday",
+        "day": 1,
         "open_time": "09:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "tuesday",
+        "day": 2,
         "open_time": "09:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "wednesday",
+        "day": 3,
         "open_time": "09:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "thursday",
+        "day": 4,
         "open_time": "09:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "friday",
+        "day": 5,
         "open_time": "09:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "saturday",
+        "day": 6,
         "open_time": "09:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "sunday",
+        "day": 0,
         "open_time": null,
         "close_time": null,
         "is_closed": true

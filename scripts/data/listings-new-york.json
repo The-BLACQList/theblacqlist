@@ -1440,43 +1440,43 @@
     "founded_year": 2009,
     "hours": [
       {
-        "day": "monday",
+        "day": 1,
         "open_time": "06:00",
         "close_time": "21:00",
         "is_closed": false
       },
       {
-        "day": "tuesday",
+        "day": 2,
         "open_time": "06:00",
         "close_time": "21:00",
         "is_closed": false
       },
       {
-        "day": "wednesday",
+        "day": 3,
         "open_time": "06:00",
         "close_time": "21:00",
         "is_closed": false
       },
       {
-        "day": "thursday",
+        "day": 4,
         "open_time": "06:00",
         "close_time": "21:00",
         "is_closed": false
       },
       {
-        "day": "friday",
+        "day": 5,
         "open_time": "06:00",
         "close_time": "21:00",
         "is_closed": false
       },
       {
-        "day": "saturday",
+        "day": 6,
         "open_time": "06:00",
         "close_time": "21:00",
         "is_closed": false
       },
       {
-        "day": "sunday",
+        "day": 0,
         "open_time": "06:00",
         "close_time": "21:00",
         "is_closed": false

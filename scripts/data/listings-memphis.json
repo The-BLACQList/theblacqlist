@@ -1638,43 +1638,43 @@
     "founded_year": null,
     "hours": [
       {
-        "day": "monday",
+        "day": 1,
         "open_time": "07:30",
         "close_time": "20:00",
         "is_closed": false
       },
       {
-        "day": "tuesday",
+        "day": 2,
         "open_time": "07:30",
         "close_time": "20:00",
         "is_closed": false
       },
       {
-        "day": "wednesday",
+        "day": 3,
         "open_time": "07:30",
         "close_time": "20:00",
         "is_closed": false
       },
       {
-        "day": "thursday",
+        "day": 4,
         "open_time": "07:30",
         "close_time": "20:00",
         "is_closed": false
       },
       {
-        "day": "friday",
+        "day": 5,
         "open_time": "07:30",
         "close_time": "20:00",
         "is_closed": false
       },
       {
-        "day": "saturday",
+        "day": 6,
         "open_time": "07:30",
         "close_time": "20:00",
         "is_closed": false
       },
       {
-        "day": "sunday",
+        "day": 0,
         "open_time": "07:30",
         "close_time": "20:00",
         "is_closed": false
@@ -1718,43 +1718,43 @@
     "founded_year": 1990,
     "hours": [
       {
-        "day": "monday",
+        "day": 1,
         "open_time": "07:00",
         "close_time": "21:30",
         "is_closed": false
       },
       {
-        "day": "tuesday",
+        "day": 2,
         "open_time": "07:00",
         "close_time": "21:30",
         "is_closed": false
       },
       {
-        "day": "wednesday",
+        "day": 3,
         "open_time": "07:00",
         "close_time": "21:30",
         "is_closed": false
       },
       {
-        "day": "thursday",
+        "day": 4,
         "open_time": "07:00",
         "close_time": "21:30",
         "is_closed": false
       },
       {
-        "day": "friday",
+        "day": 5,
         "open_time": "07:00",
         "close_time": "21:30",
         "is_closed": false
       },
       {
-        "day": "saturday",
+        "day": 6,
         "open_time": "06:30",
         "close_time": "21:30",
         "is_closed": false
       },
       {
-        "day": "sunday",
+        "day": 0,
         "open_time": "06:30",
         "close_time": "21:30",
         "is_closed": false
@@ -1906,43 +1906,43 @@
     "founded_year": null,
     "hours": [
       {
-        "day": "monday",
+        "day": 1,
         "open_time": "08:00",
         "close_time": "18:00",
         "is_closed": false
       },
       {
-        "day": "tuesday",
+        "day": 2,
         "open_time": "08:00",
         "close_time": "18:00",
         "is_closed": false
       },
       {
-        "day": "wednesday",
+        "day": 3,
         "open_time": "08:00",
         "close_time": "18:00",
         "is_closed": false
       },
       {
-        "day": "thursday",
+        "day": 4,
         "open_time": "08:00",
         "close_time": "18:00",
         "is_closed": false
       },
       {
-        "day": "friday",
+        "day": 5,
         "open_time": "08:00",
         "close_time": "18:00",
         "is_closed": false
       },
       {
-        "day": "saturday",
+        "day": 6,
         "open_time": "08:00",
         "close_time": "18:00",
         "is_closed": false
       },
       {
-        "day": "sunday",
+        "day": 0,
         "open_time": null,
         "close_time": null,
         "is_closed": true

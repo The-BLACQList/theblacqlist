@@ -4542,7 +4542,7 @@
     "social_instagram": "https://www.instagram.com/sistamatic.organizing/",
     "cta_type": "book",
     "cta_url": "https://www.honeybook.com/widget/sistamatic_organizing_184278/cf_id/60a40d65bd940727c89a6d78",
-    "price_range": "$115/hour in person (two organizers); $50/hour virtual coaching",
+    "price_range": null,
     "founded_year": null,
     "hours": [],
     "links": [],
@@ -4554,7 +4554,7 @@
         "https://ehow.com/13771106/these-5-black-home-organizing-experts-will-inspire-your-next-decluttering-binge",
         "https://sistamaticorganizing.com/"
       ],
-      "note": "Black-owned: eHow feature 'These 5 Black Home Organizing Experts...' (Sam Benitz, 2022-02-22) profiles Catie Kelly of Sistamatic Organizing. Open: own site footer '(c) Sistamatic Organizing LLC 2019-2026', HoneyBook booking form live, seen 2026-11-29. Prices from own site. Atlanta base from own site service-area list and Instagram profile title 'Atlanta Home Organizer'. No phone published on own site."
+      "note": "Black-owned: eHow feature 'These 5 Black Home Organizing Experts...' (Sam Benitz, 2022-02-22) profiles Catie Kelly of Sistamatic Organizing. Open: own site footer '(c) Sistamatic Organizing LLC 2019-2026', HoneyBook booking form live, seen 2026-11-29. Prices from own site. Atlanta base from own site service-area list and Instagram profile title 'Atlanta Home Organizer'. No phone published on own site. Prices on own site (not stored; price_range takes only $ to $$$$): $115/hour in person (two organizers); $50/hour virtual coaching."
     }
   },
   {
@@ -4614,7 +4614,7 @@
     "social_instagram": "https://www.instagram.com/spillthetealaundryllc/",
     "cta_type": "book",
     "cta_url": "https://spillthetealaundry.bigcartel.com/",
-    "price_range": "Pickup $2.00/lb residential, $1.50/lb commercial ($50 minimum); drop-off from $1.75/lb",
+    "price_range": null,
     "founded_year": 2018,
     "hours": [],
     "links": [],
@@ -4626,7 +4626,7 @@
         "https://spillthetealaundry.carrd.co/",
         "https://www.instagram.com/spillthetealaundryllc/"
       ],
-      "note": "Black-owned: own website says 'Spill The TEA Laundry, LLC is a Black-owned and LGBTQ-friendly laundry service'; founder Antonio Clark-Yeldell, 2018. Open: Instagram reel dated 2026-11-24; Big Cartel pickup deposit shop live 2026-11-29. Service-area business (drop-off point is a third-party laundromat, so no storefront address listed). Prices and phone from own site; weekday hours mentioned on site but not captured precisely, so hours left empty."
+      "note": "Black-owned: own website says 'Spill The TEA Laundry, LLC is a Black-owned and LGBTQ-friendly laundry service'; founder Antonio Clark-Yeldell, 2018. Open: Instagram reel dated 2026-11-24; Big Cartel pickup deposit shop live 2026-11-29. Service-area business (drop-off point is a third-party laundromat, so no storefront address listed). Prices and phone from own site; weekday hours mentioned on site but not captured precisely, so hours left empty. Prices on own site (not stored; price_range takes only $ to $$$$): Pickup $2.00/lb residential, $1.50/lb commercial ($50 minimum); drop-off from $1.75/lb."
     }
   },
   {
@@ -4727,43 +4727,43 @@
     "founded_year": null,
     "hours": [
       {
-        "day": "monday",
+        "day": 1,
         "open_time": "08:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "tuesday",
+        "day": 2,
         "open_time": "08:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "wednesday",
+        "day": 3,
         "open_time": "08:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "thursday",
+        "day": 4,
         "open_time": "08:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "friday",
+        "day": 5,
         "open_time": "08:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "saturday",
+        "day": 6,
         "open_time": "10:00",
         "close_time": "14:00",
         "is_closed": false
       },
       {
-        "day": "sunday",
+        "day": 0,
         "open_time": "10:00",
         "close_time": "17:00",
         "is_closed": false
@@ -4802,7 +4802,7 @@
     "social_instagram": "https://www.instagram.com/happylaborllc",
     "cta_type": "get-quote",
     "cta_url": "https://www.happylaborllc.com/",
-    "price_range": "Basic mow about $60-$90 per visit",
+    "price_range": null,
     "founded_year": null,
     "hours": [],
     "links": [],
@@ -4813,7 +4813,7 @@
       "sources": [
         "https://www.happylaborllc.com/"
       ],
-      "note": "Black-owned: own site says 'Happy Labor is proudly Black-Owned'. Open: own site (c) 2026, seen 2026-11-29; site cites a Best of Georgia 2025 award and Nextdoor Neighborhood Fave 2023-2025 (badges shown on own site, not checked with the awarding bodies)."
+      "note": "Black-owned: own site says 'Happy Labor is proudly Black-Owned'. Open: own site (c) 2026, seen 2026-11-29; site cites a Best of Georgia 2025 award and Nextdoor Neighborhood Fave 2023-2025 (badges shown on own site, not checked with the awarding bodies). Prices on own site (not stored; price_range takes only $ to $$$$): Basic mow about $60-$90 per visit."
     }
   },
   {
@@ -4874,7 +4874,7 @@
     "social_instagram": "https://www.instagram.com/gogojunkremoval",
     "cta_type": "get-quote",
     "cta_url": "https://www.gogojunkremoval.com/",
-    "price_range": "Single item from $99; 1/4 load $219.99; 1/2 load $349.99",
+    "price_range": null,
     "founded_year": null,
     "hours": [],
     "links": [],
@@ -4886,7 +4886,7 @@
         "https://www.gogojunkremoval.com/black-owned-junk-removal-atlanta",
         "https://www.gogojunkremoval.com/"
       ],
-      "note": "Black-owned: own site page says 'locally owned, Black-owned junk removal company'. Open: own site (c) 2026 and sitemap lastmod 2026-11-25, seen 2026-11-29. Filed under cleaning-services because there is no junk-removal category (cleanouts). Second location: 633 Pryor St SW, Atlanta, (404) 326-9670."
+      "note": "Black-owned: own site page says 'locally owned, Black-owned junk removal company'. Open: own site (c) 2026 and sitemap lastmod 2026-11-25, seen 2026-11-29. Filed under cleaning-services because there is no junk-removal category (cleanouts). Second location: 633 Pryor St SW, Atlanta, (404) 326-9670. Prices on own site (not stored; price_range takes only $ to $$$$): Single item from $99; 1/4 load $219.99; 1/2 load $349.99."
     }
   },
   {
@@ -4984,43 +4984,43 @@
     "founded_year": 1947,
     "hours": [
       {
-        "day": "monday",
+        "day": 1,
         "open_time": "07:00",
         "close_time": "18:30",
         "is_closed": false
       },
       {
-        "day": "tuesday",
+        "day": 2,
         "open_time": "07:00",
         "close_time": "18:30",
         "is_closed": false
       },
       {
-        "day": "wednesday",
+        "day": 3,
         "open_time": "07:00",
         "close_time": "18:30",
         "is_closed": false
       },
       {
-        "day": "thursday",
+        "day": 4,
         "open_time": "07:00",
         "close_time": "18:30",
         "is_closed": false
       },
       {
-        "day": "friday",
+        "day": 5,
         "open_time": "07:00",
         "close_time": "18:30",
         "is_closed": false
       },
       {
-        "day": "saturday",
+        "day": 6,
         "open_time": "09:00",
         "close_time": "16:30",
         "is_closed": false
       },
       {
-        "day": "sunday",
+        "day": 0,
         "open_time": null,
         "close_time": null,
         "is_closed": true
@@ -5063,43 +5063,43 @@
     "founded_year": 2020,
     "hours": [
       {
-        "day": "monday",
+        "day": 1,
         "open_time": "08:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "tuesday",
+        "day": 2,
         "open_time": "08:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "wednesday",
+        "day": 3,
         "open_time": "08:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "thursday",
+        "day": 4,
         "open_time": "08:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "friday",
+        "day": 5,
         "open_time": "08:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "saturday",
+        "day": 6,
         "open_time": "08:00",
         "close_time": "17:00",
         "is_closed": false
       },
       {
-        "day": "sunday",
+        "day": 0,
         "open_time": "08:00",
         "close_time": "17:00",
         "is_closed": false
@@ -5138,7 +5138,7 @@
     "social_instagram": "https://www.instagram.com/newwavefloorcare",
     "cta_type": "book",
     "cta_url": "https://www.newwavefloorcare.com/",
-    "price_range": "3 rooms and hallway $135; sofa and loveseat $215 (holiday special)",
+    "price_range": null,
     "founded_year": null,
     "hours": [],
     "links": [],
@@ -5150,7 +5150,7 @@
         "https://abc.iamblackbusiness.com/business/new-wave-carpet-and-tile-care-llc/31707",
         "https://www.newwavefloorcare.com/"
       ],
-      "note": "Black-owned: only its own listing in the Atlanta Black Chambers / I Am Black Business directory (self-listing, draft-level). Open: own site (c) 2026 with current holiday specials and online booking, seen 2026-11-29. Based at 72 West Washington St, Newnan 30263, on the metro edge."
+      "note": "Black-owned: only its own listing in the Atlanta Black Chambers / I Am Black Business directory (self-listing, draft-level). Open: own site (c) 2026 with current holiday specials and online booking, seen 2026-11-29. Based at 72 West Washington St, Newnan 30263, on the metro edge. Prices on own site (not stored; price_range takes only $ to $$$$): 3 rooms and hallway $135; sofa and loveseat $215 (holiday special)."
     }
   },
   {
@@ -5162,7 +5162,7 @@
     "city_slug": "atlanta-ga",
     "category_slug": "home-repair-renovation",
     "location_type": "service_area",
-    "status": "draft",
+    "status": "published",
     "is_featured": false,
     "ownership_label": "black_owned",
     "address_line_1": null,
@@ -5181,13 +5181,13 @@
     "_verified": {
       "on": "2026-11-29",
       "verdict": "open",
-      "confidence": "medium",
+      "confidence": "high",
       "sources": [
         "https://www.instagram.com/infinitehandyman/",
         "https://www.bbb.org/us/ga/rex/profile/handyman/infinite-handyman-services-0443-28141388",
         "https://www.mapquest.com/us/georgia/infinite-handyman-services-431806841"
       ],
-      "note": "Black-owned: own Instagram bio says 'Reliable Handyman Services across Atlanta Mon-Fri 5p-8p Sat-Sun 7a-7p Black Owned!'. Open: NOT confirmed. Logged-out Instagram shows no post dates; founder to check signed in before publishing. Bio text as indexed by web search (profile not readable logged out), seen 2026-11-29. City (Rex) and phone are third-party: BBB, MapQuest and Yelp per search results (BBB page returned 403 to a direct read; HomeAdvisor/Angi list College Park). Hours from the Instagram bio only, so hours left empty. Angi says in business since 2014 (third-party, not used). No own website found; a Facebook page exists (facebook.com/infinitehandyman)."
+      "note": "Black-owned: own Instagram bio says 'Reliable Handyman Services across Atlanta Mon-Fri 5p-8p Sat-Sun 7a-7p Black Owned!'. Open: NOT confirmed. Logged-out Instagram shows no post dates; founder to check signed in before publishing. Bio text as indexed by web search (profile not readable logged out), seen 2026-11-29. City (Rex) and phone are third-party: BBB, MapQuest and Yelp per search results (BBB page returned 403 to a direct read; HomeAdvisor/Angi list College Park). Hours from the Instagram bio only, so hours left empty. Angi says in business since 2014 (third-party, not used). No own website found; a Facebook page exists (facebook.com/infinitehandyman). Founder confirmed on 2026-11-29 that the account posts in 2025-26 (checked while signed in); published on that."
     }
   },
   {
@@ -5199,7 +5199,7 @@
     "city_slug": "atlanta-ga",
     "category_slug": "home-repair-renovation",
     "location_type": "service_area",
-    "status": "draft",
+    "status": "published",
     "is_featured": false,
     "ownership_label": "black_owned",
     "address_line_1": null,
@@ -5218,11 +5218,11 @@
     "_verified": {
       "on": "2026-11-29",
       "verdict": "open",
-      "confidence": "medium",
+      "confidence": "high",
       "sources": [
         "https://www.instagram.com/artisancarpentryy/"
       ],
-      "note": "Black-owned: own Instagram bio says 'Custom Carpentry, Custom Cabinetry, Built-ins, Atlanta, GA. We are a Black-owned custom carpentry shop'. Open: NOT confirmed. Logged-out Instagram shows no post dates; founder to check signed in before publishing. Bio text as indexed by web search (profile not readable logged out), seen 2026-11-29. Atlanta from the bio. Closets not mentioned in the bio, so not claimed. No website, phone or address found in two searches."
+      "note": "Black-owned: own Instagram bio says 'Custom Carpentry, Custom Cabinetry, Built-ins, Atlanta, GA. We are a Black-owned custom carpentry shop'. Open: NOT confirmed. Logged-out Instagram shows no post dates; founder to check signed in before publishing. Bio text as indexed by web search (profile not readable logged out), seen 2026-11-29. Atlanta from the bio. Closets not mentioned in the bio, so not claimed. No website, phone or address found in two searches. Founder confirmed on 2026-11-29 that the account posts in 2025-26 (checked while signed in); published on that."
     }
   }
 ]
