@@ -1824,7 +1824,7 @@
     "cta_type": "book",
     "cta_url": "https://gycounseling.clientsecure.me/",
     "price_range": null,
-    "founded_year": null,
+    "founded_year": 2006,
     "hours": [],
     "links": [],
     "_verified": {
@@ -1835,9 +1835,10 @@
         "https://www.psychologytoday.com/us/therapists/gy-counseling-llc-silver-spring-md/43204",
         "https://www.gycounseling.com",
         "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&organization_name=GY+COUNSELING%2A",
-        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=GAISIE&first_name=GENEVIEVE"
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=GAISIE&first_name=GENEVIEVE",
+        "https://www.gycounseling.com/about"
       ],
-      "note": "Black-owned: self-description on Psychology Today only ('a thriving mental health group private practice that is owned by a Black woman Psychologist'; owner not named there), so draft. Owner inferred as Genevieve Gaisie (Yirenkyi) PhD: listed first on own site about page, and the org NPI carries her psychologist license 04232 MD. NPI: org 1770702367, active, Psychologist (lic 04232 MD), LOC 1110 Benfield Blvd Millersville MD, ph 301-529-1095; individual 1982671509 Genevieve A Gaisie PhD, active, Psychologist (lic 04232 MD). Open: own site (c) 2026 and sitemap lastmod 2026-11-19 (platform-generated, weak); PT says accepting new tele-therapy clients (PT profile may be older). Own site says telehealth across Maryland (service areas Annapolis to Gaithersburg), so virtual with null address/zip; city_text from org NPI location. Hours left empty (only in site schema markup, not visible text). Phone and booking link from own site. Category telehealth-services per brief (virtual-only practice, no office); a psychologist-owned practice otherwise maps to mental-behavioral-health. MERGE 2026-11-29: category mental-behavioral-health (psychologist-owned), location_type virtual."
+      "note": "Black-owned: own site homepage (https://www.gycounseling.com, seen 2026-11-29) says 'GY Counseling, LLC was founded in 2006 and is a black woman-owned virtual mental health group private practice'; Psychology Today self-text says 'owned by a Black woman Psychologist'. About page names Genevieve Gaisie (Yirenkyi), Ph.D., who 'maintain[s] a virtual group private practice'; the site has no explicit owner/founder line for her. NPI: org 1770702367, active, Psychologist (lic 04232 MD), authorized official Dr. Genevieve Abena Yirenkyi, LOC 1110 Benfield Blvd Millersville MD, ph 301-529-1095; individual 1982671509 Genevieve A Gaisie PhD, active, same license, LOC 3120 Erdman Ave Baltimore (updated 2024-11-21). Open: WEAK, no dated 2025-26 sign; only the TherapySites platform sitemap (all pages 2026-11-19), (c) 2026 footer, an empty blog and a live SimplePractice portal (gycounseling.clientsecure.me). Telehealth across Maryland, so virtual with null address/zip; city_text from org NPI. Phone and booking link from own site. PASS 2 2026-11-29: ownership blocker resolved by own-site wording; still draft for missing dated activity."
     }
   },
   {
@@ -1849,7 +1850,7 @@
     "city_slug": "baltimore-md",
     "category_slug": "mental-health-therapy",
     "location_type": "hybrid",
-    "status": "draft",
+    "status": "published",
     "is_featured": false,
     "ownership_label": "black_owned",
     "address_line_1": "104 Church Ln, Suite 120",
@@ -1868,15 +1869,18 @@
     "_verified": {
       "on": "2026-11-29",
       "verdict": "open",
-      "confidence": "medium",
+      "confidence": "high",
       "sources": [
         "https://www.score.org/greaterbaltimore/success-story/whole-family-healing-group-llc",
         "https://wholefamilyhealinggroup.com",
         "https://wholefamilyhealinggroup.com/sitemap_index.xml",
         "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1598204620",
-        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1174094593"
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1174094593",
+        "https://web.archive.org/web/20240529082221/https://www.score.org/greaterbaltimore/success-story/whole-family-healing-group-llc",
+        "https://wholefamilyhealinggroup.com/miesha-rice/",
+        "https://wholefamilyhealinggroup.com/page-sitemap.xml"
       ],
-      "note": "Black-owned: SCORE Greater Baltimore success story quotes founder Miesha Rice: 'I founded Whole Family Healing Group in October 2018... it is a Black woman-owned business' (SCORE page returned 403 to direct fetch; quote read via search result). NPI: 1598204620 (Miesha Rice), active, Clinical Social Worker; org NPI 1174094593 active; NPI checked. Open: site sitemap lastmod 2026-11-15; live TherapyPortal booking page. Hours on site are 'by appointment only', so hours left empty. Psychology Today profile showed not accepting new clients. MERGE 2026-11-29: draft and moved to mental-health-therapy: the SCORE quote was read only in a search snippet (page returned 403), not on a page we opened."
+      "note": "Black-owned: SCORE Greater Baltimore success story (read via Wayback snapshot 2024-05-29; live page returns 403) quotes founder Miesha Rice: 'I founded Whole Family Healing Group in October 2018' and 'it is a Black woman-owned business'. Own site names her Founder/CEO and says she 'previously served as the first African American woman to oversee program operations for the Adult Drug Treatment Court' (https://wholefamilyhealinggroup.com/miesha-rice/). NPI: 1598204620 (Miesha Rice), active, Clinical Social Worker, LOC 104 Church Ln #120 Pikesville MD; org NPI 1174094593 active, same address; NPI checked. Open: site page sitemap shows new team pages dated 2026-10-26 and 2026-11-04; live TherapyPortal booking page. Hours on site are 'Monday-Saturday By Appointment Only, Sunday Closed', so hours left empty. Psychology Today profile showed not accepting new clients. PASS 2 2026-11-29: SCORE quote now read on an opened (archived) page; promote."
     }
   }
 ]

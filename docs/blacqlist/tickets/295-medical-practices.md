@@ -1,6 +1,6 @@
 # Ticket 295: Black-Owned Medical Practices
 
-**Status:** Merged #432 (`27460ee`), live on staging and prod 2026-11-29. No migration. 55 seed rows (31 published, 24 draft), plus 11 existing healthcare rows moved into subcategories in the corpus (5 of them needed a DB move).
+**Status:** Merged #432 (`27460ee`), live on staging and prod 2026-11-29. No migration. 55 seed rows (31 published, 24 draft), plus 11 existing healthcare rows moved into subcategories in the corpus (5 of them needed a DB move). **Drafts pass (2026-11-29):** 5 drafts published, 1 removed, now 54 rows (36 published, 18 draft); in review, not applied to the DBs yet.
 
 ## Why
 
@@ -53,3 +53,26 @@ The DB was already ahead of the corpus for the 11 moved rows: the 5 dentists and
 - `true-peace-counseling-wellness-atl`: `mental-behavioral-health` → `mental-health-therapy`.
 
 **Undo:** delete the 55 new rows by slug (list in the sourcing doc); move the 4 chiropractors back to `specialty-medicine` and True Peace back to `mental-behavioral-health` by slug. The other 6 moved rows did not change in the DB.
+
+## Second Pass on Drafts (2026-11-29)
+
+The founder asked to "run a second pass on the medical drafts". All 24 drafts were researched again against the same bar (details and sources in the sourcing doc's "Second Pass on Drafts" section).
+
+| Slug                                   | City      | Change                                                                  |
+| -------------------------------------- | --------- | ----------------------------------------------------------------------- |
+| `femelle-gynecology-and-wellness`      | Charlotte | draft → published                                                       |
+| `premier-pharmacy-and-wellness-center` | Charlotte | draft → published                                                       |
+| `whole-family-healing-group`           | Baltimore | draft → published                                                       |
+| `smilespace`                           | New York  | draft → published                                                       |
+| `dr-sharis-pediatrics`                 | Dallas    | draft → published; website, Zocdoc booking CTA, Instagram, founded 2021 |
+| `pediatric-works`                      | Atlanta   | removed (FindABlackDoctor says "Black-Owned: No")                       |
+| `growth-guidance-counseling`           | Atlanta   | Georgia phone and hours (stays draft)                                   |
+| `art-of-aesthetics-dental-studio`      | Atlanta   | description drops a dentist no longer at the practice (stays draft)     |
+| `gy-counseling`                        | Baltimore | founded 2006 (stays draft)                                              |
+| `complete-care-dpc`                    | Houston   | founded 2023 (stays draft)                                              |
+
+Every kept or promoted draft has a refreshed `_verified.note` ending with what is still missing.
+
+**Apply (after founder OK):** the seed is insert-only, so these are `UPDATE`s by slug on staging, then prod: set `status = 'published'` and `published_at = now()` on the 5 promotes; update the changed `listing_details_business` fields; replace Growth & Guidance's hours; soft-delete `pediatric-works` (`deleted_at = now()`). Expected published counts: staging 963 → 968, prod 772 → 777.
+
+**Undo:** set the 5 promotes back to `draft` with `published_at = null`; clear `deleted_at` on `pediatric-works`. The field fixes are corrections and need no undo.

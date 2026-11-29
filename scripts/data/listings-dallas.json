@@ -2012,7 +2012,7 @@
         "https://www.smilesof214.com/",
         "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1801190087"
       ],
-      "note": "Black-owned: Texas Metro News 2026-05-14 'Black Business: Smiles of 214' names Dr. Stimpson and the practice, but it and the own site only say the practice entered a new chapter in 2023 'under the leadership of' Dr. Stimpson; no owner/founder wording, so draft. NPI: 1801190087 (NATALIE NOELE STIMPSON DDS), active, Dentist; NPI LOC is an older Mesquite address, so address is from own site. NPI checked. Open: TMN article 2026-05-14; own site (c) 2025. Hours from own site: Monday listed as administrative 9-1, Fri/Sat by appointment only (stored as closed). Contact form only, cta call."
+      "note": "Black-owned: Texas Metro News 'Black Business: Smiles of 214' (2026-05-14) and 'Black Business: Freeman Dental DDS, Dr. Natalie N. Stimpson' (2024-06-02) name Dr. Stimpson and the practice (headline/tag only), but neither they nor the own site say she owns or founded it: 'under the leadership of' (2026) and 'Led by' (2024). Draft because ownership is not stated. NPI: 1801190087 (NATALIE NOELE STIMPSON DDS), active, Dentist, TX lic 26226, LOC older Mesquite address; org NPI 1245821578 STIMPSMILES, PLLC, active, LOC 4041 W Wheatland Rd Ste 150 Dallas, authorized official Natalie Stimpson, title 'CEO' (updated 2024-01-09). NPI checked. Open: TMN article 2026-05-14; own site (c) 2025. Address from own site (matches org NPI). Hours from own site: Monday administrative 9-1, Fri/Sat by appointment only (stored as closed). Contact form only, cta call. PASS 2 2026-11-29: still no owner/founder wording; org NPI 'CEO' title is the closest."
     }
   },
   {
@@ -2050,7 +2050,7 @@
         "https://thinkwellplus.com/location",
         "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1184158149"
       ],
-      "note": "Black-owned: DRAFT. Only Black evidence is ShoppeBlack's undated 'Black-owned mental health practices' list naming ThinkWell+; own site names Dr. Jada Jackson-Hill as Founder & Clinical Director but makes no Black statement. NPI: 1184158149 (JADA CM JACKSON, Ed.D), active, Counselor Professional, TX lic 75885; NPI LOCATION is 711 Nichols Dr, Lancaster TX 75146 (not updated since 2017) and does not match the own site; address and phone are from own site (shared office suite at 6060 N Central Expy). Open: own site footer '(c) 2025-2026'. Practice formerly ran as Total Life Counseling DFW."
+      "note": "Black-owned: DRAFT. Only Black evidence is ShoppeBlack '10 Black-owned Mental Health Practices' (published 2026-07-29, updated 2026-08-27), which says 'ThinkWell+ Counseling was founded by Dr. Jada Jackson-Hill'; ShoppeBlack is a Black-business media site whose 'curated index' invites company inquiries, so not clearly a news/magazine source. Texas Metro News 'Superb Woman: Dr. Jada Jackson-Hill' (2021-12-17) names her President of Total Life Counseling-Dallas (the former name) but does not say Black. Own site names her Founder & Clinical Director with no Black statement. NPI: 1184158149 (JADA CM JACKSON, Ed.D), active, Counselor Professional, TX lic 75885; NPI LOCATION 711 Nichols Dr, Lancaster TX 75146 (not updated since 2017) does not match the own site; address and phone from own site (shared office suite at 6060 N Central Expy). Open: WEAK, own site footer '(c) 2025-2026' and a live SimplePractice portal; no dated review or post found. Practice formerly ran as Total Life Counseling DFW. PASS 2 2026-11-29: ShoppeBlack list read and dated; still draft."
     }
   },
   {
@@ -2062,7 +2062,7 @@
     "city_slug": "dallas-tx",
     "category_slug": "pediatric-healthcare",
     "location_type": "physical",
-    "status": "draft",
+    "status": "published",
     "is_featured": false,
     "ownership_label": "black_owned",
     "address_line_1": "3801 Gaston Ave, Suite 303",
@@ -2070,24 +2070,25 @@
     "state": "TX",
     "zip": "75246",
     "phone": "469-677-0911",
-    "website_url": null,
-    "social_instagram": null,
-    "cta_type": "call",
-    "cta_url": null,
+    "website_url": "https://askdrshari.com",
+    "social_instagram": "https://www.instagram.com/drsharipediatrics/",
+    "cta_type": "book",
+    "cta_url": "https://www.zocdoc.com/practice/dr-sharis-pediatrics-64804",
     "price_range": null,
-    "founded_year": null,
+    "founded_year": 2021,
     "hours": [],
     "links": [],
     "_verified": {
       "on": "2026-11-29",
       "verdict": "open",
-      "confidence": "medium",
+      "confidence": "high",
       "sources": [
         "https://texasmetronews.com/44727/buy-black-business-spotlight-dr-sharis-pediatrics/",
         "https://reviews.birdeye.com/dr-sharis-pediatrics-176999207831042",
-        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1649868803"
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1649868803",
+        "https://askdrshari.com"
       ],
-      "note": "Black-owned: Texas Metro News 2022-11-23 'Buy Black Business Spotlight: Dr. Shari's Pediatrics' names her and the practice, but neither it nor any source found says she owns or founded it; the PLLC is named for her and she is its NPI authorized official (title 'Pediatrician'). Draft because ownership is not stated. NPI: individual 1225215395 (Pediatrics) and org 1649868803 DR SHARI S PEDIATRICS PLLC, both active. NPI checked. Open: Birdeye latest review 'a month ago' as of 2026-11-29. Address and phone from NPI LOC (TMN article gives 469-677-0912). No confirmed own site."
+      "note": "Black-owned: Texas Metro News 2022-11-23 'Buy Black Business Spotlight: Dr. Shari's Pediatrics' names Dr. Shari Bass, MD and the practice (headline and 'Black Business' tag; body does not say 'Black-owned'). Owner: own site askdrshari.com says 'In January 2021 Dr. Shari opened her own pediatric clinic in the heart of Dallas, TX'; Children's Health profile lists it as 'Practice not operated by Children's Health'. NPI: individual 1225215395 (Pediatrics, TX lic S0843) and org 1649868803 DR SHARI S PEDIATRICS PLLC (enum 2021-01-04), both active, LOC 3801 Gaston Ave Ste 303; NPI checked. Open: Birdeye Google reviews 'a month ago' to '6 months ago' as of 2026-11-29 (relative dates only). Address and phone 469-677-0911 match own site and NPPES; Children's Health lists Ste 210, so suite 303 kept from own site/NPI (TMN article gives 469-677-0912). Own site links Zocdoc for booking. PASS 2 2026-11-29: own-site owner wording found; promote."
     }
   }
 ]

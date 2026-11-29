@@ -1762,9 +1762,12 @@
       "sources": [
         "https://www.findablackdoctor.com/?p=3569854",
         "https://newworlddentistry.com/meet-our-doctor/",
-        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=NC&organization_name=NEW+WORLD+DENT%2A"
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=NC&organization_name=NEW+WORLD+DENT%2A",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1659820330",
+        "https://booking.mytooth.io/9uid54qR278qjdksjAyh92VcC4v8b4CB",
+        "https://birdeye.com/new-world-dentistry-of-concord-149218774826029"
       ],
-      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft); own site says she is from Nigeria, does not say 'Black'. NPI: org 1659820330 JAYNE E KALU DMD PA, active, Dental Clinic, same address; Kalu 1639304892 active. Open: live mytooth online booking, site footer 2026 (agency credit); FindABlackDoctor photo Dec 2024 - thin. Address and phone from own site; hours not listed."
+      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft); own site says she is from Nigeria with roots in Ghana, does not say 'Black'; no news or curated-list source found in pass 2 (2026-11-29). NPI: org 1659820330 JAYNE E KALU DMD PA, active, Dental Clinic, same address, authorized official Jayne Kalu 'PRESIDENT OWNER'; Kalu 1639304892 active. Open: live mytooth online booking, site footer 2026 (agency credit); FindABlackDoctor photo Dec 2024; Birdeye 704 reviews but newest shown are about 3 years old - activity thin. Address and phone from own site; hours not listed."
     }
   },
   {
@@ -1776,7 +1779,7 @@
     "city_slug": "charlotte-nc",
     "category_slug": "pharmacies",
     "location_type": "physical",
-    "status": "draft",
+    "status": "published",
     "is_featured": false,
     "ownership_label": "black_owned",
     "address_line_1": "3010 Monroe Rd, Suite 101",
@@ -1838,13 +1841,13 @@
     "_verified": {
       "on": "2026-11-29",
       "verdict": "open",
-      "confidence": "medium",
+      "confidence": "high",
       "sources": [
         "https://www.wsoctv.com/living/features/black-owned-business-spotlight-premier-pharmacy-and-wellness-center/912246169/",
         "https://www.yourwellnesskey.com/",
         "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1568843241"
       ],
-      "note": "HUMAN CHECK (activity): ownership evidence is high, but kept as draft because 2025-26 activity is weak. Black-owned: WSOC 'Black-owned business spotlight' (Jun 5 2020) profiles Dr. Martez L. Prince, a FAMU pharmacist who opened Premier on Monroe Road. NPI: org 1568843241 (and LTC 1982236584), active, Community/Retail Pharmacy, NC lic 12668, LOCATION 3010 Monroe Rd Ste 101; Prince NPI 1407158629 active. All last updated 2022-07-13. Open: own site is live with refill and app links and says '10 Years In Business' (opened Oct 2015, so that text is from Oct 2025 or later), but there is no dated post. Hours from own site (Sat/Sun closed; WSOC 2020 listed Sat 9-3)."
+      "note": "Black-owned: WSOC 'Black-owned business spotlight' (Jun 5 2020) profiles Dr. Martez L. Prince, a FAMU pharmacist who opened Premier on Monroe Road; NPPES lists him as 'Owner/PharmacyManager'. NPI: org 1568843241 (and LTC 1982236584), active, Community/Retail Pharmacy, NC lic 12668, LOCATION 3010 Monroe Rd Ste 101; Prince NPI 1407158629 active. All last updated 2022-07-13 (NC Board of Pharmacy permit not checked: lookup needs a form with CAPTCHA). Open: own site edited in 2026 - Wayback copies through 2026-01-13 say '8 | Years In Business', live site on 2026-11-29 says '10'; live refill and app links; no dated review or post found. Hours from own site (Sat/Sun closed; WSOC 2020 listed Sat 9-3). NPPES org phone 772-834-4707 is stale; site phone used. Unrelated: a Feb 2025 DOJ settlement involves Prescriptions Plus in Gastonia, not this pharmacy."
     }
   },
   {
@@ -1869,7 +1872,7 @@
     "cta_type": "call",
     "cta_url": "https://completecaredpc.com/",
     "price_range": null,
-    "founded_year": null,
+    "founded_year": 2023,
     "hours": [
       {
         "day": 0,
@@ -1922,9 +1925,12 @@
       "sources": [
         "https://blackhealth.org/provider/bukie-adefabi-nc/",
         "https://completecaredpc.com/",
-        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=ADEFABI&state=NC"
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=ADEFABI&state=NC",
+        "https://dpcnews.com/practice-announcements/complete-care-dpc-in-charlotte-nc/",
+        "https://completecaredpc.com/;",
+        "https://reviews.birdeye.com/complete-care-dpc-176994615832534;"
       ],
-      "note": "Black-owned: Black Health directory self-identification only (recorded Sep 2026; directory, draft). Own site: 'founded and led by Dr. Bukie Adefabi'. NPI: 1023271954, active, Family Medicine (NC lic), LOCATION matches; org 1326821158 COMPLETE CARE DIRECT PRIMARY CARE, LLC active (mailing-style McDowell St address). Open: Black Health listing re-verified Sep 2026, site footer 2026, live meet-and-greet booking (URL not captured, so cta is call). Address, phone and hours from own site."
+      "note": "Black-owned: Black Health directory self-identification only (recorded Sep 2026; directory, draft); no news or curated-list source found in pass 2 (2026-11-29). Owner: own site 'founded and led by Dr. Bukie Adefabi'; DPC News (Jan 25 2023) calls her the 'physician-owner' and quotes her opening the practice on January 3rd 2023. NPI: 1023271954, active, Family Medicine (NC lic), LOCATION matches; org 1326821158 COMPLETE CARE DIRECT PRIMARY CARE, LLC active, authorized official 'Owner' (mailing-style McDowell St address). Open: Black Health listing re-verified Sep 2026, site footer 2026, Birdeye Google reviews about 10-11 months old (relative dates), live meet-and-greet booking (URL not captured, so cta is call). Address, phone and hours from own site."
     }
   },
   {
@@ -2002,9 +2008,11 @@
       "sources": [
         "https://www.findablackdoctor.com/?p=3567864",
         "https://www.eastwaymedicalclinic.com/",
-        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=NC&organization_name=EASTWAY+MEDICAL%2A"
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=NC&organization_name=EASTWAY+MEDICAL%2A",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1447604376",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1063407625;"
       ],
-      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' (Dr. Joseph Okoye) and Black Health directory listing only (directories, draft); own site does not state who owns it. NPI: org 1447604376 EASTWAY MEDICAL CLINIC & URGENT CARE, PLLC, active; Joseph Okoye 1063407625 active, Internal Medicine, updated 2025-02-23. Open: NPI update Feb 2025; site image uploads dated Oct 2026. Address, phone and hours from own site (appointment page is a request form)."
+      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' (Dr. Joseph Okoye) and Black Health directory listing only (directories, draft); own site does not state who owns it; no news or curated-list source found in pass 2 (2026-11-29). NPI: org 1447604376 EASTWAY MEDICAL CLINIC & URGENT CARE, PLLC, active, authorized official Sylvia Okoye 'Managing Member'; Joseph Okoye 1063407625 active, Internal Medicine, updated 2025-02-23; Sylvia Okoye 1285883884 active, Internal Medicine, same address. Open: NPI update Feb 2025; site image uploads dated Oct 2026. Address, phone and hours from own site (appointment page is a request form)."
     }
   },
   {
@@ -2016,7 +2024,7 @@
     "city_slug": "charlotte-nc",
     "category_slug": "specialty-medicine",
     "location_type": "physical",
-    "status": "draft",
+    "status": "published",
     "is_featured": false,
     "ownership_label": "black_owned",
     "address_line_1": "7006 Shannon Willow Rd, Suite A",
@@ -2035,14 +2043,16 @@
     "_verified": {
       "on": "2026-11-29",
       "verdict": "open",
-      "confidence": "medium",
+      "confidence": "high",
       "sources": [
         "https://www.wsoctv.com/news/local/black-women-owned-medical-practice-address-healthcare-gaps-charlotte/I5UQ3PYV75BZBPBS6YXCKNJJRI/",
         "https://www.priviahealth.com/blog/how-two-entrepreneurial-doctors-launched-a-successful-practice",
         "https://femellegyn.com/",
-        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1588950729"
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1588950729",
+        "https://ama-assn.org/practice-management/payment-delivery-models/how-novant-privia-partnership-can-boost-physician",
+        "https://femellegyn.com/feed/"
       ],
-      "note": "HUMAN CHECK: ownership evidence is high, but kept as draft because of the billing structure. Black-owned: WSOC (Feb 26 2026) 'A Black women-owned medical practice', Parson and Bates 'opened a practice of their own' in 2025; Privia blog says they 'are co-owners of Femwell Gynecology and Wellness' and partnered with Privia Medical Group - North Carolina. NPI: Parson 1588950729 and Bates 1437597176, both active OB-GYN at 7006 Shannon Willow Rd Ste A (updated Mar 2025). Their only org NPI, 1407669997, is FORSYTH MEDICAL GROUP, LLC dba Femwell (Privia's NC medical-group entity, used by about 30 independent NC practices); both doctors also appear in Novant's provider directory. Not Novant-owned per sources seen. Open: WSOC Feb 2026; own site (c) 2026 under the new name Femelle (femwellgyn.com redirects). Phone from NPPES (not on site). Hours not published."
+      "note": "Black-owned: WSOC (Feb 26 2026) 'Black women-owned medical practice', Parson and Bates 'opened a practice of their own' in 2025. Owner: Privia blog (undated, 2026 images) says they 'are co-owners of Femwell Gynecology and Wellness' and needed 'practice ownership and autonomy'; Novant provider directory lists the office as 'Femwell Gynecology & Wellness, PLLC'. Billing: org NPI 1407669997 is FORSYTH MEDICAL GROUP, LLC dba Femwell (Privia Medical Group - North Carolina, the Privia/Novant joint venture; authorized official is a Privia ops VP), consistent with Privia's single-TIN model where doctors keep their practices ('not selling their practice', AMA Feb 2023). Both doctors also carry a 'Novant Health clinician' badge for Novant inpatient OB-GYN work. NPI: Parson 1588950729 and Bates 1437597176, both active OB-GYN at 7006 Shannon Willow Rd Ste A (updated Mar 2025). Open: WSOC Feb 2026; org NPI updated Dec 2025; own site (c) 2026 under the new name Femelle (femwellgyn.com redirects). Phone from own contact page (also NPPES). Hours not published (contact page gives Mon-Fri 8:30-4:30 for the support team only)."
     }
   }
 ]

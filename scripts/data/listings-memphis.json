@@ -1992,9 +1992,10 @@
       "sources": [
         "https://www.findablackdoctor.com/?p=3569997",
         "https://www.professionalsmileaesthetics.com/",
-        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=TN&organization_name=PROFESSIONAL+SMILE%2A"
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=TN&organization_name=PROFESSIONAL+SMILE%2A",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1508761834"
       ],
-      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft). NPI: org 1508761834 PROFESSIONAL SMILES AESTHETICS, active, Dentist General Practice, enumerated 2026-10-08 at this address; Price individual 1093036139 active (older Kirby Rd LOCATION). Open: org NPI Oct 2026, site footer 2026. Address and phone from own site. Hours left empty: weekends not listed (site shows Mon-Fri 9-4)."
+      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft); no news or curated-list source found in pass 2 (2026-11-29). NPI: org 1508761834 PROFESSIONAL SMILES AESTHETICS, active, Dentist General Practice, enumerated 2026-10-08 at this address, authorized official Anthony Price 'CEO/Owner'; Price individual 1093036139 active (older Kirby Rd LOCATION). Open: org NPI Oct 2026, site footer 2026. Address and phone from own site. Hours left empty: weekends not listed (site shows Mon-Fri 9-4). Site leads with veneers/cosmetic work but also lists general and restorative dentistry."
     }
   },
   {
@@ -2029,9 +2030,10 @@
       "sources": [
         "https://www.findablackdoctor.com/?p=3567612",
         "https://museprimarycare.com/",
-        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=TN&organization_name=MUSE%2A"
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=TN&organization_name=MUSE%2A",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1154710184"
       ],
-      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft). Feb 2015 opening from that FindABlackDoctor bio (aggregator); org NPI enumerated 2015-01-14. NPI: org 1154710184 MUSE PRIMARY CARE & OBSTETRICS, active; Muse 1366763435 active, M.D., same address. Open: site footer 2026, image uploads 2025-2026. Address and phone from own site. Hours left empty: only Mon-Wed listed. Instagram handle is the practice's aesthetics account."
+      "note": "Black-owned: FindABlackDoctor listing 'Black-Owned: Yes' only (directory, draft); no news or curated-list source found in pass 2 (2026-11-29). Feb 2015 opening from that FindABlackDoctor bio (aggregator); org NPI enumerated 2015-01-14. NPI: org 1154710184 MUSE PRIMARY CARE & OBSTETRICS, active, authorized official Katosha Muse 'Owner'; Muse 1366763435 active, M.D., same address. Open: site footer 2026, image uploads 2025-2026. Address and phone from own site. Hours left empty: only Mon-Wed 9-3:30 listed. Instagram handle is the practice's aesthetics account."
     }
   }
 ]
