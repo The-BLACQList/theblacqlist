@@ -1,0 +1,48 @@
+# Ticket 295: Black-Owned Medical Practices
+
+**Status:** Built, PR open. No migration. 55 seed rows (31 published, 24 draft), plus 11 existing healthcare rows moved into subcategories.
+
+## Why
+
+On 2026-11-29 the founder asked to "seed some actual black medical professionals across the US for The BLACQList. Research and get what information you can." Before this ticket the corpus had 11 healthcare listings, all on the parent Healthcare category; every healthcare subcategory (Primary Care, Dentists, Vision, Urgent Care, Mental & Behavioral, Specialty, Telehealth, Pharmacies) and Pediatric Healthcare had no rows.
+
+**Founder picks (2026-11-29):**
+
+- 13 live cities only.
+- Doctors (primary care and specialists), dentists and eye doctors, pediatricians, independent pharmacies and licensed mental health practices.
+- About 10 per city, about 130 in total, no padding.
+
+The bar is stricter than 294: a published row also needs an active NPI in the public NPPES registry, and a Black doctor employed by a hospital or group does not count. The business must be Black-owned.
+
+## What Changed
+
+| #   | Where                                                                       | Change                                                                                                                                                                                                   |
+| --- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1  | `lib/listings/jsonLd.ts`                                                    | schema.org types for the three healthcare subcategories that had none: Specialty Medicine → `Physician`; Mental & Behavioral Health and Telehealth Services → `MedicalBusiness`.                         |
+| C2  | `lib/search/categoryKeywords.ts`                                            | "internal medicine" and "internist" point at Primary Care (they landed on Specialty Medicine by name); "ob gyn" (what "ob-gyn" normalizes to) and "obstetrician" point at Specialty Medicine.            |
+| D1  | `scripts/data/listings-*.json` (13 files)                                   | 55 new rows: 31 published, 24 draft. Every row has `_verified` with sources and the NPI number.                                                                                                          |
+| D2  | `scripts/data/listings-atlanta.json`, `-chicago.json`, `-houston.json`      | The 11 rows on the parent Healthcare category moved: 5 dentists → Dentists, 4 chiropractors → Chiropractic & Physical Therapy, 1 pharmacy → Pharmacies, 1 counseling practice → Mental Health & Therapy. |
+| D3  | `docs/blacqlist/data/sourcing/medical-2026-11-29.md`, `medical-2026-11-29/` | Sourcing doc: evidence bar, counts, every row with sources, rows to double-check, drafts a person could promote; the research brief and 8 research logs with every dropped practice.                     |
+
+**Category rule:** counseling practices (LPC, LCSW, LMFT) go to Mental Health & Therapy (Wellness), where search already sends "therapist" and "counseling"; psychiatrists and psychologists go to Mental & Behavioral Health. A virtual-only practice keeps its clinician category with `location_type` virtual, so Telehealth Services has no rows yet.
+
+**Tests:** `tests/healthcare-routing.test.ts` (22): medical queries land on the right subcategory first (dentist, orthodontist, family doctor, internal medicine, ob-gyn, gynecologist, dermatologist, pediatrician, eye doctor, pharmacy, psychiatrist, psychologist, therapist, counseling, urgent care, telehealth and more), and every healthcare subcategory has a medical schema.org type. `tests/jsonld.test.ts`: the three new mappings.
+
+## Checks (2026-11-29)
+
+- Row checker over all 55 rows: key order, category, city and state (neighbour states per `cities.ts`), address rules, CTA, `price_range` null, hours as day numbers, phone and slug format, tagline and description length, no hype words, `_verified` complete, NPI in every published note, no duplicates against the corpus or between passes. Every NPI re-queried live: all active, state matches (4 known exceptions explained in the notes: stale NPI addresses and Illinois NPIs on a draft).
+- `geocode-dry-run.ts --no-network`: 0 hard failures (Butler Pharmacy, Gulfport MS, dropped as outside the New Orleans metro). The 22 physical rows with no address are all older rows, same as 294.
+- `tests/seed-corpus-values.test.ts` passes.
+
+## Not Done Here
+
+- Volume is under the target (55 vs about 130). Most Black clinicians found were employed, not owners, and many owners never state their race in a citable place. Memphis has no published row.
+- 12 LA physicians from the BlackNLA directory and Watkins Family Dentistry (Memphis) are unchecked leads; see the sourcing doc.
+
+## Rollout
+
+1. Founder "merge" (GATE-DEPLOY).
+2. Staging: `pnpm seed:launch --yes --categories=primary-care-physicians,specialty-medicine,pediatric-healthcare,dentists,vision-optometry,urgent-care,mental-behavioral-health,mental-health-therapy,pharmacies,telehealth-services`; set lat/lng; move the 11 existing rows with an `UPDATE` by slug (the seed is insert-only, so it will not move them); spot-check search ("black dentist houston", "pediatrician atlanta", "therapist chicago").
+3. Prod (GATE-DATA): same seed, lat/lng and `UPDATE`. Embeddings fill on the daily cron.
+
+**Undo:** delete the 55 new rows by slug (list in the sourcing doc); move the 11 rows back to `healthcare` by slug.

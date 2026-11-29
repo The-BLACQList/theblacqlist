@@ -1613,5 +1613,125 @@
       ],
       "note": "Black-owned: City of Detroit news page and DEGC release (Mar 2022) call it a Black-owned, woman-owned laundromat run by La Cesha Brintley, a Motor City Match winner. Open: own site live 2026-11-29 with hours and 'Schedule Pickup' booking; its sitemap shows pages lastmod 2026-10-25 and booking-services lastmod 2026-10-05. No dated post or review was found, so the 2026 activity rests on the site sitemap dates and live booking. Address, zip, phone and hours (7am-7pm all week) from own site. hybrid = storefront plus wash-and-fold pickup. founded_year 2022 from the city/DEGC opening story. Own site does not say Black-owned or name the owner."
     }
+  },
+  {
+    "name": "Diamond Smiles Dentistry",
+    "slug": "diamond-smiles-dentistry",
+    "tagline": "Family dental office on Gratiot Avenue in Detroit's Gratiot Town-Kettering area.",
+    "description": "Diamond Smiles Dentistry is a general dental office in Detroit that describes itself as Black female-owned. Dr. Aisha Akpabio, DDS, is its founding provider; the practice opened in Jefferson-Chalmers in 2019 and moved in 2025 to a larger building it owns on Gratiot Avenue.",
+    "listing_type": "business",
+    "city_slug": "detroit-mi",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "6455 Gratiot Ave",
+    "city_text": "Detroit",
+    "state": "MI",
+    "zip": "48207",
+    "phone": "313-422-1282",
+    "website_url": "https://www.diamondsmilesdentistry.com/",
+    "social_instagram": null,
+    "cta_type": "book",
+    "cta_url": "https://www.diamondsmilesdentistry.com/appointment-request/",
+    "price_range": null,
+    "founded_year": 2019,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "09:00",
+        "close_time": "15:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "09:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "09:00",
+        "close_time": "16:00",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.diamondsmilesdentistry.com/",
+        "https://www.degc.org/post/all-smiles-detroit-dentist-expands-practice-and-secures-own-building-through-motor-city-match",
+        "https://blac.media/stories/blacs-favorite-black-orthodontists",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=MI&organization_name=DIAMOND+SMILES%2A",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1497049316"
+      ],
+      "note": "Black-owned: own site (c) 2026 says 'We are a Black female-owned dental office' and names Dr. Aisha Akpabio as founding provider; BLAC (Detroit Black media) list 2022-09-08 also names her and the practice; DEGC 2025 says she bought the new building. NPI: org 1669947107 (Diamond Smiles Dentistry, PC), active, Dentist; individual 1497049316 (Aisha Marie Akpabio DDS), active. Both NPI locations are stale (org at old 13334 E Jefferson Ave 48215; individual in Pasadena CA), so the address and phone come from the own site, not NPPES. NPI checked; license board not checked. Open: DEGC ribbon cutting at 6455 Gratiot 2025-05-12; own site (c) 2026 with booking form."
+    }
+  },
+  {
+    "name": "Williams Eye Specialty Clinic",
+    "slug": "williams-eye-specialty-clinic",
+    "tagline": "Neuro-ophthalmology and eyelid and orbital surgery practice in Southfield, Michigan.",
+    "description": "Williams Eye Specialty Clinic is an eye practice in Southfield focused on neuro-ophthalmology, thyroid eye disease, tear duct care and eyelid and orbital surgery, with some cosmetic services. It was opened by Dr. Victoria Williams, DO, an oculoplastic surgeon and neuro-ophthalmologist. Its office is on West 12 Mile Road in Southfield.",
+    "listing_type": "business",
+    "city_slug": "detroit-mi",
+    "category_slug": "vision-optometry",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "26771 W 12 Mile Rd, Suite 110",
+    "city_text": "Southfield",
+    "state": "MI",
+    "zip": "48034",
+    "phone": "248-621-3393",
+    "website_url": "https://williamseyespecialtyclinic.com/",
+    "social_instagram": "williamseyespecialtyclinic",
+    "cta_type": "call",
+    "cta_url": "https://williamseyespecialtyclinic.com/contact",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.wxyz.com/news/womens-history-month/womens-history-month-michigans-only-african-american-oculoplastic-surgeon-and-neuro-ophthalmologist",
+        "https://williamseyespecialtyclinic.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=WILLIAMS&first_name=VICTORIA&state=MI",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&state=MI&organization_name=WILLIAMS+EYE%2A"
+      ],
+      "note": "Black-owned: WXYZ Detroit, 2025-03-19, profiles Dr. Victoria Williams as Michigan's only African American oculoplastic surgeon and neuro-ophthalmologist and says she opened her own practice, Williams Eye Specialty Clinic, in Southfield. NPI: 1528329489 (Victoria Ayn Williams DO), active, Ophthalmology, Michigan license on file; org NPI 1326820689 (Williams Ophthalmology) active, enumerated 2023-10-19; both at 26771 W 12 Mile Rd Ste 110, 48034, 248-621-3393, matching own site. Open: WXYZ 2025-03-19; own site live 2026-11-29. Corewell lists the practice as accepting new patients (its listing shows a different phone, 248-327-7398; own site phone used). Own site also links a med spa (cosmetic side). Founded year not stated (about 2024 per WXYZ), so null. Hours not on own site."
+    }
   }
 ]

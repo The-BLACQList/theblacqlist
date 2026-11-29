@@ -1777,5 +1777,317 @@
       ],
       "note": "Black-owned: Texas Metro News 'Black Business' spotlight (2026-02-22) profiles owners Tierra and Rashad Carter; article text does not say 'Black' explicitly, so draft. Franchise: own location page says 'Locally Owned And Operated By Rashad & Tierra Carter'. Open: location page © 2026, dateModified 2026-11-27. city_text Aubrey from own page schema address (not published); hours from own page schema. Only national @upclosets Instagram found, so social_instagram null."
     }
+  },
+  {
+    "name": "Allen Smile Design",
+    "slug": "allen-smile-design",
+    "tagline": "General, cosmetic and restorative dental office in Allen, north of Dallas.",
+    "description": "Allen Smile Design is a general, cosmetic and restorative dental practice on West Exchange Parkway in Allen, Texas, in the Dallas-Fort Worth area. It is owned by Dr. Tonie Lewis, DDS, a graduate of the Howard University College of Dentistry.",
+    "listing_type": "business",
+    "city_slug": "dallas-tx",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "1420 W Exchange Pkwy, Suite 170",
+    "city_text": "Allen",
+    "state": "TX",
+    "zip": "75013",
+    "phone": "972-954-9728",
+    "website_url": "https://www.allensmiledesign.com/",
+    "social_instagram": "https://www.instagram.com/allensmiledesign/",
+    "cta_type": "call",
+    "cta_url": "https://www.allensmiledesign.com/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://texasmetronews.com/82220/black-business-allen-smile-design-owner-dr-tonie-lewis/",
+        "https://reviews.birdeye.com/allen-smile-design-166866340396001",
+        "https://www.allensmiledesign.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1649368077"
+      ],
+      "note": "Black-owned: Texas Metro News 2024-11-07 'Black Business' series piece titled 'Black Business: Allen Smile Design, owner Dr. Tonie Lewis'. The Black evidence is the series label and headline; the article body does not restate race. NPI: 1649368077 (TONIE LEWIS, DDS), active, Dentist General Practice, TX lic 22603, LOC matches own site; no org NPI found. NPI checked. Open: Birdeye Google reviews '5 days ago' and 'a week ago' as of 2026-11-29 (own site footer still (c) 2020). Hours left [] because own site lists Monday as by appointment only (Tue-Fri 8:30-16:30, Sat-Sun closed). Own site 'Schedule Online' link is a dead '#', so cta call."
+    }
+  },
+  {
+    "name": "Indigo Dentistry",
+    "slug": "indigo-dentistry",
+    "tagline": "General and family dental office in Cedar Hill, south of Dallas.",
+    "description": "Indigo Dentistry is a general and family dental practice in the Legacy Crossing area of Cedar Hill, Texas. It was opened in February 2020 by Dr. Kera Collier, DDS, a Baylor College of Dentistry graduate, and describes itself as Black-owned and woman-owned.",
+    "listing_type": "business",
+    "city_slug": "dallas-tx",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "918 E Pleasant Run Rd, Suite 120",
+    "city_text": "Cedar Hill",
+    "state": "TX",
+    "zip": "75104",
+    "phone": "972-779-0300",
+    "website_url": "https://www.indigodds.com/",
+    "social_instagram": "https://www.instagram.com/indigoDDS",
+    "cta_type": "call",
+    "cta_url": "https://www.indigodds.com/",
+    "price_range": null,
+    "founded_year": 2020,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.indigodds.com/",
+        "https://voyagedallas.com/?p=247518",
+        "https://texasmetronews.com/?p=88061",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1912138751"
+      ],
+      "note": "Black-owned: own site says 'Black-owned, Woman-owned'; VoyageDallas interview 2020-08-03 with owner Dr. Kera Collier ('I finally opened the doors of my own office in February of this year'); Texas Metro News 2025-02-20 lists Indigo Dentistry among Black-owned DFW businesses. NPI: 1912138751 (KERA DEANN COLLIER, D.D.S.), active, Dentist, TX lic 25287, LOC matches own site. NPI checked. Open: own site dateModified 2026-09-11, footer (c) 2026. founded_year 2020 from VoyageDallas. Hours left [] because own site lists Fri 'by appointment only' and no Sunday (Mon-Wed 8:30-17:30, Thu 10:30-18:30, Sat closed). No online booking found, cta call."
+    }
+  },
+  {
+    "name": "Love Your Smile Dentistry",
+    "slug": "love-your-smile-dentistry",
+    "tagline": "General and family dental office on Regent Boulevard in Irving.",
+    "description": "Love Your Smile Dentistry is a general and family dental practice on Regent Boulevard in Irving, Texas, serving the Dallas-Fort Worth area. It is owned by Dr. Kristen Ellis, DDS, a general dentist and Fellow of the International College of Dentists, who has described it as a Black-owned, woman-led business.",
+    "listing_type": "business",
+    "city_slug": "dallas-tx",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "3365 Regent Blvd, Suite 120",
+    "city_text": "Irving",
+    "state": "TX",
+    "zip": "75063",
+    "phone": "469-351-6010",
+    "website_url": "https://www.loveyoursmiledfw.com/",
+    "social_instagram": "https://www.instagram.com/loveyoursmiledfw/",
+    "cta_type": "book",
+    "cta_url": "https://square.site/book/0N3BJE68WPD32/love-your-smile-dentistry-pllc-irving-tx",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "08:00",
+        "close_time": "16:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "08:00",
+        "close_time": "16:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "08:00",
+        "close_time": "12:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "08:00",
+        "close_time": "16:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 6,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://voyagedallas.com/?p=246331",
+        "https://www.loveyoursmiledfw.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1811283450",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1063163293"
+      ],
+      "note": "Black-owned: VoyageDallas interview 2020-07-20, Dr. Kristen Ellis: 'we are a Black-owned, woman-led business' and 'As the owner of Love Your Smile Dentistry'; own site: 'Dr. Kristen Ellis is the owner of Love Your Smile Dentistry, PLLC.' NPI: 1811283450 (KRISTEN RENEE CRAWFORD ELLIS, D.D.S.), active, Dentist, TX lic 29356; org NPI 1063163293 LOVE YOUR SMILE DENTISTRY, PLLC, authorized official Kristen Crawford Ellis, Owner & Dentist. NPI checked. Open: own site dateModified 2026-07-17, mentions her 2025 ICD fellowship; Square online booking page live 2026-11-29. Hours from own site. founded_year not stated, null."
+    }
+  },
+  {
+    "name": "Smiles of 214",
+    "slug": "smiles-of-214",
+    "tagline": "General and cosmetic dental office on West Wheatland Road in south Dallas.",
+    "description": "Smiles of 214, formerly Freeman Dental, is a general and cosmetic dental office on West Wheatland Road in Dallas that has served patients since 1975. Since 2023 the practice has been led by Dr. Natalie N. Stimpson, DDS, a Dallas-native general dentist.",
+    "listing_type": "business",
+    "city_slug": "dallas-tx",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "4041 W. Wheatland Rd, Suite 150",
+    "city_text": "Dallas",
+    "state": "TX",
+    "zip": "75237",
+    "phone": "972-283-2700",
+    "website_url": "https://www.smilesof214.com/",
+    "social_instagram": "https://www.instagram.com/smilesof214/",
+    "cta_type": "call",
+    "cta_url": "https://www.smilesof214.com/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "09:00",
+        "close_time": "13:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 6,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://texasmetronews.com/117246/black-business-smiles-of-214/",
+        "https://www.smilesof214.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1801190087"
+      ],
+      "note": "Black-owned: Texas Metro News 2026-05-14 'Black Business: Smiles of 214' names Dr. Stimpson and the practice, but it and the own site only say the practice entered a new chapter in 2023 'under the leadership of' Dr. Stimpson; no owner/founder wording, so draft. NPI: 1801190087 (NATALIE NOELE STIMPSON DDS), active, Dentist; NPI LOC is an older Mesquite address, so address is from own site. NPI checked. Open: TMN article 2026-05-14; own site (c) 2025. Hours from own site: Monday listed as administrative 9-1, Fri/Sat by appointment only (stored as closed). Contact form only, cta call."
+    }
+  },
+  {
+    "name": "ThinkWell+ Counseling",
+    "slug": "thinkwell-plus-counseling",
+    "tagline": "Counseling practice in Dallas offering in-person and online therapy.",
+    "description": "ThinkWell+ Counseling is a counseling practice in Dallas, Texas, offering individual therapy in person and online. It was founded by Dr. Jada Jackson-Hill, Ed.D., LPC-S, its clinical director, and operates as part of Jada Jackson & Associates.",
+    "listing_type": "business",
+    "city_slug": "dallas-tx",
+    "category_slug": "mental-health-therapy",
+    "location_type": "hybrid",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "6060 N Central Expy, Suite 500",
+    "city_text": "Dallas",
+    "state": "TX",
+    "zip": "75206",
+    "phone": "469-757-5215",
+    "website_url": "https://thinkwellplus.com/",
+    "social_instagram": "https://www.instagram.com/thinkwellplus/",
+    "cta_type": "call",
+    "cta_url": "https://thinkwellplus.com/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://shoppeblack.us/black-owned-mental-health-practices/",
+        "https://thinkwellplus.com/",
+        "https://thinkwellplus.com/location",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1184158149"
+      ],
+      "note": "Black-owned: DRAFT. Only Black evidence is ShoppeBlack's undated 'Black-owned mental health practices' list naming ThinkWell+; own site names Dr. Jada Jackson-Hill as Founder & Clinical Director but makes no Black statement. NPI: 1184158149 (JADA CM JACKSON, Ed.D), active, Counselor Professional, TX lic 75885; NPI LOCATION is 711 Nichols Dr, Lancaster TX 75146 (not updated since 2017) and does not match the own site; address and phone are from own site (shared office suite at 6060 N Central Expy). Open: own site footer '(c) 2025-2026'. Practice formerly ran as Total Life Counseling DFW."
+    }
+  },
+  {
+    "name": "Dr. Shari's Pediatrics",
+    "slug": "dr-sharis-pediatrics",
+    "tagline": "Pediatric practice on Gaston Avenue in Dallas.",
+    "description": "Dr. Shari's Pediatrics is a pediatric practice on Gaston Avenue in Dallas, Texas. Its physician is Dr. Shari Bass, MD, FAAP, a pediatrician who has practiced since completing residency in 2008.",
+    "listing_type": "business",
+    "city_slug": "dallas-tx",
+    "category_slug": "pediatric-healthcare",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "3801 Gaston Ave, Suite 303",
+    "city_text": "Dallas",
+    "state": "TX",
+    "zip": "75246",
+    "phone": "469-677-0911",
+    "website_url": null,
+    "social_instagram": null,
+    "cta_type": "call",
+    "cta_url": null,
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://texasmetronews.com/44727/buy-black-business-spotlight-dr-sharis-pediatrics/",
+        "https://reviews.birdeye.com/dr-sharis-pediatrics-176999207831042",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1649868803"
+      ],
+      "note": "Black-owned: Texas Metro News 2022-11-23 'Buy Black Business Spotlight: Dr. Shari's Pediatrics' names her and the practice, but neither it nor any source found says she owns or founded it; the PLLC is named for her and she is its NPI authorized official (title 'Pediatrician'). Draft because ownership is not stated. NPI: individual 1225215395 (Pediatrics) and org 1649868803 DR SHARI S PEDIATRICS PLLC, both active. NPI checked. Open: Birdeye latest review 'a month ago' as of 2026-11-29. Address and phone from NPI LOC (TMN article gives 469-677-0912). No confirmed own site."
+    }
   }
 ]

@@ -766,7 +766,7 @@
     "description": "A Black-owned general dental practice providing general and personalized dental care to the Woodlawn, Hyde Park, and Chatham communities.",
     "listing_type": "business",
     "city_slug": "chicago-il",
-    "category_slug": "healthcare",
+    "category_slug": "dentists",
     "location_type": "physical",
     "status": "published",
     "is_featured": false,
@@ -791,7 +791,7 @@
     "description": "A Black woman-owned general and cosmetic dentistry practice on Chicago's South Side. Services include crowns, veneers, implants, root canals, and sleep apnea treatment.",
     "listing_type": "business",
     "city_slug": "chicago-il",
-    "category_slug": "healthcare",
+    "category_slug": "dentists",
     "location_type": "physical",
     "status": "published",
     "is_featured": false,
@@ -816,7 +816,7 @@
     "description": "A Black-owned independent pharmacy in North Lawndale, reported as one of the oldest Black-owned drugstores in Chicago, helping keep the neighborhood from becoming a pharmacy desert.",
     "listing_type": "business",
     "city_slug": "chicago-il",
-    "category_slug": "healthcare",
+    "category_slug": "pharmacies",
     "location_type": "physical",
     "status": "published",
     "is_featured": false,
@@ -2135,6 +2135,125 @@
         "https://diamondsecurity365.com/"
       ],
       "note": "Black-owned: only a self-written listing on the Support Black Owned directory (Home Security category; no owner named), so draft. Open: weak - own site shows 'Copyright (c) 2025 Diamond Security 365' but is nearly empty (tagline only; the /home.html page the directory links to is 404). Services and city from the directory listing. Directory phone 331-326-9086 not on own site, so phone null."
+    }
+  },
+  {
+    "name": "Bronzeville Orthodontics",
+    "slug": "bronzeville-orthodontics",
+    "tagline": "Orthodontic practice offering braces and aligners in Chicago's Bronzeville neighborhood.",
+    "description": "Bronzeville Orthodontics is an orthodontic practice on South State Street in Chicago's Bronzeville neighborhood. It was opened in 2021 by owner Dr. Yvette N. Battle, DDS, MS, an orthodontist. The office serves patients on Chicago's South Side.",
+    "listing_type": "business",
+    "city_slug": "chicago-il",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "3506 S State St, Unit D",
+    "city_text": "Chicago",
+    "state": "IL",
+    "zip": "60609",
+    "phone": "312-429-5533",
+    "website_url": "https://www.bronzevilleortho.com/",
+    "social_instagram": null,
+    "cta_type": "contact",
+    "cta_url": "https://www.bronzevilleortho.com/contact",
+    "price_range": null,
+    "founded_year": 2021,
+    "hours": [
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 1,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 4,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      },
+      {
+        "day": 6,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.blackenterprise.com/black-orthodontists-chicago-practice-representation-gap/",
+        "https://www.bronzevilleortho.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=BATTLE&first_name=YVETTE&state=IL",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&number=1790384394"
+      ],
+      "note": "Black-owned: Black Enterprise, 2026-09-05, calls it a Black-owned orthodontic practice that Dr. Yvette Battle owns and opened in Bronzeville in 2021. NPI: 1457584021 (Yvette N Battle DDS, MS), active, Orthodontics, IL lic 021002702, location 3506 S State St 60609 matches own site; org NPI 1790384394 (Battle Braces, Ltd.) active. NPI checked; license board not checked. Open: own site (c) 2026 with current hours; Black Enterprise profile 2026-09-05. Hours and address from own site."
+    }
+  },
+  {
+    "name": "Barnes Walton Dental Associates",
+    "slug": "barnes-walton-dental-associates",
+    "tagline": "General dental practice on South Martin Luther King Drive in Chicago.",
+    "description": "Barnes Walton Dental Associates is a general dental practice on South Martin Luther King Drive in Chicago. It is led by Dr. Kyra Barnes, DDS, who has practiced since 1984, alongside Dr. Kenya McCalebb. Patients can request appointments through the practice website.",
+    "listing_type": "business",
+    "city_slug": "chicago-il",
+    "category_slug": "dentists",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "8245 S Martin Luther King Dr",
+    "city_text": "Chicago",
+    "state": "IL",
+    "zip": "60619",
+    "phone": "773-873-7000",
+    "website_url": "https://www.barneswaltondental.com/",
+    "social_instagram": null,
+    "cta_type": "contact",
+    "cta_url": "https://www.barneswaltondental.com/about-us/appointment-request",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.findablackdoctor.com/?p=3569972",
+        "https://www.barneswaltondental.com/",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=BARNES&first_name=KYRA&state=IL",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&organization_name=BARNES+WALTON%2A"
+      ],
+      "note": "Black-owned: only a Find a Black Doctor directory profile for Dr. Kyra Barnes, DDS marked 'Black-Owned: Yes' (profile photo uploaded Jan 2025), so draft. Own site names Dr. Barnes and Dr. Kenya McCalebb but makes no ownership or Black self-statement. NPI: 1417081571 (Kyra D Barnes DDS), active, Dentist, IL lic 019019220, at 8245 S King Dr 60619; org NPI 1669693669 (Barnes Walton Dental Associates Ltd) active, same license. Open: Find a Black Doctor profile updated Jan 2025; own site live 2026-11-29 (footer 2026, build stamp 2026-09-22). Weak activity evidence. Address and phone from own site, matching NPPES. Hours not on own site."
     }
   }
 ]

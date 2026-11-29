@@ -1801,5 +1801,82 @@
       ],
       "note": "Black-owned: own website says 'black owned, women-led, commercial & residential cleaning company', owner Danielle J. Moore; Instagram bio 'Black Owned - Licensed & Bonded'. Open: Instagram post dated Sep 7 2025 (14.7K followers). Site says 'based in Baltimore County' (no town given), so city_text set to Baltimore. Phone from own site. Instagram bio says 'Serving Baltimore for 8+ Years' but no founding year stated, so founded_year null."
     }
+  },
+  {
+    "name": "GY Counseling",
+    "slug": "gy-counseling",
+    "tagline": "Psychologist-led group practice offering telehealth therapy across Maryland.",
+    "description": "GY Counseling, LLC is a mental health group private practice offering virtual therapy to clients in Maryland. It is led by psychologist Dr. Genevieve Gaisie (Yirenkyi), PhD, with a small team of licensed clinicians.",
+    "listing_type": "business",
+    "city_slug": "baltimore-md",
+    "category_slug": "mental-behavioral-health",
+    "location_type": "virtual",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Millersville",
+    "state": "MD",
+    "zip": null,
+    "phone": "301-529-1095",
+    "website_url": "https://www.gycounseling.com",
+    "social_instagram": null,
+    "cta_type": "book",
+    "cta_url": "https://gycounseling.clientsecure.me/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.psychologytoday.com/us/therapists/gy-counseling-llc-silver-spring-md/43204",
+        "https://www.gycounseling.com",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&organization_name=GY+COUNSELING%2A",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&limit=20&last_name=GAISIE&first_name=GENEVIEVE"
+      ],
+      "note": "Black-owned: self-description on Psychology Today only ('a thriving mental health group private practice that is owned by a Black woman Psychologist'; owner not named there), so draft. Owner inferred as Genevieve Gaisie (Yirenkyi) PhD: listed first on own site about page, and the org NPI carries her psychologist license 04232 MD. NPI: org 1770702367, active, Psychologist (lic 04232 MD), LOC 1110 Benfield Blvd Millersville MD, ph 301-529-1095; individual 1982671509 Genevieve A Gaisie PhD, active, Psychologist (lic 04232 MD). Open: own site (c) 2026 and sitemap lastmod 2026-11-19 (platform-generated, weak); PT says accepting new tele-therapy clients (PT profile may be older). Own site says telehealth across Maryland (service areas Annapolis to Gaithersburg), so virtual with null address/zip; city_text from org NPI location. Hours left empty (only in site schema markup, not visible text). Phone and booking link from own site. Category telehealth-services per brief (virtual-only practice, no office); a psychologist-owned practice otherwise maps to mental-behavioral-health. MERGE 2026-11-29: category mental-behavioral-health (psychologist-owned), location_type virtual."
+    }
+  },
+  {
+    "name": "Whole Family Healing Group",
+    "slug": "whole-family-healing-group",
+    "tagline": "Therapy and counseling practice in Pikesville, in person and by telehealth.",
+    "description": "Whole Family Healing Group is a mental health counseling practice in Pikesville, Maryland, offering in-person and telehealth sessions by appointment. It was founded in October 2018 by Miesha Rice, MSW, LCSW-C, a licensed clinical social worker.",
+    "listing_type": "business",
+    "city_slug": "baltimore-md",
+    "category_slug": "mental-health-therapy",
+    "location_type": "hybrid",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "104 Church Ln, Suite 120",
+    "city_text": "Pikesville",
+    "state": "MD",
+    "zip": "21208",
+    "phone": "410-413-6043",
+    "website_url": "https://wholefamilyhealinggroup.com",
+    "social_instagram": "https://www.instagram.com/wholefamilyhealinggroupllc/",
+    "cta_type": "book",
+    "cta_url": "https://www.therapyportal.com/p/wholefamily/",
+    "price_range": null,
+    "founded_year": 2018,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.score.org/greaterbaltimore/success-story/whole-family-healing-group-llc",
+        "https://wholefamilyhealinggroup.com",
+        "https://wholefamilyhealinggroup.com/sitemap_index.xml",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1598204620",
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1174094593"
+      ],
+      "note": "Black-owned: SCORE Greater Baltimore success story quotes founder Miesha Rice: 'I founded Whole Family Healing Group in October 2018... it is a Black woman-owned business' (SCORE page returned 403 to direct fetch; quote read via search result). NPI: 1598204620 (Miesha Rice), active, Clinical Social Worker; org NPI 1174094593 active; NPI checked. Open: site sitemap lastmod 2026-11-15; live TherapyPortal booking page. Hours on site are 'by appointment only', so hours left empty. Psychology Today profile showed not accepting new clients. MERGE 2026-11-29: draft and moved to mental-health-therapy: the SCORE quote was read only in a search snippet (page returned 403), not on a page we opened."
+    }
   }
 ]
