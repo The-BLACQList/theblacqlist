@@ -25,6 +25,9 @@ export const config: VercelConfig = {
     // 09:00 UTC Monday, roughly 5am ET: award the weekly Featured badge for
     // the week that just ended. See lib/featured/award.ts.
     { path: '/api/cron/featured', schedule: '0 9 * * 1' },
+    // Every hour: the silent-break canary (ticket 296). Reports to Sentry as
+    // the `early-warning` cron monitor. See lib/health/canary.ts.
+    { path: '/api/cron/early-warning', schedule: '0 * * * *' },
   ],
 }
 
