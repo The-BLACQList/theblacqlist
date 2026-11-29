@@ -1920,5 +1920,237 @@
       ],
       "note": "Says it is a Black Owned Brand on its own site, current in 2026, with a South LA storefront. New in pass 2. Fills the LA gap. The site footer gives 3526 W Slauson Ave and Mon to Sat 12 to 7, but its pickup widget shows 3256 W Slauson Ave and different pickup hours (Mon to Fri 9 to 5, Sat 10 to 1). We used the footer and press address; confirm hours with the owner."
     }
+  },
+  {
+    "name": "King's Cleaning Services",
+    "slug": "kings-cleaning-services",
+    "tagline": "Home, office and move-out cleaning based in Inglewood, serving LA County.",
+    "description": "King's Cleaning Services offers residential, commercial, move-in/move-out, post-construction and carpet cleaning. It is owned by Tawny King and describes itself as a Black women-owned business established in 2017 (first started in 2013). It is based in Inglewood and serves the South Bay, Los Angeles and the Antelope Valley.",
+    "listing_type": "business",
+    "city_slug": "los-angeles-ca",
+    "category_slug": "cleaning-services",
+    "location_type": "service_area",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Inglewood",
+    "state": "CA",
+    "zip": null,
+    "phone": "(310) 386-2824",
+    "website_url": "https://kingscleaning.services",
+    "social_instagram": "https://www.instagram.com/kingscleanla/",
+    "cta_type": "book",
+    "cta_url": "https://book.housecallpro.com/book/Kings-Cleaning-Services/41f53e41577a43f5a6b804ebc669dc05?v2=true",
+    "price_range": null,
+    "founded_year": 2017,
+    "hours": [
+      {
+        "day": 1,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://tawny-king.careerplug.com/account",
+        "https://kingscleaning.services"
+      ],
+      "note": "Black-owned: the business's own careers page (linked from its site) says 'King's Cleaning Services is a black women owned business established in 2017'; own site names owner Tawny King. Open: own site footer (c) 2026, live Housecall Pro booking link and open job postings (Inglewood 90301, Lancaster 93536) seen 2026-11-29. Hours Mon-Sat 8-5 'by appointment only', Sun closed, from own site. founded_year 2017 per careers page; own site says first established 2013, re-established Jan 2017."
+    }
+  },
+  {
+    "name": "Kivi Services",
+    "slug": "kivi-services",
+    "tagline": "Commercial and janitorial cleaning for offices and businesses in Los Angeles.",
+    "description": "Kivi Services LLC is a commercial and janitorial cleaning company offering office, facility and disinfecting/sanitizing cleaning. It was founded in 2019 by CEO Na'ama Kivi Malkah, who describes it as a Black, woman-owned company. It is based in the Los Angeles area and also lists Chicago and Cincinnati.",
+    "listing_type": "business",
+    "city_slug": "los-angeles-ca",
+    "category_slug": "cleaning-services",
+    "location_type": "service_area",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Los Angeles",
+    "state": "CA",
+    "zip": null,
+    "phone": "(833) 754-5484",
+    "website_url": "https://kiviservices.square.site/",
+    "social_instagram": "https://instagram.com/kiviservices",
+    "cta_type": "contact",
+    "cta_url": "https://kiviservices.square.site/",
+    "price_range": null,
+    "founded_year": 2019,
+    "hours": [
+      {
+        "day": 1,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": "09:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://voyagela.com/interview/inspiring-conversations-with-naama-kivi-malkah-of-kivi-services-llc/",
+        "https://kiviservices.square.site/"
+      ],
+      "note": "Black-owned: founder Na'ama Kivi Malkah in a VoyageLA profile dated 2026-10-12: 'We are a black, woman, American owned company'. Open: that Oct 2026 profile plus live own Square site (Mon-Sat 9-5, Sun closed; phone and Los Angeles area stated). founded_year 2019 from the VoyageLA profile. Own site shows a Hollywood Blvd address; withheld (service_area, may be a mailing address). Commercial focus, not house cleaning."
+    }
+  },
+  {
+    "name": "Garden Butterfly",
+    "slug": "garden-butterfly",
+    "tagline": "Drought-tolerant succulent and native pollinator gardens in South LA and the South Bay.",
+    "description": "Garden Butterfly is a landscape design and installation business (C-27 licence) that builds drought-tolerant succulent and California-native gardens for pollinators. It was founded in 2015 by landscape designer and contractor Brandy Williams. It takes projects in South Los Angeles and the South Bay and also offers one-on-one garden sessions.",
+    "listing_type": "business",
+    "city_slug": "los-angeles-ca",
+    "category_slug": "landscaping-outdoor",
+    "location_type": "service_area",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Los Angeles",
+    "state": "CA",
+    "zip": null,
+    "phone": "(213) 294-9181",
+    "website_url": "https://www.gardenbutterflyla.com",
+    "social_instagram": "https://www.instagram.com/garden.butterflyla/",
+    "cta_type": "contact",
+    "cta_url": "https://www.gardenbutterflyla.com/contact",
+    "price_range": null,
+    "founded_year": 2015,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.dwell.com/article/drought-tolerant-plants-garden-butterfly-lawn-alternatives-222884c1",
+        "https://www.gardenbutterflyla.com/about1",
+        "https://www.gardenbutterflyla.com/contact"
+      ],
+      "note": "Black-owned: Dwell quotes owner Brandy Williams, 'Coming from the South and Black culture, gardening is not anything new'; also profiled by Shine My Crown (outlet covering Black women). Both seen only through search-result text: Dwell, Shine My Crown and LA Times pages blocked automated reads, so kept as draft. Promote to published once a person opens the Dwell article and confirms the quote. Open: own site (c) 2016-2026, terms updated 10/21/2025, July 2025 magazine feature listed. Phone, Instagram, founding year and service area from own site. Instagram handle from own contact page (garden.butterflyla)."
+    }
+  },
+  {
+    "name": "Natural Born Organizers",
+    "slug": "natural-born-organizers",
+    "tagline": "Home and office organizing in Los Angeles, on-site and virtual.",
+    "description": "Natural Born Organizers is a professional organizing company that declutters and sets up systems for homes and businesses, including kitchens, pantries and closets. It is led by organizer Tanisha Lyons-Porter, who has more than a decade of experience. It is based in Los Angeles and works across Southern California and virtually nationwide.",
+    "listing_type": "business",
+    "city_slug": "los-angeles-ca",
+    "category_slug": "organizing-staging",
+    "location_type": "service_area",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Los Angeles",
+    "state": "CA",
+    "zip": null,
+    "phone": "(310) 986-2153",
+    "website_url": "https://www.naturalbornorganizers.com",
+    "social_instagram": "https://www.instagram.com/naturalbornorganizers/",
+    "cta_type": "book",
+    "cta_url": "https://calendly.com/naturalbornorganizers/15-min-virtual-assessment",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://angi.com/companylist/us/ca/los-angeles/your-organized-life-reviews-10822097.htm",
+        "https://natural-born-organizers.squarespace.com/our-story",
+        "https://tanishalyonsporter.com"
+      ],
+      "note": "Black-owned: only an Angi listing attribute 'Black Owned & Operated' (seen in search-result text; Angi page blocked automated reads). Own Our Story page says she is a member of the National Association of Black Professional Organizers, which is not an ownership statement. Draft. Open: founder's blog post dated 2025-02-19 on tanishalyonsporter.com (linked to the business); live Calendly booking link. Phone, Instagram and service area from own site."
+    }
   }
 ]

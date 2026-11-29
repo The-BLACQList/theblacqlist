@@ -1612,5 +1612,352 @@
       ],
       "note": "Black-owned: founded by Dr. Charles Champion, first African-American pharmacist at a Memphis hospital (Tri-State Defender, FOX13), now run by his daughter; on I Love Memphis 40+ Black-Owned Businesses (Jan 2026). Open: own site live with shop and (c) 2026, hours Tue to Sat 10 to 2; FOX13 Feb 2024; Memphis Flyer Oct 2024 on a second downtown shop at 65 Monroe Ave, Suite B (not listed here; status unconfirmed). Main store address, ZIP and phone from own site."
     }
+  },
+  {
+    "name": "Sit N Spin Laundromat",
+    "slug": "sit-n-spin-laundromat",
+    "tagline": "Self-serve laundromat with wash-and-fold and pickup on South Third Street in Memphis.",
+    "description": "Sit N Spin Laundromat is a self-service laundromat at 4432 South Third Street in Memphis. It offers self-serve washers and dryers, next-day and same-day wash and fold, laundry pickup and delivery, and commercial laundry for towels, linens and uniforms. The business describes itself as a new, locally Black-owned laundromat.",
+    "listing_type": "business",
+    "city_slug": "memphis-tn",
+    "category_slug": "laundry-dry-cleaning",
+    "location_type": "physical",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "4432 S Third St",
+    "city_text": "Memphis",
+    "state": "TN",
+    "zip": "38109",
+    "phone": "(901) 765-6566",
+    "website_url": "https://sitnspinmemphis.com",
+    "social_instagram": "https://www.instagram.com/sitnspin.laundromat/",
+    "cta_type": "visit",
+    "cta_url": "https://sitnspinmemphis.com",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 1,
+        "open_time": "07:30",
+        "close_time": "20:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "07:30",
+        "close_time": "20:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "07:30",
+        "close_time": "20:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "07:30",
+        "close_time": "20:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "07:30",
+        "close_time": "20:00",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": "07:30",
+        "close_time": "20:00",
+        "is_closed": false
+      },
+      {
+        "day": 0,
+        "open_time": "07:30",
+        "close_time": "20:00",
+        "is_closed": false
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.instagram.com/sitnspin.laundromat/",
+        "https://sitnspinmemphis.com",
+        "https://blackownedcity.com/memphis/laundromats-dry-cleaners"
+      ],
+      "note": "Black-owned: the business's own Instagram bio says 'Sit N Spin is a New, Locally Black Owned Laundromat' (own site itself only says 'locally owned'). Open: Instagram posts dated 2026-11-04, 2026-10-26 and 2026-10-16; own site lists current prices, hours and 46 Google reviews. Address, zip, phone and hours (daily 7:30 AM-8 PM, last wash 7 PM) from own site. Own site publishes per-lb prices; price_range left null. Ownership statement is from own social profile, not the website."
+    }
+  },
+  {
+    "name": "Comfort Coin-op Laundry",
+    "slug": "comfort-coin-op-laundry",
+    "tagline": "Coin-operated laundromat on Airways Boulevard in Memphis, open daily.",
+    "description": "Comfort Coin-op Laundry is a self-service laundromat at 2380 Airways Boulevard in Memphis. Its website says it has served Memphis since 1990 and identifies as a Black-owned local business.",
+    "listing_type": "business",
+    "city_slug": "memphis-tn",
+    "category_slug": "laundry-dry-cleaning",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "2380 Airways Blvd",
+    "city_text": "Memphis",
+    "state": "TN",
+    "zip": "38114",
+    "phone": "(901) 480-8130",
+    "website_url": "https://comfortlaundry.lovable.app/",
+    "social_instagram": null,
+    "cta_type": "visit",
+    "cta_url": "https://comfortlaundry.lovable.app/",
+    "price_range": null,
+    "founded_year": 1990,
+    "hours": [
+      {
+        "day": 1,
+        "open_time": "07:00",
+        "close_time": "21:30",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "07:00",
+        "close_time": "21:30",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "07:00",
+        "close_time": "21:30",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "07:00",
+        "close_time": "21:30",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "07:00",
+        "close_time": "21:30",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": "06:30",
+        "close_time": "21:30",
+        "is_closed": false
+      },
+      {
+        "day": 0,
+        "open_time": "06:30",
+        "close_time": "21:30",
+        "is_closed": false
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://comfortlaundry.lovable.app/",
+        "https://blackownedcity.com/memphis/laundromats-dry-cleaners",
+        "https://www.cityof.com/tn/memphis/comfort-laundry-7449067"
+      ],
+      "note": "Black-owned: website says the business 'identifies as a Black-owned local business' (Google-attribute wording); also on blackownedcity.com (Pre-Screened only). Kept as draft because the site is on a lovable.app builder subdomain and I could not confirm it is run by the owner. Open: site copyright 2026, 'Serving Memphis Since 1990' / '36 years'. Address, phone, hours and founded_year from that site; phone (901) 480-8130 matches one BBB listing, another BBB listing shows (901) 744-8220."
+    }
+  },
+  {
+    "name": "Brooks Handyman Services",
+    "slug": "brooks-handyman-services",
+    "tagline": "Handyman for TV mounting, furniture assembly and minor home repairs in Memphis.",
+    "description": "Brooks Handyman Services is a veteran-owned handyman business in Memphis founded by Deangelo Brooks. It handles TV mounting, furniture assembly, plumbing repairs, minor electrical work and light landscaping for Memphis-area homes. Choose901, the City of Memphis campaign, profiled it as a Black-owned business in February 2025.",
+    "listing_type": "business",
+    "city_slug": "memphis-tn",
+    "category_slug": "home-repair-renovation",
+    "location_type": "service_area",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Memphis",
+    "state": "TN",
+    "zip": null,
+    "phone": null,
+    "website_url": null,
+    "social_instagram": "https://www.instagram.com/brookshs__/",
+    "cta_type": "contact",
+    "cta_url": "https://www.facebook.com/p/Brooks-Handyman-Services-100089615084120/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://choose901.com/black-owned-business-spotlight-deangelo-brooks/",
+        "https://www.facebook.com/p/Brooks-Handyman-Services-100089615084120/"
+      ],
+      "note": "Black-owned: Choose901 (a City of Memphis campaign) 'Black-Owned Business Spotlight: Deangelo Brooks', dated 2025-02-03. Open: that 2025 profile; Facebook and Instagram profiles exist but I could not read post dates. Phone 901-351-1782 appears in Choose901 and BuyBlack but not on an own site/Google listing I could read, so phone is null. founded_year left null: Choose901 says 2018, Facebook says 'since 2017'. No own website found."
+    }
+  },
+  {
+    "name": "Luxury Cleaning",
+    "slug": "luxury-cleaning",
+    "tagline": "Home and office cleaning in Southaven, Olive Branch, Horn Lake, Hernando and Memphis.",
+    "description": "Luxury Cleaning is a residential and commercial cleaning company based in Southaven, Mississippi. It serves Memphis, Southaven, Olive Branch, Horn Lake and Hernando.",
+    "listing_type": "business",
+    "city_slug": "memphis-tn",
+    "category_slug": "cleaning-services",
+    "location_type": "service_area",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Southaven",
+    "state": "MS",
+    "zip": null,
+    "phone": "(662) 850-6669",
+    "website_url": "http://luxurycleaningagency.com/home",
+    "social_instagram": null,
+    "cta_type": "book",
+    "cta_url": "http://luxurycleaningagency.com/residential_cleaning_in_memphis_tn",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://memphisblackbusinessdirectory.com/business/luxury-cleaning",
+        "http://luxurycleaningagency.com/home"
+      ],
+      "note": "Black-owned: listed only in the Memphis Black Business Directory (businesses submit their own listings there); own site makes no ownership statement. Open: own site copyright 2026, 'Book Now' service pages live; no other dated activity found. Phone from own site (directory shows a different number, 662-729-6621). Directory gives a Southaven street address; not used (service_area). cta_url is the own-site residential booking page, linked from 'Book Now' but not opened."
+    }
+  },
+  {
+    "name": "Organized by Kendra",
+    "slug": "organized-by-kendra",
+    "tagline": "Home and office organizing and styling in Southaven and the Memphis metro.",
+    "description": "Organized by Kendra, LLC is an interior organizing and styling company based in Southaven, Mississippi. It sets up storage systems for homes and workspaces for clients across the Memphis metro area, and it is led by founder Kendra Littlejohn.",
+    "listing_type": "business",
+    "city_slug": "memphis-tn",
+    "category_slug": "organizing-staging",
+    "location_type": "service_area",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Southaven",
+    "state": "MS",
+    "zip": null,
+    "phone": null,
+    "website_url": "https://organizedbykendra.com/",
+    "social_instagram": "https://www.instagram.com/organizedbykendra",
+    "cta_type": "contact",
+    "cta_url": "https://organizedbykendra.com/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://blackchamberofmemphis.org/business-directory/organized-by-kendra",
+        "https://organizedbykendra.com/"
+      ],
+      "note": "Black-owned: only through Black Chamber of Memphis membership; the chamber page names founder Kendra Littlejohn but has no explicit Black statement, so draft (same rule as pass-1 chamber-only rows). REVERSES a pass-1 drop: please re-check against that drop's reason before using. Open: own site live, says Southaven MS serving Memphis metro, sitemap lastmod 2026-11-08, blog post 2026-06-15, hiring banner. No phone on the own site, so phone is null. Chamber hours (Tue-Sat 10:30-3:30) not used because the own site says by appointment."
+    }
+  },
+  {
+    "name": "Wells Roofing and Remodeling",
+    "slug": "wells-roofing-and-remodeling",
+    "tagline": "Roof repair, replacement, remodeling and water-damage work around Memphis.",
+    "description": "Wells Roofing and Remodeling is a Memphis roofing and home-improvement contractor. It handles roof repair and replacement, flat and metal roofing, gutters, exterior painting and repairs, storm and water-damage restoration, and church roofing for homes and businesses in Memphis and nearby towns.",
+    "listing_type": "business",
+    "city_slug": "memphis-tn",
+    "category_slug": "home-repair-renovation",
+    "location_type": "service_area",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Memphis",
+    "state": "TN",
+    "zip": null,
+    "phone": "(901) 482-2546",
+    "website_url": "https://wellsroofingandremodeling.com/",
+    "social_instagram": "https://www.instagram.com/wellsroofingandremodeling",
+    "cta_type": "get-quote",
+    "cta_url": "https://wellsroofingandremodeling.com/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 1,
+        "open_time": "08:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "08:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "08:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "08:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "08:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": "08:00",
+        "close_time": "18:00",
+        "is_closed": false
+      },
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://blackchamberofmemphis.org/business-directory/wells-roofing-and-remodeling",
+        "https://wellsroofingandremodeling.com/"
+      ],
+      "note": "Black-owned: only through Black Chamber of Memphis membership (Construction, Home Improvement & Trade Services); no explicit Black statement, and no owner named on the chamber page (directory listings name Earnest Wells), so draft. Open: own site (c) 2026, many 2025-26 dated posts. Phone and Instagram from own site. Hours from the chamber page (Mon-Sat 8am-6pm, Sun closed). Kept as service_area (works on site); a commercial office suite exists but is left out. founded_year null: only a third-party mirror says 'since 1969' and the chamber says 'over five decades'; unconfirmed."
+    }
   }
 ]

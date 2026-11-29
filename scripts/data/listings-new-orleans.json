@@ -1973,5 +1973,193 @@
       ],
       "note": "Listed as Black-owned on BuyBlack and covered by NPR in Aug 2025 as the Lower 9th Ward's only grocery. The street was renamed from Caffin Ave to Fats Domino Ave; older listings use 2036 Caffin Ave. NPR (Aug 2025) says it is no longer open every day, so hours are left empty. Press says it opened around 2014, not confirmed, so founded_year is null. Phone is from the BuyBlack business listing."
     }
+  },
+  {
+    "name": "Geaux Cleanup",
+    "slug": "geaux-cleanup",
+    "tagline": "Commercial, janitorial, post-construction and home cleaning across Greater New Orleans.",
+    "description": "Geaux Cleanup provides commercial cleaning, recurring janitorial service and post-construction cleanup for offices, schools, medical and retail spaces, plus residential, move-in/move-out and short-term rental cleaning. The company is owned by Jana Boudreaux and describes itself as Black woman-owned. It serves New Orleans, Metairie, Kenner and the Westbank (Gretna, Harvey, Marrero).",
+    "listing_type": "business",
+    "city_slug": "new-orleans-la",
+    "category_slug": "cleaning-services",
+    "location_type": "service_area",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "New Orleans",
+    "state": "LA",
+    "zip": null,
+    "phone": "(504) 947-0494",
+    "website_url": "https://geauxcleanup.com/",
+    "social_instagram": null,
+    "cta_type": "get-quote",
+    "cta_url": "https://geauxcleanup.com/quote",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://geauxcleanup.com/",
+        "https://geauxcleanup.com/quote"
+      ],
+      "note": "Black-owned: own site labels it a 'Black Woman-Owned Business' and footer says 'Black woman-owned and locally operated in Greater New Orleans'; owner Jana Boudreaux named on own site. Open: footer '(c) 2026 Geaux Cleanup Cleaning Service', quote form live 2026-11-29. Phone from own site. No independent news coverage found."
+    }
+  },
+  {
+    "name": "Skye's Janitorial",
+    "slug": "skyes-janitorial",
+    "tagline": "Commercial and residential cleaning, carpet and floor care in New Orleans.",
+    "description": "Skye's Janitorial LLC offers commercial janitorial and residential cleaning, including carpet, tile and grout, window cleaning, pressure washing and floor stripping and waxing. The company says it was founded in 2012 and serves New Orleans and surrounding cities, and is also hiring in Baton Rouge.",
+    "listing_type": "business",
+    "city_slug": "new-orleans-la",
+    "category_slug": "cleaning-services",
+    "location_type": "service_area",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "New Orleans",
+    "state": "LA",
+    "zip": null,
+    "phone": "(504) 331-2729",
+    "website_url": "https://skyesjanitorialweb.com/",
+    "social_instagram": "https://www.instagram.com/skyes_janitorial",
+    "cta_type": "contact",
+    "cta_url": "https://skyesjanitorialweb.com/contact",
+    "price_range": null,
+    "founded_year": 2012,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://skyesjanitorialweb.com/",
+        "https://www.instagram.com/skyes_janitorial/"
+      ],
+      "note": "Black-owned: own homepage shows a 'Black Owned' badge (image alt text) beside a 'Minority Owned' badge; owner not named on site; Instagram bio cites a 2022 SBA Minority Small Business Champion award (minority, not race-specific). Open: Instagram post dated 2026-11-21. Founded 2012 and phone from own site. Own site lists hours (Mon-Fri 9-5, Sat by appt) but kept [] since Saturday has no fixed times; contact page shows a downtown office suite (201 St Charles Ave Ste 2500), left null as service_area. Ownership evidence is a badge only, so this is the least-strong published row."
+    }
+  },
+  {
+    "name": "GS Handyman Service",
+    "slug": "gs-handyman-service",
+    "tagline": "Handyman repairs, painting, plumbing fixes and TV mounting around New Orleans.",
+    "description": "GS Handyman Service is a New Orleans-based handyman business offering general home repairs, interior and exterior painting, plumbing repairs, flooring installation, pressure washing and TV mounting. It describes itself as Black-owned and travels to homes and businesses in Kenner, Metairie and Slidell.",
+    "listing_type": "business",
+    "city_slug": "new-orleans-la",
+    "category_slug": "home-repair-renovation",
+    "location_type": "service_area",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "New Orleans",
+    "state": "LA",
+    "zip": null,
+    "phone": "(504) 766-3902",
+    "website_url": "https://gshandymanserviceneworleans.com/",
+    "social_instagram": null,
+    "cta_type": "get-quote",
+    "cta_url": "https://gshandymanserviceneworleans.com/contact/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [
+      {
+        "day": 1,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 2,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 3,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 4,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 5,
+        "open_time": "08:00",
+        "close_time": "17:00",
+        "is_closed": false
+      },
+      {
+        "day": 6,
+        "open_time": "09:00",
+        "close_time": "18:30",
+        "is_closed": false
+      },
+      {
+        "day": 0,
+        "open_time": null,
+        "close_time": null,
+        "is_closed": true
+      }
+    ],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://gshandymanserviceneworleans.com/",
+        "https://gshandymanserviceneworleans.com/contact/"
+      ],
+      "note": "Black-owned: own site header 'Black-owned handyman service built on quality workmanship' and contact page 'Free estimates Black-owned'. Open: footer '(c) 2026 GS Handyman Service', contact page live 2026-11-29. Phone and hours from own site. Owner not named; no third-party reviews found (HomeGuide listing has 0 reviews), so activity rests on the 2026 site only."
+    }
+  },
+  {
+    "name": "The Washington Laundromat",
+    "slug": "the-washington-laundromat",
+    "tagline": "Self-service laundromat on Washington Avenue in the Broadmoor area of New Orleans.",
+    "description": "The Washington Laundromat is a self-service laundromat at 4200 Washington Ave in the Broadmoor area of Uptown New Orleans. Directory listings show it open daily, with card or coin machines and a kids' play area noted in reviews.",
+    "listing_type": "business",
+    "city_slug": "new-orleans-la",
+    "category_slug": "laundry-dry-cleaning",
+    "location_type": "physical",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": "4200 Washington Ave",
+    "city_text": "New Orleans",
+    "state": "LA",
+    "zip": "70125",
+    "phone": null,
+    "website_url": null,
+    "social_instagram": null,
+    "cta_type": "visit",
+    "cta_url": null,
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.buyblack.org/united-states-of-america/new-orleans/local-services/the-washington-laundromat",
+        "https://laundromaty.com/us/la/laundromat/the-washington-laundromat",
+        "https://www.yelp.com/biz/the-washington-laundromat-new-orleans-2"
+      ],
+      "note": "Black-owned: directory only - BuyBlack.org lists it as Black-owned (unclaimed) and Laundromaty (mirrors Google attributes) shows 'Identifies as Black-owned' and 'Identifies as women-owned'. Open: Yelp listing titled 'Updated March 2026', 38 reviews, not marked closed (seen in search result title; Yelp page itself returned 403). Address/zip from that 2026 Yelp listing and BuyBlack. Own sites thewashingtonlaundromat.com (DNS fails) and washingtonlaundromat.net (404) are down as of 2026-11-29, so website null; a search snippet of the old site said it was founded by sisters Kasey and Brice and opened May 2020, not verified first-party so left out. Phone (504) 218-4446 seen only on directories, left null. Hours 7AM-7PM daily on directories only, left []. Re-check open status before publishing."
+    }
   }
 ]

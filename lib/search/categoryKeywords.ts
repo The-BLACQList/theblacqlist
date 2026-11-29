@@ -83,8 +83,15 @@ export const CATEGORY_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   'flooring-tile': ['floor', 'tile', 'hardwood', 'carpet'],
   'painting-finishing': ['painter', 'paint'],
   'cleaning-services': ['cleaner', 'maid', 'housekeeping', 'janitorial', 'deep clean', 'house cleaning'],
-  'home-repair-renovation': ['handyman', 'repair', 'renovation', 'fix', 'roof', 'roofer', 'windows'],
-  'landscaping-outdoor': ['lawn', 'yard', 'landscaper', 'mowing', 'garden', 'tree'],
+  // Ticket 294: closet systems, shelving and furniture assembly are booked by the job.
+  'home-repair-renovation': ['handyman', 'repair', 'renovation', 'fix', 'roof', 'roofer', 'windows', 'closet install', 'closet system', 'shelving', 'shelves', 'furniture assembly'],
+  'landscaping-outdoor': ['lawn', 'yard', 'landscaper', 'mowing', 'garden', 'tree', 'hardscape', 'irrigation', 'sod'],
+  // Ticket 294. Laundry & Dry Cleaning is new; Organizing & Staging and Smart
+  // Home Installation had no words of their own.
+  'laundry-dry-cleaning': ['laundry', 'laundromat', 'dry cleaner', 'wash and fold', 'wash fold', 'coin laundry', 'laundry pickup', 'laundry delivery'],
+  // Never a lone "organizer": event organizers are Event Planning.
+  'organizing-staging': ['professional organizer', 'home organizer', 'closet organizer', 'closet', 'pantry', 'declutter', 'decluttering', 'home staging', 'stager'],
+  'smart-home-installation': ['tv mounting', 'tv mount', 'mount tv', 'tv install', 'home theater', 'security camera', 'smart home', 'doorbell camera'],
   'moving-storage': ['mover', 'movers', 'moving', 'storage'],
   'interior-design': ['designer', 'decorating', 'decorator'],
   'furniture-decor': ['furniture', 'decor', 'sofa', 'couch'],

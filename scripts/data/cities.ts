@@ -39,8 +39,9 @@ export interface SeedCity {
   state: string
   /**
    * States across the line that are still this metro: the farms that sell at
-   * DC markets are in Maryland and Virginia, Gary sits next to Chicago, and
-   * New Orleans co-ops reach into Mississippi. A row from one of these is a
+   * DC markets are in Maryland and Virginia, Gary sits next to Chicago, New
+   * Orleans co-ops reach into Mississippi, and Southaven, MS is a Memphis
+   * suburb. A row from one of these is a
    * warning (counted, printed) rather than a failure; any other state still
    * fails, which is what catches a truncated 'CH' from an address parse.
    */
@@ -210,6 +211,7 @@ export const SEED_CITIES: SeedCity[] = [
     file: 'listings-memphis.json',
     minPublished: 36,
     center: [-90.048981, 35.149532],
+    neighborStates: ['MS'],
     activeInProd: true,
     provenanceRequired: true,
   },

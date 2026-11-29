@@ -1342,5 +1342,114 @@
       ],
       "note": "Black-owned per QCity 2026 B&B list."
     }
+  },
+  {
+    "name": "The WashRoom Laundry Service",
+    "slug": "the-washroom-laundry-service",
+    "tagline": "Laundry and dry-cleaning pickup and delivery for homes and businesses in Charlotte.",
+    "description": "The WashRoom Laundry Service picks up and delivers wash-and-fold, dry cleaning, bedding and specialty laundry for households and businesses across the greater Charlotte area. It was founded in 2016 by Saichelle McNeill. Charlotte-Mecklenburg named it Certified Small Business Enterprise of the Year in its 2024 Crowns of Enterprise awards.",
+    "listing_type": "business",
+    "city_slug": "charlotte-nc",
+    "category_slug": "laundry-dry-cleaning",
+    "location_type": "service_area",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Charlotte",
+    "state": "NC",
+    "zip": null,
+    "phone": "704-967-9237",
+    "website_url": "https://washroomlaundry.com/",
+    "social_instagram": "https://www.instagram.com/washroomlaundry/",
+    "cta_type": "book",
+    "cta_url": "https://washroomlaundry.com/pickup/",
+    "price_range": null,
+    "founded_year": 2016,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://finance.yahoo.com/news/washroom-laundry-local-black-woman-110000360.html",
+        "https://charlotteregion.com/blog/inspiring-entrepreneurs-saichelle-mcneill-washroom-laundry-service",
+        "https://www.charlottenc.gov/CS-Prep/City-News/Charlotte-Mecklenburg-Honors-Six-Local-Business-as-2024-Crowns-of-Enterprise-Winners",
+        "https://washroomlaundry.com/"
+      ],
+      "note": "Black-owned: GlobeNewswire release (2020-11-10, via Yahoo) headlined 'Local Black Woman-Owned Business', owner Saichelle McNeill quoted 'proud to be a black woman owning my own business' (company-issued release); Charlotte Regional Business Alliance profile (2022-06-01) calls her a leader among African American businesswomen. Open: own site shows testimonials dated 2026-03-24, 2026-03-26 and 2026-08-02. Phone, founded year from own site/release. Site lists a facility at 801-A Atando Ave 28206 but business is pickup/delivery, so listed as service_area with no address. Own site publishes pricing ($2.50/lb, 20 lb min); price_range left null."
+    }
+  },
+  {
+    "name": "Move Pack Clean",
+    "slug": "move-pack-clean",
+    "tagline": "Moving, packing and move-in/move-out cleaning across Charlotte and Union County.",
+    "description": "Move Pack Clean is a Charlotte-area company offering moving labor, packing and unpacking, and cleaning for homes and businesses. Owner Linda Hill was profiled by WSOC-TV in 2020, and the company describes itself as locally and veteran-owned. It serves Charlotte, Indian Trail, Matthews and Monroe.",
+    "listing_type": "business",
+    "city_slug": "charlotte-nc",
+    "category_slug": "cleaning-services",
+    "location_type": "service_area",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Charlotte",
+    "state": "NC",
+    "zip": null,
+    "phone": "704-907-1777",
+    "website_url": "https://movepackclean.com/",
+    "social_instagram": "https://www.instagram.com/movepackclean/",
+    "cta_type": "get-quote",
+    "cta_url": "https://movepackclean.com/free-quote/",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://www.wsoctv.com/living/features/black-owned-business-spotlight-move-pack-clean/916106905/",
+        "https://movepackclean.com/"
+      ],
+      "note": "Black-owned: WSOC-TV 'Black-owned business spotlight' (2020-06-05) profiles owner Linda Hill, who says 'Being a black business owner in the community...'. Own site does not repeat the Black-owned statement or name the owner (says 'locally and veteran-owned'). Open: own site footer copyright 2026; quote form live. Primary service is moving; cleaning is one of three core services, so category is cleaning-services. Owner name from WSOC, not own site."
+    }
+  },
+  {
+    "name": "NJ Handy Guys",
+    "slug": "nj-handy-guys",
+    "tagline": "Handyman help in Charlotte: furniture assembly, TV mounting, small repairs and painting.",
+    "description": "NJ Handy Guys is a Charlotte handyman service offering furniture assembly, small painting jobs, appliance and minor HVAC tasks, and small moving jobs. Customer reviews also mention TV mounting and curtain and blind installation. Its Thumbtack profile lists four years in business.",
+    "listing_type": "business",
+    "city_slug": "charlotte-nc",
+    "category_slug": "home-repair-renovation",
+    "location_type": "service_area",
+    "status": "draft",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Charlotte",
+    "state": "NC",
+    "zip": null,
+    "phone": null,
+    "website_url": null,
+    "social_instagram": null,
+    "cta_type": "contact",
+    "cta_url": "https://www.thumbtack.com/nc/charlotte/handyman/nj-handy-guys/service/550257013816434688",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "medium",
+      "sources": [
+        "https://www.thumbtack.com/nc/charlotte/handyman/nj-handy-guys/service/550257013816434688"
+      ],
+      "note": "Black-owned: only the business's own Thumbtack profile text ('a trusted, Black-owned handyman service') - self-listing on a marketplace, no press or own site found, hence draft. Open: Thumbtack reviews dated 2025-06-24 through 2025-07-17. No own website, phone or owner name found; services and years in business from Thumbtack."
+    }
   }
 ]

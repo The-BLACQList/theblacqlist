@@ -305,7 +305,9 @@ INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VAL
   ('c0000002-0007-0000-0000-000000000005', 'Landscaping & Outdoor',        'landscaping-outdoor',          'c0000001-0000-0000-0000-000000000007', 5, true),
   ('c0000002-0007-0000-0000-000000000006', 'Home Repair & Renovation',     'home-repair-renovation',       'c0000001-0000-0000-0000-000000000007', 6, true),
   ('c0000002-0007-0000-0000-000000000007', 'Organizing & Staging',         'organizing-staging',           'c0000001-0000-0000-0000-000000000007', 7, true),
-  ('c0000002-0007-0000-0000-000000000008', 'Smart Home Installation',      'smart-home-installation',      'c0000001-0000-0000-0000-000000000007', 8, true)
+  ('c0000002-0007-0000-0000-000000000008', 'Smart Home Installation',      'smart-home-installation',      'c0000001-0000-0000-0000-000000000007', 8, true),
+  -- Laundry & Dry Cleaning (ticket 294, migration 20261208000000).
+  ('c0000002-0007-0000-0000-000000000009', 'Laundry & Dry Cleaning',       'laundry-dry-cleaning',         'c0000001-0000-0000-0000-000000000007', 9, true)
 ON CONFLICT (slug) DO NOTHING;
 
 

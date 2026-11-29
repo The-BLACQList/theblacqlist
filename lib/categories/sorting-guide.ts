@@ -242,7 +242,7 @@ export const GUIDE_ANSWERS: readonly GuideAnswer[] = [
   {
     id: 'home',
     label: 'Home and Repair',
-    hint: 'Cleaning, repairs, contractors, moving, yards',
+    hint: 'Cleaning, laundry, repairs, contractors, moving, yards',
     candidates: [
       c('cleaning-services'),
       c('home-repair-renovation'),
@@ -256,6 +256,8 @@ export const GUIDE_ANSWERS: readonly GuideAnswer[] = [
       c('interior-design', 'online'),
       c('organizing-staging'),
       c('smart-home-installation'),
+      // Ticket 294.
+      c('laundry-dry-cleaning', 'visit'),
     ],
   },
   {
@@ -434,6 +436,15 @@ export const GUIDE_SEARCH_WORDS: Readonly<Record<string, readonly string[]>> = {
   cleaner: ['cleaning-services'],
   maid: ['cleaning-services'],
   handyman: ['home-repair-renovation'],
+  // Ticket 294.
+  laundry: ['laundry-dry-cleaning'],
+  laundromat: ['laundry-dry-cleaning'],
+  'dry cleaner': ['laundry-dry-cleaning'],
+  'dry cleaning': ['laundry-dry-cleaning'],
+  'home organizer': ['organizing-staging'],
+  closet: ['organizing-staging', 'home-repair-renovation'],
+  'tv mounting': ['smart-home-installation'],
+  landscaping: ['landscaping-outdoor'],
   contractor: ['general-contractors'],
   plumber: ['plumbing'],
   electrician: ['electricians'],

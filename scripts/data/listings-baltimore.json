@@ -1728,5 +1728,78 @@
       ],
       "note": "Address from Visit Howard County listing. Black-owned per Visit Howard County (2026). Tapville Social is a multi-location brand; the Black-owned label applies to this Columbia location. CAVEAT: Mall in Columbia is about 6 mi from the nearest MARC station, slightly past the 5 mi guide. Nearest stop: Savage or Dorsey MARC (Camden Line), about 6 mi (estimate). Held as draft 2026-10-19: about 6 mi from MARC, past the 5 mi radius, and the label rests on one county list. Added for tester ask (BWI airport coverage), 2026-10-19."
     }
+  },
+  {
+    "name": "Maryland Luxury Cleaning Services",
+    "slug": "maryland-luxury-cleaning-services",
+    "tagline": "Home, office and Airbnb cleaning across the Baltimore area.",
+    "description": "Maryland Luxury Cleaning Services is a Black family-owned cleaning company launched in 2020 by Kendra Rodwell and Brian Horton. It handles residential, commercial and Airbnb cleaning in Baltimore City and Baltimore, Harford, Howard, Anne Arundel, Montgomery and Prince George's counties.",
+    "listing_type": "business",
+    "city_slug": "baltimore-md",
+    "category_slug": "cleaning-services",
+    "location_type": "service_area",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Baltimore",
+    "state": "MD",
+    "zip": null,
+    "phone": "(443) 424-7571",
+    "website_url": "https://mlcscleaning.com/",
+    "social_instagram": null,
+    "cta_type": "book",
+    "cta_url": "https://mlcscleaning.com/booking/",
+    "price_range": null,
+    "founded_year": 2020,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://cleaningforareason.org/maryland-luxury-cleaning-services-supporting-cancer-patients/",
+        "https://www.expertise.com/md/baltimore/house-cleaning",
+        "https://mlcscleaning.com/"
+      ],
+      "note": "Black-owned: Apr 5 2022 press release (Cleaning for a Reason) calls it a 'black family-owned cleaning business' launched 2020, owners Kendra Rodwell and Brian Horton; Expertise.com Baltimore list (last updated Nov 26 2026) calls it 'a black-owned company'; own Thumbtack profile says 'black, family owned'. Open: own site footer (c) 2026 with live booking page; Expertise list updated Nov 26 2026. Thumbtack lists base as Aberdeen MD 21001; press release and site title say Baltimore. Service counties from own site. Phone from own site. Site hours exist (M-F 8-8, Sa-Su 9-5) but left [] as booking hours, not a storefront."
+    }
+  },
+  {
+    "name": "A Little Moore Clean",
+    "slug": "a-little-moore-clean",
+    "tagline": "Home and commercial cleaning in Baltimore City, Baltimore County and Harford County.",
+    "description": "A Little Moore Clean is a Black-owned, women-led residential and commercial cleaning company based in Baltimore County, Maryland. It is owned by Danielle J. Moore and serves Baltimore County, Baltimore City and Harford County.",
+    "listing_type": "business",
+    "city_slug": "baltimore-md",
+    "category_slug": "cleaning-services",
+    "location_type": "service_area",
+    "status": "published",
+    "is_featured": false,
+    "ownership_label": "black_owned",
+    "address_line_1": null,
+    "city_text": "Baltimore",
+    "state": "MD",
+    "zip": null,
+    "phone": "(443) 619-0545",
+    "website_url": "https://alittlemooreclean.com/",
+    "social_instagram": "https://www.instagram.com/alittlemooreclean/",
+    "cta_type": "contact",
+    "cta_url": "https://alittlemooreclean.com/contact-us-ready",
+    "price_range": null,
+    "founded_year": null,
+    "hours": [],
+    "links": [],
+    "_verified": {
+      "on": "2026-11-29",
+      "verdict": "open",
+      "confidence": "high",
+      "sources": [
+        "https://alittlemooreclean.com/",
+        "https://www.instagram.com/alittlemooreclean/"
+      ],
+      "note": "Black-owned: own website says 'black owned, women-led, commercial & residential cleaning company', owner Danielle J. Moore; Instagram bio 'Black Owned - Licensed & Bonded'. Open: Instagram post dated Sep 7 2025 (14.7K followers). Site says 'based in Baltimore County' (no town given), so city_text set to Baltimore. Phone from own site. Instagram bio says 'Serving Baltimore for 8+ Years' but no founding year stated, so founded_year null."
+    }
   }
 ]

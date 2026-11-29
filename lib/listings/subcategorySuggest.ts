@@ -149,6 +149,28 @@ export const INTO_RULES: Readonly<Record<string, IntoRule>> = {
       'renovation', 'plumbing', 'plumber', 'contractor', 'tile',
     ],
   },
+  // Ticket 294. Laundromats and dry cleaners sat under Tailoring &
+  // Alterations or Cleaning Services, or nowhere.
+  'laundry-dry-cleaning': {
+    strong: [
+      'laundromat',
+      'laundry',
+      'dry cleaner',
+      'dry cleaners',
+      'dry cleaning',
+      'wash and fold',
+    ],
+    words: [
+      ...(CATEGORY_KEYWORDS['laundry-dry-cleaning'] ?? []),
+      'wash',
+      'fold',
+      'garment care',
+      'press',
+    ],
+    // A detergent or soap maker is a product, not a laundry service.
+    excludeHead: ['detergent', 'soap', 'candle', 'fragrance'],
+    excludeAnywhere: ['money laundering'],
+  },
 }
 
 export interface IntoSuggestion {
