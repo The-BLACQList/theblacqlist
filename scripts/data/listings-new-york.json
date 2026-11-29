@@ -1830,7 +1830,7 @@
     "city_slug": "new-york-ny",
     "category_slug": "dentists",
     "location_type": "physical",
-    "status": "draft",
+    "status": "published",
     "is_featured": false,
     "ownership_label": "black_owned",
     "address_line_1": "1035 Fulton St, Suite 1",
@@ -1849,15 +1849,16 @@
     "_verified": {
       "on": "2026-11-29",
       "verdict": "open",
-      "confidence": "medium",
+      "confidence": "high",
       "sources": [
         "https://mapquest.com//us/new-york/smilespace-426040730",
         "https://www.smilespace.com/",
         "https://natlawreview.com/press-releases/nyc-dentist-dr-corey-l-black-marks-five-years-smilespacetm-new-barclays",
         "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1952839318",
-        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1043991342"
+        "https://npiregistry.cms.hhs.gov/api/?version=2.1&number=1043991342",
+        "https://www.smilespace.com/about/media"
       ],
-      "note": "Black-owned: only a directory/listing description on MapQuest ('operates as a black-owned business'); own site and press release do not state it, so draft. NPI: 1952839318 (Corey Black), active, Dentist, LOC 1035 Fulton St Ste 1 Brooklyn; org NPI 1043991342 Corey Black DMD PLLC active (Harlem); NPI checked. Open: MapQuest-hosted review 2025-10-24; press release April 2026 on Barclays-area office; sitemap lastmod 2026-11-10. Phone from NPPES. No direct booking URL found, so cta = call."
+      "note": "Black-owned: own site Media & Videos page (https://www.smilespace.com/about/media, seen 2026-11-29) labels its patient videos 'Patient Experience at SmileSpace Clinton Hill Black Owned Dental Practice' ('A patient shares their experience at our Clinton Hill practice') and 'SmileSpace Harlem Patient Experience Black Owned'. Owner: homepage names 'Dr. Corey Black Founder / CEO'; press release 2026-04-20 says he founded the practice in 2020. NPI: 1952839318 (Corey L Black DMD), active, Dentist, NY lic 059870, LOC 1035 Fulton St Ste 1 Brooklyn 11238; org NPI 1043991342 Corey Black DMD PLLC active (Harlem, 40 W 117th St); NPI checked. Open: press release 2026-04-20; sitemap lastmod 2026-11-10; MapQuest-hosted review 2025-10-24. Phone 347-391-4279 on own site and NPPES. Own site 'Schedule Today' goes to a contact form (/contact), so cta = call. PASS 2 2026-11-29: own-site Black-owned wording found; promote."
     }
   }
 ]
