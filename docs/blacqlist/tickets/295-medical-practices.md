@@ -1,6 +1,6 @@
 # Ticket 295: Black-Owned Medical Practices
 
-**Status:** Built, PR open. No migration. 55 seed rows (31 published, 24 draft), plus 11 existing healthcare rows moved into subcategories.
+**Status:** Merged #432 (`27460ee`), live on staging and prod 2026-11-29. No migration. 55 seed rows (31 published, 24 draft), plus 11 existing healthcare rows moved into subcategories in the corpus (5 of them needed a DB move).
 
 ## Why
 
@@ -45,4 +45,11 @@ The bar is stricter than 294: a published row also needs an active NPI in the pu
 2. Staging: `pnpm seed:launch --yes --categories=primary-care-physicians,specialty-medicine,pediatric-healthcare,dentists,vision-optometry,urgent-care,mental-behavioral-health,mental-health-therapy,pharmacies,telehealth-services`; set lat/lng; move the 11 existing rows with an `UPDATE` by slug (the seed is insert-only, so it will not move them); spot-check search ("black dentist houston", "pediatrician atlanta", "therapist chicago").
 3. Prod (GATE-DATA): same seed, lat/lng and `UPDATE`. Embeddings fill on the daily cron.
 
-**Undo:** delete the 55 new rows by slug (list in the sourcing doc); move the 11 rows back to `healthcare` by slug.
+**Seeded 2026-11-29:** staging published 932 → 963, prod 741 → 772 (+31 each). Both DBs: 55/55 rows (31 published, 24 draft), 55 details rows, 53 pins (the 2 virtual rows have no address), 177 hours rows, 0 rows in the wrong category, 0 seed errors.
+
+The DB was already ahead of the corpus for the 11 moved rows: the 5 dentists and the pharmacy were already in Dentists and Pharmacies on both DBs, so only 5 rows changed by `UPDATE`:
+
+- `chirojunky-atl`, `aligned-4-life-wellness-atl`, `change-of-pace-chiropractic-atl`, `atlanta-chiropractic-and-rehab-atl`: `specialty-medicine` → `chiropractic-physical-therapy`.
+- `true-peace-counseling-wellness-atl`: `mental-behavioral-health` → `mental-health-therapy`.
+
+**Undo:** delete the 55 new rows by slug (list in the sourcing doc); move the 4 chiropractors back to `specialty-medicine` and True Peace back to `mental-behavioral-health` by slug. The other 6 moved rows did not change in the DB.
