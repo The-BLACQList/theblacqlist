@@ -97,6 +97,7 @@ import {
   type SiloGap,
 } from '@/lib/spend/silo-layout'
 import { demoArrivalAt, type DemoSupplyLink } from '@/lib/spend/collective-demo'
+import { YOUR_LINE_DRAW, yourLineDrawAt } from '@/lib/spend/your-line'
 import { FLOOR_ICON_PATHS } from './floor-icons'
 
 const BG_HEX = '#0a0907'
@@ -190,6 +191,12 @@ export interface SiloSceneProps {
    * line growing from the family's crowd to the business. Off with the motion.
    */
   arrivals?: boolean
+  /**
+   * Ticket 298, See Your Line: the reader's own business from a `?you` link.
+   * Its line draws in once from the Shoppers floor. Only the reader's own page
+   * ever has one.
+   */
+  drawYouId?: string | null
   /**
    * Demo mode: businesses buying from businesses, drawn between floors. Some
    * cross families, like a cafe buying from a woodshop. Live has none yet.
@@ -409,6 +416,14 @@ function SceneContents(props: Inner) {
       <PendingLinks shown={shown} />
       {motion && active && <Pulses shown={shown} dot={textures.dot} />}
       {props.arrivals && motion && active && <Arrivals shown={shown} dot={textures.dot} />}
+      {props.drawYouId && (
+        <YourLineDraw
+          shown={shown}
+          id={props.drawYouId}
+          dot={textures.dot}
+          running={motion && active}
+        />
+      )}
       <Nodes {...props} shown={shown} textures={textures} glass={glass} />
       <Gaps
         shape={shape}
@@ -2141,6 +2156,123 @@ function Arrivals({ shown, dot }: { shown: readonly Shown[]; dot: THREE.Texture 
       <primitive ref={headRef} object={head} />
     </>
   )
+}
+
+/**
+ * Ticket 298, See Your Line: the reader's own line draws in once, the same way
+ * a Demo arrival does (a bright head leading), then fades into the resting
+ * line underneath: dashed while in review, solid gold once counted. The clock
+ * only runs while the motion is on and the map is on screen, so a paused or
+ * hidden map picks up where it left off. Reduced motion never plays it; the
+ * resting line is already there.
+ */
+function YourLineDraw({
+  shown,
+  id,
+  dot,
+  running,
+}: {
+  shown: readonly Shown[]
+  id: string
+  dot: THREE.Texture
+  running: boolean
+}) {
+  const target = shown.find((s) => s.b.id === id && s.on) ?? null
+  const curve = useMemo(() => (target ? linkCurve(target) : null), [target])
+  const line = useMemo(() => {
+    const geo = new LineSegmentsGeometry()
+    geo.setPositions(new Float32Array(LINK_SEGMENTS * 6))
+    const mat = new LineMaterial({
+      color: GOLD_BRIGHT,
+      linewidth: ARRIVAL_WIDTH_PX,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    })
+    mat.fog = true
+    const obj = new LineSegments2(geo, mat)
+    obj.frustumCulled = false
+    obj.visible = false
+    return obj
+  }, [])
+  const head = useMemo(() => {
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3))
+    const obj = new THREE.Points(
+      geo,
+      new THREE.PointsMaterial({
+        size: 4.2,
+        map: dot,
+        color: GOLD_BRIGHT,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    )
+    obj.frustumCulled = false
+    obj.visible = false
+    return obj
+  }, [dot])
+  useLinkResolution(line)
+  useEffect(() => () => disposeLine(line), [line])
+  useEffect(() => () => disposeAll([head]), [head])
+
+  // The curve goes into the line once; each frame only shows more of it.
+  useEffect(() => {
+    if (!curve) return
+    const pts = curve.getPoints(LINK_SEGMENTS)
+    const start = line.geometry.getAttribute('instanceStart') as THREE.InterleavedBufferAttribute
+    const arr = start.data.array as Float32Array
+    for (let i = 0; i < LINK_SEGMENTS; i++) {
+      const p0 = pts[i]!
+      const p1 = pts[i + 1]!
+      arr.set([p0.x, p0.y, p0.z, p1.x, p1.y, p1.z], i * 6)
+    }
+    start.data.needsUpdate = true
+  }, [curve, line])
+
+  // Milliseconds of draw-in played so far, and whether it's over.
+  const played = useRef({ ms: 0, done: false })
+  const at = useMemo(() => new THREE.Vector3(), [])
+  // Written each frame through refs, the way three objects are meant to be.
+  const lineRef = useRef<LineSegments2>(null)
+  const headRef = useRef<THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>>(null)
+  useFrame((_, delta) => {
+    const ln = lineRef.current
+    const hd = headRef.current
+    if (!ln || !hd) return
+    const p = played.current
+    const f = curve && !p.done && running ? step(p, delta) : null
+    if (!f || !curve) {
+      ln.visible = false
+      hd.visible = false
+      return
+    }
+    ln.visible = true
+    ln.geometry.instanceCount = Math.max(1, Math.round(f.grow * LINK_SEGMENTS))
+    ln.material.opacity = 0.95 * f.glow
+    curve.getPoint(f.grow, at)
+    const hp = hd.geometry.getAttribute('position') as THREE.BufferAttribute
+    hp.setXYZ(0, at.x, at.y, at.z)
+    hp.needsUpdate = true
+    hd.material.opacity = f.glow
+    hd.visible = true
+  })
+
+  return (
+    <>
+      <primitive ref={lineRef} object={line} />
+      <primitive ref={headRef} object={head} />
+    </>
+  )
+}
+
+/** Moves the draw-in clock on one frame. A long gap (a background tab) never skips it. */
+function step(p: { ms: number; done: boolean }, delta: number) {
+  p.ms += Math.min(delta, 0.1) * 1000
+  const f = yourLineDrawAt(p.ms)
+  if (!f && p.ms > YOUR_LINE_DRAW.delayMs) p.done = true
+  return f
 }
 
 /** A business-to-business line is thinner than a shopper's, so the floors stay calm. */

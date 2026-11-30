@@ -91,9 +91,10 @@ describe('the counted page', () => {
     expect(src).toContain("if (screen === 'redirect') redirect('/account/receipts')")
   })
 
-  it('sends the map button to the plain map, with no ?you=1 yet', () => {
-    expect(src).toContain('href="/flow-map"')
-    expect(src).not.toContain('you=1')
+  // Ticket 298: the button opens the shopper's own line on the Live map.
+  it('sends the map button to the shopper’s own line', () => {
+    expect(src).toContain('href={yourLineHref(receipt.listing_id)}')
+    expect(src).toContain('See Your Line')
   })
 
   it('has the failure copy and a way back', () => {
