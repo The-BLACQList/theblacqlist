@@ -7,6 +7,7 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { isReceiptId } from '@/lib/spend/counted-receipt'
 import { buildSupportPost, supportScreen, type SupportReceipt } from '@/lib/share/supportCard'
 import { getAppUrl } from '@/lib/env'
+import { yourLineHref } from '@/lib/spend/your-line'
 import { SupportPostStudio } from '@/components/support-share/SupportPostStudio'
 
 export const metadata: Metadata = { title: 'Share Your Support' }
@@ -116,7 +117,14 @@ export default async function SupportSharePage({
 
           <SupportPostStudio post={post} />
 
-          <div className="flex justify-center">
+          <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1">
+            {/* Ticket 298: the shopper's own line on The Collective, only when
+                the receipt joins the map. Dashed in review, gold once counted. */}
+            {post.collective && (
+              <Link href={yourLineHref(post.listingId)} className={linkCls}>
+                See Your Line
+              </Link>
+            )}
             <Link
               href={isNew ? '/account/receipts?submitted=true' : '/account/receipts'}
               className={linkCls}
