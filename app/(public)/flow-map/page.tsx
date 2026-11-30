@@ -25,6 +25,7 @@ import { SiloExperience } from '@/components/flow-map/silo/SiloExperience'
 import type { SiloTickerItem } from '@/components/flow-map/silo/SiloPanels'
 import { pickFirstLookState } from '@/lib/spend/collective-first-look'
 import { pickView, VIEW_COOKIE } from '@/lib/spend/collective-demo'
+import { parseYouParam } from '@/lib/spend/your-line'
 
 export const metadata: Metadata = {
   title: 'The Collective | The BLACQList',
@@ -244,12 +245,14 @@ export default async function FlowMapPage({ searchParams }: FlowMapPageProps) {
 
   // Ticket 249: while few businesses have a line, the map opens on sample data,
   // with a Demo / Live switch. A reader with a line of their own opens on Live.
+  // `?you=1` or `?you=<listing id>` (ticket 298, See Your Line).
+  const youParam = parseYouParam(params.you)
   const initialView = pickView({
     param: params.view,
     stored: (await cookies()).get(VIEW_COOKIE)?.value,
     realLinked: siloBusinesses.filter((b) => b.linked).length,
     hasOwnLines: youIds.size > 0 || youPendingIds.size > 0,
-    focusYou: params.you === '1',
+    focusYou: youParam.focus,
   })
 
   const firstLookState = pickFirstLookState({
@@ -304,7 +307,8 @@ export default async function FlowMapPage({ searchParams }: FlowMapPageProps) {
           businesses={siloBusinesses}
           cities={topCities}
           ticker={ticker}
-          focusYou={params.you === '1'}
+          focusYou={youParam.focus}
+          focusYouId={youParam.listingId}
           initialView={initialView}
           headline={headline}
           cta={<FirstLookButton state={firstLookState} size="sm" />}

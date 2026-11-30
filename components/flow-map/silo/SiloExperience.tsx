@@ -45,6 +45,7 @@ import {
   trailStops,
   type CollectiveView,
 } from '@/lib/spend/collective-demo'
+import { pickYourLine } from '@/lib/spend/your-line'
 
 import {
   CATEGORY_FAMILIES,
@@ -143,8 +144,10 @@ interface Props {
   businesses: readonly SiloBusiness[]
   cities: readonly SiloCityRow[]
   ticker: readonly SiloTickerItem[]
-  /** `?you=1`: open focused on the reader's own business. */
+  /** `?you=1` or `?you=<listing id>`: open focused on the reader's own business. */
   focusYou: boolean
+  /** The business a `?you=<listing id>` link names (ticket 298). */
+  focusYouId?: string | null
   /** Sample data or the real map, picked on the server (ticket 249). */
   initialView: CollectiveView
   /** The page's headline, shown as the opening title over the map (ticket 247). */
@@ -204,6 +207,7 @@ export function SiloExperience({
   cities: realCities,
   ticker: realTicker,
   focusYou,
+  focusYouId = null,
   initialView,
   headline,
   cta,
@@ -312,6 +316,12 @@ export function SiloExperience({
   const selected = businesses.find((b) => b.id === selectedId) ?? null
   const hovered = businesses.find((b) => b.id === hoveredId) ?? selected
   const you = youList[0] ?? null
+  // Ticket 298: the business a `?you` link opens on, counted or in review. Its
+  // line draws in once. Never in Demo, which holds no line of the reader's.
+  const youTarget = useMemo(
+    () => (demo ? null : pickYourLine(businesses, focusYouId)),
+    [demo, businesses, focusYouId]
+  )
   // A trail is on only while its stop is the open business, so any other pick,
   // Escape or a switch to Live ends it without an effect.
   const activeTrail = demo && trail && selectedId === trail.ids[trail.stop] ? trail : null
@@ -409,10 +419,10 @@ export function SiloExperience({
 
   const focusedYouOnce = useRef(false)
   useEffect(() => {
-    if (!focusYou || focusedYouOnce.current || !you) return
+    if (!focusYou || focusedYouOnce.current || !youTarget) return
     focusedYouOnce.current = true
-    selectBusiness(you)
-  }, [focusYou, you, selectBusiness])
+    selectBusiness(youTarget)
+  }, [focusYou, youTarget, selectBusiness])
 
   const selectGap = useCallback(
     (g: SiloGap | null) => {
@@ -499,11 +509,11 @@ export function SiloExperience({
   // `?you=1` on a phone opens full-screen, where the card can show (ticket 248).
   const fullForYouOnce = useRef(false)
   useEffect(() => {
-    if (!focusYou || !you || !compact || fullForYouOnce.current) return
+    if (!focusYou || !youTarget || !compact || fullForYouOnce.current) return
     fullForYouOnce.current = true
     const t = window.setTimeout(enterFull, 0)
     return () => window.clearTimeout(t)
-  }, [focusYou, you, compact, enterFull])
+  }, [focusYou, youTarget, compact, enterFull])
 
   function recenter() {
     navRef.current?.recenter()
@@ -896,6 +906,7 @@ export function SiloExperience({
                     preview={compact && !full}
                     full={full}
                     arrivals={arriving}
+                    drawYouId={focusYou ? (youTarget?.id ?? null) : null}
                     supply={demo?.supply}
                     trail={activeTrail}
                     onRecenter={() => setStatus('Back to the starting view.')}

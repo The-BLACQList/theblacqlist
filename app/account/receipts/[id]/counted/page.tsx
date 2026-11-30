@@ -11,6 +11,7 @@ import { getAppUrl } from '@/lib/env'
 import { CountedShare } from '@/components/spend/CountedShare'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { supportShareHref } from '@/lib/share/supportCard'
+import { yourLineHref } from '@/lib/spend/your-line'
 
 export const metadata: Metadata = { title: 'Your Spend Is Counted' }
 
@@ -166,8 +167,8 @@ export default async function CountedReceiptPage({ params }: { params: Promise<{
 
           <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 mt-6">
             {onMap ? (
-              <Link href="/flow-map" className={primaryBtnCls}>
-                See It on the Map
+              <Link href={yourLineHref(receipt.listing_id)} className={primaryBtnCls}>
+                See Your Line
                 <ArrowUpRight className="size-4" aria-hidden="true" />
               </Link>
             ) : (

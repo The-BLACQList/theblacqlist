@@ -107,8 +107,11 @@ describe('/flow-map data reads', () => {
     expect(page).toContain('!!allRes.error || !!linkedRes.error')
   })
 
-  it('opens focused on the reader with ?you=1', () => {
-    expect(page).toContain("focusYou={params.you === '1'}")
+  // Ticket 298: ?you=1 or ?you=<listing id> opens on the reader's own line.
+  it('opens focused on the reader with ?you', () => {
+    expect(page).toContain('const youParam = parseYouParam(params.you)')
+    expect(page).toContain('focusYou={youParam.focus}')
+    expect(page).toContain('focusYouId={youParam.listingId}')
   })
 })
 
