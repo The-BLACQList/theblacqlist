@@ -1,6 +1,6 @@
 # Ticket 297: Big Phone Photos on Receipts
 
-**Status:** Built, PR open. Code only, no migration. The merge waits for the founder's OK.
+**Status:** Merged #439 (`3486951`) 2026-11-30 on the founder's OK. Code only, no migration. Prod checked after the merge: CI green, Vercel deploy success, `/api/health` 200.
 
 ## Why
 
