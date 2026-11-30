@@ -18,21 +18,29 @@ This document defines what to monitor, where to look, alert thresholds, and the 
 - `SENTRY_AUTH_TOKEN`, `SENTRY_ORG`, `SENTRY_PROJECT` set as Vercel build variables for source map upload
 - Sentry environment tagged as `production` in `sentry.client.config.ts` and `sentry.server.config.ts`
 
-### Alert Configuration (configure in Sentry → Alerts → Create Alert Rule)
+### Alert Configuration (as set up in Sentry, 2026-11-30)
 
-**Where alerts go (ticket 296, 2026-11-29):** every rule notifies the founder by **email and the Sentry mobile app** (Sentry → User Settings → Notifications → Mobile, after installing the app). There is no Slack `#incidents` channel; earlier versions of this plan named one that never existed.
+**Where alerts go (ticket 296):** every alert emails the founder. Sentry has no phone app, so alerts reach the phone as email, with Sentry marked VIP in iPhone Mail. There is no Slack `#incidents` channel; earlier versions of this plan named one that never existed.
 
-| Rule name | Type | Condition | Action |
+Set up by the founder on 2026-11-30 in Sentry's Monitors/Alerts layout (project `theblacqlist-production`, environment `production`):
+
+| Alert | Type | Condition | Action |
 | --- | --- | --- | --- |
-| New issue | Issue alert | A new issue is created (environment `production`) | Email + mobile app |
-| Regression | Issue alert | An issue changes state from resolved to unresolved | Email + mobile app |
-| Error spike (existing) | Issue alert | ≥5 events in 5 minutes | Email + mobile app (add the app to the existing rule) |
-| Uptime failure | Uptime monitor alert | Any of the 3 uptime monitors fails (see below) | Email + mobile app |
-| Missed or failed check-in | Cron monitor alert | `early-warning` misses an hourly check-in or reports an error | Email + mobile app |
-| Slow pages | Metric alert | p75 LCP > 4s over 1 hour (environment `production`) | Email + mobile app |
-| Slow API | Metric alert | p75 transaction duration > 3s over 1 hour, `transaction.op:http.server` | Email + mobile app |
+| Production: new, regressed or escalating issue | Issue alert | A new issue, an issue that escalates, or a resolved issue that regresses | Email, throttle 30 min |
+| High priority issues (existing) | Issue alert | Sentry's default high-priority rule, kept | Email |
+| Uptime: production down (existing, one per monitor) | Uptime monitor alert | An uptime monitor fails (see below) | Email |
+| `early-warning` cron | Cron monitor | Opens an issue after 1 missed or failed hourly check-in | Email (via the issue alert) |
+| Slow pages | Metric monitor | Spans: LCP p75 > 4000 ms over 1 hour | Email |
+| Slow API | Metric monitor | Spans: duration p75 > 3000 ms over 1 hour, `span.op:http.server` | Email |
 
-**Uptime monitors (3):** `/api/health`, `/api/health/supabase`, and `/api/health/flows` (replaces the old `/` monitor). All three paths bypass Vercel Bot Protection with exact-path firewall rules; a page path like `/` gets a 429 challenge, which is why the old `/` monitor was red.
+"Escalates" replaces the old "≥5 events in 5 minutes" rule, which Sentry's new layout no longer lists.
+
+**Uptime monitors (2):**
+
+- `https://theblacqlist.com/api/health/flows`: the old `/api/health` monitor, repointed and enabled.
+- `https://theblacqlist.com/api/health/supabase`: unchanged.
+
+`/api/health` itself still answers 200 but has no monitor of its own; `/api/health/flows` covers more. There never was a `/` monitor. All monitored paths bypass Vercel Bot Protection with exact-path firewall rules. A page path like `/` gets a 429 challenge, so it can't be monitored directly.
 
 **What raises an issue on its own:**
 
@@ -227,7 +235,7 @@ Summary:
 
 ### Week 3 and Beyond
 
-- Sentry handles asynchronous alerts (email + Sentry mobile app, Section 1)
+- Sentry handles asynchronous alerts (email, VIP in iPhone Mail, Section 1)
 - Weekly manual review every Monday (30 minutes)
 - Supabase: check only when an alert fires or during weekly review
 - Vercel: review after every deployment
