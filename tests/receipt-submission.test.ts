@@ -343,10 +343,11 @@ describe('file upload', () => {
     expect(h.calls.inserted).toBeNull()
   })
 
-  it('names the size limit for a file over 10 MB', async () => {
-    const big = new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'big.jpg', { type: 'image/jpeg' })
+  // Ticket 297: 4 MB, under what Vercel lets through.
+  it('names the size limit for a file over 4 MB', async () => {
+    const big = new File([new Uint8Array(4 * 1024 * 1024 + 1)], 'big.jpg', { type: 'image/jpeg' })
     const res = await createReceiptSubmissionAction(null, form({ receipt_file: big }))
-    expect(res).toMatchObject({ fieldErrors: { receipt_file: 'File must be under 10 MB.' } })
+    expect(res).toMatchObject({ fieldErrors: { receipt_file: 'File must be under 4 MB.' } })
     expect(h.calls.uploadBucket).toBeNull()
   })
 })

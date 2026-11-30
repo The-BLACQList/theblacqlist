@@ -198,8 +198,8 @@ describe('readReceiptPhoto refuses quietly', () => {
     expect(create).not.toHaveBeenCalled()
   })
 
-  it('for a photo over 10 MB', async () => {
-    const big = Buffer.concat([JPEG, Buffer.alloc(10 * 1024 * 1024)])
+  it('for a photo over 4 MB', async () => {
+    const big = Buffer.concat([JPEG, Buffer.alloc(4 * 1024 * 1024)])
     expect(await readReceiptPhoto(form(big, 'image/jpeg'))).toEqual({ ok: false })
     expect(inserts).toHaveLength(0)
   })

@@ -9,7 +9,12 @@
 // =============================================================================
 
 export const RECEIPT_BUCKET = 'receipt-uploads'
-export const MAX_RECEIPT_BYTES = 10 * 1024 * 1024
+// 4 MB (ticket 297): the file goes up inside a server action, and Vercel
+// refuses a request body over about 4.5 MB before the action runs. Big photos
+// are made smaller in the browser first (lib/spend/shrink-receipt-photo.ts),
+// so in practice this limit only meets a PDF or a photo the browser can't open.
+export const MAX_RECEIPT_BYTES = 4 * 1024 * 1024
+export const RECEIPT_TOO_BIG = 'File must be under 4 MB.'
 
 // Must stay in sync with the receipt-uploads bucket's allowed_mime_types
 // (supabase/migrations/20260524000000_storage_buckets.sql +
@@ -194,8 +199,8 @@ export async function uploadReceiptFile(
   if (file.size > MAX_RECEIPT_BYTES) {
     return {
       ok: false,
-      error: 'Receipt file must be under 10 MB.',
-      fieldErrors: { receipt_file: 'File must be under 10 MB.' },
+      error: 'Receipt file must be under 4 MB.',
+      fieldErrors: { receipt_file: RECEIPT_TOO_BIG },
     }
   }
 

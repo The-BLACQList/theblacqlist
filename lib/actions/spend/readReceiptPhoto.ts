@@ -13,7 +13,7 @@
  *      Collective is open
  *   2. the shopper is signed in
  *   3. the AI kill switch is off
- *   4. the photo is a JPEG, PNG or WebP of 10 MB or less. HEIC and PDF are
+ *   4. the photo is a JPEG, PNG or WebP of 4 MB or less. HEIC and PDF are
  *      not read; they upload as before.
  *   5. the shopper's own cap: RECEIPT_READ_PER_DAY reads in 24 hours
  *   6. paid calls only: a read costs no more than every attempt is charged at,
