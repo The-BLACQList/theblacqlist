@@ -1,6 +1,6 @@
 # Ticket 295: Black-Owned Medical Practices
 
-**Status:** Merged #432 (`27460ee`), live on staging and prod 2026-11-29. No migration. 55 seed rows (31 published, 24 draft), plus 11 existing healthcare rows moved into subcategories in the corpus (5 of them needed a DB move). **Drafts pass (2026-11-29):** 5 drafts published, 1 removed, now 54 rows (36 published, 18 draft); in review, not applied to the DBs yet.
+**Status:** Merged #432 (`27460ee`), live on staging and prod 2026-11-29. No migration. 55 seed rows (31 published, 24 draft), plus 11 existing healthcare rows moved into subcategories in the corpus (5 of them needed a DB move). **Drafts pass (2026-11-29):** Merged #434 (`b7cad5f`), applied on staging and prod 2026-11-29: 5 drafts published, 1 removed, now 54 rows (36 published, 18 draft).
 
 ## Why
 
@@ -73,6 +73,6 @@ The founder asked to "run a second pass on the medical drafts". All 24 drafts we
 
 Every kept or promoted draft has a refreshed `_verified.note` ending with what is still missing.
 
-**Apply (after founder OK):** the seed is insert-only, so these are `UPDATE`s by slug on staging, then prod: set `status = 'published'` and `published_at = now()` on the 5 promotes; update the changed `listing_details_business` fields; replace Growth & Guidance's hours; soft-delete `pediatric-works` (`deleted_at = now()`). Expected published counts: staging 963 → 968, prod 772 → 777.
+**Applied 2026-11-29** (founder: "merge #434 and apply to staging and prod"). The seed is insert-only, so the change was `UPDATE`s by slug, staging then prod, each after a dry run. Writes were guarded on `status = 'draft'` and `deleted_at is null`, and each had to hit exactly 1 row. 12 writes per DB: the 5 promotes set to `published` with `published_at = now()`; 5 `listing_details_business` updates; Growth & Guidance's 7 hours rows (it had none); `pediatric-works` soft-deleted (`deleted_at = now()`). Staging published 963 → 968, prod 772 → 777. All 5 promotes have map pins; meaning-search embeddings fill on the 07:00 UTC cron.
 
 **Undo:** set the 5 promotes back to `draft` with `published_at = null`; clear `deleted_at` on `pediatric-works`. The field fixes are corrections and need no undo.
