@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Camera, FileText, Upload } from 'lucide-react'
 
-import { MAX_RECEIPT_BYTES, RECEIPT_MIME_TYPES } from '@/lib/spend/receipt-input'
+import { MAX_RECEIPT_BYTES, RECEIPT_MIME_TYPES, RECEIPT_TOO_BIG } from '@/lib/spend/receipt-input'
+import { browserShrinkSteps, needsShrink, shrinkReceiptPhoto } from '@/lib/spend/shrink-receipt-photo'
 
 /**
  * The receipt photo, first on the form (ticket 162).
@@ -21,7 +22,7 @@ const PREVIEWABLE = new Set(['image/jpeg', 'image/png', 'image/webp'])
 /** The limit a chosen file breaks, in words, or null when it is fine. */
 export function receiptFileProblem(file: File): string | null {
   if (!RECEIPT_MIME_TYPES[file.type]) return 'Use a JPEG, PNG, WebP or HEIC photo, or a PDF.'
-  if (file.size > MAX_RECEIPT_BYTES) return 'File must be under 10 MB.'
+  if (file.size > MAX_RECEIPT_BYTES) return RECEIPT_TOO_BIG
   return null
 }
 
@@ -41,6 +42,10 @@ export function ReceiptPhotoField({ file, onChange, hasStoredPhoto, error, focus
   const pickerRef = useRef<HTMLInputElement>(null)
   const [lastSource, setLastSource] = useState<'camera' | 'picker'>('picker')
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  // Ticket 297: a big photo is made smaller before it's handed to the form.
+  const [preparing, setPreparing] = useState(false)
+  // Only the latest choice is handed on, if the reader picks again mid-way.
+  const choiceRef = useRef(0)
 
   // Focus the first button the reader can actually see: the camera button is
   // hidden on mouse-driven screens.
@@ -65,11 +70,28 @@ export function ReceiptPhotoField({ file, onChange, hasStoredPhoto, error, focus
     e.target.value = ''
     if (!chosen) return
     setLastSource(source)
-    setPreview(chosen)
-    onChange(chosen)
+    const choice = ++choiceRef.current
+    if (!needsShrink(chosen)) {
+      setPreview(chosen)
+      onChange(chosen)
+      return
+    }
+    // Nothing is attached until it's ready, so a quick Submit can't send the
+    // photo being replaced.
+    setPreparing(true)
+    setPreview(null)
+    onChange(null)
+    void shrinkReceiptPhoto(chosen, browserShrinkSteps).then((ready) => {
+      if (choice !== choiceRef.current) return
+      setPreparing(false)
+      setPreview(ready)
+      onChange(ready)
+    })
   }
 
   function remove() {
+    choiceRef.current++
+    setPreparing(false)
     setPreview(null)
     onChange(null)
   }
@@ -86,7 +108,7 @@ export function ReceiptPhotoField({ file, onChange, hasStoredPhoto, error, focus
       <p className="font-body text-xs text-charcoal-soft">
         {hasStoredPhoto
           ? 'Your photo is attached. Choose a new one only if you want to replace it.'
-          : 'Take a clear photo of the whole receipt. JPEG, PNG, WebP, HEIC or PDF, up to 10 MB.'}
+          : 'Take a clear photo of the whole receipt. JPEG, PNG, WebP, HEIC or PDF. Big photos are made smaller for you; a PDF must be under 4 MB.'}
       </p>
 
       <input
@@ -164,6 +186,10 @@ export function ReceiptPhotoField({ file, onChange, hasStoredPhoto, error, focus
           </button>
         </div>
       )}
+
+      <p role="status" className="font-body text-xs text-charcoal-soft empty:hidden">
+        {preparing ? 'Getting your photo ready…' : ''}
+      </p>
 
       {error && (
         <p id={errorId} role="alert" className="font-body text-xs text-red-600">

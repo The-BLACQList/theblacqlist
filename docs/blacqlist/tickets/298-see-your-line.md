@@ -1,6 +1,6 @@
 # Ticket 298: See Your Line
 
-**Status:** Built, PR open. Code only, no migration. The merge waits for the founder's OK.
+**Status:** Merged #438 (`835a100`) 2026-11-30 on the founder's OK. Code only, no migration. Checked on the Preview before the merge, signed in as the test shopper.
 
 ## Why
 
