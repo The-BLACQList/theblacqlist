@@ -1,6 +1,6 @@
 # Ticket 296: Early Warning Before Launch
 
-**Status:** Built, PR open. Includes one migration (`20261209000000_ops_read_counts.sql`), not applied anywhere yet. The merge, the firewall rule, the Sentry rules and both migration applies each wait for the founder's OK.
+**Status:** Merged #435 `f45b0bf` 2026-11-29, live in production. Migration `20261209000000_ops_read_counts.sql` applied on staging and production 2026-11-29, with an ops read key and a count proof on each. Firewall rule live (v6). Sentry alerts set up by the founder 2026-11-30 (as built: monitoring plan, Section 1). Open: the 24-hour done check.
 
 ## Why
 
@@ -18,7 +18,7 @@ The post-flip watch was half-blind:
 | 2   | `lib/health/flowChecks.ts`, `app/api/health/flows/route.ts`                | New public `GET /api/health/flows`, which checks five flows in-process (details below). It answers 200 when all pass and 503 when any fails, and each failed check raises its own Sentry issue `Flow check failed: <check>`. One result is reused for 60 seconds, so hitting the URL repeatedly can't load the database or Stripe. `?force=<check>` fails one check on purpose; it is ignored in production. |
 | 3   | `lib/health/canary.ts`, `app/api/cron/early-warning/route.ts`, `vercel.ts` | New hourly cron that runs inside the Sentry cron monitor `early-warning`. A missed hour is its own alert. Thresholds are in the code comment (listed below).                                                                                                                                                                                                                                                 |
 | 5   | `supabase/migrations/20261209000000_ops_read_counts.sql`                   | A count-only read path for Ops: the anon key plus an `x-ops-read-key` header. It shows `id` and the one filter column only, and never uses the service-role key. Only a SHA-256 hash of the key is stored.                                                                                                                                                                                                   |
-| 6   | `docs/blacqlist/qa/post-launch-monitoring-plan.md`                         | Slack `#incidents` is gone. Alerts go to email and the Sentry app, and the plan lists the 7 rules and 3 monitors.                                                                                                                                                                                                                                                                                            |
+| 6   | `docs/blacqlist/qa/post-launch-monitoring-plan.md`                         | Slack `#incidents` is gone. Alerts go to email (VIP on the phone). Section 1 now lists the alerts and the 2 uptime monitors as set up on 2026-11-30.                                                                                                                                                                                                                                                                                            |
 
 **The five checks (ask 2):**
 
@@ -71,11 +71,8 @@ Sentry was off locally (no DSN), so this run raised no Sentry event. A Sentry ev
 2. **Firewall, before the merge:** add `/api/health`, `/api/health/flows` and `/api/cron/early-warning` to the exact-path Bot Protection bypass, the same kind of rule as `/api/health/supabase` (2026-10-21). This is done through the API on the founder's OK. Adding it first is harmless (the paths just 404 until the merge) and means the first hourly run already gets through.
 3. **Merge (GATE-DEPLOY).**
 4. **Production migration (GATE-DATA),** plus a production key hash, the same way as staging.
-5. **Sentry (founder, in the Sentry UI, about 15 minutes):**
-   - Repoint the `/` uptime monitor to `/api/health/flows`.
-   - Add the 7 rules in the monitoring plan, Section 1, each to email and the mobile app.
-   - Install the Sentry app.
-6. **Done check:** all 3 uptime monitors green for 24 hours, and the `early-warning` monitor shows hourly check-ins.
+5. **Sentry (founder, in the Sentry UI):** done 2026-11-30. The `/api/health` monitor was repointed to `/api/health/flows` (there was no `/` monitor). One issue alert covers new, escalating and regressed issues, plus a cron monitor and two metric monitors. Sentry has no phone app, so alerts arrive as VIP email. As built: monitoring plan, Section 1.
+6. **Done check:** both uptime monitors green for 24 hours, and the `early-warning` monitor shows hourly check-ins.
 
 ## Left As Is
 
