@@ -1,6 +1,6 @@
 # Ticket 303: Account Standing (Restrict + Ban)
 
-**Status:** PR open 2026-12-01. Has a migration (`20261211000000_account_standing.sql`): not applied to staging or prod. The prod run needs the founder's OK (GATE-DATA), and so does the merge (GATE-DEPLOY).
+**Status:** Merged #445 (`fc2a908`) 2026-12-01, founder "merge, merge, and run the photo ban". Migration `20261211000000_account_standing.sql` applied to staging and prod 2026-12-01 (prod before the merge). Staging test: Restrict, Lift, Ban and reports all pass; Stripe cancel on ban not tested. Founder kept the six build choices ("keep all six").
 
 ## Why
 
