@@ -350,6 +350,21 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
         () => ({})
       )
     : Promise.resolve({})
+  // AI-Made tags (ticket 300): every plan. A separate read for the same reason
+  // as albums: before the column exists the photos still show, untagged.
+  const aiMadePromise: Promise<ReadonlySet<string>> = Promise.resolve(
+    sb
+      .from('media_attachments')
+      .select('id')
+      .eq('entity_type', 'listing')
+      .eq('entity_id', raw.id)
+      .eq('ai_made', true)
+      .limit(200)
+  ).then(
+    ({ data, error }) =>
+      error ? new Set<string>() : new Set(((data as { id: string }[] | null) ?? []).map((r) => r.id)),
+    () => new Set<string>()
+  )
   // Booking requests (ticket 109): Premium business pages with an owner, the
   // flag on and the owner's form switched on. Fail-soft like the team read.
   const bookingPromise: Promise<BookingConfig | null> = bookingShowsOn(raw)
@@ -520,6 +535,7 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
   const team = toPublicTeam(await teamPromise, teamMemberLimit(raw.tier), resolveMediaPath)
   const credentials = toPublicCredentials(await credentialsPromise)
   const albumById = await albumsPromise
+  const aiMadeIds = await aiMadePromise
   const documents = toPublicDocuments(
     await documentsPromise,
     process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
@@ -673,6 +689,7 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
       id: m.id,
       src: `${supabaseUrl}/storage/v1/object/public/listing-media/${m.file_path}`,
       alt: m.alt_text ?? '',
+      ...(aiMadeIds.has(m.id) ? { aiMade: true } : {}),
     })),
     albumById
   )

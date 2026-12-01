@@ -25,6 +25,14 @@ import {
   PhotoAlbumsPanel,
   type AlbumsProp,
 } from '@/components/dashboard/PhotoAlbumControls'
+import { FindACreative } from '@/components/dashboard/FindACreative'
+import { checkProvenance } from '@/lib/media/provenance'
+import {
+  AI_NEEDS_PURPOSE_CODE,
+  CONFIRM_REAL_LABEL,
+  FLYERS_ALBUM,
+  REAL_PHOTOS_GUIDELINE_HREF,
+} from '@/lib/media/realPhotos'
 
 interface MediaItem {
   id: string
@@ -62,6 +70,8 @@ interface Props {
    * Starter and up). Shows one line pointing at Upgrade instead.
    */
   fullPageUpsell?: boolean
+  /** The page's city, so Find a Creative links stay local (ticket 300). */
+  citySlug?: string | null
 }
 
 /** "a, b and c" */
@@ -276,7 +286,58 @@ export async function compressImage(file: File, maxPx = 2400, quality = 0.9): Pr
   })
 }
 
-function MediaUploadForm({ listingId }: { listingId: string }) {
+/**
+ * The question an AI-made gallery image gets (ticket 300). Flyers and ads may
+ * be AI-made and are filed under Flyers & Ads; anything else must be real.
+ */
+export function AiPurposeQuestion({
+  busy,
+  onFlyer,
+  onNo,
+}: {
+  busy: boolean
+  onFlyer: () => void
+  onNo: () => void
+}) {
+  return (
+    <div
+      role="alertdialog"
+      aria-labelledby="ai-purpose-title"
+      aria-describedby="ai-purpose-body"
+      className="rounded-lg border border-amber-gold/40 bg-amber-gold/10 px-3 py-3 space-y-2"
+      data-ai-purpose=""
+    >
+      <p id="ai-purpose-title" className="font-subhead text-sm font-semibold text-brand-black">
+        This Looks AI-Made. Is It a Flyer or Ad?
+      </p>
+      <p id="ai-purpose-body" className="font-body text-xs text-charcoal-soft">
+        Flyers and ads can use AI images and go under {FLYERS_ALBUM}. Photos of what you sell must
+        be real, so customers know what they are buying.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={onFlyer}
+          disabled={busy}
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 transition-colors"
+        >
+          {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+          Yes, Flyer or Ad
+        </button>
+        <button
+          type="button"
+          onClick={onNo}
+          disabled={busy}
+          className="h-9 px-3 rounded-lg border border-charcoal/20 font-subhead font-semibold text-sm text-charcoal hover:bg-charcoal/5 disabled:opacity-50 transition-colors"
+        >
+          No
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function MediaUploadForm({ listingId, citySlug }: { listingId: string; citySlug?: string | null }) {
   const router = useRouter()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState<string | null>(null)
@@ -284,17 +345,34 @@ function MediaUploadForm({ listingId }: { listingId: string }) {
   const [isCompressing, setIsCompressing] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Ticket 300: the real-photo tick, the AI check on the original file (the
+  // compressed copy has no metadata left), and the flyer question.
+  const [confirmed, setConfirmed] = useState(false)
+  const [aiHint, setAiHint] = useState(false)
+  const [askPurpose, setAskPurpose] = useState(false)
+  const [showCreative, setShowCreative] = useState(false)
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     if (!file) {
       setPreview(null)
       setCompressedFile(null)
+      setAiHint(false)
+      setAskPurpose(false)
       return
     }
     setError(null)
+    setShowCreative(false)
     setPreview(URL.createObjectURL(file))
     setIsCompressing(true)
+    let looksAi = false
+    try {
+      looksAi = checkProvenance(new Uint8Array(await file.arrayBuffer())).aiMade
+    } catch {
+      looksAi = false
+    }
+    setAiHint(looksAi)
+    setAskPurpose(looksAi)
     const compressed = await compressImage(file)
     setCompressedFile(compressed)
     setIsCompressing(false)
@@ -304,11 +382,17 @@ function MediaUploadForm({ listingId }: { listingId: string }) {
     setPreview(null)
     setCompressedFile(null)
     setError(null)
+    setAiHint(false)
+    setAskPurpose(false)
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
-  async function handleSubmit(e: { preventDefault(): void }) {
-    e.preventDefault()
+  function handleNotFlyer() {
+    handleClear()
+    setShowCreative(true)
+  }
+
+  async function upload(asFlyer: boolean) {
     if (!compressedFile || isCompressing || isUploading) return
     setError(null)
     setIsUploading(true)
@@ -322,16 +406,22 @@ function MediaUploadForm({ listingId }: { listingId: string }) {
     fd.append('bucket', 'listing-media')
     fd.append('entity_id', listingId)
     fd.append('media_role', 'gallery')
+    if (confirmed) fd.append('confirm_real', '1')
+    if (aiHint) fd.append('ai_hint', '1')
+    if (asFlyer) fd.append('photo_purpose', 'promo')
 
     try {
       const res = await fetch('/api/upload', { method: 'POST', body: fd })
-      const data = (await res.json()) as { error?: string }
-      if (!res.ok) {
+      const data = (await res.json()) as { error?: string; code?: string }
+      if (res.status === 422 && data.code === AI_NEEDS_PURPOSE_CODE) {
+        // The server found what the browser missed (the fallback path sends
+        // the original bytes). Ask the same question.
+        setAiHint(true)
+        setAskPurpose(true)
+      } else if (!res.ok) {
         setError(data.error ?? 'Upload failed. Please try again.')
       } else {
-        setPreview(null)
-        setCompressedFile(null)
-        if (fileInputRef.current) fileInputRef.current.value = ''
+        handleClear()
         router.refresh()
       }
     } catch {
@@ -339,6 +429,12 @@ function MediaUploadForm({ listingId }: { listingId: string }) {
     } finally {
       setIsUploading(false)
     }
+  }
+
+  async function handleSubmit(e: { preventDefault(): void }) {
+    e.preventDefault()
+    if (!confirmed) return
+    await upload(false)
   }
 
   const isBusy = isCompressing || isUploading
@@ -386,6 +482,22 @@ function MediaUploadForm({ listingId }: { listingId: string }) {
         aria-label="Choose photo to upload"
       />
 
+      {askPurpose && preview && (
+        <AiPurposeQuestion busy={isBusy} onFlyer={() => void upload(true)} onNo={handleNotFlyer} />
+      )}
+
+      {!askPurpose && (
+        <label className="flex items-start gap-2 cursor-pointer" data-confirm-real="">
+          <input
+            type="checkbox"
+            checked={confirmed}
+            onChange={(e) => setConfirmed(e.target.checked)}
+            className="mt-0.5 size-4 accent-amber-gold"
+          />
+          <span className="font-body text-sm text-charcoal">{CONFIRM_REAL_LABEL}</span>
+        </label>
+      )}
+
       {error && (
         <div
           role="alert"
@@ -396,10 +508,10 @@ function MediaUploadForm({ listingId }: { listingId: string }) {
         </div>
       )}
 
-      {preview && (
+      {preview && !askPurpose && (
         <button
           type="submit"
-          disabled={isBusy}
+          disabled={isBusy || !confirmed}
           className="w-full inline-flex items-center justify-center gap-2 h-10 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
         >
           {isCompressing ? (
@@ -416,6 +528,23 @@ function MediaUploadForm({ listingId }: { listingId: string }) {
             </>
           )}
         </button>
+      )}
+
+      <p className="font-body text-xs text-charcoal-soft" data-real-photos-note="">
+        Gallery photos must be real photos of what you sell. AI images are fine for flyers and
+        ads.{' '}
+        <Link
+          href={REAL_PHOTOS_GUIDELINE_HREF}
+          className="underline underline-offset-2 hover:text-brand-black"
+        >
+          Real Photos Rule
+        </Link>
+      </p>
+
+      {showCreative ? (
+        <FindACreative citySlug={citySlug} />
+      ) : (
+        <FindACreative citySlug={citySlug} soft />
       )}
     </form>
   )
@@ -436,6 +565,7 @@ export function MediaGrid({
   albums,
   fullPageMissing,
   fullPageUpsell = false,
+  citySlug = null,
 }: Props) {
   const [cropSource, setCropSource] = useState<BannerSource | null>(null)
   const closeCrop = () => {
@@ -506,7 +636,7 @@ export function MediaGrid({
             ))}
           </ul>
         )}
-        <MediaUploadForm listingId={listingId} />
+        <MediaUploadForm listingId={listingId} citySlug={citySlug} />
       </div>
       <BannerCropDialog
         key={cropSource?.url ?? 'none'}

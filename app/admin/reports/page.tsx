@@ -7,7 +7,9 @@ import { isFeatureEnabled } from '@/lib/env'
 import { createServiceClient } from '@/lib/supabase/server'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { QueueItemActions } from '@/components/admin/QueueItemActions'
+import { RemoveReportedPhotoAction } from '@/components/admin/RemoveReportedPhotoAction'
 import { ISSUE_LABELS, type CorrectionIssueType } from '@/lib/constants/corrections'
+import { PHOTO_REPORT_QUEUE_TYPE, photoReportReasonLabel } from '@/lib/media/realPhotos'
 
 export const metadata: Metadata = { title: 'Reports & Corrections' }
 
@@ -27,6 +29,22 @@ function readCorrectionDetails(raw: unknown): { issues: string[]; notes: string 
         .map((t) => ISSUE_LABELS[t as CorrectionIssueType] ?? t)
     : []
   return { issues, notes: typeof d.notes === 'string' && d.notes ? d.notes : null }
+}
+
+// Ticket 300: a visitor's Report This Photo. details = { media_id, reason, note }.
+function readPhotoReport(raw: unknown): { mediaId: string | null; reason: string; note: string | null } {
+  const d = (raw ?? {}) as { media_id?: unknown; reason?: unknown; note?: unknown }
+  return {
+    mediaId: typeof d.media_id === 'string' ? d.media_id : null,
+    reason: photoReportReasonLabel(d.reason),
+    note: typeof d.note === 'string' && d.note ? d.note : null,
+  }
+}
+
+const TYPE_LABELS: Record<string, string> = {
+  correction: 'Correction',
+  flagged_listing: 'Flagged listing',
+  [PHOTO_REPORT_QUEUE_TYPE]: 'Photo report',
 }
 
 function formatDate(iso: string) {
@@ -57,7 +75,7 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
       'id, queue_type, status, entity_id, entity_type, priority, created_at, details, submitted_by',
       { count: 'exact' }
     )
-    .in('queue_type', ['correction', 'flagged_listing'])
+    .in('queue_type', ['correction', 'flagged_listing', PHOTO_REPORT_QUEUE_TYPE])
     .eq('status', status)
     .order('priority', { ascending: false })
     .order('created_at', { ascending: true })
@@ -83,6 +101,22 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
     }
   }
 
+  // The reported photos themselves (ticket 300). A photo already removed
+  // simply has no row here and shows as "Photo already removed".
+  const reportedMediaIds = (items ?? [])
+    .filter((i) => i.queue_type === PHOTO_REPORT_QUEUE_TYPE)
+    .map((i) => readPhotoReport(i.details).mediaId)
+    .filter((id): id is string => id !== null)
+  const photoMap: Record<string, string> = {}
+  if (reportedMediaIds.length > 0) {
+    const { data: photos } = await serviceClient
+      .from('media_attachments')
+      .select('id, file_path')
+      .in('id', reportedMediaIds)
+    const base = `${process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''}/storage/v1/object/public/listing-media`
+    for (const p of photos ?? []) photoMap[p.id] = `${base}/${p.file_path}`
+  }
+
   const STATUS_TABS = [
     { value: 'pending', label: 'Pending' },
     { value: 'assigned', label: 'Assigned' },
@@ -94,6 +128,7 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
     { value: 'all', label: 'All Types' },
     { value: 'correction', label: 'Corrections' },
     { value: 'flagged_listing', label: 'Flagged Listings' },
+    { value: PHOTO_REPORT_QUEUE_TYPE, label: 'Photo Reports' },
   ]
 
   return (
@@ -101,7 +136,7 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
       <div>
         <h1 className="font-headline text-2xl text-brand-black">Reports & Corrections</h1>
         <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-          Handle user-submitted correction requests and flagged listings.
+          Handle user-submitted correction requests, flagged listings and photo reports.
         </p>
         {isFeatureEnabled('messaging') && (
           <Link
@@ -177,7 +212,12 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
             <tbody className="divide-y divide-charcoal/5">
               {items.map((item) => {
                 const listing = listingMap[item.entity_id]
-                const { issues, notes } = readCorrectionDetails(item.details)
+                const isPhoto = item.queue_type === PHOTO_REPORT_QUEUE_TYPE
+                const photo = isPhoto ? readPhotoReport(item.details) : null
+                const { issues, notes } = isPhoto
+                  ? { issues: [photo!.reason], notes: photo!.note }
+                  : readCorrectionDetails(item.details)
+                const photoSrc = photo?.mediaId ? (photoMap[photo.mediaId] ?? null) : null
                 const hasReport = issues.length > 0 || notes !== null
                 return (
                   <Fragment key={item.id}>
@@ -192,7 +232,7 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
                     </td>
                     <td className="px-4 py-3 hidden md:table-cell">
                       <span className="font-subhead text-xs text-charcoal-soft">
-                        {item.queue_type === 'flagged_listing' ? 'Flagged listing' : 'Correction'}
+                        {TYPE_LABELS[item.queue_type] ?? item.queue_type}
                       </span>
                     </td>
                     <td className="px-4 py-3">
@@ -213,6 +253,9 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
                             View Listing
                           </Link>
                         )}
+                        {(status === 'pending' || status === 'assigned') && isPhoto && photoSrc && (
+                          <RemoveReportedPhotoAction queueId={item.id} />
+                        )}
                         {status === 'pending' || status === 'assigned' ? (
                           <QueueItemActions queueId={item.id} revalidatePath="/admin/reports" />
                         ) : null}
@@ -229,6 +272,20 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
                     <tr>
                       <td colSpan={5} className="px-4 pb-3 pt-0">
                         <div className="rounded-lg bg-[#f9f9fb] border border-charcoal/8 px-3 py-2.5">
+                          {isPhoto && (
+                            <div className="mb-2">
+                              {photoSrc ? (
+                                // eslint-disable-next-line @next/next/no-img-element -- admin thumbnail, any storage host
+                                <img
+                                  src={photoSrc}
+                                  alt="The reported photo"
+                                  className="h-28 w-auto max-w-full rounded-md border border-charcoal/10 object-cover"
+                                />
+                              ) : (
+                                <p className="font-body text-xs text-charcoal-soft">Photo already removed.</p>
+                              )}
+                            </div>
+                          )}
                           {issues.length > 0 && (
                             <ul className="flex flex-wrap gap-1.5 mb-2">
                               {issues.map((label) => (

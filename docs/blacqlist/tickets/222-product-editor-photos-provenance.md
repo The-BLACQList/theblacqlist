@@ -4,6 +4,7 @@
 **Depends on:** 221
 **Gates:** no migration beyond 221. Behind `FEATURE_CART` for the seller dashboard entry point. A new dependency for C2PA parsing, if one is used, needs its licence noted in the PR.
 **Decision record:** founder, 2026-11-13, pick 4. "Physical products cannot be represented with AI generated images." The rule is uploads only, no pasted URLs, an attestation, a provenance check, review of the first products, then spot checks.
+**Ticket 300 (2026-12-01):** `lib/media/provenance.ts` now exists, built for gallery photos. It is a plain byte reader (no sharp, so it also runs in the browser before compression) returning `{ aiMade, signal, detail }`. Reuse it for the `product` role instead of writing a second one; the fixtures are built in `tests/media-provenance.test.ts`.
 
 ## Why
 
