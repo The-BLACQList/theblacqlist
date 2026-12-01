@@ -14,6 +14,7 @@ import {
 import { Separator } from '@/components/ui/separator'
 import { Button } from '@/components/ui/button'
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
+import { Trademark } from '@/components/ui/trademark'
 import { cn } from '@/lib/utils'
 import { signOutAction } from '@/lib/actions/auth/signOut'
 import { SoonPill } from '@/components/ui/soon-pill'
@@ -79,6 +80,7 @@ export function MobileNav({ isSignedIn, isAdmin, accountLinks = [], collectiveSo
             <GoldBrandMark className="h-7 w-7" />
             <span className="font-headline text-base font-medium tracking-[0.14em] text-white group-hover:text-gold transition-colors">
               THE BLACQLIST
+              <Trademark />
             </span>
           </Link>
 
