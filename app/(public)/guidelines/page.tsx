@@ -124,8 +124,8 @@ export default function CommunityGuidelinesPage() {
               </li>
               <li>
                 <strong>Flyers and ads can use AI.</strong> Your cover image, logo and Happening
-                Now posts can use AI-made art. An AI-made flyer or ad added to your photos goes in
-                its own Flyers &amp; Ads album with an AI-Made tag, so customers can tell it apart.
+                Now posts can use AI-made art. An AI-made flyer or ad added to your photos is filed
+                under Flyers &amp; Ads and shows an AI-Made tag, so customers can tell it apart.
               </li>
               <li>
                 <strong>Team photos show real people.</strong>

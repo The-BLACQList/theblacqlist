@@ -29,6 +29,8 @@ const h = vi.hoisted(() => {
   const state: {
     user: { id: string } | null
     listing: { id: string; owner_user_id: string | null; tier: string | null } | null
+    /** A row the service role sees but the uploader can't (someone else's draft). */
+    hiddenListing: { id: string } | null
     photoCount: number
     uploadError: { message: string } | null
     insertError: { message: string } | null
@@ -36,6 +38,7 @@ const h = vi.hoisted(() => {
   } = {
     user: null,
     listing: null,
+    hiddenListing: null,
     photoCount: 0,
     uploadError: null,
     insertError: null,
@@ -95,7 +98,16 @@ const h = vi.hoisted(() => {
         }
       },
     },
-    from() {
+    from(table: string) {
+      if (table === 'listings') {
+        const lookup: Record<string, unknown> = {}
+        Object.assign(lookup, {
+          select: () => lookup,
+          eq: () => lookup,
+          maybeSingle: async () => ({ data: state.hiddenListing, error: null }),
+        })
+        return lookup
+      }
       let mode: 'count' | 'order' | 'insert' = 'count'
       const builder: Record<string, unknown> = {}
       const chain = () => builder
@@ -225,6 +237,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   h.state.user = { id: USER_ID }
   h.state.listing = { id: LISTING_ID, owner_user_id: USER_ID, tier: 'premium' }
+  h.state.hiddenListing = null
   h.state.photoCount = 0
   h.state.uploadError = null
   h.state.insertError = null
@@ -463,6 +476,17 @@ describe('ownership', () => {
     h.state.listing = null
     const res = await POST(listingMedia())
     expect(res.status).toBe(201)
+  })
+
+  it('refuses listing media for a page that exists but is hidden from the uploader', async () => {
+    // Someone else's draft or a deleted page: the uploader can't see the row,
+    // but it exists, so this is not the add-business case.
+    h.state.listing = null
+    h.state.hiddenListing = { id: LISTING_ID }
+    const res = await POST(listingMedia())
+    expect(res.status).toBe(403)
+    expect((await body(res)).code).toBe('FORBIDDEN')
+    expect(h.calls.uploadBucket).toBeNull()
   })
 
   it('refuses a verification document when the listing does not exist', async () => {

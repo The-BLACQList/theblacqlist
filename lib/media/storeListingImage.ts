@@ -77,6 +77,26 @@ export async function storeListingImage(args: {
   }
 
   const serviceClient = createServiceClient()
+
+  // No row this person can see is fine only when no row exists at all: the
+  // add-business form uploads before the page is saved. A row that exists but
+  // is hidden from them (someone else's draft, a deleted page) is refused,
+  // because everything below writes with the service role.
+  if (!listing) {
+    const { data: hidden } = await serviceClient
+      .from('listings')
+      .select('id')
+      .eq('id', listingId)
+      .maybeSingle()
+    if (hidden) {
+      return {
+        ok: false,
+        error: 'You do not have permission to upload media for this listing.',
+        code: 'FORBIDDEN',
+        status: 403,
+      }
+    }
+  }
   const isGallery = role === 'gallery'
 
   if (isGallery) {
