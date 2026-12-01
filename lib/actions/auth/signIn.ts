@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { TURNSTILE_ERROR, TURNSTILE_TOKEN_FIELD } from '@/lib/security/turnstile'
 import { postSignInDestination } from '@/lib/services/auth/onboarding'
 import { ownsAnyPage } from '@/lib/messaging/loaders'
+import { ACCOUNT_CANT_SIGN_IN_ERROR } from '@/lib/account/standingRules'
 
 type SignInField = 'email' | 'password' | 'general'
 
@@ -38,6 +39,12 @@ export async function signInAction(_prev: SignInState, formData: FormData): Prom
         error: 'Please verify your email first. Check your inbox.',
         field: 'general',
       }
+    }
+    // Ticket 303: a banned account. Supabase Auth answers user_banned whatever
+    // the password (checked on staging), so this says nothing its public
+    // sign-in endpoint doesn't already say. The ban email has the reason.
+    if (error.code === 'user_banned' || error.message.toLowerCase().includes('banned')) {
+      return { error: ACCOUNT_CANT_SIGN_IN_ERROR, field: 'general' }
     }
     if (error.message.toLowerCase().includes('captcha')) {
       return { error: TURNSTILE_ERROR, field: 'general' }

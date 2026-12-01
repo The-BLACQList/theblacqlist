@@ -29,6 +29,9 @@ export const STANDING_REASON_PLAIN: Record<StandingReasonCode, string> = {
 
 export const ACCOUNT_CANT_POST_ERROR = "Your account can't post right now. See your email for details."
 
+/** Sign-in refused for a banned account. The ban email has the reason and the appeal. */
+export const ACCOUNT_CANT_SIGN_IN_ERROR = "This account can't sign in. See your email for details."
+
 /** Error code for API routes (403). */
 export const ACCOUNT_RESTRICTED_CODE = 'ACCOUNT_RESTRICTED'
 

@@ -573,3 +573,21 @@ describe('a restricted owner\'s pages leave Discover, search and the map', () =>
     expect(src).toMatch(/discover_hold/)
   })
 })
+
+describe('found in the staging test pass', () => {
+  const read = (file: string) => readFileSync(path.resolve(process.cwd(), file), 'utf8')
+
+  it('a banned account is told it can’t sign in, not “something went wrong”', () => {
+    const src = read('lib/actions/auth/signIn.ts')
+    expect(src).toContain("error.code === 'user_banned'")
+    expect(src).toContain('ACCOUNT_CANT_SIGN_IN_ERROR')
+  })
+
+  it('the admin sees the success line after the pressed form is swapped out', () => {
+    const src = read('components/admin/AccountStandingActions.tsx')
+    for (const a of ['restrictAccountAction', 'banAccountAction', 'liftStandingAction', 'appealReceivedAction']) {
+      expect(src).toContain(`action={withNotice(${a})}`)
+    }
+    expect(src).toMatch(/\{notice && \(\s*<p role="status"/)
+  })
+})

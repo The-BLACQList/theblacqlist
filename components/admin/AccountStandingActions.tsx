@@ -30,17 +30,12 @@ const FIELD =
   'w-full rounded-lg border border-charcoal/15 bg-white px-3 py-2 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40'
 const LABEL = 'block font-subhead text-xs font-semibold text-charcoal-soft mb-1'
 
+/** A form's error. Success shows once, above the forms (see `notice`). */
 function Result({ state }: { state: StandingActionState }) {
-  if (!state) return null
-  if ('error' in state)
-    return (
-      <p role="alert" className="font-body text-sm text-red-700">
-        {state.error}
-      </p>
-    )
+  if (!state || !('error' in state)) return null
   return (
-    <p role="status" className="font-body text-sm text-green-700">
-      {state.message}
+    <p role="alert" className="font-body text-sm text-red-700">
+      {state.error}
     </p>
   )
 }
@@ -143,6 +138,18 @@ export function AccountStandingActions({
   disabledReason: string | null
 }) {
   const [confirm, setConfirm] = useState('')
+  // A successful Restrict, Ban or Lift changes the standing, and the refreshed
+  // page swaps the form that was pressed for another one, so that form's own
+  // result line is gone before anyone sees it. The last success is kept here,
+  // above the forms, so the admin always sees it worked and an email went out.
+  const [notice, setNotice] = useState<string | null>(null)
+  const withNotice =
+    (action: Action): Action =>
+    async (prev, formData) => {
+      const result = await action(prev, formData)
+      setNotice(result && 'success' in result ? result.message : null)
+      return result
+    }
 
   if (disabledReason) {
     return <p className="font-body text-sm text-charcoal-soft">{disabledReason}</p>
@@ -150,6 +157,11 @@ export function AccountStandingActions({
 
   return (
     <div className="space-y-6">
+      {notice && (
+        <p role="status" className="font-body text-sm text-green-700">
+          {notice}
+        </p>
+      )}
       {status === null && (
         <section aria-labelledby="restrict-h" className="space-y-3">
           <h3 id="restrict-h" className="font-headline text-sm text-brand-black">
@@ -159,7 +171,7 @@ export function AccountStandingActions({
             They can&apos;t post anything new. Their pages stay up but leave Discover and search. They get an email
             with the reason and 14 days to appeal.
           </p>
-          <StandingForm action={restrictAccountAction} userId={userId} queueId={queueId}>
+          <StandingForm action={withNotice(restrictAccountAction)} userId={userId} queueId={queueId}>
             {(pending, state) => (
               <>
                 <ReasonAndNote idPrefix="restrict" />
@@ -181,7 +193,7 @@ export function AccountStandingActions({
             is hidden, and their pages can&apos;t be added again. Their paid plan is cancelled with no refund. Their
             data is kept as evidence.
           </p>
-          <StandingForm action={banAccountAction} userId={userId} queueId={queueId}>
+          <StandingForm action={withNotice(banAccountAction)} userId={userId} queueId={queueId}>
             {(pending, state) => (
               <>
                 <ReasonAndNote idPrefix="ban" />
@@ -219,7 +231,7 @@ export function AccountStandingActions({
           <p className="font-body text-xs text-charcoal-soft">
             Use this if a ban step failed (sign-in block, sign-out or plan cancel). No new email is sent.
           </p>
-          <StandingForm action={banAccountAction} userId={userId} queueId={queueId}>
+          <StandingForm action={withNotice(banAccountAction)} userId={userId} queueId={queueId}>
             {(pending, state) => (
               <>
                 <input type="hidden" name="reason_code" value="other" />
@@ -241,7 +253,7 @@ export function AccountStandingActions({
           <p className="font-body text-xs text-charcoal-soft">
             Press this when their reply arrives in the support inbox. They get one appeal.
           </p>
-          <StandingForm action={appealReceivedAction} userId={userId} queueId={null}>
+          <StandingForm action={withNotice(appealReceivedAction)} userId={userId} queueId={null}>
             {(pending, state) => (
               <>
                 <Result state={state} />
@@ -263,7 +275,7 @@ export function AccountStandingActions({
               : 'They can post again and their pages come back to Discover and search.'}{' '}
             They get an email.
           </p>
-          <StandingForm action={liftStandingAction} userId={userId} queueId={null}>
+          <StandingForm action={withNotice(liftStandingAction)} userId={userId} queueId={null}>
             {(pending, state) => (
               <>
                 <div>
