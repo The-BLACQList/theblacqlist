@@ -1,6 +1,6 @@
 # Ticket 300: Real Photos Rule
 
-**Status:** PR open 2026-12-01. One migration (`20261210000000_real_photos.sql`), not applied to staging or prod; that needs the founder's GATE-DATA OK.
+**Status:** Merged #444 (`5e4ddbe`) 2026-12-01, founder "merge, merge, and run the photo ban". Migration `20261210000000_real_photos.sql` applied to staging and prod 2026-12-01 (prod before the merge). Preview test 6/6 on staging. Follow-up in the PR: listing photos for a page that exists but is hidden from the uploader are refused (403).
 
 ## Why
 
