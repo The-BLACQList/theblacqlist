@@ -44,7 +44,7 @@ Privacy §6 lists Stripe ("Payment processing (subscription plans)"). Stripe is 
 Privacy §1/§11 and Terms §14 identify "The BLACQList" and contact emails but **no legal entity name or mailing address.** A postal address is the norm for controller identity and is required in commercial email under CAN-SPAM (note: BLACQList currently sends only *transactional* email, which is exempt — but the address belongs in the policy regardless).
 **Resolution (copy):** insert clearly-marked founder placeholders — `[CONFIRM: legal entity name]`, `[CONFIRM: mailing address]` — do **not** invent them.
 → **Founder action:** supply entity name + mailing address (and confirm corporate form).
-→ **✅ Done:** entity = **The BLACQList, LLC**; mailing address = **3133 Maple Dr NE, Ste 240 #1130, Atlanta, GA 30305** (CMRA / Anytime Mailbox). Wired into Privacy §11 + Terms §14; "Last updated" bumped to June 30, 2026 on Privacy/Terms/Cookies. Placeholders removed.
+→ **✅ Done:** entity = **BLACQList, LLC** (was "The BLACQList, LLC" until ticket 301, 2026-12-01, which matched it to the Georgia SOS record); mailing address = **3133 Maple Dr NE, Ste 240 #1130, Atlanta, GA 30305** (CMRA / Anytime Mailbox). Wired into Privacy §11 + Terms §14; "Last updated" bumped to June 30, 2026 on Privacy/Terms/Cookies. Placeholders removed.
 
 ### 5. No DMCA designated-agent contact — **Medium** — ✅ RESOLVED (2026-06-30)
 Terms §8 (Intellectual Property) asserts IP rights and a §5 takedown right but names **no DMCA agent or copyright-takedown process.** A designated agent registered with the U.S. Copyright Office is what preserves the DMCA safe harbor for user-generated content (reviews, photos, listings).

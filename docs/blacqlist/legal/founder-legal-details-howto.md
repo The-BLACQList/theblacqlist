@@ -6,7 +6,7 @@
 
 | Detail | Value | Where it goes | Status |
 |---|---|---|---|
-| Legal entity name | **The BLACQList, LLC** | Privacy §11 + Terms §14 | ✅ Wired in (commit `e192df2`) |
+| Legal entity name | **BLACQList, LLC** (Georgia SOS, control 20174368) | Privacy §11 + Terms §14 | ✅ Wired in (commit `e192df2`; name fixed in ticket 301) |
 | Mailing address | a P.O. box | Privacy §11 + Terms §14 | ⏳ You obtain |
 | DMCA designated agent | (likely the LLC itself) | Terms §8 | ⏳ You register |
 
@@ -40,13 +40,15 @@ Because The BLACQList hosts user-submitted content (listings, reviews, photos), 
 **The simplest path: register the LLC as its own agent (you are the contact).**
 
 1. Go to the **U.S. Copyright Office DMCA Designated Agent Directory** (dmca.copyright.gov).
-2. Create an account for **The BLACQList, LLC**.
+2. Create an account for **BLACQList, LLC**.
 3. Designate an agent — this can be **the LLC itself**, with you as the contact person. Provide:
-   - Service provider name: **The BLACQList, LLC**
-   - Agent name: e.g., "DMCA Agent, The BLACQList, LLC" (or your name)
+   - Service provider name: **BLACQList, LLC**
+   - Agent name: e.g., "DMCA Agent, BLACQList, LLC" (or your name)
    - Physical mail address: **your new P.O. box**
    - Email + phone: your existing `notice@theblacqlist.com` works for email
 4. Pay the filing fee (~$6). **Renew every 3 years** (the directory will remind you).
+
+> Ticket 301 (2026-12-01): registration DMCA-1074879 was filed as "The BLACQList, LLC". The company's legal name is **BLACQList, LLC** (Georgia SOS), so the directory entry needs an amendment to match the Terms.
 
 **Alternative:** a third-party DMCA-agent service will act as your agent for an annual fee — useful if you'd rather not list your own contact details, but unnecessary for most.
 

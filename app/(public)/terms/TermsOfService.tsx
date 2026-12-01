@@ -380,7 +380,7 @@ export function TermsOfService({ version, notice }: TermsOfServiceProps) {
               the accounts of repeat infringers.
             </p>
             <p className="text-sm text-charcoal-soft">
-              Our designated agent for copyright notices is The BLACQList, LLC, registered with the
+              Our designated agent for copyright notices is BLACQList, LLC, registered with the
               U.S. Copyright Office (Registration No. DMCA-1074879). Written notices may be sent to
               the designated agent at notice@theblacqlist.com or by mail at 3133 Maple Dr NE, Ste 240
               #1130, Atlanta, GA 30305.
@@ -566,7 +566,7 @@ export function TermsOfService({ version, notice }: TermsOfServiceProps) {
               </a>
             </p>
             <p>
-              <strong>The BLACQList</strong>, operated by The BLACQList, LLC
+              <strong>The BLACQList</strong>, operated by BLACQList, LLC
               <br />
               3133 Maple Dr NE, Ste 240 #1130
               <br />

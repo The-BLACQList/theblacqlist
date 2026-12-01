@@ -14,7 +14,7 @@
 
 | # | Blank | Where it goes |
 |---|---|---|
-| B1 | ✅ The BLACQList, LLC (single-member LLC). The Stripe account was switched from sole proprietor on 2026-11-14; the EIN is on file in Stripe, not here | Business details |
+| B1 | ✅ The BLACQList, LLC (single-member LLC). The Stripe account was switched from sole proprietor on 2026-11-14; the EIN is on file in Stripe, not here. ticket 301 (2026-12-01): the Georgia SOS name is BLACQList, LLC, without "The"; the legal name in Stripe must match the IRS record for the EIN | Business details |
 | B2 | Not asked by Stripe's form (2026-11-15); kept for later. Expected Shop volume in the first 12 months: number of sellers, orders a month, average order value | Platform profile, volume questions |
 | B3 | ✅ Support phone on file in Stripe Public details (2026-11-14). Also needed for INFORM and the Seller Agreement | Public details and platform profile |
 | B4 | Not asked by Stripe's form (2026-11-15); kept for later. When you expect the first real-money order. Suggested answer: "after our CPA and attorney sign off, target Q1 2027" | Platform profile, timeline |

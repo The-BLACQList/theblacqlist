@@ -119,7 +119,7 @@ export function PolicyUpdateNoticeEmail({
               policy notices like this one to every account.
             </Text>
             <Text style={footerText}>
-              The BLACQList, LLC · 3133 Maple Dr NE, Ste 240 #1130 · Atlanta, GA 30305
+              BLACQList, LLC · 3133 Maple Dr NE, Ste 240 #1130 · Atlanta, GA 30305
             </Text>
             <Text style={footerText}>
               <a href={siteUrl} style={footerLink}>

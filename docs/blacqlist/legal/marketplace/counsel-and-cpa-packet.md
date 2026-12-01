@@ -13,7 +13,7 @@
 
 BLACQList is a US directory that centers Black-owned businesses and also lists Ally businesses. It is adding Shop: one cart and one payment across many sellers, through Stripe Connect separate charges and transfers. Sellers are businesses on the Growth plan or higher. They are the sellers of record and ship their own goods or supply digital files. BLACQList collects payment as the sellers' limited payment collection agent, keeps an 8% fee, collects sales tax as marketplace facilitator through Stripe Tax, and runs buyer protection.
 
-The operator named in the live Terms (§16) is The BLACQList, LLC, with Georgia law and Georgia courts (§14). The drafts use `{Legal entity name}` and `{State of formation}` until you confirm them.
+The operator named in the live Terms (§16) is BLACQList, LLC (ticket 301, Georgia SOS control 20174368), with Georgia law and Georgia courts (§14). The drafts use `{Legal entity name}` and `{State of formation}` until you confirm them.
 
 Nothing in this folder is live. The go-live rule in `README.md` holds: no part goes live until you both sign off.
 
