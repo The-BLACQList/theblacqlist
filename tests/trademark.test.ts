@@ -21,7 +21,9 @@ function walk(dir: string): string[] {
 describe('the THE BLACQLIST trademark (ticket 302)', () => {
   it('never says ®, because the mark is not registered', () => {
     const offenders = ['app', 'components', 'lib'].flatMap((root) =>
-      walk(path.join(REPO_ROOT, root)).filter((f) => /®|&reg;|\\u00ae/i.test(readFileSync(f, 'utf8')))
+      walk(path.join(REPO_ROOT, root)).filter((f) =>
+        /®|&reg;|\\u00ae/i.test(readFileSync(f, 'utf8'))
+      )
     )
     expect(offenders.map((f) => path.relative(REPO_ROOT, f))).toEqual([])
   })
