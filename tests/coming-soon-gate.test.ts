@@ -98,7 +98,7 @@ describe('a failed auth link fails legibly', () => {
 
   it('lets the legal pages and their upcoming versions through', async () => {
     // The policy update notice email links here, and readers open it signed out.
-    for (const path of ['/privacy', '/terms', '/cookies', '/privacy/upcoming', '/terms/upcoming', '/cookies/upcoming']) {
+    for (const path of ['/privacy', '/terms', '/cookies', '/privacy/upcoming', '/terms/upcoming', '/cookies/upcoming', '/guidelines']) {
       const res = await proxy(request(path))
       expect(redirectedTo(res), path).toBeNull()
     }

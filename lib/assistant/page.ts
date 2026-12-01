@@ -45,6 +45,7 @@ const TOP_ROUTES = new Set([
   'for-business',
   'for-sponsors',
   'for-vendors',
+  'guidelines',
   'guides',
   'how-ranking-works',
   'join',
