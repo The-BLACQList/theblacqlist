@@ -80,4 +80,4 @@ No attorney or CPA is engaged yet.
 - Plain English, short sentences, "you" and "we".
 - `[Needs professional review]` marks a legal judgement the drafter is unsure of. `[Assumption]` marks a fact or number the founder has not decided.
 - Text that shows in the product follows the Shop copy rules: no em dashes, no parentheses, ranges use "to", and never "verified", "confirmed", "all", "every", "only" or "100%". Legal text tries to follow them too. Where a contract needs "only" or "every" for precision, counsel's wording wins, and the founder reviews any of it that shows in the UI.
-- The legal entity is shown as `{Legal entity name}` and `{State of formation}` until counsel confirms them. The live Terms name The BLACQList, LLC.
+- The legal entity is shown as `{Legal entity name}` and `{State of formation}` until counsel confirms them. The live Terms name BLACQList, LLC (ticket 301, from the Georgia SOS record).

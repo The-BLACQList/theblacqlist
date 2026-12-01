@@ -23,9 +23,9 @@ Copyright notices follow the DMCA process in sections 3 to 5. Trademark, counter
 
 Terms §9 says today:
 
-> "Our designated agent for copyright notices is The BLACQList, LLC, registered with the U.S. Copyright Office (Registration No. DMCA-1074879). Written notices may be sent to the designated agent at notice@theblacqlist.com or by mail at 3133 Maple Dr NE, Ste 240 #1130, Atlanta, GA 30305."
+> "Our designated agent for copyright notices is BLACQList, LLC, registered with the U.S. Copyright Office (Registration No. DMCA-1074879). Written notices may be sent to the designated agent at notice@theblacqlist.com or by mail at 3133 Maple Dr NE, Ste 240 #1130, Atlanta, GA 30305."
 
-**Status: registered.** Ticket 102 is marked done 2026-06-30: The BLACQList, LLC, Registration No. DMCA-1074879, pay.gov tracking 283O6ROF. The founder confirmed it on 2026-11-14 (decision-log, same date). The older flag in `legal-pages-and-discrimination-risk-review.md` Finding 4 is closed. Two things remain:
+**Status: registered.** Ticket 102 is marked done 2026-06-30: The BLACQList, LLC, Registration No. DMCA-1074879, pay.gov tracking 283O6ROF. The founder confirmed it on 2026-11-14 (decision-log, same date). The older flag in `legal-pages-and-discrimination-risk-review.md` Finding 4 is closed. ticket 301 (2026-12-01) changed the Terms to the legal name BLACQList, LLC (Georgia SOS); the directory entry still says "The BLACQList, LLC" until the founder amends it. Two things remain:
 
 1. **Renew by 2029-06-30.** Designations expire after 3 years.
 2. When renewing, or sooner if convenient, add "Shop" or the Shop URL as an alternate name, and keep the address and email matching Terms §9.

@@ -78,7 +78,7 @@ export function businessInviteBody(businessName: string, origin: string): string
 
 /** The physical address, as in the policy-update notice footer. */
 export const BUSINESS_INVITE_ADDRESS =
-  'The BLACQList, LLC · 3133 Maple Dr NE, Ste 240 #1130 · Atlanta, GA 30305'
+  'BLACQList, LLC · 3133 Maple Dr NE, Ste 240 #1130 · Atlanta, GA 30305'
 
 export const BUSINESS_INVITE_STOP_LINE = "Reply STOP and we won't email you again."
 

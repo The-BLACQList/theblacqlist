@@ -47,6 +47,7 @@ describe('Terms section 13, Paid Plans and Billing', () => {
     expect(terms).not.toContain('Each plan covers one page')
     expect(terms).toContain('then the pages it')
     expect(terms).toContain('the pages your plan covered move to the free plan')
-    expect(TERMS_PAID_PLANS.postedOnLabel).toBe('November 21, 2026')
+    // Moved by ticket 301 (legal name), founder 2026-12-01.
+    expect(TERMS_PAID_PLANS.postedOnLabel).toBe('December 1, 2026')
   })
 })

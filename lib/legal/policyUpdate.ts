@@ -59,8 +59,9 @@ export const POLICY_PAGE_REVALIDATE_SECONDS = 3600
 export const TERMS_PAID_PLANS = {
   // Moved to the receipt reading update (ticket 163, PR #291), the Cue chat
   // (ticket 169), then owner-level plans (ticket 238: 13.1, 13.4, 13.7). Set it
-  // to the day 238 deploys if that's later.
-  postedOnLabel: 'November 21, 2026',
+  // to the day 238 deploys if that's later. Then to the company's legal name,
+  // BLACQList, LLC (ticket 301, founder 2026-12-01).
+  postedOnLabel: 'December 1, 2026',
   anchor: 'paid-plans',
 } as const
 
@@ -75,9 +76,10 @@ export const PRIVACY_PROVIDERS_UPDATE = {
   // then to the owner Cue (ticket 203), then to the home city line (ticket 230, live
   // 2026-11-16; founder chose to move the date, notice email held), then to the
   // review author names line (founder 2026-11-19), then to the sign-up source
-  // line (ticket 234), then to the review reply lines (ticket 242, founder 2026-11-21).
+  // line (ticket 234), then to the review reply lines (ticket 242, founder 2026-11-21),
+  // then to the company's legal name, BLACQList, LLC (ticket 301, founder 2026-12-01).
   // Change it if this text goes live on a later day.
-  postedOnLabel: 'November 21, 2026',
+  postedOnLabel: 'December 1, 2026',
 } as const
 
 /**

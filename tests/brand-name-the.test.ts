@@ -11,7 +11,14 @@ const ROOTS = ['app', 'components', 'lib']
 
 // Code, not copy: the title-case dictionary entry, the internal license key for
 // first-party sample art (never shown), and the crawler user agents.
-const ALLOWED = ["blacqlist: 'BLACQList'", 'First-party BLACQList artwork', 'TheBLACQList/1.0']
+// Ticket 301: the company's legal name is "BLACQList, LLC" (Georgia SOS); the
+// brand stays "The BLACQList".
+const ALLOWED = [
+  "blacqlist: 'BLACQList'",
+  'First-party BLACQList artwork',
+  'TheBLACQList/1.0',
+  'BLACQList, LLC',
+]
 
 function walk(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -59,5 +66,24 @@ describe('The BLACQList, never bare BLACQList (ticket 262)', () => {
       'utf8'
     )
     expect(label).toContain("certified: 'Certified by The BLACQList'")
+  })
+
+  it('names the company "BLACQList, LLC", never "The BLACQList, LLC" (ticket 301)', () => {
+    const offenders: string[] = []
+    for (const root of ROOTS) {
+      for (const file of walk(path.join(REPO_ROOT, root))) {
+        const src = readFileSync(file, 'utf8').replace(/\s+/g, ' ')
+        if (/The BLACQList, LLC/.test(src)) offenders.push(path.relative(REPO_ROOT, file))
+      }
+    }
+    expect(offenders).toEqual([])
+    for (const file of [
+      'app/(public)/privacy/PrivacyPolicy.tsx',
+      'app/(public)/terms/TermsOfService.tsx',
+      'lib/email/templates/policy-update-notice.tsx',
+      'lib/spend/unlisted.ts',
+    ]) {
+      expect(readFileSync(path.join(REPO_ROOT, file), 'utf8')).toContain('BLACQList, LLC')
+    }
   })
 })

@@ -12,7 +12,7 @@
 ## How to read this draft
 
 - The text under "Agreement" is the proposed seller-facing contract. It is written in plain English, in the second person. "You" means the business selling on Shop. "We" and "BLACQList" mean {Legal entity name}.
-- The live Terms name the operator as "The BLACQList, LLC" (Terms §16, and `founder-legal-details-howto.md`). This draft uses `{Legal entity name}` until counsel confirms that is the right contracting party. State of formation is `{State of formation}`. `[Assumption]` It is Georgia, based on `legal-pages-and-discrimination-risk-review.md`. Confirm before use.
+- The live Terms name the operator as "BLACQList, LLC" (ticket 301, Georgia SOS; Terms §16, and `founder-legal-details-howto.md`). This draft uses `{Legal entity name}` until counsel confirms that is the right contracting party. State of formation is `{State of formation}`. `[Assumption]` It is Georgia, based on `legal-pages-and-discrimination-risk-review.md`. Confirm before use.
 - `[Needs professional review]` marks a legal judgement the drafter is not sure of. `[Assumption]` marks a fact or number the drafter chose that the founder has not decided.
 - Review notes for counsel are at the end, in "Review notes".
 

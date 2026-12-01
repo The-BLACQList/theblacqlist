@@ -807,7 +807,7 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false }: Privac
               </a>
             </p>
             <p>
-              <strong>The BLACQList</strong>, operated by The BLACQList, LLC
+              <strong>The BLACQList</strong>, operated by BLACQList, LLC
               <br />
               3133 Maple Dr NE, Ste 240 #1130
               <br />
