@@ -60,7 +60,8 @@ export const TERMS_PAID_PLANS = {
   // Moved to the receipt reading update (ticket 163, PR #291), the Cue chat
   // (ticket 169), then owner-level plans (ticket 238: 13.1, 13.4, 13.7). Set it
   // to the day 238 deploys if that's later. Then to the company's legal name,
-  // BLACQList, LLC (ticket 301, founder 2026-12-01).
+  // BLACQList, LLC (ticket 301, founder 2026-12-01). Then to the Community
+  // Guidelines lines in sections 6, 8 and 12 (ticket 299, founder 2026-12-01).
   postedOnLabel: 'December 1, 2026',
   anchor: 'paid-plans',
 } as const
@@ -90,4 +91,15 @@ export const PRIVACY_PROVIDERS_UPDATE = {
  */
 export const COOKIE_POLICY_UPDATE = {
   postedOnLabel: 'November 20, 2026',
+} as const
+
+/**
+ * Community Guidelines page, /guidelines (ticket 299, founder 2026-12-01):
+ * respect everyone (ban), lift each other up (restrict), real photos, and how
+ * we enforce. Effective on posting, like the other pre-launch updates.
+ * Change it if this text goes live on a later day.
+ */
+export const COMMUNITY_GUIDELINES = {
+  postedOnLabel: 'December 1, 2026',
+  href: '/guidelines',
 } as const

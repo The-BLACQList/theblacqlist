@@ -298,6 +298,12 @@ export function PublicFooter() {
             >
               How Ranking Works
             </Link>
+            <Link
+              href="/guidelines"
+              className="text-gray-400 hover:text-white text-xs font-subhead transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold focus-visible:ring-offset-2 focus-visible:ring-offset-black"
+            >
+              Community Guidelines
+            </Link>
             {isFeatureEnabled('siteTour') && (
               <Suspense fallback={null}>
                 <FooterTour />
