@@ -20,6 +20,16 @@ export async function grantAdminRoleAction(
 
   const serviceClient = createServiceClient()
 
+  // Ticket 304: the unique key can't catch a second admin row (listing_id is
+  // NULL), so check first. A super admin already has everything admin gives.
+  const { data: existing, error: existingError } = await serviceClient
+    .from('user_roles')
+    .select('role')
+    .eq('user_id', userId)
+    .in('role', ['admin', 'super_admin'])
+  if (existingError) return { error: 'Failed to grant role. Please try again.' }
+  if ((existing ?? []).length > 0) return { error: 'User already has the admin role.' }
+
   const { error } = await serviceClient
     .from('user_roles')
     .insert({ user_id: userId, role: 'admin', granted_by: admin.user.id })
