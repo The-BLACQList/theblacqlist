@@ -5,6 +5,7 @@ import { MobileNav } from '@/components/nav/mobile-nav'
 import { HeaderSearch } from '@/components/nav/HeaderSearch'
 import { isFeatureEnabled } from '@/lib/env'
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
+import { Trademark } from '@/components/ui/trademark'
 import { createClient } from '@/lib/supabase/server'
 import { getAdminRole } from '@/lib/admin/guard'
 import { signOutAction } from '@/lib/actions/auth/signOut'
@@ -74,6 +75,7 @@ export async function PublicHeader() {
             <GoldBrandMark className="h-7 w-7 md:h-8 md:w-8" preload />
             <span className="font-headline text-base md:text-lg font-medium tracking-[0.14em] text-white group-hover:text-gold transition-colors">
               THE BLACQLIST
+              <Trademark />
             </span>
           </Link>
 

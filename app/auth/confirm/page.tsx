@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
+import { Trademark } from '@/components/ui/trademark'
 import { confirmOtpAction } from '@/lib/actions/auth/confirmOtp'
 import { defaultNextFor, parseConfirmLinkType } from '@/lib/services/auth/confirmLink'
 
@@ -56,6 +57,7 @@ export default async function ConfirmPage({ searchParams }: ConfirmPageProps) {
             <GoldBrandMark className="h-12 w-12 transition-[filter] group-hover:brightness-110" />
             <span className="font-headline text-xl font-medium tracking-[0.14em] text-white">
               THE BLACQLIST
+              <Trademark />
             </span>
           </Link>
         </div>

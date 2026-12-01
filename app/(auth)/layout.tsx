@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
+import { Trademark } from '@/components/ui/trademark'
 
 interface AuthLayoutProps {
   children: ReactNode
@@ -25,6 +26,7 @@ export default function AuthLayout({ children }: AuthLayoutProps) {
             <GoldBrandMark className="h-12 w-12 transition-[filter] group-hover:brightness-110" />
             <span className="font-headline text-xl font-medium tracking-[0.14em] text-white">
               THE BLACQLIST
+              <Trademark />
             </span>
           </Link>
         </div>

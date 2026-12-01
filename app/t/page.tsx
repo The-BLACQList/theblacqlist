@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
+import { Trademark } from '@/components/ui/trademark'
 import { StartTourButton } from './StartTourButton'
 
 // The landing page for a one-tap tester link, <origin>/t#<token>. The page
@@ -28,6 +29,7 @@ export default function TesterLinkPage() {
             <GoldBrandMark className="h-12 w-12 transition-[filter] group-hover:brightness-110" />
             <span className="font-headline text-xl font-medium tracking-[0.14em] text-white">
               THE BLACQLIST
+              <Trademark />
             </span>
           </Link>
         </div>
