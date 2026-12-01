@@ -239,6 +239,10 @@ export interface Photo {
 export interface GlidePhoto extends Photo {
   album: string
   ar: string
+  /** The media row, for Report a Photo on live pages (ticket 300). */
+  id?: string
+  /** Shown as "AI-Made" in the caption (ticket 300). */
+  aiMade?: boolean
 }
 
 export interface FindRow {
@@ -736,6 +740,8 @@ export function buildChapterData(
       alt: g.alt,
       album: g.album ?? '',
       ar: preset.aspect[file(g.src)] ?? '3/2',
+      ...(live ? { id: g.id } : {}),
+      ...(g.aiMade ? { aiMade: true } : {}),
     })),
     videos: live
       ? (d?.videos ?? []).flatMap((v, i) => {

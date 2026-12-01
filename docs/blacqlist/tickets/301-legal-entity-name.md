@@ -6,8 +6,6 @@
 
 Ops (2026-12-01): the Georgia Secretary of State record names the company **BLACQList, LLC**. Control number 20174368, Active/Compliance, formed 7/31/2020. The founder checked the record that day and is filing the trademark under that name. The site called the company "The BLACQList, LLC". The brand stays "The BLACQList" everywhere else.
 
-Numbers 299 and 300 are not used: ticket 298 records them as ideas the founder turned down.
-
 ## What Changed
 
 The company name, in every place the site states it:

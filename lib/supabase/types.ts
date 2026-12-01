@@ -2797,6 +2797,7 @@ export type Database = {
       }
       media_attachments: {
         Row: {
+          ai_made: boolean
           album: string | null
           alt_text: string | null
           created_at: string
@@ -2814,6 +2815,7 @@ export type Database = {
           width: number | null
         }
         Insert: {
+          ai_made?: boolean
           album?: string | null
           alt_text?: string | null
           created_at?: string
@@ -2831,6 +2833,7 @@ export type Database = {
           width?: number | null
         }
         Update: {
+          ai_made?: boolean
           album?: string | null
           alt_text?: string | null
           created_at?: string

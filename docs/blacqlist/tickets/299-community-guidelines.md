@@ -1,6 +1,6 @@
 # Ticket 299: Community Guidelines Page and Terms Lines
 
-**Status:** PR open 2026-12-01. Copy only: no migration, no flag. Effective on posting, like the other pre-launch updates. The founder approves the exact wording before merge (GATE-PUBLISH). `[Needs professional review]`
+**Status:** Merged #443 (`4f9e99c`) 2026-12-01, founder "merge #443"; Flyers & Ads and Report This Photo lines added by ticket 300. Copy only: no migration, no flag. Effective on posting, like the other pre-launch updates. The founder approves the exact wording before merge (GATE-PUBLISH). `[Needs professional review]`
 
 ## Why
 

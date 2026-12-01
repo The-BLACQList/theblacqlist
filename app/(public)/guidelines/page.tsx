@@ -30,7 +30,7 @@ const linkClass = 'text-amber hover:underline'
  *    customer is buying. Owners are pointed to photographers and designers.
  *  - A person always decides; the user is emailed the reason and gets one
  *    appeal by replying within 14 days.
- * Terms sections 6, 8 and 12 point here. Ticket 300 adds the Flyers & Ads
+ * Terms sections 6, 8 and 12 point here. Ticket 300 added the Flyers & Ads
  * album and Report This Photo lines; ticket 303 builds Restrict and Ban.
  *
  * [Needs professional review] Every rule here is about conduct and applies to
@@ -124,7 +124,8 @@ export default function CommunityGuidelinesPage() {
               </li>
               <li>
                 <strong>Flyers and ads can use AI.</strong> Your cover image, logo and Happening
-                Now posts can use AI-made art.
+                Now posts can use AI-made art. An AI-made flyer or ad added to your photos is filed
+                under Flyers &amp; Ads and shows an AI-Made tag, so customers can tell it apart.
               </li>
               <li>
                 <strong>Team photos show real people.</strong>
@@ -143,7 +144,8 @@ export default function CommunityGuidelinesPage() {
             </p>
             <p>
               Presenting AI-made images as real photos of what you sell counts as false information
-              about a business (section 2). We may also remove the photo on its own.
+              about a business (section 2). We may also remove the photo on its own. If a photo
+              doesn&apos;t look like what a business sells, open it and use Report This Photo.
             </p>
           </section>
 

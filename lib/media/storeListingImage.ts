@@ -2,6 +2,7 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { checkPhotoAdd } from '@/lib/stripe/planChecks'
 import { offerGrowthTo } from '@/lib/marketplace/entitlements'
 import type { PreparedImage } from '@/lib/media/prepareImage'
+import { FLYERS_ALBUM } from '@/lib/media/realPhotos'
 
 // =============================================================================
 // Storing a listing photo: the one path for uploads and site imports
@@ -47,8 +48,17 @@ export async function storeListingImage(args: {
   listingId: string
   role: ListingImageRole
   image: PreparedImage
+  /**
+   * Ticket 300. `flyer`: the owner said this gallery image is a flyer or ad,
+   * so it is filed under FLYERS_ALBUM. `aiMade`: the provenance check found an
+   * AI marker (only ever saved on a flyer; the route refuses the rest).
+   */
+  flyer?: boolean
+  aiMade?: boolean
 }): Promise<StoreListingImageResult> {
   const { supabase, userId, listingId, role, image } = args
+  const flyer = args.flyer === true && role === 'gallery'
+  const aiMade = flyer && args.aiMade === true
 
   const { data: listing } = await supabase
     .from('listings')
@@ -67,6 +77,26 @@ export async function storeListingImage(args: {
   }
 
   const serviceClient = createServiceClient()
+
+  // No row this person can see is fine only when no row exists at all: the
+  // add-business form uploads before the page is saved. A row that exists but
+  // is hidden from them (someone else's draft, a deleted page) is refused,
+  // because everything below writes with the service role.
+  if (!listing) {
+    const { data: hidden } = await serviceClient
+      .from('listings')
+      .select('id')
+      .eq('id', listingId)
+      .maybeSingle()
+    if (hidden) {
+      return {
+        ok: false,
+        error: 'You do not have permission to upload media for this listing.',
+        code: 'FORBIDDEN',
+        status: 403,
+      }
+    }
+  }
   const isGallery = role === 'gallery'
 
   if (isGallery) {
@@ -113,6 +143,10 @@ export async function storeListingImage(args: {
       file_size_bytes: image.bytes.length,
       uploaded_by: userId,
       display_order: (last?.display_order ?? -1) + 1,
+      // ai_made is only sent when true, so a database without the ticket 300
+      // column still takes every ordinary upload.
+      ...(flyer ? { album: FLYERS_ALBUM } : {}),
+      ...(aiMade ? { ai_made: true } : {}),
     })
     .select('id')
     .single()

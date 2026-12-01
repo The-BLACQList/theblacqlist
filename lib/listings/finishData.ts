@@ -89,6 +89,8 @@ export interface FinishData {
   categoryName: string | null
   locationLabel: string | null
   publicUrl: string
+  /** The page's city slug, for links that stay local (ticket 300). */
+  citySlug: string | null
   details: FinishDetails | null
   media: FinishMedia[]
   /**
@@ -302,6 +304,7 @@ export async function loadFinishData(
     categoryName: category?.name ?? null,
     locationLabel: typedCity ?? textCity,
     publicUrl: buildEntityUrl(row.entity_type, city?.slug, row.slug),
+    citySlug: city?.slug ?? null,
     details,
     media: (mediaRows as FinishMedia[] | null) ?? [],
     albums: albumError ? null : toAlbumMap(albumRows),

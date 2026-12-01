@@ -508,6 +508,7 @@ export function PageFinishView({
         supabaseStorageUrl={storageUrl}
         listingId={data.id}
         coverImagePath={data.coverImagePath}
+        citySlug={data.citySlug}
         hiddenIds={hidden.hiddenIds}
         logo={{
           url: data.logoUrl,

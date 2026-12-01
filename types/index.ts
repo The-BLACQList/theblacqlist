@@ -254,6 +254,8 @@ export interface GalleryImage {
   alt: string
   /** Album chip in the gallery (ticket 193). Undefined or null → unfiled. */
   album?: string | null
+  /** The owner kept an AI-made image as a flyer or ad (ticket 300). Shown as "AI-Made". */
+  aiMade?: boolean
 }
 
 export interface ReviewCriterionScore {

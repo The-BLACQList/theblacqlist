@@ -11,6 +11,7 @@ import {
 } from '@/lib/actions/dashboard/posts'
 import { PlanLimitNote } from '@/components/dashboard/PlanLimitNote'
 import { compressImage } from '@/components/dashboard/MediaGrid'
+import { FindACreative } from '@/components/dashboard/FindACreative'
 import { resolveMediaPath } from '@/lib/listings/coverImage'
 import {
   DEFAULT_POST_BUTTON,
@@ -539,6 +540,7 @@ function PostForm({
             </button>
           )}
         </div>
+        <FindACreative soft className="mt-1.5" />
       </div>
 
       <div className="flex flex-wrap gap-3">
