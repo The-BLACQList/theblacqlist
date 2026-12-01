@@ -1,6 +1,6 @@
 # Ticket 296: Early Warning Before Launch
 
-**Status:** Merged #435 `f45b0bf` 2026-11-29, live in production. Migration `20261209000000_ops_read_counts.sql` applied on staging and production 2026-11-29, with an ops read key and a count proof on each. Firewall rule live (v6). Sentry alerts set up by the founder 2026-11-30 (as built: monitoring plan, Section 1). Open: the 24-hour done check.
+**Status:** Merged #435 `f45b0bf` 2026-11-29, live in production. Migration `20261209000000_ops_read_counts.sql` applied on staging and production 2026-11-29, with an ops read key and a count proof on each. Firewall rule live (v6). Sentry alerts set up by the founder 2026-11-30 (as built: monitoring plan, Section 1). 24-hour done check passed 2026-12-01: the `early-warning` cron ran 24 of 24 hours in production (11-30 20:00 UTC to 12-01 19:00 UTC), every run 200, no error logs, and the founder saw nothing new in Sentry. Closed 2026-12-01.
 
 ## Why
 
