@@ -20,6 +20,7 @@ import {
   type BannerQualityLevel,
   type Size,
 } from '@/lib/media/banner'
+import { FindACreative } from '@/components/dashboard/FindACreative'
 
 // =============================================================================
 // The banner: what it looks like, how sharp it is, and a 2:1 crop
@@ -401,6 +402,7 @@ export function BannerPanel({
       <p className="mt-0.5 font-body text-xs text-charcoal-soft">
         The big photo across the top of your page. {BANNER_SIZE_TIP}, with the main subject in the middle.
       </p>
+      <FindACreative soft className="mt-1" />
 
       {bannerUrl ? (
         <div className="mt-3 flex flex-col gap-3">

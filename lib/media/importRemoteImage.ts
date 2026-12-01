@@ -1,5 +1,6 @@
 import { safeFetch, SafeFetchError } from '@/lib/import/safe-fetch'
 import { prepareImage } from '@/lib/media/prepareImage'
+import { checkProvenance } from '@/lib/media/provenance'
 import {
   listingImageLimit,
   storeListingImage,
@@ -17,6 +18,11 @@ import type { createClient } from '@/lib/supabase/server'
 // content-type is ignored), the image is decoded and written out again so EXIF
 // and GPS data are dropped, and the plan photo limit applies.
 //
+// Real Photos Rule (ticket 300): a gallery photo whose original bytes carry an
+// AI marker is still brought in, since a site's AI art is usually a flyer or
+// ad, but it is filed under "Flyers & Ads" and tagged AI-Made rather than
+// shown as a photo of what the business sells.
+//
 // A photo that fails never stops the others or the page itself. It comes back
 // as a short line the owner can read, and they can upload it by hand instead.
 // =============================================================================
@@ -27,7 +33,7 @@ const IMPORT_IMAGE_TIMEOUT_MS = 10_000
 const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp;q=0.9,*/*;q=0.1'
 
 export type ImportRemoteImageResult =
-  | { ok: true; path: string; mediaId: string | null }
+  | { ok: true; path: string; mediaId: string | null; aiMade: boolean }
   | { ok: false; reason: ImportImageFailure; message: string }
 
 export type ImportImageFailure =
@@ -75,6 +81,9 @@ export async function importRemoteImage(args: {
     return fail('unreachable')
   }
 
+  // Before prepareImage, which drops the metadata this reads.
+  const aiMade = role === 'gallery' && checkProvenance(body).aiMade
+
   const image = await prepareImage(body)
   if (!image.ok) return fail(image.reason === 'unreadable' ? 'unreadable' : 'unsupported')
 
@@ -82,8 +91,16 @@ export async function importRemoteImage(args: {
   // out well under it once scaled to 2400px.
   if (image.bytes.length > listingImageLimit(role)) return fail('too_large')
 
-  const stored = await storeListingImage({ supabase, userId, listingId, role, image })
-  if (stored.ok) return { ok: true, path: stored.path, mediaId: stored.mediaId }
+  const stored = await storeListingImage({
+    supabase,
+    userId,
+    listingId,
+    role,
+    image,
+    flyer: aiMade,
+    aiMade,
+  })
+  if (stored.ok) return { ok: true, path: stored.path, mediaId: stored.mediaId, aiMade }
   if (stored.code === 'PLAN_LIMIT') return fail('plan_limit', stored.error)
   if (stored.code === 'FORBIDDEN') return fail('forbidden')
   return fail('store_failed')

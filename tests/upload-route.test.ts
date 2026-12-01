@@ -29,6 +29,8 @@ const h = vi.hoisted(() => {
   const state: {
     user: { id: string } | null
     listing: { id: string; owner_user_id: string | null; tier: string | null } | null
+    /** A row the service role sees but the uploader can't (someone else's draft). */
+    hiddenListing: { id: string } | null
     photoCount: number
     uploadError: { message: string } | null
     insertError: { message: string } | null
@@ -36,6 +38,7 @@ const h = vi.hoisted(() => {
   } = {
     user: null,
     listing: null,
+    hiddenListing: null,
     photoCount: 0,
     uploadError: null,
     insertError: null,
@@ -95,7 +98,16 @@ const h = vi.hoisted(() => {
         }
       },
     },
-    from() {
+    from(table: string) {
+      if (table === 'listings') {
+        const lookup: Record<string, unknown> = {}
+        Object.assign(lookup, {
+          select: () => lookup,
+          eq: () => lookup,
+          maybeSingle: async () => ({ data: state.hiddenListing, error: null }),
+        })
+        return lookup
+      }
       let mode: 'count' | 'order' | 'insert' = 'count'
       const builder: Record<string, unknown> = {}
       const chain = () => builder
@@ -197,6 +209,8 @@ function listingMedia(overrides: Record<string, string | File> = {}): NextReques
     bucket: 'listing-media',
     entity_id: LISTING_ID,
     media_role: 'gallery',
+    // Ticket 300: every gallery upload carries the owner's "real photos" tick.
+    confirm_real: '1',
     ...overrides,
   })
 }
@@ -223,6 +237,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   h.state.user = { id: USER_ID }
   h.state.listing = { id: LISTING_ID, owner_user_id: USER_ID, tier: 'premium' }
+  h.state.hiddenListing = null
   h.state.photoCount = 0
   h.state.uploadError = null
   h.state.insertError = null
@@ -463,6 +478,17 @@ describe('ownership', () => {
     expect(res.status).toBe(201)
   })
 
+  it('refuses listing media for a page that exists but is hidden from the uploader', async () => {
+    // Someone else's draft or a deleted page: the uploader can't see the row,
+    // but it exists, so this is not the add-business case.
+    h.state.listing = null
+    h.state.hiddenListing = { id: LISTING_ID }
+    const res = await POST(listingMedia())
+    expect(res.status).toBe(403)
+    expect((await body(res)).code).toBe('FORBIDDEN')
+    expect(h.calls.uploadBucket).toBeNull()
+  })
+
   it('refuses a verification document when the listing does not exist', async () => {
     // Unlike listing media, there is no pre-creation case: the flow is only
     // reachable from a claimed listing's dashboard.
@@ -573,5 +599,89 @@ describe('failures and the response shape', () => {
     const json = await body(await POST(listingMedia({ bucket: 'nope' })))
     expect(json.error).toEqual(expect.any(String))
     expect(json.code).toEqual(expect.any(String))
+  })
+})
+
+// =============================================================================
+// Real Photos Rule (ticket 300)
+// =============================================================================
+// Gallery photos show what a customer is buying, so they must be real; flyers
+// and ads may use AI. The check reads the file as sent, before re-encoding.
+
+const AI_JPEG = new Uint8Array(
+  await sharp({ create: { width: 4, height: 4, channels: 3, background: '#c9a227' } })
+    .withExif({ IFD0: { Software: 'Adobe Firefly' } })
+    .jpeg()
+    .toBuffer()
+)
+const aiFile = () => new File([AI_JPEG], 'flyer.jpg', { type: 'image/jpeg' })
+
+describe('Real Photos Rule (ticket 300)', () => {
+  it('refuses a gallery upload without the real-photos tick', async () => {
+    const res = await POST(listingMedia({ confirm_real: '0' }))
+    expect(res.status).toBe(400)
+    expect((await body(res)).code).toBe('CONFIRM_REAL_REQUIRED')
+    expect(h.calls.uploadPath).toBeNull()
+  })
+
+  it('does not ask for the tick on a logo, cover, post or team photo', async () => {
+    for (const media_role of ['logo', 'cover', 'post', 'team']) {
+      const res = await POST(listingMedia({ media_role, confirm_real: '0' }))
+      expect(res.status).toBe(201)
+    }
+  })
+
+  it('stops an AI-made gallery image and asks whether it is a flyer or ad', async () => {
+    const res = await POST(listingMedia({ file: aiFile() }))
+    expect(res.status).toBe(422)
+    expect((await body(res)).code).toBe('AI_IMAGE_NEEDS_PURPOSE')
+    expect(h.calls.uploadPath).toBeNull()
+    expect(h.calls.inserted).toBeNull()
+  })
+
+  it('takes the browser hint when compression has already dropped the metadata', async () => {
+    const res = await POST(listingMedia({ ai_hint: '1' }))
+    expect(res.status).toBe(422)
+    expect((await body(res)).code).toBe('AI_IMAGE_NEEDS_PURPOSE')
+  })
+
+  it('saves an AI-made flyer under Flyers & Ads, tagged ai_made', async () => {
+    const res = await POST(listingMedia({ file: aiFile(), photo_purpose: 'promo' }))
+    expect(res.status).toBe(201)
+    expect(h.calls.inserted).toMatchObject({ album: 'Flyers & Ads', ai_made: true })
+  })
+
+  it('files a flyer the check did not flag under Flyers & Ads, without the tag', async () => {
+    const res = await POST(listingMedia({ photo_purpose: 'promo', confirm_real: '0' }))
+    expect(res.status).toBe(201)
+    expect(h.calls.inserted).toMatchObject({ album: 'Flyers & Ads' })
+    expect(h.calls.inserted).not.toHaveProperty('ai_made')
+  })
+
+  it('leaves ai_made and album off an ordinary photo, so older databases still take it', async () => {
+    await POST(listingMedia())
+    expect(h.calls.inserted).not.toHaveProperty('ai_made')
+    expect(h.calls.inserted).not.toHaveProperty('album')
+  })
+
+  it('blocks an AI-made team photo, with no flyer option', async () => {
+    for (const extra of [{}, { photo_purpose: 'promo' }] as Record<string, string>[]) {
+      const res = await POST(listingMedia({ file: aiFile(), media_role: 'team', ...extra }))
+      expect(res.status).toBe(422)
+      expect((await body(res)).code).toBe('AI_IMAGE_NOT_ALLOWED')
+    }
+    expect(h.calls.uploadPath).toBeNull()
+  })
+
+  it('lets AI art through as a cover, logo or post', async () => {
+    for (const media_role of ['cover', 'logo', 'post']) {
+      const res = await POST(listingMedia({ file: aiFile(), media_role }))
+      expect(res.status).toBe(201)
+    }
+  })
+
+  it('still strips the metadata it read from what is stored', async () => {
+    await POST(listingMedia({ file: aiFile(), photo_purpose: 'promo' }))
+    expect((await sharp(h.calls.uploadedBytes!).metadata()).exif).toBeUndefined()
   })
 })

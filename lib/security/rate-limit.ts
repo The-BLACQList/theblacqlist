@@ -50,6 +50,7 @@ export type RateLimitBucket =
   | 'message_report'
   | 'booking_request'
   | 'plan_pages'
+  | 'photo_report'
 
 const DEFAULT_WINDOW_SECONDS = 60
 

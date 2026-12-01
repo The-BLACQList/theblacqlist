@@ -33,12 +33,35 @@
 // Listing photos now go through lib/media/storeListingImage.ts, shared with
 // the site import (ticket 127). They are decoded and re-encoded first, which
 // strips EXIF data such as a phone photo's GPS position.
+//
+// Real Photos Rule (ticket 300). Gallery photos show what a customer is buying,
+// so they must be real; flyers and ads may use AI. A gallery upload needs
+// confirm_real=1 (the owner ticked "These are real photos..."), and the
+// original bytes go through lib/media/provenance.ts before anything re-encodes
+// them. The dashboard compresses in the browser first, which drops metadata,
+// so it runs the same check on the file the owner picked and sends
+// ai_hint=1 when it fires. A hint can only make an upload stricter.
+//   * gallery + AI, no photo_purpose=promo  -> 422 AI_IMAGE_NEEDS_PURPOSE
+//   * gallery + AI + photo_purpose=promo    -> saved under "Flyers & Ads", ai_made
+//   * gallery + photo_purpose=promo, no AI  -> saved under "Flyers & Ads"
+//   * team + AI                             -> 422 AI_IMAGE_NOT_ALLOWED (real people)
+//   * logo, cover, post                     -> unchanged; AI is fine there
+// `photo_purpose`, not `purpose`: `purpose` already names the document kind.
 // =============================================================================
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { checkRateLimit } from '@/lib/security/rate-limit'
 import { prepareImage } from '@/lib/media/prepareImage'
+import { checkProvenance } from '@/lib/media/provenance'
+import {
+  AI_NEEDS_PURPOSE_CODE,
+  AI_NEEDS_PURPOSE_ERROR,
+  AI_NOT_ALLOWED_CODE,
+  AI_TEAM_PHOTO_ERROR,
+  CONFIRM_REAL_CODE,
+  CONFIRM_REAL_ERROR,
+} from '@/lib/media/realPhotos'
 import { listingImageLimit, storeListingImage, type ListingImageRole } from '@/lib/media/storeListingImage'
 import {
   matchesDeclaredType,
@@ -145,6 +168,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const entityId = formData.get('entity_id')?.toString() ?? ''
   const mediaRole = formData.get('media_role')?.toString() ?? null
   const purpose = formData.get('purpose')?.toString() ?? 'claim'
+  const photoPurpose = formData.get('photo_purpose')?.toString() ?? null
+  const confirmReal = formData.get('confirm_real')?.toString() === '1'
+  const aiHint = formData.get('ai_hint')?.toString() === '1'
 
   if (!(file instanceof File) || file.size === 0) {
     return bad('file field is required.', 'VALIDATION_ERROR', 400)
@@ -164,6 +190,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   if (bucket === 'verification-docs' && !DOC_PURPOSES.has(purpose)) {
     return bad('Invalid purpose for verification-docs bucket.', 'VALIDATION_ERROR', 400)
+  }
+
+  // A gallery photo is the owner's word that it is real (ticket 300). A flyer
+  // or ad the check already flagged is the one exception: the owner said so.
+  const role = (mediaRole ?? 'gallery') as ListingImageRole
+  if (bucket === 'listing-media' && role === 'gallery' && !confirmReal && photoPurpose !== 'promo') {
+    return bad(CONFIRM_REAL_ERROR, CONFIRM_REAL_CODE, 400)
   }
 
   const allowedMimes = BUCKET_MIMES[bucket]!
@@ -189,7 +222,19 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // and re-encoded so EXIF data, including a phone's GPS position, never
   // reaches the public bucket. See lib/media/storeListingImage.ts.
   if (bucket === 'listing-media') {
-    const prepared = await prepareImage(Buffer.from(await file.arrayBuffer()), file.type)
+    const original = Buffer.from(await file.arrayBuffer())
+
+    // Read before prepareImage: re-encoding drops the metadata this looks at.
+    let aiMade = false
+    if (role === 'gallery' || role === 'team') {
+      aiMade = aiHint || checkProvenance(original).aiMade
+      if (aiMade && role === 'team') return bad(AI_TEAM_PHOTO_ERROR, AI_NOT_ALLOWED_CODE, 422)
+      if (aiMade && photoPurpose !== 'promo') {
+        return bad(AI_NEEDS_PURPOSE_ERROR, AI_NEEDS_PURPOSE_CODE, 422)
+      }
+    }
+
+    const prepared = await prepareImage(original, file.type)
     if (!prepared.ok) {
       return prepared.reason === 'mismatch'
         ? bad(SIGNATURE_MISMATCH_ERROR, SIGNATURE_MISMATCH_CODE, 400)
@@ -199,8 +244,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       supabase,
       userId: user.id,
       listingId: entityId,
-      role: (mediaRole ?? 'gallery') as ListingImageRole,
+      role,
       image: prepared,
+      aiMade,
+      flyer: role === 'gallery' && photoPurpose === 'promo',
     })
     if (!stored.ok) return bad(stored.error, stored.code, stored.status)
     return NextResponse.json(

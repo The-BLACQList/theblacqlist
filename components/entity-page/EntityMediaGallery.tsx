@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
-import { X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { X, ChevronLeft, ChevronRight, Flag } from 'lucide-react'
 import { SectionMark } from '@/components/entity-page/SectionMark'
+import { AiMadeTag, ReportPhotoForm } from '@/components/entity-page/ReportPhoto'
 import { filterByAlbum, galleryAlbums } from '@/lib/listings/galleryAlbums'
 import type { EntityRenderMode } from '@/lib/entity-page/template'
 import type { EntityPageData, GalleryImage } from '@/types'
@@ -49,9 +50,12 @@ function AlbumChip({
   )
 }
 
-export function EntityMediaGallery({ entity, images }: Props) {
+export function EntityMediaGallery({ entity, images, mode = 'live' }: Props) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const [activeAlbum, setActiveAlbum] = useState<string | null>(null)
+  // Report This Photo (ticket 300): live pages only, for the photo on screen.
+  const [reporting, setReporting] = useState(false)
+  const canReport = mode === 'live'
 
   // Hidden entirely if no images — spec rule
   if (!images || images.length === 0) return null
@@ -63,11 +67,22 @@ export function EntityMediaGallery({ entity, images }: Props) {
     setLightboxIndex(null)
   }
 
-  const openLightbox = (index: number) => setLightboxIndex(index)
-  const closeLightbox = () => setLightboxIndex(null)
-  const prev = () =>
+  const openLightbox = (index: number) => {
+    setReporting(false)
+    setLightboxIndex(index)
+  }
+  const closeLightbox = () => {
+    setReporting(false)
+    setLightboxIndex(null)
+  }
+  const prev = () => {
+    setReporting(false)
     setLightboxIndex((i) => (i !== null ? (i - 1 + shown.length) % shown.length : null))
-  const next = () => setLightboxIndex((i) => (i !== null ? (i + 1) % shown.length : null))
+  }
+  const next = () => {
+    setReporting(false)
+    setLightboxIndex((i) => (i !== null ? (i + 1) % shown.length : null))
+  }
 
   const currentImage = lightboxIndex !== null ? shown[lightboxIndex] : null
 
@@ -128,6 +143,7 @@ export function EntityMediaGallery({ entity, images }: Props) {
                 className="absolute inset-0 bg-brand-black/0 group-hover:bg-brand-black/20 transition-colors"
                 aria-hidden="true"
               />
+              {img.aiMade && <AiMadeTag className="absolute left-2 top-2" />}
               {img.alt && (
                 <span
                   aria-hidden="true"
@@ -200,6 +216,7 @@ export function EntityMediaGallery({ entity, images }: Props) {
           </div>
 
           <div className="absolute bottom-4 left-0 right-0 px-6 text-center">
+            {currentImage.aiMade && <AiMadeTag className="mb-2" />}
             {currentImage.alt && (
               <p className="mx-auto mb-1 max-w-2xl font-body text-sm text-white/90">
                 {currentImage.alt}
@@ -208,7 +225,34 @@ export function EntityMediaGallery({ entity, images }: Props) {
             <p className="font-subhead text-sm text-white/60">
               {lightboxIndex + 1} / {shown.length}
             </p>
+            {canReport && !reporting && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setReporting(true)
+                }}
+                className="mt-2 inline-flex items-center gap-1.5 font-subhead text-xs font-semibold text-white/60 hover:text-white"
+              >
+                <Flag className="size-3.5" aria-hidden="true" />
+                Report This Photo
+              </button>
+            )}
           </div>
+
+          {canReport && reporting && (
+            <div
+              className="absolute inset-x-4 bottom-4 z-20 mx-auto max-w-sm rounded-xl bg-white p-4 text-left shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <ReportPhotoForm
+                key={currentImage.id}
+                listingId={entity.id}
+                mediaId={currentImage.id}
+                onCancel={() => setReporting(false)}
+              />
+            </div>
+          )}
         </div>
       )}
     </section>

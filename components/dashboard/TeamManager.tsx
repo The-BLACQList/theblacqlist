@@ -22,6 +22,7 @@ import {
 } from '@/lib/actions/dashboard/team'
 import { PlanLimitNote } from '@/components/dashboard/PlanLimitNote'
 import { compressImage } from '@/components/dashboard/MediaGrid'
+import { checkProvenance } from '@/lib/media/provenance'
 import { resolveMediaPath } from '@/lib/listings/coverImage'
 import {
   TEAM_BIO_MAX,
@@ -334,12 +335,17 @@ function MemberForm({
     setError(null)
     setUploading(true)
     try {
+      // Ticket 300: team photos show real people. Check the original file
+      // (compression drops its metadata) and tell the route; it answers with
+      // the message shown below.
+      const aiHint = checkProvenance(new Uint8Array(await file.arrayBuffer())).aiMade
       const small = await compressImage(file, 800, 0.85)
       const fd = new FormData()
       fd.append('file', small)
       fd.append('bucket', 'listing-media')
       fd.append('entity_id', listingId)
       fd.append('media_role', 'team')
+      if (aiHint) fd.append('ai_hint', '1')
       const res = await fetch('/api/upload', { method: 'POST', body: fd })
       const json = (await res.json()) as { data?: { path?: string }; error?: string }
       if (!res.ok || !json.data?.path) {

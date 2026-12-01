@@ -4,6 +4,7 @@
 **Depends on:** 221, 222
 **Gates:** no new migration (221 adds the queue types). Admin-only, plus the public report button behind `FEATURE_CART`.
 **Decision record:** founder, 2026-11-13, pick 4. The founder approves each seller's first products, then spot checks, shopper reports and strikes.
+**Ticket 300 (2026-12-01):** gallery photos already have Report This Photo (`queue_type = 'photo_report'`, `lib/actions/media/reportPhoto.ts`) and an admin **Remove Photo** on `/admin/reports`. When 221 redefines the `moderation_queue` type CHECK, it must keep `photo_report` (and `review_report` from ticket 303).
 
 ## Why
 

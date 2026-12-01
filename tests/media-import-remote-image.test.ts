@@ -9,6 +9,7 @@ const h = vi.hoisted(() => ({
   fetchError: null as Error | null,
   store: { ok: true, path: 'listings/l1/gallery/x.jpg', mediaId: 'm1' } as Record<string, unknown>,
   storedImage: null as { contentType: string; bytes: Buffer } | null,
+  storedFlags: null as { flyer?: boolean; aiMade?: boolean } | null,
 }))
 
 vi.mock('@/lib/import/safe-fetch', async (orig) => {
@@ -26,10 +27,21 @@ vi.mock('@/lib/media/storeListingImage', async (orig) => {
   const real = await orig<typeof import('@/lib/media/storeListingImage')>()
   return {
     ...real,
-    storeListingImage: vi.fn(async ({ image }: { image: { contentType: string; bytes: Buffer } }) => {
-      h.storedImage = image
-      return h.store
-    }),
+    storeListingImage: vi.fn(
+      async ({
+        image,
+        flyer,
+        aiMade,
+      }: {
+        image: { contentType: string; bytes: Buffer }
+        flyer?: boolean
+        aiMade?: boolean
+      }) => {
+        h.storedImage = image
+        h.storedFlags = { flyer, aiMade }
+        return h.store
+      }
+    ),
   }
 })
 
@@ -54,13 +66,42 @@ beforeEach(() => {
   h.fetchError = null
   h.store = { ok: true, path: 'listings/l1/gallery/x.jpg', mediaId: 'm1' }
   h.storedImage = null
+  h.storedFlags = null
 })
 
 describe('importRemoteImage', () => {
   it('stores a re-encoded copy, typed from its bytes, without EXIF', async () => {
-    expect(await importRemoteImage(args)).toEqual({ ok: true, path: 'listings/l1/gallery/x.jpg', mediaId: 'm1' })
+    expect(await importRemoteImage(args)).toEqual({
+      ok: true,
+      path: 'listings/l1/gallery/x.jpg',
+      mediaId: 'm1',
+      aiMade: false,
+    })
     expect(h.storedImage?.contentType).toBe('image/jpeg')
     expect((await sharp(h.storedImage!.bytes).metadata()).exif).toBeUndefined()
+    expect(h.storedFlags).toEqual({ flyer: false, aiMade: false })
+  })
+
+  it('files a gallery photo with an AI marker under Flyers & Ads (ticket 300)', async () => {
+    h.fetchResult = {
+      body: await sharp({ create: { width: 20, height: 20, channels: 3, background: '#a52' } })
+        .withExif({ IFD0: { Software: 'Adobe Firefly' } })
+        .jpeg()
+        .toBuffer(),
+    }
+    expect(await importRemoteImage(args)).toMatchObject({ ok: true, aiMade: true })
+    expect(h.storedFlags).toEqual({ flyer: true, aiMade: true })
+  })
+
+  it('does not check a cover from the site: covers may use AI (ticket 300)', async () => {
+    h.fetchResult = {
+      body: await sharp({ create: { width: 20, height: 20, channels: 3, background: '#a52' } })
+        .withExif({ IFD0: { Software: 'Midjourney' } })
+        .jpeg()
+        .toBuffer(),
+    }
+    expect(await importRemoteImage({ ...args, role: 'cover' })).toMatchObject({ ok: true, aiMade: false })
+    expect(h.storedFlags).toEqual({ flyer: false, aiMade: false })
   })
 
   it('skips a photo the site will not give us', async () => {

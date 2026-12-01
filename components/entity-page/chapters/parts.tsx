@@ -20,6 +20,7 @@ import { EntityLocationMap } from '@/components/entity-page/EntityLocationMap'
 import { OwnerRespondForm } from '@/components/entity-page/OwnerRespondForm'
 import { ReportCorrectionForm } from '@/components/entity-page/ReportCorrectionForm'
 import { ReviewFormDisclosure } from '@/components/entity-page/ReviewFormDisclosure'
+import { ReportPhotoPicker } from '@/components/entity-page/ReportPhoto'
 
 /**
  * Server-rendered pieces of the chapters layout (ticket 204), ported one for
@@ -1221,6 +1222,12 @@ export function Glide({
   lead?: ReactNode
   after?: ReactNode
 }) {
+  // Report a Photo (ticket 300): live pages, visitors only (not the owner).
+  // Every gallery photo, including the ones the layout places outside the glide.
+  const reportable =
+    data.live && !data.live.isOwner
+      ? data.gallery.flatMap((g) => (g.id ? [{ id: g.id, src: g.src, alt: g.alt }] : []))
+      : []
   return (
     <section className={`band ${surface} glide`} id={id} data-ch={id} aria-labelledby={`h-${id}`}>
       <div className="glide-pin">
@@ -1259,6 +1266,12 @@ export function Glide({
                       {g.album ? ' · ' : ''}
                     </span>
                     {g.album}
+                    {g.aiMade && (
+                      <>
+                        {' · '}
+                        <span data-ai-made="">AI-Made</span>
+                      </>
+                    )}
                   </figcaption>
                 </figure>
               </li>
@@ -1267,6 +1280,11 @@ export function Glide({
         </div>
       </div>
       {after && <div className="wrap">{after}</div>}
+      {reportable.length > 0 && data.live && (
+        <div className="wrap">
+          <ReportPhotoPicker listingId={data.live.listingId} photos={reportable} />
+        </div>
+      )}
     </section>
   )
 }
