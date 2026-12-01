@@ -1,6 +1,6 @@
 # Ticket 304: Admin Lockout With Two Role Rows
 
-**Status:** In review. Code only, no migration.
+**Status:** In review, PR #448. Code only, no migration.
 
 ## Why
 
