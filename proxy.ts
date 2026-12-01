@@ -71,6 +71,9 @@ const COMING_SOON_ALLOWED_PATHS = [
   '/privacy',
   '/terms',
   '/cookies',
+  // Community Guidelines (ticket 299): the Terms link to it, and the restrict
+  // and ban emails (ticket 303) will too.
+  '/guidelines',
 ]
 
 export async function proxy(request: NextRequest) {

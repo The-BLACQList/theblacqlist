@@ -253,6 +253,12 @@ export function TermsOfService({ version, notice }: TermsOfServiceProps) {
             </p>
           </section>
 
+          {/* [Needs professional review] Ticket 299 (founder 2026-12-01): the
+              Community Guidelines link here, the three new bullets in section 8 and
+              the restrict and ban paragraph in section 12. Effective on posting like
+              the other pre-launch updates (TERMS_PAID_PLANS.postedOnLabel). The rules
+              target conduct and apply to every account the same way (42 U.S.C. 1981,
+              Unruh); counsel reviews the wording. */}
           <section id="community-content" className="space-y-3">
             <h2 className="font-headline text-xl text-brand-black">6. Community Content</h2>
             <p>
@@ -266,13 +272,17 @@ export function TermsOfService({ version, notice }: TermsOfServiceProps) {
             <ul className="list-disc list-inside space-y-1 pl-2">
               <li>Is accurate to the best of your knowledge</li>
               <li>Does not infringe any third party&apos;s intellectual property, privacy, or publicity rights</li>
-              <li>Does not contain false, defamatory, harassing, abusive, or discriminatory material</li>
+              <li>Does not contain false, defamatory, harassing, abusive, racist, or discriminatory material</li>
               <li>Is not spam or commercially motivated beyond genuine community sharing</li>
               <li>Does not violate any applicable law or regulation</li>
             </ul>
             <p>
               We reserve the right to review, moderate, edit, or remove User Content that violates
-              these Terms or our community standards.
+              these Terms or our{' '}
+              <Link href="/guidelines" className="text-amber hover:underline">
+                Community Guidelines
+              </Link>
+              , which are part of these Terms.
             </p>
           </section>
 
@@ -330,6 +340,9 @@ export function TermsOfService({ version, notice }: TermsOfServiceProps) {
               <li>Harass, threaten, or intimidate other users or business owners</li>
               <li>Impersonate another person or entity</li>
               <li>Post content containing viruses, malware, or other harmful code</li>
+              <li>Post hateful, racist, or discriminatory content, or treat anyone as less because of their race or another protected trait</li>
+              <li>Present AI-generated or AI-altered images as real photos of your products, food, work, or space (AI-made art for flyers and ads is allowed)</li>
+              <li>Work against the Platform&apos;s purpose of supporting Black-owned businesses, for example by misrepresenting who owns a business, leaving fake or coordinated reviews, or harassing business owners</li>
             </ul>
           </section>
 
@@ -442,6 +455,18 @@ export function TermsOfService({ version, notice }: TermsOfServiceProps) {
               We may suspend or terminate your account or access to the Platform at any time, with
               or without notice, for violation of these Terms, fraudulent activity, conduct harmful
               to other users or the Platform, or for any other reason at our discretion.
+            </p>
+            <p>
+              <strong>Restricting and banning accounts.</strong> Under our{' '}
+              <Link href="/guidelines" className="text-amber hover:underline">
+                Community Guidelines
+              </Link>
+              , we may restrict an account, which means it can&apos;t post anything new and its
+              business pages stay up but leave Discover and search, or ban it, which means it
+              can&apos;t sign in and its content and business pages are taken down. Racist or
+              discriminatory language or behavior leads to a ban. A person on our team makes every
+              restrict or ban decision. We will email you the reason, and you may appeal once by
+              replying to that email within 14 days.
             </p>
             <p>
               You may delete your account at any time through your account settings. Upon account
