@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { X } from 'lucide-react'
 
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
+import { Trademark } from '@/components/ui/trademark'
 import { ComingSoonForm } from './coming-soon-form'
 import { NodeNetworkBackground } from './node-network-background'
 
@@ -83,7 +84,10 @@ export default function ComingSoonPage() {
         {/* Wordmark */}
         <div className="mb-12 flex items-center justify-center gap-2.5">
           <GoldBrandMark className="h-9 w-9" title="The BLACQList" />
-          <span className="font-headline text-lg font-medium tracking-[0.18em] text-white">THE BLACQLIST</span>
+          <span className="font-headline text-lg font-medium tracking-[0.18em] text-white">
+            THE BLACQLIST
+            <Trademark />
+          </span>
         </div>
 
         <p className="mb-4 font-subhead text-xs uppercase tracking-[0.25em] text-gold">Launching soon</p>

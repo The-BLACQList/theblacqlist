@@ -1,6 +1,6 @@
 # Ticket 301: Legal Entity Name Is BLACQList, LLC
 
-**Status:** PR open 2026-12-01. Code and docs only, no migration. The merge waits for the founder.
+**Status:** Merged #441 (`fdd3782`) 2026-12-01 on the founder's OK; production deploy Ready 19:19 UTC. Code and docs only, no migration.
 
 ## Why
 
