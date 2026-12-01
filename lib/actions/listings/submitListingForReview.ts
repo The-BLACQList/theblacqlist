@@ -6,6 +6,7 @@ import { transitionToPendingReview } from '@/lib/listings/submitForReview'
 import type { JobPriceLine } from '@/lib/listings/jobPriceLine'
 import { submitJobForReview } from '@/lib/services/listings/submitJobForReview'
 import { eventCapMessage, eventQuotaFor, EVENTS_NEED_GROWTH_MESSAGE } from '@/lib/stripe/jobPostings'
+import { assertCanPost } from '@/lib/account/standing'
 
 export type SubmitForReviewState =
   | { error: string }
@@ -34,6 +35,9 @@ export async function submitListingForReviewAction(
   if (!user) {
     return { error: 'You must be signed in.' }
   }
+
+  const cantPost = await assertCanPost(user.id)
+  if (cantPost) return { error: cantPost }
 
   const { data: listing } = await supabase
     .from('listings')

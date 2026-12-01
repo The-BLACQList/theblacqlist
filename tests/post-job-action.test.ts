@@ -11,6 +11,8 @@ const h = vi.hoisted(() => ({
   listingReads: 0,
 }))
 
+// Ticket 303: these accounts are in good standing.
+vi.mock('@/lib/account/standing', () => ({ assertCanPost: async () => null }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: h.user } }) },

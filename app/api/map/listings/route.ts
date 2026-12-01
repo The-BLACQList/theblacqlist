@@ -50,6 +50,7 @@ export async function GET() {
       'id, name, slug, entity_type, trust_tier, tier, logo_path, ownership_label, avg_rating, review_count, is_featured, is_sponsored, cover_image_path, categories!listings_category_id_fkey(name, slug), cities!listings_city_id_fkey(slug, name, states!cities_state_id_fkey(code)), listing_details_business(lat, lng, hours, price_range, address_line_1, city_text, state, zip)'
     )
     .eq('status', 'published')
+    .eq('discover_hold', false)
     .is('deleted_at', null)
     // The same guard every list path applies (search_listings_faceted, the
     // PostgREST branch in lib/services/search.ts, getFacetCounts). Without it a

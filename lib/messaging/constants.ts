@@ -10,10 +10,12 @@ export const MESSAGE_PREVIEW_LENGTH = 160
 
 export const REPORT_NOTE_MAX_LENGTH = 500
 
-export const REPORT_REASONS = ['spam', 'harassment', 'scam', 'inappropriate', 'other'] as const
+// hate_or_discrimination first (ticket 303): it is the reason that can end in a ban.
+export const REPORT_REASONS = ['hate_or_discrimination', 'spam', 'harassment', 'scam', 'inappropriate', 'other'] as const
 export type ReportReason = (typeof REPORT_REASONS)[number]
 
 export const REPORT_REASON_LABELS: Record<ReportReason, string> = {
+  hate_or_discrimination: 'Racist or discriminatory',
   spam: 'Spam',
   harassment: 'Harassment or threats',
   scam: 'Scam or fraud',

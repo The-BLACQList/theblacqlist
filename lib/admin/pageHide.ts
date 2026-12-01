@@ -6,6 +6,8 @@ export const PAGE_HIDE_REASONS = [
   { value: 'closed', label: 'Closed' },
   { value: 'not_eligible', label: 'Not Eligible' },
   { value: 'duplicate', label: 'Duplicate' },
+  // Ticket 303: set by admin_ban_account(), and an admin can pick it too.
+  { value: 'conduct', label: 'Conduct' },
   { value: 'other', label: 'Other' },
 ] as const
 

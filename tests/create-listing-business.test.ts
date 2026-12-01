@@ -67,6 +67,8 @@ function builder(table: string) {
   return chain
 }
 
+// Ticket 303: these accounts are in good standing.
+vi.mock('@/lib/account/standing', () => ({ assertCanPost: async () => null }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({
     auth: { getUser: async () => ({ data: { user: { id: 'user-1' } } }) },

@@ -8,6 +8,7 @@ import { buildEntityUrl } from '@/lib/listings/url'
 import { checkPostAdd } from '@/lib/stripe/planChecks'
 import { offerGrowthTo, offerPremiumTo } from '@/lib/marketplace/entitlements'
 import { revalidateOwnerEditors } from '@/lib/dashboard/revalidateEditors'
+import { assertCanPost } from '@/lib/account/standing'
 import {
   countsTowardLimit,
   isLive,
@@ -50,7 +51,7 @@ interface OwnedListing {
 
 async function ownedListing(
   listingId: unknown
-): Promise<{ ok: false; error: string } | { ok: true; supabase: Supabase; listing: OwnedListing }> {
+): Promise<{ ok: false; error: string } | { ok: true; supabase: Supabase; listing: OwnedListing; userId: string }> {
   if (!isFeatureEnabled('happeningNow')) return { ok: false, error: OFF }
   const owner = await getOwnerSession()
   if (!owner) return { ok: false, error: 'Please sign in again.' }
@@ -67,7 +68,7 @@ async function ownedListing(
   if (!listing) return { ok: false, error: NOT_FOUND }
   // Jobs and events are dated posts already.
   if (listing.entity_type === 'job' || listing.entity_type === 'event') return { ok: false, error: NOT_FOUND }
-  return { ok: true, supabase, listing: listing as OwnedListing }
+  return { ok: true, supabase, listing: listing as OwnedListing, userId: owner.user.id }
 }
 
 async function readPosts(supabase: Supabase, listingId: string): Promise<OwnerPost[] | null> {
@@ -134,6 +135,9 @@ export async function savePostAction(input: SavePostInput): Promise<PostsState> 
   const owned = await ownedListing(input?.listingId)
   if (!owned.ok) return { error: owned.error }
   const { supabase, listing } = owned
+  // Ending or deleting a post stays allowed; saving one is posting (ticket 303).
+  const cantPost = await assertCanPost(owned.userId)
+  if (cantPost) return { error: cantPost }
 
   const posts = await readPosts(supabase, listing.id)
   if (!posts) return { error: TRY_AGAIN }

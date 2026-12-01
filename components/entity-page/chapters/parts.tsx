@@ -21,6 +21,7 @@ import { OwnerRespondForm } from '@/components/entity-page/OwnerRespondForm'
 import { ReportCorrectionForm } from '@/components/entity-page/ReportCorrectionForm'
 import { ReviewFormDisclosure } from '@/components/entity-page/ReviewFormDisclosure'
 import { ReportPhotoPicker } from '@/components/entity-page/ReportPhoto'
+import { ReportReviewDialog } from '@/components/reviews/ReportReviewDialog'
 
 /**
  * Server-rendered pieces of the chapters layout (ticket 204), ported one for
@@ -690,6 +691,7 @@ function ReviewCard({
   total,
   respondAs,
   replyHelp = null,
+  canReport = false,
 }: {
   r: ReviewView
   index: number
@@ -698,6 +700,8 @@ function ReviewCard({
   respondAs?: string | null
   /** Ticket 242: AI help under the reply box. */
   replyHelp?: ItemHelp
+  /** Ticket 303: live pages only; sample reviews have no real id. */
+  canReport?: boolean
 }) {
   const n = r.photos.length
   return (
@@ -745,11 +749,22 @@ function ReviewCard({
       <p className="who">
         <strong>{r.who}</strong>
         {r.verified ? ' · Verified Visit' : ''}
+        {canReport && (
+          <>
+            {' · '}
+            <ReportReviewDialog reviewId={r.id} />
+          </>
+        )}
       </p>
       {r.response && (
         <div className="resp">
           <strong>Response From the Owner</strong>
           {r.response}
+          {canReport && !respondAs && (
+            <span className="block mt-1">
+              <ReportReviewDialog reviewId={r.id} target="reply" />
+            </span>
+          )}
         </div>
       )}
       {respondAs && !r.response && (
@@ -765,10 +780,12 @@ function ReviewCarousel({
   reviews,
   respondAs,
   replyHelp = null,
+  canReport = false,
 }: {
   reviews: ReviewView[]
   respondAs?: string | null
   replyHelp?: ItemHelp
+  canReport?: boolean
 }) {
   const n = reviews.length
   return (
@@ -805,6 +822,7 @@ function ReviewCarousel({
               total={n}
               respondAs={respondAs}
               replyHelp={replyHelp}
+              canReport={canReport}
             />
           ))}
         </div>
@@ -897,7 +915,12 @@ export function ReviewsBand({ data }: { data: ChapterData }) {
           </div>
         )}
         {hasReviews && (
-          <ReviewCarousel reviews={data.reviews} respondAs={respondAs} replyHelp={replyHelp} />
+          <ReviewCarousel
+            reviews={data.reviews}
+            respondAs={respondAs}
+            replyHelp={replyHelp}
+            canReport={Boolean(data.live)}
+          />
         )}
         <ReviewActions data={data} />
         {data.credentials.length > 0 && (

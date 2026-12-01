@@ -100,6 +100,7 @@ export async function getJobFilterOptions(client?: unknown): Promise<JobFilterOp
         jobs.map((j) => j.listing_id)
       )
       .eq('status', 'published')
+      .eq('discover_hold', false)
       .is('deleted_at', null),
     'job cities'
   )
@@ -145,6 +146,7 @@ export async function queryJobs(filters: JobFilters): Promise<JobsResult> {
     )
     .eq('entity_type', 'job')
     .eq('status', 'published')
+    .eq('discover_hold', false)
     .is('deleted_at', null)
     .eq('flag_status', 'none')
   if (cityId) q = q.eq('city_id', cityId)
@@ -167,6 +169,7 @@ function openJobListings(db: LooseClient, ids: string[], columns: string, head: 
     .in('id', ids)
     .eq('entity_type', 'job')
     .eq('status', 'published')
+    .eq('discover_hold', false)
     .is('deleted_at', null)
     .eq('flag_status', 'none')
 }

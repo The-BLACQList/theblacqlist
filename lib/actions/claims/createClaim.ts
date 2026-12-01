@@ -8,6 +8,7 @@ import { sendEmail } from '@/lib/email/resend'
 import { adminNotificationRecipients } from '@/lib/email/adminRecipients'
 import { ClaimSubmittedEmail } from '@/lib/email/templates/claim-submitted'
 import { ClaimAdminNotificationEmail } from '@/lib/email/templates/claim-admin-notification'
+import { assertCanPost } from '@/lib/account/standing'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -42,6 +43,9 @@ export async function createClaimAction(
   if (!user) {
     return { error: 'You must be signed in to claim a listing.' }
   }
+
+  const cantPost = await assertCanPost(user.id)
+  if (cantPost) return { error: cantPost }
 
   // CAPTCHA is a layer on top of the 3-per-24h quota below, not a replacement.
   // Runs after auth so an unauthenticated caller never burns a token.

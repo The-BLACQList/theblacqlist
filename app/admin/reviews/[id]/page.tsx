@@ -9,6 +9,7 @@ import { resolveUserLabels, UNKNOWN_USER_LABEL } from '@/lib/admin/userLabel'
 import { createServiceClient } from '@/lib/supabase/server'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { ReviewModerationActions } from '@/components/admin/ReviewModerationActions'
+import { RemoveReviewContentForm } from '@/components/admin/RemoveReviewContentForm'
 import { buildEntityUrl } from '@/lib/listings/url'
 
 interface PageProps {
@@ -63,7 +64,7 @@ export default async function AdminReviewDetailPage({ params }: PageProps) {
   const { data: review } = await serviceClient
     .from('reviews')
     .select(
-      'id, status, rating, title, body, visit_date, is_verified_purchase, rejection_reason, reviewed_at, created_at, reviewer_user_id, reviewed_by, listing_id, listings(id, name, slug, entity_type, cities(slug))'
+      'id, status, rating, title, body, visit_date, is_verified_purchase, rejection_reason, reviewed_at, created_at, reviewer_user_id, reviewed_by, listing_id, owner_response, owner_responded_at, listings(id, name, slug, entity_type, owner_user_id, cities(slug))'
     )
     .eq('id', id)
     .maybeSingle()
@@ -89,6 +90,7 @@ export default async function AdminReviewDetailPage({ params }: PageProps) {
     name: string
     slug: string
     entity_type: string
+    owner_user_id: string | null
     cities: { slug: string } | null
   } | null
 
@@ -293,6 +295,13 @@ export default async function AdminReviewDetailPage({ params }: PageProps) {
             <h2 className="font-headline text-base text-brand-black mb-4">Admin Actions</h2>
             {isReviewable ? (
               <ReviewModerationActions reviewId={review.id} />
+            ) : review.status === 'published' ? (
+              <div className="space-y-3">
+                <p className="font-body text-xs text-charcoal-soft">
+                  Live on the page. Remove it if it breaks the Community Guidelines.
+                </p>
+                <RemoveReviewContentForm reviewId={review.id} target="review" />
+              </div>
             ) : (
               <div className="rounded-lg bg-[#f5f5f7] px-4 py-3">
                 <p className="font-subhead text-sm text-charcoal-soft">
@@ -300,6 +309,36 @@ export default async function AdminReviewDetailPage({ params }: PageProps) {
                   action needed.
                 </p>
               </div>
+            )}
+          </div>
+
+          {review.owner_response && (
+            <div className="rounded-xl border border-charcoal/10 bg-white p-5 space-y-3">
+              <h2 className="font-headline text-base text-brand-black">Owner Reply</h2>
+              <p className="font-body text-sm text-charcoal leading-relaxed whitespace-pre-wrap">
+                {review.owner_response}
+              </p>
+              <RemoveReviewContentForm reviewId={review.id} target="reply" />
+            </div>
+          )}
+
+          <div className="rounded-xl border border-charcoal/10 bg-white p-5 space-y-2">
+            <h2 className="font-headline text-base text-brand-black">Account Standing</h2>
+            {review.reviewer_user_id && (
+              <Link
+                href={`/admin/users/${review.reviewer_user_id}`}
+                className="block font-subhead text-xs font-semibold text-red-700 hover:text-red-900"
+              >
+                Restrict or Ban the Reviewer →
+              </Link>
+            )}
+            {review.owner_response && listing?.owner_user_id && (
+              <Link
+                href={`/admin/users/${listing.owner_user_id}`}
+                className="block font-subhead text-xs font-semibold text-red-700 hover:text-red-900"
+              >
+                Restrict or Ban the Owner →
+              </Link>
             )}
           </div>
 

@@ -26,6 +26,7 @@ import {
   JOB_WORKPLACE_TYPES,
   JOB_SALARY_PERIODS,
 } from '@/lib/constants/listing'
+import { assertCanPost } from '@/lib/account/standing'
 
 type FieldErrors = Partial<Record<string, string>>
 
@@ -75,6 +76,9 @@ export async function createListingAction(
   if (!user) {
     return { error: 'You must be signed in to submit a listing.' }
   }
+
+  const cantPost = await assertCanPost(user.id)
+  if (cantPost) return { error: cantPost }
 
   if (
     !(await checkRateLimit({

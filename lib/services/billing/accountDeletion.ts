@@ -42,7 +42,27 @@ function isMissing(err: unknown): boolean {
   return (err as { code?: string } | null)?.code === 'resource_missing'
 }
 
-async function cancelOne(id: string): Promise<boolean> {
+/**
+ * Why the plan ends. Ticket 303 reuses this for a ban (Terms 13: no refund):
+ * the same cancel, with its own Stripe comment, idempotency key and audit action.
+ */
+export type PlanCancelReason = 'account_deleted' | 'account_banned'
+
+const CANCEL_LABELS: Record<PlanCancelReason, { comment: string; keyPrefix: string; auditAction: string }> = {
+  account_deleted: {
+    comment: 'account deleted',
+    keyPrefix: 'account-delete',
+    auditAction: 'subscription_canceled_account_deleted',
+  },
+  account_banned: {
+    comment: 'account banned',
+    keyPrefix: 'account-ban',
+    auditAction: 'subscription_canceled_account_banned',
+  },
+}
+
+async function cancelOne(id: string, reason: PlanCancelReason): Promise<boolean> {
+  const labels = CANCEL_LABELS[reason]
   try {
     await stripe.subscriptions.cancel(
       id,
@@ -50,9 +70,9 @@ async function cancelOne(id: string): Promise<boolean> {
         // Ends now: no proration credit, no final invoice (Terms 13.5, 13.9).
         prorate: false,
         invoice_now: false,
-        cancellation_details: { comment: 'account deleted' },
+        cancellation_details: { comment: labels.comment },
       },
-      { idempotencyKey: `account-delete:${id}` }
+      { idempotencyKey: `${labels.keyPrefix}:${id}` }
     )
     return true
   } catch (err) {
@@ -66,9 +86,11 @@ async function cancelOne(id: string): Promise<boolean> {
 
 export async function cancelPlansForDeletedAccount(
   service: ServiceClient,
-  user: { id: string; email?: string | null }
+  user: { id: string; email?: string | null },
+  opts: { reason?: PlanCancelReason } = {}
 ): Promise<AccountPlanCancelResult> {
   const userId = user.id
+  const reason = opts.reason ?? 'account_deleted'
 
   const { data: rows, error: rowsError } = await service
     .from('subscriptions')
@@ -125,10 +147,10 @@ export async function cancelPlansForDeletedAccount(
 
   const canceled: string[] = []
   for (const id of toCancel) {
-    if (await cancelOne(id)) canceled.push(id)
+    if (await cancelOne(id, reason)) canceled.push(id)
   }
 
-  // The account is going: every row stops holding a plan, whatever Stripe said.
+  // The account is going (or banned): every row stops holding a plan, whatever Stripe said.
   const { error: updateError } = await service
     .from('subscriptions')
     .update({ status: 'canceled', canceled_at: new Date().toISOString() })
@@ -144,7 +166,7 @@ export async function cancelPlansForDeletedAccount(
     // Before deleteUser: the actor FK can't point at a deleted user.
     await writeSystemAuditLog({
       actorUserId: userId,
-      action: 'subscription_canceled_account_deleted',
+      action: CANCEL_LABELS[reason].auditAction,
       targetTable: 'subscriptions',
       targetId: null,
       afterState: {

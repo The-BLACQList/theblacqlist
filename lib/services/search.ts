@@ -217,6 +217,8 @@ export async function searchListings(
         .from('listings')
         .select(SELECT)
         .in('id', faceted.ids)
+        // Ticket 303: a restricted owner's pages stay up but leave search.
+        .eq('discover_hold', false)
       const byId = new Map<string, SearchResult>()
       for (const raw of (facetRows as unknown as RawSearchRow[]) ?? [])
         byId.set(raw.id, mapRow(raw))
@@ -244,6 +246,7 @@ export async function searchListings(
     .from('listings')
     .select(SELECT, { count: 'exact' })
     .eq('status', 'published')
+    .eq('discover_hold', false)
     .is('deleted_at', null)
     .eq('flag_status', 'none')
   // Jobs closed (ticket 291): no job listings in a plain browse.

@@ -146,6 +146,12 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
             Message Reports →
           </Link>
         )}
+        <Link
+          href="/admin/reports/reviews"
+          className="inline-block mt-2 ml-4 font-subhead text-xs font-semibold text-brand-black underline underline-offset-2 hover:text-charcoal"
+        >
+          Review Reports →
+        </Link>
       </div>
 
       {/* Status tabs */}

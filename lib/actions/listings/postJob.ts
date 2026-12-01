@@ -21,6 +21,7 @@ import {
   type PostJobErrors,
   type PostJobField,
 } from '@/lib/validations/postJob'
+import { assertCanPost } from '@/lib/account/standing'
 
 // Ticket 152: one action for the four step flow. Create the draft, then run the
 // same pay ladder as the dashboard's Submit button. The client sends only what the
@@ -57,6 +58,9 @@ export async function postJobAction(input: unknown): Promise<PostJobResult> {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return fail('You must be signed in to post a job.')
+
+  const cantPost = await assertCanPost(user.id)
+  if (cantPost) return fail(cantPost)
 
   if (
     !(await checkRateLimit({

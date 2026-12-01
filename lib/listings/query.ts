@@ -347,7 +347,7 @@ export async function queryListings(params: ListingsParams): Promise<ListingsRes
         `
         id,
         position,
-        listings!sponsored_placements_listing_id_fkey(${NESTED_SELECT})
+        listings!sponsored_placements_listing_id_fkey(${NESTED_SELECT}, discover_hold)
       `
       )
       // 'scheduled' belongs here alongside 'active'. Nothing in this codebase
@@ -432,7 +432,12 @@ export async function queryListings(params: ListingsParams): Promise<ListingsRes
   // RPC's ordering (the .in() filter does not preserve order).
   let organicEntities: DiscoveryEntity[] = []
   if (search.ids.length > 0) {
-    const { data } = await supabase.from('listings').select(NESTED_SELECT).in('id', search.ids)
+    // Ticket 303: a restricted owner's pages stay up but leave Discover.
+    const { data } = await supabase
+      .from('listings')
+      .select(NESTED_SELECT)
+      .in('id', search.ids)
+      .eq('discover_hold', false)
     const byId = new Map<string, DiscoveryEntity>()
     for (const raw of (data as unknown as RawRow[]) ?? []) byId.set(raw.id, mapRow(raw))
     organicEntities = search.ids.map((id) => byId.get(id)).filter((e): e is DiscoveryEntity => !!e)
@@ -464,6 +469,8 @@ export async function queryListings(params: ListingsParams): Promise<ListingsRes
       }>) {
         const raw = sp.listings as unknown as RawRow | null
         if (!raw) continue
+        // Ticket 303: a restricted owner's page is not shown, paid slot or not.
+        if ((raw as RawRow & { discover_hold?: boolean }).discover_hold) continue
         if (!jobsOpen && raw.entity_type === 'job') continue
         if (activeType && !listingMatchesType(activeType, raw, typeIds)) continue
         const position = sp.position ?? 1

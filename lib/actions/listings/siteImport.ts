@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import { isFeatureEnabled } from '@/lib/env'
 import { MAX_PHOTOS_PER_IMPORT } from '@/lib/import/limits'
 import type { SiteFindings } from '@/lib/import/read-site'
+import { assertCanPost } from '@/lib/account/standing'
 import {
   importPhotosFor,
   readSiteFor,
@@ -84,6 +85,9 @@ export async function importSitePhotosAction(input: {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return { ok: false, error: PHOTO_ERRORS.signedOut }
+
+  const cantPost = await assertCanPost(user.id)
+  if (cantPost) return { ok: false, error: cantPost }
 
   const result = await importPhotosFor({
     supabase,

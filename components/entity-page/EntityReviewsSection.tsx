@@ -6,6 +6,7 @@ import type { ItemHelp } from '@/lib/ai/itemHelp'
 import { reviewReplyHelp } from '@/lib/ai/itemHelpServer'
 import { ReviewFormDisclosure } from '@/components/entity-page/ReviewFormDisclosure'
 import { OwnerRespondForm } from '@/components/entity-page/OwnerRespondForm'
+import { ReportReviewDialog } from '@/components/reviews/ReportReviewDialog'
 import { buildEntityUrl } from '@/lib/listings/url'
 
 interface Props {
@@ -133,6 +134,7 @@ function ReviewCard({
             </p>
           )}
         </div>
+        <ReportReviewDialog reviewId={review.id} className="ml-auto" />
       </div>
 
       {/* Owner response — shown to everyone if it exists */}
@@ -148,6 +150,7 @@ function ReviewCard({
             </p>
           </div>
           <p className="font-body text-sm text-charcoal leading-relaxed">{review.owner_response}</p>
+          {!isOwner && <ReportReviewDialog reviewId={review.id} target="reply" className="mt-1.5" />}
         </div>
       )}
 

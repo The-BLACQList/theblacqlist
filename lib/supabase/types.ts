@@ -14,6 +14,56 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_standing: {
+        Row: {
+          appeal_received_at: string | null
+          appeal_until: string
+          lifted_at: string | null
+          lifted_by: string | null
+          note: string
+          queue_item_id: string | null
+          reason_code: string
+          set_at: string
+          set_by: string | null
+          status: string
+          user_id: string
+        }
+        Insert: {
+          appeal_received_at?: string | null
+          appeal_until: string
+          lifted_at?: string | null
+          lifted_by?: string | null
+          note: string
+          queue_item_id?: string | null
+          reason_code: string
+          set_at?: string
+          set_by?: string | null
+          status: string
+          user_id: string
+        }
+        Update: {
+          appeal_received_at?: string | null
+          appeal_until?: string
+          lifted_at?: string | null
+          lifted_by?: string | null
+          note?: string
+          queue_item_id?: string | null
+          reason_code?: string
+          set_at?: string
+          set_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_standing_queue_item_id_fkey"
+            columns: ["queue_item_id"]
+            isOneToOne: false
+            referencedRelation: "moderation_queue"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_audit_log: {
         Row: {
           action: string
@@ -2358,6 +2408,7 @@ export type Database = {
           auto_expire_at: string | null
           avg_rating: number | null
           canonical_url: string | null
+          discover_hold: boolean
           category_id: string
           certification_auto_granted_at: string | null
           city_id: string | null
@@ -2426,6 +2477,7 @@ export type Database = {
           auto_expire_at?: string | null
           avg_rating?: number | null
           canonical_url?: string | null
+          discover_hold?: boolean
           category_id: string
           certification_auto_granted_at?: string | null
           city_id?: string | null
@@ -2494,6 +2546,7 @@ export type Database = {
           auto_expire_at?: string | null
           avg_rating?: number | null
           canonical_url?: string | null
+          discover_hold?: boolean
           category_id?: string
           certification_auto_granted_at?: string | null
           city_id?: string | null
@@ -2849,6 +2902,7 @@ export type Database = {
           body: string
           conversation_id: string
           created_at: string
+          hidden_at: string | null
           id: string
           sender_user_id: string | null
         }
@@ -2856,6 +2910,7 @@ export type Database = {
           body: string
           conversation_id: string
           created_at?: string
+          hidden_at?: string | null
           id?: string
           sender_user_id?: string | null
         }
@@ -2863,6 +2918,7 @@ export type Database = {
           body?: string
           conversation_id?: string
           created_at?: string
+          hidden_at?: string | null
           id?: string
           sender_user_id?: string | null
         }
@@ -4145,10 +4201,22 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      account_can_post: { Args: { p_user_id: string }; Returns: boolean }
       activity_decay: {
         Args: { p_at: string; p_window_days: number }
         Returns: number
       }
+      admin_ban_account: {
+        Args: {
+          p_admin_id: string
+          p_note: string
+          p_queue_item_id: string | null
+          p_reason_code: string
+          p_user_id: string
+        }
+        Returns: string
+      }
+      admin_end_sessions: { Args: { p_user_id: string }; Returns: number }
       admin_hide_page: {
         Args: {
           p_admin_id: string
@@ -4157,6 +4225,10 @@ export type Database = {
           p_note: string
           p_reason: string
         }
+        Returns: string
+      }
+      admin_lift_standing: {
+        Args: { p_admin_id: string; p_note: string; p_user_id: string }
         Returns: string
       }
       admin_page_hide: {
@@ -4170,6 +4242,20 @@ export type Database = {
       }
       admin_put_back_page: {
         Args: { p_admin_id: string; p_listing_id: string; p_reason: string }
+        Returns: string
+      }
+      admin_restrict_account: {
+        Args: {
+          p_admin_id: string
+          p_note: string
+          p_queue_item_id: string | null
+          p_reason_code: string
+          p_user_id: string
+        }
+        Returns: string
+      }
+      admin_standing_appeal_received: {
+        Args: { p_admin_id: string; p_user_id: string }
         Returns: string
       }
       aggregate_entity_analytics: {
