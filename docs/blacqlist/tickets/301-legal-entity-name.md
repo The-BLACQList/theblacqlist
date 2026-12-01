@@ -18,6 +18,8 @@ The company name, in every place the site states it:
 - Policy-update email footer (`lib/email/templates/policy-update-notice.tsx`): the address line.
 - Business invite address (`lib/spend/unlisted.ts`, `BUSINESS_INVITE_ADDRESS`). It is shown in the business invite email footer and in the admin invite preview.
 
+The "Last updated" date on Privacy and Terms moves to December 1, 2026 (founder, 2026-12-01: "yes"). The dates are `PRIVACY_PROVIDERS_UPDATE` and `TERMS_PAID_PLANS` in `lib/legal/policyUpdate.ts`. Cookies doesn't name the company, so its date stays.
+
 The brand guard (`tests/brand-name-the.test.ts`):
 
 - It allows "BLACQList, LLC".
@@ -38,7 +40,7 @@ The legal docs that state the current name now say BLACQList, LLC, with a ticket
 - **The footer and the email © lines.** They say "© The BLACQList. All rights reserved." That is the brand, not the company name, so they stay.
 - **Stripe.** The code sets no statement descriptor or business name. The descriptor (BLACQLIST) and the business name live in the Stripe dashboard.
 - **Records of what was filed.** Ticket 102, the QA sign-off and the attorney redline say what was filed at the time, so they keep the old wording.
-- **The "Last updated" dates on Privacy and Terms.** The rules and the address did not change, only the company's name. Changing the date, or sending the policy notice email, is the founder's call.
+- **The policy notice email.** Not sent. Only the company's name changed.
 
 ## Founder Follow-Ups
 
