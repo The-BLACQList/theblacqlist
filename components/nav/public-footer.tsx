@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import { isFeatureEnabled } from '@/lib/env'
 import { Container } from '@/components/layout/container'
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
+import { TRADEMARK_NOTICE } from '@/components/ui/trademark'
 import { TakeTheTourLink } from '@/components/site-tour/TakeTheTourLink'
 import { createClient } from '@/lib/supabase/server'
 import { SoonPill } from '@/components/ui/soon-pill'
@@ -271,7 +272,10 @@ export function PublicFooter() {
 
         {/* ── Legal row ─────────────────────────────────────────────────── */}
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-          <p className="text-gray-400 text-xs font-subhead">&copy; 2026 The BLACQList</p>
+          <div className="space-y-1">
+            <p className="text-gray-400 text-xs font-subhead">&copy; 2026 The BLACQList</p>
+            <p className="text-gray-400 text-xs font-subhead">{TRADEMARK_NOTICE}</p>
+          </div>
 
           <div className="flex flex-wrap items-center gap-4">
             <Link

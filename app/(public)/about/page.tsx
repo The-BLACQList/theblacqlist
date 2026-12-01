@@ -5,6 +5,7 @@ import type { Metadata } from 'next'
 import { Section } from '@/components/layout/section'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { Button } from '@/components/ui/button'
+import { Trademark } from '@/components/ui/trademark'
 
 export const metadata: Metadata = {
   title: 'About | The BLACQList',
@@ -64,6 +65,7 @@ export default function AboutPage() {
             className="font-headline text-3xl md:text-5xl font-bold text-white leading-tight text-balance max-w-[18ch]"
           >
             About The BLACQList
+            <Trademark />
           </h1>
           <p className="font-subhead text-base md:text-lg text-off-white/90 mt-3 max-w-[46ch]">
             Atlanta-born. National from day one. Community-powered everywhere.
