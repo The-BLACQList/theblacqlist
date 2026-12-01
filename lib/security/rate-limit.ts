@@ -48,6 +48,7 @@ export type RateLimitBucket =
   | 'message_start'
   | 'message_send'
   | 'message_report'
+  | 'review_report'
   | 'booking_request'
   | 'plan_pages'
 

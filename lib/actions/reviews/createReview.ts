@@ -5,6 +5,7 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { TURNSTILE_ERROR, verifyTurnstileFormData } from '@/lib/security/turnstile'
 import { checkRateLimit } from '@/lib/security/rate-limit'
 import { overallFromCriteria } from '@/lib/reviews/overall'
+import { assertCanPost } from '@/lib/account/standing'
 
 const REVIEW_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const REVIEW_PHOTO_MAX_BYTES = 5 * 1024 * 1024
@@ -39,6 +40,9 @@ export async function createReviewAction(
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return { error: 'You must be signed in to submit a review.' }
+
+  const cantPost = await assertCanPost(user.id)
+  if (cantPost) return { error: cantPost }
 
   if (
     !(await checkRateLimit({

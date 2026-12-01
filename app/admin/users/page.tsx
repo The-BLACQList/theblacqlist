@@ -4,6 +4,8 @@ import type { Metadata } from 'next'
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
 import { AdminRoleActions } from '@/components/admin/AdminRoleActions'
+import { StandingBadge } from '@/components/admin/StandingBadge'
+import { standingInForce, type StandingStatus } from '@/lib/account/standingRules'
 
 export const metadata: Metadata = { title: 'Users' }
 
@@ -66,6 +68,20 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
     }
   }
 
+  // Ticket 303: standing per user (rows exist only for restricted or banned accounts).
+  const standingMap: Record<string, StandingStatus> = {}
+  if (userIds.length > 0) {
+    const { data: standingRows } = await serviceClient
+      .from('account_standing')
+      .select('user_id, status, reason_code, note, set_at, appeal_until, appeal_received_at, lifted_at')
+      .in('user_id', userIds)
+      .is('lifted_at', null)
+    for (const row of standingRows ?? []) {
+      const s = standingInForce(row)
+      if (s) standingMap[row.user_id] = s
+    }
+  }
+
   const isSuperAdmin = session.role === 'super_admin'
 
   return (
@@ -93,13 +109,16 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
                 <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide hidden md:table-cell">
                   Admin Roles
                 </th>
+                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
+                  Standing
+                </th>
                 <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide hidden lg:table-cell">
                   Joined
                 </th>
                 <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide hidden lg:table-cell">
                   Last Sign In
                 </th>
-                {isSuperAdmin && <th className="px-4 py-3" />}
+                <th className="px-4 py-3" />
               </tr>
             </thead>
             <tbody className="divide-y divide-charcoal/5">
@@ -137,6 +156,9 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
                         <span className="font-body text-xs text-charcoal-faint">—</span>
                       )}
                     </td>
+                    <td className="px-4 py-3">
+                      <StandingBadge status={standingMap[user.id] ?? null} />
+                    </td>
                     <td className="px-4 py-3 hidden lg:table-cell">
                       <span className="font-body text-xs text-charcoal-soft">
                         {user.created_at ? formatDate(user.created_at) : '—'}
@@ -147,15 +169,23 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
                         {user.last_sign_in_at ? formatDate(user.last_sign_in_at) : 'Never'}
                       </span>
                     </td>
-                    {isSuperAdmin && (
-                      <td className="px-4 py-3 text-right">
-                        <AdminRoleActions
-                          userId={user.id}
-                          adminRoles={adminRoles}
-                          isSelf={user.id === session.user.id}
-                        />
-                      </td>
-                    )}
+                    <td className="px-4 py-3 text-right">
+                      <div className="flex items-center justify-end gap-3">
+                        <Link
+                          href={`/admin/users/${user.id}`}
+                          className="font-subhead text-xs font-semibold text-amber hover:text-light-gold"
+                        >
+                          Manage
+                        </Link>
+                        {isSuperAdmin && (
+                          <AdminRoleActions
+                            userId={user.id}
+                            adminRoles={adminRoles}
+                            isSelf={user.id === session.user.id}
+                          />
+                        )}
+                      </div>
+                    </td>
                   </tr>
                 )
               })}

@@ -38,6 +38,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { checkRateLimit } from '@/lib/security/rate-limit'
+import { assertCanPost } from '@/lib/account/standing'
+import { ACCOUNT_RESTRICTED_CODE } from '@/lib/account/standingRules'
 import { prepareImage } from '@/lib/media/prepareImage'
 import { listingImageLimit, storeListingImage, type ListingImageRole } from '@/lib/media/storeListingImage'
 import {
@@ -121,6 +123,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   if (!user) {
     return bad('Authentication required.', 'AUTH_REQUIRED', 401)
   }
+
+  const cantPost = await assertCanPost(user.id)
+  if (cantPost) return bad(cantPost, ACCOUNT_RESTRICTED_CODE, 403)
 
   if (
     !(await checkRateLimit({

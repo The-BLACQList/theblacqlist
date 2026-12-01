@@ -540,6 +540,7 @@ export async function legacyFacetedIds(
     .from('listings')
     .select('id', { count: 'exact' })
     .eq('status', 'published')
+    .eq('discover_hold', false)
     .is('deleted_at', null)
     .eq('flag_status', 'none')
   // Jobs closed (ticket 291): no job listings mixed into a plain browse.

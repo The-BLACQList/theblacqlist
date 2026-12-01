@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { checkRateLimit } from '@/lib/security/rate-limit'
 import { VALID_CTA_TYPES, VALID_ENTITY_TYPES, VALID_LOCATION_TYPES } from '@/lib/constants/listing'
 import { queueNewSubmission } from '@/lib/listings/submitForReview'
+import { assertCanPost } from '@/lib/account/standing'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -60,6 +61,9 @@ export async function submitListingAction(
   if (!user) {
     return { error: 'You must be signed in to submit a listing.' }
   }
+
+  const cantPost = await assertCanPost(user.id)
+  if (cantPost) return { error: cantPost }
 
   if (
     !(await checkRateLimit({

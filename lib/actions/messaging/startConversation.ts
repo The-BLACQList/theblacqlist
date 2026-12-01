@@ -2,6 +2,7 @@
 
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { isFeatureEnabled } from '@/lib/env'
+import { assertCanPost } from '@/lib/account/standing'
 import { checkRateLimit } from '@/lib/security/rate-limit'
 import { TURNSTILE_ERROR, verifyTurnstileFormData } from '@/lib/security/turnstile'
 import { trackServerEvent } from '@/lib/analytics/server'
@@ -47,6 +48,9 @@ export async function startConversationAction(
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return { error: 'Please sign in to send a message.' }
+
+  const cantPost = await assertCanPost(user.id)
+  if (cantPost) return { error: cantPost }
 
   if (!(await verifyTurnstileFormData(formData))) return { error: TURNSTILE_ERROR }
 

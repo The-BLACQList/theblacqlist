@@ -437,8 +437,8 @@ describe('isConversationUnread', () => {
 // ── Reports ─────────────────────────────────────────────────────────────────
 
 describe('parseReportInput', () => {
-  it('accepts the five reasons and nothing else', () => {
-    for (const r of ['spam', 'harassment', 'scam', 'inappropriate', 'other']) {
+  it('accepts the six reasons and nothing else', () => {
+    for (const r of ['hate_or_discrimination', 'spam', 'harassment', 'scam', 'inappropriate', 'other']) {
       expect(parseReportInput(r, '').ok).toBe(true)
     }
     expect(parseReportInput('rude', '').ok).toBe(false)
@@ -451,7 +451,8 @@ describe('parseReportInput', () => {
     expect(parseReportInput('spam', 'n'.repeat(REPORT_NOTE_MAX_LENGTH + 1)).ok).toBe(false)
   })
 
-  it('ranks harassment and scam above the rest', () => {
+  it('ranks racist or discriminatory first, then harassment and scam', () => {
+    expect(reportPriority('hate_or_discrimination')).toBe(3)
     expect(reportPriority('harassment')).toBe(2)
     expect(reportPriority('scam')).toBe(2)
     expect(reportPriority('spam')).toBe(1)

@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getOwnerSession } from '@/lib/dashboard/guard'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { canAccess } from '@/lib/stripe/features'
+import { assertCanPost } from '@/lib/account/standing'
 
 export type ReviewResponseState = {
   error?: string
@@ -17,6 +18,9 @@ export async function submitReviewResponse(
 ): Promise<ReviewResponseState> {
   const session = await getOwnerSession()
   if (!session) return { error: 'You must be signed in to respond to reviews.' }
+
+  const cantPost = await assertCanPost(session.user.id)
+  if (cantPost) return { error: cantPost }
 
   const reviewId = (formData.get('review_id') as string | null) ?? ''
   const listingId = (formData.get('listing_id') as string | null) ?? ''

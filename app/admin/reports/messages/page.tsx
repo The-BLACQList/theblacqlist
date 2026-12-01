@@ -227,6 +227,14 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
                         suspended={isSuspended}
                       />
                     )}
+                    {d.reportedUserId && (
+                      <Link
+                        href={`/admin/users/${d.reportedUserId}${open ? `?queue=${r.id}` : ''}`}
+                        className="font-subhead text-xs font-semibold text-red-700 hover:text-red-900"
+                      >
+                        Restrict or Ban
+                      </Link>
+                    )}
                   </div>
                 </div>
 

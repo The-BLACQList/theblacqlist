@@ -20,6 +20,8 @@ const h = vi.hoisted(() => ({
   ) => Record<string, unknown>,
 }))
 
+// Ticket 303: these accounts are in good standing.
+vi.mock('@/lib/account/standing', () => ({ assertCanPost: async () => null }))
 vi.mock('@/lib/env', async (orig) => {
   const real = await orig<typeof import('@/lib/env')>()
   return { ...real, isFeatureEnabled: (flag: string) => (flag === 'siteImport' ? h.flag : false) }

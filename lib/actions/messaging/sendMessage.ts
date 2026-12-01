@@ -2,6 +2,7 @@
 
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { isFeatureEnabled } from '@/lib/env'
+import { assertCanPost } from '@/lib/account/standing'
 import { checkRateLimit } from '@/lib/security/rate-limit'
 import { trackServerEvent } from '@/lib/analytics/server'
 import { ANALYTICS_EVENTS } from '@/lib/analytics/constants'
@@ -32,6 +33,9 @@ export async function sendMessageAction(_prev: SendMessageState, formData: FormD
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) return { error: 'Please sign in again to reply.' }
+
+  const cantPost = await assertCanPost(user.id)
+  if (cantPost) return { error: cantPost }
 
   const allowed = await checkRateLimit({
     bucket: 'message_send',

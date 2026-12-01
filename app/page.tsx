@@ -73,6 +73,7 @@ export default async function HomePage() {
       .from('listings')
       .select('category_id, entity_type, location_type')
       .eq('status', 'published')
+      .eq('discover_hold', false)
       .is('deleted_at', null),
     // Fresh Finds: newest first, no tier or is_featured gating. `published_at`
     // is nullable, so `created_at` (NOT NULL DEFAULT now()) is the tiebreak
@@ -81,6 +82,7 @@ export default async function HomePage() {
       .from('listings')
       .select(NESTED_SELECT)
       .eq('status', 'published')
+      .eq('discover_hold', false)
       .is('deleted_at', null)
       .order('published_at', { ascending: false, nullsFirst: false })
       .order('created_at', { ascending: false })
@@ -91,6 +93,7 @@ export default async function HomePage() {
         'id, name, slug, entity_type, tagline, cover_image_path, categories!listings_category_id_fkey(name), cities!listings_city_id_fkey(slug), services(name, price_display, display_order)'
       )
       .eq('status', 'published')
+      .eq('discover_hold', false)
       .is('deleted_at', null)
       .order('is_featured', { ascending: false })
       .order('save_count', { ascending: false })

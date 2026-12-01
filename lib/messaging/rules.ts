@@ -240,8 +240,12 @@ export function parseReportInput(rawReason: unknown, rawNote: unknown): { ok: tr
   return { ok: true, value: { reason: rawReason as ReportReason, note: note || null } }
 }
 
-/** Scam and harassment reports sort above spam in the admin queue. */
+/**
+ * Racist or discriminatory reports sort first (ticket 303), then scam and
+ * harassment, then the rest.
+ */
 export function reportPriority(reason: ReportReason): number {
+  if (reason === 'hate_or_discrimination') return 3
   return reason === 'harassment' || reason === 'scam' ? 2 : 1
 }
 

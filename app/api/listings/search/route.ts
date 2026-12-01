@@ -54,6 +54,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     .from('listings')
     .select('id, name, slug, cities!listings_city_id_fkey(name)')
     .eq('status', 'published')
+    .eq('discover_hold', false)
     .is('deleted_at', null)
     .ilike('name', `%${escapeLikePattern(q)}%`)
     .order('name')

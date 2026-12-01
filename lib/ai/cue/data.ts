@@ -40,6 +40,8 @@ async function loadByIds(ids: readonly string[]): Promise<DiscoveryEntity[]> {
     .select(NESTED_SELECT)
     .in('id', [...ids])
     .eq('status', 'published')
+    // Ticket 303: a restricted owner's pages leave Discover, Cue included.
+    .eq('discover_hold', false)
   if (error) throw new Error('CUE_LOAD_FAILED')
   const byId = new Map<string, DiscoveryEntity>()
   // Jobs closed (ticket 291): Cue never offers a job, meaning search included.
