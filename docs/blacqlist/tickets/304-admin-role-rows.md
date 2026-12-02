@@ -1,6 +1,6 @@
 # Ticket 304: Admin Lockout With Two Role Rows
 
-**Status:** In review, PR #448. Code only, no migration.
+**Status:** Merged #448 (`041e6d6`) 2026-12-01, founder "merge #448". Prod deploy success, `/api/health` and `/api/health/flows` 200. Code only, no migration.
 
 ## Why
 
