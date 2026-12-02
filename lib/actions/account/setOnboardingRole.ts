@@ -5,15 +5,15 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { ONBOARDING_COMPLETED_KEY, hasCompletedOnboarding } from '@/lib/services/auth/onboarding'
 import { INTERESTS_METADATA_KEY, parseInterests } from '@/lib/onboarding/interests'
 import { PLACE_GEOID_PATTERN } from '@/lib/geo/usPlaces'
+import type { Database } from '@/lib/supabase/database'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 /**
  * Saves the picked place and, when it is one of our active cities, the city
- * too. An unknown GEOID writes nothing. us_places is newer than the generated
- * types, hence the untyped client.
+ * too. An unknown GEOID writes nothing.
  */
 async function saveHomePlace(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   userId: string,
   geoid: string
 ): Promise<void> {
@@ -99,7 +99,7 @@ export async function setOnboardingRoleAction(
     // update own"), so the session client is enough.
     const placeGeoid = formData.get('place')?.toString().trim()
     if (placeGeoid && PLACE_GEOID_PATTERN.test(placeGeoid)) {
-      await saveHomePlace(supabase as unknown as SupabaseClient, user.id, placeGeoid)
+      await saveHomePlace(supabase, user.id, placeGeoid)
     }
 
     // City: the older form sent a slug from our own city list. Kept so a tab

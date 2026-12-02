@@ -33,7 +33,7 @@ export function trackServerEvent(input: TrackEventInput): void {
         entity_type: input.entity_type ?? null,
         user_id: input.user_id ?? null,
         session_id: input.session_id ?? null,
-        properties: (input.properties ?? {}) as Json,
+        properties: (input.properties ?? {}) as NonNullable<Json>,
       })
     } catch {
       // best-effort analytics — never throw
@@ -57,7 +57,7 @@ export function trackServerEvents(inputs: readonly TrackEventInput[]): void {
           entity_type: input.entity_type ?? null,
           user_id: input.user_id ?? null,
           session_id: input.session_id ?? null,
-          properties: (input.properties ?? {}) as Json,
+          properties: (input.properties ?? {}) as NonNullable<Json>,
         }))
       )
     } catch {
