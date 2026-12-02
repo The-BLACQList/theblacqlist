@@ -15,13 +15,18 @@ import {
   type BillingCycle,
 } from '@/lib/stripe/plans'
 
-// Free links to the free-signup path; paid tiers route through sign-in to the
-// dashboard upgrade page where the live Stripe checkout lives.
+// Free links to the free-signup path; paid tiers go straight to the dashboard
+// upgrade page, where the live Stripe checkout lives. Signed out, proxy.ts sends
+// the visitor to /sign-in?next=/dashboard/upgrade and back. The link must not go
+// through /sign-in itself: proxy.ts bounces a signed-in visitor off /sign-in to
+// /account and drops `next`, so owners never reached checkout (ticket 307).
+export const PAID_PLAN_HREF = '/dashboard/upgrade'
+
 const CTA_HREF: Record<string, string> = {
   free: '/for-business',
-  starter: '/sign-in?next=/dashboard/upgrade',
-  growth: '/sign-in?next=/dashboard/upgrade',
-  premium: '/sign-in?next=/dashboard/upgrade',
+  starter: PAID_PLAN_HREF,
+  growth: PAID_PLAN_HREF,
+  premium: PAID_PLAN_HREF,
 }
 
 // `availability` comes from the live `plans` table via the server component, so
