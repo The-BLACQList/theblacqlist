@@ -38,10 +38,11 @@ function count(n: number | null, noun: string): string {
 
 function plansText(openTiers: ReadonlySet<PlanSlug>): string {
   // Ticket 289: the same lines the cards show, so Cue never sells job postings
-  // while jobs are closed.
+  // while jobs are closed. Ticket 308: nor a storefront while the Shop is.
   const jobsOpen = isFeatureEnabled('jobsOpen')
+  const marketplaceOpen = isFeatureEnabled('marketplaceOpen')
   const lines = PLANS.map((p) => {
-    const features = planFeatures(p, { jobsOpen }).join('; ')
+    const features = planFeatures(p, { jobsOpen, marketplaceOpen }).join('; ')
     if (p.slug === 'free') return `Free ($0): ${features}.`
     if (!openTiers.has(p.slug)) return `${p.name}: not on sale yet.`
     const small = p.finePrint ? ` ${p.finePrint}` : ''

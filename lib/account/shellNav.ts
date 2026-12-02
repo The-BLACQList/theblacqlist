@@ -37,6 +37,8 @@ export interface ShellFlags {
   posts: boolean
   /** bookingRequests: Bookings shows under the page tools. */
   bookings: boolean
+  /** marketplaceOpen: Products and Services show under the page tools (ticket 308). */
+  shop: boolean
   /** The Collective isn't open yet (ticket 122): one row with a Soon pill. */
   collectiveSoon: boolean
 }
@@ -118,8 +120,14 @@ export function pageToolGroups(
       slug: 'offer',
       label: 'What You Offer',
       items: [
-        { href: '/dashboard/products', label: 'Products' },
-        { href: '/dashboard/services', label: 'Services' },
+        // Ticket 308: the Shop is parked until after launch, so its tools
+        // show only while FEATURE_MARKETPLACE_OPEN is on.
+        ...(flags.shop
+          ? [
+              { href: '/dashboard/products', label: 'Products' },
+              { href: '/dashboard/services', label: 'Services' },
+            ]
+          : []),
         { href: `/dashboard/pages/${pageId}/offerings`, label: 'Offerings' },
         { href: `/dashboard/pages/${pageId}/events`, label: 'Events' },
         ...(flags.bookings

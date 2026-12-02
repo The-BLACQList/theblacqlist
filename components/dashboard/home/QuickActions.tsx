@@ -1,14 +1,25 @@
 import Link from 'next/link'
 import { CalendarClock, ImagePlus, Megaphone, ShoppingBag } from 'lucide-react'
 
-// One tap to the jobs owners come back for (ticket 253).
-export function QuickActions({ pageId, posts }: { pageId: string; posts: boolean }) {
+// One tap to the jobs owners come back for (ticket 253). Products and Services
+// shows only while the Shop is open (ticket 308).
+export function QuickActions({
+  pageId,
+  posts,
+  shop,
+}: {
+  pageId: string
+  posts: boolean
+  shop: boolean
+}) {
   const actions = [
     { href: `/dashboard/pages/${pageId}/media`, label: 'Add Photos', Icon: ImagePlus },
     ...(posts
       ? [{ href: `/dashboard/pages/${pageId}/posts`, label: 'Post an Update', Icon: Megaphone }]
       : []),
-    { href: '/dashboard/products', label: 'Products and Services', Icon: ShoppingBag },
+    ...(shop
+      ? [{ href: '/dashboard/products', label: 'Products and Services', Icon: ShoppingBag }]
+      : []),
     {
       href: `/dashboard/pages/${pageId}/special-hours`,
       label: 'Set Special Hours',

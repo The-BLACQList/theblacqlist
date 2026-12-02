@@ -29,6 +29,8 @@ interface Props {
   availability: PlanAvailability
   /** FEATURE_JOBS_OPEN. Closed, the cards drop their job lines (ticket 289). */
   jobsOpen: boolean
+  /** FEATURE_MARKETPLACE_OPEN. Closed, the cards drop their storefront lines (ticket 308). */
+  marketplaceOpen: boolean
   /** Set while a tester's free month is unclaimed for this listing. The paid
    *  checkout charges today, so the cards point at the free month instead. */
   freeMonthHold?: FreeMonthHold
@@ -42,6 +44,7 @@ export function UpgradePlans({
   canManage,
   availability,
   jobsOpen,
+  marketplaceOpen,
   freeMonthHold = null,
 }: Props) {
   const [cycle, setCycle] = useState<BillingCycle>('monthly')
@@ -123,13 +126,13 @@ export function UpgradePlans({
                 <div className="mb-5 flex-1">
                   {/* Ticket 239: the lead-in makes the bullets read as what
                       this plan adds over the one before it. */}
-                  {leadIn(planFeatures(plan, { jobsOpen })) && (
+                  {leadIn(planFeatures(plan, { jobsOpen, marketplaceOpen })) && (
                     <p className="font-subhead text-sm font-semibold text-brand-black mb-1.5">
-                      {leadIn(planFeatures(plan, { jobsOpen }))}, plus:
+                      {leadIn(planFeatures(plan, { jobsOpen, marketplaceOpen }))}, plus:
                     </p>
                   )}
                   <ul className="space-y-1.5">
-                    {addedLines(planFeatures(plan, { jobsOpen })).map((f) => (
+                    {addedLines(planFeatures(plan, { jobsOpen, marketplaceOpen })).map((f) => (
                       <li
                         key={f}
                         className="flex items-start gap-1.5 font-subhead text-sm text-charcoal-soft"

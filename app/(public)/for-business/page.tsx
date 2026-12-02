@@ -404,6 +404,7 @@ export default async function ForBusinessPage() {
               <PricingPlans
                 availability={availability}
                 jobsOpen={isFeatureEnabled('jobsOpen')}
+                marketplaceOpen={isFeatureEnabled('marketplaceOpen')}
                 showFeatured={false}
                 freeHref="/for-business#start"
                 waitlistHref="/pricing#pricing-waitlist"

@@ -161,7 +161,11 @@ export default async function DashboardPage() {
 
       <FinishYourPage pageId={listing.id} items={checklist} />
 
-      <QuickActions pageId={listing.id} posts={isFeatureEnabled('happeningNow')} />
+      <QuickActions
+        pageId={listing.id}
+        posts={isFeatureEnabled('happeningNow')}
+        shop={isFeatureEnabled('marketplaceOpen')}
+      />
 
       {showAi && <WriteWithAi listingId={listing.id} listingName={listing.name} quota={quota} />}
 

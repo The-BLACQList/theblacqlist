@@ -33,6 +33,8 @@ interface Props {
   availability: PlanAvailability
   /** FEATURE_JOBS_OPEN. Closed, the cards drop their job lines (ticket 289). */
   jobsOpen: boolean
+  /** FEATURE_MARKETPLACE_OPEN. Closed, the cards drop their storefront lines (ticket 308). */
+  marketplaceOpen: boolean
   /** Show the "Most Popular" flag on the highlighted plan. /for-business turns it off. */
   showFeatured?: boolean
   /** Where the Free card's button goes. Defaults to /for-business. */
@@ -44,6 +46,7 @@ interface Props {
 export function PricingPlans({
   availability,
   jobsOpen,
+  marketplaceOpen,
   showFeatured = true,
   freeHref = '/for-business',
   waitlistHref = '#pricing-waitlist',
@@ -116,24 +119,26 @@ export function PricingPlans({
                 <div className="mb-6 flex-1">
                   {/* Ticket 239: "Everything in {lower}" leads the list, so
                       the bullets read as what this plan adds. */}
-                  {leadIn(planFeatures(plan, { jobsOpen })) && (
+                  {leadIn(planFeatures(plan, { jobsOpen, marketplaceOpen })) && (
                     <p className="font-subhead text-sm font-semibold text-brand-black mb-2">
-                      {leadIn(planFeatures(plan, { jobsOpen }))}, plus:
+                      {leadIn(planFeatures(plan, { jobsOpen, marketplaceOpen }))}, plus:
                     </p>
                   )}
                   <ul className="space-y-2">
-                    {addedLines(planFeatures(plan, { jobsOpen })).map((feature) => (
-                      <li
-                        key={feature}
-                        className="flex items-start gap-2 font-subhead text-sm text-charcoal"
-                      >
-                        <span
-                          className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full bg-amber-gold"
-                          aria-hidden="true"
-                        />
-                        {feature}
-                      </li>
-                    ))}
+                    {addedLines(planFeatures(plan, { jobsOpen, marketplaceOpen })).map(
+                      (feature) => (
+                        <li
+                          key={feature}
+                          className="flex items-start gap-2 font-subhead text-sm text-charcoal"
+                        >
+                          <span
+                            className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full bg-amber-gold"
+                            aria-hidden="true"
+                          />
+                          {feature}
+                        </li>
+                      )
+                    )}
                   </ul>
                   {/* Ticket 242: how often AI help can be used, as small print. */}
                   {plan.finePrint && (

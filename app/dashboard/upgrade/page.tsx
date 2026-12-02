@@ -30,6 +30,8 @@ export default async function UpgradePage({
   const { page: pageParam } = await searchParams
   // Ticket 289: closed jobs take the job lines off the cards and the table.
   const jobsOpen = isFeatureEnabled('jobsOpen')
+  // Ticket 308: a closed Shop takes the storefront lines off too.
+  const marketplaceOpen = isFeatureEnabled('marketplaceOpen')
 
   const { data: listings } = await supabase
     .from('listings')
@@ -94,6 +96,7 @@ export default async function UpgradePage({
         canManage={canManage}
         availability={availability}
         jobsOpen={jobsOpen}
+        marketplaceOpen={marketplaceOpen}
         freeMonthHold={freeMonthHold(freeMonth)}
       />
 
@@ -106,6 +109,7 @@ export default async function UpgradePage({
           open={compareOpen(availability, currentTier)}
           currentTier={currentTier}
           jobsOpen={jobsOpen}
+          marketplaceOpen={marketplaceOpen}
         />
       </section>
     </div>
