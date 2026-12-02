@@ -605,13 +605,7 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
   // published reviews on this listing. Fail-soft: no names → "A Customer".
   const reviewerNameMap: Record<string, string> = {}
   if ((reviewsData ?? []).some((r) => r.reviewer_user_id)) {
-    // Not in the generated Database types until types.ts is regenerated after
-    // 20261129000000, so call it untyped, as lib/listings/facets.ts does.
-    const rpc = supabase.rpc.bind(supabase) as unknown as (
-      fn: 'review_author_names',
-      args: { p_listing_id: string }
-    ) => Promise<{ data: { reviewer_user_id: string; short_name: string }[] | null }>
-    const { data: authorNames } = await rpc('review_author_names', { p_listing_id: raw.id })
+    const { data: authorNames } = await supabase.rpc('review_author_names', { p_listing_id: raw.id })
     for (const a of authorNames ?? []) {
       if (a.reviewer_user_id && a.short_name) reviewerNameMap[a.reviewer_user_id] = a.short_name
     }

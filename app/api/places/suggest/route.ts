@@ -8,7 +8,6 @@
 // not cached), because typing must never break onboarding; Skip still works.
 
 import { NextRequest, NextResponse } from 'next/server'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 
 import { suggestPlaces } from '@/lib/geo/placeQueries'
@@ -52,7 +51,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
   let result: Awaited<ReturnType<typeof suggestPlaces>> = { places: [], ok: false }
   try {
-    const supabase = (await createClient()) as unknown as SupabaseClient
+    const supabase = await createClient()
     result = await suggestPlaces(supabase, parsed.data.q, MAX_RESULTS)
   } catch {
     // Falls through to the empty, uncached answer.

@@ -28,6 +28,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           appeal_received_at?: string | null
           appeal_until: string
@@ -77,6 +78,7 @@ export type Database = {
           target_table: string
           user_agent: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           admin_user_id?: string | null
@@ -119,6 +121,7 @@ export type Database = {
           status: string
           suggestion_id: string | null
         }
+        ComputedFields: never
         Insert: {
           agent_type: string
           created_at?: string
@@ -173,7 +176,7 @@ export type Database = {
           created_at: string
           id: string
           listing_id: string
-          metadata: Json
+          metadata: NonNullable<Json>
           prompt_version: string | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -182,13 +185,14 @@ export type Database = {
           suggestion_type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agent_type: string
           applied_at?: string | null
           created_at?: string
           id?: string
           listing_id: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           prompt_version?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -203,7 +207,7 @@ export type Database = {
           created_at?: string
           id?: string
           listing_id?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           prompt_version?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -230,12 +234,13 @@ export type Database = {
           event_name: string
           id: string
           ip_address: string | null
-          properties: Json
+          properties: NonNullable<Json>
           referrer: string | null
           session_id: string | null
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           entity_id?: string | null
@@ -243,7 +248,7 @@ export type Database = {
           event_name: string
           id?: string
           ip_address?: string | null
-          properties?: Json
+          properties?: NonNullable<Json>
           referrer?: string | null
           session_id?: string | null
           user_agent?: string | null
@@ -256,7 +261,7 @@ export type Database = {
           event_name?: string
           id?: string
           ip_address?: string | null
-          properties?: Json
+          properties?: NonNullable<Json>
           referrer?: string | null
           session_id?: string | null
           user_agent?: string | null
@@ -275,6 +280,7 @@ export type Database = {
           run_date: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_ms?: number | null
@@ -312,6 +318,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           applies_to?: string[]
           created_at?: string
@@ -355,6 +362,7 @@ export type Database = {
           updated_at: string
           usage_count: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_order?: number
@@ -408,6 +416,7 @@ export type Database = {
           time_window: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -475,6 +484,7 @@ export type Database = {
           sent_by: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           business_name: string
           city?: string | null
@@ -518,6 +528,7 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           allowed_levels?: string[]
           created_at?: string
@@ -571,6 +582,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_category_id?: string | null
@@ -638,6 +650,7 @@ export type Database = {
           state_id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -694,6 +707,7 @@ export type Database = {
           verification_email: string | null
           verification_phone: string | null
         }
+        ComputedFields: never
         Insert: {
           claimant_user_id?: string | null
           created_at?: string
@@ -748,6 +762,7 @@ export type Database = {
           id: string
           listing_id: string
         }
+        ComputedFields: never
         Insert: {
           blurb?: string | null
           collection_id: string
@@ -793,6 +808,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           collection_id: string
@@ -836,6 +852,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           cover_image_path?: string | null
@@ -878,6 +895,7 @@ export type Database = {
           listing_id: string
           owner_last_read_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_last_read_at?: string | null
@@ -934,6 +952,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           author_name?: string
           body?: string | null
@@ -981,6 +1000,7 @@ export type Database = {
           snapshot_date: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           cta_clicks?: number
@@ -1025,6 +1045,7 @@ export type Database = {
           resolved_at: string | null
           stripe_event_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error_message: string
@@ -1054,6 +1075,7 @@ export type Database = {
           score: number
           week_start: string
         }
+        ComputedFields: never
         Insert: {
           bucket: string
           created_at?: string
@@ -1086,6 +1108,7 @@ export type Database = {
           week_start: string
           winners: number
         }
+        ComputedFields: never
         Insert: {
           ran_at?: string
           week_start: string
@@ -1110,6 +1133,7 @@ export type Database = {
           points_share: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           anon_event_points_cap?: number
           good_review_min_rating?: number
@@ -1142,6 +1166,7 @@ export type Database = {
           total_amount_cents: number
           transaction_count: number
         }
+        ComputedFields: never
         Insert: {
           id?: string
           source_node_id: string
@@ -1182,6 +1207,7 @@ export type Database = {
           total_amount_cents: number
           transaction_count: number
         }
+        ComputedFields: never
         Insert: {
           entity_id: string
           id?: string
@@ -1210,6 +1236,7 @@ export type Database = {
           id: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -1254,6 +1281,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           city?: string | null
           cover_image_path?: string | null
@@ -1303,6 +1331,7 @@ export type Database = {
           stripe_payment_intent_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents: number
           created_at?: string
@@ -1351,6 +1380,7 @@ export type Database = {
           id: string
           ip_hash: string
         }
+        ComputedFields: never
         Insert: {
           attempted_at?: string
           id?: string
@@ -1370,6 +1400,7 @@ export type Database = {
           id: string
           source: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -1390,6 +1421,7 @@ export type Database = {
           listing_id: string
           value_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           listing_id: string
@@ -1417,6 +1449,81 @@ export type Database = {
           },
         ]
       }
+      listing_booking_settings: {
+        Row: {
+          ask_date: boolean
+          ask_party_size: boolean
+          enabled: boolean
+          listing_id: string
+          prompt: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ask_date?: boolean
+          ask_party_size?: boolean
+          enabled?: boolean
+          listing_id: string
+          prompt?: string | null
+          updated_at?: string
+        }
+        Update: {
+          ask_date?: boolean
+          ask_party_size?: boolean
+          enabled?: boolean
+          listing_id?: string
+          prompt?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_booking_settings_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: true
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listing_buttons: {
+        Row: {
+          created_at: string
+          id: string
+          label_override: string | null
+          listing_id: string
+          position: number
+          type: string
+          value: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          label_override?: string | null
+          listing_id: string
+          position?: number
+          type: string
+          value?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label_override?: string | null
+          listing_id?: string
+          position?: number
+          type?: string
+          value?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_buttons_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listing_credentials: {
         Row: {
           created_at: string
@@ -1430,6 +1537,7 @@ export type Database = {
           url: string | null
           year: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1477,6 +1585,7 @@ export type Database = {
           terms: string | null
           title: string
         }
+        ComputedFields: never
         Insert: {
           code?: string | null
           created_at?: string
@@ -1504,268 +1613,6 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "listing_deals_listing_id_fkey"
-            columns: ["listing_id"]
-            isOneToOne: false
-            referencedRelation: "listings"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      listing_documents: {
-        Row: {
-          created_at: string
-          id: string
-          label: string
-          listing_id: string
-          path: string
-          size_bytes: number
-          sort_order: number
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          label: string
-          listing_id: string
-          path: string
-          size_bytes: number
-          sort_order?: number
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          label?: string
-          listing_id?: string
-          path?: string
-          size_bytes?: number
-          sort_order?: number
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "listing_documents_listing_id_fkey"
-            columns: ["listing_id"]
-            isOneToOne: false
-            referencedRelation: "listings"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      listing_highlights: {
-        Row: {
-          created_at: string
-          icon: string | null
-          id: string
-          kind: string
-          listing_id: string
-          sort_order: number
-          text: string | null
-          title: string
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          icon?: string | null
-          id?: string
-          kind: string
-          listing_id: string
-          sort_order?: number
-          text?: string | null
-          title: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          icon?: string | null
-          id?: string
-          kind?: string
-          listing_id?: string
-          sort_order?: number
-          text?: string | null
-          title?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "listing_highlights_listing_id_fkey"
-            columns: ["listing_id"]
-            isOneToOne: false
-            referencedRelation: "listings"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      listing_hours_overrides: {
-        Row: {
-          close: string | null
-          closed: boolean
-          created_at: string
-          date: string
-          label: string | null
-          listing_id: string
-          open: string | null
-          updated_at: string
-        }
-        Insert: {
-          close?: string | null
-          closed?: boolean
-          created_at?: string
-          date: string
-          label?: string | null
-          listing_id: string
-          open?: string | null
-          updated_at?: string
-        }
-        Update: {
-          close?: string | null
-          closed?: boolean
-          created_at?: string
-          date?: string
-          label?: string | null
-          listing_id?: string
-          open?: string | null
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "listing_hours_overrides_listing_id_fkey"
-            columns: ["listing_id"]
-            isOneToOne: false
-            referencedRelation: "listings"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      listing_location_links: {
-        Row: {
-          created_at: string
-          location_listing_id: string
-          owner_user_id: string
-          primary_listing_id: string
-        }
-        Insert: {
-          created_at?: string
-          location_listing_id: string
-          owner_user_id: string
-          primary_listing_id: string
-        }
-        Update: {
-          created_at?: string
-          location_listing_id?: string
-          owner_user_id?: string
-          primary_listing_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "listing_location_links_location_listing_id_fkey"
-            columns: ["location_listing_id"]
-            isOneToOne: true
-            referencedRelation: "listings"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "listing_location_links_primary_listing_id_fkey"
-            columns: ["primary_listing_id"]
-            isOneToOne: false
-            referencedRelation: "listings"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      listing_order_platforms: {
-        Row: {
-          created_at: string
-          listing_id: string
-          platform: string
-          url: string
-        }
-        Insert: {
-          created_at?: string
-          listing_id: string
-          platform: string
-          url: string
-        }
-        Update: {
-          created_at?: string
-          listing_id?: string
-          platform?: string
-          url?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "listing_order_platforms_listing_id_fkey"
-            columns: ["listing_id"]
-            isOneToOne: false
-            referencedRelation: "listings"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      listing_stockist_areas: {
-        Row: {
-          kind: string
-          stockist_id: string
-          value: string
-        }
-        Insert: {
-          kind: string
-          stockist_id: string
-          value: string
-        }
-        Update: {
-          kind?: string
-          stockist_id?: string
-          value?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "listing_stockist_areas_stockist_id_fkey"
-            columns: ["stockist_id"]
-            isOneToOne: false
-            referencedRelation: "listing_stockists"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      listing_stockists: {
-        Row: {
-          chain_slug: string | null
-          created_at: string
-          id: string
-          listing_id: string
-          nationwide: boolean
-          position: number
-          store_name: string | null
-        }
-        Insert: {
-          chain_slug?: string | null
-          created_at?: string
-          id?: string
-          listing_id: string
-          nationwide?: boolean
-          position?: number
-          store_name?: string | null
-        }
-        Update: {
-          chain_slug?: string | null
-          created_at?: string
-          id?: string
-          listing_id?: string
-          nationwide?: boolean
-          position?: number
-          store_name?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "listing_stockists_chain_slug_fkey"
-            columns: ["chain_slug"]
-            isOneToOne: false
-            referencedRelation: "retail_chains"
-            referencedColumns: ["slug"]
-          },
-          {
-            foreignKeyName: "listing_stockists_listing_id_fkey"
             columns: ["listing_id"]
             isOneToOne: false
             referencedRelation: "listings"
@@ -1807,6 +1654,7 @@ export type Database = {
           website_url: string | null
           zip: string | null
         }
+        ComputedFields: never
         Insert: {
           accepts_reservations?: boolean | null
           address_line_1?: string | null
@@ -1904,6 +1752,7 @@ export type Database = {
           venue_name: string | null
           zip: string | null
         }
+        ComputedFields: never
         Insert: {
           city_text?: string | null
           created_at?: string
@@ -1981,6 +1830,7 @@ export type Database = {
           updated_at: string
           workplace_type: string
         }
+        ComputedFields: never
         Insert: {
           apply_email?: string | null
           apply_url?: string | null
@@ -2036,74 +1886,76 @@ export type Database = {
           },
         ]
       }
-      listing_booking_settings: {
+      listing_documents: {
         Row: {
-          ask_date: boolean
-          ask_party_size: boolean
-          enabled: boolean
+          created_at: string
+          id: string
+          label: string
           listing_id: string
-          prompt: string | null
+          path: string
+          size_bytes: number
+          sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          ask_date?: boolean
-          ask_party_size?: boolean
-          enabled?: boolean
+          created_at?: string
+          id?: string
+          label: string
           listing_id: string
-          prompt?: string | null
+          path: string
+          size_bytes: number
+          sort_order?: number
           updated_at?: string
         }
         Update: {
-          ask_date?: boolean
-          ask_party_size?: boolean
-          enabled?: boolean
+          created_at?: string
+          id?: string
+          label?: string
           listing_id?: string
-          prompt?: string | null
+          path?: string
+          size_bytes?: number
+          sort_order?: number
           updated_at?: string
         }
         Relationships: [
           {
-            foreignKeyName: "listing_booking_settings_listing_id_fkey"
+            foreignKeyName: "listing_documents_listing_id_fkey"
             columns: ["listing_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "listings"
             referencedColumns: ["id"]
           },
         ]
       }
-      listing_buttons: {
+      listing_embeddings: {
         Row: {
-          created_at: string
-          id: string
-          label_override: string | null
+          content_hash: string
+          embedded_at: string
+          embedding: string
           listing_id: string
-          position: number
-          type: string
-          value: string | null
+          model: string
         }
+        ComputedFields: never
         Insert: {
-          created_at?: string
-          id?: string
-          label_override?: string | null
+          content_hash: string
+          embedded_at?: string
+          embedding: string
           listing_id: string
-          position?: number
-          type: string
-          value?: string | null
+          model: string
         }
         Update: {
-          created_at?: string
-          id?: string
-          label_override?: string | null
+          content_hash?: string
+          embedded_at?: string
+          embedding?: string
           listing_id?: string
-          position?: number
-          type?: string
-          value?: string | null
+          model?: string
         }
         Relationships: [
           {
-            foreignKeyName: "listing_buttons_listing_id_fkey"
+            foreignKeyName: "listing_embeddings_listing_id_fkey"
             columns: ["listing_id"]
-            isOneToOne: false
+            isOneToOne: true
             referencedRelation: "listings"
             referencedColumns: ["id"]
           },
@@ -2120,6 +1972,7 @@ export type Database = {
           question: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           answer: string
           created_at?: string
@@ -2150,6 +2003,51 @@ export type Database = {
           },
         ]
       }
+      listing_highlights: {
+        Row: {
+          created_at: string
+          icon: string | null
+          id: string
+          kind: string
+          listing_id: string
+          sort_order: number
+          text: string | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          icon?: string | null
+          id?: string
+          kind: string
+          listing_id: string
+          sort_order?: number
+          text?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          icon?: string | null
+          id?: string
+          kind?: string
+          listing_id?: string
+          sort_order?: number
+          text?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_highlights_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listing_hours: {
         Row: {
           closes_at: string
@@ -2161,6 +2059,7 @@ export type Database = {
           opens_at: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           closes_at: string
           created_at?: string
@@ -2191,6 +2090,48 @@ export type Database = {
           },
         ]
       }
+      listing_hours_overrides: {
+        Row: {
+          close: string | null
+          closed: boolean
+          created_at: string
+          date: string
+          label: string | null
+          listing_id: string
+          open: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          close?: string | null
+          closed?: boolean
+          created_at?: string
+          date: string
+          label?: string | null
+          listing_id: string
+          open?: string | null
+          updated_at?: string
+        }
+        Update: {
+          close?: string | null
+          closed?: boolean
+          created_at?: string
+          date?: string
+          label?: string | null
+          listing_id?: string
+          open?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_hours_overrides_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listing_links: {
         Row: {
           created_at: string
@@ -2202,6 +2143,7 @@ export type Database = {
           updated_at: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_order?: number
@@ -2232,6 +2174,73 @@ export type Database = {
           },
         ]
       }
+      listing_location_links: {
+        Row: {
+          created_at: string
+          location_listing_id: string
+          owner_user_id: string
+          primary_listing_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          location_listing_id: string
+          owner_user_id: string
+          primary_listing_id: string
+        }
+        Update: {
+          created_at?: string
+          location_listing_id?: string
+          owner_user_id?: string
+          primary_listing_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_location_links_location_listing_id_fkey"
+            columns: ["location_listing_id"]
+            isOneToOne: true
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_location_links_primary_listing_id_fkey"
+            columns: ["primary_listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listing_order_platforms: {
+        Row: {
+          created_at: string
+          listing_id: string
+          platform: string
+          url: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          listing_id: string
+          platform: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          listing_id?: string
+          platform?: string
+          url?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_order_platforms_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listing_posts: {
         Row: {
           body: string | null
@@ -2246,6 +2255,7 @@ export type Database = {
           starts_at: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           button_label?: string | null
@@ -2282,6 +2292,113 @@ export type Database = {
           },
         ]
       }
+      listing_stockist_areas: {
+        Row: {
+          kind: string
+          stockist_id: string
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          kind: string
+          stockist_id: string
+          value: string
+        }
+        Update: {
+          kind?: string
+          stockist_id?: string
+          value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_stockist_areas_stockist_id_fkey"
+            columns: ["stockist_id"]
+            isOneToOne: false
+            referencedRelation: "listing_stockists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listing_stockists: {
+        Row: {
+          chain_slug: string | null
+          created_at: string
+          id: string
+          listing_id: string
+          nationwide: boolean
+          position: number
+          store_name: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          chain_slug?: string | null
+          created_at?: string
+          id?: string
+          listing_id: string
+          nationwide?: boolean
+          position?: number
+          store_name?: string | null
+        }
+        Update: {
+          chain_slug?: string | null
+          created_at?: string
+          id?: string
+          listing_id?: string
+          nationwide?: boolean
+          position?: number
+          store_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_stockists_chain_slug_fkey"
+            columns: ["chain_slug"]
+            isOneToOne: false
+            referencedRelation: "retail_chains"
+            referencedColumns: ["slug"]
+          },
+          {
+            foreignKeyName: "listing_stockists_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      listing_tags: {
+        Row: {
+          created_at: string
+          listing_id: string
+          tag_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          listing_id: string
+          tag_id: string
+        }
+        Update: {
+          created_at?: string
+          listing_id?: string
+          tag_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "listing_tags_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "listing_tags_tag_id_fkey"
+            columns: ["tag_id"]
+            isOneToOne: false
+            referencedRelation: "tags"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       listing_team_members: {
         Row: {
           bio: string | null
@@ -2294,6 +2411,7 @@ export type Database = {
           role: string | null
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           bio?: string | null
           created_at?: string
@@ -2326,39 +2444,6 @@ export type Database = {
           },
         ]
       }
-      listing_tags: {
-        Row: {
-          created_at: string
-          listing_id: string
-          tag_id: string
-        }
-        Insert: {
-          created_at?: string
-          listing_id: string
-          tag_id: string
-        }
-        Update: {
-          created_at?: string
-          listing_id?: string
-          tag_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "listing_tags_listing_id_fkey"
-            columns: ["listing_id"]
-            isOneToOne: false
-            referencedRelation: "listings"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "listing_tags_tag_id_fkey"
-            columns: ["tag_id"]
-            isOneToOne: false
-            referencedRelation: "tags"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       listing_videos: {
         Row: {
           created_at: string
@@ -2370,6 +2455,7 @@ export type Database = {
           position: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           embed_url?: string | null
@@ -2408,7 +2494,6 @@ export type Database = {
           auto_expire_at: string | null
           avg_rating: number | null
           canonical_url: string | null
-          discover_hold: boolean
           category_id: string
           certification_auto_granted_at: string | null
           city_id: string | null
@@ -2417,6 +2502,7 @@ export type Database = {
           cover_image_path: string | null
           created_at: string
           deleted_at: string | null
+          discover_hold: boolean
           entity_type: string
           extra_levels: string[]
           flag_status: string
@@ -2470,6 +2556,7 @@ export type Database = {
           verified_by: string | null
           view_count: number
         }
+        ComputedFields: never
         Insert: {
           activity_score?: number
           admin_notes?: string | null
@@ -2477,7 +2564,6 @@ export type Database = {
           auto_expire_at?: string | null
           avg_rating?: number | null
           canonical_url?: string | null
-          discover_hold?: boolean
           category_id: string
           certification_auto_granted_at?: string | null
           city_id?: string | null
@@ -2486,6 +2572,7 @@ export type Database = {
           cover_image_path?: string | null
           created_at?: string
           deleted_at?: string | null
+          discover_hold?: boolean
           entity_type: string
           extra_levels?: string[]
           flag_status?: string
@@ -2546,7 +2633,6 @@ export type Database = {
           auto_expire_at?: string | null
           avg_rating?: number | null
           canonical_url?: string | null
-          discover_hold?: boolean
           category_id?: string
           certification_auto_granted_at?: string | null
           city_id?: string | null
@@ -2555,6 +2641,7 @@ export type Database = {
           cover_image_path?: string | null
           created_at?: string
           deleted_at?: string | null
+          discover_hold?: boolean
           entity_type?: string
           extra_levels?: string[]
           flag_status?: string
@@ -2654,6 +2741,7 @@ export type Database = {
           tags: string[] | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category_id?: string | null
           compare_at_price_cents?: number | null
@@ -2740,6 +2828,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           booking_url?: string | null
           cover_image_url?: string | null
@@ -2814,6 +2903,7 @@ export type Database = {
           uploaded_by: string | null
           width: number | null
         }
+        ComputedFields: never
         Insert: {
           ai_made?: boolean
           album?: string | null
@@ -2858,6 +2948,7 @@ export type Database = {
           created_at: string
           owner_user_id: string
         }
+        ComputedFields: never
         Insert: {
           blocked_user_id: string
           created_at?: string
@@ -2879,6 +2970,7 @@ export type Database = {
           owner_user_id: string
           title: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -2906,6 +2998,7 @@ export type Database = {
           id: string
           sender_user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           body: string
           conversation_id: string
@@ -2939,6 +3032,7 @@ export type Database = {
           suspended_by: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           queue_item_id?: string | null
           suspended_at?: string
@@ -2976,6 +3070,7 @@ export type Database = {
           submitted_by: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           created_at?: string
@@ -3016,6 +3111,7 @@ export type Database = {
           reason: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           city_name?: string | null
           city_slug?: string | null
@@ -3042,6 +3138,7 @@ export type Database = {
           listing_id: string
           owner_user_id: string
         }
+        ComputedFields: never
         Insert: {
           added_at?: string
           listing_id: string
@@ -3066,7 +3163,7 @@ export type Database = {
         Row: {
           created_at: string
           display_order: number
-          features: Json
+          features: NonNullable<Json>
           id: string
           is_active: boolean
           name: string
@@ -3077,10 +3174,11 @@ export type Database = {
           stripe_price_id_yearly: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           display_order?: number
-          features?: Json
+          features?: NonNullable<Json>
           id?: string
           is_active?: boolean
           name: string
@@ -3094,7 +3192,7 @@ export type Database = {
         Update: {
           created_at?: string
           display_order?: number
-          features?: Json
+          features?: NonNullable<Json>
           id?: string
           is_active?: boolean
           name?: string
@@ -3120,6 +3218,7 @@ export type Database = {
           user_agent: string | null
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -3153,17 +3252,20 @@ export type Database = {
           city_id: string | null
           created_at: string
           display_name: string | null
+          home_place_geoid: string | null
           id: string
           receipt_counted_emails: boolean
           updated_at: string
           website_url: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
           city_id?: string | null
           created_at?: string
           display_name?: string | null
+          home_place_geoid?: string | null
           id: string
           receipt_counted_emails?: boolean
           updated_at?: string
@@ -3175,6 +3277,7 @@ export type Database = {
           city_id?: string | null
           created_at?: string
           display_name?: string | null
+          home_place_geoid?: string | null
           id?: string
           receipt_counted_emails?: boolean
           updated_at?: string
@@ -3187,6 +3290,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "cities"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_home_place_geoid_fkey"
+            columns: ["home_place_geoid"]
+            isOneToOne: false
+            referencedRelation: "us_places"
+            referencedColumns: ["geoid"]
           },
         ]
       }
@@ -3209,6 +3319,7 @@ export type Database = {
           weight_view: number
           window_days: number
         }
+        ComputedFields: never
         Insert: {
           bonus_edit_30d?: number
           bonus_edit_90d?: number
@@ -3254,6 +3365,7 @@ export type Database = {
           key_hash: string
           window_start: string
         }
+        ComputedFields: never
         Insert: {
           bucket: string
           hits?: number
@@ -3290,6 +3402,7 @@ export type Database = {
           user_id: string
           verified_by_role: string | null
         }
+        ComputedFields: never
         Insert: {
           aggregate_opt_out?: boolean
           amount_cents: number
@@ -3347,6 +3460,7 @@ export type Database = {
           name: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           name: string
           slug: string
@@ -3355,8 +3469,7 @@ export type Database = {
           name?: string
           slug?: string
         }
-        Relationships: [
-        ]
+        Relationships: []
       }
       review_criteria: {
         Row: {
@@ -3368,6 +3481,7 @@ export type Database = {
           name: string
           slug: string
         }
+        ComputedFields: never
         Insert: {
           applies_to?: string
           created_at?: string
@@ -3395,6 +3509,7 @@ export type Database = {
           rating: number
           review_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           criterion_id: string
@@ -3444,6 +3559,7 @@ export type Database = {
           updated_at: string
           visit_date: string | null
         }
+        ComputedFields: never
         Insert: {
           body?: string | null
           created_at?: string
@@ -3498,6 +3614,7 @@ export type Database = {
           list_id: string
           save_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           list_id: string
@@ -3533,6 +3650,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -3556,6 +3674,7 @@ export type Database = {
           listing_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -3584,18 +3703,19 @@ export type Database = {
           clicked_listing_id: string | null
           clicked_result_position: number | null
           created_at: string
-          filters: Json
+          filters: NonNullable<Json>
           id: string
           query: string
           result_count: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           city_id?: string | null
           clicked_listing_id?: string | null
           clicked_result_position?: number | null
           created_at?: string
-          filters?: Json
+          filters?: NonNullable<Json>
           id?: string
           query: string
           result_count: number
@@ -3606,7 +3726,7 @@ export type Database = {
           clicked_listing_id?: string | null
           clicked_result_position?: number | null
           created_at?: string
-          filters?: Json
+          filters?: NonNullable<Json>
           id?: string
           query?: string
           result_count?: number
@@ -3642,6 +3762,7 @@ export type Database = {
           price_display: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -3688,6 +3809,7 @@ export type Database = {
           receipt_upload_id: string | null
           source: string
         }
+        ComputedFields: never
         Insert: {
           aggregate_opt_out?: boolean
           amount_cents: number
@@ -3749,6 +3871,7 @@ export type Database = {
           target_cities: string[] | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           budget_cents?: number | null
           campaign_type: string
@@ -3796,6 +3919,7 @@ export type Database = {
           stripe_payment_intent_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category_id?: string | null
           city_id?: string | null
@@ -3860,6 +3984,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           country?: string
@@ -3883,6 +4008,7 @@ export type Database = {
           processed_at: string
           stripe_event_id: string
         }
+        ComputedFields: never
         Insert: {
           event_type: string
           id?: string
@@ -3912,6 +4038,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           canceled_at?: string | null
           created_at?: string
@@ -3967,6 +4094,7 @@ export type Database = {
           updated_at: string
           usage_count: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -4006,6 +4134,7 @@ export type Database = {
           updated_at: string
           use_count: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -4072,6 +4201,7 @@ export type Database = {
           upgrade_reminder_sent_at: string | null
           upgrade_trial_ends_at: string | null
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string | null
           created_at?: string
@@ -4131,6 +4261,7 @@ export type Database = {
           step_key: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           completed_at?: string
           created_at?: string
@@ -4161,6 +4292,43 @@ export type Database = {
           },
         ]
       }
+      us_places: {
+        Row: {
+          geoid: string
+          label: string
+          land_sq_mi: number
+          lat: number
+          lng: number
+          name: string
+          population: number | null
+          search: string
+          state_code: string
+        }
+        ComputedFields: never
+        Insert: {
+          geoid: string
+          label: string
+          land_sq_mi?: number
+          lat: number
+          lng: number
+          name: string
+          population?: number | null
+          search: string
+          state_code: string
+        }
+        Update: {
+          geoid?: string
+          label?: string
+          land_sq_mi?: number
+          lat?: number
+          lng?: number
+          name?: string
+          population?: number | null
+          search?: string
+          state_code?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -4170,6 +4338,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           granted_by?: string | null
@@ -4210,7 +4379,7 @@ export type Database = {
         Args: {
           p_admin_id: string
           p_note: string
-          p_queue_item_id: string | null
+          p_queue_item_id: string
           p_reason_code: string
           p_user_id: string
         }
@@ -4236,8 +4405,8 @@ export type Database = {
         Returns: {
           hidden_at: string
           marked: boolean
-          note: string | null
-          reason: string | null
+          note: string
+          reason: string
         }[]
       }
       admin_put_back_page: {
@@ -4248,7 +4417,7 @@ export type Database = {
         Args: {
           p_admin_id: string
           p_note: string
-          p_queue_item_id: string | null
+          p_queue_item_id: string
           p_reason_code: string
           p_user_id: string
         }
@@ -4262,7 +4431,7 @@ export type Database = {
         Args: { target_date?: string }
         Returns: Json
       }
-      auto_grant_certified: { Args: never; Returns: Json }
+      auto_grant_certified: { Args: Record<PropertyKey, never>; Returns: Json }
       award_weekly_featured: {
         Args: {
           p_buckets: Json
@@ -4291,19 +4460,19 @@ export type Database = {
           p_category_id?: string
           p_city_id?: string
           p_entity_type?: string
+          p_has_deals?: boolean
           p_lat?: number
           p_levels?: string[]
           p_lng?: number
           p_location_type?: string
           p_location_types?: string[]
           p_open_now?: boolean
-          p_has_deals?: boolean
-          p_platforms?: string[]
-          p_stockist_zip?: string
           p_open_to_partnerships?: boolean
+          p_platforms?: string[]
           p_price_ranges?: string[]
           p_q?: string
           p_radius_miles?: number
+          p_stockist_zip?: string
           p_trust_tier?: string
           p_type_category_ids?: string[]
           p_type_location_types?: string[]
@@ -4337,14 +4506,39 @@ export type Database = {
         Args: { lat1: number; lat2: number; lng1: number; lng2: number }
         Returns: number
       }
-      is_admin: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_open_now: { Args: { p_listing_id: string }; Returns: boolean }
-      is_super_admin: { Args: never; Returns: boolean }
+      is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      listing_embedding_text: {
+        Args: { p_listing_id: string }
+        Returns: string
+      }
+      listing_embeddings_pending: {
+        Args: { p_limit?: number; p_model: string }
+        Returns: {
+          content: string
+          content_hash: string
+          listing_id: string
+        }[]
+      }
+      listing_embeddings_prune: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       listing_place_text: {
         Args: { p_city_id: string; p_listing_id: string }
         Returns: string
       }
       messaging_restricted: { Args: { p_listing_id: string }; Returns: boolean }
+      nearest_us_place: {
+        Args: { p_lat: number; p_lng: number }
+        Returns: {
+          geoid: string
+          label: string
+          name: string
+          state_code: string
+        }[]
+      }
       owned_listing_video_count: {
         Args: { p_listing_id: string }
         Returns: number
@@ -4362,9 +4556,18 @@ export type Database = {
       owner_page_cap: { Args: { p_owner: string }; Returns: number }
       owns_entity: { Args: { p_entity_id: string }; Returns: boolean }
       owns_listing: { Args: { p_listing_id: string }; Returns: boolean }
-      prune_launch_subscribe_attempts: { Args: never; Returns: undefined }
-      prune_rate_limit_counters: { Args: never; Returns: undefined }
-      purge_search_events: { Args: never; Returns: number }
+      plan_coverable: { Args: { p_entity_type: string }; Returns: boolean }
+      plan_page_cap: { Args: { p_plan: string }; Returns: number }
+      plan_rank: { Args: { p_plan: string }; Returns: number }
+      prune_launch_subscribe_attempts: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      prune_rate_limit_counters: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      purge_search_events: { Args: Record<PropertyKey, never>; Returns: number }
       redeem_tester_invite: {
         Args: { p_token_hash: string }
         Returns: {
@@ -4376,13 +4579,24 @@ export type Database = {
           tester_user_id: string
         }[]
       }
-      refresh_activity_scores: { Args: never; Returns: number }
+      refresh_activity_scores: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      review_author_names: {
+        Args: { p_listing_id: string }
+        Returns: {
+          reviewer_user_id: string
+          short_name: string
+        }[]
+      }
       search_listings_faceted: {
         Args: {
           p_attribute_values?: string[]
           p_category_id?: string
           p_city_id?: string
           p_entity_type?: string
+          p_has_deals?: boolean
           p_lat?: number
           p_levels?: string[]
           p_limit?: number
@@ -4391,15 +4605,14 @@ export type Database = {
           p_location_types?: string[]
           p_offset?: number
           p_open_now?: boolean
-          p_has_deals?: boolean
-          p_platforms?: string[]
-          p_stockist_zip?: string
           p_open_to_partnerships?: boolean
           p_ownership_label?: string
+          p_platforms?: string[]
           p_price_ranges?: string[]
           p_q?: string
           p_radius_miles?: number
           p_sort?: string
+          p_stockist_zip?: string
           p_trust_tier?: string
           p_type_category_ids?: string[]
           p_type_location_types?: string[]
@@ -4407,6 +4620,19 @@ export type Database = {
         Returns: {
           id: string
           total_count: number
+        }[]
+      }
+      search_listings_semantic: {
+        Args: {
+          p_city_id?: string
+          p_embedding: string
+          p_limit?: number
+          p_min_similarity?: number
+          p_model: string
+        }
+        Returns: {
+          listing_id: string
+          similarity: number
         }[]
       }
       search_prefix_tsquery: {
@@ -4417,7 +4643,8 @@ export type Database = {
         Args: { p_add?: string[]; p_owner: string; p_remove?: string[] }
         Returns: Json
       }
-      show_limit: { Args: never; Returns: number }
+      short_display_name: { Args: { p_name: string }; Returns: string }
+      show_limit: { Args: Record<PropertyKey, never>; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       sponsored_placement_delivery: {
         Args: { p_placement_ids: string[] }
@@ -4427,11 +4654,29 @@ export type Database = {
           placement_id: string
         }[]
       }
+      suggest_us_places: {
+        Args: {
+          p_alt_name?: string
+          p_alt_state?: string
+          p_limit?: number
+          p_name: string
+          p_state?: string
+        }
+        Returns: {
+          geoid: string
+          label: string
+          name: string
+          state_code: string
+        }[]
+      }
       sync_owner_plan_tiers: {
         Args: { p_anchor?: string; p_fill?: boolean; p_owner: string }
         Returns: Json
       }
-      unread_message_count: { Args: never; Returns: number }
+      unread_message_count: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
     }
     Enums: {
       [_ in never]: never

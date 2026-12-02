@@ -62,7 +62,7 @@ export async function rejectSuggestionAction(
       status: 'rejected',
       reviewed_by: owner.user.id,
       reviewed_at: new Date().toISOString(),
-      metadata: (reason ? { ...existing, rejection_reason: reason } : existing) as Json,
+      metadata: (reason ? { ...existing, rejection_reason: reason } : existing) as NonNullable<Json>,
     })
     .eq('id', loaded.suggestion.id)
     .in('status', OPEN)

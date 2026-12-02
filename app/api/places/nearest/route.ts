@@ -8,7 +8,6 @@
 // stored and never sent anywhere else, and the answer is never cached.
 
 import { NextRequest, NextResponse } from 'next/server'
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 
 import { nearestPlace } from '@/lib/geo/placeQueries'
@@ -63,7 +62,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
   let place = null
   try {
-    const supabase = (await createClient()) as unknown as SupabaseClient
+    const supabase = await createClient()
     place = (await nearestPlace(supabase, parsed.data.lat, parsed.data.lng)).place
   } catch {
     // No place is an answer the field already handles: "Type your city instead".
