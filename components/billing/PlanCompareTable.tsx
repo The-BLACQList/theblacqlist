@@ -19,10 +19,18 @@ interface Props {
   className?: string
   /** FEATURE_JOBS_OPEN. Closed, no row sells job postings (ticket 289). */
   jobsOpen: boolean
+  /** FEATURE_MARKETPLACE_OPEN. Closed, no row sells a storefront (ticket 308). */
+  marketplaceOpen: boolean
 }
 
-export function PlanCompareTable({ open, currentTier, className, jobsOpen }: Props) {
-  const groups = visibleCompareGroups(open, { jobsOpen })
+export function PlanCompareTable({
+  open,
+  currentTier,
+  className,
+  jobsOpen,
+  marketplaceOpen,
+}: Props) {
+  const groups = visibleCompareGroups(open, { jobsOpen, marketplaceOpen })
   const names = Object.fromEntries(PLANS.map((p) => [p.slug, p.name])) as Record<PlanSlug, string>
 
   return (

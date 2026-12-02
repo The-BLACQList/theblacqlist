@@ -29,7 +29,13 @@ const counts: ShellCounts = {
   messagesUnread: 3,
   receiptsToVerify: 2,
 }
-const flags: ShellFlags = { ownerReceipts: true, posts: true, bookings: true, collectiveSoon: true }
+const flags: ShellFlags = {
+  ownerReceipts: true,
+  posts: true,
+  bookings: true,
+  shop: true,
+  collectiveSoon: true,
+}
 
 const labels = (groups: ReturnType<typeof buildShellGroups>, slug: string) =>
   groups.find((g) => g.slug === slug)?.items.map((i) => i.label) ?? []

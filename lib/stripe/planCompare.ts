@@ -17,7 +17,7 @@ import {
   videoLimit,
   type GatedFeature,
 } from '@/lib/stripe/features'
-import type { PlanSlug } from '@/lib/stripe/plans'
+import type { PlanLineSwitches, PlanSlug } from '@/lib/stripe/plans'
 import { isTierOpen, type PlanAvailability } from '@/lib/stripe/availability'
 
 // Ticket 239 (founder, 2026-11-21): "When I'm looking at the plans side by
@@ -97,15 +97,16 @@ function toCell(v: Raw, prev: Raw, fmt: (n: number) => string): CompareCell {
 
 const gate = (feature: GatedFeature) => (tier: PlanSlug) => canAccess(tier, feature)
 
+const ALL_OPEN_LINES: PlanLineSwitches = { jobsOpen: true, marketplaceOpen: true }
+
 /**
  * Every row, by group. With jobs closed (ticket 289, founder 2026-11-27: "We'll
  * take jobs off altogether") the job postings row goes and the two rows that
- * name jobs drop the word, the same as the plan cards (planFeatures).
+ * name jobs drop the word, the same as the plan cards (planFeatures). With the
+ * Shop closed (ticket 308) the storefront row goes.
  */
-export function planCompareGroups(
-  opts: { jobsOpen: boolean } = { jobsOpen: true }
-): CompareGroup[] {
-  const { jobsOpen } = opts
+export function planCompareGroups(opts: PlanLineSwitches = ALL_OPEN_LINES): CompareGroup[] {
+  const { jobsOpen, marketplaceOpen } = opts
   return [
     {
       title: 'Your Page',
@@ -186,9 +187,13 @@ export function planCompareGroups(
     {
       title: jobsOpen ? 'Selling and Hiring' : 'Selling',
       rows: [
-        row('Storefront products and services', (t) =>
-          canAccess(t, 'storefront') ? productLimit(t) : false
-        ),
+        ...(marketplaceOpen
+          ? [
+              row('Storefront products and services', (t) =>
+                canAccess(t, 'storefront') ? productLimit(t) : false
+              ),
+            ]
+          : []),
         row('Events at a time', (t) => (canAccess(t, 'events') ? eventLimit(t) : false)),
         ...(jobsOpen
           ? [
@@ -224,7 +229,7 @@ export function planCompareGroups(
  */
 export function visibleCompareGroups(
   open: Record<PlanSlug, boolean>,
-  opts: { jobsOpen: boolean } = { jobsOpen: true }
+  opts: PlanLineSwitches = ALL_OPEN_LINES
 ): CompareGroup[] {
   return planCompareGroups(opts)
     .map((g) => ({

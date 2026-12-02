@@ -77,6 +77,7 @@ describe('UpgradePlans with a free month', () => {
         availability: { starter: { monthly: true, annual: true } },
         freeMonthHold: hold,
         jobsOpen: true,
+        marketplaceOpen: true,
       })
     )
 
