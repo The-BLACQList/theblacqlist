@@ -1,6 +1,6 @@
 # Ticket 307: Upgrade Buttons Reach Checkout
 
-**Status:** PR open. Code only, no migration.
+**Status:** Merged #452 (`d21291f`) 2026-12-02, founder "merge #451 and #452". Prod deploy success; `/api/health` and `/api/health/flows` 200. Code only, no migration.
 
 ## Why
 

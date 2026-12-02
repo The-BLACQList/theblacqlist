@@ -1,6 +1,6 @@
 # Ticket 308: Storefront Lines and Owner Shop Pages Follow the Shop Switch
 
-**Status:** PR open. Founder 2026-12-02: "yes 4". Code only, no migration, no data change.
+**Status:** Merged #454 (`e97c440`) 2026-12-02, founder "merge #454 and #455" (wording approved with it). Prod deploy success; `/api/health` 200 and `/api/health/flows` 5/5. Code only, no migration, no data change.
 
 ## Why
 

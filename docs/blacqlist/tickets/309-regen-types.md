@@ -1,6 +1,6 @@
 # Ticket 309: Regenerate Supabase Types From Prod
 
-**Status:** PR #453 open, not merged. Founder approved "yes 5" 2026-12-02. Types only, no migration, no runtime change.
+**Status:** Merged #453 (`feeba31`) 2026-12-02, founder "merge #453". Prod deploy success; `/api/health` and `/api/health/flows` 200. Typegen diff vs prod re-checked after 305 and 308 merged: 0 lines. Types only, no migration, no runtime change.
 
 ## Why
 
