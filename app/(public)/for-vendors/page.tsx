@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Container } from '@/components/layout/container'
 import { LaunchWaitlist } from '@/components/marketing/LaunchWaitlist'
 import { createClient } from '@/lib/supabase/server'
+import { isFeatureEnabled } from '@/lib/env'
 import { getPlanAvailability, isTierOpen } from '@/lib/stripe/availability'
 
 // Vendor storefronts are gated at the Growth tier (lib/marketplace/entitlements.ts).
@@ -15,7 +16,9 @@ import { getPlanAvailability, isTierOpen } from '@/lib/stripe/availability'
 // and says plainly that selling is not open. Once the live `plans` table can
 // sell Growth, it says storefronts come with Growth and points at pricing. Both
 // states read the same availability as the pricing cards, so the page flips
-// with the data and never promises what checkout would refuse.
+// with the data and never promises what checkout would refuse. Ticket 308: it
+// also stays closed while the Shop is (FEATURE_MARKETPLACE_OPEN off), since a
+// storefront bought then could never show.
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
@@ -36,7 +39,7 @@ export default async function ForVendorsPage() {
   const supabase = await createClient()
   const growthOpen = isTierOpen(await getPlanAvailability(supabase), 'growth')
 
-  return growthOpen ? <SellingOpen /> : <SellingClosed />
+  return growthOpen && isFeatureEnabled('marketplaceOpen') ? <SellingOpen /> : <SellingClosed />
 }
 
 function SellingOpen() {

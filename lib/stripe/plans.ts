@@ -77,6 +77,36 @@ const JOBS_CLOSED_LINES: ReadonlyMap<string, string | null> = new Map([
   [PREMIUM_JOB_LINE, null],
 ])
 
+// Ticket 308: the plan lines that sell the storefront. The Shop is parked until
+// after launch (FEATURE_MARKETPLACE_OPEN off, founder 2026-12-02: "yes 4"), so
+// while it is closed planFeatures() drops or rewords them, the same way as the
+// job lines above.
+const GROWTH_STOREFRONT_LINE = 'A storefront for up to 25 products and services'
+const PREMIUM_STOREFRONT_LINE = 'Unlimited products, services, and events (Growth has 25 and 3)'
+
+/** What each storefront line becomes while the Shop is closed. Null drops it. */
+const SHOP_CLOSED_LINES: ReadonlyMap<string, string | null> = new Map([
+  [GROWTH_STOREFRONT_LINE, null],
+  [PREMIUM_STOREFRONT_LINE, 'Unlimited events (Growth has 3)'],
+])
+
+/** The switches that change a plan's lines: FEATURE_JOBS_OPEN and FEATURE_MARKETPLACE_OPEN. */
+export interface PlanLineSwitches {
+  jobsOpen: boolean
+  marketplaceOpen: boolean
+}
+
+function swapLines(
+  lines: readonly string[],
+  swaps: ReadonlyMap<string, string | null>
+): readonly string[] {
+  return lines.flatMap((line) => {
+    if (!swaps.has(line)) return [line]
+    const swap = swaps.get(line)
+    return swap ? [swap] : []
+  })
+}
+
 const AI_JOBS: Record<Exclude<PlanSlug, 'free'>, string> = {
   starter:
     'AI help with your page text, Instagram captions, review replies, and Happening now posts, plus a monthly read of your numbers',
@@ -163,7 +193,7 @@ export const PLANS: PlanMeta[] = [
       'Everything in Starter',
       aiLine('growth'),
       pagesLine('growth'),
-      'A storefront for up to 25 products and services',
+      GROWTH_STOREFRONT_LINE,
       'Up to 3 events at a time',
       GROWTH_JOB_LINE,
       'Up to 25 photos (Starter has 10)',
@@ -189,7 +219,7 @@ export const PLANS: PlanMeta[] = [
       pagesLine('premium'),
       'Coupons and deals',
       'Booking requests',
-      'Unlimited products, services, and events (Growth has 25 and 3)',
+      PREMIUM_STOREFRONT_LINE,
       PREMIUM_JOB_LINE,
       'Up to 50 photos (Growth has 25)',
       'Up to 5 Happening now posts at a time (Growth has 3)',
@@ -206,20 +236,19 @@ export const PLANS: PlanMeta[] = [
 
 /**
  * A plan's lines as a visitor should see them today. With jobs closed
- * (ticket 289) the job lines are dropped or reworded; open, it is the list as
- * written. Every card, Cue's plan help and anything else that prints a plan's
- * lines reads them through here.
+ * (ticket 289) the job lines are dropped or reworded; with the Shop closed
+ * (ticket 308) the storefront lines are. Both open, it is the list as written.
+ * Every card, Cue's plan help and anything else that prints a plan's lines
+ * reads them through here.
  */
 export function planFeatures(
   plan: Pick<PlanMeta, 'features'>,
-  opts: { jobsOpen: boolean }
+  opts: PlanLineSwitches
 ): readonly string[] {
-  if (opts.jobsOpen) return plan.features
-  return plan.features.flatMap((line) => {
-    if (!JOBS_CLOSED_LINES.has(line)) return [line]
-    const swap = JOBS_CLOSED_LINES.get(line)
-    return swap ? [swap] : []
-  })
+  let lines: readonly string[] = plan.features
+  if (!opts.jobsOpen) lines = swapLines(lines, JOBS_CLOSED_LINES)
+  if (!opts.marketplaceOpen) lines = swapLines(lines, SHOP_CLOSED_LINES)
+  return lines
 }
 
 /** "Everything in Starter" when a list opens with it (ticket 239), else null. */

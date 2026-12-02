@@ -46,7 +46,7 @@ const WAITLIST_SOURCE: Record<string, string> = {
 // AI help leads while FEATURE_AI_BETA is on (ticket 146). Ticket 242: say what
 // it helps with, never "drafts"; the numbers come from aiQuota(), the same as
 // the plan cards' small print.
-function faqItems(growthOpen: boolean, aiOn: boolean, jobsOpen: boolean) {
+function faqItems(growthOpen: boolean, aiOn: boolean, jobsOpen: boolean, marketplaceOpen: boolean) {
   const starterAi = aiOn
     ? `AI help with your page text, Instagram captions, review replies, and Happening now posts (up to ${aiQuota('starter')} times a month per page), `
     : ''
@@ -66,7 +66,7 @@ function faqItems(growthOpen: boolean, aiOn: boolean, jobsOpen: boolean) {
       ? [
           {
             q: 'What does Growth add?',
-            a: `Growth adds ${growthAi}up to 25 photos, a storefront for up to 25 products and services, up to 3 events at a time, ${jobsOpen ? '1 job posting every 30 days, ' : ''}and advanced analytics: 12 months of numbers, each compared with the period before, plus your events${jobsOpen ? ' and jobs' : ''}.`,
+            a: `Growth adds ${growthAi}up to 25 photos, ${marketplaceOpen ? 'a storefront for up to 25 products and services, ' : ''}up to 3 events at a time, ${jobsOpen ? '1 job posting every 30 days, ' : ''}and advanced analytics: 12 months of numbers, each compared with the period before, plus your events${jobsOpen ? ' and jobs' : ''}.`,
           },
           {
             q: 'When is Premium available?',
@@ -140,7 +140,16 @@ export default async function PricingPage() {
     .map((o) => o.label)
   const stillBuilding = joinNames([...closedTiers, 'the visibility add-ons'])
   const jobsOpen = isFeatureEnabled('jobsOpen')
-  const faq = faqItems(growthOpen, aiOn, jobsOpen)
+  // Ticket 308: the Shop is parked until after launch, so no plan sells a
+  // storefront while FEATURE_MARKETPLACE_OPEN is off.
+  const marketplaceOpen = isFeatureEnabled('marketplaceOpen')
+  const faq = faqItems(growthOpen, aiOn, jobsOpen, marketplaceOpen)
+  const growthAdds = joinNames([
+    ...(marketplaceOpen ? ['a storefront'] : []),
+    'events',
+    ...(jobsOpen ? ['job postings'] : []),
+    'advanced analytics over 12 months',
+  ])
 
   return (
     <>
@@ -150,7 +159,7 @@ export default async function PricingPage() {
           title="The BLACQList Pricing"
           subtitle={
             growthOpen
-              ? `Getting listed is always free. ${aiLead}Starter adds the full page layout, more photos, review replies, and a simple analytics dashboard. Growth adds a storefront, events, ${jobsOpen ? 'job postings, ' : ''}and advanced analytics over 12 months. Pay monthly or save about 20% with annual billing. Premium is on the way.`
+              ? `Getting listed is always free. ${aiLead}Starter adds the full page layout, more photos, review replies, and a simple analytics dashboard. Growth adds ${growthAdds}. Pay monthly or save about 20% with annual billing. Premium is on the way.`
               : `Getting listed is always free. ${aiLead}Starter adds the full page layout, more photos, review replies, and a simple analytics dashboard. Pay monthly or save about 20% with annual billing. Growth and Premium are on the way.`
           }
         />
@@ -162,7 +171,11 @@ export default async function PricingPage() {
           Plans for Every Stage of Growth
         </SectionHeading>
 
-        <PricingPlans availability={availability} jobsOpen={jobsOpen} />
+        <PricingPlans
+          availability={availability}
+          jobsOpen={jobsOpen}
+          marketplaceOpen={marketplaceOpen}
+        />
       </Section>
 
       {/* Ticket 239: every limit side by side, each step up marked in gold. */}
@@ -173,6 +186,7 @@ export default async function PricingPage() {
         <PlanCompareTable
           open={compareOpen(availability)}
           jobsOpen={jobsOpen}
+          marketplaceOpen={marketplaceOpen}
           className="mt-6 max-w-6xl mx-auto"
         />
       </Section>

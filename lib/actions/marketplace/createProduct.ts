@@ -2,7 +2,8 @@
 
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { trackServerEvent } from '@/lib/analytics/server'
-import { VALID_SHIPPING_OPTIONS } from '@/lib/constants/marketplace'
+import { SHOP_CLOSED_MESSAGE, VALID_SHIPPING_OPTIONS } from '@/lib/constants/marketplace'
+import { isFeatureEnabled } from '@/lib/env'
 import { assertCanAddMarketplaceItem } from '@/lib/marketplace/entitlements'
 
 // A product may be created live or held back, but never archived — archiving is
@@ -36,6 +37,11 @@ export async function createProductAction(
   _prev: unknown,
   formData: FormData
 ): Promise<CreateProductState> {
+  // Ticket 308: the Shop is parked until after launch. Server Action ids are
+  // callable without the page, so the switch is checked here too, before any
+  // table is touched.
+  if (!isFeatureEnabled('marketplaceOpen')) return { error: SHOP_CLOSED_MESSAGE }
+
   const supabase = await createClient()
   const {
     data: { user },

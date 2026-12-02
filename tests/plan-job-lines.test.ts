@@ -20,7 +20,7 @@ const ALL_OPEN = { free: true, starter: true, growth: true, premium: true }
 describe('plan lines with jobs closed (ticket 289)', () => {
   it('no plan line mentions a job', () => {
     for (const p of PLANS) {
-      for (const line of planFeatures(p, { jobsOpen: false })) {
+      for (const line of planFeatures(p, { jobsOpen: false, marketplaceOpen: true })) {
         expect(line, `${p.slug}: ${line}`).not.toMatch(/\bjobs?\b/i)
       }
       expect(p.finePrint ?? '', p.slug).not.toMatch(/\bjobs?\b/i)
@@ -29,7 +29,7 @@ describe('plan lines with jobs closed (ticket 289)', () => {
 
   it('keeps every other line, in order', () => {
     for (const p of PLANS) {
-      const closed = planFeatures(p, { jobsOpen: false })
+      const closed = planFeatures(p, { jobsOpen: false, marketplaceOpen: true })
       const kept = p.features.filter((l) => !/\bjob posting/i.test(l))
       expect(closed.length, p.slug).toBe(kept.length)
     }
@@ -37,7 +37,7 @@ describe('plan lines with jobs closed (ticket 289)', () => {
 
   it('with jobs open, the lines are exactly as written', () => {
     for (const p of PLANS) {
-      expect(planFeatures(p, { jobsOpen: true })).toEqual(p.features)
+      expect(planFeatures(p, { jobsOpen: true, marketplaceOpen: true })).toEqual(p.features)
     }
     // Non-vacuity: Growth and Premium do sell job postings when open.
     const growth = PLANS.find((p) => p.slug === 'growth')!
@@ -48,8 +48,8 @@ describe('plan lines with jobs closed (ticket 289)', () => {
 
   it('the compare grid has no job row or job wording', () => {
     for (const groups of [
-      planCompareGroups({ jobsOpen: false }),
-      visibleCompareGroups(ALL_OPEN, { jobsOpen: false }),
+      planCompareGroups({ jobsOpen: false, marketplaceOpen: true }),
+      visibleCompareGroups(ALL_OPEN, { jobsOpen: false, marketplaceOpen: true }),
     ]) {
       for (const g of groups) {
         expect(g.title).not.toMatch(/hiring|\bjobs?\b/i)
@@ -77,7 +77,9 @@ describe('plan lines with jobs closed (ticket 289)', () => {
       if (/jobsOpen|isFeatureEnabled|^\s*(\/\/|\*)/.test(m[0])) continue
       throw new Error(`/pricing names jobs outside the switch: ${m[0].trim()}`)
     }
-    expect(read('lib/ai/cue/owner/help.ts')).toMatch(/planFeatures\(p, \{ jobsOpen \}\)/)
+    expect(read('lib/ai/cue/owner/help.ts')).toMatch(
+      /planFeatures\(p, \{ jobsOpen, marketplaceOpen \}\)/
+    )
     for (const f of [
       'app/(public)/pricing/PricingPlans.tsx',
       'app/dashboard/upgrade/UpgradePlans.tsx',
