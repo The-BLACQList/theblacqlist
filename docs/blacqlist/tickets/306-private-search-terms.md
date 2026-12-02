@@ -1,6 +1,6 @@
 # Ticket 306: Keep Search Terms and View Counts Private
 
-**Status:** PR open. Migration not yet applied on staging or prod (GATE-DATA, founder OK needed).
+**Status:** Merged #451 (`847412d`) 2026-12-02, founder "merge #451 and #452". Migration applied on staging, then prod, 2026-12-02 (founder "yes run the 306 migration on staging then prod"): anon and authenticated now get "permission denied"; service_role still reads (prod 10 search rows, 59 view rows).
 
 ## Why
 
@@ -33,7 +33,7 @@ Staging first, then prod, each with the founder's OK:
 2. Check: `set local role anon; select count(*) from get_top_search_queries(1000, 3650);` must fail with permission denied. Same for `get_top_listings_by_views`.
 3. Check the admin Analytics page still loads.
 
-Like the 23 migrations before it, this one is applied by SQL and not recorded in the migration ledger (known drift).
+Applied 2026-12-02 on both, in that order, with the checks above passing. Like the 23 migrations before it, this one is applied by SQL and not recorded in the migration ledger (known drift).
 
 ## Left As Is
 

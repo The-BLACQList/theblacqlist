@@ -1,6 +1,6 @@
 # Ticket 305: Safe `next` After Sign-In
 
-**Status:** PR open (founder "yes 1", 2026-12-02). Code only, no migration.
+**Status:** Merged #455 (`5336029`) 2026-12-02, founder "merge #454 and #455". Prod deploy success; `/api/health` 200 and `/api/health/flows` 5/5. Code only, no migration.
 
 ## Why
 
