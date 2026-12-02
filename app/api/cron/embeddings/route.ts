@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server'
-import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { refuseUnauthorizedCron } from '@/lib/cron/auth'
 import { isFeatureEnabled } from '@/lib/env'
@@ -47,8 +46,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   try {
-    // The new table and functions aren't in the generated types yet.
-    const supabase = createServiceClient() as unknown as SupabaseClient
+    const supabase = createServiceClient()
     const summary = await syncListingEmbeddings(supabaseEmbeddingStore(supabase), voyageDocumentEmbedder, { dry, now })
     // A run where every batch failed is a red run, not a quiet one.
     const status = summary.failedBatches > 0 && summary.embedded === 0 ? 500 : 200
