@@ -1,8 +1,8 @@
 # BLACQList Dev Ticket Index
 
-**Total tickets:** 214
+**Total tickets:** 281
 **Phases:** 0–18, plus V1 / V1.5 monetization work
-**Last updated:** 2026-11-21
+**Last updated:** 2026-12-02
 
 ---
 
@@ -291,6 +291,6 @@
 | [299](299-community-guidelines.md) | Community Guidelines page (`/guidelines`): racist or discriminatory language or behavior means a ban, working against uplifting Black-owned businesses means a restriction, AI images for flyers and ads only, links to photographers and designers, a person decides, one appeal within 14 days; Terms §6, §8, §12 point to it; footer link | V1.5 | P1 | — | Merged #443 | Founder 2026-12-01; copy only, effective on posting; [Needs professional review] (1981, Unruh); 300 builds photos, 303 builds Restrict and Ban |
 | [300](300-real-photos.md) | Real Photos Rule: gallery and team photos must be real (tick to confirm, AI check on the original file); AI flyers and ads go under Flyers & Ads with an AI-Made tag; Find a Creative links to photographers and designers; Report This Photo + admin Remove Photo | V1.5 | P1 | 193, 299 | Merged #444 `5e4ddbe` 2026-12-01, migration live staging + prod | Founder rule 2026-12-01, pick "By slot + AI check"; migration `20261210000000_real_photos.sql` not applied (GATE-DATA); 303 must keep `photo_report` in the queue CHECK |
 | [301](301-legal-entity-name.md) | Legal entity name: Terms, Privacy, the policy-update email and the business invite say "BLACQList, LLC" (Georgia SOS, control 20174368); the brand stays "The BLACQList"; the guard test blocks "The BLACQList, LLC" | V1.5 | P1 | 262 | Merged #441 `fdd3782` 2026-12-01, prod Ready | Ops request 2026-12-01 (founder checked SOS record); founder: DMCA directory amendment, Stripe legal name vs IRS record |
-| [302](302-trademark-symbol.md) | ™ on THE BLACQLIST: the header wordmark (desktop and phone menu), the wordmarks on pages without a header, and the About heading; the footer says "THE BLACQLIST is a trademark of BLACQList, LLC."; a test blocks ® | V1.5 | P1 | 301 | PR open 2026-12-01 | Ops request 2026-12-01 (founder: "add the ™ to the site"; USPTO serial 50245390); no titles or meta |
+| [302](302-trademark-symbol.md) | ™ on THE BLACQLIST: the header wordmark (desktop and phone menu), the wordmarks on pages without a header, and the About heading; the footer says "THE BLACQLIST is a trademark of BLACQList, LLC."; a test blocks ® | V1.5 | P1 | 301 | Merged #442 `6971eef` 2026-12-01 | Ops request 2026-12-01 (founder: "add the ™ to the site"; USPTO serial 50245390); no titles or meta |
 | [303](303-account-standing.md) | Account Standing: an admin can Restrict (no posting, pages out of Discover) or Ban (no sign-in, everything hidden, pages never re-added, paid plan cancelled, data kept); one appeal by email within 14 days; Report link on reviews and replies; Remove Review / Remove Reply; nothing automatic | V1.5 | P1 | 299 | Merged #445 `fc2a908` 2026-12-01, migration live staging + prod | Founder rules 2026-12-01 (four picks); migration 20261211000000 not applied, prod run = GATE-DATA; queue CHECK has photo_report + review_report |
 | [304](304-admin-role-rows.md) | Admin lockout fix: an admin with two admin-type role rows (a repeated admin row, or admin + super_admin) was sent home from /admin; the role check now reads every row and takes the strongest; Grant Admin no longer adds a second row | V1.5 | P1 | — | Merged #448 `041e6d6` 2026-12-01 | Founder 2026-12-01 "fix the admin lockout bug"; no one has two rows today (staging 3 admins, prod 1); code only, no migration |

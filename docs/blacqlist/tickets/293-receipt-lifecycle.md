@@ -1,6 +1,6 @@
 # Ticket 293: Receipt Lifecycle Before Launch
 
-**Status:** Built, PR open. Code only, no migration. Merge waits for the founder's OK.
+**Status:** Merged #429 (`4abf26c`) 2026-11-28. Code only, no migration.
 
 ## Why
 

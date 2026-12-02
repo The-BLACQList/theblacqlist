@@ -1,6 +1,6 @@
 # Ticket 302: ™ on THE BLACQLIST
 
-**Status:** PR open 2026-12-01. Code only, no migration. The merge waits for the founder.
+**Status:** Merged #442 (`6971eef`) 2026-12-01. Code only, no migration.
 
 ## Why
 
