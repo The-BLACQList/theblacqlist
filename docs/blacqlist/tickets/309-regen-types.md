@@ -1,6 +1,6 @@
 # Ticket 309: Regenerate Supabase Types From Prod
 
-**Status:** PR open, not merged. Founder approved "yes 5" 2026-12-02. Types only, no migration, no runtime change.
+**Status:** PR #453 open, not merged. Founder approved "yes 5" 2026-12-02. Types only, no migration, no runtime change.
 
 ## Why
 
@@ -29,7 +29,7 @@ Code reached the missing objects through untyped casts (`as unknown as SupabaseC
 
 **Proof:** regenerating from prod into a temp file and running `diff` against the committed `types.ts` prints nothing. Staging gives the same output.
 
-**Tests:** `tsc` clean, eslint 0 errors (the 2 old warnings), full unit suite passing, `next build` passing.
+**Tests:** `tsc` clean, eslint 0 errors (the 2 old warnings), full unit suite 6,497 passing (300 skipped). `next build` compiles locally; CI runs the full build with staging keys.
 
 ## Left As Is
 
