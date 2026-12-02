@@ -10,6 +10,7 @@ import { setOnboardingRoleAction } from '@/lib/actions/account/setOnboardingRole
 import type { PlaceSuggestion } from '@/lib/geo/placeQueries'
 import type { OnboardingRole } from '@/lib/auth/onboardingRole'
 import { ONBOARDING_INTERESTS } from '@/lib/onboarding/interests'
+import { safeNextOrNull } from '@/lib/services/auth/safeNext'
 import { cn } from '@/lib/utils'
 
 function SubmitButton({ label }: { label: string }) {
@@ -56,7 +57,9 @@ export function OnboardingFlow({ savedRole }: OnboardingFlowProps) {
   const [roleState, roleAction] = useActionState(setOnboardingRoleAction, null)
 
   function getPostOnboardingDestination() {
-    if (next && next.startsWith('/')) return next
+    // Ticket 305: only a path on this site (no `/\host`, `//host` or scheme).
+    const safe = safeNextOrNull(next)
+    if (safe) return safe
     if (isOwner) return '/claim'
     return '/account/saved'
   }

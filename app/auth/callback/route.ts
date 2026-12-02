@@ -1,9 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-
-function isSafeRedirect(value: string | null): value is string {
-  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')
-}
+import { safeNext } from '@/lib/services/auth/safeNext'
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const { searchParams, origin } = request.nextUrl
@@ -51,6 +48,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     return NextResponse.redirect(failRedirect)
   }
 
-  const destination = isSafeRedirect(next) ? next : '/onboarding'
+  // Ticket 305: only a path on this site (no `/\host`, `//host` or scheme).
+  const destination = safeNext(next, '/onboarding')
   return NextResponse.redirect(`${origin}${destination}`)
 }
