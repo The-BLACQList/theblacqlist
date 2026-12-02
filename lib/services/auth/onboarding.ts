@@ -1,4 +1,5 @@
 import type { User } from '@supabase/supabase-js'
+import { safeNextOrNull } from '@/lib/services/auth/safeNext'
 
 /**
  * Where a person goes after signing in, and how we know whether they have
@@ -26,10 +27,6 @@ export function hasCompletedOnboarding(
   return typeof value === 'string' && value.length > 0
 }
 
-function isSafeRedirect(value: string | null | undefined): value is string {
-  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')
-}
-
 /**
  * An explicit `next` wins — the person was going somewhere and the guard sent
  * them through sign-in on the way. Without one, an account that has not been
@@ -41,7 +38,9 @@ export function postSignInDestination(
   user: Pick<User, 'user_metadata'> | null | undefined,
   ownsPages = false
 ): string {
-  if (isSafeRedirect(next)) return next
+  // Ticket 305: only a path on this site (no `/\host`, `//host` or scheme).
+  const safe = safeNextOrNull(next)
+  if (safe) return safe
   if (!hasCompletedOnboarding(user)) return '/onboarding'
   return ownsPages ? '/dashboard' : '/account'
 }

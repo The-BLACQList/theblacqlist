@@ -7,10 +7,7 @@ import {
   failureRedirectFor,
   parseConfirmLinkType,
 } from '@/lib/services/auth/confirmLink'
-
-function isSafeRedirect(value: string | null): value is string {
-  return typeof value === 'string' && value.startsWith('/') && !value.startsWith('//')
-}
+import { safeNext } from '@/lib/services/auth/safeNext'
 
 // Confirms a password-reset (recovery) or sign-up (signup/email) link via
 // token_hash + verifyOtp. Unlike the PKCE `?code` exchange, verifyOtp needs NO
@@ -29,7 +26,8 @@ export async function confirmOtpAction(formData: FormData): Promise<void> {
     redirect(failureRedirectFor(type))
   }
 
-  const next = isSafeRedirect(nextRaw) ? nextRaw : defaultNextFor(type)
+  // Ticket 305: only a path on this site (no `/\host`, `//host` or scheme).
+  const next = safeNext(nextRaw, defaultNextFor(type))
 
   const supabase = await createClient()
   const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash })
