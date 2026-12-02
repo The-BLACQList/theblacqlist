@@ -1,6 +1,6 @@
 # Ticket 291: Discover, Search and Cue Follow the Jobs Switch
 
-**Status:** Built, PR open. Founder 2026-11-27: "I changed my mind for the final time. We'll take jobs off altogether." Asked about Discover the same day: "Hide them".
+**Status:** Merged #427 (`1a0a5a6`) 2026-11-27. Founder 2026-11-27: "I changed my mind for the final time. We'll take jobs off altogether." Asked about Discover the same day: "Hide them".
 
 ## Why
 
