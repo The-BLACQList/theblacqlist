@@ -29,7 +29,7 @@ Valid paths behave as before: `/dashboard/upgrade`, `/claim/abc?x=1`, `/atlanta/
 - sign-in destination: the staging repro (`/\host` and `/%5Chost`) now lands on `/account` or `/dashboard`;
 - wiring: all four places import `safeNext` and the old checks are gone.
 
-The sign-in repro and wiring tests fail on the old code. With the other auth and onboarding tests (`auth-confirm-flow`, `coming-soon-gate`, `onboarding-role`, `app-url`): 96 passing locally; CI runs the full suite.
+The sign-in repro and wiring tests fail on the old code. With the other auth and onboarding tests (`auth-confirm-flow`, `coming-soon-gate`, `onboarding-role`, `app-url`): 96 passing locally. Full unit suite on CI (PR #455): 6,547 passing, 303 skipped.
 
 ## Left As Is
 
