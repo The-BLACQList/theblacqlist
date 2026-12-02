@@ -72,7 +72,7 @@ export async function markSuggestionUsed(input: {
         metadata: {
           ...existing,
           edited_before_save: savedText.trim() !== loaded.suggestion.suggestionText.trim(),
-        } as Json,
+        } as NonNullable<Json>,
       })
       .eq('id', loaded.suggestion.id)
       .eq('listing_id', listingId)

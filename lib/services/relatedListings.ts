@@ -8,8 +8,6 @@ import 'server-only'
 // FEATURE_SEMANTIC_SEARCH is on and VOYAGE_API_KEY is set; every failure is
 // an empty list.
 
-import type { SupabaseClient } from '@supabase/supabase-js'
-
 import { isFeatureEnabled } from '@/lib/env'
 import { DEFAULT_RADIUS_MILES } from '@/lib/listings/location-params'
 import { distanceMiles, type LatLng } from '@/lib/map/distance'
@@ -26,8 +24,7 @@ export function meaningSearchOn(): boolean {
 export const voyageRelatedDeps: RelatedDeps = {
   embed: (text) => voyageEmbedQuery(text),
   async nearest({ embedding, limit, minSimilarity, cityId }) {
-    // The function isn't in the generated types yet.
-    const client = createServiceClient() as unknown as SupabaseClient
+    const client = createServiceClient()
     const { data, error } = await client.rpc('search_listings_semantic', {
       p_embedding: toPgVector(embedding),
       p_model: VOYAGE_MODEL,

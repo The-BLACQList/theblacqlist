@@ -13,6 +13,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import { toPgVector, voyageEmbed, VOYAGE_BATCH_MAX, VOYAGE_MODEL, type VoyageResult } from '@/lib/search/voyage'
+import type { Database } from '@/lib/supabase/database'
 
 export interface PendingListing {
   listing_id: string
@@ -111,11 +112,8 @@ export async function syncListingEmbeddings(
 /** Voyage, as documents. */
 export const voyageDocumentEmbedder: Embedder = (texts) => voyageEmbed(texts, 'document')
 
-/**
- * The store on Supabase, service role. The new table and functions aren't in
- * the generated types yet, so the client is untyped here.
- */
-export function supabaseEmbeddingStore(client: SupabaseClient): EmbeddingStore {
+/** The store on Supabase, service role. */
+export function supabaseEmbeddingStore(client: SupabaseClient<Database>): EmbeddingStore {
   return {
     async pending(model, limit) {
       const { data, error } = await client.rpc('listing_embeddings_pending', { p_model: model, p_limit: limit })
