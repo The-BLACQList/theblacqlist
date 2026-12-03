@@ -1,0 +1,11 @@
+{
+  "//": "For npx tsx --tsconfig scripts/eval/tsconfig.json: the app's paths, plus server-only mapped to Next's empty module, as vitest.config.ts does.",
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "baseUrl": "../..",
+    "paths": {
+      "@/*": ["./*"],
+      "server-only": ["./node_modules/next/dist/compiled/server-only/empty.js"]
+    }
+  }
+}

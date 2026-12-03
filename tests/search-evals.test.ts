@@ -81,7 +81,7 @@ function hits(e: DiscoveryEntity, q: string): number {
 /** queryListings as the eval needs it: category filter, AND search, the rescue. */
 async function fakeQueryListings(
   p: ListingsParams
-): Promise<{ entities: DiscoveryEntity[]; understood?: { mode: 'search' | 'browse'; words: string[] } }> {
+): Promise<{ entities: DiscoveryEntity[]; understood?: { mode: 'search' | 'browse'; words: string[]; literalTotal: number } }> {
   const parent = EVAL_CATEGORIES.find((c) => c.slug === p.category)
   const pool = p.category
     ? ENTITIES.filter((e) => {
@@ -102,7 +102,7 @@ async function fakeQueryListings(
   const u = understandQuery(q)
   const rescued = u.mode === 'search' ? search(u.tsQuery!) : u.mode === 'browse' ? pool : []
   if (rescued.length === 0 || u.mode === 'none') return { entities: [] }
-  return { entities: rescued.slice(0, 24), understood: { mode: u.mode, words: u.words } }
+  return { entities: rescued.slice(0, 24), understood: { mode: u.mode, words: u.words, literalTotal: 0 } }
 }
 
 /** Cue's search dependency: the entities only. */

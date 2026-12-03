@@ -11,6 +11,9 @@ import {
 } from '@/lib/listings/facets'
 import { typeOrFilter } from '@/lib/listings/type-shortcuts'
 import { logZeroResultSearch } from '@/lib/search/zeroResultLog'
+import { stripFillerPhrases, withTechIt } from '@/lib/search/understand'
+import { runRescue } from '@/lib/search/rescue'
+import { loadRescueCategories } from '@/lib/search/rescueCategories'
 import { attachJobCardData } from '@/lib/listings/jobCardQuery'
 import type { JobCardDetails } from '@/types'
 import type { SearchQueryParams } from '@/lib/validations/search'
@@ -116,7 +119,10 @@ export async function searchListings(
   params: SearchQueryParams
 ): Promise<{ results: SearchResult[]; total: number }> {
   const supabase = await createClient()
-  const q = params.q?.trim() || undefined
+  const typed = params.q?.trim() || undefined
+  // The same reading of the words as /discover and /search (tickets 257 and
+  // 317): "IT support" keeps its "IT", "near me" and "open now" go.
+  const q = typed ? stripFillerPhrases(withTechIt(typed)) || undefined : undefined
   const limit = params.limit
   const offset = (params.page - 1) * limit
 
@@ -151,7 +157,7 @@ export async function searchListings(
   // Zero-result searches only, anonymous, kept 90 days (ticket 142). The
   // RPC path throws on an outage instead of answering degraded, so any zero
   // that reaches here is a real "we have nothing for this".
-  const zeroResultLog = { query: q, page: params.page, cityId, categorySlug: params.category }
+  const zeroResultLog = { query: typed, page: params.page, cityId, categorySlug: params.category }
 
   // Deep facets (attributes / price / open-now / radius) are implemented only in
   // search_listings_faceted — PostgREST cannot express them against this table.
@@ -211,20 +217,33 @@ export async function searchListings(
     // caller asked for — the defect this checkpoint exists to fix.
     if (faceted.error) throw new Error('Faceted search RPC unavailable')
 
+    // Fewer than three matched as typed: the same rescue as the grid adds
+    // more after them (ticket 317, lib/search/rescue.ts).
+    const rescued = await runRescue({
+      resolved,
+      literal: faceted,
+      limit,
+      offset,
+      run: (p, l, o) => searchFacetedIds(supabase, p, sort, l, o),
+      loadCategories: () => loadRescueCategories(supabase),
+    })
+    const page = rescued ?? faceted
+
     let results: SearchResult[] = []
-    if (faceted.ids.length > 0) {
+    if (page.ids.length > 0) {
       const { data: facetRows } = await supabase
         .from('listings')
         .select(SELECT)
-        .in('id', faceted.ids)
+        .in('id', page.ids)
         // Ticket 303: a restricted owner's pages stay up but leave search.
         .eq('discover_hold', false)
       const byId = new Map<string, SearchResult>()
       for (const raw of (facetRows as unknown as RawSearchRow[]) ?? [])
         byId.set(raw.id, mapRow(raw))
       // .in() does not preserve order — restore the RPC's ranking.
-      results = faceted.ids.map((id) => byId.get(id)).filter((r): r is SearchResult => !!r)
-      // Jobs closed (ticket 291): the RPC has no type exclusion, so drop job rows here.
+      results = page.ids.map((id) => byId.get(id)).filter((r): r is SearchResult => !!r)
+      // Jobs closed (ticket 291). The RPC leaves them out too since ticket 317;
+      // this stays for a database without that migration.
       if (!isFeatureEnabled('jobsOpen')) results = results.filter((r) => r.entity_type !== 'job')
     }
 
@@ -234,8 +253,14 @@ export async function searchListings(
     // category are the coarse location signal this log is allowed to carry.
     // See data-privacy.md ("minimize what you pull").
     await attachJobCardData(supabase, results)
-    logZeroResultSearch({ ...zeroResultLog, resultCount: faceted.total })
-    return { results, total: faceted.total }
+    logZeroResultSearch({
+      ...zeroResultLog,
+      resultCount: faceted.total,
+      rescued: rescued
+        ? { shown: rescued.total, category: rescued.understood.category?.slug }
+        : null,
+    })
+    return { results, total: page.total }
   }
 
   // Reached only when there is NO query string: a plain browse by city,

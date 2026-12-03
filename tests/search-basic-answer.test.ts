@@ -47,7 +47,7 @@ function fakeSearch(by: { q?: number[]; category?: number[] | Record<string, num
       const entities = (by.q ?? []).map((n) => entity(n))
       return by.typed || entities.length === 0
         ? { entities }
-        : { entities, understood: { mode: 'search' as const, words: [] } }
+        : { entities, understood: { mode: 'search' as const, words: [], literalTotal: 0 } }
     }
     return { entities: [] }
   })
