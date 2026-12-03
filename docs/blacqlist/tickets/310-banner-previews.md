@@ -1,6 +1,6 @@
 # Ticket 310: Banner Guide and Previews
 
-**Status:** PR open. Code only, no migration.
+**Status:** Merged #457 (`c630678`) 2026-12-03, founder "merge #457, #458 and #459". Prod deploy success; `/api/health` 200 and `/api/health/flows` 5/5. Code only, no migration.
 
 ## Why
 
