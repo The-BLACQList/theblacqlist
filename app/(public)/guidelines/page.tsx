@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 
 export const revalidate = false
 
-const PHOTOGRAPHERS_HREF = categoryFilterHref({ slug: 'photography' }) ?? '/discover'
+const PHOTOGRAPHERS_HREF = categoryFilterHref({ slug: 'photography-videography' }) ?? '/discover'
 const DESIGNERS_HREF = categoryFilterHref({ slug: 'graphic-design' }) ?? '/discover'
 
 const linkClass = 'text-amber hover:underline'

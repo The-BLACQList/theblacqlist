@@ -47,7 +47,8 @@ describe('Community Guidelines page (ticket 299)', () => {
   })
 
   it('points owners to photographers and graphic designers', () => {
-    expect(page).toContain("slug: 'photography'")
+    // The parent category, where photographers are filed (ticket 312).
+    expect(page).toContain("slug: 'photography-videography'")
     expect(page).toContain("slug: 'graphic-design'")
   })
 

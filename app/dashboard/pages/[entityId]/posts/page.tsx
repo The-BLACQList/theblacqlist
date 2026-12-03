@@ -7,6 +7,7 @@ import { offerGrowthTo, offerPremiumTo } from '@/lib/marketplace/entitlements'
 import { upgradeTarget } from '@/lib/stripe/planChecks'
 import { toOwnerPosts } from '@/lib/listings/happeningNow'
 import { PostsManager } from '@/components/dashboard/PostsManager'
+import { toCreativeNear } from '@/components/dashboard/FindACreative'
 import { itemHelp } from '@/lib/ai/itemHelpServer'
 
 // Happening now posts for one page (owner-experience round 2, part F).
@@ -24,7 +25,11 @@ export default async function PostsPage({ params }: Props) {
 
   const { data: listing } = await supabase
     .from('listings')
-    .select('id, name, entity_type, tier, status')
+    .select(
+      `id, name, entity_type, tier, status,
+       cities!listings_city_id_fkey(slug),
+       listing_details_business(lat, lng)`
+    )
     .eq('id', entityId)
     .eq('owner_user_id', owner.user.id)
     .is('deleted_at', null)
@@ -58,6 +63,16 @@ export default async function PostsPage({ params }: Props) {
     itemHelp(listing.tier, 'happening_now_post'),
   ])
 
+  // Keeps the Find a Creative line local (ticket 312). One-to-one embeds can
+  // come back as an object or a one-row array.
+  const one = <T,>(v: unknown): T | null =>
+    (Array.isArray(v) ? (v[0] ?? null) : (v ?? null)) as T | null
+  const pin = one<{ lat: unknown; lng: unknown }>(listing.listing_details_business)
+  const creativeArea = {
+    citySlug: one<{ slug: string }>(listing.cities)?.slug ?? null,
+    near: toCreativeNear(pin?.lat, pin?.lng),
+  }
+
   return (
     <div className="max-w-2xl space-y-6">
       <div>
@@ -82,6 +97,7 @@ export default async function PostsPage({ params }: Props) {
         upgradeTo={upgradeTarget(listing.tier, growthOpen, premiumOpen)}
         initialNow={new Date().toISOString()}
         aiHelp={aiHelp}
+        creativeArea={creativeArea}
       />
     </div>
   )

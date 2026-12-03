@@ -12,6 +12,7 @@ import {
 import { CollectiveSubmit, useSectionSave } from '@/components/listings/finish/ProfileSave'
 import { PlanLimitNote } from '@/components/dashboard/PlanLimitNote'
 import { VideoUploadField } from '@/components/dashboard/VideoUploadField'
+import { FindACreative, type CreativeArea } from '@/components/dashboard/FindACreative'
 import { LISTING_VIDEO_BUCKET } from '@/lib/video/listingVideo'
 import { checkVideoAdd, type UpgradeTarget } from '@/lib/stripe/planChecks'
 import { videoLimit } from '@/lib/stripe/features'
@@ -28,6 +29,8 @@ interface Props {
   storageUrl: string
   /** The plan the limit note offers (`upgradeTarget`), or null for no link. */
   upgradeTo: UpgradeTarget
+  /** Keeps the Find a Creative line local (ticket 312). */
+  creativeArea?: CreativeArea
 }
 
 function intro(limit: number | null): string {
@@ -253,6 +256,7 @@ export function VideoSection({
   hiddenIds,
   storageUrl,
   upgradeTo,
+  creativeArea,
 }: Props) {
   const live = useLivePage()
   const limit = videoLimit(tier)
@@ -288,6 +292,7 @@ export function VideoSection({
           />
         </>
       )}
+      <FindACreative soft {...creativeArea} />
     </SectionShell>
   )
 }

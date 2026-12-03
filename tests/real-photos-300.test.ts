@@ -290,16 +290,20 @@ describe('the dashboard', () => {
   })
 
   it('points owners at photographers and designers, in their city when known', () => {
-    expect(creativeHref('photography', 'atlanta')).toBe('/discover/atlanta?category=photography')
+    // Ticket 312 moved photographers to the parent category and added the map point;
+    // tests/find-local-creatives-312.test.ts covers the links in full.
+    expect(creativeHref('photography-videography', 'atlanta')).toBe(
+      '/discover/atlanta?category=photography-videography'
+    )
     expect(creativeHref('graphic-design', null)).toBe('/discover?category=graphic-design')
     const html = renderToStaticMarkup(createElement(FindACreative, { citySlug: 'atlanta' }))
-    expect(html).toContain('Need Real Photos or a Designer?')
-    expect(html).toContain('/discover/atlanta?category=photography')
+    expect(html).toContain('Need Better Photos or Video?')
+    expect(html).toContain('/discover/atlanta?category=photography-videography')
     expect(html).toContain('/discover/atlanta?category=graphic-design')
     expect(html).toContain('The BLACQList')
     const soft = renderToStaticMarkup(createElement(FindACreative, { soft: true }))
     expect(soft).toContain('data-find-a-creative="soft"')
-    expect(soft).toContain('/discover?category=photography')
+    expect(soft).toContain('/discover?category=photography-videography')
   })
 })
 
