@@ -521,6 +521,7 @@ export function PageFinishView({
         }
         fullPageMissing={fullPageMissing}
         fullPageUpsell={fullPageUpsell}
+        photoLimit={photoCap}
       />
     ),
     'main-button': (

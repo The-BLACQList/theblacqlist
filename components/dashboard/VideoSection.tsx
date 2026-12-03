@@ -33,6 +33,9 @@ interface Props {
   creativeArea?: CreativeArea
 }
 
+/** What makes a video look good on the page (ticket 311). */
+const VIDEO_TIPS = 'Landscape, 1080p, 30 to 90 seconds, steady camera, good light.'
+
 function intro(limit: number | null): string {
   const base = 'Upload your own video, or link one from YouTube or Vimeo.'
   if (limit === null) return `${base} Your page shows them in this order.`
@@ -46,6 +49,9 @@ function SectionShell({ limit, children }: { limit: number | null; children: Rea
       <div className="px-5 py-4 border-b border-charcoal/8">
         <h2 className="font-headline text-base text-brand-black">Video</h2>
         <p className="font-body text-xs text-charcoal-soft mt-0.5">{intro(limit)}</p>
+        <p className="font-body text-xs text-charcoal-soft mt-1" data-video-tips="">
+          <span className="font-semibold text-charcoal">Video Tips:</span> {VIDEO_TIPS}
+        </p>
       </div>
       <div className="px-5 py-4 space-y-4">{children}</div>
     </div>
@@ -284,7 +290,7 @@ export function VideoSection({
         <PlanLimitNote upgradeTo={upgradeTo}>{full}</PlanLimitNote>
       ) : (
         <>
-          <VideoUploadField listingId={listingId} live={live} />
+          <VideoUploadField listingId={listingId} live={live} creativeArea={creativeArea} />
           <AddLinkForm
             key={videos.map((v) => v.id).join(',')}
             listingId={listingId}

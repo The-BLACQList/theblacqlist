@@ -141,6 +141,9 @@ export async function storeListingImage(args: {
       file_path: path,
       file_type: image.contentType,
       file_size_bytes: image.bytes.length,
+      // Ticket 311: the stored size, so later checks need not download it.
+      width: image.width,
+      height: image.height,
       uploaded_by: userId,
       display_order: (last?.display_order ?? -1) + 1,
       // ai_made is only sent when true, so a database without the ticket 300

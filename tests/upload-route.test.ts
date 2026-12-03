@@ -168,9 +168,10 @@ const MAGIC: Record<string, number[]> = {
 }
 
 // Listing photos are decoded and re-encoded (ticket 127), so an image body must
-// be a real image. These are 4x4 pixels, padded with zeros when a case needs a
-// file of a given size; decoders stop at the end of the image data.
-const tiny = () => sharp({ create: { width: 4, height: 4, channels: 3, background: '#c9a227' } })
+// be a real image. These are 800x800 pixels (ticket 311 refuses tiny gallery,
+// cover and logo images), padded with zeros when a case needs a file of a given
+// size; decoders stop at the end of the image data.
+const tiny = () => sharp({ create: { width: 800, height: 800, channels: 3, background: '#c9a227' } })
 const REAL: Record<string, Uint8Array> = {
   'image/jpeg': new Uint8Array(await tiny().jpeg().toBuffer()),
   'image/png': new Uint8Array(await tiny().png().toBuffer()),
@@ -609,7 +610,7 @@ describe('failures and the response shape', () => {
 // and ads may use AI. The check reads the file as sent, before re-encoding.
 
 const AI_JPEG = new Uint8Array(
-  await sharp({ create: { width: 4, height: 4, channels: 3, background: '#c9a227' } })
+  await sharp({ create: { width: 800, height: 800, channels: 3, background: '#c9a227' } })
     .withExif({ IFD0: { Software: 'Adobe Firefly' } })
     .jpeg()
     .toBuffer()
@@ -683,5 +684,66 @@ describe('Real Photos Rule (ticket 300)', () => {
   it('still strips the metadata it read from what is stored', async () => {
     await POST(listingMedia({ file: aiFile(), photo_purpose: 'promo' }))
     expect((await sharp(h.calls.uploadedBytes!).metadata()).exif).toBeUndefined()
+  })
+})
+
+// =============================================================================
+// Photo size (ticket 311)
+// =============================================================================
+// Warn, still allow: the dashboard warns about a soft photo. Only a truly tiny
+// gallery, cover or logo image is refused, read from the re-encoded image.
+
+async function sized(width: number, height: number, type: 'image/jpeg' | 'image/png' = 'image/jpeg') {
+  const img = sharp({ create: { width, height, channels: 3, background: '#c9a227' } })
+  const bytes = type === 'image/png' ? await img.png().toBuffer() : await img.jpeg().toBuffer()
+  return new File([new Uint8Array(bytes)], type === 'image/png' ? 'p.png' : 'p.jpg', { type })
+}
+
+describe('photo size (ticket 311)', () => {
+  it('refuses a tiny gallery photo with IMAGE_TOO_SMALL and the tip, and stores nothing', async () => {
+    const res = await POST(listingMedia({ file: await sized(500, 300) }))
+    expect(res.status).toBe(422)
+    const json = await body(res)
+    expect(json.code).toBe('IMAGE_TOO_SMALL')
+    expect(json.error).toBe(
+      'This photo is only 500 × 300 pixels. Choose one at least 600 pixels on its longest side. 1920 pixels wide or larger looks best.'
+    )
+    expect(h.calls.uploadPath).toBeNull()
+    expect(h.calls.inserted).toBeNull()
+  })
+
+  it('takes a soft gallery photo (warn, still allow) and saves its width and height', async () => {
+    const res = await POST(listingMedia({ file: await sized(900, 600) }))
+    expect(res.status).toBe(201)
+    expect(h.calls.inserted).toMatchObject({ width: 900, height: 600 })
+  })
+
+  it('saves the stored size, not the original, for a photo past the stored edge', async () => {
+    const res = await POST(listingMedia({ file: await sized(3000, 1500) }))
+    expect(res.status).toBe(201)
+    expect(h.calls.inserted).toMatchObject({ width: 2400, height: 1200 })
+  })
+
+  it('refuses a logo under 150px on its short side, and takes a soft or off-square one', async () => {
+    const tinyLogo = await POST(listingMedia({ file: await sized(400, 120, 'image/png'), media_role: 'logo' }))
+    expect(tinyLogo.status).toBe(422)
+    expect((await body(tinyLogo)).code).toBe('IMAGE_TOO_SMALL')
+
+    expect((await POST(listingMedia({ file: await sized(200, 200, 'image/png'), media_role: 'logo' }))).status).toBe(201)
+    expect((await POST(listingMedia({ file: await sized(600, 300, 'image/png'), media_role: 'logo' }))).status).toBe(201)
+  })
+
+  it('refuses a banner under 600px on its long side', async () => {
+    const res = await POST(listingMedia({ file: await sized(500, 250), media_role: 'cover' }))
+    expect(res.status).toBe(422)
+    expect((await body(res)).code).toBe('IMAGE_TOO_SMALL')
+    expect(h.calls.uploadPath).toBeNull()
+  })
+
+  it('leaves post and team photos as they were', async () => {
+    for (const media_role of ['post', 'team']) {
+      const res = await POST(listingMedia({ file: await sized(100, 100), media_role }))
+      expect(res.status).toBe(201)
+    }
   })
 })

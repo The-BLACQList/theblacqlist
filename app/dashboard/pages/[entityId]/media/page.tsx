@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { requireOwner } from '@/lib/dashboard/guard'
 import { MediaGrid } from '@/components/dashboard/MediaGrid'
+import { photoLimit } from '@/lib/stripe/features'
 
 interface Props {
   params: Promise<{ entityId: string }>
@@ -14,7 +15,7 @@ export default async function MediaPage({ params }: Props) {
 
   const { data: listing } = await supabase
     .from('listings')
-    .select('id, name, entity_type, cover_image_path, cities!listings_city_id_fkey(slug)')
+    .select('id, name, entity_type, cover_image_path, tier, cities!listings_city_id_fkey(slug)')
     .eq('id', entityId)
     .eq('owner_user_id', owner.user.id)
     .is('deleted_at', null)
@@ -52,6 +53,7 @@ export default async function MediaPage({ params }: Props) {
         listingId={listing.id}
         coverImagePath={listing.cover_image_path}
         citySlug={citySlug}
+        photoLimit={photoLimit(listing.tier)}
       />
     </div>
   )
