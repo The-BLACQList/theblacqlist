@@ -19,8 +19,13 @@ export const revalidate = false
  * placement engine, where it means something materially different.
  *
  * The order of the sections below mirrors the actual ORDER BY in
- * search_listings_faceted (20260924000000_type_shortcuts_relevance.sql). If the ranking
+ * search_listings_faceted (20261214000000_search_match_first.sql). If the ranking
  * changes, this page changes in the same PR.
+ *
+ * 2026-12-03 (ticket 317, founder: best match first): section 2 now names the
+ * full-name and name-starts groups, and says the closer match leads inside a
+ * group. How closely the words match (ts_rank) moved above featured, activity
+ * and plan, which only break ties now.
  *
  * Rewritten 2026-09-23. Section 2 used to read "Black-owned businesses are
  * centered" and described the `(ownership_label = 'black_owned') DESC` key that
@@ -91,10 +96,12 @@ export default function HowRankingWorksPage() {
             </h2>
             <p>
               When you type something, this is the first thing that matters. We score every business
-              against your search terms and group the results by how well they matched. A business
-              whose name, tagline, or category matches your words is listed ahead of one that only
-              mentions them somewhere in its description. Nothing further down this page can lift a
-              weaker match above a better one.
+              against your search terms and group the results by how well they matched. Type a
+              business&rsquo;s full name and that business comes first. A business whose name starts
+              with your words comes next, then one whose name, tagline, or category matches your
+              words, ahead of one that only mentions them somewhere in its description. Inside each
+              group, the closer match comes first. Nothing further down this page can lift a weaker
+              match above a better one.
             </p>
             <p>
               When you are browsing rather than searching, on a city page, a category, or the map,

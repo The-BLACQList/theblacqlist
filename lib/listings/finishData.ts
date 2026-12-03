@@ -3,7 +3,8 @@ import 'server-only'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { ownershipLabelText, type OwnershipLabel } from '@/lib/constants/listing'
 import { resolveMediaPath } from '@/lib/listings/coverImage'
-import { loadAttributeGroups, type FacetGroupData } from '@/lib/listings/facets'
+import { loadAttributeGroups, loadCategoryNodes, type FacetGroupData } from '@/lib/listings/facets'
+import { listingGroups, topCategorySlug } from '@/lib/listings/attributeScope'
 import { levelsForCategory, isBusinessLevel, type BusinessLevel } from '@/lib/listings/levels'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { socialLinksShowOnPage } from '@/lib/stripe/features'
@@ -159,7 +160,7 @@ export async function loadFinishData(
     .select(
       `id, name, slug, status, trust_tier, entity_type, tier, source, tagline,
        meta_title, meta_description, cover_image_path, logo_path, ownership_label,
-       categories!listings_category_id_fkey(name),
+       category_id, categories!listings_category_id_fkey(name),
        cities!listings_city_id_fkey(slug, name, states!cities_state_id_fkey(code)),
        listing_details_business(${DETAIL_COLUMNS})`
     )
@@ -173,7 +174,8 @@ export async function loadFinishData(
   // Fail-soft reads: a section with no rows (or a table not yet migrated on a
   // branch database) shows empty instead of breaking the page.
   const [
-    attributeGroups,
+    typeGroups,
+    categoryNodes,
     { data: attrRows },
     { data: videoRows },
     { data: linkRows },
@@ -187,6 +189,7 @@ export async function loadFinishData(
     { data: albumRows, error: albumError },
   ] = await Promise.all([
     loadAttributeGroups(supabase, row.entity_type),
+    loadCategoryNodes(supabase),
     supabase.from('listing_attributes').select('value_id').eq('listing_id', row.id),
     supabase
       .from('listing_videos')
@@ -269,6 +272,12 @@ export async function loadFinishData(
   }))
 
   const ownership = row.ownership_label as OwnershipLabel | null
+
+  // Cuisine is for Food & Dining pages only (ticket 316).
+  const attributeGroups = listingGroups(typeGroups, {
+    topCategorySlug: topCategorySlug(categoryNodes, { id: row.category_id }),
+    entityType: row.entity_type,
+  })
 
   const levelData = levelError ? null : (levelRow as {
     primary_level?: string | null

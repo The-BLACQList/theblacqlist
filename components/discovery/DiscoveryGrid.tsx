@@ -9,6 +9,7 @@ import { CardDistanceProvider } from '@/components/entities/CardDistance'
 import type { LatLng } from '@/lib/map/distance'
 import type { DiscoveryEntity } from '@/types'
 import { BUSINESS_LEVELS, LEVEL_META } from '@/lib/listings/levels'
+import { LISTINGS_PAGE_SIZE_DEFAULT, showingCount } from '@/lib/listings/showing'
 
 interface DiscoveryGridProps {
   entities: DiscoveryEntity[]
@@ -18,6 +19,8 @@ interface DiscoveryGridProps {
   error?: string | null
   nextPageUrl?: string
   currentPage?: number
+  /** Results per page, for "Showing X of Y". The grid pages by 24. */
+  pageSize?: number
   /** Miles, when a Near You search is active. Drives its own empty state. */
   radiusMiles?: number | null
   /** True when the radius search could not run at all (see lib/listings/query.ts). */
@@ -255,6 +258,7 @@ export function DiscoveryGrid({
   error = null,
   nextPageUrl,
   currentPage = 1,
+  pageSize = LISTINGS_PAGE_SIZE_DEFAULT,
   radiusMiles = null,
   radiusUnavailable = false,
   filtersUnavailable = false,
@@ -296,7 +300,7 @@ export function DiscoveryGrid({
     return <EmptyState query={query} />
   }
 
-  const showing = Math.min(currentPage * entities.length, total)
+  const showing = showingCount({ entities, total, currentPage, pageSize })
 
   const grid = (
     <CardGrid cols={{ base: 1, sm: 2, lg: 3, xl: 4 }} gap="md">

@@ -1,6 +1,6 @@
 # Ticket 315: Re-file Listings and Cuisine Tags
 
-**Status:** PR open. Stacked on 313 (#463). One GATE-DATA migration, applied last, plus a re-file run on each database (founder OK for each step).
+**Status:** Applied 2026-12-03 (founder approved the pre-marked sheet, "yes, approve the sheet as marked"). Re-file run on staging (57 moves, 346 Cuisine tags, run `315-8ac38c210466`) then prod (53 moves, 300 tags on 218 listings, run `315-7417d06512fc`); prod has 0 published non-job listings on a group and 0 on retired categories. Founder added one move: Wadada Healthy Market & Juice Bar → Grocery & Markets (a listing holds one category). Guard migration `20261215000000` live on staging + prod (staging test: a move onto a group is refused). Re-embed: no manual run needed; the daily embeddings cron (07:00 UTC) re-embeds every listing whose text changed (776 pending on prod after 317's place-text change, under its 1,000 limit).
 
 ## Why
 

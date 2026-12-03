@@ -223,6 +223,10 @@ const { queryListings } = await import('@/lib/listings/query')
 const searches = () => h.rpcCalls.filter((c) => c.fn === 'search_listings_faceted')
 const empty = () => ({ data: [], error: null })
 const found = () => ({ data: [{ id: 'l1', total_count: 1 }], error: null })
+const foundThree = () => ({
+  data: ['l1', 'l2', 'l3'].map((id) => ({ id, total_count: 3 })),
+  error: null,
+})
 
 beforeEach(() => {
   h.state.rpc = []
@@ -240,21 +244,44 @@ describe('queryListings rescue', () => {
       'bathroom OR bath OR soap OR lotion OR toiletries',
     ])
     expect(result.total).toBe(1)
-    expect(result.understood).toEqual({ mode: 'search', words: ['bathroom'] })
+    expect(result.understood).toEqual({ mode: 'search', words: ['bathroom'], literalTotal: 0 })
   })
 
-  it('never runs a second search when the first found something', async () => {
-    h.state.rpc = [found]
+  // Ticket 317: the rescue now runs below three, not only at zero
+  // [Decision — founder, 2026-12-03]. Three or more found as typed: no second search.
+  it('never runs a second search when the first found three or more', async () => {
+    h.state.rpc = [foundThree]
     const result = await queryListings({ q: 'The Shop ATL' })
     expect(searches()).toHaveLength(1)
     expect(result.understood).toBeUndefined()
+  })
+
+  it('adds the understood form after one or two typed matches', async () => {
+    h.state.rpc = [
+      found,
+      () => ({
+        data: ['l1', 'l2', 'l3'].map((id) => ({ id, total_count: 3 })),
+        error: null,
+      }),
+    ]
+    const result = await queryListings({ q: 'How do I switch to Black Owned bathroom products' })
+    expect(searches()).toHaveLength(2)
+    expect(result.total).toBe(3)
+    expect(result.understood).toEqual({ mode: 'search', words: ['bathroom'], literalTotal: 1 })
+  })
+
+  it('takes "near me" out before the search as typed runs', async () => {
+    h.state.rpc = [foundThree]
+    await queryListings({ q: 'plumber near me' })
+    // rpcArgs adds the word family; the filler is gone either way.
+    expect(searches()[0]!.args.p_q).toBe('plumber OR plumbing')
   })
 
   it('browses with no keyword for "black owned businesses"', async () => {
     h.state.rpc = [empty, found]
     const result = await queryListings({ q: 'black owned businesses' })
     expect(searches()[1]!.args.p_q).toBeNull()
-    expect(result.understood).toEqual({ mode: 'browse', words: [] })
+    expect(result.understood).toEqual({ mode: 'browse', words: [], literalTotal: 0 })
   })
 
   it('reports the original zero when the rescue finds nothing too', async () => {
@@ -266,7 +293,7 @@ describe('queryListings rescue', () => {
   })
 
   it('searches "IT support" as technology support, not support alone', async () => {
-    h.state.rpc = [found]
+    h.state.rpc = [foundThree]
     await queryListings({ q: 'IT support' })
     expect(searches()[0]!.args.p_q).toBe('technology support')
   })

@@ -9,11 +9,18 @@ import { updateListingAttributesAction } from '@/lib/actions/dashboard/updateLis
 import { CollectiveSubmit, useSectionSave } from '@/components/listings/finish/ProfileSave'
 import { PlanLimitNote } from '@/components/dashboard/PlanLimitNote'
 import type { UpgradeTarget } from '@/lib/stripe/planChecks'
-import { CREATOR_GROUP_CAPS, isCreatorGroup } from '@/lib/listings/creatorAttributes'
+import {
+  CREATOR_GROUP_CAPS,
+  countsTowardPlan,
+  isCreatorGroup,
+} from '@/lib/listings/creatorAttributes'
 
 interface Props {
   listingId: string
-  /** Attribute groups applicable to this listing's entity type. */
+  /**
+   * Attribute groups applicable to this listing's entity type, and to its
+   * category: Cuisine only reaches Food & Dining pages (ticket 316).
+   */
   groups: FacetGroupData[]
   /** Currently-selected attribute value ids. */
   selectedValueIds: string[]
@@ -56,11 +63,16 @@ export function AttributesSection({
   const shown = creator
     ? [...groups.filter((g) => isCreatorGroup(g.slug)), ...groups.filter((g) => !isCreatorGroup(g.slug))]
     : groups.filter((g) => !isCreatorGroup(g.slug))
-  const creatorValueIds = new Set(
-    groups.filter((g) => isCreatorGroup(g.slug)).flatMap((g) => g.values.map((v) => v.id))
+  // Creator groups (ticket 132) and Cuisine (ticket 316) sit outside the limit.
+  const freeValueIds = new Set(
+    groups.filter((g) => !countsTowardPlan(g.slug)).flatMap((g) => g.values.map((v) => v.id))
   )
   const planCount = (ids: Iterable<string>) =>
-    Array.from(ids).filter((id) => !creatorValueIds.has(id)).length
+    Array.from(ids).filter((id) => !freeValueIds.has(id)).length
+  // "Cuisine doesn't count toward your plan." Creator pages say it their own way.
+  const freeNames = creator
+    ? []
+    : shown.filter((g) => !countsTowardPlan(g.slug)).map((g) => g.name)
 
   // Same rule as checkAttributeCount: a listing that already had more than the
   // limit keeps them, and can swap one for another, but cannot add more.
@@ -100,6 +112,9 @@ export function AttributesSection({
             : 'Help shoppers find you. These power the filters on Discover.'}
           {limit !== null &&
             (creator ? ` ${counted} of ${limit} other details chosen.` : ` ${counted} of ${limit} chosen.`)}
+          {limit !== null &&
+            freeNames.length > 0 &&
+            ` ${freeNames.join(' and ')} ${freeNames.length === 1 ? "doesn't" : "don't"} count toward your plan.`}
         </p>
       </div>
       <form {...formProps} className="px-5 py-4 space-y-5">
@@ -173,7 +188,11 @@ export function AttributesSection({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
                 {group.values.map((value) => {
                   const on = selected.has(value.id)
-                  const blocked = isCreatorDetail ? capHit : full
+                  const blocked = isCreatorDetail
+                    ? capHit
+                    : countsTowardPlan(group.slug)
+                      ? full
+                      : false
                   return (
                     <label key={value.id} className={OPTION_CLASS}>
                       <input

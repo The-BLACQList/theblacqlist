@@ -159,6 +159,22 @@ export function withTechIt(raw: string): string {
   })
 }
 
+// Phrases that say where or when, not what (ticket 317). The grid needs every
+// word to match, so "plumber near me" asked for near AND me and found nothing.
+// The place comes from the location control, not from these words.
+const FILLER_PHRASES = /\b(?:near\s*by|near\s+me|open\s+now)\b/gi
+
+/**
+ * The search with "near me", "nearby" and "open now" taken out, before the
+ * search as typed runs. Quoted text is left alone: "open now" in quotes is
+ * somebody's business name. Empty when nothing else was typed, which the
+ * caller reads as a browse.
+ */
+export function stripFillerPhrases(raw: string): string {
+  if (raw.includes('"')) return raw.trim()
+  return raw.replace(FILLER_PHRASES, ' ').replace(/\s+/g, ' ').trim()
+}
+
 /** Same cap as expandSearchQuery: past this the query is too long to widen. */
 const MAX_ALTERNATIVES = 12
 /** The most words a rescue search keeps, as meaningfulWords does. */

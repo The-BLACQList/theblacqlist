@@ -4461,6 +4461,7 @@ export type Database = {
           p_city_id?: string
           p_entity_type?: string
           p_has_deals?: boolean
+          p_include_jobs?: boolean
           p_lat?: number
           p_levels?: string[]
           p_lng?: number
@@ -4597,6 +4598,7 @@ export type Database = {
           p_city_id?: string
           p_entity_type?: string
           p_has_deals?: boolean
+          p_include_jobs?: boolean
           p_lat?: number
           p_levels?: string[]
           p_limit?: number

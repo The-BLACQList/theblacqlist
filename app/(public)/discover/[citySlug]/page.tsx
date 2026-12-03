@@ -23,6 +23,7 @@ import { MobileFilterSheet } from '@/components/discovery/MobileFilterSheet'
 import { SortDropdown } from '@/components/discovery/SortDropdown'
 import { ActiveFilterChips } from '@/components/discovery/ActiveFilterChips'
 import { DiscoveryGrid } from '@/components/discovery/DiscoveryGrid'
+import { UnderstoodNote } from '@/components/discovery/UnderstoodNote'
 import { HappeningNowStrip } from '@/components/discovery/HappeningNowStrip'
 import { SearchAssist } from '@/components/discovery/SearchAssist'
 import { shouldAssist } from '@/lib/search/assist'
@@ -183,6 +184,8 @@ async function CityContent({
           <ActiveFilterChips hideCityFilter groups={groups} categories={categories ?? []} />
         </div>
 
+        {/* A thin search filled by a rescue says so (ticket 317). */}
+        <UnderstoodNote understood={result.understood} />
         <DiscoveryGrid
           entities={result.entities}
           total={result.total}
