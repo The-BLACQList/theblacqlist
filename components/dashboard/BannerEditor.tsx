@@ -32,7 +32,7 @@ import {
   type BannerQualityLevel,
   type Size,
 } from '@/lib/media/banner'
-import { FindACreative } from '@/components/dashboard/FindACreative'
+import { FindACreative, type CreativeArea } from '@/components/dashboard/FindACreative'
 
 // =============================================================================
 // The banner: what it looks like, how sharp it is, and a 2:1 crop
@@ -406,11 +406,14 @@ export function BannerPanel({
   listingId,
   bannerUrl,
   onCrop,
+  creativeArea,
 }: {
   listingId: string
   /** The current banner's public address, or null for none. */
   bannerUrl: string | null
   onCrop: (source: BannerSource) => void
+  /** Keeps the Find a Creative line local (ticket 312). */
+  creativeArea?: CreativeArea
 }) {
   const router = useRouter()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -426,7 +429,7 @@ export function BannerPanel({
         The big photo across the top of your page. {BANNER_SIZE_GUIDE} A landscape photo with the main subject in
         the middle.
       </p>
-      <FindACreative soft className="mt-1" />
+      <FindACreative soft className="mt-1" {...creativeArea} />
 
       {bannerUrl ? (
         <div className="mt-3 flex flex-col gap-3">
