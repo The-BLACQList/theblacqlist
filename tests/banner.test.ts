@@ -6,10 +6,14 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
   BANNER_MAX_WIDTH,
+  BANNER_PREVIEWS,
+  BANNER_SAFE_ZONE,
+  BANNER_SIZE_GUIDE,
   backgroundFor,
   bannerCrop,
   bannerOutputSize,
   bannerQuality,
+  bannerShownPart,
   cropCenter,
   fullCrop,
   isUploadedBannerPath,
@@ -62,6 +66,14 @@ describe('the crop', () => {
     expect(computer).toEqual({ x: 0, y: 100, width: 2000, height: 800 })
   })
 
+  it('visibleArea slides a wide box down by anchorY, like object-position', () => {
+    const crop = { x: 0, y: 0, width: 2000, height: 1000 }
+    expect(visibleArea(crop, 4, 0)).toEqual({ x: 0, y: 0, width: 2000, height: 500 })
+    expect(visibleArea(crop, 4, 1)).toEqual({ x: 0, y: 500, width: 2000, height: 500 })
+    // A narrow box always uses the full height, whatever the anchor.
+    expect(visibleArea(crop, 1, 0.2)).toEqual({ x: 500, y: 0, width: 1000, height: 1000 })
+  })
+
   it('backgroundFor places that area in a box of its shape', () => {
     const css = backgroundFor({ width: 4000, height: 2000 }, { x: 1000, y: 500, width: 2000, height: 1000 })
     expect(css).toEqual({ backgroundSize: '200% 200%', backgroundPosition: '50% 50%' })
@@ -72,6 +84,54 @@ describe('the crop', () => {
   it('stores the crop at its own pixels, up to 2400 wide, never enlarged', () => {
     expect(bannerOutputSize({ x: 0, y: 0, width: 4000, height: 2000 })).toEqual({ width: BANNER_MAX_WIDTH, height: 1200 })
     expect(bannerOutputSize({ x: 0, y: 0, width: 1500, height: 750 })).toEqual({ width: 1500, height: 750 })
+  })
+})
+
+describe('safe zone and previews (ticket 310)', () => {
+  const close = (got: { [k: string]: number }, want: { [k: string]: number }) => {
+    for (const [k, v] of Object.entries(want)) expect(got[k]).toBeCloseTo(v, 4)
+  }
+
+  it('bannerShownPart gives the part of a 2:1 banner each shape shows', () => {
+    close(bannerShownPart(2), { x0: 0, x1: 1, y0: 0, y1: 1 })
+    close(bannerShownPart(1), { x0: 0.25, x1: 0.75, y0: 0, y1: 1 })
+    close(bannerShownPart(1.5), { x0: 0.125, x1: 0.875, y0: 0, y1: 1 })
+    close(bannerShownPart(0.83), { x0: 0.2925, x1: 0.7075, y0: 0, y1: 1 })
+    close(bannerShownPart(4), { x0: 0, x1: 1, y0: 0.25, y1: 0.75 })
+    close(bannerShownPart(4, 0), { x0: 0, x1: 1, y0: 0, y1: 0.5 })
+  })
+
+  it('previews the page on a computer and a phone, a Discover card and a share card', () => {
+    expect(BANNER_PREVIEWS.map((p) => p.label)).toEqual([
+      'Your Page (Computer)',
+      'Your Page (Phone)',
+      'Discover Card',
+      'Share Card',
+    ])
+    expect(BANNER_PREVIEWS.map((p) => p.ratio)).toEqual([2.6, 1, 1.5, 0.83])
+  })
+
+  it('every preview shows the whole safe zone', () => {
+    const z = BANNER_SAFE_ZONE
+    for (const p of BANNER_PREVIEWS) {
+      const part = bannerShownPart(p.ratio, p.anchorY)
+      expect(part.x0, p.id).toBeLessThanOrEqual(z.x0)
+      expect(part.x1, p.id).toBeGreaterThanOrEqual(z.x1)
+      expect(part.y0, p.id).toBeLessThanOrEqual(z.y0)
+      expect(part.y1, p.id).toBeGreaterThanOrEqual(z.y1)
+    }
+  })
+
+  it('stays above the name panel on the full page on phones (bottom ~35% covered)', () => {
+    expect(BANNER_SAFE_ZONE.y1).toBeLessThanOrEqual(0.65)
+  })
+
+  it('the safe zone is centred across, in the middle 40%', () => {
+    expect(BANNER_SAFE_ZONE).toEqual({ x0: 0.3, x1: 0.7, y0: 0.2, y1: 0.6 })
+  })
+
+  it('the panel states the best and smallest size', () => {
+    expect(BANNER_SIZE_GUIDE).toBe('Best size 2400 × 1200 (at least 1920 × 960).')
   })
 })
 
@@ -108,6 +168,16 @@ describe('wiring', () => {
     expect(grid).toContain('Use as Banner')
     // Uploads keep up to the stored size, not 1920.
     expect(grid).toMatch(/compressImage\(file: File, maxPx = 2400, quality = 0\.9\)/)
+  })
+
+  it('the crop dialog draws the safe zone box, the four previews and the no-text tip', () => {
+    const editor = read('components/dashboard/BannerEditor.tsx')
+    expect(editor).toContain('Keep Faces and Key Details Here')
+    expect(editor).toContain('BANNER_SAFE_ZONE')
+    expect(editor).toMatch(/BANNER_PREVIEWS\.map/)
+    expect(editor).toMatch(/visibleArea\(crop, p\.ratio, p\.anchorY\)/)
+    expect(editor).toContain('No text or logos on the banner. They get cut off on phones.')
+    expect(editor).toContain('{BANNER_SIZE_GUIDE} A landscape photo with the main subject')
   })
 
   it('a crop is drawn from the original and uploaded as the cover, outside the photo count', () => {
