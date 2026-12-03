@@ -161,9 +161,11 @@ describe('resolveFacetParams and the type mapping', () => {
 })
 
 describe('searchFacetedIds: pre-migration fallback', () => {
+  // p_include_jobs (ticket 317) has its own fallback, pinned below. Null here
+  // (jobs open) so these two tests see only the type keys.
   async function resolvedFor(type: string) {
     h.state.tables.categories = CATEGORIES
-    return (await resolveFacetParams(client(), { type })).params
+    return { ...(await resolveFacetParams(client(), { type })).params, p_include_jobs: null }
   }
 
   it('retries once without the type keys when the new signature is missing', async () => {
@@ -189,6 +191,41 @@ describe('searchFacetedIds: pre-migration fallback', () => {
     expect(out.error).toBe(true)
     expect(h.rpcCalls).toHaveLength(1)
     expect(h.rpcCalls[0]!.args).not.toHaveProperty('p_type_category_ids')
+  })
+})
+
+describe('searchFacetedIds: p_include_jobs fallback (ticket 317)', () => {
+  async function closedJobs() {
+    h.state.tables.categories = CATEGORIES
+    return (await resolveFacetParams(client(), { q: 'bakery' })).params
+  }
+
+  it('sends p_include_jobs false while jobs are closed', async () => {
+    const resolved = await closedJobs()
+    expect(resolved.p_include_jobs).toBe(false)
+    await searchFacetedIds(client(), resolved, 'relevance', 24, 0)
+    expect(h.rpcCalls[0]!.args.p_include_jobs).toBe(false)
+  })
+
+  it('never sends it as null', () => {
+    expect(rpcArgs({ p_q: null, p_include_jobs: null })).not.toHaveProperty('p_include_jobs')
+  })
+
+  it('asks once more without it when the database has no such argument', async () => {
+    const resolved = await closedJobs()
+    h.state.rpc = [rejectUnknownParam, () => ({ data: [{ id: 'a', total_count: 1 }], error: null })]
+    const out = await searchFacetedIds(client(), resolved, 'relevance', 24, 0)
+    expect(out).toEqual({ ids: ['a'], total: 1, error: false })
+    expect(h.rpcCalls).toHaveLength(2)
+    expect(h.rpcCalls[1]!.args).not.toHaveProperty('p_include_jobs')
+  })
+
+  it('does not retry any other error', async () => {
+    const resolved = await closedJobs()
+    h.state.rpc = [() => ({ data: null, error: { message: 'boom' } })]
+    const out = await searchFacetedIds(client(), resolved, 'relevance', 24, 0)
+    expect(out.error).toBe(true)
+    expect(h.rpcCalls).toHaveLength(1)
   })
 })
 

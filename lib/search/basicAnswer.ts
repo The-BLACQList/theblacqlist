@@ -211,10 +211,15 @@ export async function buildBasicAnswer(
   ): Promise<{ cards: AssistantCard[]; rescued: boolean }> => {
     try {
       const found = await deps.search({ ...base, ...params })
-      return {
-        cards: found.entities.filter((e) => !e.sponsored_placement_id).map(toCard),
-        rescued: found.understood !== undefined,
-      }
+      const cards = found.entities.filter((e) => !e.sponsored_placement_id).map(toCard)
+      const u = found.understood
+      // The grid adds a rescue after a thin search (ticket 317). Here only
+      // what matched counts as a match: when some matched as typed, or the
+      // rest came from a category, keep just those. The category's own
+      // businesses come in as close matches below.
+      if (u && (u.literalTotal > 0 || u.mode === 'category'))
+        return { cards: cards.slice(0, u.literalTotal), rescued: false }
+      return { cards, rescued: u !== undefined }
     } catch {
       return { cards: [], rescued: false }
     }
