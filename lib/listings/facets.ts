@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { resolveCategorySlug } from '@/lib/categories/retired'
 import { VALID_ENTITY_TYPES } from '@/lib/constants/listing'
 import { isFeatureEnabled } from '@/lib/env'
 import { BUSINESS_LEVELS, isBusinessLevel } from '@/lib/listings/levels'
@@ -433,8 +434,13 @@ export async function resolveFacetParams(
 ): Promise<FacetResolution> {
   const mappedType = isMappedType(raw.type)
   const [categoryRes, cityRes, attrRes, categoryNodes] = await Promise.all([
+    // A retired slug (ticket 313) from an old link answers as the kept one.
     raw.category
-      ? supabase.from('categories').select('id').eq('slug', raw.category).maybeSingle()
+      ? supabase
+          .from('categories')
+          .select('id')
+          .eq('slug', resolveCategorySlug(raw.category))
+          .maybeSingle()
       : Promise.resolve({ data: null }),
     raw.city
       ? supabase.from('cities').select('id').eq('slug', raw.city).maybeSingle()

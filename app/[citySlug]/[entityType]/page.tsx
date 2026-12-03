@@ -1,9 +1,10 @@
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { Suspense } from 'react'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { ChevronRight } from 'lucide-react'
 
+import { isRetiredCategorySlug, resolveCategorySlug } from '@/lib/categories/retired'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { queryListings, LISTINGS_PAGE_SIZE } from '@/lib/listings/query'
 import { Container } from '@/components/layout/container'
@@ -83,6 +84,14 @@ async function getCity(slug: string): Promise<CityRow | null> {
   return data as CityRow | null
 }
 
+// A category ticket 313 retired keeps its old links: they move for good to the
+// category it was folded into, page number and all.
+function redirectRetired(citySlug: string, entityType: string, page?: string): void {
+  if (!isRetiredCategorySlug(entityType)) return
+  const query = page ? `?page=${encodeURIComponent(page)}` : ''
+  permanentRedirect(`/${citySlug}/${resolveCategorySlug(entityType)}${query}`)
+}
+
 async function getCategory(slug: string): Promise<CategoryRow | null> {
   const supabase = await createClient()
   const { data } = await supabase
@@ -98,6 +107,7 @@ async function getCategory(slug: string): Promise<CategoryRow | null> {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { citySlug, entityType } = await params
+  redirectRetired(citySlug, entityType)
   const [city, category] = await Promise.all([getCity(citySlug), getCategory(entityType)])
   if (!city || !category) return { title: 'Not Found | The BLACQList' }
 
@@ -184,6 +194,9 @@ async function CategoryContent({
 
 export default async function CityCategoryPage({ params, searchParams }: PageProps) {
   const { citySlug, entityType } = await params
+  if (isRetiredCategorySlug(entityType)) {
+    redirectRetired(citySlug, entityType, (await searchParams).page)
+  }
   const [city, category] = await Promise.all([getCity(citySlug), getCategory(entityType)])
 
   if (!city || !category) notFound()
