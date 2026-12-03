@@ -7,6 +7,7 @@ import type { JobPriceLine } from '@/lib/listings/jobPriceLine'
 import { submitJobForReview } from '@/lib/services/listings/submitJobForReview'
 import { eventCapMessage, eventQuotaFor, EVENTS_NEED_GROWTH_MESSAGE } from '@/lib/stripe/jobPostings'
 import { assertCanPost } from '@/lib/account/standing'
+import { groupHold, OWNER_GROUP_HOLD } from '@/lib/categories/leaf'
 
 export type SubmitForReviewState =
   | { error: string }
@@ -41,7 +42,7 @@ export async function submitListingForReviewAction(
 
   const { data: listing } = await supabase
     .from('listings')
-    .select('id, name, status, entity_type, owner_user_id, created_at')
+    .select('id, name, status, entity_type, owner_user_id, created_at, category_id')
     .eq('id', listingId)
     .maybeSingle()
 
@@ -67,6 +68,11 @@ export async function submitListingForReviewAction(
     if ('requiresPayment' in result || 'confirmPrice' in result) return result
     return { success: true }
   }
+
+  // Ticket 314: a page still on a group waits for its category request.
+  const hold = await groupHold(supabase, listing)
+  if (hold.held === 'error') return { error: hold.error }
+  if (hold.held) return { error: OWNER_GROUP_HOLD }
 
   // ── E-2 monetization gates (events) ───────────────────────────────────────
   // Live here rather than at creation time on purpose: a draft is free to write

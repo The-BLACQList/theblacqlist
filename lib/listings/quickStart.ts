@@ -9,6 +9,8 @@
  *   - the "Not quite" layers on "Here's how we'd list you": one pick, two more,
  *     the 13 groups, then "Suggest a new category". A query that matches
  *     nothing starts at the groups, so the owner can never get stuck.
+ *   - a page is saved on a subcategory, never a whole group: tapping a group
+ *     opens its subcategories (ticket 314)
  *   - what is still missing when the owner taps "Save my draft" early
  *   - which step a server field error belongs to
  *   - when "What's your main role?" shows: only after a category that allows
@@ -296,7 +298,34 @@ export function groupOf(
   return categories.find((c) => c.id === cat.parent_id) ?? cat
 }
 
-/** The category the listing is saved under. A request saves under its group. */
+/** A group's own subcategories, A to Z. */
+export function subcategoriesOf(
+  groupId: string,
+  categories: readonly GuideCategory[]
+): GuideCategory[] {
+  return categories
+    .filter((c) => c.parent_id === groupId)
+    .sort((a, b) => a.name.localeCompare(b.name, 'en', { sensitivity: 'base' }))
+}
+
+export type FitPick =
+  | { kind: 'save'; category: GuideCategory }
+  | { kind: 'open'; group: GuideCategory; children: GuideCategory[] }
+
+/**
+ * What a tap on a category does (ticket 314). A subcategory is saved. A whole
+ * group is never saved: it opens its subcategories so the owner picks the
+ * closest one inside it, or suggests a new category there.
+ */
+export function resolveFitPick(cat: GuideCategory, categories: readonly GuideCategory[]): FitPick {
+  if (cat.parent_id !== null) return { kind: 'save', category: cat }
+  return { kind: 'open', group: cat, children: subcategoriesOf(cat.id, categories) }
+}
+
+/**
+ * The category the listing is saved under: always a subcategory, except a
+ * request, which waits under its group until the team decides (ticket 314).
+ */
 export function fitCategoryId(fit: FitChoice | null): string {
   if (!fit) return ''
   return fit.kind === 'category' ? fit.categoryId : fit.parentId

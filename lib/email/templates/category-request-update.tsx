@@ -18,7 +18,7 @@ interface CategoryRequestUpdateEmailProps {
   /** The name the owner suggested. */
   proposedName: string
   outcome: CategoryRequestOutcome
-  /** Where the page sits now: the new category, the one it moved to, or the one it stays in. */
+  /** Where the page sits now: the new category or the one it moved to. */
   categoryName: string
   siteUrl?: string
 }
@@ -47,7 +47,7 @@ export function CategoryRequestUpdateEmail({
     declined: {
       preview: `An update on the category you suggested for ${listingName}.`,
       heading: 'An update on the category you suggested.',
-      body: `We are not adding ${proposedName} as a category right now. Your page stays under ${categoryName}, so people can still find you there.`,
+      body: `We are not adding ${proposedName} as a category right now. We moved your page to ${categoryName}, so people can find you there.`,
     },
   }[outcome]
 

@@ -162,7 +162,8 @@ export default async function AdminCategoryRequestsPage({ searchParams }: PagePr
                         <dd className="text-brand-black">{current ?? 'No category'}</dd>
                       </>
                     )}
-                    {status === 'approved' && (
+                    {/* Decline moves the page too (ticket 314); older declines left it. */}
+                    {(status === 'approved' || r.created_category_id) && (
                       <>
                         <dt className="text-charcoal-soft">Moved to</dt>
                         <dd className="text-brand-black">{endedIn ?? 'Category removed'}</dd>

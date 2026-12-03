@@ -14,6 +14,7 @@ import { revalidatePath } from 'next/cache'
 import { getAdminSession } from '@/lib/admin/guard'
 import { isPageHideReason, PAGE_HIDE_NOTE_MAX } from '@/lib/admin/pageHide'
 import { createServiceClient } from '@/lib/supabase/server'
+import { ADMIN_GROUP_HOLD, groupHold } from '@/lib/categories/leaf'
 
 export type PageHideState = { success: true } | { error: string } | null
 
@@ -89,7 +90,22 @@ export async function putBackPageAction(
   if (!listingId) return { error: 'Missing listing ID.' }
   if (!reason) return { error: 'Say why this Page is going back up.' }
 
-  const { data, error } = await createServiceClient().rpc('admin_put_back_page', {
+  const serviceClient = createServiceClient()
+
+  // Ticket 314: a page on a group does not come back up there. The function
+  // refuses jobs and missing pages itself, so only the group case is read here.
+  const { data: page } = await serviceClient
+    .from('listings')
+    .select('entity_type, category_id')
+    .eq('id', listingId)
+    .maybeSingle()
+  if (page) {
+    const hold = await groupHold(serviceClient, page)
+    if (hold.held === 'error') return { error: hold.error }
+    if (hold.held) return { error: ADMIN_GROUP_HOLD }
+  }
+
+  const { data, error } = await serviceClient.rpc('admin_put_back_page', {
     p_listing_id: listingId,
     p_admin_id: admin.user.id,
     p_reason: reason,
