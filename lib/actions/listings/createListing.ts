@@ -12,6 +12,7 @@ import type { WeeklyHours } from '@/types'
 import type { Json } from '@/lib/supabase/types'
 import { firstSentence, foldFounderStory } from '@/lib/listings/draftSeed'
 import { CREATOR_PARENT_SLUG } from '@/lib/listings/creatorCategories'
+import { isSubcategory, pickInsideGroupMessage } from '@/lib/categories/leaf'
 import { levelsForCategory, validateLevels } from '@/lib/listings/levels'
 import { loadCategoryLevels } from '@/lib/listings/levelRows'
 import { canAccess } from '@/lib/stripe/features'
@@ -486,7 +487,7 @@ export async function createListingAction(
   // 2026-10-08 to 2026-10-11. Two plain lookups can't break that way.
   const { data: category, error: categoryError } = await supabase
     .from('categories')
-    .select('id, slug, parent_id')
+    .select('id, name, slug, parent_id')
     .eq('id', categoryId)
     .eq('is_active', true)
     .maybeSingle()
@@ -543,6 +544,26 @@ export async function createListingAction(
     return {
       error: 'Please fix the errors below.',
       fieldErrors: { category_id: 'Pick what you make most.' },
+    }
+  }
+
+  // Ticket 314: a page is filed on a subcategory, never on a top-level group.
+  // The one exception is a page whose owner suggested a new category: it waits
+  // under the closest group (which must be a group) until the team decides in
+  // /admin/category-requests. Jobs keep "All {Group}".
+  if (!isJob) {
+    const suggesting = isBusinessPath && categoryRequestName !== null
+    if (suggesting && category.parent_id !== null) {
+      return {
+        error: 'Please fix the errors below.',
+        fieldErrors: { category_id: 'Pick the closest group for your new category.' },
+      }
+    }
+    if (!suggesting && !isSubcategory(category)) {
+      return {
+        error: 'Please fix the errors below.',
+        fieldErrors: { category_id: pickInsideGroupMessage(category.name) },
+      }
     }
   }
 

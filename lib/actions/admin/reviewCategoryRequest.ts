@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getAdminSession, writeAuditLog } from '@/lib/admin/guard'
+import { assertSubcategory, assertTopLevelGroup } from '@/lib/categories/leaf'
 import { sendEmail } from '@/lib/email/resend'
 import {
   CategoryRequestUpdateEmail,
@@ -14,8 +15,8 @@ import { toTitleCase } from '@/lib/text/title-case'
 // Three ways to close a request, each emails the owner:
 //
 //   add      create the category under the request's group, move the page in
-//   move     move the page to a category that already exists
-//   decline  leave the page where it is
+//   move     move the page to a subcategory that already exists
+//   decline  leave the page where it is (on the group, see ticket 314)
 //
 // category_requests UPDATE has no RLS policy, so this service-role action
 // (after the admin check) is the only way a request changes state.
@@ -85,21 +86,48 @@ export async function reviewCategoryRequestAction(
     const slug = slugify(name)
     if (!slug) return { error: 'That name needs at least one letter or number.' }
 
-    // A new category is a sibling of the page's current one when that is a
-    // subcategory, and a child of it when it is a top-level group.
-    let parentId: string | null = null
-    if (request.parent_category_id) {
-      const { data: parent } = await serviceClient
-        .from('categories')
-        .select('id, parent_id')
-        .eq('id', request.parent_category_id)
-        .maybeSingle()
-      parentId = parent ? (parent.parent_id ?? parent.id) : null
+    // The new category goes under a top-level group (ticket 314). Requests are
+    // saved on the group; an older one saved on a subcategory uses its group.
+    if (!request.parent_category_id) {
+      return { error: 'This request has no group. Use "Move to" instead.' }
     }
+    const { data: saved } = await serviceClient
+      .from('categories')
+      .select('id, parent_id')
+      .eq('id', request.parent_category_id)
+      .maybeSingle()
+    if (!saved) return { error: 'The group for this request no longer exists. Use "Move to" instead.' }
+    const group = await assertTopLevelGroup(serviceClient, saved.parent_id ?? saved.id)
+    if (!group.ok) {
+      return {
+        error:
+          group.reason === 'error'
+            ? group.error
+            : 'The group for this request is not available. Use "Move to" instead.',
+      }
+    }
+
+    // Last in its group, with the group's levels, like the seeded subcategories.
+    const { data: lastSibling, error: siblingError } = await serviceClient
+      .from('categories')
+      .select('display_order')
+      .eq('parent_id', group.category.id)
+      .order('display_order', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    if (siblingError) return { error: 'Failed to create the category. Please try again.' }
 
     const { data: created, error: createError } = await serviceClient
       .from('categories')
-      .insert({ name, slug, parent_id: parentId, is_active: true })
+      .insert({
+        name,
+        slug,
+        parent_id: group.category.id,
+        is_active: true,
+        display_order: (lastSibling?.display_order ?? 0) + 1,
+        default_level: group.category.default_level,
+        allowed_levels: group.category.allowed_levels,
+      })
       .select('id, name')
       .single()
 
@@ -117,14 +145,11 @@ export async function reviewCategoryRequestAction(
   } else if (decision === 'move') {
     const categoryId = formData.get('category_id')?.toString().trim() ?? ''
     if (!UUID.test(categoryId)) return { error: 'Pick a category to move the page to.' }
-    const { data: category } = await serviceClient
-      .from('categories')
-      .select('id, name, is_active')
-      .eq('id', categoryId)
-      .maybeSingle()
-    if (!category || !category.is_active) return { error: 'That category is not available.' }
-    targetCategoryId = category.id
-    targetCategoryName = category.name
+    // Only a subcategory: "Move to" never files a page on a whole group (ticket 314).
+    const target = await assertSubcategory(serviceClient, categoryId)
+    if (!target.ok) return { error: target.error }
+    targetCategoryId = target.category.id
+    targetCategoryName = target.category.name
   } else if (listing.category_id) {
     const { data: current } = await serviceClient
       .from('categories')

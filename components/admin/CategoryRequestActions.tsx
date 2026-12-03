@@ -14,7 +14,7 @@ export interface CategoryOption {
 interface Props {
   requestId: string
   proposedName: string
-  /** The category the page sits in now, preselected in "Move to". */
+  /** The category the page sits in now, preselected in "Move to" when it is a subcategory. */
   currentCategoryId: string | null
   categories: CategoryOption[]
 }
@@ -51,6 +51,11 @@ export function CategoryRequestActions({
     list.push(c)
     byGroup.set(c.groupId, list)
   }
+
+  // The page usually waits on a group; only a subcategory is preselected.
+  const currentIsSubcategory = categories.some(
+    (c) => c.id === currentCategoryId && c.groupId !== null
+  )
 
   const inputClass =
     'min-w-0 rounded-md border border-charcoal/15 bg-white px-2 py-1.5 font-body text-xs text-charcoal focus:border-amber-gold focus:outline-none focus:ring-1 focus:ring-amber-gold/40'
@@ -100,23 +105,25 @@ export function CategoryRequestActions({
           <select
             id={moveId}
             name="category_id"
-            defaultValue={currentCategoryId ?? ''}
+            defaultValue={currentIsSubcategory ? (currentCategoryId ?? '') : ''}
             required
             className={`flex-1 ${inputClass}`}
           >
             <option value="" disabled>
               Pick a category
             </option>
-            {groups.map((g) => (
-              <optgroup key={g.id} label={g.name}>
-                <option value={g.id}>{g.name} (whole group)</option>
-                {(byGroup.get(g.id) ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
+            {/* Subcategories only: a page is never filed on a whole group (ticket 314). */}
+            {groups
+              .filter((g) => (byGroup.get(g.id) ?? []).length > 0)
+              .map((g) => (
+                <optgroup key={g.id} label={g.name}>
+                  {(byGroup.get(g.id) ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
           </select>
           <button
             type="submit"

@@ -29,8 +29,10 @@ import {
   nextFitLayer,
   pickFor,
   quickStartMode,
+  resolveFitPick,
   stepForServerField,
   stepProblem,
+  subcategoriesOf,
   whereLocationType,
 } from '@/lib/listings/quickStart'
 
@@ -100,6 +102,44 @@ describe('"Not quite" layers', () => {
     const { parents } = fitOptions('', CATS)
     expect(parents.length).toBeGreaterThanOrEqual(13)
     expect(parents.every((p) => p.parent_id === null)).toBe(true)
+  })
+})
+
+// Ticket 314: a page is never saved on a whole group. A group match (the guide
+// still finds "Food & Dining" for "dining") opens the group's subcategories.
+describe('picking a whole group', () => {
+  const food = CATS.find((c) => c.slug === 'food-dining') as GuideCategory
+
+  it('saves a subcategory as it is', () => {
+    const bakery = CATS.find((c) => c.slug === 'bakeries-pastry-shops') as GuideCategory
+    expect(resolveFitPick(bakery, CATS)).toEqual({ kind: 'save', category: bakery })
+  })
+
+  it('opens a group to its own subcategories, A to Z, instead of saving it', () => {
+    const pick = resolveFitPick(food, CATS)
+    expect(pick.kind).toBe('open')
+    if (pick.kind !== 'open') return
+    expect(pick.group).toBe(food)
+    expect(pick.children.length).toBeGreaterThan(0)
+    expect(pick.children.every((c) => c.parent_id === food.id)).toBe(true)
+    const names = pick.children.map((c) => c.name)
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' })))
+    expect(pick.children).toEqual(subcategoriesOf(food.id, CATS))
+  })
+
+  it('expands a guide match that is a group', () => {
+    const options = fitOptions('dining', CATS)
+    expect(options.best?.parent_id).toBeNull()
+    expect(resolveFitPick(options.best as GuideCategory, CATS).kind).toBe('open')
+  })
+
+  it('never offers a whole group among the guide answers', () => {
+    const bySlug = new Map(CATS.map((c) => [c.slug, c]))
+    for (const answer of GUIDE_ANSWERS)
+      for (const cand of answer.candidates) {
+        const cat = bySlug.get(cand.slug)
+        if (cat) expect(resolveFitPick(cat, CATS).kind, cand.slug).toBe('save')
+      }
   })
 })
 
