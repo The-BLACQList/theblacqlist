@@ -9,6 +9,7 @@ import { buildEntityUrl } from '@/lib/listings/url'
 import { socialLinksShowOnPage } from '@/lib/stripe/features'
 import { toExtraButtons, type ExtraButton } from '@/lib/listings/pageButtons'
 import { toAlbumMap } from '@/lib/listings/photoAlbums'
+import { toCreativeNear, type CreativeNear } from '@/components/dashboard/FindACreative'
 
 // Everything the finish view needs for one business page (tickets 126 and 129).
 // Both mounts call this: /add-business/finish/[listingId] (new mode) and the
@@ -91,6 +92,8 @@ export interface FinishData {
   publicUrl: string
   /** The page's city slug, for links that stay local (ticket 300). */
   citySlug: string | null
+  /** The page's map point, so Find a Creative looks nearby (ticket 312). */
+  near: CreativeNear | null
   details: FinishDetails | null
   media: FinishMedia[]
   /**
@@ -131,7 +134,7 @@ const DETAIL_COLUMNS = `
   social_instagram, social_facebook, social_linkedin,
   social_tiktok, social_youtube, social_twitter,
   cta_type, cta_url, cta_label_override,
-  hours, founded_year, price_range, accepts_reservations
+  hours, founded_year, price_range, accepts_reservations, lat, lng
 `
 
 /** Days with hours set and not marked closed. */
@@ -244,6 +247,7 @@ export async function loadFinishData(
     (Array.isArray(v) ? (v[0] ?? null) : (v ?? null)) as T | null
 
   const details = one<FinishDetails>(row.listing_details_business)
+  const pin = one<{ lat: unknown; lng: unknown }>(row.listing_details_business)
   const category = one<{ name: string }>(row.categories)
   const city = one<{ slug: string; name: string; states: unknown }>(row.cities)
   const cityState = one<{ code: string }>(city?.states)
@@ -305,6 +309,7 @@ export async function loadFinishData(
     locationLabel: typedCity ?? textCity,
     publicUrl: buildEntityUrl(row.entity_type, city?.slug, row.slug),
     citySlug: city?.slug ?? null,
+    near: toCreativeNear(pin?.lat, pin?.lng),
     details,
     media: (mediaRows as FinishMedia[] | null) ?? [],
     albums: albumError ? null : toAlbumMap(albumRows),

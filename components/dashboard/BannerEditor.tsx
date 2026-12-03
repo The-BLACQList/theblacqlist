@@ -2,25 +2,37 @@
 
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertCircle, CheckCircle, Crop, ImagePlus, Loader2, Monitor, Smartphone, Trash2 } from 'lucide-react'
+import {
+  AlertCircle,
+  CheckCircle,
+  Crop,
+  ImagePlus,
+  LayoutGrid,
+  Loader2,
+  Monitor,
+  Share2,
+  Smartphone,
+  Trash2,
+} from 'lucide-react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { cn } from '@/lib/utils'
 import { setBannerAction } from '@/lib/actions/dashboard/setBanner'
 import {
-  BANNER_RATIO,
-  BANNER_SIZE_TIP,
+  BANNER_PREVIEWS,
+  BANNER_SAFE_ZONE,
+  BANNER_SIZE_GUIDE,
   MAX_ZOOM,
-  SCREEN_RATIOS,
   backgroundFor,
   bannerCrop,
   bannerOutputSize,
   bannerQuality,
   cropCenter,
   visibleArea,
+  type BannerPreview,
   type BannerQualityLevel,
   type Size,
 } from '@/lib/media/banner'
-import { FindACreative } from '@/components/dashboard/FindACreative'
+import { FindACreative, type CreativeArea } from '@/components/dashboard/FindACreative'
 
 // =============================================================================
 // The banner: what it looks like, how sharp it is, and a 2:1 crop
@@ -36,6 +48,13 @@ export interface BannerSource {
   url: string
   /** Stored photos come from another origin and need CORS to be drawn. */
   remote: boolean
+}
+
+const PREVIEW_ICON: Record<BannerPreview['id'], typeof Monitor> = {
+  computer: Monitor,
+  phone: Smartphone,
+  card: LayoutGrid,
+  share: Share2,
 }
 
 const QUALITY_STYLE: Record<BannerQualityLevel, string> = {
@@ -117,9 +136,9 @@ function canvasBlob(canvas: HTMLCanvasElement): Promise<Blob | null> {
 }
 
 /**
- * Crop `source` to a 2:1 banner, preview it on a computer and a phone, and
- * save it as the page's banner. Key it by the source, so each photo starts
- * whole and centred.
+ * Crop `source` to a 2:1 banner, preview it everywhere it shows (the page on a
+ * computer and a phone, a Discover card, a share card), and save it as the
+ * page's banner. Key it by the source, so each photo starts whole and centred.
  */
 export function BannerCropDialog({
   listingId,
@@ -206,7 +225,7 @@ export function BannerCropDialog({
     })
   }
 
-  const phoneShare = SCREEN_RATIOS.phone / BANNER_RATIO
+  const safe = BANNER_SAFE_ZONE
   const failed = loaded && 'failed' in loaded
 
   return (
@@ -215,8 +234,8 @@ export function BannerCropDialog({
         <DialogHeader>
           <DialogTitle className="font-headline text-lg text-brand-black">Crop Your Banner</DialogTitle>
           <DialogDescription className="font-body text-sm text-charcoal-soft">
-            Drag to move, zoom to fill. Keep the main subject in the middle: phones show the part between the
-            dashed lines.
+            Drag to move, zoom to fill. Keep faces and key details inside the dashed box: every screen and card
+            shows that part.
           </DialogDescription>
         </DialogHeader>
 
@@ -278,15 +297,18 @@ export function BannerCropDialog({
               >
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 border-x-2 border-dashed border-white/90 shadow-[0_0_0_1px_rgba(0,0,0,0.25)]"
-                  style={{ left: `${((1 - phoneShare) / 2) * 100}%`, right: `${((1 - phoneShare) / 2) * 100}%` }}
-                />
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-1/2 top-2 -translate-x-1/2 rounded-full bg-brand-black/70 px-2 py-0.5 font-subhead text-[11px] font-semibold text-white"
+                  className="pointer-events-none absolute rounded-sm border-2 border-dashed border-white/90 shadow-[0_0_0_1px_rgba(0,0,0,0.25)]"
+                  style={{
+                    left: `${safe.x0 * 100}%`,
+                    right: `${(1 - safe.x1) * 100}%`,
+                    top: `${safe.y0 * 100}%`,
+                    bottom: `${(1 - safe.y1) * 100}%`,
+                  }}
                 >
-                  Phones
-                </span>
+                  <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap rounded-full bg-brand-black/70 px-2 py-0.5 font-subhead text-[11px] font-semibold text-white">
+                    Keep Faces and Key Details Here
+                  </span>
+                </div>
               </div>
 
               <label className="flex items-center gap-3 font-subhead text-xs font-semibold text-charcoal-soft">
@@ -313,34 +335,35 @@ export function BannerCropDialog({
                 </p>
               )}
 
-              <div className="flex items-end gap-3">
-                <figure className="min-w-0 flex-1">
-                  <div
-                    className="w-full rounded-md bg-no-repeat"
-                    style={{
-                      aspectRatio: String(SCREEN_RATIOS.computer),
-                      backgroundImage: `url("${ready.img.src}")`,
-                      ...backgroundFor(size, visibleArea(crop, SCREEN_RATIOS.computer)),
-                    }}
-                  />
-                  <figcaption className="mt-1 flex items-center gap-1 font-body text-xs text-charcoal-soft">
-                    <Monitor className="size-3.5" aria-hidden="true" /> On a computer
-                  </figcaption>
-                </figure>
-                <figure className="w-24 shrink-0">
-                  <div
-                    className="w-full rounded-md bg-no-repeat"
-                    style={{
-                      aspectRatio: String(SCREEN_RATIOS.phone),
-                      backgroundImage: `url("${ready.img.src}")`,
-                      ...backgroundFor(size, visibleArea(crop, SCREEN_RATIOS.phone)),
-                    }}
-                  />
-                  <figcaption className="mt-1 flex items-center gap-1 font-body text-xs text-charcoal-soft">
-                    <Smartphone className="size-3.5" aria-hidden="true" /> On a phone
-                  </figcaption>
-                </figure>
+              {/* One row of frames the same height: each grows by its shape. On a
+                  phone the wide computer frame takes its own row. */}
+              <div className="flex flex-wrap items-start gap-3">
+                {BANNER_PREVIEWS.map((p) => {
+                  const Icon = PREVIEW_ICON[p.id]
+                  return (
+                    <figure
+                      key={p.id}
+                      className={cn('min-w-0 basis-0', p.id === 'computer' && 'basis-full sm:basis-0')}
+                      style={{ flexGrow: p.ratio }}
+                    >
+                      <div
+                        className="w-full rounded-md bg-no-repeat"
+                        style={{
+                          aspectRatio: String(p.ratio),
+                          backgroundImage: `url("${ready.img.src}")`,
+                          ...backgroundFor(size, visibleArea(crop, p.ratio, p.anchorY)),
+                        }}
+                      />
+                      <figcaption className="mt-1 flex items-start gap-1 font-body text-xs leading-tight text-charcoal-soft">
+                        <Icon className="mt-px size-3.5 shrink-0" aria-hidden="true" /> {p.label}
+                      </figcaption>
+                    </figure>
+                  )
+                })}
               </div>
+              <p className="font-body text-xs text-charcoal-soft">
+                No text or logos on the banner. They get cut off on phones.
+              </p>
             </>
           )}
 
@@ -376,18 +399,21 @@ export function BannerCropDialog({
 }
 
 /**
- * The banner at the top of the Photos card: the banner as a phone and a
- * computer would show it, how sharp it is, and ways to change it.
+ * The banner at the top of the Photos card: the banner, how sharp it is, and
+ * ways to change it.
  */
 export function BannerPanel({
   listingId,
   bannerUrl,
   onCrop,
+  creativeArea,
 }: {
   listingId: string
   /** The current banner's public address, or null for none. */
   bannerUrl: string | null
   onCrop: (source: BannerSource) => void
+  /** Keeps the Find a Creative line local (ticket 312). */
+  creativeArea?: CreativeArea
 }) {
   const router = useRouter()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -400,9 +426,10 @@ export function BannerPanel({
     <div className="rounded-lg border border-charcoal/12 bg-white p-4">
       <p className="font-subhead text-sm font-bold text-brand-black">Banner</p>
       <p className="mt-0.5 font-body text-xs text-charcoal-soft">
-        The big photo across the top of your page. {BANNER_SIZE_TIP}, with the main subject in the middle.
+        The big photo across the top of your page. {BANNER_SIZE_GUIDE} A landscape photo with the main subject in
+        the middle.
       </p>
-      <FindACreative soft className="mt-1" />
+      <FindACreative soft className="mt-1" {...creativeArea} />
 
       {bannerUrl ? (
         <div className="mt-3 flex flex-col gap-3">

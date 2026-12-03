@@ -9,6 +9,7 @@ import { LOGO_MAX_EDGE, LOGO_SIZE_TIP } from '@/lib/media/logo'
 import { LOGO_BEST_EDGE, photoQuality, type PhotoQuality } from '@/lib/media/photoQuality'
 import { readImageSize } from '@/lib/media/readMediaSize'
 import { QualityWarning } from '@/components/dashboard/QualityWarning'
+import type { CreativeArea } from '@/components/dashboard/FindACreative'
 
 /** The upload route's logo limit (listingImageLimit('logo')). */
 const LOGO_MAX_BYTES = 2 * 1024 * 1024
@@ -58,7 +59,7 @@ export function LogoPanel({
   logoUrl,
   creator = false,
   claimed = true,
-  citySlug = null,
+  creativeArea,
 }: {
   listingId: string
   /** The current logo's public address, or null for none. */
@@ -66,8 +67,8 @@ export function LogoPanel({
   creator?: boolean
   /** False until the page is approved: the logo is saved but not shown yet. */
   claimed?: boolean
-  /** The page's city, for the Find a Creative links (ticket 311). */
-  citySlug?: string | null
+  /** Keeps the Find a Creative links local (tickets 311, 312). */
+  creativeArea?: CreativeArea
 }) {
   const router = useRouter()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -206,7 +207,7 @@ export function LogoPanel({
           <QualityWarning
             title={held.quality.level === 'soft' ? held.quality.label : 'Not Quite Square'}
             busy={busy}
-            citySlug={citySlug}
+            creativeArea={creativeArea}
             onAnyway={() => {
               const file = held.file
               release()

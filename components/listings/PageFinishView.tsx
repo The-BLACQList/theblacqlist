@@ -509,6 +509,7 @@ export function PageFinishView({
         listingId={data.id}
         coverImagePath={data.coverImagePath}
         citySlug={data.citySlug}
+        near={data.near}
         hiddenIds={hidden.hiddenIds}
         logo={{
           url: data.logoUrl,
@@ -609,7 +610,7 @@ export function PageFinishView({
         hiddenIds={hidden.hiddenIds}
         storageUrl={storageUrl}
         upgradeTo={moreOffer}
-        citySlug={data.citySlug}
+        creativeArea={{ citySlug: data.citySlug, near: data.near }}
       />
     ),
     links: <LinksSection listingId={data.id} links={data.links} />,

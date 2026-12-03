@@ -15,7 +15,7 @@ export default async function MediaPage({ params }: Props) {
 
   const { data: listing } = await supabase
     .from('listings')
-    .select('id, name, entity_type, cover_image_path, tier')
+    .select('id, name, entity_type, cover_image_path, tier, cities!listings_city_id_fkey(slug)')
     .eq('id', entityId)
     .eq('owner_user_id', owner.user.id)
     .is('deleted_at', null)
@@ -34,6 +34,10 @@ export default async function MediaPage({ params }: Props) {
     .eq('entity_type', 'listing')
     .order('display_order', { ascending: true })
 
+  // Events and jobs have no map point, so Find a Creative uses the city (ticket 312).
+  const city = Array.isArray(listing.cities) ? listing.cities[0] : listing.cities
+  const citySlug = (city as { slug?: string } | null)?.slug ?? null
+
   const supabaseStorageUrl = process.env.NEXT_PUBLIC_SUPABASE_URL + '/storage/v1/object/public'
 
   return (
@@ -48,6 +52,7 @@ export default async function MediaPage({ params }: Props) {
         supabaseStorageUrl={supabaseStorageUrl}
         listingId={listing.id}
         coverImagePath={listing.cover_image_path}
+        citySlug={citySlug}
         photoLimit={photoLimit(listing.tier)}
       />
     </div>

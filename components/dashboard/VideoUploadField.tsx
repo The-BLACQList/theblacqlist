@@ -14,6 +14,7 @@ import {
   resolveListingVideoType,
 } from '@/lib/video/listingVideo'
 import { QualityWarning } from '@/components/dashboard/QualityWarning'
+import type { CreativeArea } from '@/components/dashboard/FindACreative'
 import { videoQuality, type VideoNote } from '@/lib/media/photoQuality'
 import { readVideoInfo } from '@/lib/media/readMediaSize'
 
@@ -21,8 +22,8 @@ interface Props {
   listingId: string
   /** The page is public, so a finished upload shows there straight away. */
   live: boolean
-  /** The page's city, for the Find a Creative links (ticket 311). */
-  citySlug?: string | null
+  /** Keeps the Find a Creative links local (tickets 311, 312). */
+  creativeArea?: CreativeArea
 }
 
 type Phase = { kind: 'idle' } | { kind: 'uploading'; percent: number } | { kind: 'checking' }
@@ -56,7 +57,7 @@ function putFile(
   })
 }
 
-export function VideoUploadField({ listingId, live, citySlug = null }: Props) {
+export function VideoUploadField({ listingId, live, creativeArea }: Props) {
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
   const xhrRef = useRef<XMLHttpRequest | null>(null)
@@ -137,7 +138,7 @@ export function VideoUploadField({ listingId, live, citySlug = null }: Props) {
       {held && phase.kind === 'idle' ? (
         <QualityWarning
           title={held.notes.length === 1 ? held.notes[0]!.label : 'This Video May Not Look Its Best'}
-          citySlug={citySlug}
+          creativeArea={creativeArea}
           onAnyway={() => {
             setHeld(null)
             void send(held.file, held.type)

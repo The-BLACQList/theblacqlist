@@ -12,7 +12,7 @@ import {
 import { CollectiveSubmit, useSectionSave } from '@/components/listings/finish/ProfileSave'
 import { PlanLimitNote } from '@/components/dashboard/PlanLimitNote'
 import { VideoUploadField } from '@/components/dashboard/VideoUploadField'
-import { FindACreative } from '@/components/dashboard/FindACreative'
+import { FindACreative, type CreativeArea } from '@/components/dashboard/FindACreative'
 import { LISTING_VIDEO_BUCKET } from '@/lib/video/listingVideo'
 import { checkVideoAdd, type UpgradeTarget } from '@/lib/stripe/planChecks'
 import { videoLimit } from '@/lib/stripe/features'
@@ -29,8 +29,8 @@ interface Props {
   storageUrl: string
   /** The plan the limit note offers (`upgradeTarget`), or null for no link. */
   upgradeTo: UpgradeTarget
-  /** The page's city, so Find a Creative links stay local (ticket 311). */
-  citySlug?: string | null
+  /** Keeps the Find a Creative line local (ticket 312). */
+  creativeArea?: CreativeArea
 }
 
 /** What makes a video look good on the page (ticket 311). */
@@ -262,7 +262,7 @@ export function VideoSection({
   hiddenIds,
   storageUrl,
   upgradeTo,
-  citySlug = null,
+  creativeArea,
 }: Props) {
   const live = useLivePage()
   const limit = videoLimit(tier)
@@ -290,15 +290,15 @@ export function VideoSection({
         <PlanLimitNote upgradeTo={upgradeTo}>{full}</PlanLimitNote>
       ) : (
         <>
-          <VideoUploadField listingId={listingId} live={live} citySlug={citySlug} />
+          <VideoUploadField listingId={listingId} live={live} creativeArea={creativeArea} />
           <AddLinkForm
             key={videos.map((v) => v.id).join(',')}
             listingId={listingId}
             hasVideos={videos.length > 0}
           />
-          <FindACreative citySlug={citySlug} soft />
         </>
       )}
+      <FindACreative soft {...creativeArea} />
     </SectionShell>
   )
 }

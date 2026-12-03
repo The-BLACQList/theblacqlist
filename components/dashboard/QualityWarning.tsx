@@ -2,7 +2,7 @@
 
 import { useId } from 'react'
 import { AlertTriangle, Loader2 } from 'lucide-react'
-import { FindACreative } from '@/components/dashboard/FindACreative'
+import { FindACreative, type CreativeArea } from '@/components/dashboard/FindACreative'
 
 /**
  * A photo, logo or video that may not look its best (ticket 311). Founder
@@ -13,7 +13,7 @@ export function QualityWarning({
   title,
   children,
   busy = false,
-  citySlug,
+  creativeArea,
   onAnyway,
   onAnother,
   anywayLabel = 'Upload Anyway',
@@ -21,7 +21,8 @@ export function QualityWarning({
   title: string
   children: React.ReactNode
   busy?: boolean
-  citySlug?: string | null
+  /** Keeps the Find a Creative links local (ticket 312). */
+  creativeArea?: CreativeArea
   onAnyway: () => void
   onAnother: () => void
   anywayLabel?: string
@@ -45,7 +46,7 @@ export function QualityWarning({
       <div id={`${id}-body`} className="space-y-2 font-body text-xs text-charcoal-soft">
         {children}
       </div>
-      <FindACreative citySlug={citySlug} />
+      <FindACreative {...creativeArea} />
       <div className="flex flex-wrap gap-2">
         <button
           type="button"

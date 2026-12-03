@@ -1,16 +1,18 @@
 // =============================================================================
 // The banner (listings.cover_image_path): sizes, quality and the crop
 // =============================================================================
-// The banner fills the top of the business page edge to edge, so the screen
-// decides how much of it shows (TemplateHero, object-cover, centred):
+// One 2:1 banner is shown in many shapes, each trimmed by object-cover:
 //
-//   computer   about 2.2:1 to 3:1 (full width, 46 to 74% of the screen tall)
-//   phone      about 1:1 (a 390px wide screen, 360 to 420px tall)
-//   cards      about 4:3, share card 1.9:1
+//   page, computer   about 2.6:1 (TemplateHero, centred: trims top and bottom)
+//   page, phone      about 1:1 (centred; the full page sets it 45% down, and its
+//                    name panel covers the bottom ~35%, chapters.css)
+//   Discover card    3:2 (EntityCard, centred; also Search and home rows)
+//   map card         4:3
+//   share card       photo slot about 0.83:1 (lib/share/listingCard.tsx, centred)
 //
-// One 2:1 crop serves all of them: a wide screen trims a little from its top
-// and bottom, a phone shows its middle half. So owners crop to 2:1 and keep
-// the main subject in the middle.
+// The part of the banner every one of them shows is BANNER_SAFE_ZONE: the
+// middle 40% across and 20 to 60% down. So owners crop to 2:1 and keep faces
+// and key details inside it (ticket 310 shows it as a dashed box).
 //
 // A cropped banner is stored at up to 2400 x 1200 (the stored size cap,
 // lib/media/prepareImage.ts) under listings/{id}/cover/. Like an uploaded
@@ -31,11 +33,37 @@ export const BANNER_SHARP_WIDTH = 1920
 /** Below this width the banner looks soft on a computer. */
 export const BANNER_MIN_WIDTH = 1200
 
-/** Screen shapes (width / height) the banner is previewed at. */
-export const SCREEN_RATIOS = { computer: 2.6, phone: 0.95 } as const
+/** Screen shapes (width / height) of the business page's banner. */
+export const SCREEN_RATIOS = { computer: 2.6, phone: 1 } as const
+
+/**
+ * The part of a 2:1 banner every place shows (0 to 1 across and down the
+ * banner): keep faces and key details inside it.
+ */
+export const BANNER_SAFE_ZONE = { x0: 0.3, x1: 0.7, y0: 0.2, y1: 0.6 } as const
+
+/** Where the banner appears, previewed from the same crop. */
+export interface BannerPreview {
+  id: 'computer' | 'phone' | 'card' | 'share'
+  label: string
+  /** Width / height of the box it fills. */
+  ratio: number
+  /** How far down (0 to 1) the box takes its slice; 0.5 is centred. */
+  anchorY?: number
+}
+
+export const BANNER_PREVIEWS: readonly BannerPreview[] = [
+  { id: 'computer', label: 'Your Page (Computer)', ratio: SCREEN_RATIOS.computer },
+  { id: 'phone', label: 'Your Page (Phone)', ratio: SCREEN_RATIOS.phone, anchorY: 0.45 },
+  { id: 'card', label: 'Discover Card', ratio: 1.5 },
+  { id: 'share', label: 'Share Card', ratio: 0.83 },
+]
 
 /** The suggested size, in words. */
 export const BANNER_SIZE_TIP = `A wide photo, at least ${BANNER_SHARP_WIDTH} × ${BANNER_SHARP_WIDTH / BANNER_RATIO} pixels`
+
+/** The best and smallest sharp sizes, for the banner panel. */
+export const BANNER_SIZE_GUIDE = `Best size ${BANNER_MAX_WIDTH} × ${BANNER_MAX_WIDTH / BANNER_RATIO} (at least ${BANNER_SHARP_WIDTH} × ${BANNER_SHARP_WIDTH / BANNER_RATIO}).`
 
 export type BannerQualityLevel = 'sharp' | 'good' | 'soft'
 
@@ -115,17 +143,35 @@ export function cropCenter(source: Size, crop: Rect): { x: number; y: number } {
 }
 
 /**
- * The part of `crop` a screen of `ratio` (width / height) shows, the way the
- * page's object-cover does: centred, trimming the long sides.
+ * The part of `crop` a box of `ratio` (width / height) shows, the way
+ * object-cover does: trimming the long sides, centred across and `anchorY`
+ * (0 to 1, like object-position) down.
  */
-export function visibleArea(crop: Rect, ratio: number): Rect {
+export function visibleArea(crop: Rect, ratio: number, anchorY = 0.5): Rect {
   const cropRatio = crop.width / crop.height
   if (ratio >= cropRatio) {
     const height = crop.width / ratio
-    return { x: crop.x, y: crop.y + (crop.height - height) / 2, width: crop.width, height }
+    return { x: crop.x, y: crop.y + (crop.height - height) * anchorY, width: crop.width, height }
   }
   const width = crop.height * ratio
   return { x: crop.x + (crop.width - width) / 2, y: crop.y, width, height: crop.height }
+}
+
+/**
+ * The part of a 2:1 banner a box of `ratio` shows, as 0 to 1 across and down
+ * the banner (the same shape as BANNER_SAFE_ZONE).
+ */
+export function bannerShownPart(
+  ratio: number,
+  anchorY = 0.5
+): { x0: number; x1: number; y0: number; y1: number } {
+  const area = visibleArea({ x: 0, y: 0, width: BANNER_RATIO, height: 1 }, ratio, anchorY)
+  return {
+    x0: area.x / BANNER_RATIO,
+    x1: (area.x + area.width) / BANNER_RATIO,
+    y0: area.y,
+    y1: area.y + area.height,
+  }
 }
 
 /**

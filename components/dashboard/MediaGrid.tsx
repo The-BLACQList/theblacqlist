@@ -25,7 +25,7 @@ import {
   PhotoAlbumsPanel,
   type AlbumsProp,
 } from '@/components/dashboard/PhotoAlbumControls'
-import { FindACreative } from '@/components/dashboard/FindACreative'
+import { FindACreative, type CreativeNear } from '@/components/dashboard/FindACreative'
 import { QualityWarning } from '@/components/dashboard/QualityWarning'
 import { checkProvenance } from '@/lib/media/provenance'
 import {
@@ -80,6 +80,8 @@ interface Props {
    * Used" line (ticket 311). Left out, or null for no limit, shows no line.
    */
   photoLimit?: number | null
+  /** The page's map point: Find a Creative looks within 25 miles of it (ticket 312). */
+  near?: CreativeNear | null
 }
 
 /** "a, b and c" */
@@ -345,7 +347,15 @@ export function AiPurposeQuestion({
   )
 }
 
-function MediaUploadForm({ listingId, citySlug }: { listingId: string; citySlug?: string | null }) {
+function MediaUploadForm({
+  listingId,
+  citySlug,
+  near,
+}: {
+  listingId: string
+  citySlug?: string | null
+  near?: CreativeNear | null
+}) {
   const router = useRouter()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [preview, setPreview] = useState<string | null>(null)
@@ -527,7 +537,7 @@ function MediaUploadForm({ listingId, citySlug }: { listingId: string; citySlug?
         <QualityWarning
           title={quality.label}
           busy={isBusy}
-          citySlug={citySlug}
+          creativeArea={{ citySlug, near }}
           onAnyway={handleUploadAnyway}
           onAnother={handleChooseAnother}
         >
@@ -605,9 +615,9 @@ function MediaUploadForm({ listingId, citySlug }: { listingId: string; citySlug?
       </p>
 
       {showCreative ? (
-        <FindACreative citySlug={citySlug} />
+        <FindACreative citySlug={citySlug} near={near} />
       ) : needsBlurAnswer ? null : (
-        <FindACreative citySlug={citySlug} soft />
+        <FindACreative citySlug={citySlug} near={near} soft />
       )}
     </form>
   )
@@ -630,6 +640,7 @@ export function MediaGrid({
   fullPageUpsell = false,
   citySlug = null,
   photoLimit = null,
+  near = null,
 }: Props) {
   const [cropSource, setCropSource] = useState<BannerSource | null>(null)
   const closeCrop = () => {
@@ -696,13 +707,14 @@ export function MediaGrid({
             logoUrl={logo.url}
             creator={logo.creator}
             claimed={logo.claimed}
-            citySlug={citySlug}
+            creativeArea={{ citySlug, near }}
           />
         )}
         <BannerPanel
           listingId={listingId}
           bannerUrl={coverImagePath ? bannerUrl(supabaseStorageUrl, coverImagePath) : null}
           onCrop={setCropSource}
+          creativeArea={{ citySlug, near }}
         />
         {albums && media.length > 0 && (
           <PhotoAlbumsPanel
@@ -732,7 +744,8 @@ export function MediaGrid({
             {media.length} of {photoLimit} Photos Used
           </p>
         )}
-        <MediaUploadForm listingId={listingId} citySlug={citySlug} />
+        <MediaUploadForm listingId={listingId} citySlug={citySlug} near={near} />
+
       </div>
       <BannerCropDialog
         key={cropSource?.url ?? 'none'}

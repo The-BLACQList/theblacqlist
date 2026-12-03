@@ -11,7 +11,7 @@ import {
 } from '@/lib/actions/dashboard/posts'
 import { PlanLimitNote } from '@/components/dashboard/PlanLimitNote'
 import { compressImage } from '@/components/dashboard/MediaGrid'
-import { FindACreative } from '@/components/dashboard/FindACreative'
+import { FindACreative, type CreativeArea } from '@/components/dashboard/FindACreative'
 import { resolveMediaPath } from '@/lib/listings/coverImage'
 import {
   DEFAULT_POST_BUTTON,
@@ -45,6 +45,8 @@ interface Props {
   initialNow: string
   /** Ticket 242: AI help under the post's text. Null hides it. */
   aiHelp?: ItemHelp
+  /** Keeps the Find a Creative line local (ticket 312). */
+  creativeArea?: CreativeArea
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -91,6 +93,7 @@ export function PostsManager({
   upgradeTo,
   initialNow,
   aiHelp = null,
+  creativeArea,
 }: Props) {
   const [posts, setPosts] = useState(initial)
   const [now, setNow] = useState(() => new Date(initialNow))
@@ -176,6 +179,7 @@ export function PostsManager({
             now={now}
             onSaved={saved}
             aiHelp={aiHelp}
+            creativeArea={creativeArea}
           />
         </div>
       </section>
@@ -321,12 +325,14 @@ function PostForm({
   now,
   onSaved,
   aiHelp,
+  creativeArea,
 }: {
   listingId: string
   post: OwnerPost | null
   now: Date
   onSaved: (posts: OwnerPost[]) => void
   aiHelp: ItemHelp
+  creativeArea?: CreativeArea
 }) {
   const [headline, setHeadline] = useState(post?.headline ?? '')
   const [body, setBody] = useState(post?.body ?? '')
@@ -540,7 +546,7 @@ function PostForm({
             </button>
           )}
         </div>
-        <FindACreative soft className="mt-1.5" />
+        <FindACreative soft className="mt-1.5" {...creativeArea} />
       </div>
 
       <div className="flex flex-wrap gap-3">
