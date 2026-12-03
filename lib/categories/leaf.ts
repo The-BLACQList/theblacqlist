@@ -9,8 +9,9 @@
  *
  * The pure checks are client-safe. `assertSubcategory` and `assertTopLevelGroup`
  * take the caller's Supabase client, so they work with the request client and
- * the service client alike. The database guard comes in ticket 315, once the
- * existing pages on groups are re-filed.
+ * the service client alike, and so does `groupHold`, which keeps a page that
+ * still waits on a group from being published or submitted. The database guard
+ * comes in ticket 315, once the existing pages on groups are re-filed.
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -89,4 +90,39 @@ export async function assertTopLevelGroup(supabase: Client, categoryId: string):
     return { ok: false, reason: 'subcategory', error: 'A new category goes under a top-level group.' }
   }
   return { ok: true, category: loaded.row }
+}
+
+// ── Holding a page that still waits on a group ─────────────────────────────────
+// A page saved on a group while its owner's category suggestion is pending must
+// not go live (or into review) there. Every path that publishes or submits a
+// non-job page calls groupHold first.
+
+/** Shown to the owner on Submit for Review or Publish. A sentence, so not Title Case. */
+export const OWNER_GROUP_HOLD =
+  "Your page is waiting on its new category. We'll publish it once that's decided."
+
+/** Shown to an admin on Approve or Put Back. */
+export const ADMIN_GROUP_HOLD =
+  'This page is on a group. Settle its category request first (Add, Move or Decline).'
+
+export type GroupHold = { held: false } | { held: true } | { held: 'error'; error: string }
+
+/**
+ * Whether a page must wait because it sits on a top-level group. Jobs keep
+ * "All {Group}" and are never held; a page with no category, or one whose
+ * category row is gone, is left to the caller's other checks.
+ */
+export async function groupHold(
+  supabase: Client,
+  listing: { entity_type: string | null; category_id: string | null }
+): Promise<GroupHold> {
+  if (listing.entity_type === 'job' || !listing.category_id) return { held: false }
+  const { data, error } = await supabase
+    .from('categories')
+    .select('parent_id')
+    .eq('id', listing.category_id)
+    .maybeSingle()
+  if (error) return { held: 'error', error: CATEGORY_CHECK_FAILED }
+  if (!data) return { held: false }
+  return data.parent_id === null ? { held: true } : { held: false }
 }

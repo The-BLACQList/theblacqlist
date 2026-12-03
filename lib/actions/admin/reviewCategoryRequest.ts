@@ -16,7 +16,9 @@ import { toTitleCase } from '@/lib/text/title-case'
 //
 //   add      create the category under the request's group, move the page in
 //   move     move the page to a subcategory that already exists
-//   decline  leave the page where it is (on the group, see ticket 314)
+//   decline  do not add the name; move the page to a subcategory that exists
+//
+// All three leave the page on a subcategory, never on a group (ticket 314).
 //
 // category_requests UPDATE has no RLS policy, so this service-role action
 // (after the admin check) is the only way a request changes state.
@@ -142,21 +144,23 @@ export async function reviewCategoryRequestAction(
     createdCategoryId = created.id
     targetCategoryId = created.id
     targetCategoryName = created.name
-  } else if (decision === 'move') {
+  } else {
+    // Move and Decline both file the page on a subcategory the admin picks, never
+    // on a whole group (ticket 314). Decline only differs in the request status
+    // and the email: the suggested name is not added.
     const categoryId = formData.get('category_id')?.toString().trim() ?? ''
-    if (!UUID.test(categoryId)) return { error: 'Pick a category to move the page to.' }
-    // Only a subcategory: "Move to" never files a page on a whole group (ticket 314).
+    if (!UUID.test(categoryId)) {
+      return {
+        error:
+          decision === 'move'
+            ? 'Pick a category to move the page to.'
+            : 'Pick a category to move the page to before declining.',
+      }
+    }
     const target = await assertSubcategory(serviceClient, categoryId)
     if (!target.ok) return { error: target.error }
     targetCategoryId = target.category.id
     targetCategoryName = target.category.name
-  } else if (listing.category_id) {
-    const { data: current } = await serviceClient
-      .from('categories')
-      .select('name')
-      .eq('id', listing.category_id)
-      .maybeSingle()
-    targetCategoryName = current?.name ?? ''
   }
 
   // ── Close the request (guarded, so two admins cannot both review it) ───────

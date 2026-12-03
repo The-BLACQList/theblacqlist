@@ -215,3 +215,33 @@ describe('reviewCategoryRequestAction, Add', () => {
     expect(categoryInserts()[0]?.row).toMatchObject({ display_order: 1 })
   })
 })
+
+describe('reviewCategoryRequestAction, Decline and Move', () => {
+  const requestUpdates = () => h.state.updates.filter((u) => u.table === 'category_requests')
+
+  it('declines the name and moves the page off the group onto the picked subcategory', async () => {
+    const res = await reviewCategoryRequestAction(null, form({ decision: 'decline', category_id: BAKERIES }))
+    expect(res).toEqual({ success: true, outcome: 'declined' })
+    expect(requestUpdates()[0]?.row).toMatchObject({ status: 'declined', created_category_id: BAKERIES })
+    expect(listingUpdates()).toEqual([{ table: 'listings', row: { category_id: BAKERIES } }])
+    expect(categoryInserts()).toEqual([])
+  })
+
+  it('needs a subcategory picked', async () => {
+    const res = await reviewCategoryRequestAction(null, form({ decision: 'decline' }))
+    expect(res).toEqual({ error: 'Pick a category to move the page to before declining.' })
+    expect(h.state.updates).toEqual([])
+  })
+
+  it('refuses a whole group, so Decline never leaves the page on one', async () => {
+    const res = await reviewCategoryRequestAction(null, form({ decision: 'decline', category_id: FOOD }))
+    expect(res).toEqual({ error: 'Pick the closest match inside Food & Dining.' })
+    expect(h.state.updates).toEqual([])
+  })
+
+  it('refuses a retired subcategory', async () => {
+    const res = await reviewCategoryRequestAction(null, form({ decision: 'decline', category_id: RETIRED }))
+    expect(res).toMatchObject({ error: expect.stringContaining('not available') })
+    expect(h.state.updates).toEqual([])
+  })
+})
