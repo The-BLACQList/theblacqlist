@@ -33,7 +33,7 @@ All new props are optional; leaving them out gives the national list, as before.
 - Full note (under the photo upload, and after answering No to the flyer question): **Need Better Photos or Video?** "Find local Photographers & Videographers and Graphic Designers on The BLACQList."
 - Soft line (banner, photo upload, Happening Now image, video): "Need better photos or video? Find local Photographers & Videographers on The BLACQList."
 - "local" shows only when the link is filtered to the page's point or city.
-- A page with a map point opens Discover with the category chip and "Within 25 Miles". 25 is the widest radius Discover offers, so there is no "Search a Wider Area" link; "Clear location" still works.
+- A page with a map point opens Discover with the category chip and "Within 25 Miles". If none are that close, the empty page offers Browse Every Business, which keeps the category and drops the distance (25 is the widest radius, so there is no Search a Wider Area).
 
 **Tests:** `tests/find-local-creatives-312.test.ts` (12 tests): the two slugs and labels; 25-mile link with rounded coordinates and no city filter; the link parses whole with `parseLocationFromQuery` and passes `searchSchema`; city fallback (no point, broken point, out of range); national fallback; `toCreativeNear` with numbers, numeric strings and bad values; full and soft copy, and no "local" on the national list. Updated `real-photos-300` and `community-guidelines` for the new slug and title. Also run: `banner`, `edit-tabs`, `photo-albums`, `extra-buttons`, `business-levels`, `owner-site-import`.
 
