@@ -82,20 +82,17 @@ export function SubmitEventForm({ categories, host }: Props) {
           className={cn(inputCls('category_id'), 'appearance-none cursor-pointer')}
         >
           <option value="" disabled>Select a category</option>
-          {/* A to Z, each category grouped with its own subcategories. The parent
-              itself stays selectable as the first entry in its group. */}
-          {groupCategoriesByParent(categories).map(({ parent, children }) =>
-            children.length === 0 ? (
-              <option key={parent.id} value={parent.id}>{parent.name}</option>
-            ) : (
+          {/* A to Z, each group with its own subcategories. Events are filed on a
+              subcategory only (ticket 314), so a group is a heading, never a choice. */}
+          {groupCategoriesByParent(categories)
+            .filter(({ children }) => children.length > 0)
+            .map(({ parent, children }) => (
               <optgroup key={parent.id} label={parent.name}>
-                <option value={parent.id}>All {parent.name}</option>
                 {children.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </optgroup>
-            )
-          )}
+            ))}
         </select>
         {fieldErr('category_id') && <p role="alert" className={errCls}>{fieldErr('category_id')}</p>}
       </div>

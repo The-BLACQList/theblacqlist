@@ -17,6 +17,7 @@ import {
   type DraftStyle,
   type OnboardingDrafts,
 } from '@/lib/ai/onboarding'
+import { isSubcategory, pickInsideGroupMessage } from '@/lib/categories/leaf'
 import type { GuideCategory } from '@/lib/categories/sorting-guide'
 import { revalidateOwnerEditors } from '@/lib/dashboard/revalidateEditors'
 import { getOwnerSession } from '@/lib/dashboard/guard'
@@ -249,6 +250,10 @@ export async function applyDraftCategoryAction(input: {
   // Active only (the list is), never Creators, and a new idea goes under a group.
   if (!target || isCreatorCategory(target, categories) || (choice.kind === 'new' && target.parent_id !== null)) {
     return { ok: false, error: 'That category is not available. Pick another.' }
+  }
+  // Ticket 314: an existing pick is a subcategory, never a whole group.
+  if (choice.kind === 'existing' && !isSubcategory(target)) {
+    return { ok: false, error: pickInsideGroupMessage(target.name) }
   }
 
   if (choice.kind === 'new') {
