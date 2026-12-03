@@ -125,6 +125,7 @@ export const GUIDE_ANSWERS: readonly GuideAnswer[] = [
       c('juice-bars-smoothies', 'visit', 'popups'),
       c('grocery-markets', 'visit'),
       c('ice-cream-desserts', 'visit', 'popups'),
+      c('wine-beer-spirits', 'visit'),
     ],
   },
   {
@@ -141,6 +142,8 @@ export const GUIDE_ANSWERS: readonly GuideAnswer[] = [
       c('makeup-artists', 'come_to_them'),
       c('beauty-supply', 'visit', 'online'),
       c('massage-therapy', 'visit', 'come_to_them'),
+      c('lash-brow', 'visit', 'come_to_them'),
+      c('tattoo-piercing', 'visit'),
     ],
   },
   {
@@ -161,6 +164,12 @@ export const GUIDE_ANSWERS: readonly GuideAnswer[] = [
       c('specialty-medicine', 'visit'),
       c('telehealth-services', 'online'),
       c('pharmacies', 'visit'),
+      c('urgent-care', 'visit'),
+      c('pediatric-healthcare', 'visit'),
+      c('doulas-midwives', 'come_to_them'),
+      c('home-health-senior-care', 'come_to_them'),
+      c('dance-studios', 'visit'),
+      c('martial-arts-boxing', 'visit'),
     ],
   },
   {
@@ -170,7 +179,6 @@ export const GUIDE_ANSWERS: readonly GuideAnswer[] = [
     candidates: [
       c('law-legal-services', 'visit'),
       c('accounting-tax-preparation', 'visit', 'online'),
-      c('tax-services', 'online'),
       c('financial-planning-wealth', 'online'),
       c('credit-repair-financial-coaching', 'online'),
       c('insurance', 'visit'),
@@ -181,6 +189,11 @@ export const GUIDE_ANSWERS: readonly GuideAnswer[] = [
       c('business-formation-incorporation', 'online'),
       c('estate-planning'),
       c('notary-document-services', 'come_to_them'),
+      c('coworking-office-space', 'visit'),
+      c('temp-contract-staffing'),
+      c('hr-staffing', 'online'),
+      c('executive-search', 'online'),
+      c('workforce-development'),
     ],
   },
   {
@@ -190,7 +203,6 @@ export const GUIDE_ANSWERS: readonly GuideAnswer[] = [
     candidates: [
       c('it-support-managed-services', 'come_to_them'),
       c('software-development', 'online'),
-      c('app-mobile-development', 'online'),
       c('web-app-design', 'online'),
       c('cybersecurity', 'online'),
       c('data-analytics', 'online'),
@@ -208,12 +220,25 @@ export const GUIDE_ANSWERS: readonly GuideAnswer[] = [
       c('graphic-design', 'online'),
       c('music-recording', 'visit'),
       c('visual-art-illustration', 'online', 'popups'),
-      c('content-creation', 'online'),
-      c('branding-marketing', 'online'),
+      c('content-creation-reels', 'online'),
+      c('brand-strategy', 'online'),
       c('social-media-management', 'online'),
       c('authors-writers', 'online'),
       c('wedding-photography', 'come_to_them'),
       c('portrait-photography', 'visit'),
+      c('event-photography', 'come_to_them'),
+      c('commercial-photography'),
+      c('real-estate-photography', 'come_to_them'),
+      c('seo-digital-advertising', 'online'),
+      c('email-marketing', 'online'),
+      c('influencer-marketing', 'online'),
+      c('pr-communications', 'online'),
+      c('printing-signage', 'visit', 'online'),
+      c('news-media-outlets', 'online'),
+      c('theater-performing-arts', 'visit'),
+      c('poetry-spoken-word', 'popups'),
+      c('independent-publishers', 'online'),
+      c('self-publishing-services', 'online'),
     ],
   },
   {
@@ -234,9 +259,13 @@ export const GUIDE_ANSWERS: readonly GuideAnswer[] = [
       c('bookstores', 'visit'),
       c('secondhand-vintage', 'visit', 'popups'),
       c('plant-shops-nurseries', 'visit'),
-      c('organic-natural-products', 'online'),
       c('farms-farm-stands', 'visit', 'popups'),
       c('bike-shops', 'visit'),
+      c('shoe-stores', 'visit', 'online'),
+      c('formal-occasion-wear', 'visit'),
+      c('swimwear-activewear', 'online'),
+      c('tailoring-alterations', 'visit'),
+      c('furniture-decor', 'visit', 'online'),
     ],
   },
   {
@@ -258,6 +287,14 @@ export const GUIDE_ANSWERS: readonly GuideAnswer[] = [
       c('smart-home-installation'),
       // Ticket 294.
       c('laundry-dry-cleaning', 'visit'),
+      // Ticket 313.
+      c('roofing'),
+      c('pest-control'),
+      c('locksmith-security'),
+      c('carpentry-woodworking'),
+      c('flooring-tile'),
+      c('eco-friendly-services'),
+      c('composting-recycling'),
     ],
   },
   {
@@ -271,7 +308,7 @@ export const GUIDE_ANSWERS: readonly GuideAnswer[] = [
       c('party-supplies-rentals'),
       c('balloon-floral-design'),
       c('photo-video-booths'),
-      c('catering-bar-service'),
+      c('catering-events-food'),
       c('entertainment-booking', 'online'),
     ],
   },
@@ -282,7 +319,6 @@ export const GUIDE_ANSWERS: readonly GuideAnswer[] = [
     candidates: [
       c('academic-tutoring', 'online', 'come_to_them'),
       c('childcare-centers', 'visit'),
-      c('early-childhood-education', 'visit'),
       c('after-school-programs', 'visit'),
       c('test-preparation', 'online'),
       c('music-lessons', 'visit'),
@@ -302,13 +338,15 @@ export const GUIDE_ANSWERS: readonly GuideAnswer[] = [
     candidates: [
       c('churches-places-of-worship', 'visit'),
       c('nonprofits-community-orgs'),
-      c('youth-programs'),
+      c('after-school-programs'),
       c('mentorship-programs', 'online'),
       c('cultural-organizations'),
       c('support-groups-recovery'),
       c('museums-galleries', 'visit'),
       c('cultural-events-festivals', 'popups'),
       c('urban-farming-community-gardens', 'visit'),
+      c('funeral-homes-memorial', 'visit'),
+      c('book-clubs-literary-events', 'popups'),
     ],
   },
   {
@@ -316,8 +354,7 @@ export const GUIDE_ANSWERS: readonly GuideAnswer[] = [
     label: 'Cars, Travel and Delivery',
     hint: 'Mechanics, detailing, rides, travel, delivery',
     candidates: [
-      c('auto-repair-mechanics', 'visit'),
-      c('mobile-mechanic', 'come_to_them'),
+      c('auto-repair-mechanics', 'visit', 'come_to_them'),
       c('car-detailing', 'come_to_them', 'visit'),
       c('auto-body-paint', 'visit'),
       c('car-dealers', 'visit'),
@@ -327,6 +364,9 @@ export const GUIDE_ANSWERS: readonly GuideAnswer[] = [
       c('hotels-stays', 'visit'),
       c('delivery-services', 'come_to_them'),
       c('shuttle-airport-transport', 'come_to_them'),
+      c('car-rental', 'visit'),
+      c('tire-wheel-services', 'visit'),
+      c('freight-logistics'),
     ],
   },
   {
@@ -363,8 +403,9 @@ export const GUIDE_SEARCH_WORDS: Readonly<Record<string, readonly string[]>> = {
   sew: ['braiding-extensions', 'tailoring-alterations'],
   loc: ['locs-natural-hair'],
   nail: ['nail-salons-spas'],
-  lash: ['estheticians-skincare'],
-  brow: ['estheticians-skincare'],
+  lash: ['lash-brow'],
+  brow: ['lash-brow'],
+  microblading: ['lash-brow'],
   facial: ['estheticians-skincare'],
   esthetician: ['estheticians-skincare'],
   mua: ['makeup-artists'],
@@ -372,7 +413,7 @@ export const GUIDE_SEARCH_WORDS: Readonly<Record<string, readonly string[]>> = {
   attorney: ['law-legal-services'],
   cpa: ['accounting-tax-preparation'],
   bookkeep: ['accounting-tax-preparation'],
-  taxes: ['tax-services', 'accounting-tax-preparation'],
+  taxes: ['accounting-tax-preparation'],
   credit: ['credit-repair-financial-coaching'],
   realtor: ['real-estate'],
   notary: ['notary-document-services'],
@@ -382,12 +423,13 @@ export const GUIDE_SEARCH_WORDS: Readonly<Record<string, readonly string[]>> = {
   doctor: ['primary-care-physicians', 'specialty-medicine'],
   therapist: ['mental-health-therapy'],
   counselor: ['mental-health-therapy'],
-  counseling: ['mental-health-therapy', 'family-counseling'],
+  counseling: ['mental-health-therapy'],
   trainer: ['personal-trainers', 'pet-training'],
   gym: ['fitness-studios'],
   chiropractor: ['chiropractic-physical-therapy'],
   nutrition: ['nutritionists-dietitians'],
-  doula: ['holistic-integrative-health'],
+  doula: ['doulas-midwives'],
+  midwife: ['doulas-midwives'],
   'food truck': ['food-trucks'],
   caterer: ['catering-events-food'],
   chef: ['meal-prep-delivery', 'catering-events-food'],
@@ -410,27 +452,41 @@ export const GUIDE_SEARCH_WORDS: Readonly<Record<string, readonly string[]>> = {
   shirt: ['streetwear-urban-fashion'],
   tshirt: ['streetwear-urban-fashion'],
   jewelry: ['accessories-jewelry'],
-  skincare: ['health-wellness-products', 'estheticians-skincare'],
+  // "Estheticians & Skincare" already matches on its name; the key is for
+  // the makers.
+  skincare: ['health-wellness-products'],
   'body butter': ['bath-body'],
   plant: ['plant-shops-nurseries'],
   vintage: ['secondhand-vintage'],
   thrift: ['secondhand-vintage'],
   books: ['bookstores', 'authors-writers'],
   author: ['authors-writers'],
-  photographer: ['photography'],
+  // Every photo word ("photographer", "photos", "photoshoot") starts with
+  // "photo". The general one leads; the order breaks ties.
+  photo: [
+    'photography',
+    'portrait-photography',
+    'event-photography',
+    'wedding-photography',
+    'commercial-photography',
+    'real-estate-photography',
+  ],
+  'photo booth': ['photo-video-booths'],
+  video: ['videography-film'],
   videographer: ['videography-film'],
   designer: ['graphic-design', 'interior-design', 'web-app-design'],
   logo: ['graphic-design'],
   artist: ['visual-art-illustration'],
   painter: ['visual-art-illustration', 'painting-finishing'],
   musician: ['music-recording', 'djs-live-music'],
-  studio: ['music-recording'],
-  podcast: ['content-creation'],
-  influencer: ['content-creation', 'influencer-marketing'],
-  marketing: ['branding-marketing', 'social-media-management'],
+  // Not a lone "studio": dance, tattoo and yoga studios win on their names.
+  'recording studio': ['music-recording'],
+  podcast: ['content-creation-reels'],
+  influencer: ['influencer-marketing', 'content-creation-reels'],
+  marketing: ['brand-strategy', 'social-media-management'],
   website: ['web-app-design'],
-  developer: ['software-development', 'app-mobile-development'],
-  app: ['app-mobile-development'],
+  developer: ['software-development'],
+  app: ['software-development'],
   it: ['it-support-managed-services'],
   computer: ['it-support-managed-services'],
   cleaner: ['cleaning-services'],
@@ -467,7 +523,7 @@ export const GUIDE_SEARCH_WORDS: Readonly<Record<string, readonly string[]>> = {
   nonprofit: ['nonprofits-community-orgs'],
   charity: ['nonprofits-community-orgs'],
   mentor: ['mentorship-programs'],
-  mechanic: ['auto-repair-mechanics', 'mobile-mechanic'],
+  mechanic: ['auto-repair-mechanics'],
   detail: ['car-detailing'],
   tow: ['towing-roadside'],
   driver: ['car-services-black-cars'],
@@ -508,11 +564,49 @@ export const GUIDE_SEARCH_WORDS: Readonly<Record<string, readonly string[]>> = {
   'financial advisor': ['financial-planning-wealth'],
   'financial planner': ['financial-planning-wealth'],
   'loan officer': ['mortgage-lending'],
-  garden: ['urban-farming-community-gardens', 'landscaping-outdoor'],
+  // "Community Gardens" matches on its name.
+  garden: ['landscaping-outdoor'],
   staffing: ['temp-contract-staffing'],
   recruiter: ['executive-search', 'temp-contract-staffing'],
-  resume: ['resume-interview-coaching'],
+  resume: ['career-coaching'],
+  // New subcategories (ticket 313).
+  wine: ['wine-beer-spirits'],
+  beer: ['wine-beer-spirits'],
+  brewer: ['wine-beer-spirits'],
+  liquor: ['wine-beer-spirits'],
+  distillery: ['wine-beer-spirits'],
+  tattoo: ['tattoo-piercing'],
+  piercer: ['tattoo-piercing'],
+  dancer: ['dance-studios'],
+  ballet: ['dance-studios'],
+  karate: ['martial-arts-boxing'],
+  taekwondo: ['martial-arts-boxing'],
+  'jiu jitsu': ['martial-arts-boxing'],
+  mma: ['martial-arts-boxing'],
+  'self defense': ['martial-arts-boxing'],
+  caregiver: ['home-health-senior-care'],
+  'home care': ['home-health-senior-care'],
+  'senior care': ['home-health-senior-care'],
+  mortuary: ['funeral-homes-memorial'],
+  mortician: ['funeral-homes-memorial'],
+  cremation: ['funeral-homes-memorial'],
+  roofer: ['roofing'],
+  exterminator: ['pest-control'],
+  termite: ['pest-control'],
+  'security camera': ['locksmith-security'],
+  coworking: ['coworking-office-space'],
+  'shared office': ['coworking-office-space'],
+  newspaper: ['news-media-outlets'],
+  magazine: ['news-media-outlets'],
+  radio: ['news-media-outlets'],
+  printer: ['printing-signage'],
+  'print shop': ['printing-signage'],
+  signs: ['printing-signage'],
+  banner: ['printing-signage'],
 }
+
+/** Tie order for a slug no search word named. */
+const NO_ORDER = 1000
 
 /** Words that never narrow a search ("I make candles" is just "candles"). */
 const STOP_WORDS = new Set([
@@ -568,8 +662,11 @@ function wordMatches(queryWord: string, word: string): boolean {
 }
 
 /**
- * Categories that match what the owner typed, best first. Children (the
- * specific thing) rank above parents, then A to Z. Empty for a blank query.
+ * Subcategories that match what the owner typed, best first. A listing is
+ * filed on a subcategory, never on a group (ticket 313), so groups never come
+ * back. On a tie the slug listed first under a matching search word wins (the
+ * general one: General Photography before Commercial), then A to Z. Empty for
+ * a blank query.
  */
 export function searchGuide(
   query: string,
@@ -580,6 +677,7 @@ export function searchGuide(
   if (words.length === 0) return []
   const bySlug = new Map(categories.map((cat) => [cat.slug, cat]))
   const scores = new Map<string, number>()
+  const order = new Map<string, number>()
   const bump = (slug: string, by: number) => scores.set(slug, (scores.get(slug) ?? 0) + by)
 
   for (const [key, slugs] of Object.entries(GUIDE_SEARCH_WORDS)) {
@@ -588,7 +686,11 @@ export function searchGuide(
     // An exact word beats a longer or partial one, so "banker" finds the
     // banker key ahead of the bank key it also starts with.
     const exact = keyWords.every((kw) => words.some((w) => wordExact(w, kw)))
-    if (hit) for (const slug of slugs) bump(slug, 2 + keyWords.length + (exact ? 1 : 0))
+    if (!hit) continue
+    slugs.forEach((slug, i) => {
+      bump(slug, 2 + keyWords.length + (exact ? 1 : 0))
+      order.set(slug, Math.min(order.get(slug) ?? i, i))
+    })
   }
 
   for (const cat of categories) {
@@ -599,11 +701,14 @@ export function searchGuide(
 
   return [...scores.entries()]
     .map(([slug, score]) => ({ cat: bySlug.get(slug), score }))
-    .filter((r): r is { cat: GuideCategory; score: number } => r.cat !== undefined)
+    .filter(
+      (r): r is { cat: GuideCategory; score: number } =>
+        r.cat !== undefined && r.cat.parent_id !== null
+    )
     .sort(
       (a, b) =>
         b.score - a.score ||
-        Number(a.cat.parent_id === null) - Number(b.cat.parent_id === null) ||
+        (order.get(a.cat.slug) ?? NO_ORDER) - (order.get(b.cat.slug) ?? NO_ORDER) ||
         a.cat.name.localeCompare(b.cat.name)
     )
     .slice(0, limit)

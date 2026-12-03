@@ -163,7 +163,9 @@ ON CONFLICT (slug) DO NOTHING;
 
 -- =============================================================================
 -- SECTION 3: CATEGORIES
--- Full category tree: 25 top-level categories + subcategories.
+-- Full category tree: 26 top-level categories + subcategories, two levels
+-- deep (a trigger from ticket 313 keeps it that way). Retired rows stay with
+-- is_active = false so their ids and old links hold (lib/categories/retired.ts).
 -- Insert order: all top-level rows first, then subcategory rows.
 -- The parent_id self-reference requires parents to exist before children.
 -- =============================================================================
@@ -209,7 +211,7 @@ INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VAL
   ('c0000002-0001-0000-0000-000000000002', 'Bakeries & Pastry Shops',  'bakeries-pastry-shops',      'c0000001-0000-0000-0000-000000000001', 2, true),
   ('c0000002-0001-0000-0000-000000000003', 'Cafes & Coffee',           'cafes-coffee',               'c0000001-0000-0000-0000-000000000001', 3, true),
   ('c0000002-0001-0000-0000-000000000004', 'Bars & Lounges',           'bars-lounges',               'c0000001-0000-0000-0000-000000000001', 4, true),
-  ('c0000002-0001-0000-0000-000000000005', 'Catering & Events',        'catering-events-food',       'c0000001-0000-0000-0000-000000000001', 5, true),
+  ('c0000002-0001-0000-0000-000000000005', 'Catering & Bar Service',   'catering-events-food',       'c0000001-0000-0000-0000-000000000001', 5, true),
   ('c0000002-0001-0000-0000-000000000006', 'Meal Prep & Delivery',     'meal-prep-delivery',         'c0000001-0000-0000-0000-000000000001', 6, true),
   ('c0000002-0001-0000-0000-000000000007', 'Food Trucks',              'food-trucks',                'c0000001-0000-0000-0000-000000000001', 7, true),
   ('c0000002-0001-0000-0000-000000000008', 'Juice Bars & Smoothies',   'juice-bars-smoothies',       'c0000001-0000-0000-0000-000000000001', 8, true),
@@ -223,14 +225,14 @@ ON CONFLICT (slug) DO NOTHING;
 -- ---------------------------------------------------------------------------
 INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VALUES
   ('c0000002-0002-0000-0000-000000000001', 'Hair Salons',               'hair-salons',              'c0000001-0000-0000-0000-000000000002', 1, true),
-  ('c0000002-0002-0000-0000-000000000002', 'Barber Shops',              'barber-shops',             'c0000001-0000-0000-0000-000000000002', 2, true),
+  ('c0000002-0002-0000-0000-000000000002', 'Barber Shops & Men''s Grooming', 'barber-shops',             'c0000001-0000-0000-0000-000000000002', 2, true),
   ('c0000002-0002-0000-0000-000000000003', 'Nail Salons & Spas',        'nail-salons-spas',         'c0000001-0000-0000-0000-000000000002', 3, true),
   ('c0000002-0002-0000-0000-000000000004', 'Locs & Natural Hair',       'locs-natural-hair',        'c0000001-0000-0000-0000-000000000002', 4, true),
   ('c0000002-0002-0000-0000-000000000005', 'Braiding & Extensions',     'braiding-extensions',      'c0000001-0000-0000-0000-000000000002', 5, true),
   ('c0000002-0002-0000-0000-000000000006', 'Estheticians & Skincare',   'estheticians-skincare',    'c0000001-0000-0000-0000-000000000002', 6, true),
   ('c0000002-0002-0000-0000-000000000007', 'Makeup Artists',            'makeup-artists',           'c0000001-0000-0000-0000-000000000002', 7, true),
-  ('c0000002-0002-0000-0000-000000000008', 'Men''s Grooming',           'mens-grooming',            'c0000001-0000-0000-0000-000000000002', 8, true),
-  ('c0000002-0002-0000-0000-000000000009', 'Beauty Supply',             'beauty-supply',            'c0000001-0000-0000-0000-000000000002', 9, true)
+  ('c0000002-0002-0000-0000-000000000008', 'Men''s Grooming',           'mens-grooming',            'c0000001-0000-0000-0000-000000000002', 8, false), -- retired (313), merged into barber-shops
+  ('c0000002-0002-0000-0000-000000000009', 'Beauty Supply & Products',  'beauty-supply',            'c0000001-0000-0000-0000-000000000002', 9, true)
 ON CONFLICT (slug) DO NOTHING;
 
 
@@ -241,7 +243,7 @@ INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VAL
   ('c0000002-0003-0000-0000-000000000001', 'Fitness Studios',                  'fitness-studios',                  'c0000001-0000-0000-0000-000000000003', 1, true),
   ('c0000002-0003-0000-0000-000000000002', 'Personal Trainers',                'personal-trainers',                'c0000001-0000-0000-0000-000000000003', 2, true),
   ('c0000002-0003-0000-0000-000000000003', 'Yoga & Pilates',                   'yoga-pilates',                     'c0000001-0000-0000-0000-000000000003', 3, true),
-  ('c0000002-0003-0000-0000-000000000004', 'Mental Health & Therapy',          'mental-health-therapy',            'c0000001-0000-0000-0000-000000000003', 4, true),
+  ('c0000002-0003-0000-0000-000000000004', 'Mental Health, Therapy & Counseling', 'mental-health-therapy',            'c0000001-0000-0000-0000-000000000003', 4, true),
   ('c0000002-0003-0000-0000-000000000005', 'Massage Therapy',                  'massage-therapy',                  'c0000001-0000-0000-0000-000000000003', 5, true),
   ('c0000002-0003-0000-0000-000000000006', 'Nutritionists & Dietitians',       'nutritionists-dietitians',         'c0000001-0000-0000-0000-000000000003', 6, true),
   ('c0000002-0003-0000-0000-000000000007', 'Holistic & Integrative Health',    'holistic-integrative-health',      'c0000001-0000-0000-0000-000000000003', 7, true),
@@ -256,7 +258,7 @@ INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VAL
   ('c0000002-0004-0000-0000-000000000001', 'Clothing Boutiques',         'clothing-boutiques',          'c0000001-0000-0000-0000-000000000004', 1, true),
   ('c0000002-0004-0000-0000-000000000002', 'Shoe Stores',                'shoe-stores',                 'c0000001-0000-0000-0000-000000000004', 2, true),
   ('c0000002-0004-0000-0000-000000000003', 'Accessories & Jewelry',      'accessories-jewelry',         'c0000001-0000-0000-0000-000000000004', 3, true),
-  ('c0000002-0004-0000-0000-000000000004', 'Formal & Occasion Wear',     'formal-occasion-wear',        'c0000001-0000-0000-0000-000000000004', 4, true),
+  ('c0000002-0004-0000-0000-000000000004', 'Bridal & Formal Wear',       'formal-occasion-wear',        'c0000001-0000-0000-0000-000000000004', 4, true),
   ('c0000002-0004-0000-0000-000000000005', 'Streetwear & Urban Fashion', 'streetwear-urban-fashion',    'c0000001-0000-0000-0000-000000000004', 5, true),
   ('c0000002-0004-0000-0000-000000000006', 'Swimwear & Activewear',      'swimwear-activewear',         'c0000001-0000-0000-0000-000000000004', 6, true),
   ('c0000002-0004-0000-0000-000000000007', 'Tailoring & Alterations',    'tailoring-alterations',       'c0000001-0000-0000-0000-000000000004', 7, true),
@@ -268,13 +270,8 @@ ON CONFLICT (slug) DO NOTHING;
 -- SUBCATEGORIES — Professional Services (parent: c0000001-0000-0000-0000-000000000005)
 -- ---------------------------------------------------------------------------
 INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VALUES
-  ('c0000002-0005-0000-0000-000000000001', 'Law & Legal Services',            'law-legal-services',           'c0000001-0000-0000-0000-000000000005', 1, true),
-  ('c0000002-0005-0000-0000-000000000002', 'Accounting & Tax Preparation',    'accounting-tax-preparation',   'c0000001-0000-0000-0000-000000000005', 2, true),
-  ('c0000002-0005-0000-0000-000000000003', 'Financial Planning & Wealth',     'financial-planning-wealth',    'c0000001-0000-0000-0000-000000000005', 3, true),
   ('c0000002-0005-0000-0000-000000000004', 'Business Consulting',             'business-consulting',          'c0000001-0000-0000-0000-000000000005', 4, true),
-  ('c0000002-0005-0000-0000-000000000005', 'HR & Staffing',                   'hr-staffing',                  'c0000001-0000-0000-0000-000000000005', 5, true),
   ('c0000002-0005-0000-0000-000000000006', 'Notary & Document Services',      'notary-document-services',     'c0000001-0000-0000-0000-000000000005', 6, true),
-  ('c0000002-0005-0000-0000-000000000007', 'Insurance',                       'insurance',                    'c0000001-0000-0000-0000-000000000005', 7, true),
   ('c0000002-0005-0000-0000-000000000008', 'Real Estate',                     'real-estate',                  'c0000001-0000-0000-0000-000000000005', 8, true)
 ON CONFLICT (slug) DO NOTHING;
 
@@ -283,13 +280,11 @@ ON CONFLICT (slug) DO NOTHING;
 -- SUBCATEGORIES — Creative & Media (parent: c0000001-0000-0000-0000-000000000006)
 -- ---------------------------------------------------------------------------
 INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VALUES
-  ('c0000002-0006-0000-0000-000000000001', 'Photography',              'photography',              'c0000001-0000-0000-0000-000000000006', 1, true),
-  ('c0000002-0006-0000-0000-000000000002', 'Videography & Film',       'videography-film',         'c0000001-0000-0000-0000-000000000006', 2, true),
   ('c0000002-0006-0000-0000-000000000003', 'Graphic Design',           'graphic-design',           'c0000001-0000-0000-0000-000000000006', 3, true),
   ('c0000002-0006-0000-0000-000000000004', 'Music & Recording',        'music-recording',          'c0000001-0000-0000-0000-000000000006', 4, true),
   ('c0000002-0006-0000-0000-000000000005', 'Visual Art & Illustration','visual-art-illustration',  'c0000001-0000-0000-0000-000000000006', 5, true),
-  ('c0000002-0006-0000-0000-000000000006', 'Content Creation',         'content-creation',         'c0000001-0000-0000-0000-000000000006', 6, true),
-  ('c0000002-0006-0000-0000-000000000007', 'Branding & Marketing',     'branding-marketing',       'c0000001-0000-0000-0000-000000000006', 7, true),
+  ('c0000002-0006-0000-0000-000000000006', 'Content Creation',         'content-creation',         'c0000001-0000-0000-0000-000000000006', 6, false), -- retired (313), merged into content-creation-reels
+  ('c0000002-0006-0000-0000-000000000007', 'Branding & Marketing',     'branding-marketing',       'c0000001-0000-0000-0000-000000000006', 7, false), -- retired (313), merged into brand-strategy
   ('c0000002-0006-0000-0000-000000000008', 'Web & App Design',         'web-app-design',           'c0000001-0000-0000-0000-000000000006', 8, true)
 ON CONFLICT (slug) DO NOTHING;
 
@@ -318,10 +313,10 @@ INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VAL
   ('c0000002-0008-0000-0000-000000000001', 'Event Planning',            'event-planning',           'c0000001-0000-0000-0000-000000000008', 1, true),
   ('c0000002-0008-0000-0000-000000000002', 'DJs & Live Music',          'djs-live-music',           'c0000001-0000-0000-0000-000000000008', 2, true),
   ('c0000002-0008-0000-0000-000000000003', 'Photo & Video Booths',      'photo-video-booths',       'c0000001-0000-0000-0000-000000000008', 3, true),
-  ('c0000002-0008-0000-0000-000000000004', 'Catering & Bar Service',    'catering-bar-service',     'c0000001-0000-0000-0000-000000000008', 4, true),
+  ('c0000002-0008-0000-0000-000000000004', 'Catering & Bar Service',    'catering-bar-service',     'c0000001-0000-0000-0000-000000000008', 4, false), -- retired (313), merged into catering-events-food
   ('c0000002-0008-0000-0000-000000000005', 'Venue Rental',              'venue-rental',             'c0000001-0000-0000-0000-000000000008', 5, true),
   ('c0000002-0008-0000-0000-000000000006', 'Party Supplies & Rentals',  'party-supplies-rentals',   'c0000001-0000-0000-0000-000000000008', 6, true),
-  ('c0000002-0008-0000-0000-000000000007', 'Balloon & Floral Design',   'balloon-floral-design',    'c0000001-0000-0000-0000-000000000008', 7, true),
+  ('c0000002-0008-0000-0000-000000000007', 'Florists & Balloon Design', 'balloon-floral-design',    'c0000001-0000-0000-0000-000000000008', 7, true),
   ('c0000002-0008-0000-0000-000000000008', 'Entertainment Booking',     'entertainment-booking',    'c0000001-0000-0000-0000-000000000008', 8, true)
 ON CONFLICT (slug) DO NOTHING;
 
@@ -332,11 +327,11 @@ ON CONFLICT (slug) DO NOTHING;
 INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VALUES
   ('c0000002-0009-0000-0000-000000000001', 'Academic Tutoring',            'academic-tutoring',          'c0000001-0000-0000-0000-000000000009', 1, true),
   ('c0000002-0009-0000-0000-000000000002', 'Test Preparation',             'test-preparation',           'c0000001-0000-0000-0000-000000000009', 2, true),
-  ('c0000002-0009-0000-0000-000000000003', 'Early Childhood Education',    'early-childhood-education',  'c0000001-0000-0000-0000-000000000009', 3, true),
-  ('c0000002-0009-0000-0000-000000000004', 'After-School Programs',        'after-school-programs',      'c0000001-0000-0000-0000-000000000009', 4, true),
+  ('c0000002-0009-0000-0000-000000000003', 'Early Childhood Education',    'early-childhood-education',  'c0000001-0000-0000-0000-000000000009', 3, false), -- retired (313), merged into childcare-centers
+  ('c0000002-0009-0000-0000-000000000004', 'After-School & Youth Programs', 'after-school-programs',      'c0000001-0000-0000-0000-000000000009', 4, true),
   ('c0000002-0009-0000-0000-000000000005', 'College Prep & Counseling',    'college-prep-counseling',    'c0000001-0000-0000-0000-000000000009', 5, true),
   ('c0000002-0009-0000-0000-000000000006', 'Music Lessons',                'music-lessons',              'c0000001-0000-0000-0000-000000000009', 6, true),
-  ('c0000002-0009-0000-0000-000000000007', 'Art Classes',                  'art-classes',                'c0000001-0000-0000-0000-000000000009', 7, true),
+  ('c0000002-0009-0000-0000-000000000007', 'Art Classes & Workshops',      'art-classes',                'c0000001-0000-0000-0000-000000000009', 7, true),
   ('c0000002-0009-0000-0000-000000000008', 'STEM & Technology Education',  'stem-technology-education',  'c0000001-0000-0000-0000-000000000009', 8, true),
   ('c0000002-0009-0000-0000-000000000009', 'Cooking Classes',              'cooking-classes',            'c0000001-0000-0000-0000-000000000009', 9, true)
 ON CONFLICT (slug) DO NOTHING;
@@ -352,7 +347,7 @@ INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VAL
   ('c0000002-0010-0000-0000-000000000004', 'Car Rental',              'car-rental',               'c0000001-0000-0000-0000-000000000010', 4, true),
   ('c0000002-0010-0000-0000-000000000005', 'Tire & Wheel Services',   'tire-wheel-services',      'c0000001-0000-0000-0000-000000000010', 5, true),
   ('c0000002-0010-0000-0000-000000000006', 'Auto Body & Paint',       'auto-body-paint',          'c0000001-0000-0000-0000-000000000010', 6, true),
-  ('c0000002-0010-0000-0000-000000000007', 'Mobile Mechanic',         'mobile-mechanic',          'c0000001-0000-0000-0000-000000000010', 7, true),
+  ('c0000002-0010-0000-0000-000000000007', 'Mobile Mechanic',         'mobile-mechanic',          'c0000001-0000-0000-0000-000000000010', 7, false), -- retired (313), merged into auto-repair-mechanics
   ('c0000002-0010-0000-0000-000000000008', 'Car Dealers',             'car-dealers',              'c0000001-0000-0000-0000-000000000010', 8, true)
 ON CONFLICT (slug) DO NOTHING;
 
@@ -361,13 +356,12 @@ ON CONFLICT (slug) DO NOTHING;
 -- SUBCATEGORIES — Childcare & Family (parent: c0000001-0000-0000-0000-000000000011)
 -- ---------------------------------------------------------------------------
 INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VALUES
-  ('c0000002-0011-0000-0000-000000000001', 'Childcare Centers',               'childcare-centers',               'c0000001-0000-0000-0000-000000000011', 1, true),
+  ('c0000002-0011-0000-0000-000000000001', 'Childcare & Preschools',          'childcare-centers',               'c0000001-0000-0000-0000-000000000011', 1, true),
   ('c0000002-0011-0000-0000-000000000002', 'Nannies & Au Pairs',              'nannies-au-pairs',                'c0000001-0000-0000-0000-000000000011', 2, true),
-  ('c0000002-0011-0000-0000-000000000003', 'Family Counseling',               'family-counseling',               'c0000001-0000-0000-0000-000000000011', 3, true),
-  ('c0000002-0011-0000-0000-000000000004', 'Pediatric Healthcare',            'pediatric-healthcare',            'c0000001-0000-0000-0000-000000000011', 4, true),
-  ('c0000002-0011-0000-0000-000000000005', 'Tutoring & Educational Support',  'tutoring-educational-support',    'c0000001-0000-0000-0000-000000000011', 5, true),
+  ('c0000002-0011-0000-0000-000000000003', 'Family Counseling',               'family-counseling',               'c0000001-0000-0000-0000-000000000011', 3, false), -- retired (313), merged into mental-health-therapy
+  ('c0000002-0011-0000-0000-000000000005', 'Tutoring & Educational Support',  'tutoring-educational-support',    'c0000001-0000-0000-0000-000000000011', 5, false), -- retired (313), merged into academic-tutoring
   ('c0000002-0011-0000-0000-000000000006', 'Youth Sports & Activities',       'youth-sports-activities',         'c0000001-0000-0000-0000-000000000011', 6, true),
-  ('c0000002-0011-0000-0000-000000000007', 'Family Photography',              'family-photography',              'c0000001-0000-0000-0000-000000000011', 7, true)
+  ('c0000002-0011-0000-0000-000000000007', 'Family Photography',              'family-photography',              'c0000001-0000-0000-0000-000000000011', 7, false) -- retired (313), merged into portrait-photography
 ON CONFLICT (slug) DO NOTHING;
 
 
@@ -377,9 +371,8 @@ ON CONFLICT (slug) DO NOTHING;
 INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VALUES
   ('c0000002-0012-0000-0000-000000000001', 'Churches & Places of Worship',          'churches-places-of-worship',     'c0000001-0000-0000-0000-000000000012', 1, true),
   ('c0000002-0012-0000-0000-000000000002', 'Non-Profits & Community Organizations', 'nonprofits-community-orgs',       'c0000001-0000-0000-0000-000000000012', 2, true),
-  ('c0000002-0012-0000-0000-000000000003', 'Youth Programs',                        'youth-programs',                  'c0000001-0000-0000-0000-000000000012', 3, true),
+  ('c0000002-0012-0000-0000-000000000003', 'Youth Programs',                        'youth-programs',                  'c0000001-0000-0000-0000-000000000012', 3, false), -- retired (313), merged into after-school-programs
   ('c0000002-0012-0000-0000-000000000004', 'Mentorship Programs',                   'mentorship-programs',             'c0000001-0000-0000-0000-000000000012', 4, true),
-  ('c0000002-0012-0000-0000-000000000005', 'Cultural Organizations',                'cultural-organizations',          'c0000001-0000-0000-0000-000000000012', 5, true),
   ('c0000002-0012-0000-0000-000000000006', 'Support Groups & Recovery',             'support-groups-recovery',         'c0000001-0000-0000-0000-000000000012', 6, true)
 ON CONFLICT (slug) DO NOTHING;
 
@@ -389,12 +382,12 @@ ON CONFLICT (slug) DO NOTHING;
 -- ---------------------------------------------------------------------------
 INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VALUES
   ('c0000002-0013-0000-0000-000000000001', 'IT Support & Managed Services',  'it-support-managed-services',  'c0000001-0000-0000-0000-000000000013', 1, true),
-  ('c0000002-0013-0000-0000-000000000002', 'Software Development',           'software-development',         'c0000001-0000-0000-0000-000000000013', 2, true),
+  ('c0000002-0013-0000-0000-000000000002', 'Software & App Development',     'software-development',         'c0000001-0000-0000-0000-000000000013', 2, true),
   ('c0000002-0013-0000-0000-000000000003', 'Cybersecurity',                  'cybersecurity',                'c0000001-0000-0000-0000-000000000013', 3, true),
   ('c0000002-0013-0000-0000-000000000004', 'Data & Analytics',               'data-analytics',               'c0000001-0000-0000-0000-000000000013', 4, true),
   ('c0000002-0013-0000-0000-000000000005', 'Tech Consulting',                'tech-consulting',              'c0000001-0000-0000-0000-000000000013', 5, true),
   ('c0000002-0013-0000-0000-000000000006', 'E-Commerce Solutions',           'ecommerce-solutions',          'c0000001-0000-0000-0000-000000000013', 6, true),
-  ('c0000002-0013-0000-0000-000000000007', 'App & Mobile Development',       'app-mobile-development',       'c0000001-0000-0000-0000-000000000013', 7, true)
+  ('c0000002-0013-0000-0000-000000000007', 'App & Mobile Development',       'app-mobile-development',       'c0000001-0000-0000-0000-000000000013', 7, false) -- retired (313), merged into software-development
 ON CONFLICT (slug) DO NOTHING;
 
 
@@ -406,10 +399,12 @@ INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VAL
   ('c0000002-0014-0000-0000-000000000002', 'Dentists',                   'dentists',                   'c0000001-0000-0000-0000-000000000014', 2, true),
   ('c0000002-0014-0000-0000-000000000003', 'Vision & Optometry',         'vision-optometry',           'c0000001-0000-0000-0000-000000000014', 3, true),
   ('c0000002-0014-0000-0000-000000000004', 'Urgent Care',                'urgent-care',                'c0000001-0000-0000-0000-000000000014', 4, true),
-  ('c0000002-0014-0000-0000-000000000005', 'Mental & Behavioral Health', 'mental-behavioral-health',   'c0000001-0000-0000-0000-000000000014', 5, true),
+  ('c0000002-0014-0000-0000-000000000005', 'Mental & Behavioral Health', 'mental-behavioral-health',   'c0000001-0000-0000-0000-000000000014', 5, false), -- retired (313), merged into mental-health-therapy
   ('c0000002-0014-0000-0000-000000000006', 'Specialty Medicine',         'specialty-medicine',         'c0000001-0000-0000-0000-000000000014', 6, true),
   ('c0000002-0014-0000-0000-000000000007', 'Telehealth Services',        'telehealth-services',        'c0000001-0000-0000-0000-000000000014', 7, true),
-  ('c0000002-0014-0000-0000-000000000008', 'Pharmacies',                 'pharmacies',                 'c0000001-0000-0000-0000-000000000014', 8, true)
+  ('c0000002-0014-0000-0000-000000000008', 'Pharmacies',                 'pharmacies',                 'c0000001-0000-0000-0000-000000000014', 8, true),
+  -- Moved here by ticket 313 (id kept).
+  ('c0000002-0011-0000-0000-000000000004', 'Pediatric Healthcare', 'pediatric-healthcare', 'c0000001-0000-0000-0000-000000000014', 9, true)
 ON CONFLICT (slug) DO NOTHING;
 
 
@@ -432,10 +427,15 @@ ON CONFLICT (slug) DO NOTHING;
 INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VALUES
   ('c0000002-0016-0000-0000-000000000001', 'Estate Planning',                     'estate-planning',                    'c0000001-0000-0000-0000-000000000016', 1, true),
   ('c0000002-0016-0000-0000-000000000002', 'Business Formation & Incorporation',  'business-formation-incorporation',    'c0000001-0000-0000-0000-000000000016', 2, true),
-  ('c0000002-0016-0000-0000-000000000003', 'Tax Services',                        'tax-services',                       'c0000001-0000-0000-0000-000000000016', 3, true),
+  ('c0000002-0016-0000-0000-000000000003', 'Tax Services',                        'tax-services',                       'c0000001-0000-0000-0000-000000000016', 3, false), -- retired (313), merged into accounting-tax-preparation
   ('c0000002-0016-0000-0000-000000000004', 'Credit Repair & Financial Coaching',  'credit-repair-financial-coaching',    'c0000001-0000-0000-0000-000000000016', 4, true),
   ('c0000002-0016-0000-0000-000000000005', 'Mortgage & Lending',                  'mortgage-lending',                   'c0000001-0000-0000-0000-000000000016', 5, true),
-  ('c0000002-0016-0000-0000-000000000006', 'Banks & Credit Unions',               'banks-credit-unions',                'c0000001-0000-0000-0000-000000000016', 6, true)
+  ('c0000002-0016-0000-0000-000000000006', 'Banks & Credit Unions',               'banks-credit-unions',                'c0000001-0000-0000-0000-000000000016', 6, true),
+  -- Moved here by ticket 313 (id kept).
+  ('c0000002-0005-0000-0000-000000000001', 'Law & Legal Services', 'law-legal-services', 'c0000001-0000-0000-0000-000000000016', 7, true),
+  ('c0000002-0005-0000-0000-000000000002', 'Accounting & Tax Services', 'accounting-tax-preparation', 'c0000001-0000-0000-0000-000000000016', 8, true),
+  ('c0000002-0005-0000-0000-000000000003', 'Financial Planning & Wealth', 'financial-planning-wealth', 'c0000001-0000-0000-0000-000000000016', 9, true),
+  ('c0000002-0005-0000-0000-000000000007', 'Insurance', 'insurance', 'c0000001-0000-0000-0000-000000000016', 10, true)
 ON CONFLICT (slug) DO NOTHING;
 
 
@@ -456,7 +456,7 @@ ON CONFLICT (slug) DO NOTHING;
 -- ---------------------------------------------------------------------------
 INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VALUES
   ('c0000002-0018-0000-0000-000000000001', 'Urban Farming & Community Gardens', 'urban-farming-community-gardens',  'c0000001-0000-0000-0000-000000000018', 1, true),
-  ('c0000002-0018-0000-0000-000000000002', 'Organic & Natural Products',        'organic-natural-products',         'c0000001-0000-0000-0000-000000000018', 2, true),
+  ('c0000002-0018-0000-0000-000000000002', 'Organic & Natural Products',        'organic-natural-products',         'c0000001-0000-0000-0000-000000000018', 2, false), -- retired (313), merged into health-wellness-products
   ('c0000002-0018-0000-0000-000000000003', 'Eco-Friendly Services',             'eco-friendly-services',            'c0000001-0000-0000-0000-000000000018', 3, true),
   ('c0000002-0018-0000-0000-000000000004', 'Composting & Recycling',            'composting-recycling',             'c0000001-0000-0000-0000-000000000018', 4, true),
   ('c0000002-0018-0000-0000-000000000005', 'Plant Shops & Nurseries',           'plant-shops-nurseries',            'c0000001-0000-0000-0000-000000000018', 5, true),
@@ -472,7 +472,9 @@ INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VAL
   ('c0000002-0019-0000-0000-000000000002', 'Theater & Performing Arts',      'theater-performing-arts',    'c0000001-0000-0000-0000-000000000019', 2, true),
   ('c0000002-0019-0000-0000-000000000003', 'Poetry & Spoken Word',           'poetry-spoken-word',         'c0000001-0000-0000-0000-000000000019', 3, true),
   ('c0000002-0019-0000-0000-000000000004', 'Cultural Events & Festivals',    'cultural-events-festivals',  'c0000001-0000-0000-0000-000000000019', 4, true),
-  ('c0000002-0019-0000-0000-000000000005', 'Art Instruction & Workshops',    'art-instruction-workshops',  'c0000001-0000-0000-0000-000000000019', 5, true)
+  ('c0000002-0019-0000-0000-000000000005', 'Art Instruction & Workshops',    'art-instruction-workshops',  'c0000001-0000-0000-0000-000000000019', 5, false), -- retired (313), merged into art-classes
+  -- Moved here by ticket 313 (id kept).
+  ('c0000002-0012-0000-0000-000000000005', 'Cultural Organizations', 'cultural-organizations', 'c0000001-0000-0000-0000-000000000019', 6, true)
 ON CONFLICT (slug) DO NOTHING;
 
 
@@ -510,8 +512,8 @@ INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VAL
   ('c0000002-0022-0000-0000-000000000002', 'Candles & Home Fragrance',    'candles-home-fragrance',     'c0000001-0000-0000-0000-000000000022', 2, true),
   ('c0000002-0022-0000-0000-000000000003', 'Handmade & Artisan Goods',    'handmade-artisan-goods',     'c0000001-0000-0000-0000-000000000022', 3, true),
   ('c0000002-0022-0000-0000-000000000004', 'Cultural & Heritage Products','cultural-heritage-products', 'c0000001-0000-0000-0000-000000000022', 4, true),
-  ('c0000002-0022-0000-0000-000000000005', 'Books & Media',               'books-media-retail',         'c0000001-0000-0000-0000-000000000022', 5, true),
-  ('c0000002-0022-0000-0000-000000000006', 'Health & Wellness Products',  'health-wellness-products',   'c0000001-0000-0000-0000-000000000022', 6, true),
+  ('c0000002-0022-0000-0000-000000000005', 'Books & Media',               'books-media-retail',         'c0000001-0000-0000-0000-000000000022', 5, false), -- retired (313), merged into bookstores
+  ('c0000002-0022-0000-0000-000000000006', 'Natural & Wellness Products', 'health-wellness-products',   'c0000001-0000-0000-0000-000000000022', 6, true),
   ('c0000002-0022-0000-0000-000000000007', 'Bike Shops',                  'bike-shops',                 'c0000001-0000-0000-0000-000000000022', 7, true),
   ('c0000002-0022-0000-0000-000000000008', 'Bath & Body',                 'bath-body',                  'c0000001-0000-0000-0000-000000000022', 8, true)
 ON CONFLICT (slug) DO NOTHING;
@@ -521,12 +523,15 @@ ON CONFLICT (slug) DO NOTHING;
 -- SUBCATEGORIES — Photography & Videography (parent: c0000001-0000-0000-0000-000000000023)
 -- ---------------------------------------------------------------------------
 INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VALUES
-  ('c0000002-0023-0000-0000-000000000001', 'Portrait Photography',         'portrait-photography',          'c0000001-0000-0000-0000-000000000023', 1, true),
+  ('c0000002-0023-0000-0000-000000000001', 'Portrait & Family Photography', 'portrait-photography',          'c0000001-0000-0000-0000-000000000023', 1, true),
   ('c0000002-0023-0000-0000-000000000002', 'Wedding Photography',          'wedding-photography',           'c0000001-0000-0000-0000-000000000023', 2, true),
   ('c0000002-0023-0000-0000-000000000003', 'Event Photography',            'event-photography',             'c0000001-0000-0000-0000-000000000023', 3, true),
   ('c0000002-0023-0000-0000-000000000004', 'Commercial Photography',       'commercial-photography',        'c0000001-0000-0000-0000-000000000023', 4, true),
   ('c0000002-0023-0000-0000-000000000005', 'Real Estate Photography',      'real-estate-photography',       'c0000001-0000-0000-0000-000000000023', 5, true),
-  ('c0000002-0023-0000-0000-000000000006', 'Content Creation & Reels',     'content-creation-reels',        'c0000001-0000-0000-0000-000000000023', 6, true)
+  ('c0000002-0023-0000-0000-000000000006', 'Content Creation & Reels',     'content-creation-reels',        'c0000001-0000-0000-0000-000000000023', 6, true),
+  -- Moved here by ticket 313 (id kept).
+  ('c0000002-0006-0000-0000-000000000001', 'General Photography', 'photography', 'c0000001-0000-0000-0000-000000000023', 7, true),
+  ('c0000002-0006-0000-0000-000000000002', 'Videography & Film', 'videography-film', 'c0000001-0000-0000-0000-000000000023', 8, true)
 ON CONFLICT (slug) DO NOTHING;
 
 
@@ -539,7 +544,7 @@ INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VAL
   ('c0000002-0024-0000-0000-000000000003', 'Email Marketing',          'email-marketing',          'c0000001-0000-0000-0000-000000000024', 3, true),
   ('c0000002-0024-0000-0000-000000000004', 'SEO & Digital Advertising','seo-digital-advertising',  'c0000001-0000-0000-0000-000000000024', 4, true),
   ('c0000002-0024-0000-0000-000000000005', 'PR & Communications',      'pr-communications',        'c0000001-0000-0000-0000-000000000024', 5, true),
-  ('c0000002-0024-0000-0000-000000000006', 'Brand Strategy',           'brand-strategy',           'c0000001-0000-0000-0000-000000000024', 6, true)
+  ('c0000002-0024-0000-0000-000000000006', 'Branding & Brand Strategy', 'brand-strategy',           'c0000001-0000-0000-0000-000000000024', 6, true)
 ON CONFLICT (slug) DO NOTHING;
 
 
@@ -549,9 +554,11 @@ ON CONFLICT (slug) DO NOTHING;
 INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VALUES
   ('c0000002-0025-0000-0000-000000000001', 'Temp & Contract Staffing',       'temp-contract-staffing',       'c0000001-0000-0000-0000-000000000025', 1, true),
   ('c0000002-0025-0000-0000-000000000002', 'Executive Search',               'executive-search',             'c0000001-0000-0000-0000-000000000025', 2, true),
-  ('c0000002-0025-0000-0000-000000000003', 'Career Coaching',                'career-coaching',              'c0000001-0000-0000-0000-000000000025', 3, true),
-  ('c0000002-0025-0000-0000-000000000004', 'Resume & Interview Coaching',    'resume-interview-coaching',    'c0000001-0000-0000-0000-000000000025', 4, true),
-  ('c0000002-0025-0000-0000-000000000005', 'Workforce Development',          'workforce-development',        'c0000001-0000-0000-0000-000000000025', 5, true)
+  ('c0000002-0025-0000-0000-000000000003', 'Career & Resume Coaching',       'career-coaching',              'c0000001-0000-0000-0000-000000000025', 3, true),
+  ('c0000002-0025-0000-0000-000000000004', 'Resume & Interview Coaching',    'resume-interview-coaching',    'c0000001-0000-0000-0000-000000000025', 4, false), -- retired (313), merged into career-coaching
+  ('c0000002-0025-0000-0000-000000000005', 'Workforce Development',          'workforce-development',        'c0000001-0000-0000-0000-000000000025', 5, true),
+  -- Moved here by ticket 313 (id kept).
+  ('c0000002-0005-0000-0000-000000000005', 'HR & Staffing', 'hr-staffing', 'c0000001-0000-0000-0000-000000000025', 6, true)
 ON CONFLICT (slug) DO NOTHING;
 
 
@@ -566,6 +573,28 @@ INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VAL
   ('c0000002-0026-0000-0000-000000000003', 'Podcasters',            'podcasters',          'c0000001-0000-0000-0000-000000000026', 3, true),
   ('c0000002-0026-0000-0000-000000000004', 'Streamers',             'streamers',           'c0000001-0000-0000-0000-000000000026', 4, true),
   ('c0000002-0026-0000-0000-000000000005', 'Writers & Newsletters', 'writers-newsletters', 'c0000001-0000-0000-0000-000000000026', 5, true)
+ON CONFLICT (slug) DO NOTHING;
+
+
+-- ---------------------------------------------------------------------------
+-- NEW SUBCATEGORIES — ticket 313 (migration 20261213000000_category_reshape)
+-- Kept apart from the sections above because these rows carry a description.
+-- ---------------------------------------------------------------------------
+INSERT INTO categories (id, name, slug, parent_id, display_order, is_active, description) VALUES
+  ('c0000002-0001-0000-0000-000000000011', 'Wine, Beer & Spirits',              'wine-beer-spirits',       'c0000001-0000-0000-0000-000000000001', 11, true, 'Wine shops, breweries, distilleries and liquor stores.'),
+  ('c0000002-0002-0000-0000-000000000010', 'Lash & Brow',                       'lash-brow',               'c0000001-0000-0000-0000-000000000002', 10, true, 'Lash extensions and lifts, brow shaping and microblading.'),
+  ('c0000002-0002-0000-0000-000000000011', 'Tattoo & Piercing',                 'tattoo-piercing',         'c0000001-0000-0000-0000-000000000002', 11, true, 'Tattoo artists and studios, and body piercing.'),
+  ('c0000002-0003-0000-0000-000000000009', 'Dance Studios',                     'dance-studios',           'c0000001-0000-0000-0000-000000000003', 9,  true, 'Dance classes and studios for every age and style.'),
+  ('c0000002-0003-0000-0000-000000000010', 'Martial Arts & Boxing',             'martial-arts-boxing',     'c0000001-0000-0000-0000-000000000003', 10, true, 'Martial arts, boxing and self-defense gyms.'),
+  ('c0000002-0014-0000-0000-000000000009', 'Doulas & Midwives',                 'doulas-midwives',         'c0000001-0000-0000-0000-000000000014', 10, true, 'Birth and postpartum doulas, midwives and lactation support.'),
+  ('c0000002-0014-0000-0000-000000000010', 'Home Health & Senior Care',         'home-health-senior-care', 'c0000001-0000-0000-0000-000000000014', 11, true, 'In-home care, home health aides and senior care.'),
+  ('c0000002-0012-0000-0000-000000000007', 'Funeral Homes & Memorial Services', 'funeral-homes-memorial',  'c0000001-0000-0000-0000-000000000012', 7,  true, 'Funeral homes, memorial services and cremation.'),
+  ('c0000002-0021-0000-0000-000000000008', 'Roofing',                           'roofing',                 'c0000001-0000-0000-0000-000000000021', 8,  true, 'Roof repair and replacement, and gutters.'),
+  ('c0000002-0021-0000-0000-000000000009', 'Pest Control',                      'pest-control',            'c0000001-0000-0000-0000-000000000021', 9,  true, 'Pest control, extermination and wildlife removal.'),
+  ('c0000002-0021-0000-0000-000000000010', 'Locksmith & Security',              'locksmith-security',      'c0000001-0000-0000-0000-000000000021', 10, true, 'Locksmiths, security systems and cameras.'),
+  ('c0000002-0005-0000-0000-000000000009', 'Coworking & Office Space',          'coworking-office-space',  'c0000001-0000-0000-0000-000000000005', 9,  true, 'Coworking spaces, shared offices and meeting rooms.'),
+  ('c0000002-0006-0000-0000-000000000009', 'News & Media Outlets',              'news-media-outlets',      'c0000001-0000-0000-0000-000000000006', 9,  true, 'Newspapers, magazines, radio and online news.'),
+  ('c0000002-0006-0000-0000-000000000010', 'Printing & Signage',                'printing-signage',        'c0000001-0000-0000-0000-000000000006', 10, true, 'Printing, signs, banners and custom prints.')
 ON CONFLICT (slug) DO NOTHING;
 
 
@@ -645,7 +674,9 @@ INSERT INTO attribute_groups (id, name, slug, description, input_type, applies_t
   ('a1000000-0000-0000-0000-000000000006', 'Dietary',              'dietary',            'Dietary options offered.',                    'checkbox', '{business,vendor}', 6, true, true),
   ('a1000000-0000-0000-0000-000000000007', 'Niche',                         'creator-niche',     'What this creator makes content about.',                       'checkbox', '{creator}', 7, true, true),
   ('a1000000-0000-0000-0000-000000000008', 'Platforms',                     'creator-platforms', 'Where this creator posts.',                                    'checkbox', '{creator}', 8, true, true),
-  ('a1000000-0000-0000-0000-000000000009', 'Audience Size (Self-Reported)', 'audience-size',     'Total followers across platforms, as the creator reports it.', 'radio',    '{creator}', 9, true, true)
+  ('a1000000-0000-0000-0000-000000000009', 'Audience Size (Self-Reported)', 'audience-size',     'Total followers across platforms, as the creator reports it.', 'radio',    '{creator}', 9, true, true),
+  -- Cuisine (ticket 313): Food & Dining only; the app scopes it, the schema cannot.
+  ('a1000000-0000-0000-0000-000000000010', 'Cuisine',                       'cuisine',           'Kinds of food served. Food & Dining only.',                     'checkbox', '{business,vendor}', 10, true, true)
 ON CONFLICT (slug) DO NOTHING;
 
 
@@ -763,20 +794,40 @@ INSERT INTO attribute_values (id, group_id, name, slug, display_order, is_active
   ('a2000000-0009-0000-0000-000000000005', 'a1000000-0000-0000-0000-000000000009', '1M+',                  '1m-plus',           5, true)
 ON CONFLICT (group_id, slug) DO NOTHING;
 
+-- Cuisine (ticket 313; Food & Dining pages, pick any)
+INSERT INTO attribute_values (id, group_id, name, slug, display_order, is_active) VALUES
+  ('a2000000-0010-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000010', 'Soul Food & Southern', 'soul-food-southern',  1, true),
+  ('a2000000-0010-0000-0000-000000000002', 'a1000000-0000-0000-0000-000000000010', 'Caribbean',            'caribbean',           2, true),
+  ('a2000000-0010-0000-0000-000000000003', 'a1000000-0000-0000-0000-000000000010', 'West African',         'west-african',        3, true),
+  ('a2000000-0010-0000-0000-000000000004', 'a1000000-0000-0000-0000-000000000010', 'East African',         'east-african',        4, true),
+  ('a2000000-0010-0000-0000-000000000005', 'a1000000-0000-0000-0000-000000000010', 'Cajun & Creole',       'cajun-creole',        5, true),
+  ('a2000000-0010-0000-0000-000000000006', 'a1000000-0000-0000-0000-000000000010', 'BBQ & Smokehouse',     'bbq-smokehouse',      6, true),
+  ('a2000000-0010-0000-0000-000000000007', 'a1000000-0000-0000-0000-000000000010', 'Seafood',              'seafood',             7, true),
+  ('a2000000-0010-0000-0000-000000000008', 'a1000000-0000-0000-0000-000000000010', 'Vegan & Plant-Based',  'vegan-plant-based',   8, true),
+  ('a2000000-0010-0000-0000-000000000009', 'a1000000-0000-0000-0000-000000000010', 'Breakfast & Brunch',   'breakfast-brunch',    9, true),
+  ('a2000000-0010-0000-0000-000000000010', 'a1000000-0000-0000-0000-000000000010', 'Burgers & Sandwiches', 'burgers-sandwiches',  10, true),
+  ('a2000000-0010-0000-0000-000000000011', 'a1000000-0000-0000-0000-000000000010', 'Chicken & Wings',      'chicken-wings',       11, true),
+  ('a2000000-0010-0000-0000-000000000012', 'a1000000-0000-0000-0000-000000000010', 'Pizza',                'pizza',               12, true),
+  ('a2000000-0010-0000-0000-000000000013', 'a1000000-0000-0000-0000-000000000010', 'Latin & Afro-Latin',   'latin-afro-latin',    13, true),
+  ('a2000000-0010-0000-0000-000000000014', 'a1000000-0000-0000-0000-000000000010', 'American',             'american',            14, true),
+  ('a2000000-0010-0000-0000-000000000015', 'a1000000-0000-0000-0000-000000000010', 'Fusion',               'fusion',              15, true)
+ON CONFLICT (group_id, slug) DO NOTHING;
+
 
 -- =============================================================================
 -- SEED COMPLETE
 -- Summary:
 --   states:     51 rows (50 US states + DC)
 --   cities:     13 rows (3 primary launch + 10 secondary)
---   categories: 26 top-level + 174 subcategories = 200 total rows
+--   categories: 26 top-level + 197 subcategories = 223 total rows
+--               (180 active subcategories + 17 retired, is_active = false)
 --   plans:      4 rows (free, starter, growth, premium)
---   attribute_groups: 9 rows; attribute_values: 72 rows
+--   attribute_groups: 10 rows; attribute_values: 87 rows
 --
 -- NEXT STEPS:
 --   1. Verify row counts: SELECT COUNT(*) FROM states; -- expect 51
 --   2. Verify row counts: SELECT COUNT(*) FROM cities; -- expect 13
---   3. Verify row counts: SELECT COUNT(*) FROM categories; -- expect 200
+--   3. Verify row counts: SELECT COUNT(*) FROM categories; -- expect 223
 --   4. Verify row counts: SELECT COUNT(*) FROM plans;  -- expect 3
 --   5. For dev/staging: run supabase/seeds/005_test_users.sql and 006_test_user_roles.sql
 --   6. For staging/production: run supabase/seeds/007_listings.sql and following files

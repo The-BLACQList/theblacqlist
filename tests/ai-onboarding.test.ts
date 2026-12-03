@@ -31,8 +31,10 @@ import { cardValuesFrom, categoryUnchanged, mergeDrafts } from '@/lib/ai/onboard
 import { SEO_DESCRIPTION_MAX, SEO_DESCRIPTION_MIN, SEO_TITLE_MAX } from '@/lib/listings/seo'
 
 const seed = readFileSync(resolve(process.cwd(), 'supabase/seed.sql'), 'utf8')
-const ROW = /\('([0-9a-f-]+)',\s*'((?:[^']|'')*)',\s*'([a-z0-9-]+)',\s*(NULL|'[0-9a-f-]+'),/g
-const CATEGORIES: GuideCategory[] = [...seed.matchAll(ROW)].map((m) => ({
+// Retired rows (is_active = false, ticket 313) are left out, as the app leaves them out.
+const ROW =
+  /\('([0-9a-f-]+)',\s*'((?:[^']|'')*)',\s*'([a-z0-9-]+)',\s*(NULL|'[0-9a-f-]+'),\s*\d+,\s*(true|false)/g
+const CATEGORIES: GuideCategory[] = [...seed.matchAll(ROW)].filter((m) => m[5] === 'true').map((m) => ({
   id: m[1] ?? '',
   name: (m[2] ?? '').replace(/''/g, "'"),
   slug: m[3] ?? '',
@@ -72,7 +74,7 @@ const GOOD_ANSWER = {
 describe('seed fixture', () => {
   it('reads the category taxonomy', () => {
     expect(CATEGORIES.length).toBeGreaterThan(100)
-    expect(CATEGORIES.some((c) => c.name === 'Barber Shops')).toBe(true)
+    expect(CATEGORIES.some((c) => c.name === "Barber Shops & Men's Grooming")).toBe(true)
   })
 })
 
@@ -129,7 +131,7 @@ describe('buildOnboardingPromptVars', () => {
     const ctx = ctxFor('Fresh Fade Barbershop', 'Clean fades and beard trims.')
     const { prompt } = promptFor(ctx)
     for (const c of [...ctx.candidates, ...ctx.groups]) expect(prompt).not.toContain(c.id)
-    expect(prompt).toMatch(/^C1: Barber Shops$/m)
+    expect(prompt).toMatch(/^C1: Barber Shops & Men's Grooming$/m)
     expect(prompt).toMatch(/^G1: /m)
   })
 
@@ -209,7 +211,7 @@ describe('parseOnboardingDrafts', () => {
     expect(parsed.drafts.category).toEqual({
       kind: 'existing',
       categoryId: ctx.candidates[0]?.id,
-      name: 'Barber Shops',
+      name: "Barber Shops & Men's Grooming",
     })
   })
 
@@ -278,7 +280,7 @@ describe('parseOnboardingDrafts', () => {
 
 describe('the mock path, walked for real businesses', () => {
   const cases = [
-    ['Fresh Fade Barbershop', 'Clean fades, line ups and beard trims for the whole family.', 'Barber Shops'],
+    ['Fresh Fade Barbershop', 'Clean fades, line ups and beard trims for the whole family.', "Barber Shops & Men's Grooming"],
     [
       "Smokin' Wheels Food Truck",
       'Our food truck serves brisket, ribs and mac and cheese at events around town.',
