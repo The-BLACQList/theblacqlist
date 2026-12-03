@@ -93,6 +93,7 @@ const NO_FILTERS: ResolvedFacetParams = {
   p_has_deals: null,
   p_platforms: null,
   p_stockist_zip: null,
+  p_include_jobs: null,
 }
 
 type CategoryRow = {

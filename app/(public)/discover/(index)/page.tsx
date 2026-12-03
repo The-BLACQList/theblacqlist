@@ -10,6 +10,7 @@ import { MobileFilterSheet } from '@/components/discovery/MobileFilterSheet'
 import { SortDropdown } from '@/components/discovery/SortDropdown'
 import { ActiveFilterChips } from '@/components/discovery/ActiveFilterChips'
 import { DiscoveryGrid } from '@/components/discovery/DiscoveryGrid'
+import { UnderstoodNote } from '@/components/discovery/UnderstoodNote'
 import { SearchAssist } from '@/components/discovery/SearchAssist'
 import { shouldAssist } from '@/lib/search/assist'
 import { queryListings, LISTINGS_PAGE_SIZE } from '@/lib/listings/query'
@@ -127,6 +128,8 @@ async function DiscoverContent({
           <ActiveFilterChips groups={groups} categories={categories ?? []} cities={cities ?? []} />
         </div>
 
+        {/* A thin search filled by a rescue says so (ticket 317). */}
+        <UnderstoodNote understood={result.understood} />
         <DiscoveryGrid
           entities={result.entities}
           total={result.total}

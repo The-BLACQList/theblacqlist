@@ -254,6 +254,12 @@ export interface ResolvedFacetParams {
    */
   p_platforms: string[] | null
   p_stockist_zip: string | null
+  /**
+   * FALSE while the jobsOpen flag is off, so job rows leave the totals and the
+   * facet counts too, not just the hydrated page (ticket 317, added by
+   * 20261214000000_search_match_first.sql). Never sent as NULL (see rpcArgs).
+   */
+  p_include_jobs: false | null
 }
 
 /** The two keys only the 20260924000000 signatures accept. */
@@ -290,6 +296,7 @@ export function rpcArgs<T extends Record<string, unknown>>(args: T): Record<stri
   if (out.p_has_deals == null) delete out.p_has_deals
   if (out.p_platforms == null) delete out.p_platforms
   if (out.p_stockist_zip == null) delete out.p_stockist_zip
+  if (out.p_include_jobs == null) delete out.p_include_jobs
   return out
 }
 
@@ -297,6 +304,10 @@ function withoutTypeKeys(args: Record<string, unknown>): Record<string, unknown>
   const out = { ...args }
   for (const k of TYPE_KEYS) delete out[k]
   return out
+}
+
+function isUnknownSignature(error: unknown): boolean {
+  return !!error && (error as { code?: unknown }).code === 'PGRST202'
 }
 
 /**
@@ -312,6 +323,16 @@ async function callWithTypeFallback(
 ): Promise<{ data: unknown; error: unknown }> {
   const rpc = supabase.rpc.bind(supabase) as unknown as RpcFn
   const first = await rpc(fn, args)
+  // A database without 20261214000000 does not know p_include_jobs, and
+  // PostgREST answers PGRST202 (no function with those argument names). Ask
+  // again without it: the job rows then come back, and the hydration step
+  // drops them from the page as it did before ticket 317. Any other error is
+  // a real failure and is not retried.
+  if (isUnknownSignature(first.error) && 'p_include_jobs' in args) {
+    const { p_include_jobs: _jobs, ...rest } = args
+    void _jobs
+    return callWithTypeFallback(supabase, fn, rest)
+  }
   if (
     !first.error ||
     !TYPE_KEYS.some((k) => k in args) ||
@@ -491,6 +512,7 @@ export async function resolveFacetParams(
       // Same for part D's two filters.
       p_platforms: platforms.length > 0 && whereSoldOn ? platforms : null,
       p_stockist_zip: soldNear && whereSoldOn ? soldNear : null,
+      p_include_jobs: isFeatureEnabled('jobsOpen') ? null : false,
     },
     unresolved,
   }

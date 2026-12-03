@@ -47,7 +47,8 @@ import { describe, it, expect } from 'vitest'
 const read = (rel: string) => readFileSync(resolve(process.cwd(), rel), 'utf8')
 
 const PAGE = 'app/(public)/how-ranking-works/page.tsx'
-const MIGRATION = 'supabase/migrations/20260924000000_type_shortcuts_relevance.sql'
+// 317: the latest search_listings_faceted.
+const MIGRATION = 'supabase/migrations/20261214000000_search_match_first.sql'
 
 describe('how-ranking-works page', () => {
   const src = read(PAGE)
@@ -187,6 +188,16 @@ describe('the page matches the ORDER BY it describes', () => {
     expect(at('c.match_band')).toBeLessThan(secondFeatured)
     expect(secondFeatured).toBeLessThan(at('c.activity_score'))
     expect(at('c.activity_score')).toBeLessThan(at('c.tier_weight'))
+    // 317 (founder: best match first): inside a band, how closely the words
+    // match decides before featured, activity or plan.
+    expect(at('c.match_band')).toBeLessThan(at('c.rank'))
+    expect(at('c.rank')).toBeLessThan(secondFeatured)
+  })
+
+  it('says the full name comes first and the closer match leads a group', () => {
+    const copy = read(PAGE).replace(/\/\*\*[\s\S]*?\*\//g, '').replace(/\s+/g, ' ')
+    expect(copy).toContain('full name and that business comes first')
+    expect(copy).toContain('Inside each group, the closer match comes first.')
   })
 
   it('applies the paid tier key only when a keyword was supplied', () => {

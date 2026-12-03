@@ -16,7 +16,9 @@ import {
   type FacetCounts,
 } from '@/lib/listings/facets'
 import { listingMatchesType } from '@/lib/listings/type-shortcuts'
-import { understandQuery, withTechIt } from '@/lib/search/understand'
+import { stripFillerPhrases, withTechIt } from '@/lib/search/understand'
+import { loadRescueCategories } from '@/lib/search/rescueCategories'
+import { runRescue, type Understood } from '@/lib/search/rescue'
 
 export const LISTINGS_PAGE_SIZE = 24
 
@@ -80,12 +82,14 @@ export interface ListingsResult {
    */
   filtersUnavailable?: boolean
   /**
-   * Set when the search as typed found nothing and the understood form ran
-   * instead (ticket 254, lib/search/understand.ts). 'search' means the grid
-   * shows matches for `words`; 'browse' means only an identity phrase was
-   * typed ("black owned"), so the grid shows every business.
+   * Set when the search as typed found fewer than three and a rescue filled
+   * the grid after them (tickets 254 and 317, lib/search/rescue.ts). 'search'
+   * means matches for `words` follow; 'browse' means only an identity phrase
+   * was typed ("black owned"), so every business follows; 'category' means
+   * a word named or misspelled `category`. `literalTotal` is how many
+   * matched as typed: they lead the grid.
    */
-  understood?: { mode: 'search' | 'browse'; words: string[] }
+  understood?: Understood
 }
 
 export type RawRow = {
@@ -247,8 +251,18 @@ async function attachSavedState(
   for (const e of entities) e.isSaved = saved.has(e.id)
 }
 
-export async function queryListings(params: ListingsParams): Promise<ListingsResult> {
-  const supabase = await createClient()
+/** The request's Supabase client, the type queryListings works with. */
+export type ListingsClient = Awaited<ReturnType<typeof createClient>>
+
+/**
+ * `client` is for scripts only (scripts/eval/grid-relevance.ts): pages and
+ * routes leave it out and get the request's own client.
+ */
+export async function queryListings(
+  params: ListingsParams,
+  client?: ListingsClient
+): Promise<ListingsResult> {
+  const supabase = client ?? (await createClient())
   const page = Math.max(1, params.page ?? 1)
   const offset = (page - 1) * LISTINGS_PAGE_SIZE
   const sort: SortKey =
@@ -258,7 +272,9 @@ export async function queryListings(params: ListingsParams): Promise<ListingsRes
 
   const { params: resolved, unresolved } = await resolveFacetParams(supabase, {
     // "IT support" would search only "support": Postgres drops "it" (ticket 257).
-    q: params.q ? withTechIt(params.q) : params.q,
+    // "near me" and "open now" are not what is wanted (ticket 317); a search
+    // of only those words is a browse.
+    q: params.q ? stripFillerPhrases(withTechIt(params.q)) || undefined : params.q,
     category: params.category,
     city: params.city,
     type: params.type,
@@ -406,25 +422,24 @@ export async function queryListings(params: ListingsParams): Promise<ListingsRes
         : searchResult
   let facetCounts = counts
 
-  // Nothing matched every word as typed: try what the visitor meant (ticket
-  // 254). "How do I switch to Black Owned bathroom products" becomes bathroom,
-  // bath, soap, lotion, toiletries. Only on an honest zero: a search that found
-  // anything keeps exactly that, and an outage stays an outage. Every word
-  // that is left still has to match [Decision — founder, 2026-11-21].
+  // Fewer than three matched the search as typed: add what the visitor meant
+  // after them (tickets 254 and 317, lib/search/rescue.ts). A search that
+  // found three or more keeps exactly that, the typed matches always lead,
+  // and an outage stays an outage.
   let understood: ListingsResult['understood']
-  if (resolved.p_q && search.total === 0 && !searchResult.error) {
-    const u = understandQuery(resolved.p_q)
-    if (u.mode !== 'none') {
-      const rescue = { ...resolved, p_q: u.mode === 'search' ? u.tsQuery : null }
-      const [again, againCounts] = await Promise.all([
-        searchFacetedIds(supabase, rescue, sort, LISTINGS_PAGE_SIZE, offset),
-        wantFacets ? getFacetCounts(supabase, rescue) : Promise.resolve(null),
-      ])
-      if (!again.error && again.total > 0) {
-        search = again
-        facetCounts = againCounts
-        understood = { mode: u.mode, words: u.words }
-      }
+  if (!searchResult.error) {
+    const rescued = await runRescue({
+      resolved,
+      literal: searchResult,
+      limit: LISTINGS_PAGE_SIZE,
+      offset,
+      run: (p, limit, off) => searchFacetedIds(supabase, p, sort, limit, off),
+      loadCategories: () => loadRescueCategories(supabase),
+    })
+    if (rescued) {
+      search = { ids: rescued.ids, total: rescued.total }
+      understood = rescued.understood
+      if (wantFacets) facetCounts = await getFacetCounts(supabase, rescued.params)
     }
   }
 
@@ -441,7 +456,8 @@ export async function queryListings(params: ListingsParams): Promise<ListingsRes
     const byId = new Map<string, DiscoveryEntity>()
     for (const raw of (data as unknown as RawRow[]) ?? []) byId.set(raw.id, mapRow(raw))
     organicEntities = search.ids.map((id) => byId.get(id)).filter((e): e is DiscoveryEntity => !!e)
-    // Jobs closed (ticket 291): the RPC has no type exclusion, so drop job rows here.
+    // Jobs closed (ticket 291). The RPC leaves them out too since ticket 317;
+    // this stays for a database without that migration.
     if (!jobsOpen) organicEntities = organicEntities.filter((e) => e.entity_type !== 'job')
   }
 

@@ -164,6 +164,27 @@ describe('logZeroResultSearch', () => {
     expect(h.afterTasks).toHaveLength(0)
   })
 
+  // Ticket 317: a rescued search is logged too, with what matched as typed.
+  it('logs a rescued search with the typed total and the rescue', async () => {
+    logZeroResultSearch({
+      query: 'barbr',
+      resultCount: 1,
+      rescued: { shown: 14, category: 'barber-shops' },
+    })
+    await runAfterTasks()
+    expect(h.inserts[0]!.row).toEqual({
+      query: 'barbr',
+      result_count: 1,
+      city_id: null,
+      filters: { rescued: true, shown: 14, rescue_category: 'barber-shops' },
+    })
+  })
+
+  it('still skips a search with three or more and no rescue', () => {
+    logZeroResultSearch({ query: 'bakery', resultCount: 3, rescued: null })
+    expect(h.afterTasks).toHaveLength(0)
+  })
+
   it('swallows a failed insert', async () => {
     h.insertError = new Error('db down')
     logZeroResultSearch({ query: 'zzqxv', resultCount: 0 })
