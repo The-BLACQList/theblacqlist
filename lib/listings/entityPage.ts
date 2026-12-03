@@ -5,7 +5,7 @@ import { buildEntityUrl } from '@/lib/listings/url'
 import { resolveMediaPath } from '@/lib/listings/coverImage'
 import { canAccess, socialLinksShowOnPage, teamMemberLimit } from '@/lib/stripe/features'
 import { capDescription, capList, shownLimits } from '@/lib/stripe/downgrade'
-import { isCreatorGroup } from '@/lib/listings/creatorAttributes'
+import { countsTowardPlan } from '@/lib/listings/creatorAttributes'
 import { mergeRelated, RELATED_LIMIT } from '@/lib/listings/related'
 import { listingVideoPublicUrl } from '@/lib/video/listingVideo'
 import { resolvePageButtons, toExtraButtons } from '@/lib/listings/pageButtons'
@@ -560,8 +560,8 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
       attribute_groups: { name: string; slug: string; display_order: number } | null
     } | null
   }
-  // The creator groups don't count toward the plan's limit, so they are never
-  // trimmed (lib/listings/creatorAttributes.ts).
+  // The creator groups and Cuisine don't count toward the plan's limit, so they
+  // are never trimmed (lib/listings/creatorAttributes.ts countsTowardPlan).
   const attrGroupMap = new Map<
     string,
     {
@@ -590,7 +590,7 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
     .sort((a, b) => a.order - b.order)
     .map((g) => {
       let values = g.values.sort((a, b) => a.order - b.order)
-      if (attrRoom !== null && !isCreatorGroup(g.slug)) {
+      if (attrRoom !== null && countsTowardPlan(g.slug)) {
         const { shown } = capList(values, attrRoom)
         attrRoom -= shown.length
         values = shown

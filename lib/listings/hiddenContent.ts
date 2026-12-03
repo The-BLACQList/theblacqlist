@@ -1,5 +1,5 @@
 import { capList, shownLimits, type HiddenCount } from '@/lib/stripe/downgrade'
-import { isCreatorGroup } from '@/lib/listings/creatorAttributes'
+import { countsTowardPlan } from '@/lib/listings/creatorAttributes'
 import { shownExtraButtons } from '@/lib/listings/pageButtons'
 import { extraButtonLimit } from '@/lib/stripe/features'
 
@@ -66,7 +66,7 @@ export function hiddenContent(input: HiddenContentInput): HiddenContent {
   if (caps.attributes !== null) {
     const counted = new Set(
       input.attributeGroups
-        .filter((g) => !isCreatorGroup(g.slug))
+        .filter((g) => countsTowardPlan(g.slug))
         .flatMap((g) => g.values.map((v) => v.id))
     )
     const picked = input.selectedValueIds.filter((id) => counted.has(id)).length

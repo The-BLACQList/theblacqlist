@@ -23,6 +23,7 @@ import { MoreFilters } from '@/components/discovery/MoreFilters'
 import { countMoreFilters } from '@/components/discovery/moreFiltersCount'
 import { BUSINESS_LEVELS, LEVEL_META } from '@/lib/listings/levels'
 import { WhereToBuyFilter } from '@/components/discovery/WhereToBuyFilter'
+import { discoverGroups } from '@/lib/listings/attributeScope'
 
 function optionClass(isActive: boolean): string {
   return cn(
@@ -101,6 +102,14 @@ export function FacetSidebar({
   const whereToBuyActive = getCsv('order_on').length > 0 || !!searchParams.get('sold_near')
   const selectedPrices = getCsv('price')
   const selectedAttrs = getCsv('attrs')
+  // Cuisine shows under Food & Dining or Restaurants only (ticket 316,
+  // lib/listings/attributeScope.ts). The chips still get every group.
+  const shownGroups = discoverGroups(groups, {
+    categorySlug: activeCategory || null,
+    type: activeType || null,
+    categories,
+    selectedAttrSlugs: selectedAttrs,
+  })
   // Multi-select as of 2026-09-04: Products & Services is four location types at
   // once, so this reads like price/attrs rather than the single-value facets.
   const selectedLocationTypes = getCsv('location_type')
@@ -347,7 +356,7 @@ export function FacetSidebar({
       </FilterSection>
 
       {/* Attribute groups (Identity & Ownership, Amenities, …) */}
-      {groups.map((group) => (
+      {shownGroups.map((group) => (
         <FilterSection
           key={group.id}
           title={group.name}

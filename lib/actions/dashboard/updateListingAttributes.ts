@@ -8,6 +8,8 @@ import { buildEntityUrl } from '@/lib/listings/url'
 import { checkAttributeCount } from '@/lib/stripe/planChecks'
 import { offerGrowthTo } from '@/lib/marketplace/entitlements'
 import { splitAttributePicks, type AttributePick } from '@/lib/listings/creatorAttributes'
+import { topCategorySlug } from '@/lib/listings/attributeScope'
+import { loadCategoryNodes } from '@/lib/listings/facets'
 import { revalidateOwnerEditors } from '@/lib/dashboard/revalidateEditors'
 
 export type UpdateListingAttributesState =
@@ -36,7 +38,7 @@ export async function updateListingAttributesAction(
 
   const { data: listing } = await supabase
     .from('listings')
-    .select('id, slug, entity_type, tier, cities(slug)')
+    .select('id, slug, entity_type, tier, category_id, cities(slug)')
     .eq('id', listingId)
     .eq('owner_user_id', owner.user.id)
     .is('deleted_at', null)
@@ -56,10 +58,16 @@ export async function updateListingAttributesAction(
     )
   )
 
-  const { data: previousRows } = await sb
-    .from('listing_attributes')
-    .select('value_id')
-    .eq('listing_id', listingId)
+  const [{ data: previousRows }, categoryNodes] = await Promise.all([
+    sb.from('listing_attributes').select('value_id').eq('listing_id', listingId),
+    // Cuisine is for Food & Dining pages only (ticket 316).
+    loadCategoryNodes(sb),
+  ])
+  // No tree means no way to tell, and guessing "not Food & Dining" would wipe
+  // a restaurant's cuisines on an ordinary save. Ask for a retry instead.
+  if (listing.category_id && categoryNodes.length === 0)
+    return { error: 'Could not update attributes. Please try again.' }
+  const topCategory = topCategorySlug(categoryNodes, { id: listing.category_id })
   const previousIds = ((previousRows as { value_id: string }[] | null) ?? []).map(
     (r) => r.value_id
   )
@@ -88,14 +96,16 @@ export async function updateListingAttributesAction(
     })
 
   // Keep only ids that are real, active attribute values. Creator groups are
-  // dropped on other types and capped on creators (ticket 132).
-  const next = splitAttributePicks(toPicks(submittedIds, true), listing.entity_type)
+  // dropped on other types and capped on creators (ticket 132); Cuisine is
+  // dropped outside Food & Dining (ticket 316).
+  const next = splitAttributePicks(toPicks(submittedIds, true), listing.entity_type, topCategory)
   if (next.problem) return { error: next.problem }
   const validIds = next.kept.map((p) => p.id)
 
   // Plan limit (ticket 119). A listing already over the limit can keep its
-  // set or trim it, but not grow it. Creator groups don't count (ticket 132).
-  const previous = splitAttributePicks(toPicks(previousIds, false), listing.entity_type)
+  // set or trim it, but not grow it. Creator groups (ticket 132) and Cuisine
+  // (ticket 316) don't count.
+  const previous = splitAttributePicks(toPicks(previousIds, false), listing.entity_type, topCategory)
   const limitError = checkAttributeCount(
     listing.tier,
     next.planCount,
