@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getOwnerSession } from '@/lib/dashboard/guard'
 import { buildEntityUrl } from '@/lib/listings/url'
+import { groupHold, OWNER_GROUP_HOLD } from '@/lib/categories/leaf'
 
 export type UpdateListingStatusState =
   | { success: true; status: 'published' | 'draft' }
@@ -27,7 +28,7 @@ export async function updateListingStatusAction(
 
   const { data: listing } = await supabase
     .from('listings')
-    .select('id, status, trust_tier, slug, entity_type, cities(slug)')
+    .select('id, status, trust_tier, slug, entity_type, category_id, cities(slug)')
     .eq('id', listingId)
     .eq('owner_user_id', owner.user.id)
     .is('deleted_at', null)
@@ -67,6 +68,11 @@ export async function updateListingStatusAction(
   if (listing.entity_type === 'job') {
     return { error: 'Job listings go live through Submit for review.' }
   }
+
+  // Ticket 314: a page still on a group waits for its category request.
+  const hold = await groupHold(supabase, listing)
+  if (hold.held === 'error') return { error: hold.error }
+  if (hold.held) return { error: OWNER_GROUP_HOLD }
 
   const { error } = await supabase
     .from('listings')

@@ -47,7 +47,9 @@ function form(fields: Record<string, string>): FormData {
 type RpcResult = { data: unknown; error: { message: string } | null }
 function rpcClient(result: RpcResult) {
   const rpc = vi.fn(async (_fn: string, _args: Record<string, unknown>) => result)
-  h.serviceClient = { rpc }
+  // Put Back reads the page's category first (ticket 314); no row means no hold.
+  const read = { select: () => read, eq: () => read, maybeSingle: async () => ({ data: null, error: null }) }
+  h.serviceClient = { rpc, from: () => read }
   return rpc
 }
 

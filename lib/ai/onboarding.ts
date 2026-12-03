@@ -175,9 +175,11 @@ export function onboardingContextFrom(input: {
 }): OnboardingContext {
   const cats = withoutCreatorCategories(input.categories)
   const description = input.description.trim()
+  // Only subcategories can be picked (ticket 314); a whole group is the home
+  // of a new category idea, below.
   const candidates = searchGuide(
     fitQuery({ name: input.businessName, about: description }),
-    cats,
+    cats.filter((c) => c.parent_id !== null),
     ONBOARDING_MAX_CANDIDATES
   ).map((c) => ({ id: c.id, name: c.name }))
   const groups = cats
