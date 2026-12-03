@@ -12,6 +12,8 @@
  * server action share it.
  */
 
+import { groupFitsCategory, isPlanFreeScopedGroup } from '@/lib/listings/attributeScope'
+
 export const CREATOR_GROUP_SLUGS = ['creator-niche', 'creator-platforms', 'audience-size'] as const
 
 /** Most values a creator may pick in a group. Groups not listed have no cap. */
@@ -22,6 +24,15 @@ export const CREATOR_GROUP_CAPS: Readonly<Record<string, number>> = {
 
 export function isCreatorGroup(groupSlug: string): boolean {
   return (CREATOR_GROUP_SLUGS as readonly string[]).includes(groupSlug)
+}
+
+/**
+ * Whether picks in this group count toward the plan's detail limit. The creator
+ * groups don't (ticket 132), and neither does Cuisine (ticket 316,
+ * lib/listings/attributeScope.ts).
+ */
+export function countsTowardPlan(groupSlug: string): boolean {
+  return !isCreatorGroup(groupSlug) && !isPlanFreeScopedGroup(groupSlug)
 }
 
 /** The plain-language message when a group is over its cap. */
@@ -43,12 +54,20 @@ export interface SplitPicks {
   problem: string | null
 }
 
+/**
+ * `topCategorySlug` is the page's top-level category. A category-scoped group
+ * (Cuisine, ticket 316) is dropped when the page is outside it, the same way
+ * creator groups are dropped from other types.
+ */
 export function splitAttributePicks(
   picks: readonly AttributePick[],
-  entityType: string | null | undefined
+  entityType: string | null | undefined,
+  topCategorySlug: string | null = null
 ): SplitPicks {
   const creator = entityType === 'creator'
-  const kept = creator ? [...picks] : picks.filter((p) => !isCreatorGroup(p.groupSlug))
+  const kept = (creator ? [...picks] : picks.filter((p) => !isCreatorGroup(p.groupSlug))).filter(
+    (p) => groupFitsCategory(p.groupSlug, { topCategorySlug, type: entityType })
+  )
 
   let problem: string | null = null
   if (creator) {
@@ -62,7 +81,7 @@ export function splitAttributePicks(
 
   return {
     kept,
-    planCount: kept.filter((p) => !isCreatorGroup(p.groupSlug)).length,
+    planCount: kept.filter((p) => countsTowardPlan(p.groupSlug)).length,
     problem,
   }
 }
