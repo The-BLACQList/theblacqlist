@@ -520,6 +520,7 @@ export function PageFinishView({
         }
         fullPageMissing={fullPageMissing}
         fullPageUpsell={fullPageUpsell}
+        photoLimit={photoCap}
       />
     ),
     'main-button': (
@@ -608,6 +609,7 @@ export function PageFinishView({
         hiddenIds={hidden.hiddenIds}
         storageUrl={storageUrl}
         upgradeTo={moreOffer}
+        citySlug={data.citySlug}
       />
     ),
     links: <LinksSection listingId={data.id} links={data.links} />,

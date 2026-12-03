@@ -26,6 +26,7 @@ import {
   type AlbumsProp,
 } from '@/components/dashboard/PhotoAlbumControls'
 import { FindACreative } from '@/components/dashboard/FindACreative'
+import { QualityWarning } from '@/components/dashboard/QualityWarning'
 import { checkProvenance } from '@/lib/media/provenance'
 import {
   AI_NEEDS_PURPOSE_CODE,
@@ -33,6 +34,8 @@ import {
   FLYERS_ALBUM,
   REAL_PHOTOS_GUIDELINE_HREF,
 } from '@/lib/media/realPhotos'
+import { PHOTO_TIPS, photoQuality, type PhotoQuality } from '@/lib/media/photoQuality'
+import { readImageSize } from '@/lib/media/readMediaSize'
 
 interface MediaItem {
   id: string
@@ -72,6 +75,11 @@ interface Props {
   fullPageUpsell?: boolean
   /** The page's city, so Find a Creative links stay local (ticket 300). */
   citySlug?: string | null
+  /**
+   * The plan's gallery photo limit (`photoLimit`), for the "N of M Photos
+   * Used" line (ticket 311). Left out, or null for no limit, shows no line.
+   */
+  photoLimit?: number | null
 }
 
 /** "a, b and c" */
@@ -351,6 +359,10 @@ function MediaUploadForm({ listingId, citySlug }: { listingId: string; citySlug?
   const [aiHint, setAiHint] = useState(false)
   const [askPurpose, setAskPurpose] = useState(false)
   const [showCreative, setShowCreative] = useState(false)
+  // Ticket 311: the size of the photo as picked, before compression. A soft
+  // photo waits for Upload Anyway; a tiny one is refused here.
+  const [quality, setQuality] = useState<PhotoQuality | null>(null)
+  const [blurOk, setBlurOk] = useState(false)
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -359,10 +371,22 @@ function MediaUploadForm({ listingId, citySlug }: { listingId: string; citySlug?
       setCompressedFile(null)
       setAiHint(false)
       setAskPurpose(false)
+      setQuality(null)
+      setBlurOk(false)
       return
     }
     setError(null)
     setShowCreative(false)
+    setBlurOk(false)
+    const size = await readImageSize(file)
+    const q = size ? photoQuality(size.width, size.height, 'gallery') : null
+    if (q?.level === 'too_small') {
+      handleClear()
+      setError(q.tip)
+      setShowCreative(true)
+      return
+    }
+    setQuality(q)
     setPreview(URL.createObjectURL(file))
     setIsCompressing(true)
     let looksAi = false
@@ -384,6 +408,8 @@ function MediaUploadForm({ listingId, citySlug }: { listingId: string; citySlug?
     setError(null)
     setAiHint(false)
     setAskPurpose(false)
+    setQuality(null)
+    setBlurOk(false)
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
@@ -392,15 +418,26 @@ function MediaUploadForm({ listingId, citySlug }: { listingId: string; citySlug?
     setShowCreative(true)
   }
 
+  function handleUploadAnyway() {
+    setBlurOk(true)
+    // With the tick already given and no flyer question to answer, go now.
+    if (!askPurpose && confirmed) void upload(false)
+  }
+
+  function handleChooseAnother() {
+    handleClear()
+    fileInputRef.current?.click()
+  }
+
   async function upload(asFlyer: boolean) {
     if (!compressedFile || isCompressing || isUploading) return
     setError(null)
     setIsUploading(true)
 
-    // `compressedFile` is always re-encoded JPEG on the happy path, so the GIF
-    // the file input still accepts reaches storage as a JPEG still. Only the
-    // canvas-failure fallback forwards the original bytes, and the route now
-    // answers that with a readable 400 instead of an opaque storage 500.
+    // `compressedFile` is always re-encoded JPEG on the happy path. Only the
+    // canvas-failure fallback forwards the original bytes, and the route
+    // answers a type it does not store with a readable 400. The file input
+    // offers JPEG, PNG and WebP only (ticket 311), the types the route stores.
     const fd = new FormData()
     fd.append('file', compressedFile, compressedFile.name)
     fd.append('bucket', 'listing-media')
@@ -438,6 +475,7 @@ function MediaUploadForm({ listingId, citySlug }: { listingId: string; citySlug?
   }
 
   const isBusy = isCompressing || isUploading
+  const needsBlurAnswer = Boolean(preview) && quality?.level === 'soft' && !blurOk
 
   return (
     <form onSubmit={handleSubmit} className="space-y-3">
@@ -464,25 +502,50 @@ function MediaUploadForm({ listingId, citySlug }: { listingId: string; citySlug?
             aria-hidden="true"
           />
           <p className="font-subhead text-sm font-semibold text-charcoal-soft group-hover:text-charcoal-soft">
-            Click to choose a photo
+            Click to Choose a Photo
           </p>
           <p className="font-body text-xs text-charcoal-faint mt-0.5">
-            JPEG, PNG, WebP or GIF · any size
+            JPEG, PNG or WebP · best 1920px wide or larger
           </p>
         </button>
+      )}
+
+      {preview && quality && quality.level !== 'soft' && (
+        <p
+          className="flex items-start gap-1.5 font-body text-xs text-charcoal-soft"
+          data-photo-quality={quality.level}
+        >
+          <CheckCircle className="size-3.5 mt-px shrink-0 text-green-600" aria-hidden="true" />
+          <span>
+            <span className="font-semibold text-charcoal">{quality.label}.</span>
+            {quality.tip && ` ${quality.tip}`}
+          </span>
+        </p>
+      )}
+
+      {needsBlurAnswer && quality && (
+        <QualityWarning
+          title={quality.label}
+          busy={isBusy}
+          citySlug={citySlug}
+          onAnyway={handleUploadAnyway}
+          onAnother={handleChooseAnother}
+        >
+          <p>{quality.tip}</p>
+        </QualityWarning>
       )}
 
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp,image/gif"
+        accept="image/jpeg,image/png,image/webp"
         capture="environment"
         onChange={handleFileChange}
         className="sr-only"
         aria-label="Choose photo to upload"
       />
 
-      {askPurpose && preview && (
+      {askPurpose && preview && !needsBlurAnswer && (
         <AiPurposeQuestion busy={isBusy} onFlyer={() => void upload(true)} onNo={handleNotFlyer} />
       )}
 
@@ -508,7 +571,7 @@ function MediaUploadForm({ listingId, citySlug }: { listingId: string; citySlug?
         </div>
       )}
 
-      {preview && !askPurpose && (
+      {preview && !askPurpose && !needsBlurAnswer && (
         <button
           type="submit"
           disabled={isBusy || !confirmed}
@@ -524,7 +587,7 @@ function MediaUploadForm({ listingId, citySlug }: { listingId: string; citySlug?
             </>
           ) : (
             <>
-              <Upload className="size-4" aria-hidden="true" /> Upload photo
+              <Upload className="size-4" aria-hidden="true" /> Upload Photo
             </>
           )}
         </button>
@@ -543,7 +606,7 @@ function MediaUploadForm({ listingId, citySlug }: { listingId: string; citySlug?
 
       {showCreative ? (
         <FindACreative citySlug={citySlug} />
-      ) : (
+      ) : needsBlurAnswer ? null : (
         <FindACreative citySlug={citySlug} soft />
       )}
     </form>
@@ -566,6 +629,7 @@ export function MediaGrid({
   fullPageMissing,
   fullPageUpsell = false,
   citySlug = null,
+  photoLimit = null,
 }: Props) {
   const [cropSource, setCropSource] = useState<BannerSource | null>(null)
   const closeCrop = () => {
@@ -582,6 +646,32 @@ export function MediaGrid({
           your page and helps people using screen readers and search. Upload at <strong className="font-semibold">1920px wide or larger</strong> for
           the sharpest photos.
         </p>
+        <details
+          className="mt-2 rounded-lg border border-charcoal/10 bg-charcoal/[0.03] px-3 py-2"
+          data-photo-tips=""
+        >
+          <summary className="cursor-pointer font-subhead text-xs font-semibold text-brand-black">
+            Photo Tips
+          </summary>
+          <ul className="mt-2 space-y-1 font-body text-xs text-charcoal-soft">
+            {PHOTO_TIPS.map((tip) => (
+              <li key={tip.id}>
+                <span className="font-semibold text-charcoal">{tip.title}:</span> {tip.text}
+                {tip.id === 'real' && (
+                  <>
+                    {' '}
+                    <Link
+                      href={REAL_PHOTOS_GUIDELINE_HREF}
+                      className="underline underline-offset-2 hover:text-brand-black"
+                    >
+                      Real Photos Rule
+                    </Link>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        </details>
         {fullPageUpsell && (
           <p className="font-body text-sm text-charcoal mt-2" data-full-page-note="">
             The full page layout, with your photos in a gallery and your story in chapters, comes
@@ -606,6 +696,7 @@ export function MediaGrid({
             logoUrl={logo.url}
             creator={logo.creator}
             claimed={logo.claimed}
+            citySlug={citySlug}
           />
         )}
         <BannerPanel
@@ -635,6 +726,11 @@ export function MediaGrid({
               />
             ))}
           </ul>
+        )}
+        {photoLimit !== null && (
+          <p className="font-subhead text-xs font-semibold text-charcoal-soft" data-photos-used="">
+            {media.length} of {photoLimit} Photos Used
+          </p>
         )}
         <MediaUploadForm listingId={listingId} citySlug={citySlug} />
       </div>

@@ -13,6 +13,7 @@ import { RATE_LIMIT_PER_LISTING_24H } from '@/lib/ai/provider'
 import { aiQuota, photoLimit } from '@/lib/stripe/features'
 import { isFeatureEnabled } from '@/lib/env'
 import { PLANS, planFeatures, type PlanSlug } from '@/lib/stripe/plans'
+import { PHOTO_TIPS } from '@/lib/media/photoQuality'
 
 export const OWNER_HELP_TOPICS = [
   'plans',
@@ -62,7 +63,10 @@ const STATIC: Record<Exclude<OwnerHelpTopic, 'plans'>, string> = {
   ].join(' '),
   photos: [
     `Photos are on the Photos & video tab. Free pages get ${count(photoLimit('free'), 'photo')}, Starter ${count(photoLimit('starter'), 'photo')}, Growth ${count(photoLimit('growth'), 'photo')}, Premium ${count(photoLimit('premium'), 'photo')}.`,
-    'Set one as your cover; it is the first thing people see. Starter and up can add a video, an upload or a link.',
+    'Set one as your banner; it is the first thing people see. Starter and up can add a video, an upload or a link.',
+    // Ticket 311: the same numbers as the Photo Tips box on the Photos card.
+    `Photo tips: ${PHOTO_TIPS.map((t) => `${t.title}: ${t.text}`).join(' ')}`,
+    'Gallery photos smaller than 1200 pixels wide may look blurry, and the page says so before you upload; ones under 600 pixels are too small to add. For video: landscape, 1080p, 30 to 90 seconds, steady camera, good light.',
   ].join(' '),
   buttons: [
     'Your main button is on the Contact & buttons tab. Pick what it does: call, website, book, order, Message us (your inbox) or Email us.',

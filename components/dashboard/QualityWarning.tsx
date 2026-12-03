@@ -1,0 +1,70 @@
+'use client'
+
+import { useId } from 'react'
+import { AlertTriangle, Loader2 } from 'lucide-react'
+import { FindACreative } from '@/components/dashboard/FindACreative'
+
+/**
+ * A photo, logo or video that may not look its best (ticket 311). Founder
+ * pick: warn, still allow, so the owner can upload it anyway or choose
+ * another. Laid out like AiPurposeQuestion in MediaGrid.
+ */
+export function QualityWarning({
+  title,
+  children,
+  busy = false,
+  citySlug,
+  onAnyway,
+  onAnother,
+  anywayLabel = 'Upload Anyway',
+}: {
+  title: string
+  children: React.ReactNode
+  busy?: boolean
+  citySlug?: string | null
+  onAnyway: () => void
+  onAnother: () => void
+  anywayLabel?: string
+}) {
+  const id = useId()
+  return (
+    <div
+      role="alertdialog"
+      aria-labelledby={`${id}-title`}
+      aria-describedby={`${id}-body`}
+      className="rounded-lg border border-amber-gold/40 bg-amber-gold/10 px-3 py-3 space-y-2"
+      data-quality-warning=""
+    >
+      <p
+        id={`${id}-title`}
+        className="flex items-center gap-1.5 font-subhead text-sm font-semibold text-brand-black"
+      >
+        <AlertTriangle className="size-4 shrink-0 text-amber" aria-hidden="true" />
+        {title}
+      </p>
+      <div id={`${id}-body`} className="space-y-2 font-body text-xs text-charcoal-soft">
+        {children}
+      </div>
+      <FindACreative citySlug={citySlug} />
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={onAnyway}
+          disabled={busy}
+          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 transition-colors"
+        >
+          {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+          {anywayLabel}
+        </button>
+        <button
+          type="button"
+          onClick={onAnother}
+          disabled={busy}
+          className="h-9 px-3 rounded-lg border border-charcoal/20 bg-white font-subhead font-semibold text-sm text-charcoal hover:bg-charcoal/5 disabled:opacity-50 transition-colors"
+        >
+          Choose Another
+        </button>
+      </div>
+    </div>
+  )
+}

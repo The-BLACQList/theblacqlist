@@ -6,6 +6,9 @@ import { useRouter } from 'next/navigation'
 import { ImagePlus, Loader2, Trash2 } from 'lucide-react'
 import { setLogoAction } from '@/lib/actions/dashboard/setLogo'
 import { LOGO_MAX_EDGE, LOGO_SIZE_TIP } from '@/lib/media/logo'
+import { LOGO_BEST_EDGE, photoQuality, type PhotoQuality } from '@/lib/media/photoQuality'
+import { readImageSize } from '@/lib/media/readMediaSize'
+import { QualityWarning } from '@/components/dashboard/QualityWarning'
 
 /** The upload route's logo limit (listingImageLimit('logo')). */
 const LOGO_MAX_BYTES = 2 * 1024 * 1024
@@ -55,6 +58,7 @@ export function LogoPanel({
   logoUrl,
   creator = false,
   claimed = true,
+  citySlug = null,
 }: {
   listingId: string
   /** The current logo's public address, or null for none. */
@@ -62,13 +66,39 @@ export function LogoPanel({
   creator?: boolean
   /** False until the page is approved: the logo is saved but not shown yet. */
   claimed?: boolean
+  /** The page's city, for the Find a Creative links (ticket 311). */
+  citySlug?: string | null
 }) {
   const router = useRouter()
   const fileRef = useRef<HTMLInputElement>(null)
   const [busy, startBusy] = useTransition()
   const [error, setError] = useState<string | null>(null)
+  // Ticket 311: a soft or off-square logo waits here for Upload Anyway.
+  const [held, setHeld] = useState<{ file: File; url: string; quality: PhotoQuality } | null>(null)
   const noun = creator ? 'profile photo' : 'logo'
   const title = creator ? 'Profile Photo' : 'Logo'
+
+  /** Checks the picked file's size: refuses a tiny one, holds a soft or off-square one. */
+  async function check(file: File) {
+    setError(null)
+    release()
+    const size = await readImageSize(file)
+    const q = size ? photoQuality(size.width, size.height, 'logo') : null
+    if (q?.level === 'too_small') {
+      setError(q.tip)
+      return
+    }
+    if (q && (q.level === 'soft' || q.notSquare)) {
+      setHeld({ file, url: URL.createObjectURL(file), quality: q })
+      return
+    }
+    upload(file)
+  }
+
+  function release() {
+    if (held) URL.revokeObjectURL(held.url)
+    setHeld(null)
+  }
 
   function upload(file: File) {
     setError(null)
@@ -106,7 +136,8 @@ export function LogoPanel({
         {creator
           ? 'Shown beside your name at the top of your page and on the map.'
           : 'Shown beside your business name at the top of your page and on the map.'}{' '}
-        {LOGO_SIZE_TIP}, with a little space around the edges.
+        {LOGO_SIZE_TIP} ({LOGO_BEST_EDGE} × {LOGO_BEST_EDGE} looks best), with a little space around
+        the edges.
       </p>
 
       <div className="mt-3 flex items-center gap-4">
@@ -170,6 +201,55 @@ export function LogoPanel({
           {error}
         </p>
       )}
+      {held && (
+        <div className="mt-3">
+          <QualityWarning
+            title={held.quality.level === 'soft' ? held.quality.label : 'Not Quite Square'}
+            busy={busy}
+            citySlug={citySlug}
+            onAnyway={() => {
+              const file = held.file
+              release()
+              upload(file)
+            }}
+            onAnother={() => {
+              release()
+              fileRef.current?.click()
+            }}
+          >
+            {held.quality.level === 'soft' && <p>{held.quality.tip}</p>}
+            {held.quality.notSquare && (
+              <>
+                <p>Your {noun} is shown in a square and a circle. A square image looks best.</p>
+                <div className="flex items-end gap-4" data-logo-shape-preview="">
+                  <span className="flex flex-col items-center gap-1">
+                    <Image
+                      src={held.url}
+                      alt=""
+                      width={48}
+                      height={48}
+                      unoptimized
+                      className="size-12 rounded-xl object-cover bg-white ring-1 ring-charcoal/10"
+                    />
+                    <span>Square</span>
+                  </span>
+                  <span className="flex flex-col items-center gap-1">
+                    <Image
+                      src={held.url}
+                      alt=""
+                      width={48}
+                      height={48}
+                      unoptimized
+                      className="size-12 rounded-full object-cover bg-white ring-1 ring-charcoal/10"
+                    />
+                    <span>Circle</span>
+                  </span>
+                </div>
+              </>
+            )}
+          </QualityWarning>
+        </div>
+      )}
       <input
         ref={fileRef}
         type="file"
@@ -179,7 +259,7 @@ export function LogoPanel({
         onChange={(e) => {
           const file = e.target.files?.[0]
           e.target.value = ''
-          if (file) upload(file)
+          if (file) void check(file)
         }}
       />
     </div>

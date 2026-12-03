@@ -12,6 +12,7 @@ import {
 import { CollectiveSubmit, useSectionSave } from '@/components/listings/finish/ProfileSave'
 import { PlanLimitNote } from '@/components/dashboard/PlanLimitNote'
 import { VideoUploadField } from '@/components/dashboard/VideoUploadField'
+import { FindACreative } from '@/components/dashboard/FindACreative'
 import { LISTING_VIDEO_BUCKET } from '@/lib/video/listingVideo'
 import { checkVideoAdd, type UpgradeTarget } from '@/lib/stripe/planChecks'
 import { videoLimit } from '@/lib/stripe/features'
@@ -28,7 +29,12 @@ interface Props {
   storageUrl: string
   /** The plan the limit note offers (`upgradeTarget`), or null for no link. */
   upgradeTo: UpgradeTarget
+  /** The page's city, so Find a Creative links stay local (ticket 311). */
+  citySlug?: string | null
 }
+
+/** What makes a video look good on the page (ticket 311). */
+const VIDEO_TIPS = 'Landscape, 1080p, 30 to 90 seconds, steady camera, good light.'
 
 function intro(limit: number | null): string {
   const base = 'Upload your own video, or link one from YouTube or Vimeo.'
@@ -43,6 +49,9 @@ function SectionShell({ limit, children }: { limit: number | null; children: Rea
       <div className="px-5 py-4 border-b border-charcoal/8">
         <h2 className="font-headline text-base text-brand-black">Video</h2>
         <p className="font-body text-xs text-charcoal-soft mt-0.5">{intro(limit)}</p>
+        <p className="font-body text-xs text-charcoal-soft mt-1" data-video-tips="">
+          <span className="font-semibold text-charcoal">Video Tips:</span> {VIDEO_TIPS}
+        </p>
       </div>
       <div className="px-5 py-4 space-y-4">{children}</div>
     </div>
@@ -253,6 +262,7 @@ export function VideoSection({
   hiddenIds,
   storageUrl,
   upgradeTo,
+  citySlug = null,
 }: Props) {
   const live = useLivePage()
   const limit = videoLimit(tier)
@@ -280,12 +290,13 @@ export function VideoSection({
         <PlanLimitNote upgradeTo={upgradeTo}>{full}</PlanLimitNote>
       ) : (
         <>
-          <VideoUploadField listingId={listingId} live={live} />
+          <VideoUploadField listingId={listingId} live={live} citySlug={citySlug} />
           <AddLinkForm
             key={videos.map((v) => v.id).join(',')}
             listingId={listingId}
             hasVideos={videos.length > 0}
           />
+          <FindACreative citySlug={citySlug} soft />
         </>
       )}
     </SectionShell>

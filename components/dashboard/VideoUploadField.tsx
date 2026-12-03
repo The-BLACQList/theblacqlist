@@ -13,11 +13,16 @@ import {
   formatMegabytes,
   resolveListingVideoType,
 } from '@/lib/video/listingVideo'
+import { QualityWarning } from '@/components/dashboard/QualityWarning'
+import { videoQuality, type VideoNote } from '@/lib/media/photoQuality'
+import { readVideoInfo } from '@/lib/media/readMediaSize'
 
 interface Props {
   listingId: string
   /** The page is public, so a finished upload shows there straight away. */
   live: boolean
+  /** The page's city, for the Find a Creative links (ticket 311). */
+  citySlug?: string | null
 }
 
 type Phase = { kind: 'idle' } | { kind: 'uploading'; percent: number } | { kind: 'checking' }
@@ -51,13 +56,16 @@ function putFile(
   })
 }
 
-export function VideoUploadField({ listingId, live }: Props) {
+export function VideoUploadField({ listingId, live, citySlug = null }: Props) {
   const router = useRouter()
   const inputRef = useRef<HTMLInputElement>(null)
   const xhrRef = useRef<XMLHttpRequest | null>(null)
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
+  // Ticket 311: a video that may look blurry, or is vertical, waits here for
+  // Upload Anyway. Never refused.
+  const [held, setHeld] = useState<{ file: File; type: string; notes: VideoNote[] } | null>(null)
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -65,6 +73,7 @@ export function VideoUploadField({ listingId, live }: Props) {
     if (!file) return
     setError(null)
     setDone(false)
+    setHeld(null)
 
     const type = resolveListingVideoType(file.type, file.name)
     if (!type) {
@@ -78,6 +87,16 @@ export function VideoUploadField({ listingId, live }: Props) {
       return
     }
 
+    const info = await readVideoInfo(file)
+    const notes = info ? videoQuality(info.width, info.height) : []
+    if (notes.length > 0) {
+      setHeld({ file, type, notes })
+      return
+    }
+    await send(file, type)
+  }
+
+  async function send(file: File, type: string) {
     setPhase({ kind: 'uploading', percent: 0 })
     const started = await startListingVideoUploadAction(listingId, type, file.size)
     if ('error' in started) {
@@ -115,7 +134,29 @@ export function VideoUploadField({ listingId, live }: Props) {
 
   return (
     <div className="space-y-3">
-      {phase.kind === 'idle' ? (
+      {held && phase.kind === 'idle' ? (
+        <QualityWarning
+          title={held.notes.length === 1 ? held.notes[0]!.label : 'This Video May Not Look Its Best'}
+          citySlug={citySlug}
+          onAnyway={() => {
+            setHeld(null)
+            void send(held.file, held.type)
+          }}
+          onAnother={() => {
+            setHeld(null)
+            inputRef.current?.click()
+          }}
+        >
+          {held.notes.map((note) => (
+            <p key={note.id}>
+              {held.notes.length > 1 && (
+                <span className="font-semibold text-charcoal">{note.label}. </span>
+              )}
+              {note.tip}
+            </p>
+          ))}
+        </QualityWarning>
+      ) : phase.kind === 'idle' ? (
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
@@ -125,7 +166,7 @@ export function VideoUploadField({ listingId, live }: Props) {
             className="size-7 text-charcoal/25 group-hover:text-amber/50 mx-auto mb-2 transition-colors"
             aria-hidden="true"
           />
-          <p className="font-subhead text-sm font-semibold text-charcoal-soft">Upload a video</p>
+          <p className="font-subhead text-sm font-semibold text-charcoal-soft">Upload a Video</p>
           <p className="font-body text-xs text-charcoal-soft mt-0.5">
             MP4, MOV or WebM, up to {formatMegabytes(LISTING_VIDEO_MAX_BYTES)}
           </p>

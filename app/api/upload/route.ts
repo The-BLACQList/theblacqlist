@@ -47,6 +47,14 @@
 //   * team + AI                             -> 422 AI_IMAGE_NOT_ALLOWED (real people)
 //   * logo, cover, post                     -> unchanged; AI is fine there
 // `photo_purpose`, not `purpose`: `purpose` already names the document kind.
+//
+// Photo size (ticket 311). The dashboard warns about a soft photo and lets the
+// owner upload it anyway; only a truly tiny one is refused, there and here.
+// Read from the re-encoded image (lib/media/photoQuality.ts, tooSmallTip):
+//   * gallery, cover: long side under 600px  -> 422 IMAGE_TOO_SMALL
+//   * logo: short side under 150px           -> 422 IMAGE_TOO_SMALL
+//   * post, team                             -> unchanged
+// Gallery rows also keep the stored width and height (media_attachments).
 // =============================================================================
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -56,6 +64,7 @@ import { assertCanPost } from '@/lib/account/standing'
 import { ACCOUNT_RESTRICTED_CODE } from '@/lib/account/standingRules'
 import { prepareImage } from '@/lib/media/prepareImage'
 import { checkProvenance } from '@/lib/media/provenance'
+import { IMAGE_TOO_SMALL_CODE, tooSmallTip } from '@/lib/media/photoQuality'
 import {
   AI_NEEDS_PURPOSE_CODE,
   AI_NEEDS_PURPOSE_ERROR,
@@ -244,6 +253,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       return prepared.reason === 'mismatch'
         ? bad(SIGNATURE_MISMATCH_ERROR, SIGNATURE_MISMATCH_CODE, 400)
         : bad(UNREADABLE_IMAGE_ERROR, 'INVALID_IMAGE', 400)
+    }
+    if (role === 'gallery' || role === 'cover' || role === 'logo') {
+      const small = tooSmallTip(role, prepared.width, prepared.height)
+      if (small) return bad(small, IMAGE_TOO_SMALL_CODE, 422)
     }
     const stored = await storeListingImage({
       supabase,

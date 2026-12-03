@@ -465,6 +465,7 @@ html:has(.lp) {
   width: 30px;
   height: 30px;
   border-radius: 50%;
+  object-fit: contain;
 }
 :where(.lp) .cnav ol {
   display: flex;
@@ -1429,6 +1430,7 @@ html:has(.lp) {
   height: 52px;
   border-radius: 50%;
   background: #fff;
+  object-fit: contain;
 }
 :where(.lp) .s-h1 {
   font: 300 clamp(52px, 9vw, 140px)/0.92 var(--f);
