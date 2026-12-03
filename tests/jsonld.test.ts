@@ -186,7 +186,7 @@ describe('buildJsonLd', () => {
     expect(schemaTypeFor('hair-salons')).toBe('HairSalon')
     // Ticket 295: every healthcare subcategory gets a medical type.
     expect(schemaTypeFor('specialty-medicine')).toBe('Physician')
-    expect(schemaTypeFor('mental-behavioral-health')).toBe('MedicalBusiness')
+    expect(schemaTypeFor('mental-health-therapy')).toBe('MedicalBusiness')
     expect(schemaTypeFor('telehealth-services')).toBe('MedicalBusiness')
     expect(schemaTypeFor('churches-places-of-worship')).toBe('LocalBusiness')
     expect(schemaTypeFor(null)).toBe('LocalBusiness')
