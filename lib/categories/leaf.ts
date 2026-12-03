@@ -43,12 +43,15 @@ export function pickInsideGroupMessage(groupName: string): string {
 export const CATEGORY_UNAVAILABLE = 'That category is not available. Pick another.'
 const CATEGORY_CHECK_FAILED = 'Could not check that category. Please try again.'
 
+/**
+ * No level columns here: they are read apart with loadCategoryLevels
+ * (lib/listings/levelRows.ts), so a database without the business-levels
+ * migration still answers this select.
+ */
 export interface CategoryRow {
   id: string
   name: string
   parent_id: string | null
-  default_level: string
-  allowed_levels: string[]
 }
 
 export type CategoryCheck =
@@ -63,7 +66,7 @@ async function loadActive(
 ): Promise<{ ok: true; row: CategoryRow } | Extract<CategoryCheck, { ok: false }>> {
   const { data, error } = await supabase
     .from('categories')
-    .select('id, name, parent_id, is_active, default_level, allowed_levels')
+    .select('id, name, parent_id, is_active')
     .eq('id', categoryId)
     .maybeSingle()
   if (error) return { ok: false, reason: 'error', error: CATEGORY_CHECK_FAILED }

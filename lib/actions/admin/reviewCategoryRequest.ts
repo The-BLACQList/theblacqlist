@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getAdminSession, writeAuditLog } from '@/lib/admin/guard'
 import { assertSubcategory, assertTopLevelGroup } from '@/lib/categories/leaf'
+import { loadCategoryLevels } from '@/lib/listings/levelRows'
 import { sendEmail } from '@/lib/email/resend'
 import {
   CategoryRequestUpdateEmail,
@@ -109,6 +110,10 @@ export async function reviewCategoryRequestAction(
       }
     }
 
+    // The group's levels, read apart and fail-soft like every level read: a
+    // database without the business-levels migration gets the column defaults.
+    const levels = (await loadCategoryLevels(serviceClient, [group.category.id]))?.get(group.category.id)
+
     // Last in its group, with the group's levels, like the seeded subcategories.
     const { data: lastSibling, error: siblingError } = await serviceClient
       .from('categories')
@@ -127,8 +132,7 @@ export async function reviewCategoryRequestAction(
         parent_id: group.category.id,
         is_active: true,
         display_order: (lastSibling?.display_order ?? 0) + 1,
-        default_level: group.category.default_level,
-        allowed_levels: group.category.allowed_levels,
+        ...(levels ? { default_level: levels.default_level, allowed_levels: levels.allowed_levels } : {}),
       })
       .select('id, name')
       .single()

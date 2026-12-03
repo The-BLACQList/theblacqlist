@@ -18,6 +18,7 @@ const h = vi.hoisted(() => ({
     request: null as Row | null,
     inserts: [] as Array<{ table: string; row: Row }>,
     updates: [] as Array<{ table: string; row: Row }>,
+    levelsMissing: false,
   },
 }))
 
@@ -33,6 +34,11 @@ function builder(table: string) {
   chain.delete = self
   chain.eq = (col: string, value: unknown) => {
     filters[col] = value
+    return chain
+  }
+  // loadCategoryLevels reads the group's levels with .in('id', [...]).
+  chain.in = (col: string, values: unknown[]) => {
+    filters[col] = values
     return chain
   }
   chain.insert = (row: Row) => {
@@ -69,6 +75,11 @@ function builder(table: string) {
       ? { data: { id: 'new-category', name: written?.name }, error: null }
       : { data: null, error: null }
   chain.then = (resolve: (v: unknown) => unknown) => {
+    if (table === 'categories' && op === 'select' && Array.isArray(filters.id)) {
+      if (h.state.levelsMissing) return resolve({ data: null, error: { code: '42703' } })
+      const ids = filters.id as string[]
+      return resolve({ data: Object.values(h.state.categories).filter((c) => ids.includes(String(c.id))), error: null })
+    }
     if (table === 'category_requests' && op === 'update')
       return resolve({ data: [{ id: REQUEST_ID }], error: null })
     return resolve({ data: null, error: null })
@@ -144,6 +155,7 @@ beforeEach(() => {
   }
   h.state.inserts = []
   h.state.updates = []
+  h.state.levelsMissing = false
 })
 
 describe('reviewCategoryRequestAction, Move to', () => {
@@ -206,6 +218,16 @@ describe('reviewCategoryRequestAction, Add', () => {
     const res = await reviewCategoryRequestAction(null, form({ decision: 'add', name: 'Sourdough' }))
     expect(res).toMatchObject({ error: expect.stringContaining('not available') })
     expect(categoryInserts()).toEqual([])
+  })
+
+  it('still adds the category when the level columns are missing, leaving their defaults', async () => {
+    h.state.levelsMissing = true
+    const res = await reviewCategoryRequestAction(null, form({ decision: 'add', name: 'Sourdough' }))
+    expect(res).toMatchObject({ success: true })
+    const row = categoryInserts()[0]?.row ?? {}
+    expect(row).toMatchObject({ parent_id: FOOD, display_order: 10 })
+    expect(row).not.toHaveProperty('default_level')
+    expect(row).not.toHaveProperty('allowed_levels')
   })
 
   it('starts a group with no subcategories at 1', async () => {
