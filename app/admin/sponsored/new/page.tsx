@@ -13,7 +13,7 @@ export default async function NewSponsoredPlacementPage() {
 
   const [{ data: cities }, { data: categories }] = await Promise.all([
     supabase.from('cities').select('id, name').order('name'),
-    supabase.from('categories').select('id, name').order('name'),
+    supabase.from('categories').select('id, name').eq('is_active', true).order('name'),
   ])
 
   return (

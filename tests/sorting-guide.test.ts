@@ -2,9 +2,10 @@
 // lib/categories/sorting-guide.ts: the "Help me choose" guide on /add-business
 // =============================================================================
 // Every slug the guide suggests has to exist, or the owner's best fit quietly
-// disappears from the list. The category tree comes from supabase/seed.sql (no
-// migration inserts categories), the same source tests/type-shortcuts.test.ts
-// checks. The walk-throughs below are the four owners the plan names: a barber,
+// disappears from the list. The category tree comes from supabase/seed.sql,
+// the same source tests/type-shortcuts.test.ts checks; the ticket 313
+// migration's tree is pinned to the seed by tests/migrations. Retired
+// (is_active = false) rows are left out, as the pickers leave them out. The walk-throughs below are the four owners the plan names: a barber,
 // a food truck, a lawyer and a candle maker.
 // =============================================================================
 
@@ -28,8 +29,9 @@ import {
 import { VALID_ENTITY_TYPES, VALID_LOCATION_TYPES } from '@/lib/constants/listing'
 
 const seed = readFileSync(resolve(process.cwd(), 'supabase/seed.sql'), 'utf8')
-const ROW = /\('([0-9a-f-]+)',\s*'((?:[^']|'')*)',\s*'([a-z0-9-]+)',\s*(NULL|'[0-9a-f-]+'),/g
-const CATS: GuideCategory[] = [...seed.matchAll(ROW)].map((m) => ({
+const ROW =
+  /\('([0-9a-f-]+)',\s*'((?:[^']|'')*)',\s*'([a-z0-9-]+)',\s*(NULL|'[0-9a-f-]+'),\s*\d+,\s*(true|false)/g
+const CATS: GuideCategory[] = [...seed.matchAll(ROW)].filter((m) => m[5] === 'true').map((m) => ({
   id: m[1] ?? '',
   name: (m[2] ?? '').replace(/''/g, "'"),
   slug: m[3] ?? '',
@@ -124,7 +126,29 @@ describe('searchGuide', () => {
     ['braids', 'braiding-extensions'],
     ['dentist', 'dentists'],
     ['dj', 'djs-live-music'],
-    ['mobile mechanic', 'mobile-mechanic'],
+    // Ticket 313: Mobile Mechanic merged into Auto Repair & Mechanics.
+    ['mobile mechanic', 'auto-repair-mechanics'],
+    ['a photographer', 'photography'],
+    ['photographer', 'photography'],
+    ['videographer', 'videography-film'],
+    ['doula', 'doulas-midwives'],
+    ['an app', 'software-development'],
+    ['garden', 'landscaping-outdoor'],
+    ['skincare', 'health-wellness-products'],
+    ['counseling', 'mental-health-therapy'],
+    ['taxes', 'accounting-tax-preparation'],
+    ['lash tech', 'lash-brow'],
+    ['tattoo', 'tattoo-piercing'],
+    ['roofer', 'roofing'],
+    ['exterminator', 'pest-control'],
+    ['locksmith', 'locksmith-security'],
+    ['coworking', 'coworking-office-space'],
+    ['print shop', 'printing-signage'],
+    ['funeral home', 'funeral-homes-memorial'],
+    ['liquor store', 'wine-beer-spirits'],
+    ['dance studio', 'dance-studios'],
+    ['karate', 'martial-arts-boxing'],
+    ['senior care', 'home-health-senior-care'],
     ['grocery store', 'grocery-markets'],
     ['credit union', 'banks-credit-unions'],
     ['bank', 'banks-credit-unions'],
@@ -154,7 +178,7 @@ describe('searchGuide', () => {
 
   it('does not let a three-letter word match a longer one', () => {
     expect(searchGuide('apparel', CATS).map((cat) => cat.slug)).not.toContain(
-      'app-mobile-development'
+      'software-development'
     )
   })
 
@@ -177,7 +201,7 @@ describe('suggestEntityType', () => {
     ['a restaurant', 'restaurants', 'food', 'visit', 'restaurant'],
     ['a caterer', 'catering-events-food', 'food', 'come_to_them', 'restaurant'],
     ['a lawyer', 'law-legal-services', 'money_law', 'visit', 'professional'],
-    ['a tax preparer online', 'tax-services', 'money_law', 'online', 'professional'],
+    ['a tax preparer online', 'accounting-tax-preparation', 'money_law', 'online', 'professional'],
     ['a photographer', 'photography', 'creative', 'come_to_them', 'creative'],
     ['a candle maker online', 'candles-home-fragrance', 'make_sell', 'online', 'vendor'],
     ['a plumber', 'plumbing', 'home', 'come_to_them', 'service_provider'],

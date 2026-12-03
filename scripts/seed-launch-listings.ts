@@ -33,6 +33,7 @@ import { fileURLToPath } from 'url'
 import { SEED_CITIES } from './data/cities'
 import { VALID_OWNERSHIP_LABELS, type OwnershipLabel } from '../lib/constants/listing'
 import { findPageMark, loadPageMarks, type PageMark } from '../lib/admin/pageMarks'
+import { resolveCategorySlug } from '../lib/categories/retired'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -230,10 +231,11 @@ interface ListingInput {
 async function resolveLookups(): Promise<{
   cities: Record<string, string>
   categories: Record<string, string>
+  groups: Set<string>
 }> {
   const [{ data: cities, error: cityErr }, { data: cats, error: catErr }] = await Promise.all([
     supabase.from('cities').select('id, slug'),
-    supabase.from('categories').select('id, slug'),
+    supabase.from('categories').select('id, slug, parent_id'),
   ])
 
   if (cityErr || catErr) {
@@ -243,13 +245,14 @@ async function resolveLookups(): Promise<{
   return {
     cities: Object.fromEntries((cities ?? []).map((r) => [r.slug, r.id])),
     categories: Object.fromEntries((cats ?? []).map((r) => [r.slug, r.id])),
+    groups: new Set((cats ?? []).filter((r) => r.parent_id === null).map((r) => r.slug)),
   }
 }
 
 async function seedCity(
   cityFile: string,
   cityLabel: string,
-  lookups: { cities: Record<string, string>; categories: Record<string, string> },
+  lookups: { cities: Record<string, string>; categories: Record<string, string>; groups: Set<string> },
   marks: readonly PageMark[]
 ): Promise<void> {
   const filePath = join(__dirname, 'data', cityFile)
@@ -276,7 +279,7 @@ async function seedCity(
   }
 
   if (CATEGORIES_TO_SEED) {
-    listings = listings.filter((l) => CATEGORIES_TO_SEED.has(l.category_slug))
+    listings = listings.filter((l) => CATEGORIES_TO_SEED.has(resolveCategorySlug(l.category_slug)))
     console.log(`[${cityLabel}] ${listings.length} rows in the --categories scope`)
   }
 
@@ -284,10 +287,13 @@ async function seedCity(
   let skipped = 0
   let markedSkipped = 0
   let errors = 0
+  let onGroup = 0
 
   for (const listing of listings) {
     const cityId = lookups.cities[listing.city_slug]
-    const categoryId = lookups.categories[listing.category_slug]
+    // Ticket 313: a merged category's slug seeds onto the category it joined.
+    const categorySlug = resolveCategorySlug(listing.category_slug)
+    const categoryId = lookups.categories[categorySlug]
 
     if (!cityId) {
       console.warn(`[${cityLabel}] Unknown city_slug: ${listing.city_slug} (${listing.name})`)
@@ -298,6 +304,13 @@ async function seedCity(
       console.warn(`[${cityLabel}] Unknown category_slug: ${listing.category_slug} (${listing.name})`)
       errors++
       continue
+    }
+    // Ticket 313: a listing belongs on a subcategory. Rows the corpus could not
+    // place yet still seed (skipping them would drop every city under its M9
+    // threshold), but each one is named so it can be moved.
+    if (lookups.groups.has(categorySlug)) {
+      console.warn(`[${cityLabel}] On a group, not a subcategory: ${categorySlug} (${listing.name})`)
+      onGroup++
     }
 
     // Ticket 284: a business that came off and is marked do-not-re-add stays off.
@@ -429,7 +442,7 @@ async function seedCity(
   }
 
   console.log(
-    `[${cityLabel}] Done — Inserted: ${inserted}, Skipped: ${skipped}, Marked: ${markedSkipped}, Errors: ${errors} (total in file: ${listings.length})`
+    `[${cityLabel}] Done — Inserted: ${inserted}, Skipped: ${skipped}, Marked: ${markedSkipped}, Errors: ${errors}, On group: ${onGroup} (total in file: ${listings.length})`
   )
 }
 
