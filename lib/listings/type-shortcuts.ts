@@ -55,12 +55,17 @@ export const TYPE_CATEGORY_SLUGS: Readonly<Partial<Record<EntityType, readonly s
  * [Decision - founder, 2026-10-08] "Banks are a brick and mortar, unless online
  * only. Then they are a service. Bankers or personal people who work in
  * finance go in professionals."
+ *
+ * Ticket 313 adds two more on the same reasoning: a wine or liquor shop is a
+ * store, not a restaurant, and a coworking space is a place you rent, not a
+ * professional. Staffing left Professional Services for its own Staffing &
+ * Workforce group, so it leaves this chip too.
  */
 export const TYPE_CATEGORY_EXCLUDED_SLUGS: Readonly<
   Partial<Record<EntityType, readonly string[]>>
 > = {
-  restaurant: ['grocery-markets'],
-  professional: ['banks-credit-unions'],
+  restaurant: ['grocery-markets', 'wine-beer-spirits'],
+  professional: ['banks-credit-unions', 'coworking-office-space'],
 }
 
 /**

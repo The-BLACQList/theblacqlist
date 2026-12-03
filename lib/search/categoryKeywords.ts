@@ -29,45 +29,54 @@ export const CATEGORY_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   'hotels-stays': ['hotel', 'bed and breakfast', 'inn', 'lodging', 'motel', 'boutique hotel', 'place to stay'],
 
   // Food & Dining
+  // No lone "food" or "chicken": both sit in other categories' searches
+  // ("food truck", "pet food", "chicken coop") [ticket 313].
   restaurants: [
-    'food', 'eat', 'dinner', 'lunch', 'brunch', 'breakfast', 'soul food', 'bbq', 'barbecue',
+    'eat', 'dinner', 'lunch', 'brunch', 'breakfast', 'soul food', 'bbq', 'barbecue',
     'wings', 'seafood', 'vegan', 'caribbean', 'jamaican', 'african', 'ethiopian', 'nigerian',
-    'haitian', 'cajun', 'creole', 'pizza', 'burger', 'tacos', 'chicken', 'fish fry', 'jerk',
+    'haitian', 'cajun', 'creole', 'pizza', 'burger', 'tacos', 'fried chicken', 'fish fry', 'jerk',
   ],
-  'bakeries-pastry-shops': ['cake', 'cupcake', 'pie', 'cookie', 'bread', 'dessert', 'pastry', 'sweets'],
+  // "Dessert" is Ice Cream & Desserts' own name word.
+  'bakeries-pastry-shops': ['cake', 'cupcake', 'pie', 'cookie', 'bread', 'pastry', 'sweets'],
   'cafes-coffee': ['coffee', 'latte', 'espresso', 'tea', 'cafe'],
-  'bars-lounges': ['drinks', 'cocktail', 'wine', 'beer', 'hookah', 'nightlife', 'lounge'],
-  'food-trucks': ['truck'],
+  'bars-lounges': ['drinks', 'cocktail', 'wine bar', 'hookah', 'nightlife', 'lounge'],
+  // Not a lone "truck": that is towing and freight too.
+  'food-trucks': ['food truck', 'food trailer'],
+  'wine-beer-spirits': ['wine', 'beer', 'liquor', 'liquor store', 'brewery', 'winery', 'distillery', 'spirits', 'bourbon', 'whiskey', 'craft beer'],
   'grocery-markets': ['grocery', 'groceries', 'produce', 'market', 'supermarket'],
   'ice-cream-desserts': ['ice cream', 'creamery', 'gelato', 'frozen custard', 'sorbet', 'sundae', 'frozen yogurt'],
   'juice-bars-smoothies': ['juice', 'smoothie', 'acai'],
   'meal-prep-delivery': ['meal prep', 'meals', 'personal chef', 'chef'],
-  'catering-events-food': ['catering', 'caterer'],
+  'catering-events-food': ['catering', 'caterer', 'bartender', 'bartending', 'mobile bar'],
 
   // Beauty & Grooming
-  'barber-shops': ['barber', 'haircut', 'fade', 'lineup', 'shape up', 'beard'],
+  'barber-shops': ['barber', 'haircut', 'fade', 'lineup', 'shape up', 'beard', 'grooming', 'shave', 'mens grooming'],
   'braiding-extensions': ['braid', 'knotless', 'box braids', 'weave', 'wig', 'sew in', 'extension', 'cornrow', 'twist'],
-  'hair-salons': ['hair', 'hairstylist', 'stylist', 'silk press', 'relaxer', 'blowout', 'color'],
+  'hair-salons': ['hair', 'hairstylist', 'stylist', 'silk press', 'relaxer', 'blowout', 'hair color'],
   'locs-natural-hair': ['loc', 'dreads', 'dreadlocks', 'retwist', 'natural hair', 'afro'],
-  'estheticians-skincare': ['facial', 'skin', 'skincare', 'acne', 'waxing', 'lash', 'brows'],
+  'estheticians-skincare': ['facial', 'skin', 'skincare', 'acne', 'waxing'],
+  'lash-brow': ['lash', 'lashes', 'eyelash', 'lash extensions', 'lash lift', 'brow', 'brows', 'eyebrow', 'microblading', 'brow lamination'],
+  'tattoo-piercing': ['tattoo', 'tattoo artist', 'tattoo shop', 'piercing', 'piercer', 'body piercing'],
   'makeup-artists': ['makeup', 'mua', 'glam'],
   'nail-salons-spas': ['nails', 'manicure', 'pedicure', 'acrylics', 'gel'],
-  'mens-grooming': ['grooming', 'shave'],
-  'beauty-supply': ['beauty supply', 'hair care products', 'hair products', 'cosmetics store'],
+  'beauty-supply': ['beauty supply', 'hair care products', 'hair products', 'cosmetics store', 'cosmetics'],
 
   // Healthcare and wellness
   dentists: ['dentist', 'teeth', 'tooth', 'dental', 'orthodontist', 'braces', 'cleaning teeth'],
   // Ticket 295: "internal medicine" otherwise lands on Specialty Medicine by name.
   'primary-care-physicians': ['doctor', 'physician', 'checkup', 'physical exam', 'clinic', 'primary care', 'family medicine', 'internal medicine', 'internist'],
-  'mental-behavioral-health': ['psychiatrist', 'psychologist', 'anxiety', 'depression'],
-  'mental-health-therapy': ['therapist', 'therapy', 'counselor', 'counseling'],
+  'mental-health-therapy': ['therapist', 'therapy', 'counselor', 'counseling', 'psychiatrist', 'psychologist', 'anxiety', 'depression', 'family therapy', 'marriage counseling'],
   'urgent-care': ['urgent', 'walk in clinic'],
   'vision-optometry': ['eye', 'eyes', 'glasses', 'contacts', 'optometrist', 'eye doctor'],
   'telehealth-services': ['virtual doctor', 'online doctor', 'telemedicine'],
   pharmacies: ['pharmacy', 'pharmacist', 'prescription', 'drugstore', 'rx'],
-  'specialty-medicine': ['dermatologist', 'obgyn', 'ob gyn', 'obstetrician', 'gynecologist', 'cardiologist', 'specialist', 'midwife', 'doula'],
+  'specialty-medicine': ['dermatologist', 'obgyn', 'ob gyn', 'obstetrician', 'gynecologist', 'cardiologist', 'specialist'],
+  'doulas-midwives': ['doula', 'midwife', 'birth doula', 'postpartum', 'birth worker', 'lactation', 'home birth'],
+  'home-health-senior-care': ['caregiver', 'home care', 'home health', 'senior care', 'elder care', 'home health aide', 'assisted living', 'hospice'],
   'pediatric-healthcare': ['pediatrician', 'kids doctor'],
-  'fitness-studios': ['gym', 'workout', 'fitness', 'boxing', 'dance class', 'spin'],
+  'fitness-studios': ['gym', 'workout', 'fitness', 'spin'],
+  'dance-studios': ['dance', 'dance class', 'dance studio', 'ballet', 'hip hop dance', 'dancer'],
+  'martial-arts-boxing': ['boxing', 'karate', 'taekwondo', 'jiu jitsu', 'bjj', 'mma', 'kickboxing', 'self defense', 'martial arts'],
   'personal-trainers': ['trainer', 'personal training', 'weight loss'],
   'yoga-pilates': ['yoga', 'pilates', 'meditation'],
   'massage-therapy': ['massage', 'bodywork'],
@@ -81,11 +90,15 @@ export const CATEGORY_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   hvac: ['ac', 'air conditioning', 'heating', 'furnace', 'heat pump', 'air conditioner'],
   'general-contractors': ['contractor', 'builder', 'construction', 'remodel', 'addition'],
   'carpentry-woodworking': ['carpenter', 'cabinets', 'deck', 'woodwork'],
+  roofing: ['roof', 'roofer', 'shingles', 'roof repair', 'gutters'],
+  'pest-control': ['exterminator', 'pest', 'termite', 'roaches', 'bed bugs', 'rodent', 'mice'],
+  'locksmith-security': ['locksmith', 'lockout', 'locked out', 'rekey', 'alarm system'],
   'flooring-tile': ['floor', 'tile', 'hardwood', 'carpet'],
   'painting-finishing': ['painter', 'paint'],
   'cleaning-services': ['cleaner', 'maid', 'housekeeping', 'janitorial', 'deep clean', 'house cleaning'],
   // Ticket 294: closet systems, shelving and furniture assembly are booked by the job.
-  'home-repair-renovation': ['handyman', 'repair', 'renovation', 'fix', 'roof', 'roofer', 'windows', 'closet install', 'closet system', 'shelving', 'shelves', 'furniture assembly'],
+  // No lone "repair": cars, phones and bikes get repaired too [ticket 313].
+  'home-repair-renovation': ['handyman', 'home repair', 'house repair', 'renovation', 'fix', 'windows', 'closet install', 'closet system', 'shelving', 'shelves', 'furniture assembly'],
   'landscaping-outdoor': ['lawn', 'yard', 'landscaper', 'mowing', 'garden', 'tree', 'hardscape', 'irrigation', 'sod'],
   // Ticket 294. Laundry & Dry Cleaning is new; Organizing & Staging and Smart
   // Home Installation had no words of their own.
@@ -94,14 +107,13 @@ export const CATEGORY_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   'organizing-staging': ['professional organizer', 'home organizer', 'closet organizer', 'closet', 'pantry', 'declutter', 'decluttering', 'home staging', 'stager'],
   'smart-home-installation': ['tv mounting', 'tv mount', 'mount tv', 'tv install', 'home theater', 'security camera', 'smart home', 'doorbell camera'],
   'moving-storage': ['mover', 'movers', 'moving', 'storage'],
-  'interior-design': ['designer', 'decorating', 'decorator'],
+  'interior-design': ['interior designer', 'decorating', 'decorator'],
   'furniture-decor': ['furniture', 'decor', 'sofa', 'couch'],
 
   // Legal, money and business
   'law-legal-services': ['lawyer', 'attorney', 'legal', 'law firm', 'law office', 'legal services', 'divorce', 'immigration', 'injury', 'criminal defense'],
   'estate-planning': ['will', 'trust', 'probate', 'estate'],
-  'tax-services': ['taxes', 'tax return', 'irs'],
-  'accounting-tax-preparation': ['accountant', 'cpa', 'bookkeeping', 'bookkeeper', 'payroll'],
+  'accounting-tax-preparation': ['accountant', 'cpa', 'bookkeeping', 'bookkeeper', 'payroll', 'taxes', 'tax return', 'irs', 'tax preparer', 'tax prep'],
   'credit-repair-financial-coaching': ['credit', 'credit score', 'budget', 'debt', 'financial literacy'],
   'banks-credit-unions': ['bank', 'banking', 'checking account', 'savings account', 'credit union'],
   'mortgage-lending': ['mortgage', 'loan', 'home loan', 'refinance', 'lender'],
@@ -111,18 +123,20 @@ export const CATEGORY_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   'notary-document-services': ['notary', 'notarize', 'apostille'],
   'business-consulting': ['consultant', 'startup', 'business plan', 'small business help'],
   'business-formation-incorporation': ['llc', 'incorporate', 'start a business'],
+  'coworking-office-space': ['coworking', 'co working', 'office space', 'shared office', 'desk rental', 'private office', 'meeting room'],
 
   // Education and family
   'academic-tutoring': ['tutor', 'tutoring', 'homework', 'math', 'reading', 'science', 'english'],
-  'test-preparation': ['sat', 'act', 'gre', 'gmat', 'lsat', 'test prep'],
+  // No "act": it is an everyday word ("act now", "acting class").
+  'test-preparation': ['sat', 'act prep', 'gre', 'gmat', 'lsat', 'test prep'],
   'college-prep-counseling': ['college', 'admissions', 'scholarship', 'fafsa'],
   'stem-technology-education': ['coding', 'robotics', 'stem', 'code camp'],
   'cooking-classes': ['cooking class', 'cooking school', 'culinary class', 'learn to cook'],
   'music-lessons': ['piano', 'guitar', 'drums', 'voice lessons', 'singing'],
-  'after-school-programs': ['after school', 'summer camp', 'camp'],
-  'childcare-centers': ['daycare', 'day care', 'preschool', 'child care', 'babysitter'],
+  'after-school-programs': ['after school', 'summer camp', 'camp', 'youth program', 'youth programs'],
+  'childcare-centers': ['daycare', 'day care', 'preschool', 'child care', 'pre k', 'early learning'],
   'nannies-au-pairs': ['nanny', 'babysitter', 'sitter'],
-  'youth-sports-activities': ['kids sports', 'basketball', 'football', 'soccer', 'swim lessons', 'gymnastics', 'dance'],
+  'youth-sports-activities': ['kids sports', 'basketball', 'football', 'soccer', 'swim lessons', 'gymnastics'],
 
   // Shopping and gifts
   'gift-shops': ['gift', 'present', 'birthday', "mother's day", "father's day", 'anniversary', 'christmas', 'holiday'],
@@ -137,63 +151,111 @@ export const CATEGORY_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
     'bath', 'soap', 'body wash', 'bath bomb', 'bath salts', 'lotion', 'body butter',
     'body oil', 'body scrub', 'toiletries', 'deodorant', 'shower gel', 'shea butter',
   ],
-  'health-wellness-products': ['skincare products', 'sea moss', 'supplements', 'black seed oil', 'black seed', 'essential oil'],
+  'health-wellness-products': ['skincare products', 'sea moss', 'supplements', 'black seed oil', 'black seed', 'essential oil', 'organic', 'natural products', 'herbs'],
   bookstores: ['books', 'bookstore', 'book shop'],
   'clothing-boutiques': ['clothes', 'clothing', 'boutique', 'outfit', 'dress'],
   'accessories-jewelry': ['jewelry', 'earrings', 'necklace', 'bracelet', 'rings', 'handbag', 'purse', 'bags'],
   'shoe-stores': ['shoes', 'sneakers', 'boots', 'heels'],
   'streetwear-urban-fashion': ['streetwear', 'hoodie', 'tees', 't-shirt', 'hat'],
   'tailoring-alterations': ['tailor', 'alterations', 'hem'],
-  'formal-occasion-wear': ['suit', 'tux', 'tuxedo', 'gown', 'prom', 'wedding dress'],
+  'swimwear-activewear': ['swimwear', 'swimsuit', 'bikini', 'activewear', 'athleisure', 'leggings', 'workout clothes'],
+  'secondhand-vintage': ['thrift', 'thrift store', 'vintage', 'consignment', 'resale', 'secondhand'],
+  'formal-occasion-wear': ['suit', 'tux', 'tuxedo', 'gown', 'prom', 'wedding dress', 'bridal', 'bridesmaid'],
 
   // Events and media
   'event-planning': ['party', 'wedding', 'planner', 'party planner', 'event planner', 'party planning', 'event planning', 'baby shower', 'quinceanera', 'event'],
   'venue-rental': ['venue', 'event space', 'hall', 'banquet'],
   'djs-live-music': ['dj', 'band', 'live music', 'musician', 'singer'],
-  'balloon-floral-design': ['balloons', 'flowers', 'florist', 'bouquet'],
+  'balloon-floral-design': ['balloons', 'flowers', 'florist', 'bouquet', 'flower shop', 'balloon arch'],
   'party-supplies-rentals': ['rentals', 'tables', 'chairs', 'bounce house', 'tent'],
   'photo-video-booths': ['photo booth', '360 booth'],
+  // A lone "photographer" or "photoshoot" is General Photography; the
+  // kinds below take the phrases [ticket 313].
   'wedding-photography': ['wedding photographer', 'engagement photos'],
-  'portrait-photography': ['headshots', 'photographer', 'portraits', 'photoshoot'],
-  'event-photography': ['event photographer'],
-  photography: ['photographer', 'photos', 'photoshoot'],
+  'portrait-photography': ['headshots', 'portraits', 'family photos', 'family photographer', 'maternity photos', 'newborn photos'],
+  'event-photography': ['event photographer', 'party photographer'],
+  'commercial-photography': ['product photography', 'product photos', 'commercial photographer', 'brand photography'],
+  'real-estate-photography': ['real estate photographer', 'real estate photos', 'drone photography', 'listing photos'],
+  photography: ['photographer', 'photos', 'photoshoot', 'photo shoot'],
   'videography-film': ['videographer', 'video', 'film', 'filmmaker'],
-  'music-recording': ['studio', 'recording studio', 'producer', 'beats', 'mixing'],
-  'graphic-design': ['logo', 'flyer', 'designer', 'branding'],
+  'content-creation-reels': ['reels', 'ugc', 'content creator', 'content creation'],
+  // No lone "studio": dance, tattoo, photo and yoga studios too.
+  'music-recording': ['recording studio', 'music studio', 'producer', 'beats', 'mixing'],
+  'graphic-design': ['logo', 'flyer', 'graphic designer'],
   'web-app-design': ['website', 'web design', 'web designer'],
-  'theater-performing-arts': ['theater', 'theatre', 'play', 'musical', 'show'],
+  // No "play" or "show": playgrounds, show rooms, TV shows.
+  'theater-performing-arts': ['theater', 'theatre', 'stage play', 'musical', 'acting class'],
   'museums-galleries': ['museum', 'gallery', 'exhibit', 'art show'],
+  'visual-art-illustration': ['artist', 'illustrator', 'illustration', 'mural', 'muralist', 'portrait painting', 'commission art'],
+  'art-classes': ['art class', 'painting class', 'sip and paint', 'paint and sip', 'pottery class', 'art workshop', 'drawing class'],
+  'poetry-spoken-word': ['poetry', 'poet', 'spoken word', 'open mic', 'poetry slam'],
+  'cultural-events-festivals': ['festival', 'juneteenth festival', 'parade', 'cultural event', 'kwanzaa'],
+  'cultural-organizations': ['cultural center', 'heritage society', 'historical society', 'cultural organization'],
+  'entertainment-booking': ['booking agent', 'talent agency', 'book a performer', 'comedian', 'host mc', 'emcee'],
 
   // Tech and marketing
-  'software-development': ['developer', 'programmer', 'software', 'app'],
-  'app-mobile-development': ['app developer', 'mobile app', 'iphone app'],
+  'software-development': ['developer', 'programmer', 'software', 'app', 'app developer', 'mobile app', 'iphone app'],
   'it-support-managed-services': ['computer repair', 'it support', 'tech support', 'laptop', 'network'],
+  cybersecurity: ['cyber security', 'infosec', 'penetration testing', 'data breach', 'hacked'],
+  'data-analytics': ['data analyst', 'dashboards', 'business intelligence', 'power bi', 'tableau', 'data science'],
+  'tech-consulting': ['tech consultant', 'it consultant', 'fractional cto', 'digital transformation'],
+  'ecommerce-solutions': ['shopify', 'online store', 'ecommerce', 'e commerce', 'woocommerce'],
   'social-media-management': ['social media', 'instagram', 'tiktok', 'content manager'],
   'seo-digital-advertising': ['seo', 'google ads', 'ads', 'advertising'],
   'pr-communications': ['publicist', 'pr', 'press'],
+  'brand-strategy': ['branding', 'brand strategist', 'rebrand', 'brand identity'],
+  'email-marketing': ['newsletter design', 'email campaign', 'mailchimp', 'klaviyo'],
+  'influencer-marketing': ['influencer campaign', 'brand deals', 'influencer agency'],
 
   // Pets
   'veterinary-care': ['vet', 'veterinarian', 'animal hospital'],
   'pet-grooming': ['dog grooming', 'groomer'],
   'dog-walking-pet-sitting': ['dog walker', 'pet sitter', 'dog sitter', 'boarding'],
   'pet-training': ['dog trainer', 'obedience'],
+  'pet-supplies-accessories': ['pet store', 'pet food', 'dog food', 'pet supplies', 'dog treats', 'cat food'],
 
   // Automotive
   'auto-repair-mechanics': ['mechanic', 'car repair', 'oil change', 'brakes', 'transmission', 'engine'],
   'car-detailing': ['detail', 'car wash', 'detailer'],
   'towing-roadside': ['tow', 'tow truck', 'roadside'],
   'tire-wheel-services': ['tires', 'rims', 'flat tire'],
+  'auto-body-paint': ['body shop', 'collision', 'dent repair', 'auto paint', 'bumper'],
+  'car-rental': ['rent a car', 'car rental', 'rental car', 'van rental', 'truck rental'],
   'car-dealers': ['dealership', 'car dealer', 'new cars', 'used cars', 'buy a car'],
 
   // Community
   'churches-places-of-worship': ['church', 'worship', 'mosque', 'ministry', 'faith'],
   'nonprofits-community-orgs': ['nonprofit', 'non profit', 'charity', 'volunteer', 'community'],
   'mentorship-programs': ['mentor', 'mentorship'],
-  'career-coaching': ['career', 'job search', 'career coach'],
-  'resume-interview-coaching': ['resume', 'interview', 'cover letter'],
+  'funeral-homes-memorial': ['funeral', 'funeral home', 'mortuary', 'mortician', 'cremation', 'memorial', 'burial', 'obituary'],
+  'career-coaching': ['career', 'job search', 'career coach', 'resume', 'interview', 'cover letter'],
   'temp-contract-staffing': ['temp', 'staffing agency', 'jobs'],
+  'executive-search': ['headhunter', 'executive recruiter', 'executive search', 'recruiter'],
+  'workforce-development': ['job training', 'workforce training', 'apprenticeship', 'reentry program', 'job readiness'],
+  'hr-staffing': ['human resources', 'hr consultant', 'hr services', 'employee handbook'],
+  'support-groups-recovery': ['support group', 'recovery', 'sobriety', 'grief support', 'aa meeting', 'addiction'],
 
   // Farms
   'farms-farm-stands': ['farm', 'farmer', 'eggs', 'farmers market', 'csa'],
   'plant-shops-nurseries': ['plants', 'nursery', 'houseplants'],
+  'urban-farming-community-gardens': ['community garden', 'urban farm', 'urban farming', 'garden plot'],
+  'eco-friendly-services': ['eco friendly', 'green cleaning', 'solar', 'sustainable', 'zero waste'],
+  'composting-recycling': ['compost', 'composting', 'recycling', 'recycle', 'food scraps'],
+
+  // Books and publishing
+  'authors-writers': ['author', 'writer', 'novelist', 'ghostwriter', 'copywriter'],
+  'independent-publishers': ['publisher', 'publishing house', 'small press', 'indie press'],
+  'self-publishing-services': ['self publishing', 'self publish', 'book editor', 'book cover design', 'publish my book'],
+  'book-clubs-literary-events': ['book club', 'reading group', 'literary event', 'author talk', 'book signing'],
+
+  // Media (ticket 313)
+  'news-media-outlets': ['newspaper', 'magazine', 'radio station', 'news', 'news outlet', 'tv station', 'journalist'],
+  'printing-signage': ['print shop', 'printer', 'printing', 'signs', 'banner', 'business cards', 'screen printing', 'vinyl signs'],
+
+  // Creators & Influencers
+  influencers: ['influencer', 'brand ambassador', 'lifestyle influencer'],
+  'video-creators': ['youtuber', 'youtube channel', 'video creator', 'vlogger'],
+  podcasters: ['podcast', 'podcaster', 'podcast host'],
+  streamers: ['streamer', 'twitch', 'live stream', 'gaming stream'],
+  'writers-newsletters': ['newsletter', 'substack', 'blogger', 'blog'],
 }

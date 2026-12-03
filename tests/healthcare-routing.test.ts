@@ -4,6 +4,10 @@
  * The first rows in the healthcare subcategories arrived with this ticket, so
  * the usual medical searches must land on the right subcategory first and not
  * drift to the wellness, beauty or kids neighbours.
+ *
+ * Ticket 313: Mental & Behavioral Health merged into Mental Health, Therapy &
+ * Counseling (under Wellness), and Pediatric Healthcare moved under
+ * Healthcare beside the new Doulas & Midwives and Home Health & Senior Care.
  */
 import { describe, expect, it } from 'vitest'
 
@@ -32,17 +36,19 @@ const CATS: AssistCategory[] = [
     ['Dentists', 'dentists'],
     ['Vision & Optometry', 'vision-optometry'],
     ['Urgent Care', 'urgent-care'],
-    ['Mental & Behavioral Health', 'mental-behavioral-health'],
     ['Specialty Medicine', 'specialty-medicine'],
     ['Telehealth Services', 'telehealth-services'],
     ['Pharmacies', 'pharmacies'],
+    ['Pediatric Healthcare', 'pediatric-healthcare'],
+    ['Doulas & Midwives', 'doulas-midwives'],
+    ['Home Health & Senior Care', 'home-health-senior-care'],
   ].map(child(HEALTH)),
   ...[
-    ['Mental Health & Therapy', 'mental-health-therapy'],
+    ['Mental Health, Therapy & Counseling', 'mental-health-therapy'],
     ['Chiropractic & Physical Therapy', 'chiropractic-physical-therapy'],
     ['Holistic & Integrative Health', 'holistic-integrative-health'],
   ].map(child(WELL)),
-  ...[['Pediatric Healthcare', 'pediatric-healthcare']].map(child(KIDS)),
+  ...[['Nannies & Au Pairs', 'nannies-au-pairs']].map(child(KIDS)),
   ...[['Estheticians & Skincare', 'estheticians-skincare']].map(child(BEAUTY)),
 ]
 const top = (q: string) => matchCategories(q, CATS)[0]?.category.slug
@@ -64,13 +70,17 @@ describe('healthcare search routing', () => {
     ['optometrist', 'vision-optometry'],
     ['pharmacy', 'pharmacies'],
     ['obstetrician', 'specialty-medicine'],
-    ['psychiatrist', 'mental-behavioral-health'],
-    ['psychologist', 'mental-behavioral-health'],
-    // Counseling practices sit under Wellness, where these words already point.
+    // Ticket 313: one home for mental health, under Wellness.
+    ['psychiatrist', 'mental-health-therapy'],
+    ['psychologist', 'mental-health-therapy'],
     ['therapist', 'mental-health-therapy'],
     ['counseling', 'mental-health-therapy'],
     ['urgent care', 'urgent-care'],
     ['telehealth', 'telehealth-services'],
+    ['doula', 'doulas-midwives'],
+    ['midwife', 'doulas-midwives'],
+    ['senior care', 'home-health-senior-care'],
+    ['babysitter', 'nannies-au-pairs'],
   ])('"%s" points at %s first', (q, slug) => {
     expect(top(q)).toBe(slug)
   })
