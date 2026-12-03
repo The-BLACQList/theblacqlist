@@ -127,10 +127,13 @@ describe('picking a whole group', () => {
     expect(pick.children).toEqual(subcategoriesOf(food.id, CATS))
   })
 
-  it('expands a guide match that is a group', () => {
-    const options = fitOptions('dining', CATS)
-    expect(options.best?.parent_id).toBeNull()
-    expect(resolveFitPick(options.best as GuideCategory, CATS).kind).toBe('open')
+  it('expands a group if one is ever picked', () => {
+    // Since 313 the guide search returns subcategories only, so a group
+    // reaches resolveFitPick only from the group list.
+    const group = CATS.find((c) => c.parent_id === null) as GuideCategory
+    expect(resolveFitPick(group, CATS).kind).toBe('open')
+    const best = fitOptions('dining', CATS).best
+    if (best) expect(best.parent_id).not.toBeNull()
   })
 
   it('never offers a whole group among the guide answers', () => {
