@@ -1,6 +1,6 @@
 # Ticket 313: Category Tree Reshape
 
-**Status:** PR open. Migration not applied anywhere yet (GATE-DATA: staging, then prod, founder OK each time; then re-embed).
+**Status:** Merged #463 (`3c4e8ac`) 2026-12-03, founder "yes 1, 2, 3". Migration `20261213000000` applied on staging, then prod, 2026-12-03 (prod: 0 listings on retired categories, tree two levels, every subcategory has levels, 15 cuisine values). Prod deploy success; `/api/health` 200. Re-embed rides the daily embeddings cron.
 
 ## Why
 

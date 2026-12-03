@@ -1,6 +1,6 @@
 # Ticket 316: Cuisine Filter
 
-**Status:** PR open. Code only, no migration.
+**Status:** Merged #460 (`d4c0396`) 2026-12-03, founder "yes 1, 2, 3". Prod deploy success; `/api/health` 200. Code only, no migration; the filter fills from 315's cuisine tags (300 on 218 prod listings).
 
 ## Why
 

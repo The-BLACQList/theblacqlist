@@ -1,6 +1,6 @@
 # Ticket 311: Photo Checks and Tips
 
-**Status:** PR open. Code only, no migration.
+**Status:** Merged #459 (`3031d4f`) 2026-12-03, founder "merge #457, #458 and #459". Prod deploy success; `/api/health` 200 and `/api/health/flows` 5/5. Code only, no migration.
 
 ## Why
 

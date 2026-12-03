@@ -1,6 +1,6 @@
 # Ticket 317: Search Clean-Up
 
-**Status:** PR open. Migration `20261214000000_search_match_first.sql` (GATE-DATA: apply staging then prod, after 313's `20261213000000`).
+**Status:** Merged #462 (`267888a`) 2026-12-03, founder "yes 1, 2, 3". Migration `20261214000000_search_match_first.sql` applied on staging, then prod, 2026-12-03, after 313's (prod: "cafe" finds Café, exact names rank first). Prod deploy success; `/api/health` 200.
 
 ## Why
 

@@ -1,6 +1,6 @@
 # Ticket 314: Subcategory-Only Filing
 
-**Status:** PR open. Code only, no migration.
+**Status:** Merged #461 (`0fda2c1`) 2026-12-03, founder "yes 1, 2, 3". Prod deploy success; `/api/health` 200. Code only, no migration (DB guard shipped in 315).
 
 ## Why
 
