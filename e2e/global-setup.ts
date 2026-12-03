@@ -116,15 +116,18 @@ async function ensureUser(
 /**
  * The three fixture listings are city-less on purpose — see helpers/fixtures.ts.
  * They still need a category: listings.category_id is NOT NULL with an ON DELETE
- * RESTRICT foreign key, so there is no "unset" to fall back to. Any category
- * will do; nothing asserts which one, so take the first by slug for stability
- * across environments rather than hardcoding a slug that a future taxonomy
- * change could retire.
+ * RESTRICT foreign key, so there is no "unset" to fall back to. Any active
+ * subcategory will do (ticket 315: a published listing may not sit on a group);
+ * nothing asserts which one, so take the first by slug for stability across
+ * environments rather than hardcoding a slug that a future taxonomy change
+ * could retire.
  */
 async function resolveCategoryId(admin: ServiceClient): Promise<string> {
   const { data, error } = await admin
     .from('categories')
     .select('id')
+    .not('parent_id', 'is', null)
+    .eq('is_active', true)
     .order('slug')
     .limit(1)
     .maybeSingle()

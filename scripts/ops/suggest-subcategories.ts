@@ -32,10 +32,35 @@
  * Next step: put APPLY or SKIP in the DECISION column of every row. A row with
  * no suggestion can still be APPLY if you type a child category id into
  * suggested_category_id. Then run scripts/ops/apply-subcategories.ts.
+ *
+ * ── Ticket 315: --audit and --cuisine ────────────────────────────────────────
+ *
+ *   npx tsx scripts/ops/suggest-subcategories.ts --print-export-sql
+ *   supabase db query --linked --project-ref <ref> -f scripts/ops/sql/refile-export.sql > export.json
+ *   npx tsx scripts/ops/suggest-subcategories.ts --from-json=export.json --audit --cuisine --out=<dir>
+ *
+ * (Or DATABASE_URL=... in place of --from-json: the same export query runs
+ * over that connection.) The export holds ids and public listing text only.
+ *
+ * --audit   every published or in-review non-job listing whose own words say
+ *           it is filed in the wrong place: every listing still on a group,
+ *           and listings on the wrong subcategory in any group. The target
+ *           tree is supabase/seed.sql, which equals the live tree once ticket
+ *           313's migration has run; a listing on a retired slug is read as on
+ *           the slug it merged into (lib/categories/retired.ts).
+ *           Writes refile-audit-<date>.csv.
+ * --cuisine suggested Cuisine values for every Food & Dining listing, several
+ *           or none. Writes refile-cuisine-<date>.csv.
+ *
+ * Both sheets have a confidence column (high/low). DECISION is pre-filled
+ * APPLY on high rows only; low rows and rows with no suggestion are blank and
+ * sorted first, so they get read. The rules are in lib/listings/refileAudit.ts
+ * and lib/listings/refilePlan.ts. Then: scripts/ops/apply-subcategories.ts
+ * <audit.csv> <cuisine.csv> --emit-sql=<file>.
  */
 
-import { mkdirSync, writeFileSync } from 'fs'
-import { dirname, join } from 'path'
+import { mkdirSync, readFileSync, writeFileSync } from 'fs'
+import { dirname, isAbsolute, join } from 'path'
 import { fileURLToPath } from 'url'
 import { Client } from 'pg'
 import { describeConnectionTarget } from '../../lib/listings/locationTypeAudit'
@@ -47,9 +72,22 @@ import {
   type SubcategorySuggestion,
 } from '../../lib/listings/subcategorySuggest'
 import type { AssistCategory } from '../../lib/search/assist'
+import {
+  auditListing,
+  buildTree,
+  isFoodDining,
+  parseSeedCategories,
+  readExportRows,
+  suggestCuisines,
+  type AuditResult,
+  type RefileExportRow,
+} from '../../lib/listings/refileAudit'
+import { auditSheet, cuisineSheet } from '../../lib/listings/refilePlan'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
-const outDir = join(__dirname, '..', '..', 'docs', 'blacqlist', 'ops', 'data')
+const repoRoot = join(__dirname, '..', '..')
+const outDir = join(repoRoot, 'docs', 'blacqlist', 'ops', 'data')
+const EXPORT_SQL_FILE = join(__dirname, 'sql', 'refile-export.sql')
 
 /** Name the target before touching it. Never print the connection string: it carries the password. */
 function announceTarget(url: string): void {
@@ -194,7 +232,85 @@ async function into(url: string, slug: string) {
   )
 }
 
+// ─── Ticket 315 ───────────────────────────────────────────────────────────────
+
+function resolvePath(p: string): string {
+  return isAbsolute(p) ? p : join(process.cwd(), p)
+}
+
+async function exportRows(fromJson: string | undefined): Promise<RefileExportRow[]> {
+  if (fromJson) {
+    const path = resolvePath(fromJson)
+    console.log(`Export file: ${path} (offline, no database)\n`)
+    return readExportRows(readFileSync(path, 'utf8'))
+  }
+  const url = process.env.DATABASE_URL
+  if (!url) throw new Error('Pass --from-json=<file> or set DATABASE_URL')
+  announceTarget(url)
+  const db = new Client({ connectionString: url })
+  await db.connect()
+  try {
+    const { rows } = await db.query(readFileSync(EXPORT_SQL_FILE, 'utf8'))
+    return readExportRows(JSON.stringify(rows))
+  } finally {
+    await db.end()
+  }
+}
+
+async function refile(wantAudit: boolean, wantCuisine: boolean) {
+  const rows = await exportRows(arg('from-json'))
+  const tree = buildTree(parseSeedCategories(readFileSync(join(repoRoot, 'supabase', 'seed.sql'), 'utf8')), rows)
+  const dir = arg('out') ? resolvePath(arg('out') as string) : outDir
+  mkdirSync(dir, { recursive: true })
+  const date = new Date().toISOString().slice(0, 10)
+  console.log(`Listings in the export: ${rows.length} (published or in review, not jobs)`)
+
+  if (wantAudit) {
+    const results = rows.map((r) => auditListing(r, tree)).filter((r): r is AuditResult => r !== null)
+    const file = join(dir, `refile-audit-${date}.csv`)
+    writeFileSync(file, auditSheet(results).join('\n') + '\n', 'utf8')
+    const n = (f: (r: AuditResult) => boolean) => results.filter(f).length
+    console.log(`\nAudit: ${results.length} rows`)
+    console.log(`  still on a group:        ${n((r) => r.onGroup)} (${n((r) => r.onGroup && !r.suggested)} with no suggestion)`)
+    console.log(`  move within its group:   ${n((r) => r.kind === 'within-group')}`)
+    console.log(`  move to another group:   ${n((r) => r.kind === 'cross-group')}`)
+    console.log(`  high (APPLY filled in):  ${n((r) => r.confidence === 'high')}`)
+    console.log(`  low (blank, read these): ${n((r) => r.confidence === 'low')}`)
+    console.log(`Wrote: ${file}`)
+  }
+
+  if (wantCuisine) {
+    const food = rows.filter((r) => isFoodDining(r.category_slug, tree))
+    const inputs = food.map((listing) => ({
+      listing,
+      categoryName: tree.get(listing.category_slug)?.name ?? listing.category_slug,
+      suggestions: suggestCuisines(listing),
+    }))
+    const file = join(dir, `refile-cuisine-${date}.csv`)
+    writeFileSync(file, cuisineSheet(inputs).join('\n') + '\n', 'utf8')
+    const pairs = inputs.flatMap((i) => i.suggestions)
+    console.log(`\nCuisine: ${food.length} Food & Dining listings`)
+    console.log(`  with a suggestion:       ${inputs.filter((i) => i.suggestions.length > 0).length}`)
+    console.log(`  suggested tags:          ${pairs.length} (${pairs.filter((p) => p.confidence === 'high').length} high, ${pairs.filter((p) => p.confidence === 'low').length} low)`)
+    console.log(`  nothing suggested:       ${inputs.filter((i) => i.suggestions.length === 0).length}`)
+    console.log(`Wrote: ${file}`)
+  }
+
+  console.log(
+    '\nNext: read the low rows, mark DECISION APPLY or SKIP (a blank row can take a slug you type), then\n' +
+      'scripts/ops/apply-subcategories.ts <audit.csv> <cuisine.csv> --emit-sql=<file>.'
+  )
+}
+
 async function main() {
+  if (process.argv.includes('--print-export-sql')) {
+    process.stdout.write(readFileSync(EXPORT_SQL_FILE, 'utf8'))
+    return
+  }
+  const wantAudit = process.argv.includes('--audit')
+  const wantCuisine = process.argv.includes('--cuisine')
+  if (wantAudit || wantCuisine) return refile(wantAudit, wantCuisine)
+
   const url = process.env.DATABASE_URL
   if (!url) throw new Error('DATABASE_URL is required')
 

@@ -17,11 +17,22 @@
  *   DATABASE_URL=postgres://... npx tsx scripts/ops/embed-listings.ts
  *   DATABASE_URL=postgres://... VOYAGE_API_KEY=... npx tsx scripts/ops/embed-listings.ts --apply --yes
  *
+ * --ids-from=<csv> (ticket 315): only the listings in that sheet's
+ * listing_id column (only its APPLY rows, when it has a DECISION column), for
+ * re-embedding the listings a re-file moved. Several sheets: repeat the flag.
+ * A listing is embedded only if the database calls it pending (its text,
+ * which includes "Group > Category", changed since the last embed). It looks
+ * among the first 2000 pending listings, the cap of
+ * listing_embeddings_pending; with more pending than that, run it again or
+ * run the whole backfill.
+ *
  * Even a dry run reads the target, so a run against production still needs
  * the founder's word. `--apply` against production is GATE-DATA. The key and
  * the URL are read from the environment only; this never prints either.
  */
 
+import { readFileSync } from 'fs'
+import { isAbsolute, join } from 'path'
 import { Client } from 'pg'
 
 import { describeConnectionTarget } from '../../lib/listings/locationTypeAudit'
@@ -33,14 +44,45 @@ import {
   type PendingListing,
 } from '../../lib/services/listingEmbeddings'
 import { voyageKey } from '../../lib/search/voyage'
+import { parseCsv } from '../../lib/listings/refilePlan'
 
 const argv = process.argv.slice(2)
 const APPLY = argv.includes('--apply')
 const YES = argv.includes('--yes')
+const IDS_FROM = argv.filter((a) => a.startsWith('--ids-from=')).map((a) => a.slice('--ids-from='.length))
 
-function pgStore(db: Client): EmbeddingStore {
+/** The pending function's own cap (listing_embeddings_pending). */
+const PENDING_CAP = 2000
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** listing_id values of the sheets; only APPLY rows when a sheet has a DECISION column. */
+function idsFromSheets(files: readonly string[]): string[] {
+  const ids = new Set<string>()
+  for (const f of files) {
+    const path = isAbsolute(f) ? f : join(process.cwd(), f)
+    const { header, rows } = parseCsv(readFileSync(path, 'utf8'))
+    if (!header.includes('listing_id')) throw new Error(`${path}: no listing_id column`)
+    const decided = header.includes('DECISION')
+    for (const r of rows) {
+      if (decided && !['APPLY', 'MOVE'].includes((r.DECISION ?? '').toUpperCase())) continue
+      const id = (r.listing_id ?? '').trim()
+      if (UUID.test(id)) ids.add(id.toLowerCase())
+    }
+  }
+  return [...ids]
+}
+
+function pgStore(db: Client, ids: readonly string[] | null): EmbeddingStore {
   return {
     async pending(model, limit) {
+      if (ids) {
+        const { rows } = await db.query<PendingListing>(
+          `SELECT listing_id, content, content_hash FROM public.listing_embeddings_pending($1, $2)
+           WHERE listing_id = ANY ($3::uuid[]) LIMIT $4`,
+          [model, PENDING_CAP, ids, limit]
+        )
+        return rows
+      }
       const { rows } = await db.query<PendingListing>(
         'SELECT listing_id, content, content_hash FROM public.listing_embeddings_pending($1, $2)',
         [model, limit]
@@ -81,6 +123,15 @@ async function main(): Promise<void> {
     process.exit(1)
   }
 
+  const ids = IDS_FROM.length > 0 ? idsFromSheets(IDS_FROM) : null
+  if (ids) {
+    console.log(`Listings from ${IDS_FROM.length} sheet(s): ${ids.length}`)
+    if (ids.length === 0) {
+      console.log('Nothing to embed.')
+      return
+    }
+  }
+
   const target = describeConnectionTarget(url)
   console.log(`Target: ${target.kind}${target.projectRef ? ` (${target.projectRef})` : ''}`)
   console.log(APPLY ? 'Mode: APPLY (Voyage calls and writes)' : 'Mode: dry run (no Voyage call, no write)')
@@ -92,7 +143,7 @@ async function main(): Promise<void> {
     // covered without one huge call. A run where every batch fails stops it.
     let total = { pending: 0, embedded: 0, failedBatches: 0, pruned: 0, tokens: 0 }
     for (let round = 0; round < 20; round++) {
-      const summary = await syncListingEmbeddings(pgStore(db), voyageDocumentEmbedder, {
+      const summary = await syncListingEmbeddings(pgStore(db, ids), voyageDocumentEmbedder, {
         dry: !APPLY,
         limit: SYNC_DEFAULT_LIMIT,
       })
