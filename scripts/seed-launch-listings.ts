@@ -305,12 +305,13 @@ async function seedCity(
       errors++
       continue
     }
-    // Ticket 313: a listing belongs on a subcategory. Rows the corpus could not
-    // place yet still seed (skipping them would drop every city under its M9
-    // threshold), but each one is named so it can be moved.
+    // Ticket 315: a listing belongs on a subcategory, never on a group. main()
+    // refuses the whole run first; this is the belt for a --categories scope.
     if (lookups.groups.has(categorySlug)) {
-      console.warn(`[${cityLabel}] On a group, not a subcategory: ${categorySlug} (${listing.name})`)
+      console.error(`[${cityLabel}] Refused, on a group not a subcategory: ${categorySlug} (${listing.name})`)
       onGroup++
+      errors++
+      continue
     }
 
     // Ticket 284: a business that came off and is marked do-not-re-add stays off.
@@ -442,8 +443,26 @@ async function seedCity(
   }
 
   console.log(
-    `[${cityLabel}] Done — Inserted: ${inserted}, Skipped: ${skipped}, Marked: ${markedSkipped}, Errors: ${errors}, On group: ${onGroup} (total in file: ${listings.length})`
+    `[${cityLabel}] Done — Inserted: ${inserted}, Skipped: ${skipped}, Marked: ${markedSkipped}, Errors: ${errors}, Refused on a group: ${onGroup} (total in file: ${listings.length})`
   )
+}
+
+/** Every row in the given city files whose category resolves to a group. */
+function findGroupRows(cities: typeof SEED_CITIES, groups: Set<string>): string[] {
+  const found: string[] = []
+  for (const city of cities) {
+    let rows: ListingInput[]
+    try {
+      rows = JSON.parse(readFileSync(join(__dirname, 'data', city.file), 'utf8')) as ListingInput[]
+    } catch {
+      continue // seedCity reports an unreadable file itself.
+    }
+    for (const l of rows) {
+      const slug = resolveCategorySlug(l.category_slug)
+      if (groups.has(slug)) found.push(`${city.file}: ${l.name} (${l.slug}) on ${slug}`)
+    }
+  }
+  return found
 }
 
 async function main() {
@@ -458,6 +477,16 @@ async function main() {
   const missing = [...(CATEGORIES_TO_SEED ?? [])].filter((s) => !lookups.categories[s])
   if (missing.length > 0) {
     console.error(`\n--categories names slugs the target does not have: ${missing.join(', ')}`)
+    process.exit(1)
+  }
+
+  // Ticket 315: every corpus row sits on a subcategory. One row on a group
+  // stops the run before the first write, with every such row named.
+  const onGroup = findGroupRows(CITIES_TO_SEED, lookups.groups)
+  if (onGroup.length > 0) {
+    console.error(`\nRefusing to seed: ${onGroup.length} row(s) are filed on a group, not a subcategory.`)
+    for (const row of onGroup) console.error(`  ${row}`)
+    console.error('Move each one onto a subcategory inside its group (scripts/data/listings-*.json), then re-run.')
     process.exit(1)
   }
 

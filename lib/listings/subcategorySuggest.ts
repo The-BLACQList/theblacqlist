@@ -44,12 +44,14 @@ function normalize(text: string): string {
     .trim()
 }
 
-function stemmed(text: string): string {
+/** Normalised and stemmed, the form every rule here matches on. */
+export function stemmed(text: string): string {
   const n = normalize(text)
   return n ? n.split(' ').map(stem).join(' ') : ''
 }
 
-function hasPhrase(text: string, phrase: string): boolean {
+/** True when the stemmed phrase sits in the stemmed text as whole words. */
+export function hasPhrase(text: string, phrase: string): boolean {
   return phrase !== '' && ` ${text} `.includes(` ${phrase} `)
 }
 
@@ -62,38 +64,64 @@ function childTerms(child: AssistCategory, keywords: Readonly<Record<string, rea
   return [...new Set([...own, ...related])]
 }
 
+export interface ScoredChild {
+  child: AssistCategory
+  /** Every term that matched, in term order. */
+  matched: string[]
+  /** The terms found in the name or tagline. */
+  headMatched: string[]
+  /** 2 per name/tagline hit, 1 per description-only hit. */
+  score: number
+}
+
 /**
- * The best child of `parentId` for this listing. Name and tagline count double,
+ * Scores each of `children` against a listing's own words, best first; only
+ * children with at least one hit come back. Name and tagline count double,
  * since a business names what it does; a long description mentions plenty it
- * doesn't do.
+ * doesn't do. Ticket 315's audit scores every subcategory this way, not only
+ * the children of the listing's group.
  */
-export function suggestSubcategory(
+export function scoreChildren(
   listing: SuggestInput,
-  parentId: string,
-  categories: readonly AssistCategory[],
+  children: readonly AssistCategory[],
   keywords: Readonly<Record<string, readonly string[]>> = CATEGORY_KEYWORDS
-): SubcategorySuggestion {
+): ScoredChild[] {
   const head = stemmed(`${listing.name} ${listing.tagline ?? ''}`)
   const body = stemmed(listing.description ?? '')
 
-  const scored = categories
-    .filter((c) => c.parentId === parentId)
+  return children
     .map((child) => {
       const matched: string[] = []
+      const headMatched: string[] = []
       let score = 0
       for (const term of childTerms(child, keywords)) {
         if (hasPhrase(head, term)) {
           matched.push(term)
+          headMatched.push(term)
           score += 2
         } else if (hasPhrase(body, term)) {
           matched.push(term)
           score += 1
         }
       }
-      return { child, matched, score }
+      return { child, matched, headMatched, score }
     })
     .filter((s) => s.score > 0)
     .sort((a, b) => b.score - a.score || a.child.name.localeCompare(b.child.name))
+}
+
+/** The best child of `parentId` for this listing (see scoreChildren for the weights). */
+export function suggestSubcategory(
+  listing: SuggestInput,
+  parentId: string,
+  categories: readonly AssistCategory[],
+  keywords: Readonly<Record<string, readonly string[]>> = CATEGORY_KEYWORDS
+): SubcategorySuggestion {
+  const scored = scoreChildren(
+    listing,
+    categories.filter((c) => c.parentId === parentId),
+    keywords
+  )
 
   const best = scored[0]
   if (!best) return { suggested: null, matched: [], confidence: 'none', tied: [] }

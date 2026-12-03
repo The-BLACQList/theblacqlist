@@ -58,6 +58,10 @@ test.beforeAll(async () => {
   const { data: category, error: catError } = await svc
     .from('categories')
     .select('id')
+    // Ticket 315: a published listing must sit on a subcategory, never a group.
+    .not('parent_id', 'is', null)
+    .eq('is_active', true)
+    .order('slug')
     .limit(1)
     .single()
   expect(catError, 'a category must exist to hang a fixture listing off').toBeNull()

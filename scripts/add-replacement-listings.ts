@@ -53,7 +53,9 @@ function ig(url: string | null): { platform: string; url: string }[] {
 function mk(p: Partial<Listing> & { name: string; slug: string; city_slug: string }): Listing {
   return {
     listing_type: 'business',
-    category_slug: 'food-dining',
+    // Ticket 315: every entry here is a sit-down or takeout food place, and a
+    // listing sits on a subcategory, never on the food-dining group.
+    category_slug: 'restaurants',
     location_type: 'physical',
     status: 'published',
     is_featured: false,

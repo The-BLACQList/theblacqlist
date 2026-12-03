@@ -25,6 +25,7 @@ import { GUIDE_ANSWERS, GUIDE_SEARCH_WORDS, searchGuide } from '@/lib/categories
 import { isCreatorCategory } from '@/lib/listings/creatorCategories'
 import { CATEGORY_KEYWORDS } from '@/lib/search/categoryKeywords'
 import { normalizeQuery, stem } from '@/lib/search/assist'
+import { SEED_CITIES } from '../scripts/data/cities'
 
 const root = process.cwd()
 const seed = readFileSync(resolve(root, 'supabase/seed.sql'), 'utf8')
@@ -190,7 +191,7 @@ describe('search words (lib/search/categoryKeywords.ts)', () => {
 describe('the launch corpus (scripts/data)', () => {
   const files = readdirSync(resolve(root, 'scripts/data')).filter((f) => /^listings-.*\.json$/.test(f))
   const rows = files.flatMap((f) =>
-    (JSON.parse(readFileSync(resolve(root, 'scripts/data', f), 'utf8')) as { name: string; category_slug: string }[]).map(
+    (JSON.parse(readFileSync(resolve(root, 'scripts/data', f), 'utf8')) as { name: string; category_slug: string; status?: string }[]).map(
       (r) => ({ file: f, ...r })
     )
   )
@@ -204,10 +205,20 @@ describe('the launch corpus (scripts/data)', () => {
     expect(bad.map((r) => `${r.file}: ${r.name} (${r.category_slug})`)).toEqual([])
   })
 
-  it('leaves no more rows on a group than ticket 313 could not place', () => {
-    // 230 rows had no clear subcategory from their own words. The number only
-    // goes down: place a row by hand, then lower it.
-    expect(rows.filter((r) => GROUPS.has(r.category_slug)).length).toBeLessThanOrEqual(230)
+  it('leaves no row on a group (ticket 315 placed the last 230)', () => {
+    const onGroup = rows.filter((r) => GROUPS.has(resolveCategorySlug(r.category_slug)))
+    expect(onGroup.map((r) => `${r.file}: ${r.name} (${r.category_slug})`)).toEqual([])
+  })
+
+  it('keeps every city at or above its launch threshold (minPublished)', () => {
+    // Ticket 315 moved rows between categories, never off the list: no city may
+    // drop under its M9 gate (Atlanta 150).
+    for (const city of SEED_CITIES) {
+      const published = rows.filter((r) => r.file === city.file && r.status === 'published').length
+      expect(published, `${city.file} has ${published}, needs ${city.minPublished}`).toBeGreaterThanOrEqual(
+        city.minPublished
+      )
+    }
   })
 })
 
