@@ -6,6 +6,7 @@ import { checkRateLimit } from '@/lib/security/rate-limit'
 import { VALID_CTA_TYPES, VALID_ENTITY_TYPES, VALID_LOCATION_TYPES } from '@/lib/constants/listing'
 import { queueNewSubmission } from '@/lib/listings/submitForReview'
 import { assertCanPost } from '@/lib/account/standing'
+import { isSubcategory, pickInsideGroupMessage } from '@/lib/categories/leaf'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -171,7 +172,7 @@ export async function submitListingAction(
   // ── Validate category exists ────────────────────────────────────────────────
   const { data: category } = await supabase
     .from('categories')
-    .select('id')
+    .select('id, name, parent_id')
     .eq('id', categoryId)
     .eq('is_active', true)
     .maybeSingle()
@@ -180,6 +181,13 @@ export async function submitListingAction(
     return {
       error: 'Please fix the errors below.',
       fieldErrors: { category_id: 'Invalid category. Please select again.' },
+    }
+  }
+  // This creates the page straight into review, so it never lands on a group (ticket 314).
+  if (entityType !== 'job' && !isSubcategory(category)) {
+    return {
+      error: 'Please fix the errors below.',
+      fieldErrors: { category_id: pickInsideGroupMessage(category.name) },
     }
   }
 

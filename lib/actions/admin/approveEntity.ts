@@ -6,6 +6,7 @@ import { getAdminSession, writeAuditLog } from '@/lib/admin/guard'
 import { sendEmail } from '@/lib/email/resend'
 import { EntityApprovedEmail } from '@/lib/email/templates/entity-approved'
 import { buildEntityUrl } from '@/lib/listings/url'
+import { ADMIN_GROUP_HOLD, groupHold } from '@/lib/categories/leaf'
 import { isFeatureEnabled } from '@/lib/env'
 import { applyJobGoLiveDefaults } from '@/lib/services/listings/jobGoLive'
 import {
@@ -36,7 +37,7 @@ export async function approveEntityAction(
   const { data: listing } = await serviceClient
     .from('listings')
     .select(
-      'id, name, status, trust_tier, slug, entity_type, submitted_by, published_at, source, ownership_attested, owner_user_id, cities!listings_city_id_fkey(slug)'
+      'id, name, status, trust_tier, slug, entity_type, category_id, submitted_by, published_at, source, ownership_attested, owner_user_id, cities!listings_city_id_fkey(slug)'
     )
     .eq('id', listingId)
     .maybeSingle()
@@ -48,6 +49,12 @@ export async function approveEntityAction(
   // Ticket 284: Put Back is the only way a hidden page returns.
   if (listing.status === 'unpublished')
     return { error: 'This listing was taken down, so it can’t be approved here.' }
+
+  // Ticket 314: a page still on a group goes live only once its category
+  // request is settled, and every settlement moves it onto a subcategory.
+  const hold = await groupHold(serviceClient, listing)
+  if (hold.held === 'error') return { error: hold.error }
+  if (hold.held) return { error: ADMIN_GROUP_HOLD }
 
   // Ticket 158: the owner added this page and attested they own it, and this
   // review is the same check a claim gets, so it goes live as Claimed.

@@ -291,7 +291,11 @@ describe('works before the migration', () => {
 
   it('keeps level columns out of the add-business category selects', () => {
     expect(src('app/add-business/page.tsx')).toMatch(/\.select\('id, name, slug, parent_id'\)/)
-    expect(src('lib/actions/listings/createListing.ts')).toMatch(/\.select\('id, slug, parent_id'\)/)
+    // Ticket 314 added `name` (for "Pick the closest match inside {Group}."); still no level columns.
+    expect(src('lib/actions/listings/createListing.ts')).toMatch(/\.select\('id, name, slug, parent_id'\)/)
+    // The subcategory checks the admin category requests use (ticket 314) read levels apart too.
+    expect(src('lib/categories/leaf.ts')).toMatch(/\.select\('id, name, parent_id, is_active'\)/)
+    expect(src('lib/actions/admin/reviewCategoryRequest.ts')).toMatch(/loadCategoryLevels\(serviceClient/)
   })
 
   it('attachLevels reads every card as local when the columns are missing', async () => {

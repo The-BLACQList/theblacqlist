@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 //     page, and only to a business-shaped page this owner controls.
 
 const CATEGORY_ID = '11111111-1111-4111-8111-111111111111'
+const GROUP_ID = '77777777-7777-4777-8777-777777777777'
 const HOST_ID = '33333333-3333-4333-8333-333333333333'
 
 const h = vi.hoisted(() => ({
@@ -43,7 +44,11 @@ function builder(table: string) {
   }
   chain.maybeSingle = async () => {
     if (table === 'categories') {
-      return { data: { id: CATEGORY_ID, slug: 'community-events', parent_id: null }, error: null }
+      // A subcategory (ticket 314); the parent lookup reads the same row.
+      return {
+        data: { id: CATEGORY_ID, name: 'Community Events', slug: 'community-events', parent_id: GROUP_ID },
+        error: null,
+      }
     }
     if (table === 'listings' && ownerFilter === 'user-1') {
       return { data: h.state.owned[String(idFilter)] ?? null, error: null }

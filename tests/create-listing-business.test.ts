@@ -126,9 +126,9 @@ function listingRow() {
 }
 
 // The picked category, and its parent when parentSlug is given.
-function setCategory(slug: string, parentSlug: string | null) {
+function setCategory(slug: string, parentSlug: string | null, name = slug) {
   h.state.categories = {
-    [CATEGORY_ID]: { id: CATEGORY_ID, slug, parent_id: parentSlug ? PARENT_ID : null },
+    [CATEGORY_ID]: { id: CATEGORY_ID, name, slug, parent_id: parentSlug ? PARENT_ID : null },
   }
   if (parentSlug) h.state.categories[PARENT_ID] = { slug: parentSlug }
 }
@@ -210,6 +210,7 @@ describe('createListingAction, business path', () => {
   })
 
   it('saves a category suggestion with the owner words', async () => {
+    setCategory('food-dining', null, 'Food & Dining')
     const res = await createListingAction(
       null,
       form({
@@ -229,6 +230,7 @@ describe('createListingAction, business path', () => {
   })
 
   it('keeps the draft and warns when the suggestion fails', async () => {
+    setCategory('food-dining', null, 'Food & Dining')
     h.state.requestError = { code: '42501' }
     const res = await createListingAction(null, form({ category_request_name: 'Sourdough bakery' }))
     expect(res).toMatchObject({ success: true, warning: expect.stringContaining('draft is saved') })
@@ -237,6 +239,38 @@ describe('createListingAction, business path', () => {
   it('rejects a one-letter category name', async () => {
     const res = await createListingAction(null, form({ category_request_name: 'x' }))
     expect(res).toMatchObject({ fieldErrors: { category_request_name: expect.any(String) } })
+  })
+})
+
+// Ticket 314: a page is filed on a subcategory. Only a page whose owner
+// suggested a new category waits on a group, and then it must be a group.
+describe('createListingAction, subcategory only', () => {
+  it('refuses a business page on a whole group and names the group', async () => {
+    setCategory('food-dining', null, 'Food & Dining')
+    const res = await createListingAction(null, form())
+    expect(res).toEqual({
+      error: 'Please fix the errors below.',
+      fieldErrors: { category_id: 'Pick the closest match inside Food & Dining.' },
+    })
+    expect(h.state.inserts.listings).toBeUndefined()
+  })
+
+  it('refuses a new category suggestion saved on a subcategory', async () => {
+    const res = await createListingAction(
+      null,
+      form({ category_request_name: 'Sourdough bakery' })
+    )
+    expect(res).toMatchObject({
+      fieldErrors: { category_id: 'Pick the closest group for your new category.' },
+    })
+    expect(h.state.inserts.listings).toBeUndefined()
+    expect(h.state.inserts.category_requests).toBeUndefined()
+  })
+
+  it('saves a business page on a subcategory', async () => {
+    const res = await createListingAction(null, form())
+    expect(res).toMatchObject({ success: true })
+    expect(listingRow().category_id).toBe(CATEGORY_ID)
   })
 })
 

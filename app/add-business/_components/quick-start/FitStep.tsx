@@ -17,6 +17,8 @@ import {
   fitOptions,
   fitQuery,
   nextFitLayer,
+  resolveFitPick,
+  subcategoriesOf,
   type FitChoice,
   type FitLayer,
 } from '@/lib/listings/quickStart'
@@ -39,10 +41,19 @@ const QUIET_CLASS =
 export function FitStep({ answers, onChange, problem, categories, onPicked }: Props) {
   const options = useMemo(() => fitOptions(fitQuery(answers), categories), [answers, categories])
   const byId = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
+  // A whole group the owner tapped: its subcategories show until they pick one
+  // (ticket 314). Pages are never saved on a group. `answerId` is the guide
+  // group they came through, if any.
+  const [inside, setInside] = useState<{ group: GuideCategory; answerId?: string } | null>(() => {
+    const fit = answers.fit?.kind === 'category' ? answers.fit : null
+    const saved = fit ? byId.get(fit.categoryId) : undefined
+    return saved && saved.parent_id === null ? { group: saved, answerId: fit?.answerId } : null
+  })
   const [layer, setLayer] = useState<FitLayer | 'chosen'>(() => {
     const fit = answers.fit
     if (fit?.kind === 'request') return 'suggest'
-    if (fit && byId.has(fit.categoryId)) return 'chosen'
+    const saved = fit?.kind === 'category' ? byId.get(fit.categoryId) : undefined
+    if (saved && saved.parent_id !== null) return 'chosen'
     return firstFitLayer(options)
   })
   const [group, setGroup] = useState<GuideAnswer | null>(null)
@@ -56,7 +67,7 @@ export function FitStep({ answers, onChange, problem, categories, onPicked }: Pr
       return
     }
     document.getElementById('qs-step-title')?.focus()
-  }, [layer, group])
+  }, [layer, group, inside])
 
   function label(cat: GuideCategory): { name: string; parent: string | null } {
     const parent = cat.parent_id ? byId.get(cat.parent_id) : undefined
@@ -64,6 +75,12 @@ export function FitStep({ answers, onChange, problem, categories, onPicked }: Pr
   }
 
   function choose(cat: GuideCategory, answerId?: string) {
+    const pick = resolveFitPick(cat, categories)
+    if (pick.kind === 'open') {
+      setInside({ group: pick.group, answerId })
+      return
+    }
+    setInside(null)
     const fit: FitChoice = { kind: 'category', categoryId: cat.id, answerId }
     onChange({ fit })
     onPicked(fit)
@@ -71,33 +88,39 @@ export function FitStep({ answers, onChange, problem, categories, onPicked }: Pr
 
   function notQuite() {
     if (layer === 'chosen') return
+    setInside(null)
     const next = nextFitLayer(layer, options)
     if (next === 'suggest') startSuggest(group?.id)
     else setLayer(next)
   }
 
-  function startSuggest(answerId?: string) {
+  function startSuggest(answerId?: string, parentId?: string) {
     onChange({
       fit: {
         kind: 'request',
-        parentId: defaultRequestParent(options, categories, answerId),
+        parentId: parentId ?? defaultRequestParent(options, categories, answerId),
         proposedName: '',
         words: answers.about.trim().slice(0, REQUEST_WORDS_MAX),
       },
     })
     setGroup(null)
+    setInside(null)
     setLayer('suggest')
   }
 
   function restart() {
     onChange({ fit: null })
     setGroup(null)
+    setInside(null)
     setLayer(firstFitLayer(options))
   }
 
   const chosen = answers.fit?.kind === 'category' ? byId.get(answers.fit.categoryId) : undefined
-  const heading =
-    layer === 'chosen' || layer === 'best'
+  // Inside a group, the layer underneath stays put so "Back" returns to it.
+  const insideOpen = inside !== null && layer !== 'suggest' && layer !== 'chosen'
+  const heading = insideOpen
+    ? inside.group.name
+    : layer === 'chosen' || layer === 'best'
       ? "Here's how we'd list you"
       : layer === 'more'
         ? 'Maybe one of these?'
@@ -112,7 +135,8 @@ export function FitStep({ answers, onChange, problem, categories, onPicked }: Pr
   return (
     <>
       <StepIntro title={heading}>
-        {layer === 'groups' && !group && options.best === null && (
+        {insideOpen && <>Pick the closest match. You can change this later.</>}
+        {!insideOpen && layer === 'groups' && !group && options.best === null && (
           <>We couldn&apos;t match your words to a category yet. Pick the closest area.</>
         )}
         {layer === 'suggest' && (
@@ -139,7 +163,7 @@ export function FitStep({ answers, onChange, problem, categories, onPicked }: Pr
           </div>
         )}
 
-        {layer === 'best' && options.best && (
+        {!insideOpen && layer === 'best' && options.best && (
           <div className="flex flex-col gap-4 rounded-xl border border-charcoal/20 bg-white p-4">
             <CategoryName {...label(options.best)} />
             <div className="flex flex-wrap gap-2">
@@ -148,7 +172,7 @@ export function FitStep({ answers, onChange, problem, categories, onPicked }: Pr
                 className={PRIMARY_CLASS}
                 onClick={() => choose(options.best as GuideCategory)}
               >
-                Yes, List Me Here
+                {options.best.parent_id === null ? 'See the Choices' : 'Yes, List Me Here'}
               </button>
               <button type="button" className={QUIET_CLASS} onClick={notQuite}>
                 Not Quite
@@ -157,7 +181,7 @@ export function FitStep({ answers, onChange, problem, categories, onPicked }: Pr
           </div>
         )}
 
-        {layer === 'more' && (
+        {!insideOpen && layer === 'more' && (
           <>
             <ul className="flex flex-col gap-2">
               {options.more.map((cat) => (
@@ -174,7 +198,7 @@ export function FitStep({ answers, onChange, problem, categories, onPicked }: Pr
           </>
         )}
 
-        {layer === 'groups' && !group && (
+        {!insideOpen && layer === 'groups' && !group && (
           <>
             <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {options.groups.map((g) => (
@@ -194,7 +218,7 @@ export function FitStep({ answers, onChange, problem, categories, onPicked }: Pr
           </>
         )}
 
-        {layer === 'groups' && group && subGroup && (
+        {!insideOpen && layer === 'groups' && group && subGroup && (
           <>
             <ul className="flex flex-col gap-2">
               {[...subGroup.best, ...subGroup.more].map((cat) => (
@@ -220,6 +244,36 @@ export function FitStep({ answers, onChange, problem, categories, onPicked }: Pr
           </>
         )}
 
+        {insideOpen && (
+          <>
+            <ul className="flex flex-col gap-2">
+              {subcategoriesOf(inside.group.id, categories).map((cat) => (
+                <li key={cat.id}>
+                  <button
+                    type="button"
+                    className={OPTION_CLASS}
+                    onClick={() => choose(cat, inside.answerId)}
+                  >
+                    <CategoryName name={cat.name} parent={null} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className={QUIET_CLASS} onClick={() => setInside(null)}>
+                Back
+              </button>
+              <button
+                type="button"
+                className={QUIET_CLASS}
+                onClick={() => startSuggest(inside.answerId, inside.group.id)}
+              >
+                Suggest a New Category
+              </button>
+            </div>
+          </>
+        )}
+
         {layer === 'suggest' && answers.fit?.kind === 'request' && (
           <FitSuggest
             fit={answers.fit}
@@ -232,7 +286,9 @@ export function FitStep({ answers, onChange, problem, categories, onPicked }: Pr
         )}
       </div>
       {layer !== 'suggest' && problem?.fieldId === FIELD_IDS.fit && <StepError problem={problem} />}
-      {layer === 'best' && <p className={HINT_CLASS}>You can change this later.</p>}
+      {!insideOpen && layer === 'best' && (
+        <p className={HINT_CLASS}>You can change this later.</p>
+      )}
     </>
   )
 }
