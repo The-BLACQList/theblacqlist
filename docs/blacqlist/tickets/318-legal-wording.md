@@ -1,6 +1,6 @@
 # Ticket 318: Legal Wording, Spend Data and a Typo
 
-**Status:** PR open, waiting on the founder's merge OK. Has to merge by Sun 6 Dec (before the Mon 7 freeze). If it misses that, it waits until after the D0 watch.
+**Status:** PR #466 open, waiting on the founder's merge OK. Has to merge by Sun 6 Dec (before the Mon 7 freeze). If it misses that, it waits until after the D0 watch.
 
 ## Why
 
