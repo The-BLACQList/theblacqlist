@@ -6,7 +6,7 @@ import { GuideCard } from '@/components/editorial/GuideCard'
 import { resolveEditorialCover } from '@/lib/editorial/cover'
 
 export const metadata: Metadata = {
-  title: 'Guides | The BLACQList',
+  title: 'Guides', // root template adds " | The BLACQList"
   description: 'Guides to finding, reviewing and running Black-owned businesses across the US.',
 }
 

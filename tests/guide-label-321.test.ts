@@ -29,7 +29,7 @@ describe('guides wording (321)', () => {
 
   it('/guides, the home rail and the footer say "Guides"', () => {
     const index = read('app/(public)/guides/(index)/page.tsx')
-    expect(index).toContain("title: 'Guides | The BLACQList'")
+    expect(index).toContain("title: 'Guides',")
     expect(index).toContain(
       'Guides to finding, reviewing and running Black-owned businesses across the US.'
     )

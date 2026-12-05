@@ -19,7 +19,7 @@ Marketing's wording (decision `dec_ticket-321-guide-wording-no-city-label-g_aabc
 | --- | --- | --- |
 | Guide page gold label (`app/(public)/guides/[slug]/page.tsx`) | CITY GUIDE on every guide | GUIDE, or CITY GUIDE only when the guide has a city (`lib/editorial/guide-label.ts`) |
 | Guide page fallback description | A city guide to Black-owned businesses … | A guide to Black-owned businesses on The BLACQList. |
-| /guides tab title | City Guides \| The BLACQList | Guides \| The BLACQList |
+| /guides tab title | City Guides \| The BLACQList \| The BLACQList (doubled by the root title template) | Guides \| The BLACQList (the page now sets just "Guides"; the template adds the rest) |
 | /guides gold label | City Guides | Guides |
 | /guides intro and search description | … in cities across … | Guides to finding, reviewing and running Black-owned businesses across the US. |
 | Home rail heading (`components/home/EditorialRail.tsx`) | More Stories &amp; City Guides | More Stories &amp; Guides |
@@ -41,3 +41,4 @@ Marketing's wording (decision `dec_ticket-321-guide-wording-no-city-label-g_aabc
 - **Admin text** under `app/admin/guides/*` that says "city guide", and the form placeholder "e.g. Atlanta City Guide". Admin only, not public.
 - **The /guides empty state** "City guides coming soon". It isn't shown while guides are published.
 - **The /guides URL.** Kept, per Marketing.
+- **Doubled tab titles elsewhere.** The root layout's title template adds " | The BLACQList", and about 20 pages also put it in their own title, so their tabs read "… | The BLACQList | The BLACQList". That includes each guide page (`${title} | The BLACQList`). It was already like this; only /guides is fixed here. A sitewide sweep is for after launch.
