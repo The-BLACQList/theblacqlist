@@ -157,7 +157,7 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false }: Privac
               <li>Process and verify business claim submissions</li>
               <li>Display business listing content to visitors searching the platform</li>
               <li>Send transactional emails you have requested (account verification, claim status updates, password reset)</li>
-              <li>Generate anonymized community spend data for public display on the Circulation Map</li>
+              <li>Generate aggregated community spend data for public display on the Circulation Map</li>
               <li>Provide analytics to business owners about their listing performance (page views, saves, CTA clicks, all anonymized at the user level)</li>
               <li>Detect, investigate, and prevent fraudulent or unauthorized activity</li>
               <li>Improve platform performance and features</li>
@@ -420,7 +420,7 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false }: Privac
                   <a href="#receipt-reading" className="text-amber hover:underline">&ldquo;Reading your receipt&rdquo;</a>)
                 </li>
               )}
-              <li>Generate anonymized, aggregated community spend totals (e.g., &ldquo;$X tracked through the community this month&rdquo;)</li>
+              <li>Generate aggregated community spend totals (e.g., &ldquo;$X tracked through the community this month&rdquo;)</li>
               <li>Display personal spend summaries to you in your account</li>
             </ul>
             {/* [Needs professional review] Ticket 183: the business a receipt is

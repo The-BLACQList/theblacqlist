@@ -62,7 +62,9 @@ export const TERMS_PAID_PLANS = {
   // to the day 238 deploys if that's later. Then to the company's legal name,
   // BLACQList, LLC (ticket 301, founder 2026-12-01). Then to the Community
   // Guidelines lines in sections 6, 8 and 12 (ticket 299, founder 2026-12-01).
-  postedOnLabel: 'December 1, 2026',
+  // Then to the spend data wording and the section 5 typo (ticket 318, founder
+  // review 2026-12-05, no notice email).
+  postedOnLabel: 'December 5, 2026',
   anchor: 'paid-plans',
 } as const
 
@@ -78,9 +80,10 @@ export const PRIVACY_PROVIDERS_UPDATE = {
   // 2026-11-16; founder chose to move the date, notice email held), then to the
   // review author names line (founder 2026-11-19), then to the sign-up source
   // line (ticket 234), then to the review reply lines (ticket 242, founder 2026-11-21),
-  // then to the company's legal name, BLACQList, LLC (ticket 301, founder 2026-12-01).
+  // then to the company's legal name, BLACQList, LLC (ticket 301, founder 2026-12-01),
+  // then to "aggregated" spend data (ticket 318, founder review 2026-12-05, no notice email).
   // Change it if this text goes live on a later day.
-  postedOnLabel: 'December 1, 2026',
+  postedOnLabel: 'December 5, 2026',
 } as const
 
 /**
