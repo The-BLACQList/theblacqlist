@@ -238,7 +238,7 @@ export function TermsOfService({ version, notice }: TermsOfServiceProps) {
             <p>
               <strong>Partnerships.</strong> Any page may say it is open to partnerships (&ldquo;Open
               to brand deals&rdquo; on creator pages, &ldquo;Open to creator partnerships &amp;
-              sponsorships&rdquo; on other pages). This is the page owner&apos;s own statement. The
+              sponsorships&rdquo; on other pages). This is the page owner&apos;s own statement.
               The BLACQList does not make introductions, arrange or guarantee deals, or take part in any
               agreement between creators and businesses, and is not responsible for those
               agreements. Creators are responsible for disclosing paid partnerships and sponsored
@@ -301,7 +301,7 @@ export function TermsOfService({ version, notice }: TermsOfServiceProps) {
               <li>The receipt represents a genuine transaction you made</li>
               <li>You are the submitting party and have the right to upload the receipt</li>
               <li>You consent to your spend data being reviewed by our team for verification purposes</li>
-              <li>You consent to your anonymized spend data being included in community aggregate totals, unless you opt that receipt out when you submit it, or from Account &rarr; Receipts before it is approved</li>
+              <li>You consent to your spend data being included in community aggregate totals, unless you opt that receipt out when you submit it, or from Account &rarr; Receipts before it is approved</li>
             </ul>
             {/* [Needs professional review] Receipt reading (ticket 163). Merge only after
                 counsel review, together with switching FEATURE_RECEIPT_READ on.
