@@ -330,7 +330,7 @@ export default async function CommunitySpendPage() {
         <div className="flex items-start gap-3 px-4 py-3 rounded-xl bg-white border border-charcoal/10">
           <TrendingUp className="size-4 text-charcoal-faint shrink-0 mt-0.5" aria-hidden="true" />
           <p className="font-body text-xs text-charcoal-soft leading-relaxed">
-            All totals are anonymized. Individual receipts are never shown publicly. Users who opt
+            All totals are aggregated. Individual receipts are never shown publicly. Users who opt
             out are excluded from community totals.
           </p>
         </div>
