@@ -69,7 +69,6 @@ import {
   type SiloGap,
 } from '@/lib/spend/silo-layout'
 import { FloorIcon } from './floor-icons'
-import { STRAND_LOOK_NAMES, STRAND_LOOKS, type StrandLook } from './strand-looks'
 import type { SiloNav, SiloSceneProps } from './SiloScene'
 import { SceneBoundary, SiloList, type SiloCityRow } from './SiloList'
 import { SiloMore } from './SiloMore'
@@ -157,11 +156,6 @@ interface Props {
   cta?: ReactNode
   /** How It Works, for the More sheet. */
   steps?: ReactNode
-  /**
-   * Ticket 319: the strand look to open on, with a switch to compare them.
-   * Null (production) draws today's strands and shows no switch.
-   */
-  strandLook?: StrandLook | null
 }
 
 /**
@@ -218,7 +212,6 @@ export function SiloExperience({
   headline,
   cta,
   steps,
-  strandLook = null,
 }: Props) {
   const support = useSiloSupport()
   const reducedMotion = usePrefersReducedMotion()
@@ -250,14 +243,6 @@ export function SiloExperience({
   const [listChosen, setListChosen] = useState(false)
 
   const [colorBy, setColorBy] = useState<ColorBy>('category')
-  // Ticket 319, Preview only: the strand look, kept in `?strands=` so a look can be linked.
-  const [strands, setStrands] = useState<StrandLook>(strandLook ?? 'today')
-  const pickStrands = useCallback((look: StrandLook) => {
-    setStrands(look)
-    const url = new URL(window.location.href)
-    url.searchParams.set('strands', look)
-    window.history.replaceState(window.history.state, '', url)
-  }, [])
   const [filter, setFilter] = useState<Set<string>>(() => new Set())
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [selectedGap, setSelectedGap] = useState<SiloGap | null>(null)
@@ -928,24 +913,8 @@ export function SiloExperience({
                     shape={shape}
                     labelsRef={labelsRef}
                     gapLabelsRef={gapLabelsRef}
-                    strands={strands}
                   />
                 </SceneBoundary>
-              )}
-              {/* Ticket 319, Preview only: compare the strand looks on the real tower. */}
-              {showScene && Scene && strandLook && (
-                <div className="silo-strands" role="group" aria-label="Strand Look">
-                  {STRAND_LOOKS.map((look) => (
-                    <button
-                      key={look}
-                      type="button"
-                      aria-pressed={strands === look}
-                      onClick={() => pickStrands(look)}
-                    >
-                      {STRAND_LOOK_NAMES[look]}
-                    </button>
-                  ))}
-                </div>
               )}
               {showScene && (
                 <div className="silo-labels" aria-hidden="true">

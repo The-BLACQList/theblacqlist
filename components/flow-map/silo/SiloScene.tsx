@@ -97,7 +97,8 @@ import { demoArrivalAt, type DemoSupplyLink } from '@/lib/spend/collective-demo'
 import { YOUR_LINE_DRAW, yourLineDrawAt } from '@/lib/spend/your-line'
 import { FLOOR_ICON_PATHS } from './floor-icons'
 import { strandSeed, type StrandSpec } from './strand-geometry'
-import { StrandSet, type StrandLook, type StrandRole } from './strands'
+import { StrandSet, type StrandRole } from './strands'
+import { SkyNetworkView } from './sky-network-view'
 
 const BG_HEX = '#0a0907'
 const BG = new THREE.Color(BG_HEX)
@@ -137,8 +138,6 @@ export interface SiloNav {
 export interface SiloSceneProps {
   /** The tower's sizes (ticket 246). */
   shape: SiloShape
-  /** Ticket 319: how the strands are drawn. Only a Preview picks anything but today's. */
-  strands?: StrandLook
   businesses: readonly SiloBusiness[]
   placed: ReadonlyMap<string, PlacedBusiness>
   colorBy: ColorBy
@@ -317,7 +316,6 @@ type Inner = SiloSceneProps & { phone: boolean }
 
 function SceneContents(props: Inner) {
   const { businesses, placed, visible, motion, active, phone, shape } = props
-  const look = props.strands ?? 'today'
   const invalidate = useThree((s) => s.invalidate)
 
   // Any prop change redraws once, even with the loop on demand.
@@ -391,7 +389,7 @@ function SceneContents(props: Inner) {
     <>
       <Controls {...props} shown={shown} halos={halos} glass={glass} />
       <GlassTower glass={glass} shape={shape} />
-      <Sky phone={phone} dot={textures.dot} shape={shape} />
+      <Sky phone={phone} dot={textures.dot} shape={shape} glass={glass} motion={motion} />
       <Core glow={textures.glow} motion={motion} glass={glass} shape={shape} />
       <Halos
         shape={shape}
@@ -404,7 +402,6 @@ function SceneContents(props: Inner) {
         shown={shown}
         colorBy={props.colorBy}
         selectedId={props.selectedId}
-        look={look}
         time={glass.time}
       />
       {props.supply && props.supply.length > 0 && (
@@ -414,7 +411,6 @@ function SceneContents(props: Inner) {
           colorBy={props.colorBy}
           selectedId={props.selectedId}
           dimmed={!!props.trail}
-          look={look}
           time={glass.time}
         />
       )}
@@ -424,14 +420,13 @@ function SceneContents(props: Inner) {
           trail={props.trail}
           dot={textures.dot}
           motion={motion && active}
-          look={look}
           time={glass.time}
         />
       )}
-      <PendingLinks shown={shown} look={look} time={glass.time} />
+      <PendingLinks shown={shown} time={glass.time} />
       {motion && active && <Pulses shown={shown} dot={textures.dot} />}
       {props.arrivals && motion && active && (
-        <Arrivals shown={shown} dot={textures.dot} look={look} time={glass.time} />
+        <Arrivals shown={shown} dot={textures.dot} time={glass.time} />
       )}
       {props.drawYouId && (
         <YourLineDraw
@@ -439,7 +434,6 @@ function SceneContents(props: Inner) {
           id={props.drawYouId}
           dot={textures.dot}
           running={motion && active}
-          look={look}
           time={glass.time}
         />
       )}
@@ -1593,8 +1587,23 @@ function GlassTower({ glass, shape }: { glass: Glass; shape: SiloShape }) {
   )
 }
 
-/** Far stars and the dust inside the silo. Fixed, seeded, no motion. */
-function Sky({ phone, dot, shape }: { phone: boolean; dot: THREE.Texture; shape: SiloShape }) {
+/**
+ * Far stars and the dust inside the silo, fixed and seeded, with the gold node
+ * network drifting among the stars (ticket 319).
+ */
+function Sky({
+  phone,
+  dot,
+  shape,
+  glass,
+  motion,
+}: {
+  phone: boolean
+  dot: THREE.Texture
+  shape: SiloShape
+  glass: Glass
+  motion: boolean
+}) {
   const objects = useMemo(() => {
     const rand = seededRandom(7)
     const n = phone ? 1100 : 2000
@@ -1662,8 +1671,27 @@ function Sky({ phone, dot, shape }: { phone: boolean; dot: THREE.Texture; shape:
       {objects.map((o, i) => (
         <primitive key={i} object={o} />
       ))}
+      <SkyNetwork glass={glass} motion={motion} />
     </>
   )
+}
+
+/** Fixed, so the sky is the same on every visit. */
+const NETWORK_SEED = 319
+
+/**
+ * Ticket 319: the gold node network from /coming-soon, on the star shell so it
+ * turns with the sky (sky-network.ts). On the glass clock, so reduced motion
+ * is one still frame.
+ */
+function SkyNetwork({ glass, motion }: { glass: Glass; motion: boolean }) {
+  const net = useMemo(() => new SkyNetworkView(NETWORK_SEED), [])
+  const size = useThree((s) => s.size)
+  const dpr = useThree((s) => s.viewport.dpr)
+  useEffect(() => net.setResolution(size.width, size.height, dpr), [net, size, dpr])
+  useEffect(() => () => net.dispose(), [net])
+  useFrame(({ camera }) => net.update(glass.time.value, motion, camera))
+  return <primitive object={net.object} />
 }
 
 /** Where the money settles: a smooth glowing core with a halo, and a column of light up the tower. */
@@ -1918,22 +1946,18 @@ function linkCurve(s: Shown) {
   return new THREE.CubicBezierCurve3(v3(a), v3(b), v3(c), v3(d))
 }
 
-/** What every strand component needs to draw in the chosen look (ticket 319). */
-interface StrandLookProps {
-  look: StrandLook
+/** What every strand component needs (ticket 319). */
+interface StrandProps {
   /** The glass clock: strands move only while the motion is on. */
   time: { value: number }
 }
 
 /**
- * One set of strands for a component, kept for as long as the look holds and
- * sized to the canvas. Callers refill it when their data changes.
+ * One set of strands for a component, sized to the canvas. Callers refill it
+ * when their data changes.
  */
-function useStrandSet(look: StrandLook, role: StrandRole, time: { value: number }) {
-  const set = useMemo(
-    () => new StrandSet(look, { role, segments: LINK_SEGMENTS, time }),
-    [look, role, time]
-  )
+function useStrandSet(role: StrandRole, time: { value: number }) {
+  const set = useMemo(() => new StrandSet({ role, segments: LINK_SEGMENTS, time }), [role, time])
   const size = useThree((s) => s.size)
   useEffect(() => set.setResolution(size.width, size.height), [set, size])
   useEffect(() => () => set.dispose(), [set])
@@ -1954,14 +1978,13 @@ function Links({
   shown,
   colorBy,
   selectedId,
-  look,
   time,
 }: {
   shown: readonly Shown[]
   colorBy: ColorBy
   selectedId: string | null
-} & StrandLookProps) {
-  const set = useStrandSet(look, 'link', time)
+} & StrandProps) {
+  const set = useStrandSet('link', time)
   const specs = useMemo(
     () =>
       shown
@@ -1987,8 +2010,8 @@ function Links({
  * moment they send a receipt. Only the reader's own page carries `youPending`,
  * so no one else ever sees these.
  */
-function PendingLinks({ shown, look, time }: { shown: readonly Shown[] } & StrandLookProps) {
-  const set = useStrandSet(look, 'pending', time)
+function PendingLinks({ shown, time }: { shown: readonly Shown[] } & StrandProps) {
+  const set = useStrandSet('pending', time)
   const specs = useMemo(() => {
     const gold = new THREE.Color(GOLD_BRIGHT)
     return shown
@@ -2082,11 +2105,10 @@ function useHead(dot: THREE.Texture) {
 function Arrivals({
   shown,
   dot,
-  look,
   time,
-}: { shown: readonly Shown[]; dot: THREE.Texture } & StrandLookProps) {
+}: { shown: readonly Shown[]; dot: THREE.Texture } & StrandProps) {
   const links = useMemo(() => shown.filter((s) => s.b.linked), [shown])
-  const set = useStrandSet(look, 'draw', time)
+  const set = useStrandSet('draw', time)
   const head = useHead(dot)
   const gold = useMemo(() => new THREE.Color(GOLD_BRIGHT), [])
 
@@ -2094,7 +2116,7 @@ function Arrivals({
     seq: -1,
     curve: null,
   })
-  // A new look starts with an empty set, so the next frame refills it.
+  // A new set (the tower's shape changed) starts empty, so the next frame refills it.
   useEffect(() => {
     flying.current.seq = -1
   }, [set])
@@ -2149,17 +2171,16 @@ function YourLineDraw({
   id,
   dot,
   running,
-  look,
   time,
 }: {
   shown: readonly Shown[]
   id: string
   dot: THREE.Texture
   running: boolean
-} & StrandLookProps) {
+} & StrandProps) {
   const target = shown.find((s) => s.b.id === id && s.on) ?? null
   const curve = useMemo(() => (target ? linkCurve(target) : null), [target])
-  const set = useStrandSet(look, 'draw', time)
+  const set = useStrandSet('draw', time)
   const head = useHead(dot)
 
   // The curve goes into the set once; each frame only shows more of it.
@@ -2232,7 +2253,6 @@ function SupplyLinks({
   colorBy,
   selectedId,
   dimmed,
-  look,
   time,
 }: {
   shown: readonly Shown[]
@@ -2240,8 +2260,8 @@ function SupplyLinks({
   colorBy: ColorBy
   selectedId: string | null
   dimmed: boolean
-} & StrandLookProps) {
-  const set = useStrandSet(look, 'supply', time)
+} & StrandProps) {
+  const set = useStrandSet('supply', time)
   const specs = useMemo(() => {
     const byId = new Map(shown.map((s) => [s.b.id, s]))
     const out: StrandSpec[] = []
@@ -2279,15 +2299,14 @@ function TrailPath({
   trail,
   dot,
   motion,
-  look,
   time,
 }: {
   shown: readonly Shown[]
   trail: { ids: readonly string[]; stop: number }
   dot: THREE.Texture
   motion: boolean
-} & StrandLookProps) {
-  const set = useStrandSet(look, 'trail', time)
+} & StrandProps) {
+  const set = useStrandSet('trail', time)
   const { specs, hop } = useMemo(() => {
     const byId = new Map(shown.map((s) => [s.b.id, s]))
     const stops = trail.ids.map((id) => byId.get(id)).filter((s): s is Shown => !!s)

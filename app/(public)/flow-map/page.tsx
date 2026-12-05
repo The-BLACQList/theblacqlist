@@ -26,8 +26,6 @@ import type { SiloTickerItem } from '@/components/flow-map/silo/SiloPanels'
 import { pickFirstLookState } from '@/lib/spend/collective-first-look'
 import { pickView, VIEW_COOKIE } from '@/lib/spend/collective-demo'
 import { parseYouParam } from '@/lib/spend/your-line'
-import { pickStrandLook } from '@/components/flow-map/silo/strand-looks'
-import { IS_PRODUCTION } from '@/lib/env'
 
 export const metadata: Metadata = {
   title: 'The Collective | The BLACQList',
@@ -56,7 +54,7 @@ function dayLabel(iso: string) {
 }
 
 interface FlowMapPageProps {
-  searchParams: Promise<{ you?: string; view?: string; strands?: string }>
+  searchParams: Promise<{ you?: string; view?: string }>
 }
 
 export default async function FlowMapPage({ searchParams }: FlowMapPageProps) {
@@ -315,7 +313,6 @@ export default async function FlowMapPage({ searchParams }: FlowMapPageProps) {
           headline={headline}
           cta={<FirstLookButton state={firstLookState} size="sm" />}
           steps={<FirstLookSteps layout="sheet" />}
-          strandLook={pickStrandLook(params.strands, IS_PRODUCTION)}
         />
       )}
 
