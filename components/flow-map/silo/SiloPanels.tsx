@@ -402,6 +402,9 @@ export function SiloCard({
           {selected.isYou && ' You have a counted receipt here.'}
           {selected.youPending &&
             " Your receipt here is in review. Your line stays dashed until it's approved, and only you can see it."}
+          {selected.isOwned && ' This is your business.'}
+          {selected.ownedPending &&
+            " A shopper's receipt here is waiting for you. The line stays dashed until you approve it, and only you can see it."}
         </p>
         {selected.href && (
           <p>

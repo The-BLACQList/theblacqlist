@@ -7,10 +7,13 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { isReceiptId } from '@/lib/spend/counted-receipt'
 import { buildSupportPost, supportScreen, type SupportReceipt } from '@/lib/share/supportCard'
 import { getAppUrl } from '@/lib/env'
-import { yourLineHref } from '@/lib/spend/your-line'
+import { CONNECTION_LABEL, yourLineHref } from '@/lib/spend/your-line'
 import { SupportPostStudio } from '@/components/support-share/SupportPostStudio'
 
 export const metadata: Metadata = { title: 'Share Your Support' }
+
+const primaryBtnCls =
+  'inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60'
 
 const linkCls =
   'inline-flex items-center min-h-11 font-subhead text-sm font-semibold text-amber-700 underline-offset-4 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 rounded'
@@ -113,20 +116,23 @@ export default async function SupportSharePage({
           <div className="text-center">
             <h1 className="font-headline text-2xl text-brand-black">{heading}</h1>
             <p className="font-body text-sm text-charcoal mt-2">{sub}</p>
+            {/* Ticket 298 → 320: the shopper's own line on The Collective, the
+                page's main button, only when the receipt joins the map. Dashed
+                in review, gold once counted (founder 2026-12-05). */}
+            {post.collective && (
+              <div className="mt-5">
+                <Link href={yourLineHref(post.listingId)} className={primaryBtnCls}>
+                  {CONNECTION_LABEL}
+                </Link>
+              </div>
+            )}
           </div>
 
           <SupportPostStudio post={post} />
 
           <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1">
-            {/* Ticket 298: the shopper's own line on The Collective, only when
-                the receipt joins the map. Dashed in review, gold once counted. */}
-            {post.collective && (
-              <Link href={yourLineHref(post.listingId)} className={linkCls}>
-                See Your Line
-              </Link>
-            )}
             <Link
-              href={isNew ? '/account/receipts?submitted=true' : '/account/receipts'}
+              href={isNew ? `/account/receipts?submitted=true&receipt=${id}` : '/account/receipts'}
               className={linkCls}
             >
               {isNew ? 'Not Now' : 'Back to My Receipts'}

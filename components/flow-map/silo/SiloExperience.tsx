@@ -316,8 +316,8 @@ export function SiloExperience({
   const selected = businesses.find((b) => b.id === selectedId) ?? null
   const hovered = businesses.find((b) => b.id === hoveredId) ?? selected
   const you = youList[0] ?? null
-  // Ticket 298: the business a `?you` link opens on, counted or in review. Its
-  // line draws in once. Never in Demo, which holds no line of the reader's.
+  // Ticket 298: the business a `?you` link opens on, counted or in review, or
+  // one the reader owns (ticket 320). Its line draws in once. Never in Demo, which holds no line of the reader's.
   const youTarget = useMemo(
     () => (demo ? null : pickYourLine(businesses, focusYouId)),
     [demo, businesses, focusYouId]
@@ -404,7 +404,7 @@ export function SiloExperience({
         setFocusFloor(null)
         setSelectedGap(null)
         setStatus(
-          `Showing ${businessDisplayName(b)}${b.isYou ? ', you shopped here' : ''}. ${businessFiguresText(b)}`
+          `Showing ${businessDisplayName(b)}${b.isOwned ? ', your business' : ''}${b.isYou ? ', you shopped here' : ''}. ${businessFiguresText(b)}`
         )
       }
     },

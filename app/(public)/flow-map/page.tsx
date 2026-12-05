@@ -25,7 +25,8 @@ import { SiloExperience } from '@/components/flow-map/silo/SiloExperience'
 import type { SiloTickerItem } from '@/components/flow-map/silo/SiloPanels'
 import { pickFirstLookState } from '@/lib/spend/collective-first-look'
 import { pickView, VIEW_COOKIE } from '@/lib/spend/collective-demo'
-import { parseYouParam } from '@/lib/spend/your-line'
+import { hasAnyOwnLine, parseYouParam } from '@/lib/spend/your-line'
+import { listingsWithReceiptsToVerify, ownedListingIds } from '@/lib/dashboard/receiptsToVerify'
 
 export const metadata: Metadata = {
   title: 'The Collective | The BLACQList',
@@ -194,12 +195,24 @@ export default async function FlowMapPage({ searchParams }: FlowMapPageProps) {
   // Ticket 250: businesses where the reader has a receipt still in review. Only
   // this reader's page gets them, as a dashed line that says "on its way".
   const youPendingIds = new Set<string>()
+  // Ticket 320: the businesses the reader owns, and those with a shopper's
+  // receipt waiting for them. Only this reader's page gets them: their line
+  // shows bright, and dashed while a receipt waits for their Approve.
+  const ownedIds = new Set<string>()
+  const ownedPendingIds = new Set<string>()
 
   if (user) {
-    const { data: receipts, error: receiptsError } = await serviceClient
-      .from('receipt_uploads')
-      .select('id, listing_id, amount_cents, status, aggregate_opt_out')
-      .eq('user_id', user.id)
+    const [{ data: receipts, error: receiptsError }, owned] = await Promise.all([
+      serviceClient
+        .from('receipt_uploads')
+        .select('id, listing_id, amount_cents, status, aggregate_opt_out')
+        .eq('user_id', user.id),
+      ownedListingIds(user.id),
+    ])
+    // A failed read only leaves the owner's marks off: the map still loads.
+    for (const id of owned ?? []) ownedIds.add(id)
+    const waiting = ownedIds.size > 0 ? await listingsWithReceiptsToVerify(user.id, [...ownedIds]) : []
+    for (const id of waiting ?? []) ownedPendingIds.add(id)
 
     receiptCount = receipts?.length ?? 0
     receiptCountFailed = Boolean(receiptsError)
@@ -222,6 +235,8 @@ export default async function FlowMapPage({ searchParams }: FlowMapPageProps) {
     listings: listingMeta,
     youIds,
     youPendingIds,
+    ownedIds,
+    ownedPendingIds,
   })
 
   // The latest three receipts at linked businesses (from 1 counted receipt,
@@ -244,14 +259,15 @@ export default async function FlowMapPage({ searchParams }: FlowMapPageProps) {
   const siloLoadFailed = !!spendError || !!businessError || listingsError
 
   // Ticket 249: while few businesses have a line, the map opens on sample data,
-  // with a Demo / Live switch. A reader with a line of their own opens on Live.
-  // `?you=1` or `?you=<listing id>` (ticket 298, See Your Line).
+  // with a Demo / Live switch. A reader with a line of their own, as a shopper
+  // or an owner (ticket 320), opens on Live. `?you=1` or `?you=<listing id>`
+  // (ticket 298, See Your Line).
   const youParam = parseYouParam(params.you)
   const initialView = pickView({
     param: params.view,
     stored: (await cookies()).get(VIEW_COOKIE)?.value,
     realLinked: siloBusinesses.filter((b) => b.linked).length,
-    hasOwnLines: youIds.size > 0 || youPendingIds.size > 0,
+    hasOwnLines: youIds.size > 0 || youPendingIds.size > 0 || hasAnyOwnLine(siloBusinesses),
     focusYou: youParam.focus,
   })
 

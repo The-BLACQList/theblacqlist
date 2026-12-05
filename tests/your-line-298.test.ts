@@ -30,6 +30,8 @@ function biz(id: string, over: Partial<SiloBusiness> = {}): SiloBusiness {
     optedIn: false,
     isYou: false,
     youPending: false,
+    isOwned: false,
+    ownedPending: false,
     ...over,
   }
 }

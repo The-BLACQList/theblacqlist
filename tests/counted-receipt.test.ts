@@ -92,9 +92,11 @@ describe('the counted page', () => {
   })
 
   // Ticket 298: the button opens the shopper's own line on the Live map.
+  // Ticket 320: it reads "Make the Connection".
   it('sends the map button to the shopper’s own line', () => {
     expect(src).toContain('href={yourLineHref(receipt.listing_id)}')
-    expect(src).toContain('See Your Line')
+    expect(src).toContain('{CONNECTION_LABEL}')
+    expect(src).not.toContain('See Your Line')
   })
 
   it('has the failure copy and a way back', () => {

@@ -31,4 +31,4 @@ The founder approved the fix on 2026-11-30 ("yes build 298"). The same day they 
 ## Left As Is
 
 - **The "Your Receipt Is Counted" email** still says "See It on the Map" and links to the counted page, which now has See Your Line. The emails were approved as they are (2026-11-29).
-- **Owners** get no draw-in on their own business page. Owners don't have a line of their own; theirs is the business.
+- **Owners** got no draw-in on their own business page here. Ticket 320 adds it: a dashed line while a receipt waits for them, solid after Approve, from the review page's See the Connection.

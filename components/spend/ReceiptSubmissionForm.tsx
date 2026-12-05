@@ -111,6 +111,7 @@ export function ReceiptSubmissionForm({
   ownerReview?: boolean
 }) {
   const isEdit = receipt !== undefined
+  const editId = receipt?.id ?? null
   const [state, formAction, isPending] = useActionState<ReceiptSubmissionState, FormData>(
     isEdit ? updateReceiptSubmissionAction : createReceiptSubmissionAction,
     null
@@ -141,15 +142,17 @@ export function ReceiptSubmissionForm({
       // (ticket 183); "Not now" there lands on My receipts with the same
       // submitted banner. A business that isn't listed has no post: its
       // receipt waits for the business to join, so it goes to My receipts.
+      // An edit names its receipt, so the banner can offer its line on the
+      // map (ticket 320). The page checks the receipt is the reader's.
       router.push(
         isEdit
-          ? '/account/receipts?updated=true'
+          ? `/account/receipts?updated=true&receipt=${editId}`
           : 'id' in state && state.id && state.matched
             ? supportShareHref(state.id, { isNew: true })
             : '/account/receipts?submitted=true'
       )
     }
-  }, [state, router, isEdit])
+  }, [state, router, isEdit, editId])
 
   const fieldErrors = state && 'fieldErrors' in state && state.fieldErrors ? state.fieldErrors : {}
   const serverPhotoError = photoErrorSeenFor === state ? undefined : fieldErrors.receipt_file
