@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
@@ -6,6 +7,10 @@ import { isFeatureEnabled } from '@/lib/env'
 import { listReceiptsToVerify, ownedListingIds } from '@/lib/dashboard/receiptsToVerify'
 import { ADMIN_FALLBACK_DAYS } from '@/lib/spend/owner-receipts'
 import { ReceiptReviewList } from '@/components/dashboard/ReceiptReviewList'
+import { OWNER_CONNECTION_LABEL, ownerConnections } from '@/lib/spend/your-line'
+
+const lineBtnCls =
+  'inline-flex items-center justify-center h-11 px-5 rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60'
 
 export const metadata: Metadata = { title: 'Receipts to Review | The BLACQList' }
 
@@ -23,6 +28,9 @@ export default async function ReceiptsToVerifyPage() {
   const owner = await requireOwner()
   const listingIds = await ownedListingIds(owner.user.id)
   const receipts = listingIds ? await listReceiptsToVerify(owner.user.id, listingIds) : null
+  // Ticket 320: the owner's dashed line on The Collective, one button per page
+  // of theirs with a receipt waiting that will join the map.
+  const connections = receipts ? ownerConnections(receipts) : []
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -33,6 +41,20 @@ export default async function ReceiptsToVerifyPage() {
           records. When you approve it, their purchase counts. If you haven&apos;t checked one in{' '}
           {ADMIN_FALLBACK_DAYS} days, The BLACQList team will.
         </p>
+        {connections.length > 0 && (
+          <div className="flex flex-wrap gap-3 mt-4">
+            {connections.map((c) => (
+              <Link key={c.listingId} href={c.href} className={lineBtnCls}>
+                {OWNER_CONNECTION_LABEL}
+                {connections.length > 1 ? (
+                  <span>&nbsp;at {c.listingName}</span>
+                ) : (
+                  <span className="sr-only"> at {c.listingName}</span>
+                )}
+              </Link>
+            ))}
+          </div>
+        )}
       </div>
 
       {receipts === null ? (

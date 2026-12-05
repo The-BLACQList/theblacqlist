@@ -42,8 +42,33 @@ export async function countReceiptsToVerify(
   return error ? 0 : (count ?? 0)
 }
 
+/**
+ * Ticket 320: which of the owner's listings have a shopper's receipt waiting
+ * that will join the map once approved, for the owner's dashed line on The
+ * Collective. Only ever read for the owner's own page. Null on a failed read.
+ */
+export async function listingsWithReceiptsToVerify(
+  ownerId: string,
+  listingIds: string[]
+): Promise<string[] | null> {
+  if (listingIds.length === 0) return []
+  const { data, error } = await createServiceClient()
+    .from('receipt_uploads')
+    .select('listing_id')
+    .in('listing_id', listingIds)
+    .eq('status', 'pending_review')
+    .eq('aggregate_opt_out', false)
+    .neq('user_id', ownerId)
+  if (error) return null
+  return [...new Set((data ?? []).map((r) => r.listing_id).filter((v): v is string => !!v))]
+}
+
 export interface ReceiptToVerify {
   id: string
+  /** The owner's listing this receipt is for (ticket 320: its line on the map). */
+  listingId: string | null
+  /** Approving it adds to the map: the shopper didn't keep it out (ticket 320). */
+  joinsMap: boolean
   buyer: string
   amountCents: number
   purchaseDate: string
@@ -61,7 +86,9 @@ export async function listReceiptsToVerify(
   const service = createServiceClient()
   const { data, error } = await service
     .from('receipt_uploads')
-    .select('id, user_id, amount_cents, purchase_date, created_at, file_path, listings(name)')
+    .select(
+      'id, user_id, listing_id, aggregate_opt_out, amount_cents, purchase_date, created_at, file_path, listings(name)'
+    )
     .in('listing_id', listingIds)
     .eq('status', 'pending_review')
     .neq('user_id', ownerId)
@@ -84,6 +111,8 @@ export async function listReceiptsToVerify(
     const listing = r.listings as { name: string } | null
     return {
       id: r.id,
+      listingId: r.listing_id,
+      joinsMap: r.listing_id !== null && !r.aggregate_opt_out,
       buyer: maskBuyerName(names.get(r.user_id)),
       amountCents: r.amount_cents,
       purchaseDate: r.purchase_date,

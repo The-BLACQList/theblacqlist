@@ -1,26 +1,37 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 
-import { ReceiptReviewRow } from '@/components/dashboard/ReceiptReviewRow'
+import { ReceiptReviewRow, type ReviewNotice } from '@/components/dashboard/ReceiptReviewRow'
 import type { ReceiptToVerify } from '@/lib/dashboard/receiptsToVerify'
+import { OWNER_CONNECTION_LABEL } from '@/lib/spend/your-line'
 
 /**
  * The receipts waiting for this owner, plus the line that says what just
  * happened. The line lives here, not in the row: after Approve or Not Ours the
  * page refreshes and the row is gone, so a line inside it never showed
- * (found 2026-11-26, ticket 288).
+ * (found 2026-11-26, ticket 288). After an Approve that adds to the map, it
+ * also offers the owner's line on The Collective (ticket 320).
  */
 export function ReceiptReviewList({ receipts }: { receipts: ReceiptToVerify[] }) {
-  const [notice, setNotice] = useState<string | null>(null)
+  const [notice, setNotice] = useState<ReviewNotice | null>(null)
 
   return (
     <>
       <div role="status" aria-live="polite">
         {notice && (
-          <p className="rounded-xl border border-amber-gold/40 bg-amber-gold/10 px-5 py-4 font-subhead text-sm text-brand-black">
-            {notice}
-          </p>
+          <div className="rounded-xl border border-amber-gold/40 bg-amber-gold/10 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+            <p className="font-subhead text-sm text-brand-black">{notice.text}</p>
+            {notice.lineHref && (
+              <Link
+                href={notice.lineHref}
+                className="inline-flex items-center justify-center h-11 px-5 rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60"
+              >
+                {OWNER_CONNECTION_LABEL}
+              </Link>
+            )}
+          </div>
         )}
       </div>
 

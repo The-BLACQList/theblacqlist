@@ -1990,7 +1990,8 @@ function Links({
       shown
         .filter((s) => s.on && s.b.linked)
         .map((s): StrandSpec => {
-          const k = s.b.id === selectedId ? 0.95 : s.b.isYou ? 0.85 : 0.2
+          // The reader's own line, as its shopper or its owner (ticket 320), stays bright.
+          const k = s.b.id === selectedId ? 0.95 : s.b.isYou || s.b.isOwned ? 0.85 : 0.2
           return {
             curve: linkCurve(s),
             from: new THREE.Color(crowdColor(s.b.familyIndex, colorBy)).multiplyScalar(k),
@@ -2007,15 +2008,17 @@ function Links({
 /**
  * The reader's own receipts still in review (ticket 250): a dashed gold line
  * from their family's crowd to the business, so they see their connection the
- * moment they send a receipt. Only the reader's own page carries `youPending`,
- * so no one else ever sees these.
+ * moment they send a receipt. An owner sees the same dashed line into their
+ * own business while a shopper's receipt waits for their Approve (ticket 320).
+ * Only the reader's own page carries `youPending` and `ownedPending`, so no
+ * one else ever sees these.
  */
 function PendingLinks({ shown, time }: { shown: readonly Shown[] } & StrandProps) {
   const set = useStrandSet('pending', time)
   const specs = useMemo(() => {
     const gold = new THREE.Color(GOLD_BRIGHT)
     return shown
-      .filter((s) => s.on && s.b.youPending && !s.b.linked)
+      .filter((s) => s.on && (s.b.youPending || s.b.ownedPending) && !s.b.linked)
       .map((s): StrandSpec => ({ curve: linkCurve(s), from: gold, to: gold, seed: 0 }))
   }, [shown])
   useStrands(set, specs)

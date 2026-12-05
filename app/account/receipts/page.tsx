@@ -15,6 +15,7 @@ import {
   sortReceipts,
   tallyLine,
 } from '@/lib/spend/my-receipts'
+import { CONNECTION_LABEL, parseReceiptParam, receiptLineHref } from '@/lib/spend/your-line'
 import { ReceiptsLoadError } from './ReceiptsLoadError'
 
 export const metadata: Metadata = { title: 'My Receipts' }
@@ -29,8 +30,12 @@ interface ReceiptRow {
   file_path: string | null
   rejection_reason: string | null
   listing_id: string | null
+  aggregate_opt_out: boolean
   listings: { name: string } | null
 }
+
+const bannerBtnCls =
+  'inline-flex items-center justify-center h-11 px-5 mt-3 rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60'
 
 const addBtnCls =
   'inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60'
@@ -45,7 +50,7 @@ const STEPS = [
 export default async function MyReceiptsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ submitted?: string; updated?: string }>
+  searchParams: Promise<{ submitted?: string; updated?: string; receipt?: string }>
 }) {
   const supabase = await createClient()
   const {
@@ -53,7 +58,7 @@ export default async function MyReceiptsPage({
   } = await supabase.auth.getUser()
   if (!user) redirect('/sign-in?next=/account/receipts')
 
-  const { submitted, updated } = await searchParams
+  const { submitted, updated, receipt: receiptParam } = await searchParams
   const ownerReview = isFeatureEnabled('ownerReceiptReview')
 
   // receipt_uploads has no UPDATE policy, so every receipt read and write goes
@@ -72,6 +77,7 @@ export default async function MyReceiptsPage({
       file_path,
       rejection_reason,
       listing_id,
+      aggregate_opt_out,
       listings(name)
     `
     )
@@ -100,6 +106,12 @@ export default async function MyReceiptsPage({
     }
   }
 
+  // Ticket 320: the banner offers the line of the receipt it names, only when
+  // that receipt is the reader's (it's in their own list) and joins the map.
+  const bannerReceiptId = parseReceiptParam(receiptParam)
+  const bannerReceipt = bannerReceiptId ? receipts.find((r) => r.id === bannerReceiptId) : undefined
+  const bannerLineHref = bannerReceipt ? receiptLineHref(bannerReceipt) : null
+
   const tally = receiptTally(receipts)
   const total = countedTotalCents(receipts)
 
@@ -119,6 +131,11 @@ export default async function MyReceiptsPage({
             <p className="font-body text-xs text-green-700 mt-0.5">
               {pendingReviewLine(ownerReview)}
             </p>
+            {bannerLineHref && (
+              <Link href={bannerLineHref} className={bannerBtnCls}>
+                {CONNECTION_LABEL}
+              </Link>
+            )}
           </div>
         )}
 
@@ -128,6 +145,11 @@ export default async function MyReceiptsPage({
             <p className="font-body text-xs text-green-700 mt-0.5">
               {pendingReviewLine(ownerReview)}
             </p>
+            {bannerLineHref && (
+              <Link href={bannerLineHref} className={bannerBtnCls}>
+                {CONNECTION_LABEL}
+              </Link>
+            )}
           </div>
         )}
 
@@ -204,6 +226,7 @@ export default async function MyReceiptsPage({
                     rejectionReason={r.rejection_reason}
                     createdAt={r.created_at}
                     origin={getAppUrl()}
+                    lineHref={receiptLineHref(r)}
                   />
                 ))}
               </ul>

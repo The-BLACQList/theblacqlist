@@ -9,6 +9,14 @@ import type { ReceiptToVerify } from '@/lib/dashboard/receiptsToVerify'
 import { OWNER_REJECT_REASONS } from '@/lib/spend/owner-receipts'
 import { FIX_REASON_MAX_LENGTH, OTHER_FIX_REASON } from '@/lib/spend/receipt-emails'
 import { supportDateLabel } from '@/lib/share/supportCard'
+import { yourLineHref } from '@/lib/spend/your-line'
+
+/** What just happened, and the owner's line on the map after an Approve (ticket 320). */
+export interface ReviewNotice {
+  text: string
+  /** The owner's line: only when the approved receipt joins the map. */
+  lineHref?: string
+}
 
 function dollars(cents: number) {
   return (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' })
@@ -24,13 +32,16 @@ export function ReceiptReviewRow({
   onDone,
 }: {
   receipt: ReceiptToVerify
-  onDone: (notice: string) => void
+  onDone: (notice: ReviewNotice) => void
 }) {
   const [verifyState, verify, verifying] = useActionState<OwnerReceiptState, FormData>(
     async (prev, formData) => {
       const result = await ownerVerifyReceiptAction(prev, formData)
       if (result && 'success' in result) {
-        onDone(`Approved. ${receipt.buyer}'s purchase now counts, and we've let them know.`)
+        onDone({
+          text: `Approved. ${receipt.buyer}'s purchase now counts, and we've let them know.`,
+          lineHref: receipt.joinsMap ? yourLineHref(receipt.listingId) : undefined,
+        })
       }
       return result
     },
@@ -40,7 +51,7 @@ export function ReceiptReviewRow({
     async (prev, formData) => {
       const result = await ownerRejectReceiptAction(prev, formData)
       if (result && 'success' in result) {
-        onDone(`Done. We've asked ${receipt.buyer} to check their receipt.`)
+        onDone({ text: `Done. We've asked ${receipt.buyer} to check their receipt.` })
       }
       return result
     },

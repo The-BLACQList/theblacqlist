@@ -9,6 +9,7 @@ import { UnlistedInvite } from './UnlistedInvite'
 import { isFeatureEnabled } from '@/lib/env'
 import { pendingReviewLine } from '@/lib/spend/owner-receipts'
 import { unlistedWait, unlistedWaitLine } from '@/lib/spend/unlisted'
+import { CONNECTION_LABEL } from '@/lib/spend/your-line'
 
 interface Props {
   id: string
@@ -32,6 +33,11 @@ interface Props {
   origin?: string
   /** When it was uploaded: an unmatched receipt waits 90 days from here. */
   createdAt: string
+  /**
+   * The receipt's own line on The Collective (ticket 320), from
+   * receiptLineHref: set only while it waits or is counted and joins the map.
+   */
+  lineHref?: string | null
 }
 
 const PILL_CLS: Record<ReceiptStatus, string> = {
@@ -68,6 +74,7 @@ export function ReceiptListRow({
   rejectionReason,
   origin,
   createdAt,
+  lineHref = null,
 }: Props) {
   const known = status in RECEIPT_STATUS_LABEL ? (status as ReceiptStatus) : null
   const needsFix = status === 'rejected'
@@ -144,6 +151,16 @@ export function ReceiptListRow({
           )}
           {filePath && (
             <ReceiptImageButton receiptId={id} filePath={filePath} businessLabel={businessName} />
+          )}
+          {/* Ticket 320: the shopper's line draws in on The Collective. */}
+          {lineHref && (
+            <Link
+              href={lineHref}
+              className="inline-flex items-center min-h-11 px-2 font-subhead text-xs font-semibold text-amber-700 underline underline-offset-2 hover:text-brand-black"
+            >
+              {CONNECTION_LABEL}
+              <span className="sr-only"> with {businessName}</span>
+            </Link>
           )}
           {/* Counted receipts are locked: their amount is already in the totals.
               They open the counted screen instead (ticket 166). */}

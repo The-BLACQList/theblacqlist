@@ -280,6 +280,17 @@ export interface SiloBusiness {
    * ever set for that reader's own page; it draws their dashed pending line.
    */
   youPending: boolean
+  /**
+   * The reader owns this business (ticket 320). Only ever set on the owner's
+   * own page; their line shows as bright as a shopper's own.
+   */
+  isOwned: boolean
+  /**
+   * The reader owns this business, a shopper's receipt here waits for their
+   * review, and it has no counted line yet (ticket 320). Only ever set on the
+   * owner's own page; it draws a dashed line until they approve.
+   */
+  ownedPending: boolean
 }
 
 export interface BuildBusinessesInput {
@@ -292,6 +303,10 @@ export interface BuildBusinessesInput {
   youIds?: ReadonlySet<string>
   /** Listing ids the signed-in reader has a receipt in review at (ticket 250). */
   youPendingIds?: ReadonlySet<string>
+  /** Listing ids the signed-in reader owns (ticket 320). */
+  ownedIds?: ReadonlySet<string>
+  /** The reader's own listings with a shopper's receipt waiting for their review (ticket 320). */
+  ownedPendingIds?: ReadonlySet<string>
 }
 
 export function buildSiloBusinesses({
@@ -300,6 +315,8 @@ export function buildSiloBusinesses({
   isNameOptedIn,
   youIds,
   youPendingIds,
+  ownedIds,
+  ownedPendingIds,
 }: BuildBusinessesInput): SiloBusiness[] {
   const counted = new Map<string, BusinessNodeRow>()
   for (const n of nodes) if (meetsLinkThreshold(n)) counted.set(n.entity_id, n)
@@ -310,6 +327,7 @@ export function buildSiloBusinesses({
       const figuresShown = node !== undefined && meetsAggregateThreshold(node)
       const optedIn = isNameOptedIn?.(id) ?? false
       const isYou = youIds?.has(id) ?? false
+      const isOwned = ownedIds?.has(id) ?? false
       const level: BusinessLevel = isBusinessLevel(meta.level) ? meta.level : 'local'
       return {
         id,
@@ -329,6 +347,9 @@ export function buildSiloBusinesses({
         isYou,
         // A receipt already counted draws the solid line, never the dashed one.
         youPending: !isYou && (youPendingIds?.has(id) ?? false),
+        isOwned,
+        // Once a receipt here is counted, the owner sees the solid line instead.
+        ownedPending: isOwned && node === undefined && (ownedPendingIds?.has(id) ?? false),
       }
     })
     .sort(
@@ -359,7 +380,8 @@ export function businessDisplayName(b: SiloBusiness): string {
 }
 
 export function colorForBusiness(b: SiloBusiness, colorBy: ColorBy): string {
-  if (b.isYou) return GOLD_BRIGHT
+  // The reader's own line ends in gold: one they shopped at, or one they own (ticket 320).
+  if (b.isYou || b.isOwned) return GOLD_BRIGHT
   if (colorBy === 'gold') return GOLD
   if (colorBy === 'level') return LEVEL_COLORS[b.level]
   return (CATEGORY_FAMILIES[b.familyIndex] ?? CATEGORY_FAMILIES[FALLBACK_FAMILY_INDEX]!).color
