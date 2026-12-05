@@ -24,9 +24,6 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
-import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js'
-import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js'
-import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js'
 
 import {
   CATEGORY_FAMILIES,
@@ -99,6 +96,9 @@ import {
 import { demoArrivalAt, type DemoSupplyLink } from '@/lib/spend/collective-demo'
 import { YOUR_LINE_DRAW, yourLineDrawAt } from '@/lib/spend/your-line'
 import { FLOOR_ICON_PATHS } from './floor-icons'
+import { strandSeed, type StrandSpec } from './strand-geometry'
+import { StrandSet, type StrandRole } from './strands'
+import { SkyNetworkView } from './sky-network-view'
 
 const BG_HEX = '#0a0907'
 const BG = new THREE.Color(BG_HEX)
@@ -111,8 +111,6 @@ const BG_FOR_COMPOSER = BG.clone().convertSRGBToLinear()
 const DRAG_THRESHOLD_PX = 5
 /** Enough steps that a long link reads as one smooth curve, not a chain. */
 const LINK_SEGMENTS = 64
-/** Link width in CSS pixels. Real width, so links stay smooth at any angle. */
-const LINK_WIDTH_PX = 1.5
 /** Every linked business under the total bar draws at this one size (ticket 250). */
 const LINKED_UNCOUNTED_SIZE = 0.55
 const ATLAS_CELLS = 8
@@ -391,7 +389,7 @@ function SceneContents(props: Inner) {
     <>
       <Controls {...props} shown={shown} halos={halos} glass={glass} />
       <GlassTower glass={glass} shape={shape} />
-      <Sky phone={phone} dot={textures.dot} shape={shape} />
+      <Sky phone={phone} dot={textures.dot} shape={shape} glass={glass} motion={motion} />
       <Core glow={textures.glow} motion={motion} glass={glass} shape={shape} />
       <Halos
         shape={shape}
@@ -400,7 +398,12 @@ function SceneContents(props: Inner) {
         focusFloor={props.focusFloor}
         textures={textures}
       />
-      <Links shown={shown} colorBy={props.colorBy} selectedId={props.selectedId} />
+      <Links
+        shown={shown}
+        colorBy={props.colorBy}
+        selectedId={props.selectedId}
+        time={glass.time}
+      />
       {props.supply && props.supply.length > 0 && (
         <SupplyLinks
           shown={shown}
@@ -408,20 +411,30 @@ function SceneContents(props: Inner) {
           colorBy={props.colorBy}
           selectedId={props.selectedId}
           dimmed={!!props.trail}
+          time={glass.time}
         />
       )}
       {props.trail && props.trail.ids.length > 0 && (
-        <TrailPath shown={shown} trail={props.trail} dot={textures.dot} motion={motion && active} />
+        <TrailPath
+          shown={shown}
+          trail={props.trail}
+          dot={textures.dot}
+          motion={motion && active}
+          time={glass.time}
+        />
       )}
-      <PendingLinks shown={shown} />
+      <PendingLinks shown={shown} time={glass.time} />
       {motion && active && <Pulses shown={shown} dot={textures.dot} />}
-      {props.arrivals && motion && active && <Arrivals shown={shown} dot={textures.dot} />}
+      {props.arrivals && motion && active && (
+        <Arrivals shown={shown} dot={textures.dot} time={glass.time} />
+      )}
       {props.drawYouId && (
         <YourLineDraw
           shown={shown}
           id={props.drawYouId}
           dot={textures.dot}
           running={motion && active}
+          time={glass.time}
         />
       )}
       <Nodes {...props} shown={shown} textures={textures} glass={glass} />
@@ -1574,8 +1587,23 @@ function GlassTower({ glass, shape }: { glass: Glass; shape: SiloShape }) {
   )
 }
 
-/** Far stars and the dust inside the silo. Fixed, seeded, no motion. */
-function Sky({ phone, dot, shape }: { phone: boolean; dot: THREE.Texture; shape: SiloShape }) {
+/**
+ * Far stars and the dust inside the silo, fixed and seeded, with the gold node
+ * network drifting among the stars (ticket 319).
+ */
+function Sky({
+  phone,
+  dot,
+  shape,
+  glass,
+  motion,
+}: {
+  phone: boolean
+  dot: THREE.Texture
+  shape: SiloShape
+  glass: Glass
+  motion: boolean
+}) {
   const objects = useMemo(() => {
     const rand = seededRandom(7)
     const n = phone ? 1100 : 2000
@@ -1643,8 +1671,27 @@ function Sky({ phone, dot, shape }: { phone: boolean; dot: THREE.Texture; shape:
       {objects.map((o, i) => (
         <primitive key={i} object={o} />
       ))}
+      <SkyNetwork glass={glass} motion={motion} />
     </>
   )
+}
+
+/** Fixed, so the sky is the same on every visit. */
+const NETWORK_SEED = 319
+
+/**
+ * Ticket 319: the gold node network from /coming-soon, on the star shell so it
+ * turns with the sky (sky-network.ts). On the glass clock, so reduced motion
+ * is one still frame.
+ */
+function SkyNetwork({ glass, motion }: { glass: Glass; motion: boolean }) {
+  const net = useMemo(() => new SkyNetworkView(NETWORK_SEED), [])
+  const size = useThree((s) => s.size)
+  const dpr = useThree((s) => s.viewport.dpr)
+  useEffect(() => net.setResolution(size.width, size.height, dpr), [net, size, dpr])
+  useEffect(() => () => net.dispose(), [net])
+  useFrame(({ camera }) => net.update(glass.time.value, motion, camera))
+  return <primitive object={net.object} />
 }
 
 /** Where the money settles: a smooth glowing core with a halo, and a column of light up the tower. */
@@ -1899,71 +1946,62 @@ function linkCurve(s: Shown) {
   return new THREE.CubicBezierCurve3(v3(a), v3(b), v3(c), v3(d))
 }
 
+/** What every strand component needs (ticket 319). */
+interface StrandProps {
+  /** The glass clock: strands move only while the motion is on. */
+  time: { value: number }
+}
+
+/**
+ * One set of strands for a component, sized to the canvas. Callers refill it
+ * when their data changes.
+ */
+function useStrandSet(role: StrandRole, time: { value: number }) {
+  const set = useMemo(() => new StrandSet({ role, segments: LINK_SEGMENTS, time }), [role, time])
+  const size = useThree((s) => s.size)
+  useEffect(() => set.setResolution(size.width, size.height), [set, size])
+  useEffect(() => () => set.dispose(), [set])
+  return set
+}
+
+/** Fills a set whenever its strands change, and redraws once with the loop on demand. */
+function useStrands(set: StrandSet, specs: readonly StrandSpec[]) {
+  const invalidate = useThree((s) => s.invalidate)
+  useEffect(() => {
+    set.setStrands(specs)
+    invalidate()
+  }, [set, specs, invalidate])
+}
+
 /** One line per linked business, from its family's crowd down to it. */
 function Links({
   shown,
   colorBy,
   selectedId,
+  time,
 }: {
   shown: readonly Shown[]
   colorBy: ColorBy
   selectedId: string | null
-}) {
-  const line = useMemo(() => {
-    const links = shown.filter((s) => s.on && s.b.linked)
-    const pos: number[] = []
-    const col: number[] = []
-    const ca = new THREE.Color()
-    const cb = new THREE.Color()
-    const c = new THREE.Color()
-    for (const s of links) {
-      const pts = linkCurve(s).getPoints(LINK_SEGMENTS)
-      const k = s.b.id === selectedId ? 0.95 : s.b.isYou ? 0.85 : 0.2
-      ca.set(crowdColor(s.b.familyIndex, colorBy)).multiplyScalar(k)
-      cb.set(colorForBusiness(s.b, colorBy)).multiplyScalar(k)
-      for (let i = 0; i < LINK_SEGMENTS; i++) {
-        const p0 = pts[i]!
-        const p1 = pts[i + 1]!
-        pos.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z)
-        c.copy(ca).lerp(cb, i / LINK_SEGMENTS)
-        col.push(c.r, c.g, c.b)
-        c.copy(ca).lerp(cb, (i + 1) / LINK_SEGMENTS)
-        col.push(c.r, c.g, c.b)
-      }
-    }
-    const geo = new LineSegmentsGeometry()
-    if (pos.length > 0) {
-      geo.setPositions(pos)
-      geo.setColors(col)
-    }
-    const mat = new LineMaterial({
-      vertexColors: true,
-      linewidth: LINK_WIDTH_PX,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    })
-    mat.fog = true
-    const obj = new LineSegments2(geo, mat)
-    obj.frustumCulled = false
-    return obj
-  }, [shown, colorBy, selectedId])
-  useLinkResolution(line)
-  useEffect(() => () => disposeLine(line), [line])
-  return <primitive object={line} />
-}
-
-/** Fat lines size themselves against the canvas, in CSS pixels. */
-function useLinkResolution(line: LineSegments2 | null) {
-  const size = useThree((s) => s.size)
-  useEffect(() => {
-    line?.material.resolution.set(size.width, size.height)
-  }, [line, size])
-}
-
-function disposeLine(line: LineSegments2) {
-  line.geometry.dispose()
-  line.material.dispose()
+} & StrandProps) {
+  const set = useStrandSet('link', time)
+  const specs = useMemo(
+    () =>
+      shown
+        .filter((s) => s.on && s.b.linked)
+        .map((s): StrandSpec => {
+          const k = s.b.id === selectedId ? 0.95 : s.b.isYou ? 0.85 : 0.2
+          return {
+            curve: linkCurve(s),
+            from: new THREE.Color(crowdColor(s.b.familyIndex, colorBy)).multiplyScalar(k),
+            to: new THREE.Color(colorForBusiness(s.b, colorBy)).multiplyScalar(k),
+            seed: strandSeed(s.b.id),
+          }
+        }),
+    [shown, colorBy, selectedId]
+  )
+  useStrands(set, specs)
+  return <primitive object={set.object} />
 }
 
 /**
@@ -1972,41 +2010,16 @@ function disposeLine(line: LineSegments2) {
  * moment they send a receipt. Only the reader's own page carries `youPending`,
  * so no one else ever sees these.
  */
-function PendingLinks({ shown }: { shown: readonly Shown[] }) {
-  const line = useMemo(() => {
-    const pending = shown.filter((s) => s.on && s.b.youPending && !s.b.linked)
-    if (pending.length === 0) return null
-    const pos: number[] = []
-    for (const s of pending) {
-      const pts = linkCurve(s).getPoints(LINK_SEGMENTS)
-      for (let i = 0; i < LINK_SEGMENTS; i++) {
-        const p0 = pts[i]!
-        const p1 = pts[i + 1]!
-        pos.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z)
-      }
-    }
-    const geo = new LineSegmentsGeometry()
-    geo.setPositions(pos)
-    const mat = new LineMaterial({
-      color: GOLD_BRIGHT,
-      linewidth: LINK_WIDTH_PX,
-      dashed: true,
-      dashSize: 1.4,
-      gapSize: 1.0,
-      transparent: true,
-      opacity: 0.85,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    })
-    mat.fog = true
-    const obj = new LineSegments2(geo, mat)
-    obj.computeLineDistances()
-    obj.frustumCulled = false
-    return obj
+function PendingLinks({ shown, time }: { shown: readonly Shown[] } & StrandProps) {
+  const set = useStrandSet('pending', time)
+  const specs = useMemo(() => {
+    const gold = new THREE.Color(GOLD_BRIGHT)
+    return shown
+      .filter((s) => s.on && s.b.youPending && !s.b.linked)
+      .map((s): StrandSpec => ({ curve: linkCurve(s), from: gold, to: gold, seed: 0 }))
   }, [shown])
-  useLinkResolution(line)
-  useEffect(() => () => (line ? disposeLine(line) : undefined), [line])
-  return line ? <primitive object={line} /> : null
+  useStrands(set, specs)
+  return <primitive object={set.object} />
 }
 
 /** One gold pulse per link every one to two minutes (silo-layout pulseSchedule). */
@@ -2056,34 +2069,8 @@ function Pulses({ shown, dot }: { shown: readonly Shown[]; dot: THREE.Texture })
   return <primitive object={points} />
 }
 
-/** An arriving line is a little wider than a resting one, so it reads as new. */
-const ARRIVAL_WIDTH_PX = 2.6
-
-/**
- * Demo mode (ticket 249): the sample's newest receipt. Its line grows along the
- * same curve as the resting link, a bright head leading, then fades back into
- * the map before the next one. One line, filled in place: nothing rebuilds.
- * The pick follows demoArrivalAt over every linked business, the same list the
- * ticker reads, so the line and the ticker always name the same business.
- */
-function Arrivals({ shown, dot }: { shown: readonly Shown[]; dot: THREE.Texture }) {
-  const links = useMemo(() => shown.filter((s) => s.b.linked), [shown])
-  const line = useMemo(() => {
-    const geo = new LineSegmentsGeometry()
-    geo.setPositions(new Float32Array(LINK_SEGMENTS * 6))
-    const mat = new LineMaterial({
-      color: GOLD_BRIGHT,
-      linewidth: ARRIVAL_WIDTH_PX,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    })
-    mat.fog = true
-    const obj = new LineSegments2(geo, mat)
-    obj.frustumCulled = false
-    obj.visible = false
-    return obj
-  }, [])
+/** The bright dot that leads a line drawing in. */
+function useHead(dot: THREE.Texture) {
   const head = useMemo(() => {
     const geo = new THREE.BufferGeometry()
     geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3))
@@ -2102,26 +2089,47 @@ function Arrivals({ shown, dot }: { shown: readonly Shown[]; dot: THREE.Texture 
     obj.visible = false
     return obj
   }, [dot])
-  useLinkResolution(line)
-  useEffect(() => () => disposeLine(line), [line])
   useEffect(() => () => disposeAll([head]), [head])
+  return head
+}
+
+/**
+ * Demo mode (ticket 249): the sample's newest receipt. Its line grows along the
+ * same curve as the resting link, a bright head leading, then fades back into
+ * the map before the next one. One strand, refilled only when the next receipt
+ * lands. The pick follows demoArrivalAt over every linked business, the same
+ * list the ticker reads, so the line and the ticker always name the same
+ * business. An arriving line is a little wider than a resting one, so it reads
+ * as new.
+ */
+function Arrivals({
+  shown,
+  dot,
+  time,
+}: { shown: readonly Shown[]; dot: THREE.Texture } & StrandProps) {
+  const links = useMemo(() => shown.filter((s) => s.b.linked), [shown])
+  const set = useStrandSet('draw', time)
+  const head = useHead(dot)
+  const gold = useMemo(() => new THREE.Color(GOLD_BRIGHT), [])
 
   const flying = useRef<{ seq: number; curve: THREE.CubicBezierCurve3 | null }>({
     seq: -1,
     curve: null,
   })
+  // A new set (the tower's shape changed) starts empty, so the next frame refills it.
+  useEffect(() => {
+    flying.current.seq = -1
+  }, [set])
   const at = useMemo(() => new THREE.Vector3(), [])
   // Written each frame through refs, the way three objects are meant to be.
-  const lineRef = useRef<LineSegments2>(null)
   const headRef = useRef<THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>>(null)
   useFrame(() => {
-    const ln = lineRef.current
     const hd = headRef.current
-    if (!ln || !hd) return
+    if (!hd) return
     const a = demoArrivalAt(Date.now(), links.length)
     const s = a ? links[a.index] : undefined
     if (!a || !s || !s.on) {
-      ln.visible = false
+      set.setVisible(false)
       hd.visible = false
       return
     }
@@ -2129,19 +2137,11 @@ function Arrivals({ shown, dot }: { shown: readonly Shown[]; dot: THREE.Texture 
     if (a.seq !== f.seq || !f.curve) {
       f.seq = a.seq
       f.curve = linkCurve(s)
-      const pts = f.curve.getPoints(LINK_SEGMENTS)
-      const start = ln.geometry.getAttribute('instanceStart') as THREE.InterleavedBufferAttribute
-      const arr = start.data.array as Float32Array
-      for (let i = 0; i < LINK_SEGMENTS; i++) {
-        const p0 = pts[i]!
-        const p1 = pts[i + 1]!
-        arr.set([p0.x, p0.y, p0.z, p1.x, p1.y, p1.z], i * 6)
-      }
-      start.data.needsUpdate = true
+      set.setStrands([{ curve: f.curve, from: gold, to: gold, seed: strandSeed(s.b.id) }])
     }
-    ln.visible = true
-    ln.geometry.instanceCount = Math.max(1, Math.round(a.grow * LINK_SEGMENTS))
-    ln.material.opacity = 0.9 * a.glow
+    set.setVisible(true)
+    set.setReveal(a.grow)
+    set.setOpacity(0.9 * a.glow)
     f.curve.getPoint(a.grow, at)
     const hp = hd.geometry.getAttribute('position') as THREE.BufferAttribute
     hp.setXYZ(0, at.x, at.y, at.z)
@@ -2152,7 +2152,7 @@ function Arrivals({ shown, dot }: { shown: readonly Shown[]; dot: THREE.Texture 
 
   return (
     <>
-      <primitive ref={lineRef} object={line} />
+      <primitive object={set.object} />
       <primitive ref={headRef} object={head} />
     </>
   )
@@ -2171,86 +2171,44 @@ function YourLineDraw({
   id,
   dot,
   running,
+  time,
 }: {
   shown: readonly Shown[]
   id: string
   dot: THREE.Texture
   running: boolean
-}) {
+} & StrandProps) {
   const target = shown.find((s) => s.b.id === id && s.on) ?? null
   const curve = useMemo(() => (target ? linkCurve(target) : null), [target])
-  const line = useMemo(() => {
-    const geo = new LineSegmentsGeometry()
-    geo.setPositions(new Float32Array(LINK_SEGMENTS * 6))
-    const mat = new LineMaterial({
-      color: GOLD_BRIGHT,
-      linewidth: ARRIVAL_WIDTH_PX,
-      transparent: true,
-      blending: THREE.AdditiveBlending,
-      depthWrite: false,
-    })
-    mat.fog = true
-    const obj = new LineSegments2(geo, mat)
-    obj.frustumCulled = false
-    obj.visible = false
-    return obj
-  }, [])
-  const head = useMemo(() => {
-    const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3))
-    const obj = new THREE.Points(
-      geo,
-      new THREE.PointsMaterial({
-        size: 4.2,
-        map: dot,
-        color: GOLD_BRIGHT,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
-    )
-    obj.frustumCulled = false
-    obj.visible = false
-    return obj
-  }, [dot])
-  useLinkResolution(line)
-  useEffect(() => () => disposeLine(line), [line])
-  useEffect(() => () => disposeAll([head]), [head])
+  const set = useStrandSet('draw', time)
+  const head = useHead(dot)
 
-  // The curve goes into the line once; each frame only shows more of it.
-  useEffect(() => {
-    if (!curve) return
-    const pts = curve.getPoints(LINK_SEGMENTS)
-    const start = line.geometry.getAttribute('instanceStart') as THREE.InterleavedBufferAttribute
-    const arr = start.data.array as Float32Array
-    for (let i = 0; i < LINK_SEGMENTS; i++) {
-      const p0 = pts[i]!
-      const p1 = pts[i + 1]!
-      arr.set([p0.x, p0.y, p0.z, p1.x, p1.y, p1.z], i * 6)
-    }
-    start.data.needsUpdate = true
-  }, [curve, line])
+  // The curve goes into the set once; each frame only shows more of it.
+  const specs = useMemo((): readonly StrandSpec[] => {
+    if (!curve) return []
+    const gold = new THREE.Color(GOLD_BRIGHT)
+    return [{ curve, from: gold, to: gold, seed: strandSeed(id) }]
+  }, [curve, id])
+  useStrands(set, specs)
 
   // Milliseconds of draw-in played so far, and whether it's over.
   const played = useRef({ ms: 0, done: false })
   const at = useMemo(() => new THREE.Vector3(), [])
   // Written each frame through refs, the way three objects are meant to be.
-  const lineRef = useRef<LineSegments2>(null)
   const headRef = useRef<THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>>(null)
   useFrame((_, delta) => {
-    const ln = lineRef.current
     const hd = headRef.current
-    if (!ln || !hd) return
+    if (!hd) return
     const p = played.current
     const f = curve && !p.done && running ? step(p, delta) : null
     if (!f || !curve) {
-      ln.visible = false
+      set.setVisible(false)
       hd.visible = false
       return
     }
-    ln.visible = true
-    ln.geometry.instanceCount = Math.max(1, Math.round(f.grow * LINK_SEGMENTS))
-    ln.material.opacity = 0.95 * f.glow
+    set.setVisible(true)
+    set.setReveal(f.grow)
+    set.setOpacity(0.95 * f.glow)
     curve.getPoint(f.grow, at)
     const hp = hd.geometry.getAttribute('position') as THREE.BufferAttribute
     hp.setXYZ(0, at.x, at.y, at.z)
@@ -2261,7 +2219,7 @@ function YourLineDraw({
 
   return (
     <>
-      <primitive ref={lineRef} object={line} />
+      <primitive object={set.object} />
       <primitive ref={headRef} object={head} />
     </>
   )
@@ -2275,61 +2233,19 @@ function step(p: { ms: number; done: boolean }, delta: number) {
   return f
 }
 
-/** A business-to-business line is thinner than a shopper's, so the floors stay calm. */
-const SUPPLY_WIDTH_PX = 1.3
-
 /** From the buyer to the seller, bowing in toward the core like the shopper links. */
 function supplyCurve(a: Point3, b: Point3) {
   const [p0, p1, p2, p3] = linkControlPoints(a, b)
   return new THREE.CubicBezierCurve3(v3(p0), v3(p1), v3(p2), v3(p3))
 }
 
-/** Appends one curve as line segments, its colour running from `ca` to `cb`. */
-function pushCurve(
-  pos: number[],
-  col: number[],
-  curve: THREE.Curve<THREE.Vector3>,
-  ca: THREE.Color,
-  cb: THREE.Color,
-  c: THREE.Color
-) {
-  const pts = curve.getPoints(LINK_SEGMENTS)
-  for (let i = 0; i < LINK_SEGMENTS; i++) {
-    const p0 = pts[i]!
-    const p1 = pts[i + 1]!
-    pos.push(p0.x, p0.y, p0.z, p1.x, p1.y, p1.z)
-    c.copy(ca).lerp(cb, i / LINK_SEGMENTS)
-    col.push(c.r, c.g, c.b)
-    c.copy(ca).lerp(cb, (i + 1) / LINK_SEGMENTS)
-    col.push(c.r, c.g, c.b)
-  }
-}
-
-function fatLines(pos: number[], col: number[], width: number) {
-  const geo = new LineSegmentsGeometry()
-  if (pos.length > 0) {
-    geo.setPositions(pos)
-    geo.setColors(col)
-  }
-  const mat = new LineMaterial({
-    vertexColors: true,
-    linewidth: width,
-    transparent: true,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  })
-  mat.fog = true
-  const obj = new LineSegments2(geo, mat)
-  obj.frustumCulled = false
-  return obj
-}
-
 /**
  * Demo mode: businesses buying from businesses, one faint line each, down the
- * floors. In the kind colours a line runs from the buyer's colour to the
- * seller's, so a cafe buying from a woodshop reads as green into orange. A
+ * floors. A business-to-business line is thinner than a shopper's, so the
+ * floors stay calm. In the kind colours a line runs from the buyer's colour to
+ * the seller's, so a cafe buying from a woodshop reads as green into orange. A
  * picked business lights its own lines; a running trail dims them all.
- * Rebuilt only when the data, colours or pick change, never per frame.
+ * Refilled only when the data, colours or pick change, never per frame.
  */
 function SupplyLinks({
   shown,
@@ -2337,39 +2253,37 @@ function SupplyLinks({
   colorBy,
   selectedId,
   dimmed,
+  time,
 }: {
   shown: readonly Shown[]
   supply: readonly DemoSupplyLink[]
   colorBy: ColorBy
   selectedId: string | null
   dimmed: boolean
-}) {
-  const line = useMemo(() => {
+} & StrandProps) {
+  const set = useStrandSet('supply', time)
+  const specs = useMemo(() => {
     const byId = new Map(shown.map((s) => [s.b.id, s]))
-    const pos: number[] = []
-    const col: number[] = []
-    const ca = new THREE.Color()
-    const cb = new THREE.Color()
-    const c = new THREE.Color()
+    const out: StrandSpec[] = []
     for (const l of supply) {
       const a = byId.get(l.from)
       const b = byId.get(l.to)
       if (!a || !b || !a.on || !b.on) continue
       const lit = selectedId !== null && (l.from === selectedId || l.to === selectedId)
       const k = lit ? 0.8 : dimmed ? 0.05 : 0.13
-      ca.set(colorBy === 'category' ? familyColor(a.b.familyIndex) : GOLD).multiplyScalar(k)
-      cb.set(colorBy === 'category' ? familyColor(b.b.familyIndex) : GOLD).multiplyScalar(k)
-      pushCurve(pos, col, supplyCurve(a.p, b.p), ca, cb, c)
+      out.push({
+        curve: supplyCurve(a.p, b.p),
+        from: new THREE.Color(colorBy === 'category' ? familyColor(a.b.familyIndex) : GOLD).multiplyScalar(k),
+        to: new THREE.Color(colorBy === 'category' ? familyColor(b.b.familyIndex) : GOLD).multiplyScalar(k),
+        seed: strandSeed(`${l.from}>${l.to}`),
+      })
     }
-    return fatLines(pos, col, SUPPLY_WIDTH_PX)
+    return out
   }, [shown, supply, colorBy, selectedId, dimmed])
-  useLinkResolution(line)
-  useEffect(() => () => disposeLine(line), [line])
-  return <primitive object={line} />
+  useStrands(set, specs)
+  return <primitive object={set.object} />
 }
 
-/** The trail line is the widest on the map: it is what the reader is following. */
-const TRAIL_WIDTH_PX = 2.8
 /** One run of the spark along the newest hop, then a short rest. */
 const TRAIL_SPARK_MS = 1600
 const TRAIL_REST_MS = 500
@@ -2377,60 +2291,40 @@ const TRAIL_REST_MS = 500
 /**
  * Follow a Dollar: the path from the shoppers to the shop, then down the
  * supply lines. Hops already taken are bright gold, the rest of the way faint,
- * and a spark runs the newest hop while motion is on. Built once per stop.
+ * and a spark runs the newest hop while motion is on. The trail line is the
+ * widest on the map: it is what the reader is following. Filled once per stop.
  */
 function TrailPath({
   shown,
   trail,
   dot,
   motion,
+  time,
 }: {
   shown: readonly Shown[]
   trail: { ids: readonly string[]; stop: number }
   dot: THREE.Texture
   motion: boolean
-}) {
-  const { line, hop } = useMemo(() => {
+} & StrandProps) {
+  const set = useStrandSet('trail', time)
+  const { specs, hop } = useMemo(() => {
     const byId = new Map(shown.map((s) => [s.b.id, s]))
     const stops = trail.ids.map((id) => byId.get(id)).filter((s): s is Shown => !!s)
     const curves: THREE.Curve<THREE.Vector3>[] = []
     if (stops[0]) curves.push(linkCurve(stops[0]))
     for (let i = 1; i < stops.length; i++) curves.push(supplyCurve(stops[i - 1]!.p, stops[i]!.p))
-    const pos: number[] = []
-    const col: number[] = []
     const bright = new THREE.Color(GOLD_BRIGHT)
     const faint = new THREE.Color(GOLD).multiplyScalar(0.22)
-    const c = new THREE.Color()
-    curves.forEach((curve, i) => {
-      const tint = i <= trail.stop ? bright : faint
-      pushCurve(pos, col, curve, tint, tint, c)
-    })
     return {
-      line: fatLines(pos, col, TRAIL_WIDTH_PX),
+      specs: curves.map((curve, i): StrandSpec => {
+        const tint = i <= trail.stop ? bright : faint
+        return { curve, from: tint, to: tint, seed: strandSeed(stops[i]?.b.id ?? String(i)) }
+      }),
       hop: curves[Math.min(trail.stop, curves.length - 1)] ?? null,
     }
   }, [shown, trail])
-  const spark = useMemo(() => {
-    const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3))
-    const obj = new THREE.Points(
-      geo,
-      new THREE.PointsMaterial({
-        size: 4.2,
-        map: dot,
-        color: GOLD_BRIGHT,
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-      })
-    )
-    obj.frustumCulled = false
-    obj.visible = false
-    return obj
-  }, [dot])
-  useLinkResolution(line)
-  useEffect(() => () => disposeLine(line), [line])
-  useEffect(() => () => disposeAll([spark]), [spark])
+  useStrands(set, specs)
+  const spark = useHead(dot)
 
   // Each new stop starts its spark from the top of the hop.
   const started = useRef(0)
@@ -2459,7 +2353,7 @@ function TrailPath({
 
   return (
     <>
-      <primitive object={line} />
+      <primitive object={set.object} />
       <primitive ref={sparkRef} object={spark} />
     </>
   )
