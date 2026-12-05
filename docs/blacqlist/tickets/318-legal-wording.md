@@ -1,6 +1,6 @@
 # Ticket 318: Legal Wording, Spend Data and a Typo
 
-**Status:** PR #466 open. Founder (via Ops, 2026-12-05 ~7:50 AM): merge once CI is green, and change the community spend line in the same PR. Has to merge by Sun 6 Dec (before the Mon 7 freeze). If it misses that, it waits until after the D0 watch.
+**Status:** Merged #466 (`1e4062f`) 2026-12-05, founder via Ops ("merge once CI is green"). Prod deploy Ready Sat 5 Dec 08:07 ET.
 
 ## Why
 

@@ -1,6 +1,6 @@
 # Ticket 319: Collective Strands and Sky
 
-**Status:** Draft PR #467. Merges only with the founder's OK. OK by Sun 6 Dec → merge before D0 (Tue 8 Dec). Later → merge after the D0 watch.
+**Status:** Merged #467 (`fece831`) 2026-12-05, founder "merge 319 and 320". Prod deploy Ready Sat 5 Dec 11:28 ET.
 
 ## Why
 

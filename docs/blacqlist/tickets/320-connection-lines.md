@@ -1,6 +1,6 @@
 # Ticket 320: Connection Lines for Spenders and Owners
 
-**Status:** PR open, stacked on 319 (#467). Merges only with the founder's OK, after 319. OK by Sun 6 Dec → merge before D0 (Tue 8 Dec). Later → merge after the D0 watch.
+**Status:** Merged #468 (`df6c882`) 2026-12-05, founder "merge 319 and 320". Rebased onto main after #467 (same tree CI passed), CI 7/7 again before merge. Prod deploy Ready Sat 5 Dec 11:32 ET; `/api/health` and `/api/health/flows` 200, no error logs.
 
 ## Why
 
