@@ -30,7 +30,7 @@ interface Props {
 }
 
 /**
- * BLACQLight stories and city guides, in one scroll-snap rail below the
+ * BLACQLight stories and guides, in one scroll-snap rail below the
  * featured-article hero.
  *
  * This sits *beneath* `BlacqlightFeature` rather than replacing it: the newest
@@ -62,7 +62,7 @@ export function EditorialRail({ articles, guides }: Props) {
               id="editorial-rail-heading"
               className="font-headline text-[26px] md:text-[32px] text-brand-black"
             >
-              More Stories &amp; City Guides
+              More Stories &amp; Guides
             </h2>
           </div>
           <Link
@@ -84,7 +84,7 @@ export function EditorialRail({ articles, guides }: Props) {
             variable-length subtitles.
           */}
           <CardCarousel
-            ariaLabel="BLACQLight stories and city guides, horizontally scrollable"
+            ariaLabel="BLACQLight stories and guides, horizontally scrollable"
             itemClassName="w-[280px] md:w-[300px] [&>*]:h-full"
           >
             {[

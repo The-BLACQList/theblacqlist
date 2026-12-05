@@ -121,7 +121,7 @@ const columns: FooterColumn[] = [
     heading: 'Community',
     links: [
       { label: 'The BLACQLight', href: '/blacqlight', active: true },
-      { label: 'City Guides', href: '/guides', active: true },
+      { label: 'Guides', href: '/guides', active: true },
     ],
   },
 ]

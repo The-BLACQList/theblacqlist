@@ -6,9 +6,8 @@ import { GuideCard } from '@/components/editorial/GuideCard'
 import { resolveEditorialCover } from '@/lib/editorial/cover'
 
 export const metadata: Metadata = {
-  title: 'City Guides | The BLACQList',
-  description:
-    'Deep-dive guides to Black-owned businesses, neighborhoods, and culture in cities across the nation.',
+  title: 'Guides | The BLACQList',
+  description: 'Guides to finding, reviewing and running Black-owned businesses across the US.',
 }
 
 export default async function GuidesPage() {
@@ -35,14 +34,13 @@ export default async function GuidesPage() {
       {/* Hero */}
       <section className="px-4 py-14 md:py-20 max-w-[960px] mx-auto">
         <p className="font-subhead text-xs font-semibold text-amber uppercase tracking-widest mb-3">
-          City Guides
+          Guides
         </p>
         <h1 className="font-headline text-4xl md:text-5xl text-brand-black leading-tight mb-4">
           Your Insider Guide to Black-Owned America
         </h1>
         <p className="font-body text-base text-charcoal max-w-xl leading-relaxed">
-          Deep-dive guides to Black-owned businesses, neighborhoods, and culture in cities across
-          the nation.
+          Guides to finding, reviewing and running Black-owned businesses across the US.
         </p>
       </section>
 
