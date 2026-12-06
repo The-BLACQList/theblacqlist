@@ -7,6 +7,7 @@ import { BUSINESS_LEVELS, isBusinessLevel } from '@/lib/listings/levels'
 import { ORDER_PLATFORM_IDS, isZip } from '@/lib/listings/whereSold'
 import { expandSearchQuery } from '@/lib/search/wordFamilies'
 import {
+  businessesCategoryIds,
   expandTypeCategoryIds,
   isMappedType,
   parseCellKey,
@@ -145,6 +146,12 @@ export interface RawFacetParams {
   lat?: number
   lng?: number
   radius?: number
+  /**
+   * The Discover Businesses tab (ticket 322). With no `type`, the search asks
+   * for businesses and every business category, which leaves creator pages
+   * out. A `type` (a collection chip such as Professionals) wins over it.
+   */
+  businessesOnly?: boolean
 }
 
 /**
@@ -433,6 +440,7 @@ export async function resolveFacetParams(
   raw: RawFacetParams
 ): Promise<FacetResolution> {
   const mappedType = isMappedType(raw.type)
+  const businessesOnly = !!raw.businessesOnly && !raw.type
   const [categoryRes, cityRes, attrRes, categoryNodes] = await Promise.all([
     // A retired slug (ticket 313) from an old link answers as the kept one.
     raw.category
@@ -452,7 +460,9 @@ export async function resolveFacetParams(
       : Promise.resolve({ data: [] }),
     // Only a mapped type needs the tree. Business, event, job and vendor stay
     // exact `entity_type` matches and cost no extra query.
-    mappedType ? loadCategoryNodes(supabase) : Promise.resolve([] as CategoryNode[]),
+    mappedType || businessesOnly
+      ? loadCategoryNodes(supabase)
+      : Promise.resolve([] as CategoryNode[]),
   ])
 
   const categoryId = (categoryRes.data as { id: string } | null)?.id ?? null
@@ -471,7 +481,11 @@ export async function resolveFacetParams(
 
   // If the tree did not load, the ids come back empty and are sent as NULL, so
   // the search falls back to the exact type rather than failing.
-  const typeCategoryIds = mappedType ? expandTypeCategoryIds(raw.type, categoryNodes) : []
+  const typeCategoryIds = mappedType
+    ? expandTypeCategoryIds(raw.type, categoryNodes)
+    : businessesOnly
+      ? businessesCategoryIds(categoryNodes)
+      : []
   const typeLocations = mappedType ? [...typeLocationTypes(raw.type)] : []
 
   const levels = BUSINESS_LEVELS.filter((l) => raw.level?.includes(l))
@@ -493,7 +507,7 @@ export async function resolveFacetParams(
       p_q: raw.q?.trim() || null,
       p_category_id: categoryId,
       p_city_id: cityId,
-      p_entity_type: raw.type || null,
+      p_entity_type: raw.type || (businessesOnly ? 'business' : null),
       p_trust_tier: raw.trust_tier || null,
       // An empty array is the same as no filter, and it must be sent as NULL:
       // the RPC treats both as inert, but `[]` through PostgREST is a longer
@@ -655,6 +669,7 @@ export async function getFacetCounts(
   const { category, type } = rollupCells(cells, categories, {
     types: VALID_ENTITY_TYPES,
     activeType: resolved.p_entity_type,
+    activeTypeCategoryIds: resolved.p_type_category_ids,
     activeCategoryId: resolved.p_category_id,
   })
   return { ...counts, category, type }

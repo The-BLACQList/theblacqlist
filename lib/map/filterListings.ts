@@ -1,4 +1,5 @@
 import { isOpenNow } from '@/lib/listings/openStatus'
+import { listingKind } from '@/lib/listings/kind'
 import { distanceMiles } from '@/lib/map/distance'
 import { LIST_LIMIT } from '@/lib/map/rankListings'
 import type { MapFilters, MapListing } from '@/lib/map/types'
@@ -25,7 +26,9 @@ export function filterListings(listings: readonly MapListing[], f: MapFilters): 
     if (f.openNow && !(l.hours && isOpenNow(l.hours).open)) return false
     if (f.trustOnly && l.trustTier !== 'verified' && l.trustTier !== 'certified') return false
     if (f.categorySlug && l.categorySlug !== f.categorySlug) return false
-    if (f.entityType && l.entityType !== f.entityType) return false
+    // `entityType` holds a kind since ticket 322 (business, creator, event):
+    // the map's chips are the same three words as Discover's tabs.
+    if (f.entityType && listingKind(l.entityType) !== f.entityType) return false
     if (q && !`${l.name} ${l.category ?? ''}`.toLowerCase().includes(q)) return false
     if (f.near && distanceMiles(f.near, l) > f.near.radiusMiles) return false
     return true

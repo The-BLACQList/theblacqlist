@@ -30,6 +30,7 @@
 import type { ListingsParams } from '@/lib/listings/query'
 import { parseLocationParams, widerRadius } from '@/lib/listings/location-params'
 import { buildPageUrl } from '@/lib/listings/pagination'
+import { legacyTypeTab, parseDiscoverTab, tabEntityType } from '@/lib/listings/kind'
 
 /**
  * Every query-string key a discover-style page reads.
@@ -42,6 +43,13 @@ import { buildPageUrl } from '@/lib/listings/pagination'
  */
 export type DiscoverSearchParams = {
   q?: string
+  /** Businesses (absent), `creators` or `events` (ticket 322). See lib/listings/kind.ts. */
+  tab?: string
+  /**
+   * A collection on the Businesses tab, shown as a removable chip
+   * (`professional` reads "Professionals ×"). `creator`, `event` and
+   * `business` are old spellings of a tab; see canonicalTabQuery.
+   */
   type?: string
   category?: string
   city?: string
@@ -139,6 +147,41 @@ export function canonicalOpenNowQuery(params: DiscoverSearchParams): string | nu
 }
 
 /**
+ * The canonical query string when the URL names a tab the old way, or null
+ * when it is already canonical (ticket 322).
+ *
+ * `?type=creator` becomes `?tab=creators`, `?type=event` becomes
+ * `?tab=events`, and `?type=business` (the old Brick & Mortar door) becomes the
+ * Businesses tab with no chip. On the Creators and Events tabs a leftover
+ * `type` is dropped, since collections belong to Businesses. `?tab=businesses`
+ * is the default, so it is dropped too. Same reason as canonicalOpenNowQuery:
+ * the address bar, the controls and the results must say the same thing.
+ */
+export function canonicalTabQuery(params: DiscoverSearchParams): string | null {
+  const fromType = legacyTypeTab(params.type)
+  const tab = fromType ?? parseDiscoverTab(params.tab)
+  const typeStays = !fromType && tab === 'businesses'
+  const canonical = {
+    ...params,
+    tab: tab === 'businesses' ? undefined : tab,
+    type: typeStays ? params.type : undefined,
+  }
+  if (canonical.tab === params.tab && canonical.type === params.type) return null
+  return buildPageUrl(canonical, parsePage(params.page))
+}
+
+/**
+ * Both canonical fixes at once (open now, then the tab), or null when the URL
+ * is already canonical. An empty string means "the bare path".
+ */
+export function canonicalDiscoverQuery(params: DiscoverSearchParams): string | null {
+  const open = canonicalOpenNowQuery(params)
+  const afterOpen: DiscoverSearchParams =
+    open === null ? params : Object.fromEntries(new URLSearchParams(open))
+  return canonicalTabQuery(afterOpen) ?? open
+}
+
+/**
  * Maps a discover-style query string onto `queryListings` arguments.
  *
  * `withFacets` is the caller's call: only `/discover` renders the facet sidebar,
@@ -147,8 +190,11 @@ export function canonicalOpenNowQuery(params: DiscoverSearchParams): string | nu
  */
 export function parseDiscoverParams(
   params: DiscoverSearchParams,
-  options: { withFacets?: boolean } = {}
+  options: { withFacets?: boolean; tabs?: boolean } = {}
 ): ListingsParams {
+  // Discover and its city pages have tabs (ticket 322); /search does not.
+  const tab = options.tabs ? parseDiscoverTab(params.tab) : null
+  const type = tab ? (tabEntityType(tab) ?? (legacyTypeTab(params.type) ? undefined : params.type)) : params.type
   const location = parseLocationParams(params)
   // The distance sort cannot outlive the coordinates it sorts by: with no
   // location the RPC's NULLS-LAST ordering falls through to the next key and
@@ -157,7 +203,8 @@ export function parseDiscoverParams(
 
   return {
     q: params.q,
-    type: params.type,
+    type,
+    ...(tab === 'businesses' ? { businessesOnly: true } : {}),
     category: params.category,
     city: params.city,
     trust_tier: params.trust_tier,

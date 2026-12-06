@@ -12,13 +12,17 @@ import { ActiveFilterChips } from '@/components/discovery/ActiveFilterChips'
 import { DiscoveryGrid } from '@/components/discovery/DiscoveryGrid'
 import { UnderstoodNote } from '@/components/discovery/UnderstoodNote'
 import { SearchAssist } from '@/components/discovery/SearchAssist'
+import { DiscoverTabs } from '@/components/discovery/DiscoverTabs'
+import { TabEmptyState } from '@/components/discovery/TabEmptyState'
+import { parseDiscoverTab, tabEntityType } from '@/lib/listings/kind'
+import { tabHref } from '@/lib/listings/tabHref'
 import { shouldAssist } from '@/lib/search/assist'
 import { queryListings, LISTINGS_PAGE_SIZE } from '@/lib/listings/query'
 import { buildPageUrl } from '@/lib/listings/pagination'
 import { parseLocationParams } from '@/lib/listings/location-params'
 import {
   buildLocationEscapeUrls,
-  canonicalOpenNowQuery,
+  canonicalDiscoverQuery,
   parseDiscoverParams,
   hasFacetFilters,
   parsePage,
@@ -47,6 +51,7 @@ async function DiscoverContent({
 }) {
   const params = await searchParams
   const page = parsePage(params.page)
+  const tab = parseDiscoverTab(params.tab)
 
   // All-or-nothing: a partial or out-of-range location is dropped whole rather
   // than passed through, because the RPC treats a NULL in the triple as "no
@@ -57,7 +62,7 @@ async function DiscoverContent({
 
   const supabase = await createClient()
   const [result, { data: cities }, { data: categories }] = await Promise.all([
-    queryListings(parseDiscoverParams(params, { withFacets: true })),
+    queryListings(parseDiscoverParams(params, { withFacets: true, tabs: true })),
     supabase.from('cities').select('name, slug').order('name'),
     // Parents and subcategories both: the sidebar nests them into a tree, and
     // the chips need a subcategory's name or they show its raw slug.
@@ -84,10 +89,20 @@ async function DiscoverContent({
     filtersUnavailable: result.filtersUnavailable,
   }) ? (
     <SearchAssist
-      params={parseDiscoverParams(params)}
+      params={parseDiscoverParams(params, { tabs: true })}
       exactTotal={result.total}
     />
   ) : undefined
+
+  // Nothing on the tab at all, not a search or filter that missed (ticket 322).
+  const tabIsEmpty =
+    result.total === 0 &&
+    page === 1 &&
+    !params.q &&
+    !location &&
+    !hasFacetFilters(params) &&
+    !result.radiusUnavailable &&
+    !result.filtersUnavailable
 
   return (
     <div className="flex gap-6 lg:gap-8 items-start">
@@ -97,6 +112,7 @@ async function DiscoverContent({
           showDeals={isFeatureEnabled('coupons')}
           showOrderWhereSold={isFeatureEnabled('orderWhereSold')}
           showJobs={isFeatureEnabled('jobsOpen')}
+          tab={tab}
           cities={cities ?? []}
           categories={categories ?? []}
           groups={groups}
@@ -113,6 +129,7 @@ async function DiscoverContent({
               showDeals={isFeatureEnabled('coupons')}
               showOrderWhereSold={isFeatureEnabled('orderWhereSold')}
               showJobs={isFeatureEnabled('jobsOpen')}
+              tab={tab}
               cities={cities ?? []}
               categories={categories ?? []}
               groups={groups}
@@ -130,6 +147,9 @@ async function DiscoverContent({
 
         {/* A thin search filled by a rescue says so (ticket 317). */}
         <UnderstoodNote understood={result.understood} />
+        {tab !== 'businesses' && tabIsEmpty ? (
+          <TabEmptyState tab={tab} basePath="/discover" />
+        ) : (
         <DiscoveryGrid
           entities={result.entities}
           total={result.total}
@@ -145,9 +165,10 @@ async function DiscoverContent({
           filtersActive={hasFacetFilters(params)}
           widerRadiusUrl={widerRadiusUrl}
           clearLocationUrl={clearLocationUrl}
-          clearFiltersUrl="/discover"
+          clearFiltersUrl={tabHref('/discover', tab, {})}
           assist={assist}
         />
+        )}
       </div>
     </div>
   )
@@ -160,24 +181,28 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
   // `open_now=1` so the sidebar checkbox and chip match the results. proxy.ts
   // does this first as a real 307; this is the backstop, and it runs after the
   // loading.tsx shell has streamed, so on its own it would be a client hop.
-  const canonical = canonicalOpenNowQuery(params)
+  const canonical = canonicalDiscoverQuery(params)
   if (canonical !== null) redirect(`/discover${canonical}`)
+  const tab = parseDiscoverTab(params.tab)
 
   return (
     // As tall as its loader, so the footer never jumps in on a short page (ticket 272).
     <div className="min-h-screen">
       {/* Avenue banner — swaps with the selected type */}
-      <DiscoverBanner type={typeof params.type === 'string' ? params.type : null} />
+      <DiscoverBanner
+        type={tabEntityType(tab) ?? (typeof params.type === 'string' ? params.type : null)}
+      />
 
       {/* Search bar header */}
       <div className="border-b border-charcoal/10 bg-white">
-        <Container className="py-4">
+        <Container className="pt-4">
           <Suspense>
             <SearchBar
               placeholder="Search businesses, categories, or cities…"
               targetPath="/discover"
             />
           </Suspense>
+          <DiscoverTabs active={tab} basePath="/discover" params={params} className="mt-3" />
         </Container>
       </div>
 

@@ -100,7 +100,7 @@ export const EVAL_CATEGORIES: AssistantCategory[] = [
   { id: 'c-ins', slug: 'insurance', name: 'Insurance', parentId: 'p-pro' },
   { id: 'p-family', slug: 'family-education', name: 'Family & Education', parentId: null },
   { id: 'c-child', slug: 'childcare-centers', name: 'Childcare Centers', parentId: 'p-family' },
-  { id: 'p-events', slug: 'events-entertainment', name: 'Events & Entertainment', parentId: null },
+  { id: 'p-events', slug: 'events-entertainment', name: 'Event Services & Entertainment', parentId: null },
   { id: 'c-wedphoto', slug: 'wedding-photography', name: 'Wedding Photography', parentId: 'p-events' },
   { id: 'p-farm', slug: 'farms-agriculture', name: 'Farms & Agriculture', parentId: null },
   { id: 'c-farm', slug: 'farms-farm-stands', name: 'Farms & Farm Stands', parentId: 'p-farm' },

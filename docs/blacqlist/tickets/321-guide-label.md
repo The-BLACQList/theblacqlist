@@ -1,6 +1,6 @@
 # Ticket 321: Guide Label
 
-**Status:** Open PR, code only (no migration). Merge needs the founder's per-PR OK. The freeze starts Mon 7 Dec, so if there's no OK before then, it waits until after the D0 watch.
+**Status:** Merged #470 (`a5a293d`) 2026-12-06 with the founder's OK, before the Mon 7 Dec freeze. Code only (no migration).
 
 ## Why
 

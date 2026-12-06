@@ -20,7 +20,7 @@ const CATEGORIES: AssistCategory[] = [
   { id: 'tax', name: 'Accounting & Tax Preparation', slug: 'accounting-tax-preparation', parentId: PRO },
   { id: 'notary', name: 'Notary & Document Services', slug: 'notary-document-services', parentId: PRO },
   { id: 'ins', name: 'Insurance', slug: 'insurance', parentId: PRO },
-  { id: EVENTS, name: 'Events & Entertainment', slug: 'events-entertainment', parentId: null },
+  { id: EVENTS, name: 'Event Services & Entertainment', slug: 'events-entertainment', parentId: null },
   { id: 'plan', name: 'Event Planning', slug: 'event-planning', parentId: EVENTS },
   { id: 'supplies', name: 'Party Supplies & Rentals', slug: 'party-supplies-rentals', parentId: EVENTS },
   { id: 'venue', name: 'Venue Rental', slug: 'venue-rental', parentId: EVENTS },

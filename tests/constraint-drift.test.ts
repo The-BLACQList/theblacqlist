@@ -213,18 +213,21 @@ describe('Products & Services is binned by location_type', () => {
     expect(parsed.data?.location_type).toEqual([...PRODUCTS_SERVICES_LOCATION_TYPES])
   })
 
-  it('the tile href and the tile count both read the constant', () => {
+  it('the tile href and the tile count both read the same lists', () => {
     // Source text rather than imports: both modules are server/JSX components
     // that pull in next/link and next/navigation, neither of which loads under
     // this suite's `environment: 'node'`. What matters is that neither file
-    // carries its own copy of the list.
+    // carries its own copy of the list. Since ticket 322 the doors read the
+    // How You Get It groups (BRICK_DOOR_VALUES, PRODUCTS_DOOR_VALUES).
     const avenues = source('components/home/TheAvenues.tsx')
-    expect(avenues).toContain('PRODUCTS_SERVICES_LOCATION_TYPES')
-    expect(avenues).toContain("location_type=${PRODUCTS_SERVICES_LOCATION_TYPES.join(',')}")
+    expect(avenues).toContain("PRODUCTS_DOOR_VALUES = howYouGetItValues(['come', 'online'])")
+    expect(avenues).toContain("location_type=${PRODUCTS_DOOR_VALUES.join(',')}")
+    expect(avenues).toContain("location_type=${BRICK_DOOR_VALUES.join(',')}")
     expect(avenues).not.toContain('discover?type=service_provider')
 
     const home = source('app/page.tsx')
-    expect(home).toContain('PRODUCTS_SERVICES_LOCATION_TYPES')
+    expect(home).toContain('countBusinessesWith(PRODUCTS_DOOR_VALUES)')
+    expect(home).toContain('countBusinessesWith(BRICK_DOOR_VALUES)')
     // The facet scan must actually select the column it now counts.
     expect(home).toMatch(/\.select\('category_id, entity_type, location_type'\)/)
   })

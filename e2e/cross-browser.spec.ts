@@ -50,9 +50,11 @@ test.describe('L. Cross-browser critical paths', () => {
     const errors = trackConsoleErrors(page)
 
     await loginAsOwner(page) // lands on /dashboard
-    await page.goto('/add-business')
+    // Ticket 322: a bare /add-business shows "What Are You Adding?" first;
+    // ?as=business is the Business card's own link.
+    await page.goto('/add-business?as=business')
     await page.locator('main').first().waitFor()
-    await expect(page.getByRole('heading', { name: 'Add your business' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Add Your Business' })).toBeVisible()
 
     // Walk step 1 → step 2 of the quick start (ticket 126). A heading
     // assertion alone would pass on a page whose form never mounted; advancing

@@ -13,8 +13,8 @@ import {
   ENTITY_TYPE_LABEL,
   TRUST_TIER_LABEL,
   OWNERSHIP_LABEL_MAP,
-  LOCATION_TYPE_LABEL,
 } from '@/components/discovery/facetConstants'
+import { howYouGetItChips, removeHowYouGetItChip } from '@/lib/listings/howYouGetIt'
 import { parseLocationFromQuery } from '@/lib/listings/location-params'
 import { isBusinessLevel, LEVEL_META } from '@/lib/listings/levels'
 import { isOrderPlatform, ORDER_PLATFORMS } from '@/lib/listings/whereSold'
@@ -73,17 +73,19 @@ export function ActiveFilterChips({
       onRemove: () => setParam('ownership', ''),
     })
 
-  // Where the business operates. Distinct from the Near You filter below, which is
-  // about where the SEARCHER is — this one has no coordinates in it.
+  // How You Get It (ticket 322). Distinct from the Near You filter below, which
+  // is about where the SEARCHER is: this one has no coordinates in it.
   //
-  // One chip per selected type, not one chip for the key. Products & Services
-  // arrives as four types at once, and a single "Where they operate" chip that
-  // cleared all four would give the caller no way to drop just one of them —
-  // the same reason price and attrs render per value below.
-  for (const value of getCsv('location_type'))
+  // One chip per shopper word, not one per stored value and not one for the
+  // whole key. The Products & Services door arrives as two words at once, and
+  // each can go on its own. A value from an old link that fills no whole word
+  // still gets a chip, so it can be seen and removed.
+  const locationTypes = getCsv('location_type')
+  for (const chip of howYouGetItChips(locationTypes))
     chips.push({
-      label: LOCATION_TYPE_LABEL[value] ?? value,
-      onRemove: () => removeCsv('location_type', value),
+      label: chip.label,
+      onRemove: () =>
+        setParam('location_type', removeHowYouGetItChip(locationTypes, chip).join(',')),
     })
 
   // One chip per level, so "Makers" can go while "Suppliers" stays.

@@ -16,6 +16,7 @@ import {
   type FacetCounts,
 } from '@/lib/listings/facets'
 import { listingMatchesType } from '@/lib/listings/type-shortcuts'
+import { listingKind } from '@/lib/listings/kind'
 import { stripFillerPhrases, withTechIt } from '@/lib/search/understand'
 import { loadRescueCategories } from '@/lib/search/rescueCategories'
 import { runRescue, type Understood } from '@/lib/search/rescue'
@@ -53,6 +54,11 @@ export interface ListingsParams {
   withFacets?: boolean
   /** When true, never add paid slots (the AI assistant, which shows organic results only). */
   noSponsored?: boolean
+  /**
+   * The Discover Businesses tab (ticket 322): no creators, events or jobs.
+   * See RawFacetParams.businessesOnly.
+   */
+  businessesOnly?: boolean
 }
 
 export interface ListingsResult {
@@ -292,9 +298,16 @@ export async function queryListings(
     lat: params.lat,
     lng: params.lng,
     radius: params.radius,
+    businessesOnly: params.businessesOnly,
   })
 
   const wantFacets = !!params.withFacets
+  // The search keeps creator pages off the Businesses tab. An event filed
+  // under a business category would still match it, so the page drops any
+  // row that is not a business. None are published today (prod, 2026-12-06);
+  // an exclude argument in the SQL would make the total exact too.
+  const offTab = (entityType: string | null | undefined): boolean =>
+    !!params.businessesOnly && listingKind(entityType) !== 'business'
   const jobsOpen = isFeatureEnabled('jobsOpen')
 
   // A slug that does not exist is not "no filter" — it is a filter nothing can
@@ -459,6 +472,7 @@ export async function queryListings(
     // Jobs closed (ticket 291). The RPC leaves them out too since ticket 317;
     // this stays for a database without that migration.
     if (!jobsOpen) organicEntities = organicEntities.filter((e) => e.entity_type !== 'job')
+    organicEntities = organicEntities.filter((e) => !offTab(e.entity_type))
   }
 
   const facets =
@@ -488,6 +502,7 @@ export async function queryListings(
         // Ticket 303: a restricted owner's page is not shown, paid slot or not.
         if ((raw as RawRow & { discover_hold?: boolean }).discover_hold) continue
         if (!jobsOpen && raw.entity_type === 'job') continue
+        if (offTab(raw.entity_type)) continue
         if (activeType && !listingMatchesType(activeType, raw, typeIds)) continue
         const position = sp.position ?? 1
         const entity: DiscoveryEntity = {

@@ -29,22 +29,12 @@ import { NO_FILTERS, filterListings, sortByDistance } from '@/lib/map/filterList
 import { pickTiles, rankListings } from '@/lib/map/rankListings'
 import type { MapFilters, MapListing, MapPlace, NearMe } from '@/lib/map/types'
 import { phonePadding } from '@/components/map/phonePadding'
+import { DISCOVER_TABS, listingKind } from '@/lib/listings/kind'
 import { useFollowSelection } from '@/components/map/useFollowSelection'
 import { useNearMeOverlay } from '@/components/map/useNearMeOverlay'
 
 export type { MapListing }
 
-const TYPE_LABELS: Record<string, string> = {
-  business: 'Businesses',
-  restaurant: 'Restaurants',
-  service_provider: 'Services',
-  vendor: 'Vendors',
-  professional: 'Professionals',
-  creative: 'Creatives',
-  event: 'Events',
-  job: 'Jobs',
-  creator: 'Creators',
-}
 
 /**
  * The map explorer. Desktop: a docked panel beside the map. Phone: the map
@@ -120,12 +110,14 @@ export function MapExplore() {
     for (const l of listings) if (l.categorySlug && l.category) seen.set(l.categorySlug, l.category)
     return [...seen].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label))
   }, [listings])
+  // The type chips are Discover's three tabs (ticket 322): every collection
+  // (restaurants, services, professionals…) is a Business here too. A chip
+  // shows only for a kind the map holds, and the row only with two or more.
   const entityTypes = useMemo(
     () =>
-      [...new Set(listings.map((l) => l.entityType))]
-        .filter((t) => TYPE_LABELS[t])
-        .sort()
-        .map((value) => ({ value, label: TYPE_LABELS[value]! })),
+      DISCOVER_TABS.filter((t) => listings.some((l) => listingKind(l.entityType) === t.kind)).map(
+        (t) => ({ value: t.kind, label: t.label })
+      ),
     [listings]
   )
   // The panel line reads "N Black-owned businesses", so Ally listings stay on

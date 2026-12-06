@@ -1,4 +1,4 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { Suspense } from 'react'
 import Link from 'next/link'
 import type { Metadata } from 'next'
@@ -11,6 +11,7 @@ import { buildPageUrl } from '@/lib/listings/pagination'
 import { parseLocationParams } from '@/lib/listings/location-params'
 import {
   buildLocationEscapeUrls,
+  canonicalTabQuery,
   parseDiscoverParams,
   hasFacetFilters,
   parsePage,
@@ -27,6 +28,10 @@ import { UnderstoodNote } from '@/components/discovery/UnderstoodNote'
 import { HappeningNowStrip } from '@/components/discovery/HappeningNowStrip'
 import { SearchAssist } from '@/components/discovery/SearchAssist'
 import { shouldAssist } from '@/lib/search/assist'
+import { DiscoverTabs } from '@/components/discovery/DiscoverTabs'
+import { TabEmptyState } from '@/components/discovery/TabEmptyState'
+import { parseDiscoverTab } from '@/lib/listings/kind'
+import { tabHref } from '@/lib/listings/tabHref'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -102,11 +107,12 @@ async function CityContent({
 }) {
   const params = await searchParams
   const page = parsePage(params.page)
+  const tab = parseDiscoverTab(params.tab)
 
   const supabase = await createClient()
   const [result, { data: categories }] = await Promise.all([
     queryListings({
-      ...parseDiscoverParams(params, { withFacets: true }),
+      ...parseDiscoverParams(params, { withFacets: true, tabs: true }),
       // The route segment is the city, and it overrides whatever `?city=` says.
       // A visitor on /discover/atlanta with a stale `?city=houston` in the URL is
       // on the Atlanta page and gets Atlanta.
@@ -143,10 +149,20 @@ async function CityContent({
     filtersUnavailable: result.filtersUnavailable,
   }) ? (
     <SearchAssist
-      params={{ ...parseDiscoverParams(params), city: city.slug }}
+      params={{ ...parseDiscoverParams(params, { tabs: true }), city: city.slug }}
       exactTotal={result.total}
     />
   ) : undefined
+
+  // Nothing on the tab at all, not a search or filter that missed (ticket 322).
+  const tabIsEmpty =
+    result.total === 0 &&
+    page === 1 &&
+    !params.q &&
+    !location &&
+    !hasFacetFilters(params) &&
+    !result.radiusUnavailable &&
+    !result.filtersUnavailable
 
   return (
     <div className="flex gap-6 lg:gap-8 items-start">
@@ -157,6 +173,7 @@ async function CityContent({
           showDeals={isFeatureEnabled('coupons')}
           showOrderWhereSold={isFeatureEnabled('orderWhereSold')}
           showJobs={isFeatureEnabled('jobsOpen')}
+          tab={tab}
           categories={categories ?? []}
           groups={groups}
           counts={counts}
@@ -170,6 +187,7 @@ async function CityContent({
               showDeals={isFeatureEnabled('coupons')}
               showOrderWhereSold={isFeatureEnabled('orderWhereSold')}
               showJobs={isFeatureEnabled('jobsOpen')}
+              tab={tab}
               categories={categories ?? []}
               groups={groups}
               counts={counts}
@@ -186,6 +204,9 @@ async function CityContent({
 
         {/* A thin search filled by a rescue says so (ticket 317). */}
         <UnderstoodNote understood={result.understood} />
+        {tab !== 'businesses' && tabIsEmpty ? (
+          <TabEmptyState tab={tab} basePath={basePath} />
+        ) : (
         <DiscoveryGrid
           entities={result.entities}
           total={result.total}
@@ -201,9 +222,10 @@ async function CityContent({
           filtersActive={hasFacetFilters(params)}
           widerRadiusUrl={widerRadiusUrl}
           clearLocationUrl={clearLocationUrl}
-          clearFiltersUrl={basePath}
+          clearFiltersUrl={tabHref(basePath, tab, {})}
           assist={assist}
         />
+        )}
       </div>
     </div>
   )
@@ -217,6 +239,13 @@ export default async function CityPage({ params, searchParams }: PageProps) {
   if (!city) notFound()
 
   const locationLabel = city.states ? `${city.name}, ${city.states.code}` : city.name
+
+  // Old `?type=creator` / `?type=event` links (ticket 322). proxy.ts sends the
+  // real 307; this is the backstop, as on /discover.
+  const query = await searchParams
+  const canonical = canonicalTabQuery(query)
+  if (canonical !== null) redirect(`/discover/${citySlug}${canonical}`)
+  const tab = parseDiscoverTab(query.tab)
 
   return (
     <>
@@ -234,7 +263,7 @@ export default async function CityPage({ params, searchParams }: PageProps) {
 
       {/* City header */}
       <div className="border-b border-charcoal/10 bg-white">
-        <Container className="py-5">
+        <Container className="pt-5">
           <nav
             aria-label="Breadcrumb"
             className="flex items-center gap-1.5 font-subhead text-xs text-charcoal-soft mb-2"
@@ -251,6 +280,12 @@ export default async function CityPage({ params, searchParams }: PageProps) {
           {city.metro_area && (
             <p className="font-body text-sm text-charcoal-soft mt-1">{city.metro_area}</p>
           )}
+          <DiscoverTabs
+            active={tab}
+            basePath={`/discover/${citySlug}`}
+            params={query}
+            className="mt-3"
+          />
         </Container>
       </div>
 

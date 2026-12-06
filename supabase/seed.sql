@@ -181,7 +181,7 @@ INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VAL
   ('c0000001-0000-0000-0000-000000000005', 'Professional Services',        'professional-services',       NULL, 5,  true),
   ('c0000001-0000-0000-0000-000000000006', 'Creative & Media',             'creative-media',              NULL, 6,  true),
   ('c0000001-0000-0000-0000-000000000007', 'Home & Living',                'home-living',                 NULL, 7,  true),
-  ('c0000001-0000-0000-0000-000000000008', 'Events & Entertainment',       'events-entertainment',        NULL, 8,  true),
+  ('c0000001-0000-0000-0000-000000000008', 'Event Services & Entertainment', 'events-entertainment',        NULL, 8,  true),
   ('c0000001-0000-0000-0000-000000000009', 'Education & Tutoring',         'education-tutoring',          NULL, 9,  true),
   ('c0000001-0000-0000-0000-000000000010', 'Automotive',                   'automotive',                  NULL, 10, true),
   ('c0000001-0000-0000-0000-000000000011', 'Childcare & Family',           'childcare-family',            NULL, 11, true),
@@ -307,7 +307,7 @@ ON CONFLICT (slug) DO NOTHING;
 
 
 -- ---------------------------------------------------------------------------
--- SUBCATEGORIES — Events & Entertainment (parent: c0000001-0000-0000-0000-000000000008)
+-- SUBCATEGORIES — Event Services & Entertainment (parent: c0000001-0000-0000-0000-000000000008)
 -- ---------------------------------------------------------------------------
 INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VALUES
   ('c0000002-0008-0000-0000-000000000001', 'Event Planning',            'event-planning',           'c0000001-0000-0000-0000-000000000008', 1, true),

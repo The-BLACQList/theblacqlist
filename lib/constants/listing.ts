@@ -133,6 +133,39 @@ export const PRODUCTS_SERVICES_LOCATION_TYPES = [
   'traveling',
 ] as const satisfies readonly LocationType[]
 
+/**
+ * How You Get It (ticket 322): the shopper's four words over the six stored
+ * `location_type` values. One set of words on Discover, its chips and the map.
+ *
+ * [Decision — founder, 2026-12-06] Businesses are sorted two ways, by Category
+ * and by How You Get It. The owner question keeps its own wording (A Place
+ * They Visit, I Come to Them, Online or Shipped, Pop-Ups and Markets, in
+ * lib/categories/sorting-guide.ts) and no stored value changes.
+ *
+ * `hybrid` (a storefront that also sells online) sits in two groups on
+ * purpose: a shopper looking for either finds it. LOCATION_TYPE_META above
+ * keeps the per-value labels for the places that describe one listing.
+ *
+ * Since 322 the home Products & Services door links to They Come to You plus
+ * Online & Shipped, not PRODUCTS_SERVICES_LOCATION_TYPES. That constant stays
+ * for the old `?type=service_provider` link, which is now a "Services" chip.
+ */
+export const HOW_YOU_GET_IT = [
+  { id: 'visit', label: 'Visit Them', values: ['physical', 'hybrid'] },
+  { id: 'come', label: 'They Come to You', values: ['service_area'] },
+  { id: 'online', label: 'Online & Shipped', values: ['virtual', 'national', 'hybrid'] },
+  { id: 'popup', label: 'Pop-Ups & Markets', values: ['traveling'] },
+] as const satisfies readonly {
+  id: string
+  label: string
+  values: readonly LocationType[]
+}[]
+
+export type HowYouGetItId = (typeof HOW_YOU_GET_IT)[number]['id']
+
+/** The filter's heading, wherever it shows. */
+export const HOW_YOU_GET_IT_TITLE = 'How You Get It'
+
 export const VALID_CTA_TYPES = [
   'book',
   'order',

@@ -13,7 +13,15 @@ import { bannerPhotoFor } from '@/components/discovery/DiscoverBanner'
 import { cn } from '@/lib/utils'
 import { avenuesEyebrow, jobsTileLabel } from '@/lib/listings/jobEntryPoints'
 import { PHOTO_FOCAL } from '@/lib/design/surfaces'
-import { PRODUCTS_SERVICES_LOCATION_TYPES } from '@/lib/constants/listing'
+import { howYouGetItValues } from '@/lib/listings/howYouGetIt'
+
+/**
+ * The How You Get It values behind the two doors that are not a type
+ * (ticket 322). app/page.tsx counts from these same lists, so the number on a
+ * door and the page behind it cannot disagree.
+ */
+export const BRICK_DOOR_VALUES = howYouGetItValues(['visit'])
+export const PRODUCTS_DOOR_VALUES = howYouGetItValues(['come', 'online'])
 
 export interface AvenueCounts {
   brick: number
@@ -42,24 +50,32 @@ interface Avenue {
   banner: string
 }
 
-// The founder's six categories, verbatim. Composite avenues pass their primary
-// type to /discover; counts sum every underlying entity type they cover.
+// The founder's six categories, verbatim. [Decision — founder, 2026-12-06,
+// ticket 322] The six keep their names and art; only where they land changed.
+// Brick & Mortar and Products & Services open Businesses with a How You Get It
+// filter set (Visit Them; They Come to You + Online & Shipped), Professionals
+// and Creatives open Businesses with their collection chip, and Events opens
+// the Events tab.
 const AVENUES: Avenue[] = [
-  { key: 'brick', label: 'Brick & Mortar', verb: 'shops & storefronts', href: '/discover?type=business', icon: Store, banner: 'business' },
-  // Not `?type=…`: this avenue is a location_type bin, not an entity_type one.
-  // See PRODUCTS_SERVICES_LOCATION_TYPES — app/page.tsx counts from the same
-  // constant, so the number on the tile and the page behind it cannot disagree.
+  {
+    key: 'brick',
+    label: 'Brick & Mortar',
+    verb: 'shops & storefronts',
+    href: `/discover?location_type=${BRICK_DOOR_VALUES.join(',')}`,
+    icon: Store,
+    banner: 'business',
+  },
   {
     key: 'products',
     label: 'Products & Services',
     verb: 'shop & book',
-    href: `/discover?location_type=${PRODUCTS_SERVICES_LOCATION_TYPES.join(',')}`,
+    href: `/discover?location_type=${PRODUCTS_DOOR_VALUES.join(',')}`,
     icon: ShoppingBag,
     banner: 'service_provider',
   },
   { key: 'professionals', label: 'Professionals', verb: 'consult & advise', href: '/discover?type=professional', icon: Briefcase, banner: 'professional' },
   { key: 'creatives', label: 'Creatives', verb: 'commission & collect', href: '/discover?type=creative', icon: Palette, banner: 'creative' },
-  { key: 'events', label: 'Events', verb: 'pull up', href: '/discover?type=event', icon: CalendarDays, banner: 'event' },
+  { key: 'events', label: 'Events', verb: 'pull up', href: '/discover?tab=events', icon: CalendarDays, banner: 'event' },
   { key: 'jobs', label: 'Jobs', verb: 'find your next role', href: '/jobs', icon: Handshake, banner: 'job' },
 ]
 
