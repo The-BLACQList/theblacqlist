@@ -11,7 +11,7 @@ import type { DiscoveryEntity } from '@/types'
 export const CATEGORIES: AssistantCategory[] = [
   { id: 'c-pro', slug: 'professional-services', name: 'Professional Services', parentId: null },
   { id: 'c-law', slug: 'law-legal-services', name: 'Law & Legal Services', parentId: 'c-pro' },
-  { id: 'c-events', slug: 'events-entertainment', name: 'Events & Entertainment', parentId: null },
+  { id: 'c-events', slug: 'events-entertainment', name: 'Event Services & Entertainment', parentId: null },
   { id: 'c-plan', slug: 'event-planning', name: 'Event Planning', parentId: 'c-events' },
   { id: 'c-food', slug: 'food-drink', name: 'Food & Drink', parentId: null },
   { id: 'c-bake', slug: 'bakeries-pastry-shops', name: 'Bakeries & Pastry Shops', parentId: 'c-food' },

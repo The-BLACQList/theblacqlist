@@ -124,6 +124,23 @@ export function expandTypeCategoryIds(
 }
 
 /**
+ * The Businesses tab (ticket 322): every category except the Creators &
+ * Influencers group and its children. Sent with `entity_type='business'`, the
+ * search's type predicate then reads "a business, or anything filed under a
+ * business category", which keeps creator pages out of the tab without a
+ * change to the SQL. Events and jobs are kept out by the query itself.
+ */
+export function businessesCategoryIds(categories: readonly CategoryNode[]): string[] {
+  const creatorSlugs = new Set(typeCategorySlugs('creator'))
+  const creatorParents = new Set(
+    categories.filter((c) => creatorSlugs.has(c.slug)).map((c) => c.id)
+  )
+  return categories
+    .filter((c) => !creatorParents.has(c.id) && !(c.parent_id && creatorParents.has(c.parent_id)))
+    .map((c) => c.id)
+}
+
+/**
  * The same test the SQL type predicate runs, for rows already in memory.
  * `typeCategoryIds` must come from expandTypeCategoryIds for the same type.
  */
@@ -179,6 +196,12 @@ export interface RollupOptions {
   activeType?: string | null
   /** The active category id, if any. Type counts respect it. */
   activeCategoryId?: string | null
+  /**
+   * The category ids the search was sent with the active type, when the
+   * caller already has them. The Businesses tab (ticket 322) sends `business`
+   * with every non-creator category, which expandTypeCategoryIds cannot know.
+   */
+  activeTypeCategoryIds?: readonly string[] | null
 }
 
 /**
@@ -201,7 +224,7 @@ export function rollupCells(
   const byId = new Map(categories.map((c) => [c.id, c]))
 
   const activeTypeIds = opts.activeType
-    ? new Set(expandTypeCategoryIds(opts.activeType, categories))
+    ? new Set(opts.activeTypeCategoryIds ?? expandTypeCategoryIds(opts.activeType, categories))
     : null
 
   const category: Record<string, number> = {}

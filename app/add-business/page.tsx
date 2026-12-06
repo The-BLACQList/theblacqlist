@@ -9,11 +9,21 @@ import {
 } from '@/lib/listings/creatorCategories'
 import { quickStartMode } from '@/lib/listings/quickStart'
 import { QuickStart } from './_components/quick-start/QuickStart'
+import { AddChooser } from './_components/AddChooser'
 import { loadCategoryLevels } from '@/lib/listings/levelRows'
 
 interface PageProps {
   /** `name` is the admin prefill from /admin/receipts/unlisted (ticket 168). */
   searchParams: Promise<{ as?: string | string[]; name?: string | string[] }>
+}
+
+/**
+ * True when the link already says which kind of page (ticket 322): `?as=` is
+ * business or creator, or an admin "Add as a listing" name rides along (always
+ * a business). Otherwise the page opens on "What Are You Adding?".
+ */
+function kindChosen(as: string | string[] | undefined, name: string | string[] | undefined): boolean {
+  return as === 'business' || as === 'creator' || (typeof name === 'string' && name.trim() !== '')
 }
 
 // `?as=creator` (ticket 132) runs the same quick start worded for a person.
@@ -49,12 +59,36 @@ export default async function AddBusinessPage({ searchParams }: PageProps) {
     data: { user },
   } = await supabase.auth.getUser()
 
+  const chosen = kindChosen(as, name)
+
+  // Back to the same step after signing in: the chooser, or the picked kind.
   if (!user)
     redirect(
-      creator
-        ? `/sign-in?next=${encodeURIComponent('/add-business?as=creator')}`
+      chosen && (as === 'business' || as === 'creator')
+        ? `/sign-in?next=${encodeURIComponent(`/add-business?as=${mode}`)}`
         : '/sign-in?next=/add-business'
     )
+
+  if (!chosen) {
+    return (
+      <main className="min-h-screen bg-pale-lavender px-4 pt-16 pb-16">
+        <div className="mx-auto max-w-[1100px] py-10">
+          <div className="mb-8 max-w-[640px]">
+            <p className="mb-2 font-subhead text-sm font-semibold uppercase tracking-widest text-amber">
+              Get Listed
+            </p>
+            <h1 className="mb-3 font-headline text-3xl text-brand-black md:text-4xl">
+              What Are You Adding?
+            </h1>
+            <p className="font-subhead text-base leading-relaxed text-charcoal">
+              Pick one. You can add more pages later.
+            </p>
+          </div>
+          <AddChooser showEvent={isFeatureEnabled('postingSubmissions')} />
+        </div>
+      </main>
+    )
+  }
 
   const [{ data: categoryRows }, { data: cityRows }] = await Promise.all([
     supabase

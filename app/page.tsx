@@ -9,12 +9,21 @@ import { attachLevels } from '@/lib/listings/levelRows'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { resolveCoverImage } from '@/lib/listings/coverImage'
 import { resolveEditorialCover } from '@/lib/editorial/cover'
-import { PRODUCTS_SERVICES_LOCATION_TYPES } from '@/lib/constants/listing'
-import { expandTypeCategoryIds, listingMatchesType } from '@/lib/listings/type-shortcuts'
+import {
+  businessesCategoryIds,
+  expandTypeCategoryIds,
+  listingMatchesType,
+} from '@/lib/listings/type-shortcuts'
+import { listingKind } from '@/lib/listings/kind'
 import { HomeHero } from '@/components/home/HomeHero'
 import { HomeTriptych } from '@/components/home/HomeTriptych'
 import { HomeMapBand } from '@/components/home/HomeMapBand'
-import { TheAvenues, type AvenueCounts } from '@/components/home/TheAvenues'
+import {
+  TheAvenues,
+  BRICK_DOOR_VALUES,
+  PRODUCTS_DOOR_VALUES,
+  type AvenueCounts,
+} from '@/components/home/TheAvenues'
 import { HomeCategories, type CategoryTile } from '@/components/home/HomeCategories'
 import { FreshFinds } from '@/components/home/FreshFinds'
 import { MicrositeShowcase } from '@/components/home/MicrositeShowcase'
@@ -126,17 +135,28 @@ export default async function HomePage() {
   // Live counts per category from one published-listings scan
   const categoryCounts = new Map<string, number>()
   const typeCounts = new Map<string, number>()
-  // Counted separately from typeCounts because this avenue is binned by
-  // location_type, not entity_type — see PRODUCTS_SERVICES_LOCATION_TYPES.
-  const productsServices: Set<string> = new Set(PRODUCTS_SERVICES_LOCATION_TYPES)
-  let productsServicesCount = 0
   for (const row of listingFacetRes.data ?? []) {
     if (row.category_id)
       categoryCounts.set(row.category_id, (categoryCounts.get(row.category_id) ?? 0) + 1)
     typeCounts.set(row.entity_type, (typeCounts.get(row.entity_type) ?? 0) + 1)
-    if (row.location_type && productsServices.has(row.location_type)) productsServicesCount += 1
   }
   const categoryNodes = categoriesRes.data ?? []
+  // Brick & Mortar and Products & Services (ticket 322) open the Businesses
+  // tab with a How You Get It filter. Counted the way that tab searches
+  // (lib/listings/facets.ts businessesOnly, lib/listings/query.ts offTab): a
+  // business-kind row, typed `business` or filed outside the creator group,
+  // whose location_type is one of the door's values. The two doors overlap on
+  // `hybrid` (a storefront that also ships), as the filter does.
+  const businessCategories = new Set(businessesCategoryIds(categoryNodes))
+  const countBusinessesWith = (values: readonly string[]): number =>
+    (listingFacetRes.data ?? []).filter(
+      (row) =>
+        listingKind(row.entity_type) === 'business' &&
+        (row.entity_type === 'business' ||
+          (!!row.category_id && businessCategories.has(row.category_id))) &&
+        !!row.location_type &&
+        values.includes(row.location_type)
+    ).length
   // Professionals and Creatives link to ?type=professional / ?type=creative,
   // which since 2026-09-24 also match their mapped categories. Counting with
   // the same helper keeps each tile's number equal to what its link returns.
@@ -150,12 +170,10 @@ export default async function HomePage() {
   const jobsOpen = isFeatureEnabled('jobsOpen')
   const openRoles = jobsOpen ? await countOpenRoles(supabase).catch(() => null) : null
   const avenueCounts: AvenueCounts = withJobsCount({
-    // Brick & Mortar is still entity_type, matching its own unchanged href. The
-    // two bins can therefore overlap — an online-only `business` is counted in
-    // both — but each tile's number matches the page it links to, which is the
-    // only thing either tile has ever claimed.
-    brick: (typeCounts.get('business') ?? 0) + (typeCounts.get('restaurant') ?? 0),
-    products: productsServicesCount,
+    // Each door's number matches the page it links to, which is the only
+    // thing a door has ever claimed.
+    brick: countBusinessesWith(BRICK_DOOR_VALUES),
+    products: countBusinessesWith(PRODUCTS_DOOR_VALUES),
     professionals: countMappedType('professional'),
     creatives: countMappedType('creative'),
     events: typeCounts.get('event') ?? 0,

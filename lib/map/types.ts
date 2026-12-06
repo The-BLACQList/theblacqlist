@@ -53,6 +53,7 @@ export interface MapFilters {
   openNow: boolean
   trustOnly: boolean
   categorySlug: string
+  /** A listing kind (lib/listings/kind.ts), not a raw entity_type, since ticket 322. */
   entityType: string
   query: string
   near: NearMe | null

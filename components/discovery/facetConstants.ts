@@ -14,6 +14,17 @@ export const ENTITY_TYPES: { value: EntityType; label: string }[] = [
 ]
 
 /**
+ * The Type filter's options since ticket 322: collections inside Businesses
+ * (Restaurants, Services, Professionals, Creatives, Vendors, and Jobs while
+ * that flag is on). Creators and Events are tabs now, and "Businesses" is the
+ * tab itself, so neither is a type to pick. ENTITY_TYPES keeps all nine for
+ * the admin queue and the chip labels.
+ */
+export const COLLECTION_TYPES = ENTITY_TYPES.filter(
+  ({ value }) => value !== 'business' && value !== 'creator' && value !== 'event'
+)
+
+/**
  * Where a business operates — the axis that answers "show me the online-only and
  * no-permanent-address businesses". Values are the live `listings.location_type`
  * CHECK (migration 20260524000001); labels are plain language, not the raw slugs.

@@ -10,7 +10,7 @@ export const ONBOARDING_INTERESTS = [
   { slug: 'wellness-health', label: 'Wellness & Health' },
   { slug: 'professional-services', label: 'Professional Services' },
   { slug: 'creative-media', label: 'Creative & Media' },
-  { slug: 'events-entertainment', label: 'Events & Entertainment' },
+  { slug: 'events-entertainment', label: 'Event Services & Entertainment' },
   { slug: 'technology', label: 'Technology' },
   { slug: 'education-tutoring', label: 'Education & Tutoring' },
   { slug: 'retail-gifts', label: 'Retail & Gifts' },

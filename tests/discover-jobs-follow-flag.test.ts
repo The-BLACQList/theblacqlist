@@ -57,9 +57,9 @@ describe('the Jobs type on /discover', () => {
   it('the sidebar hides Jobs unless told jobs are open (closed by default)', () => {
     const src = read('components/discovery/FacetSidebar.tsx')
     expect(src).toContain('showJobs = false')
-    expect(src).toContain(
-      "showJobs ? ENTITY_TYPES : ENTITY_TYPES.filter(({ value }) => value !== 'job')"
-    )
+    // Since 322 the Type list is collections only (COLLECTION_TYPES).
+    expect(src).toContain("COLLECTION_TYPES.filter(({ value }) => value !== 'job')")
+    expect(src).toMatch(/showJobs\s*\?\s*COLLECTION_TYPES/)
   })
 
   it('both Discover pages pass the switch to the sidebar and the phone sheet', () => {

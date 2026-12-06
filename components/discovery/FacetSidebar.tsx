@@ -10,11 +10,14 @@ import {
   LOCATION_KEYS,
   clearEntries,
 } from '@/components/discovery/useFacetParams'
+import { COLLECTION_TYPES, TRUST_TIERS } from '@/components/discovery/facetConstants'
+import { HOW_YOU_GET_IT, HOW_YOU_GET_IT_TITLE } from '@/lib/constants/listing'
 import {
-  ENTITY_TYPES,
-  TRUST_TIERS,
-  LOCATION_TYPES,
-} from '@/components/discovery/facetConstants'
+  howYouGetItChips,
+  isHowYouGetItOn,
+  toggleHowYouGetIt,
+} from '@/lib/listings/howYouGetIt'
+import type { DiscoverTab } from '@/lib/listings/kind'
 import { NearYouFilter } from '@/components/discovery/NearYouFilter'
 import { FilterSection } from '@/components/discovery/FilterSection'
 import { CategoryTree } from '@/components/discovery/CategoryTree'
@@ -65,6 +68,12 @@ export interface FacetSidebarProps {
   showOrderWhereSold?: boolean
   /** Shows the Jobs type (ticket 291): the jobsOpen flag, read on the server. */
   showJobs?: boolean
+  /**
+   * The Discover tab (ticket 322). Off Businesses, the sections that only
+   * describe a business (Type, Level, How You Get It, Where to Buy) hide.
+   * Undefined on /search, which has no tabs and keeps every section.
+   */
+  tab?: DiscoverTab
   className?: string
 }
 
@@ -77,6 +86,7 @@ export function FacetSidebar({
   showDeals = false,
   showOrderWhereSold = false,
   showJobs = false,
+  tab,
   className,
 }: FacetSidebarProps) {
   const { searchParams, setParam, setParams, getCsv, toggleCsv } = useFacetParams()
@@ -91,8 +101,14 @@ export function FacetSidebar({
   const typeCounts = countsOff ? undefined : counts.type
 
   const activeType = searchParams.get('type') ?? ''
-  // Jobs closed (founder 2026-11-27, "take jobs off altogether"): no Jobs type.
-  const typeOptions = showJobs ? ENTITY_TYPES : ENTITY_TYPES.filter(({ value }) => value !== 'job')
+  // Business sections show on the Businesses tab and on /search (no tab).
+  const businessSections = !tab || tab === 'businesses'
+  // Since 322 Type lists collections only: Creators and Events are tabs, and
+  // "Businesses" is the tab itself. Jobs closed (founder 2026-11-27, "take jobs
+  // off altogether"): no Jobs type unless the flag is on.
+  const typeOptions = showJobs
+    ? COLLECTION_TYPES
+    : COLLECTION_TYPES.filter(({ value }) => value !== 'job')
   const activeCategory = searchParams.get('category') ?? ''
   const activeCity = searchParams.get('city') ?? ''
   const activeTrust = searchParams.get('trust_tier') ?? ''
@@ -128,7 +144,8 @@ export function FacetSidebar({
   const moreCount = countMoreFilters({
     category: activeCategory,
     prices: selectedPrices,
-    locationTypes: selectedLocationTypes,
+    // One per How You Get It chip, so "Visit Them" reads as 1, not 2 values.
+    locationTypes: howYouGetItChips(selectedLocationTypes).map((c) => c.label),
     attrs: selectedAttrs,
     trustTier: activeTrust,
   })
@@ -206,6 +223,7 @@ export function FacetSidebar({
           purpose: open, the tree is two Tab stops per parent, and a keyboard
           user would cross all of them to get from the search box to the
           results (e2e/keyboard-a11y.spec.ts J7). */}
+      {businessSections && (
       <FilterSection title="Type" defaultOpen active={!!activeType}>
         <div className="flex flex-col gap-1" role="group" aria-label="Filter by type">
           {typeOptions.map(({ value, label }) => {
@@ -235,13 +253,14 @@ export function FacetSidebar({
           })}
         </div>
       </FilterSection>
+      )}
 
       {/* Where a business sits in the supply chain, the same four levels The
           Collective maps. Multi-select, matching a main level or an extra.
           Every level stays visible and clickable at 0: an empty level is a gap
           worth showing ("No suppliers listed yet"), not a dead control.
           Spec: docs/blacqlist/product/business-levels-2026-10.md. */}
-      {showLevels && (
+      {businessSections && showLevels && (
         <FilterSection title="Level" defaultOpen active={selectedLevels.length > 0}>
           <div className="flex flex-col gap-1" role="group" aria-label="Filter by level">
             {BUSINESS_LEVELS.map((level) => {
@@ -266,7 +285,7 @@ export function FacetSidebar({
 
       {/* Delivery apps and "sold near" zip (part D). Shown when set even with
           the flag off, so the filter can be cleared. */}
-      {(showOrderWhereSold || whereToBuyActive) && (
+      {businessSections && (showOrderWhereSold || whereToBuyActive) && (
         <FilterSection title="Where to Buy" active={whereToBuyActive}>
           <WhereToBuyFilter />
         </FilterSection>
@@ -333,19 +352,24 @@ export function FacetSidebar({
         </div>
       </FilterSection>
 
-      {/* How to reach them: the online-only / no-fixed-address axis. Mirrors the
-          owner-side "Where you operate" wording. No per-option counts, matching
-          Ownership and Trust Level. */}
-      <FilterSection title="How to Reach Them" active={selectedLocationTypes.length > 0}>
-        <div className="flex flex-col gap-1" role="group" aria-label="Filter by how to reach them">
-          {LOCATION_TYPES.map(({ value, label }) => {
-            const isActive = selectedLocationTypes.includes(value)
+      {/* How You Get It (ticket 322): four shopper words over the six stored
+          location_type values (lib/constants/listing.ts HOW_YOU_GET_IT). The
+          URL keeps the stored values, so old links still work. No per-option
+          counts, matching Trust Level. Shown when set even off Businesses, so
+          an old link's filter can still be cleared. */}
+      {(businessSections || selectedLocationTypes.length > 0) && (
+      <FilterSection title={HOW_YOU_GET_IT_TITLE} active={selectedLocationTypes.length > 0}>
+        <div className="flex flex-col gap-1" role="group" aria-label="Filter by how you get it">
+          {HOW_YOU_GET_IT.map(({ id, label }) => {
+            const isActive = isHowYouGetItOn(selectedLocationTypes, id)
             return (
               <button
-                key={value}
+                key={id}
                 type="button"
                 aria-pressed={isActive}
-                onClick={() => toggleCsv('location_type', value)}
+                onClick={() =>
+                  setParam('location_type', toggleHowYouGetIt(selectedLocationTypes, id).join(','))
+                }
                 className={optionClass(isActive)}
               >
                 {label}
@@ -354,6 +378,7 @@ export function FacetSidebar({
           })}
         </div>
       </FilterSection>
+      )}
 
       {/* Attribute groups (Identity & Ownership, Amenities, …) */}
       {shownGroups.map((group) => (

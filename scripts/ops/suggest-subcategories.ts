@@ -2,7 +2,7 @@
  * Subcategory suggestions (ticket 170). Read-only.
  *
  * Finds every published listing filed only under a top-level group
- * (Professional Services, Events & Entertainment, ...) and suggests the child
+ * (Professional Services, Event Services & Entertainment, ...) and suggests the child
  * category its own words point to, using lib/listings/subcategorySuggest.ts.
  * Writes a CSV with a blank DECISION column for the founder to fill in. It
  * opens no write path: no INSERT, no UPDATE. The only thing it can damage is a

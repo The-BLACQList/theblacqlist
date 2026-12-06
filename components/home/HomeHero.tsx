@@ -8,7 +8,9 @@ const QUICK_FILTERS = [
   { label: 'Open Now', href: '/discover?open_now=1' },
   { label: 'Restaurants', href: '/discover?category=food-dining' },
   { label: 'Beauty & Grooming', href: '/discover?category=beauty-grooming' },
-  { label: 'Professionals', href: '/discover?category=professional-services' },
+  // The Professionals collection (ticket 322), the same place the home door
+  // opens, rather than the one Professional Services category.
+  { label: 'Professionals', href: '/discover?type=professional' },
 ] as const
 
 /**

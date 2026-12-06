@@ -9,7 +9,7 @@ import {
 } from '@/lib/analytics/first-touch'
 import { isFeatureEnabled } from '@/lib/env'
 import { SOON_FEATURES, isSoonFeature, matchSoonFeature } from '@/lib/features/opening-soon'
-import { canonicalOpenNowQuery } from '@/lib/listings/discover-params'
+import { canonicalDiscoverQuery, canonicalTabQuery } from '@/lib/listings/discover-params'
 
 // Route prefixes that require a valid session.
 // Admin role checks (admin vs super_admin) are performed server-side
@@ -227,10 +227,17 @@ export async function proxy(request: NextRequest) {
   // discover got a loading.tsx: a loading boundary streams the page, the 200 is
   // already sent by the time the page runs, and the redirect degraded to a
   // client-side hop. Here it is still a real 307.
+  // Old `?type=creator` / `?type=event` links → the Creators / Events tab
+  // (ticket 322), on /discover and on a city's Discover page alike.
   if (pathname === '/discover') {
-    const canonical = canonicalOpenNowQuery(Object.fromEntries(request.nextUrl.searchParams))
+    const canonical = canonicalDiscoverQuery(Object.fromEntries(request.nextUrl.searchParams))
     if (canonical !== null) {
       return done(NextResponse.redirect(new URL(`/discover${canonical}`, request.url)))
+    }
+  } else if (/^\/discover\/[^/]+$/.test(pathname)) {
+    const canonical = canonicalTabQuery(Object.fromEntries(request.nextUrl.searchParams))
+    if (canonical !== null) {
+      return done(NextResponse.redirect(new URL(`${pathname}${canonical}`, request.url)))
     }
   }
 
