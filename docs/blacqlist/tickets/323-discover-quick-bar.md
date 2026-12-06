@@ -1,6 +1,6 @@
 # Ticket 323: Discover Quick Bar
 
-**Status:** Open PR, stacked on 322 (`feat/322-one-list`). Code only, no migration. Merge needs the founder's per-PR OK, after 322.
+**Status:** Merged #474 (`f0af69c2`) 2026-12-06 with the founder's OK, after 322. Code only, no migration. Ticket 326 changed the Creators row to the crafts and showed Near Me on every tab.
 
 ## Why
 

@@ -276,7 +276,11 @@ export async function queryListings(
       ? (params.sort as SortKey)
       : 'relevance'
 
-  const { params: resolved, unresolved } = await resolveFacetParams(supabase, {
+  const {
+    params: resolved,
+    unresolved,
+    creatorCategoryIds,
+  } = await resolveFacetParams(supabase, {
     // "IT support" would search only "support": Postgres drops "it" (ticket 257).
     // "near me" and "open now" are not what is wanted (ticket 317); a search
     // of only those words is a browse.
@@ -303,11 +307,16 @@ export async function queryListings(
 
   const wantFacets = !!params.withFacets
   // The search keeps creator pages off the Businesses tab. An event filed
-  // under a business category would still match it, so the page drops any
-  // row that is not a business. None are published today (prod, 2026-12-06);
-  // an exclude argument in the SQL would make the total exact too.
-  const offTab = (entityType: string | null | undefined): boolean =>
-    !!params.businessesOnly && listingKind(entityType) !== 'business'
+  // under a business category would still match it, and so would a craft
+  // page under a collection chip that matches by location type (Services:
+  // a photographer who travels to clients, ticket 326), so the page drops any
+  // row that is not a business. None are published under the tab itself
+  // today (prod, 2026-12-06); an exclude argument in the SQL would make the
+  // total exact too.
+  const creatorCats = new Set(creatorCategoryIds ?? [])
+  const offTab = (entityType: string | null | undefined, categoryId: string | null): boolean =>
+    !!params.businessesOnly &&
+    (listingKind(entityType) !== 'business' || (!!categoryId && creatorCats.has(categoryId)))
   const jobsOpen = isFeatureEnabled('jobsOpen')
 
   // A slug that does not exist is not "no filter" — it is a filter nothing can
@@ -467,12 +476,13 @@ export async function queryListings(
       .in('id', search.ids)
       .eq('discover_hold', false)
     const byId = new Map<string, DiscoveryEntity>()
-    for (const raw of (data as unknown as RawRow[]) ?? []) byId.set(raw.id, mapRow(raw))
+    for (const raw of (data as unknown as RawRow[]) ?? []) {
+      if (!offTab(raw.entity_type, raw.category_id)) byId.set(raw.id, mapRow(raw))
+    }
     organicEntities = search.ids.map((id) => byId.get(id)).filter((e): e is DiscoveryEntity => !!e)
     // Jobs closed (ticket 291). The RPC leaves them out too since ticket 317;
     // this stays for a database without that migration.
     if (!jobsOpen) organicEntities = organicEntities.filter((e) => e.entity_type !== 'job')
-    organicEntities = organicEntities.filter((e) => !offTab(e.entity_type))
   }
 
   const facets =
@@ -502,7 +512,7 @@ export async function queryListings(
         // Ticket 303: a restricted owner's page is not shown, paid slot or not.
         if ((raw as RawRow & { discover_hold?: boolean }).discover_hold) continue
         if (!jobsOpen && raw.entity_type === 'job') continue
-        if (offTab(raw.entity_type)) continue
+        if (offTab(raw.entity_type, raw.category_id)) continue
         if (activeType && !listingMatchesType(activeType, raw, typeIds)) continue
         const position = sp.position ?? 1
         const entity: DiscoveryEntity = {

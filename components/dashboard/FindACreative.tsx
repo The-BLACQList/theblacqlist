@@ -62,6 +62,7 @@ export function creativeHref(
   if (point) {
     // Rounded to about 110 m, the same as Near You: these go into a URL.
     const params = new URLSearchParams({
+      tab: 'creators',
       category,
       lat: String(roundCoord(point.lat)),
       lng: String(roundCoord(point.lng)),
@@ -69,7 +70,8 @@ export function creativeHref(
     })
     return `/discover?${params.toString()}`
   }
-  const q = `?category=${encodeURIComponent(category)}`
+  // Photographers and designers are on the Creators tab (ticket 326).
+  const q = `?tab=creators&category=${encodeURIComponent(category)}`
   return citySlug ? `/discover/${encodeURIComponent(citySlug)}${q}` : `/discover${q}`
 }
 

@@ -13,6 +13,8 @@ import { UnderstoodNote } from '@/components/discovery/UnderstoodNote'
 import { SearchAssist } from '@/components/discovery/SearchAssist'
 import { DiscoverTabs } from '@/components/discovery/DiscoverTabs'
 import { TabEmptyState } from '@/components/discovery/TabEmptyState'
+import { CreatorsPointer } from '@/components/discovery/CreatorsPointer'
+import { countCreatorMatches } from '@/lib/listings/creatorsPointer'
 import { parseDiscoverTab, tabEntityType, tabMeta } from '@/lib/listings/kind'
 import { barShown, categoryOnBar, creatorMenuSlugs } from '@/lib/listings/quickBar'
 import { tabHref } from '@/lib/listings/tabHref'
@@ -61,12 +63,16 @@ async function DiscoverContent({
   const location = parseLocationParams(params)
 
   const supabase = await createClient()
-  const [result, { data: cities }, { data: categories }] = await Promise.all([
-    queryListings(parseDiscoverParams(params, { withFacets: true, tabs: true })),
+  const listingParams = parseDiscoverParams(params, { withFacets: true, tabs: true })
+  const [result, { data: cities }, { data: categories }, creatorMatches] = await Promise.all([
+    queryListings(listingParams),
     supabase.from('cities').select('name, slug').order('name'),
     // Parents and subcategories both: the sidebar nests them into a tree, and
     // the chips need a subcategory's name or they show its raw slug.
     supabase.from('categories').select('id, name, slug, parent_id').eq('is_active', true),
+    // A Businesses search also counts its Creators matches for the pointer
+    // (ticket 326). Never throws; 0 shows nothing.
+    tab === 'businesses' ? countCreatorMatches(listingParams) : Promise.resolve(0),
   ])
 
   const groups = result.facets?.groups ?? []
@@ -147,6 +153,9 @@ async function DiscoverContent({
 
         {/* A thin search filled by a rescue says so (ticket 317). */}
         <UnderstoodNote understood={result.understood} />
+        {tab === 'businesses' && (
+          <CreatorsPointer count={creatorMatches} basePath="/discover" params={params} />
+        )}
         {tab !== 'businesses' && tabIsEmpty ? (
           <TabEmptyState tab={tab} basePath="/discover" />
         ) : (

@@ -1,6 +1,6 @@
 # Ticket 325: Choose Your Look, Starter and Up
 
-**Status:** Open PR, stacked on ticket 324 (Page Sections Follow the Category). One migration, not applied anywhere yet.
+**Status:** Merged #473 (`a3bb29e8`) 2026-12-06 with the founder's OK, after 324. Migration `20261217000000_listings_page_look.sql` applied to staging, then prod on the founder's "run the prod migrations" (2026-12-06).
 
 ## Why
 

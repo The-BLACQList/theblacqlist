@@ -27,7 +27,11 @@ import {
   parseDiscoverParams,
 } from '@/lib/listings/discover-params'
 import { tabHref } from '@/lib/listings/tabHref'
-import { businessesCategoryIds, type CategoryNode } from '@/lib/listings/type-shortcuts'
+import {
+  BUSINESSES_TAB_TYPE,
+  businessesCategoryIds,
+  type CategoryNode,
+} from '@/lib/listings/type-shortcuts'
 import { resolveFacetParams } from '@/lib/listings/facets'
 import { COLLECTION_TYPES } from '@/components/discovery/facetConstants'
 import { filterListings, NO_FILTERS } from '@/lib/map/filterListings'
@@ -75,9 +79,11 @@ describe('the three tabs', () => {
 
   it('maps old ?type= values to a tab, and leaves collections alone', () => {
     expect(legacyTypeTab('creator')).toBe('creators')
+    // Ticket 326: the crafts Creatives stood for live on Creators now.
+    expect(legacyTypeTab('creative')).toBe('creators')
     expect(legacyTypeTab('event')).toBe('events')
     expect(legacyTypeTab('business')).toBe('businesses')
-    for (const t of ['restaurant', 'service_provider', 'professional', 'creative', 'vendor', 'job'])
+    for (const t of ['restaurant', 'service_provider', 'professional', 'vendor', 'job'])
       expect(legacyTypeTab(t)).toBeNull()
     expect(legacyTypeTab(undefined)).toBeNull()
   })
@@ -210,9 +216,11 @@ describe('the Businesses tab search (lib/listings/facets.ts businessesOnly)', ()
     from: () => ({ select: async () => ({ data: CATS }) }),
   } as unknown as Parameters<typeof resolveFacetParams>[0]
 
-  it('sends business plus every business category', async () => {
+  // Ticket 326: matched by category alone. With 'business' a business-typed
+  // photographer would match on entity_type and land on Businesses too.
+  it('sends the by-category sentinel plus every business category', async () => {
     const { params } = await resolveFacetParams(stub, { businessesOnly: true })
-    expect(params.p_entity_type).toBe('business')
+    expect(params.p_entity_type).toBe(BUSINESSES_TAB_TYPE)
     expect(params.p_type_category_ids).toEqual(['food', 'bakery', 'events'])
   })
 
@@ -228,20 +236,25 @@ describe('the Businesses tab search (lib/listings/facets.ts businessesOnly)', ()
 
   it('query.ts drops creator, event and job rows from the tab, sponsored slots included', () => {
     const src = read('lib/listings/query.ts')
-    expect(src).toContain("!!params.businessesOnly && listingKind(entityType) !== 'business'")
-    expect(src).toContain('organicEntities.filter((e) => !offTab(e.entity_type))')
-    expect(src).toContain('if (offTab(raw.entity_type)) continue')
+    // Ticket 326: and every row filed under a Creators-tab category.
+    expect(src).toContain(
+      "(listingKind(entityType) !== 'business' || (!!categoryId && creatorCats.has(categoryId)))"
+    )
+    expect(src).toContain('if (!offTab(raw.entity_type, raw.category_id)) byId.set(raw.id, mapRow(raw))')
+    expect(src).toContain('if (offTab(raw.entity_type, raw.category_id)) continue')
   })
 })
 
 describe('the Type filter lists collections only', () => {
-  it('has no Businesses, Creators or Events option', () => {
+  it('has no Businesses, Creators, Creatives or Events option', () => {
     const values = COLLECTION_TYPES.map((t) => t.value)
     expect(values).not.toContain('business')
     expect(values).not.toContain('creator')
+    // Ticket 326: Creatives went to the Creators tab.
+    expect(values).not.toContain('creative')
     expect(values).not.toContain('event')
     expect(values).toEqual(
-      expect.arrayContaining(['restaurant', 'service_provider', 'professional', 'creative', 'vendor'])
+      expect.arrayContaining(['restaurant', 'service_provider', 'professional', 'vendor'])
     )
   })
 })

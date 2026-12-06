@@ -1,6 +1,6 @@
 # Ticket 322: One List: Businesses, Creators, Events
 
-**Status:** Open PR. Has one migration (`20261218000000_event_services_rename.sql`, display name only), not applied anywhere yet. Merge needs the founder's per-PR OK. Ticket 323 (Discover Quick Bar) is stacked on this branch.
+**Status:** Merged #472 (`e4a51eb6`) 2026-12-06 with the founder's OK. Migration `20261218000000_event_services_rename.sql` applied to staging, then prod on the founder's "run the prod migrations" (2026-12-06). Ticket 326 later moved photographers, designers, artists, musicians, dancers and writers to the Creators tab (see the 2A notes below).
 
 ## Why
 
@@ -17,6 +17,7 @@ Before this ticket, Discover's Type filter mixed three different questions in on
 - **"Events & Entertainment" becomes "Event Services & Entertainment".** The slug stays `events-entertainment`.
 - **Home doors** keep their six names and art. Only where they lead changes.
 - **2A:** someone hired by clients to make work is a Business. Someone who builds their own audience and partners with brands is a Creator.
+  - **Replaced the same day by ticket 326.** The founder: "I want creators to include people who create, like photographers, designers, dancers, singers, artists, etc." A Creator is now a person whose work or talent you hire or follow, so craft pages show on Creators only. Places (museums, theaters, dance studios, bookstores, printing) stay Businesses.
 
 ## What Changed
 
@@ -83,6 +84,7 @@ Checked against the 2A rule on 2026-12-06.
 - **All five subcategories build their own audience, so all belong under Creators:** Influencers, Video Creators, Podcasters, Streamers, Writers & Newsletters.
 - **Social Media & Marketing** (agencies hired by clients) is a Business and stays one.
 - **Nothing is in the wrong place.** No move is needed.
+- **Ticket 326 (same day) widened Creators** to the crafts as well: Photography & Videography, Graphic Design, Web & App Design, Visual Art & Illustration, Music & Recording, Musicians & Singers, Dancers & Choreographers, Authors & Writers, Poetry & Spoken Word. Social Media & Marketing still stays a Business.
 
 ## Tests
 

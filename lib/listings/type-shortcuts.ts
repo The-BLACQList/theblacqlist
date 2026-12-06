@@ -24,6 +24,7 @@
  */
 
 import { PRODUCTS_SERVICES_LOCATION_TYPES } from '@/lib/constants/listing'
+import { resolveCategorySlug } from '@/lib/categories/retired'
 import type { EntityType, LocationType } from '@/types'
 
 /** Parent category slugs per type. Each parent brings all of its children. */
@@ -124,21 +125,118 @@ export function expandTypeCategoryIds(
 }
 
 /**
- * The Businesses tab (ticket 322): every category except the Creators &
- * Influencers group and its children. Sent with `entity_type='business'`, the
- * search's type predicate then reads "a business, or anything filed under a
- * business category", which keeps creator pages out of the tab without a
- * change to the SQL. Events and jobs are kept out by the query itself.
+ * The Creators tab (ticket 326): people who make work. Photographers,
+ * designers, artists, musicians, dancers, writers and content makers, plus the
+ * Creators & Influencers group. A craft page keeps its own `entity_type`
+ * (usually `business`); its category is what puts it on Creators.
+ *
+ * [Decision — founder, 2026-12-06] "I want creators to include people who
+ * create, like photographers, designers, dancers, singers, artists, etc."
+ * Pick: "People who make work". Places stay on Businesses: museums, theaters,
+ * dance studios, bookstores, printing, branding.
+ *
+ * Two lists, one rule. A group slug brings itself and every child. A craft
+ * slug is one subcategory under a group that otherwise stays on Businesses
+ * (Graphic Design sits under Creative & Media, beside Printing & Signage).
+ *
+ * This is NOT TYPE_CATEGORY_SLUGS.creator. That one still means the Creators &
+ * Influencers group: it feeds the weekly featured buckets and the creator page
+ * path (lib/listings/creatorCategories.ts), and neither changed.
  */
-export function businessesCategoryIds(categories: readonly CategoryNode[]): string[] {
-  const creatorSlugs = new Set(typeCategorySlugs('creator'))
-  const creatorParents = new Set(
-    categories.filter((c) => creatorSlugs.has(c.slug)).map((c) => c.id)
-  )
+export const CREATOR_TAB_GROUP_SLUGS = ['creators-influencers', 'photography-videography'] as const
+
+export const CREATOR_CRAFT_SLUGS = [
+  'graphic-design',
+  'web-app-design',
+  'visual-art-illustration',
+  'music-recording',
+  'musicians-singers',
+  'dancers-choreographers',
+  'authors-writers',
+  'poetry-spoken-word',
+] as const
+
+/**
+ * Every Creators-tab slug in the seed tree, children of the two groups
+ * included. Only for places that have a slug and no tree to look up a parent
+ * in: the proxy's redirect of an old `?category=` link. tests/creator-crafts-326
+ * keeps it equal to supabase/seed.sql.
+ */
+export const CREATOR_TAB_LINK_SLUGS: readonly string[] = [
+  ...CREATOR_TAB_GROUP_SLUGS,
+  ...CREATOR_CRAFT_SLUGS,
+  // photography-videography
+  'portrait-photography',
+  'wedding-photography',
+  'event-photography',
+  'commercial-photography',
+  'real-estate-photography',
+  'content-creation-reels',
+  'photography',
+  'videography-film',
+  // creators-influencers
+  'influencers',
+  'video-creators',
+  'podcasters',
+  'streamers',
+  'writers-newsletters',
+]
+
+const CREATOR_TAB_GROUPS: ReadonlySet<string> = new Set(CREATOR_TAB_GROUP_SLUGS)
+const CREATOR_CRAFTS: ReadonlySet<string> = new Set(CREATOR_CRAFT_SLUGS)
+
+/**
+ * True when a category belongs on the Creators tab. Pass the parent's slug
+ * for a subcategory; without it, a child of a Creator group (Wedding
+ * Photography) cannot be told apart and reads as a Business.
+ */
+export function isCreatorTabCategory(
+  slug: string | null | undefined,
+  parentSlug?: string | null
+): boolean {
+  if (!slug) return false
+  if (CREATOR_TAB_GROUPS.has(slug) || CREATOR_CRAFTS.has(slug)) return true
+  return !!parentSlug && CREATOR_TAB_GROUPS.has(parentSlug)
+}
+
+/**
+ * Whether a `?category=` link belongs on the Creators tab (ticket 326). Read
+ * by slug alone, so it works without the tree: links, the proxy redirect and
+ * card chips all use it. A retired slug answers as the slug it moved to.
+ */
+export function isCreatorTabLink(category: string | null | undefined): boolean {
+  return !!category && CREATOR_TAB_LINK_SLUGS.includes(resolveCategorySlug(category))
+}
+
+/** The ids of every Creators-tab category in the live tree. A slug not in the tree is skipped. */
+export function creatorTabCategoryIds(categories: readonly CategoryNode[]): string[] {
+  const slugOf = new Map(categories.map((c) => [c.id, c.slug]))
   return categories
-    .filter((c) => !creatorParents.has(c.id) && !(c.parent_id && creatorParents.has(c.parent_id)))
+    .filter((c) => isCreatorTabCategory(c.slug, c.parent_id ? slugOf.get(c.parent_id) : null))
     .map((c) => c.id)
 }
+
+/**
+ * The Businesses tab (tickets 322, 326): every category except the Creators
+ * tab's. The search sends these ids with BUSINESSES_TAB_TYPE, so a row matches
+ * by its category alone and a business-typed photographer stays on Creators.
+ * Events and jobs are kept out by the query itself.
+ */
+export function businessesCategoryIds(categories: readonly CategoryNode[]): string[] {
+  const creators = new Set(creatorTabCategoryIds(categories))
+  return categories.filter((c) => !creators.has(c.id)).map((c) => c.id)
+}
+
+/**
+ * The `p_entity_type` the Businesses tab sends: a value no row has. The
+ * search's type predicate is `entity_type = p OR category_id = ANY(ids) OR
+ * location_type = ANY(...)`; with `business` there, every business-typed
+ * photographer would match through the first arm. With this, only the
+ * category arm can match. `entity_type` is plain text in the database, so the
+ * value is legal; every published page has a category (prod, 2026-12-06), so
+ * none drops off. Never written to a row.
+ */
+export const BUSINESSES_TAB_TYPE = '__by_category__'
 
 /**
  * The same test the SQL type predicate runs, for rows already in memory.

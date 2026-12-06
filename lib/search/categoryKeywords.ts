@@ -181,6 +181,11 @@ export const CATEGORY_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   'content-creation-reels': ['reels', 'ugc', 'content creator', 'content creation'],
   // No lone "studio": dance, tattoo, photo and yoga studios too.
   'music-recording': ['recording studio', 'music studio', 'producer', 'beats', 'mixing'],
+  // Ticket 326. Their own names already answer "singer", "musician", "dancer"
+  // and "choreographer" (lib/search/assist.ts reads the name first), and
+  // those words stay with DJs & Live Music and Dance Studios here.
+  'musicians-singers': ['vocalist', 'rapper', 'songwriter', 'recording artist'],
+  'dancers-choreographers': ['choreography', 'backup dancer'],
   'graphic-design': ['logo', 'flyer', 'graphic designer'],
   'web-app-design': ['website', 'web design', 'web designer'],
   // No "play" or "show": playgrounds, show rooms, TV shows.

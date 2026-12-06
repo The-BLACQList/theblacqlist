@@ -6,7 +6,12 @@
 // so the vitest suite can pin them without rendering.
 // =============================================================================
 
-import { typeCategorySlugs } from '@/lib/listings/type-shortcuts'
+import {
+  CREATOR_CRAFT_SLUGS,
+  CREATOR_TAB_GROUP_SLUGS,
+  isCreatorTabCategory,
+  typeCategorySlugs,
+} from '@/lib/listings/type-shortcuts'
 import { listingKind, tabMeta, type DiscoverTab } from '@/lib/listings/kind'
 import { HOW_YOU_GET_IT } from '@/lib/constants/listing'
 import { howYouGetItChips } from '@/lib/listings/howYouGetIt'
@@ -27,8 +32,20 @@ export interface CategoryRows<T extends RowCategory> {
   subs: T[]
 }
 
-/** The Creators & Influencers group, which is the Creators tab, not a Businesses group. */
-const CREATOR_GROUP_SLUGS = new Set(typeCategorySlugs('creator'))
+/**
+ * Whether a category is on the Creators tab (ticket 326), looked up against
+ * the list the row was given so a subcategory's parent can be read.
+ */
+function creatorTabTest<T extends RowCategory>(categories: readonly T[]): (c: T) => boolean {
+  const slugOf = new Map(categories.map((c) => [c.id, c.slug]))
+  return (c) => isCreatorTabCategory(c.slug, c.parent_id ? slugOf.get(c.parent_id) : null)
+}
+
+/** The Creators row's order with no counts to sort by: the founder's craft list, then the rest A to Z. */
+const CREATOR_ROW_ORDER: readonly string[] = [
+  'photography-videography',
+  ...CREATOR_CRAFT_SLUGS,
+]
 
 function byCountThenName<T extends RowCategory>(counts: Record<string, number> | undefined) {
   return (a: T, b: T) => {
@@ -47,7 +64,10 @@ function byCountThenName<T extends RowCategory>(counts: Record<string, number> |
  *   A collection that maps to groups (Professionals → its four) narrows the
  *   row to those groups ("Door Narrows the Row"). With a group picked, its
  *   subcategories open in a second row.
- * - **Creators:** the Creators & Influencers subcategories in one row.
+ * - **Creators:** the crafts in one row (ticket 326): Photography &
+ *   Videography as one pill, each craft subcategory, and the Creators &
+ *   Influencers subcategories. With Photography picked, its kinds open in a
+ *   second row, as a Businesses group's do.
  * - **Events:** no row.
  *
  * With counts, a category with nothing in it hides unless it is the pick, so a
@@ -70,20 +90,39 @@ export function categoryRows<T extends RowCategory>(
 
   if (tab === 'events') return { row: [], activeGroup: null, subs: [] }
 
+  const onCreators = creatorTabTest(categories)
+
   if (tab === 'creators') {
-    const parentIds = new Set(
-      categories.filter((c) => CREATOR_GROUP_SLUGS.has(c.slug)).map((c) => c.id)
+    const groups = categories.filter(
+      (c) => c.parent_id === null && (CREATOR_TAB_GROUP_SLUGS as readonly string[]).includes(c.slug)
     )
+    const groupIds = new Set(groups.map((g) => g.id))
+    // A group with kinds of its own (Photography & Videography) is one pill;
+    // Creators & Influencers is the tab's own name, so its kinds stand alone.
+    const pillGroups = groups.filter((g) => g.slug !== 'creators-influencers')
+    const pillGroupIds = new Set(pillGroups.map((g) => g.id))
+    const rank = (c: T) => {
+      const i = CREATOR_ROW_ORDER.indexOf(c.slug)
+      return i === -1 ? CREATOR_ROW_ORDER.length : i
+    }
     const row = categories
-      .filter((c) => c.parent_id !== null && parentIds.has(c.parent_id))
+      .filter(onCreators)
+      .filter((c) => !groupIds.has(c.id) || pillGroupIds.has(c.id))
+      .filter((c) => !(c.parent_id && pillGroupIds.has(c.parent_id)))
       .filter(shows)
-      .sort(sort)
-    return { row, activeGroup: null, subs: [] }
+      .sort(counts ? sort : (a, b) => rank(a) - rank(b) || sort(a, b))
+    const activeGroup = active
+      ? (pillGroups.find((g) => g.id === active.id || g.id === active.parent_id) ?? null)
+      : null
+    const subs = activeGroup
+      ? categories.filter((c) => c.parent_id === activeGroup.id).filter(shows).sort(sort)
+      : []
+    return { row, activeGroup, subs }
   }
 
   const doorSlugs = new Set(typeCategorySlugs(opts.type))
   const row = categories
-    .filter((c) => c.parent_id === null && !CREATOR_GROUP_SLUGS.has(c.slug))
+    .filter((c) => c.parent_id === null && !onCreators(c))
     .filter((c) => doorSlugs.size === 0 || doorSlugs.has(c.slug))
     .filter(shows)
     .sort(sort)
@@ -93,8 +132,13 @@ export function categoryRows<T extends RowCategory>(
       ? active
       : (categories.find((c) => c.id === active.parent_id) ?? null)
     : null
+  // A group's crafts are on the Creators tab (Graphic Design under Creative &
+  // Media), so its second row keeps only the rest.
   const subs = activeGroup
-    ? categories.filter((c) => c.parent_id === activeGroup.id).filter(shows).sort(sort)
+    ? categories
+        .filter((c) => c.parent_id === activeGroup.id && !onCreators(c))
+        .filter(shows)
+        .sort(sort)
     : []
 
   // A picked group the row would not list (an old link into a group outside
@@ -220,17 +264,18 @@ export function resultsLabel(total: number, tab?: DiscoverTab): string {
 
 /**
  * The categories the All Filters tree lists on a tab. Businesses leaves out
- * Creators & Influencers (that is the Creators tab); Creators lists only that
- * group and its subcategories. Events lists every category: an event can sit
- * in any of them.
+ * every Creators category (ticket 326); Creators lists only those. A craft
+ * whose group stays on Businesses (Graphic Design under Creative & Media) is
+ * lifted to the top of the Creators tree, since its group is not there.
+ * Events lists every category: an event can sit in any of them.
  */
 export function treeCategories<T extends RowCategory>(categories: readonly T[], tab: DiscoverTab): T[] {
   if (tab === 'events') return [...categories]
-  const creatorIds = new Set(
-    categories.filter((c) => CREATOR_GROUP_SLUGS.has(c.slug)).map((c) => c.id)
-  )
-  const inCreators = (c: T) => creatorIds.has(c.id) || (c.parent_id !== null && creatorIds.has(c.parent_id))
-  return categories.filter((c) => (tab === 'creators' ? inCreators(c) : !inCreators(c)))
+  const onCreators = creatorTabTest(categories)
+  if (tab !== 'creators') return categories.filter((c) => !onCreators(c))
+  const kept = categories.filter(onCreators)
+  const keptIds = new Set(kept.map((c) => c.id))
+  return kept.map((c) => (c.parent_id && !keptIds.has(c.parent_id) ? { ...c, parent_id: null } : c))
 }
 
 /**

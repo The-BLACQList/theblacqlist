@@ -31,6 +31,7 @@ import type { ListingsParams } from '@/lib/listings/query'
 import { parseLocationParams, widerRadius } from '@/lib/listings/location-params'
 import { buildPageUrl } from '@/lib/listings/pagination'
 import { legacyTypeTab, parseDiscoverTab, tabEntityType } from '@/lib/listings/kind'
+import { isCreatorTabLink } from '@/lib/listings/type-shortcuts'
 
 /**
  * Every query-string key a discover-style page reads.
@@ -156,10 +157,21 @@ export function canonicalOpenNowQuery(params: DiscoverSearchParams): string | nu
  * `type` is dropped, since collections belong to Businesses. `?tab=businesses`
  * is the default, so it is dropped too. Same reason as canonicalOpenNowQuery:
  * the address bar, the controls and the results must say the same thing.
+ *
+ * Ticket 326: `?type=creative` opens Creators, and an old `?category=` link
+ * to a Creators category with no tab (`?category=wedding-photography`) opens
+ * the Creators tab with the category kept. On Businesses it would show
+ * nothing, since those pages left that tab.
  */
+function creatorCategoryLink(category: string | undefined): boolean {
+  return isCreatorTabLink(category)
+}
+
 export function canonicalTabQuery(params: DiscoverSearchParams): string | null {
   const fromType = legacyTypeTab(params.type)
-  const tab = fromType ?? parseDiscoverTab(params.tab)
+  const fromCategory =
+    !params.tab && !params.type && creatorCategoryLink(params.category) ? 'creators' : null
+  const tab = fromType ?? fromCategory ?? parseDiscoverTab(params.tab)
   const typeStays = !fromType && tab === 'businesses'
   const canonical = {
     ...params,

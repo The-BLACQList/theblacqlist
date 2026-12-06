@@ -9,12 +9,7 @@ import { attachLevels } from '@/lib/listings/levelRows'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { resolveCoverImage } from '@/lib/listings/coverImage'
 import { resolveEditorialCover } from '@/lib/editorial/cover'
-import {
-  businessesCategoryIds,
-  expandTypeCategoryIds,
-  listingMatchesType,
-} from '@/lib/listings/type-shortcuts'
-import { listingKind } from '@/lib/listings/kind'
+import { homeCategoryTiles, homeDoorCounts } from '@/lib/listings/homeDoors'
 import { HomeHero } from '@/components/home/HomeHero'
 import { HomeTriptych } from '@/components/home/HomeTriptych'
 import { HomeMapBand } from '@/components/home/HomeMapBand'
@@ -132,39 +127,14 @@ export default async function HomePage() {
     supabase.from('guide_sections').select('guide_id'),
   ])
 
-  // Live counts per category from one published-listings scan
-  const categoryCounts = new Map<string, number>()
-  const typeCounts = new Map<string, number>()
-  for (const row of listingFacetRes.data ?? []) {
-    if (row.category_id)
-      categoryCounts.set(row.category_id, (categoryCounts.get(row.category_id) ?? 0) + 1)
-    typeCounts.set(row.entity_type, (typeCounts.get(row.entity_type) ?? 0) + 1)
-  }
   const categoryNodes = categoriesRes.data ?? []
-  // Brick & Mortar and Products & Services (ticket 322) open the Businesses
-  // tab with a How You Get It filter. Counted the way that tab searches
-  // (lib/listings/facets.ts businessesOnly, lib/listings/query.ts offTab): a
-  // business-kind row, typed `business` or filed outside the creator group,
-  // whose location_type is one of the door's values. The two doors overlap on
-  // `hybrid` (a storefront that also ships), as the filter does.
-  const businessCategories = new Set(businessesCategoryIds(categoryNodes))
-  const countBusinessesWith = (values: readonly string[]): number =>
-    (listingFacetRes.data ?? []).filter(
-      (row) =>
-        listingKind(row.entity_type) === 'business' &&
-        (row.entity_type === 'business' ||
-          (!!row.category_id && businessCategories.has(row.category_id))) &&
-        !!row.location_type &&
-        values.includes(row.location_type)
-    ).length
-  // Professionals and Creatives link to ?type=professional / ?type=creative,
-  // which since 2026-09-24 also match their mapped categories. Counting with
-  // the same helper keeps each tile's number equal to what its link returns.
-  // [Decision — founder, 2026-09-24] "Type shortcuts map to categories."
-  const countMappedType = (type: string): number => {
-    const ids = new Set(expandTypeCategoryIds(type, categoryNodes))
-    return (listingFacetRes.data ?? []).filter((row) => listingMatchesType(type, row, ids)).length
-  }
+  const facetRows = listingFacetRes.data ?? []
+  // Every door and category tile is counted the way the page behind it
+  // searches (lib/listings/homeDoors.ts), so the number and the click agree.
+  const doorCounts = homeDoorCounts(facetRows, categoryNodes, {
+    brick: BRICK_DOOR_VALUES,
+    products: PRODUCTS_DOOR_VALUES,
+  })
   // Jobs tile (ticket 154): the count is read only when Jobs is open, and a failed
   // read becomes null ("Find your next role") rather than a false zero.
   const jobsOpen = isFeatureEnabled('jobsOpen')
@@ -172,30 +142,11 @@ export default async function HomePage() {
   const avenueCounts: AvenueCounts = withJobsCount({
     // Each door's number matches the page it links to, which is the only
     // thing a door has ever claimed.
-    brick: countBusinessesWith(BRICK_DOOR_VALUES),
-    products: countBusinessesWith(PRODUCTS_DOOR_VALUES),
-    professionals: countMappedType('professional'),
-    creatives: countMappedType('creative'),
-    events: typeCounts.get('event') ?? 0,
+    ...doorCounts,
   }, jobsOpen, openRoles)
-  // A parent tile counts itself plus its subcategories, the same set the
-  // ?category= filter it links to returns.
-  const childrenOf = new Map<string, string[]>()
-  for (const c of categoryNodes) {
-    if (c.parent_id) childrenOf.set(c.parent_id, [...(childrenOf.get(c.parent_id) ?? []), c.id])
-  }
-  const categories: CategoryTile[] = categoryNodes
-    .filter((c) => c.parent_id === null && c.is_active)
-    .map((c) => ({
-      name: c.name,
-      slug: c.slug,
-      count: [c.id, ...(childrenOf.get(c.id) ?? [])].reduce(
-        (sum, id) => sum + (categoryCounts.get(id) ?? 0),
-        0
-      ),
-    }))
-    .filter((c) => c.count > 0)
-    .sort((a, b) => b.count - a.count)
+  // A group tile counts what its ?category= link shows: the group and its
+  // subcategories, on the tab the link opens.
+  const categories: CategoryTile[] = homeCategoryTiles(facetRows, categoryNodes)
 
   const freshFinds = ((freshRes.data ?? []) as unknown as RawRow[]).map(mapRow)
   await attachLevels(supabase, freshFinds)
