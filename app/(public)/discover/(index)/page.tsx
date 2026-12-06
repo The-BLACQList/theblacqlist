@@ -135,7 +135,7 @@ async function DiscoverContent({
         </Container>
       </div>
 
-      <Container className="pt-2 pb-8 md:pt-4">
+      <Container className="pt-1 pb-8 md:pt-4">
         <ActiveFilterChips
           className="mb-2"
           hideKeys={shown.keys}
@@ -213,7 +213,7 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
                 <QuickBarSkeleton tab={tab} />
               </Container>
             </div>
-            <Container className="pt-2 pb-8 md:pt-4">
+            <Container className="pt-1 pb-8 md:pt-4">
               <DiscoveryGrid entities={[]} total={0} isLoading />
             </Container>
           </>

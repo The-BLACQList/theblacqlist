@@ -195,7 +195,7 @@ async function CityContent({
         </Container>
       </div>
 
-      <Container className="pt-2 pb-8 md:pt-4">
+      <Container className="pt-1 pb-8 md:pt-4">
         <ActiveFilterChips
           className="mb-2"
           hideCityFilter
@@ -306,7 +306,7 @@ export default async function CityPage({ params, searchParams }: PageProps) {
                 <QuickBarSkeleton tab={tab} />
               </Container>
             </div>
-            <Container className="pt-2 pb-8 md:pt-4">
+            <Container className="pt-1 pb-8 md:pt-4">
               <DiscoveryGrid entities={[]} total={0} isLoading />
             </Container>
           </>

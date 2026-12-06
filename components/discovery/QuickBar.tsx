@@ -103,10 +103,10 @@ export function QuickBar({ tab, total, ...filters }: QuickBarProps) {
   }
 
   return (
-    <div className="flex flex-col gap-2 pt-2 pb-3">
+    <div className="flex flex-col gap-1.5 pt-1.5 pb-2 md:gap-2 md:pt-2 md:pb-3">
       <div role="group" aria-label="Quick filters" className={swipeRow}>
         {/* Pinned: stays at the left edge while the row scrolls under it. */}
-        <div className="sticky left-0 z-10 -my-0.5 -ml-4 shrink-0 bg-white py-0.5 pl-4 pr-1 md:-ml-6 md:pl-6 lg:-ml-8 lg:pl-8">
+        <div className="sticky left-0 z-10 -my-0.5 shrink-0 bg-white py-0.5 pr-1 before:absolute before:inset-y-0 before:right-full before:w-4 before:bg-white md:before:w-6 lg:before:w-8">
           <AllFiltersSheet tab={tab} total={total} {...filters} />
         </div>
 
@@ -258,7 +258,7 @@ export function QuickBar({ tab, total, ...filters }: QuickBarProps) {
 export function QuickBarSkeleton({ tab }: { tab: DiscoverTab }) {
   const pill = 'h-11 shrink-0 rounded-full bg-pale-lavender'
   return (
-    <div className="flex flex-col gap-2 pt-2 pb-3" aria-hidden="true">
+    <div className="flex flex-col gap-1.5 pt-1.5 pb-2 md:gap-2 md:pt-2 md:pb-3" aria-hidden="true">
       <div className="flex gap-2 overflow-hidden">
         <div className={`${pill} w-36`} />
         <div className={`${pill} w-28`} />

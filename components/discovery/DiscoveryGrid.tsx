@@ -340,7 +340,7 @@ export function DiscoveryGrid({
           sits inside the Sort menu that orders the list (ticket 323); every
           other page keeps it beside the count. */}
       {controls ? (
-        <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 md:mb-3">
           <p className="font-subhead text-sm text-charcoal">{resultsLabel(total, tab)}</p>
           <span aria-hidden="true" className="text-sm text-charcoal">
             ·
