@@ -8,19 +8,33 @@
  * Each category sets a default level and the levels it allows
  * (categories.default_level / allowed_levels). A listing has one main level
  * (listings.primary_level) plus optional extras (listings.extra_levels).
- * Local is the default and goes unsaid on cards, the same rule as Black-Owned.
+ *
+ * People read these as a business's "Role" (ticket 327, founder 2026-12-06):
+ * Growers & Raw Goods, Makers, Suppliers, and Shop or Service. The key stays
+ * `local` in the database and URLs, but the words say "Shop or Service":
+ * "local" means nearby only. Shop or Service is the default and goes unsaid on
+ * cards, the same rule as Black-Owned, and shoppers never filter by it
+ * (SHOPPER_LEVELS). A Maker makes the product you buy; a Creator (a person
+ * whose work or talent you hire or follow) is a tab, not a role.
  */
 
 export const BUSINESS_LEVELS = ['grower', 'maker', 'supplier', 'local'] as const
+
+/**
+ * The roles a shopper can filter by. Shop or Service (`local`) is the default,
+ * goes unsaid and is not offered as a shopper filter (founder 2026-12-06,
+ * ticket 327): nearly every page is one, so the filter would only hide the rest.
+ */
+export const SHOPPER_LEVELS = ['grower', 'maker', 'supplier'] as const
 
 export type BusinessLevel = (typeof BUSINESS_LEVELS)[number]
 
 export interface LevelMeta {
   /** Singular name, used in the owner's "What's your main role?" question. */
   label: string
-  /** The filter label on Discover. */
+  /** The Role filter label on Discover, and the filter chip. */
   plural: string
-  /** The card and hero pill. Null for local, which goes unsaid. */
+  /** The card and hero pill. Null for Shop or Service, which goes unsaid. */
   pill: string | null
   /** One plain line an owner reads when picking. */
   description: string
@@ -31,7 +45,7 @@ export interface LevelMeta {
 export const LEVEL_META: Record<BusinessLevel, LevelMeta> = {
   grower: {
     label: 'Grower',
-    plural: 'Growers & raw goods',
+    plural: 'Growers & Raw Goods',
     pill: 'Grower',
     description: 'You grow, raise or harvest the raw goods: farms, gardens, ranches.',
     emptyNoun: 'growers',
@@ -51,11 +65,11 @@ export const LEVEL_META: Record<BusinessLevel, LevelMeta> = {
     emptyNoun: 'suppliers',
   },
   local: {
-    label: 'Local Business',
-    plural: 'Local businesses',
+    label: 'Shop or Service',
+    plural: 'Shops & Services',
     pill: null,
-    description: 'You serve shoppers directly: a shop, restaurant, salon or service. Online shops count.',
-    emptyNoun: 'local businesses',
+    description: 'You sell straight to shoppers: a shop, restaurant, salon or service. Online shops count.',
+    emptyNoun: 'shops and services',
   },
 }
 
@@ -72,6 +86,17 @@ export function levelPill(primary: string | null | undefined): string | null {
 export function extraLevelLabels(extras: readonly string[] | null | undefined): string[] {
   if (!extras || extras.length === 0) return []
   return BUSINESS_LEVELS.filter((l) => extras.includes(l)).map((l) => LEVEL_META[l].label)
+}
+
+/**
+ * The rows of the shopper's Role filter: Growers & Raw Goods, Makers and
+ * Suppliers, plus Shop or Service only while an old ?level=local link has it
+ * selected, so it can still be seen and taken off (ticket 327).
+ */
+export function roleFilterRows(selected: readonly string[]): BusinessLevel[] {
+  const rows: BusinessLevel[] = [...SHOPPER_LEVELS]
+  if (selected.includes('local')) rows.push('local')
+  return rows
 }
 
 export interface CategoryLevels {

@@ -97,7 +97,7 @@ const COLOR_ICONS: Record<ColorBy, React.ReactNode> = {
 
 const COLOR_LABELS: Record<ColorBy, string> = {
   category: 'Color by kind of business',
-  level: 'Color by level',
+  level: 'Color by role',
   gold: 'Color all gold',
 }
 
@@ -196,7 +196,7 @@ export function SiloLegend({
     <div className={className} role="group" aria-labelledby={titleId}>
       <div className="lg-row">
         <p className="legend-title" id={titleId}>
-          {colorBy === 'level' ? 'Show levels' : 'Show kinds'}
+          {colorBy === 'level' ? 'Show roles' : 'Show kinds'}
         </p>
         <div className="seg cbseg" role="group" aria-label="Color dots by">
           {(['category', 'level', 'gold'] as const).map((v) => (

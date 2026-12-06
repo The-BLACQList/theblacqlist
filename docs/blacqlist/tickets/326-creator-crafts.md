@@ -1,6 +1,6 @@
 # Ticket 326: Creators Means People Who Make Work
 
-**Status:** Open PR. One migration (`20261219000000_creator_crafts.sql`, two new subcategories), GATE-DATA: staging first, then prod on the founder's OK. The code runs with or without it.
+**Status:** Merged #476 `83ac3ff9` 2026-12-06. Migration `20261219000000_creator_crafts.sql` (two new subcategories) live on staging and prod 2026-12-06, on the founder's "run the prod migrations".
 
 ## Why
 

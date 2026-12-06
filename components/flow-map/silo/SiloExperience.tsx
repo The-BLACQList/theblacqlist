@@ -612,7 +612,7 @@ export function SiloExperience({
     if (!sameKeys) setFilter(new Set())
     setStatus(
       value === 'level'
-        ? 'Dots colored by level.'
+        ? 'Dots colored by role.'
         : value === 'gold'
           ? 'Dots colored gold.'
           : 'Dots colored by kind of business.'

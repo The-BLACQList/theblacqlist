@@ -6,6 +6,28 @@
 
 ---
 
+## Renamed 6 Dec 2026 (ticket 327)
+
+The founder asked on 2026-12-06 for no confusion between growers, makers, suppliers and local businesses. The picks:
+
+- **The filter is "Role" everywhere.** "Level" is retired in the words people read (it sat beside Trust Level). The keys, columns and `?level=` URLs stay as they are.
+- **The fourth role is "Shop or Service", and it goes unsaid.** Owners pick it, but shoppers never filter by it. The shopper filter is Growers & Raw Goods, Makers and Suppliers. An old `?level=local` link still works; its row and its chip ("Shops & Services") show only so it can be taken off.
+- **"Local" means nearby only.** It is never a role.
+- **"Fix 7 + Bath & Body".** Prod had 0 Makers. 7 unclaimed pages that make what they sell became Maker (4 candle makers, Bubble Bistro, Hanahana Beauty, Papa Rozier Farms), and Bath & Body's default role became Maker. King & Queen Emporium and the 3 Handmade boutiques are shops, so they stay Shop or Service. Migration: `supabase/migrations/20261219010000_maker_roles.sql`.
+
+| Word | What it means | Where people see it |
+|---|---|---|
+| Business | Anyone you buy from, hire or visit | The Businesses tab |
+| Creator | A person whose work or talent you hire or follow | The Creators tab (not a role) |
+| Grower | Grows, raises or harvests the raw goods | Filter "Growers & Raw Goods", pill "Grower" |
+| Maker | Makes the product you buy | Filter "Makers", pill "Maker" |
+| Supplier | Sells to other businesses | Filter "Suppliers", pill "Supplier" |
+| Shop or Service (`local`) | Sells straight to shoppers: a shop, restaurant, salon or service. Online shops count. The default. | The owner's role question only. No pill, no shopper filter. |
+| Local | Nearby | Distance and Near Me only, never a role |
+| Vendor | Sells in The BLACQList Shop (parked) | Never a role |
+
+The tables and wording below are from October and keep the old words ("Level", "Local businesses"). Where they differ, this section wins. Ticket: `docs/blacqlist/tickets/327-roles.md`.
+
 ## Why
 
 Shoppers can already filter by what a business is (category) and where it works (storefront, online, mobile). They can't filter by where it sits in the supply chain. We want that ahead of The Collective, which maps how money moves between farms, makers, suppliers and the shops people walk into.
