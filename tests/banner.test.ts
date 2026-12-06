@@ -105,12 +105,12 @@ describe('safe zone and previews (ticket 310)', () => {
     expect(BANNER_PREVIEWS.map((p) => p.label)).toEqual([
       'Big Cover (Computer)',
       'Big Cover (Phone)',
-      'Side by Side',
-      'Photo First',
+      'Side by Side (Computer)',
+      'Photo First (Phone)',
       'Discover Card',
       'Share Card',
     ])
-    expect(BANNER_PREVIEWS.map((p) => p.ratio)).toEqual([2.6, 1, 1.1, 0.9, 1.5, 0.83])
+    expect(BANNER_PREVIEWS.map((p) => p.ratio)).toEqual([2.6, 1, 0.87, 0.8, 1.5, 0.83])
   })
 
   it('every preview shows the whole safe zone', () => {
