@@ -67,6 +67,7 @@ The keys, the columns and `?level=` URLs are unchanged. Only the words people re
 - **`tests/business-levels.test.ts`:** the new words, `SHOPPER_LEVELS`, `roleFilterRows` (three rows, plus Shop or Service only when selected), the Role section in All Filters, the hero's key-based "Also:" filter, the editor line, and The Collective's legend and toggle.
 - **`tests/migrations/maker-roles.test.ts` (4):** local Postgres only. The 7 move and nothing else does; owned, deleted and maker-extra rows are left alone; Bath & Body stays local where maker isn't allowed; re-run is a no-op and the DOWN plan restores every row.
 - **`e2e/business-levels.spec.ts`:** updated to "Filter by role", the three rows, and a removable "Shops & Services" chip for an old link.
+- **Run 6 Dec 2026:** `npx vitest run` 393 files / 7317 tests passed (migration tests on, local Postgres 14, UTF8, `service_role` with BYPASSRLS); `npx tsc --noEmit -p .` exit 0; `pnpm lint` 0 errors, 2 old warnings. The e2e spec is not in CI and was not run.
 
 ## Left As Is
 
