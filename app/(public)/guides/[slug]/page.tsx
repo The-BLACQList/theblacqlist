@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/server'
 import { cn } from '@/lib/utils'
 import { PHOTO_FOCAL } from '@/lib/design/surfaces'
 import { resolveEditorialCover } from '@/lib/editorial/cover'
+import { guideLabel } from '@/lib/editorial/guide-label'
 import { EditorialRichTextDisplay } from '@/components/editorial/EditorialRichTextDisplay'
 
 interface Props {
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description:
       data.meta_description ??
       data.description ??
-      `A city guide to Black-owned businesses on The BLACQList.`,
+      `A guide to Black-owned businesses on The BLACQList.`,
   }
 }
 
@@ -79,7 +80,7 @@ export default async function GuideDetailPage({ params }: Props) {
 
         <div className="flex flex-wrap items-center gap-3 mb-3">
           <p className="font-subhead text-xs font-semibold text-amber uppercase tracking-widest">
-            City Guide
+            {guideLabel(guide.city)}
           </p>
           {guide.city && (
             <span className="inline-flex items-center gap-1 font-subhead text-xs text-charcoal-soft">
