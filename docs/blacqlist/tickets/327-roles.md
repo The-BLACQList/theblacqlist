@@ -1,6 +1,6 @@
 # Ticket 327: Role: Growers, Makers, Suppliers
 
-**Status:** Open PR. One migration, not applied anywhere yet.
+**Status:** Open PR. Migration `20261219010000_maker_roles.sql` live on staging and prod 2026-12-06, on the founder's "run the prod migrations": Bath & Body defaults to Maker, the 7 pages are Maker (prod Makers 0 → 7, Growers 50).
 
 ## Why
 
