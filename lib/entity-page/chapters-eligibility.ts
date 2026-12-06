@@ -6,26 +6,31 @@ import { canAccess } from '@/lib/stripe/features'
  *
  * Founder, 2026-11-18: a thin listing keeps today's page until it has enough
  * to fill the chapters. Enough means a cover photo, at least four gallery
- * photos and a story. Storefront types only for now (business, restaurant,
- * vendor); the other templates follow in later passes.
+ * photos and a story.
+ *
+ * Ticket 324 (founder, 2026-12-06): every business-shaped type gets it, not
+ * just storefronts. The sections follow the category, so a professional or a
+ * creative gets its own section names (lib/entity-page/category-sections.ts).
+ * Events and jobs keep their own pages.
  *
  * Founder, 2026-11-21 (ticket 239): the layout is Starter and up, on every
  * page, including ones the platform added with plenty of photos. Free allows
  * 3 photos, so a Free owner meets the plan before the photo count.
  */
 
-const STOREFRONT_TYPES = new Set(['business', 'restaurant', 'vendor'])
+/** Types that keep their own page and never get chapters. */
+const OWN_PAGE_TYPES = new Set(['event', 'job'])
 
 /** Gallery photos a page needs before the chapters fill without gaps. */
 export const CHAPTERS_MIN_PHOTOS = 4
 
 /** Whether this listing type can get the chapters layout at all. */
 export function chaptersLayoutType(entityType: string | null | undefined): boolean {
-  return STOREFRONT_TYPES.has(entityType ?? '')
+  return Boolean(entityType) && !OWN_PAGE_TYPES.has(entityType!)
 }
 
 /**
- * What a Storefront listing still lacks for the chapters layout, in the
+ * What a listing still lacks for the chapters layout, in the
  * owner's words (ticket 233), so the editor can say what turns the full page
  * on. Empty when nothing is missing; null when the type never gets it.
  * Mirrors `chaptersEligible`, so the two cannot drift.
@@ -53,7 +58,7 @@ export function chaptersPlanAllows(tier: string | null | undefined): boolean {
 export function chaptersEligible(
   entity: Pick<EntityPageData, 'entity_type' | 'tier' | 'cover_image_path' | 'images' | 'details'>
 ): boolean {
-  if (!STOREFRONT_TYPES.has(entity.entity_type)) return false
+  if (!chaptersLayoutType(entity.entity_type)) return false
   if (!chaptersPlanAllows(entity.tier)) return false
   if (!entity.cover_image_path?.trim()) return false
   if (entity.images.length < CHAPTERS_MIN_PHOTOS) return false

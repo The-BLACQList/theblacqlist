@@ -1,5 +1,6 @@
+import { Fragment, type ReactNode } from 'react'
 import type { ChapterData, MenuGroup } from './model'
-import { pad } from './model'
+import { pad, visitJump } from './model'
 import type { StorefrontPreset } from './presets'
 import { photoKey, storefrontPlacedSrcs } from './presets'
 import {
@@ -77,6 +78,164 @@ export function StorefrontChapters({
   const galleryItems = data.gallery.filter((g) => !placed.has(photoKey(g.src)))
   const findAny =
     data.locations.length + data.findUs.length + data.orderOn.length + data.events.length > 0
+  // Ticket 324: the middle chapters come in the order the category family
+  // sets (data.chapters), so a salon shows its services and work before
+  // Visit and a photographer leads with the work. The sample pages keep
+  // Visit, Menu, Gallery.
+  const blocks: Record<string, ReactNode> = {
+    visit: (
+      <section id="visit" data-ch="visit" aria-labelledby="h-visit">
+        <div className={`s-visit s-ink${live && !live.pins.length ? ' no-map' : ''}`}>
+          <div className="panel">
+            <ChapterHeading data={data} id="visit" />
+            <VisitPanelInner data={data} />
+          </div>
+          {live ? (
+            <LiveMap live={live} />
+          ) : (
+            <MapFig colours={preset.map} address={data.address[0] ?? data.name} />
+          )}
+        </div>
+        {(!live || findAny) && (
+          <div className="s-stone find-band">
+            <div className="wrap">
+              <FindHead title="Where Else to Find Us" lede={preset.findLede} />
+              <div className="find">
+                <FindList
+                  title="Other Locations"
+                  items={data.locations}
+                  action="Directions"
+                  live={!!live}
+                />
+                <FindList
+                  title="Find Us At"
+                  items={data.findUs}
+                  action="Find a Store"
+                  live={!!live}
+                />
+                <FindList title="Order On" items={data.orderOn} action="Order" live={!!live} />
+                <EventsList events={data.events} />
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+    ),
+    menu: (
+      <section className="band s-white" id="menu" data-ch="menu" aria-labelledby="h-menu">
+        <div className="wrap">
+          {data.menu.length === 0 ? (
+            <ChapterHeading data={data} id="menu" />
+          ) : (
+            <div className="s-menu">
+              <div>
+                <ChapterHeading data={data} id="menu" />
+                {data.menu.slice(0, 2).map((g) => (
+                  <MenuGroupBlock key={g.name} group={g} />
+                ))}
+                {moreMenu.length > 0 && (
+                  <Disc
+                    id="more-menu"
+                    buttonClassName="more-bar"
+                    label={
+                      <>
+                        <span className="mb-l">Show the Full Menu</span>
+                        <span className="mb-n">
+                          {moreItems} More Items · {moreMenu.map((g) => g.name).join(', ')}
+                        </span>
+                      </>
+                    }
+                  >
+                    {moreMenu.map((g) => (
+                      <MenuGroupBlock key={g.name} group={g} />
+                    ))}
+                  </Disc>
+                )}
+              </div>
+              {preset.menuPhoto && <Fig photo={preset.menuPhoto} className="stick drift" />}
+            </div>
+          )}
+          <OffersBlock
+            deals={data.deals}
+            className="deal"
+            lede={preset.offersLede}
+            solo={data.menu.length === 0}
+          />
+          {data.booking && (
+            <BookPanel
+              className="book"
+              title={preset.booking.title}
+              lede={data.booking}
+              facts={preset.booking.facts}
+            >
+              <button className="btn btn-fill" type="button" data-off>
+                {preset.booking.action}
+              </button>
+            </BookPanel>
+          )}
+        </div>
+      </section>
+    ),
+    gallery:
+      galleryItems.length > 0 ? (
+        <Glide
+          data={data}
+          id="gallery"
+          items={galleryItems}
+          surface="s-white"
+          lead={<p className="meta">{galleryLead(galleryItems)}</p>}
+          after={<Videos videos={data.videos} />}
+        />
+      ) : (
+        data.videos.length > 0 && (
+          // Every photo already shows elsewhere: the chapter is just the videos.
+          <section
+            className="band s-white"
+            id="gallery"
+            data-ch="gallery"
+            aria-labelledby="h-gallery"
+          >
+            <div className="wrap">
+              <ChapterHeading data={data} id="gallery" />
+              <Videos videos={data.videos} titled={false} />
+            </div>
+          </section>
+        )
+      ),
+  }
+  const shopBlock = data.shop ? (
+    <section className="band s-stone" id="shop" data-ch="shop" aria-labelledby="h-shop">
+      <div className="wrap">
+        <div className="shop-head">
+          <ChapterHeading data={data} id="shop" />
+          <button className="btn btn-line" type="button" data-off>
+            Shop All {data.shop.total} Items <Arr />
+          </button>
+        </div>
+        <ul className="s-shop">
+          {data.shop.items.map((p, i) => (
+            <li key={p.id} className="prod rv" style={vars({ '--d': `${(i % 3) * 90}ms` })}>
+              <Fig photo={p} />
+              <h3>{p.name}</h3>
+              <p className="pr">{p.price}</p>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  ) : null
+  const middle = data.chapters.map((c) => c.id).filter((id) => id in blocks)
+  const il1Block = il1 ? <Interlude photo={il1} /> : null
+  const ordered: ReactNode[] = []
+  middle.forEach((id, i) => {
+    ordered.push(<Fragment key={id}>{blocks[id]}</Fragment>)
+    // The second interlude after the second middle chapter, as before; the
+    // shop right after the menu (after that interlude when they meet).
+    if (i === 1) ordered.push(<Fragment key="il1">{il1Block}</Fragment>)
+    if (id === 'menu') ordered.push(<Fragment key="shop">{shopBlock}</Fragment>)
+  })
+  if (middle.length < 2) ordered.push(<Fragment key="il1">{il1Block}</Fragment>)
+  if (!middle.includes('menu')) ordered.push(<Fragment key="shop">{shopBlock}</Fragment>)
   return (
     <>
       <header className="s-hero" id="top" data-hero>
@@ -113,7 +272,7 @@ export function StorefrontChapters({
                   )}
                   {has('visit') && (
                     <a className="btn btn-line" href="#visit">
-                      Hours and Directions
+                      {visitJump(data.chapters)}
                     </a>
                   )}
                 </div>
@@ -263,151 +422,7 @@ export function StorefrontChapters({
         </div>
       </section>
       {il0 && <Interlude photo={il0} />}
-
-      {has('visit') && (
-        <section id="visit" data-ch="visit" aria-labelledby="h-visit">
-          <div className={`s-visit s-ink${live && !live.pins.length ? ' no-map' : ''}`}>
-            <div className="panel">
-              <ChapterHeading data={data} id="visit" />
-              <VisitPanelInner data={data} />
-            </div>
-            {live ? (
-              <LiveMap live={live} />
-            ) : (
-              <MapFig colours={preset.map} address={data.address[0] ?? data.name} />
-            )}
-          </div>
-          {(!live || findAny) && (
-            <div className="s-stone find-band">
-              <div className="wrap">
-                <FindHead title="Where Else to Find Us" lede={preset.findLede} />
-                <div className="find">
-                  <FindList
-                    title="Other Locations"
-                    items={data.locations}
-                    action="Directions"
-                    live={!!live}
-                  />
-                  <FindList
-                    title="Find Us At"
-                    items={data.findUs}
-                    action="Find a Store"
-                    live={!!live}
-                  />
-                  <FindList title="Order On" items={data.orderOn} action="Order" live={!!live} />
-                  <EventsList events={data.events} />
-                </div>
-              </div>
-            </div>
-          )}
-        </section>
-      )}
-
-      {has('menu') && (
-        <section className="band s-white" id="menu" data-ch="menu" aria-labelledby="h-menu">
-          <div className="wrap">
-            {data.menu.length === 0 ? (
-              <ChapterHeading data={data} id="menu" />
-            ) : (
-              <div className="s-menu">
-                <div>
-                  <ChapterHeading data={data} id="menu" />
-                  {data.menu.slice(0, 2).map((g) => (
-                    <MenuGroupBlock key={g.name} group={g} />
-                  ))}
-                  {moreMenu.length > 0 && (
-                    <Disc
-                      id="more-menu"
-                      buttonClassName="more-bar"
-                      label={
-                        <>
-                          <span className="mb-l">Show the Full Menu</span>
-                          <span className="mb-n">
-                            {moreItems} More Items · {moreMenu.map((g) => g.name).join(', ')}
-                          </span>
-                        </>
-                      }
-                    >
-                      {moreMenu.map((g) => (
-                        <MenuGroupBlock key={g.name} group={g} />
-                      ))}
-                    </Disc>
-                  )}
-                </div>
-                {preset.menuPhoto && <Fig photo={preset.menuPhoto} className="stick drift" />}
-              </div>
-            )}
-            <OffersBlock
-              deals={data.deals}
-              className="deal"
-              lede={preset.offersLede}
-              solo={data.menu.length === 0}
-            />
-            {data.booking && (
-              <BookPanel
-                className="book"
-                title={preset.booking.title}
-                lede={data.booking}
-                facts={preset.booking.facts}
-              >
-                <button className="btn btn-fill" type="button" data-off>
-                  {preset.booking.action}
-                </button>
-              </BookPanel>
-            )}
-          </div>
-        </section>
-      )}
-      {il1 && <Interlude photo={il1} />}
-
-      {data.shop && (
-        <section className="band s-stone" id="shop" data-ch="shop" aria-labelledby="h-shop">
-          <div className="wrap">
-            <div className="shop-head">
-              <ChapterHeading data={data} id="shop" />
-              <button className="btn btn-line" type="button" data-off>
-                Shop All {data.shop.total} Items <Arr />
-              </button>
-            </div>
-            <ul className="s-shop">
-              {data.shop.items.map((p, i) => (
-                <li key={p.id} className="prod rv" style={vars({ '--d': `${(i % 3) * 90}ms` })}>
-                  <Fig photo={p} />
-                  <h3>{p.name}</h3>
-                  <p className="pr">{p.price}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-      )}
-
-      {has('gallery') &&
-        (galleryItems.length > 0 ? (
-          <Glide
-            data={data}
-            id="gallery"
-            items={galleryItems}
-            surface="s-white"
-            lead={<p className="meta">{galleryLead(galleryItems)}</p>}
-            after={<Videos videos={data.videos} />}
-          />
-        ) : (
-          data.videos.length > 0 && (
-            // Every photo already shows elsewhere: the chapter is just the videos.
-            <section
-              className="band s-white"
-              id="gallery"
-              data-ch="gallery"
-              aria-labelledby="h-gallery"
-            >
-              <div className="wrap">
-                <ChapterHeading data={data} id="gallery" />
-                <Videos videos={data.videos} titled={false} />
-              </div>
-            </section>
-          )
-        ))}
+      {ordered}
 
       <ReviewsBand data={data} />
       {il2 && <Interlude photo={il2} />}

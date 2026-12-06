@@ -77,9 +77,11 @@ describe('strength meter gallery item', () => {
     expect(galleryItem(4)?.passed).toBe(true)
   })
 
-  it('tells Storefront owners what turns the full page on', () => {
+  it('tells owners what turns the full page on', () => {
     expect(galleryItem(0)?.hint).toContain('turn on the full page layout')
-    expect(galleryItem(0, 'starter', 'professional')?.hint).not.toContain('full page')
+    // Ticket 324: professionals get the full page too; events never do.
+    expect(galleryItem(0, 'starter', 'professional')?.hint).toContain('full page')
+    expect(galleryItem(0, 'starter', 'event')?.hint).not.toContain('full page')
   })
 
   it('stays out of a Free page’s score, which allows 3 photos', () => {
@@ -105,7 +107,9 @@ describe('chaptersMissing', () => {
   })
 
   it('is null for types that never get the full page', () => {
-    expect(chaptersMissing({ ...ok, entityType: 'professional' })).toBeNull()
+    // Ticket 324: only events and jobs; professionals get it now.
+    expect(chaptersMissing({ ...ok, entityType: 'event' })).toBeNull()
+    expect(chaptersMissing({ ...ok, entityType: 'professional' })).toEqual([])
   })
 
   it('agrees with chaptersEligible', () => {

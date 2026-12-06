@@ -84,7 +84,8 @@ describe('chaptersEligible', () => {
     ['no cover', (e: EntityPageData) => ({ ...e, cover_image_path: '  ' })],
     ['three photos', (e: EntityPageData) => ({ ...e, images: e.images.slice(0, 3) })],
     ['no story', (e: EntityPageData) => ({ ...e, details: { ...e.details, description: '' } })],
-    ['a non-Storefront type', (e: EntityPageData) => ({ ...e, entity_type: 'professional' })],
+    // Ticket 324: every business-shaped type gets it; events and jobs don't.
+    ['an event', (e: EntityPageData) => ({ ...e, entity_type: 'event' })],
     // Ticket 239 (founder, 2026-11-21): the full layout is Starter and up,
     // even for a Free page we added ourselves with plenty of photos.
     ['a Free plan', (e: EntityPageData) => ({ ...e, tier: 'free' })],
@@ -187,8 +188,9 @@ describe('buildChapterData on a live listing', () => {
 
 describe('liveStorefrontPreset', () => {
   it('lists every chapter a full listing fills, and never Shop', () => {
+    // A restaurant with no group lookup is Food (ticket 324): the menu first.
     const ids = liveStorefrontPreset(full()).chapters.map((c) => c.id)
-    expect(ids).toEqual(['welcome', 'visit', 'menu', 'gallery', 'reviews', 'more'])
+    expect(ids).toEqual(['welcome', 'menu', 'visit', 'gallery', 'reviews', 'more'])
   })
 
   it('drops Visit and Menu from the page and the nav when a thin listing has neither', () => {
