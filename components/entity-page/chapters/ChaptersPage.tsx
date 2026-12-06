@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import './chapters.css'
 import { ChaptersBehaviour } from './ChaptersBehaviour'
 import type { ChapterData } from './model'
-import { pad } from './model'
+import { pad, visitJump } from './model'
 import { Arl, Arr, Chev, Img, ext } from './parts'
 import { ContactLink } from '@/components/entity-page/ContactLink'
 
@@ -83,7 +83,7 @@ export function ChaptersPage({
           <div className="quick" role="region" aria-label="Quick actions" data-quick-bar="shown">
             {hasVisit && (
               <a className="btn btn-line" href="#visit">
-                Hours and Directions
+                {visitJump(data.chapters)}
               </a>
             )}
             {live.cta && (

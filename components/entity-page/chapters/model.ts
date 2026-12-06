@@ -229,6 +229,17 @@ export interface ChapterDef {
   id: string
   nav: string
   title: string
+  /**
+   * The button that jumps here from the hero and the quick bar (ticket 324:
+   * Visit is "Hours and Directions", "See the Service Area", "Shop Online" or
+   * "Where to Find Us"). Left out, the default words are used.
+   */
+  jump?: string
+}
+
+/** The words on the buttons that jump to the Visit chapter. */
+export function visitJump(chapters: ChapterDef[]): string {
+  return chapters.find((c) => c.id === 'visit')?.jump ?? 'Hours and Directions'
 }
 
 export interface Photo {

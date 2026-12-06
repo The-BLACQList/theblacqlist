@@ -24,6 +24,7 @@ import { ChaptersPage } from '@/components/entity-page/chapters/ChaptersPage'
 import { StorefrontChapters } from '@/components/entity-page/chapters/StorefrontChapters'
 import { buildChapterData } from '@/components/entity-page/chapters/model'
 import { liveStorefrontPreset } from '@/components/entity-page/chapters/live'
+import { loadCategoryGroupSlug } from '@/lib/entity-page/category-group'
 
 // No `revalidate` declared on purpose: PublicHeader reads cookies in the root
 // layout, so every route is already dynamic and a revalidate here is dead —
@@ -225,8 +226,8 @@ export default async function EntityPage({ params, searchParams }: PageProps) {
     showComposer && user ? await listSendAsPages(supabase, user.id, entity.id) : []
   const posting = postingKind(entity.entity_type)
 
-  // Ticket 231: the chapters layout for Storefront listings with enough to
-  // fill it. Off in production until FEATURE_LISTING_CHAPTERS is set; on a
+  // Ticket 231: the chapters layout for listings with enough to fill it
+  // (ticket 324: every type but events and jobs). Off in production until FEATURE_LISTING_CHAPTERS is set; on a
   // Preview or local dev, ?layout=chapters opts in. ?layout=stack forces
   // today's page. See lib/entity-page/chapters-eligibility.ts.
   const useChapters =
@@ -235,6 +236,12 @@ export default async function EntityPage({ params, searchParams }: PageProps) {
       production: IS_PRODUCTION,
       layout,
     }) && chaptersEligible(entity)
+  // Ticket 324: the sections follow the category's group. Only looked up for
+  // a full page; null (no group, or the lookup failed) falls back to the
+  // subcategory and the listing type.
+  const groupSlug = useChapters
+    ? await loadCategoryGroupSlug(supabase, entity.category?.slug)
+    : null
 
   return (
     // `data-tour-listing` lets the Tester Tour remember this page so a step row
@@ -253,7 +260,7 @@ export default async function EntityPage({ params, searchParams }: PageProps) {
       )}
       {useChapters ? (
         (() => {
-          const preset = liveStorefrontPreset(pageEntity)
+          const preset = liveStorefrontPreset(pageEntity, { groupSlug })
           const data = buildChapterData(pageEntity, preset, new Date(), {
             initialSaved,
             userId: user?.id ?? null,
