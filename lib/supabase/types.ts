@@ -2527,6 +2527,7 @@ export type Database = {
           ownership_attested: boolean
           ownership_attested_at: string | null
           ownership_label: string
+          page_look: string | null
           peak_tier: string | null
           primary_level: string
           published_at: string | null
@@ -2597,6 +2598,7 @@ export type Database = {
           ownership_attested?: boolean
           ownership_attested_at?: string | null
           ownership_label?: string
+          page_look?: string | null
           peak_tier?: string | null
           primary_level: string
           published_at?: string | null
@@ -2666,6 +2668,7 @@ export type Database = {
           ownership_attested?: boolean
           ownership_attested_at?: string | null
           ownership_label?: string
+          page_look?: string | null
           peak_tier?: string | null
           primary_level?: string
           published_at?: string | null

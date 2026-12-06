@@ -23,8 +23,11 @@ import { chaptersEligible, chaptersRequested } from '@/lib/entity-page/chapters-
 import { ChaptersPage } from '@/components/entity-page/chapters/ChaptersPage'
 import { StorefrontChapters } from '@/components/entity-page/chapters/StorefrontChapters'
 import { buildChapterData } from '@/components/entity-page/chapters/model'
-import { liveStorefrontPreset } from '@/components/entity-page/chapters/live'
+import { listingFamily, liveStorefrontPreset } from '@/components/entity-page/chapters/live'
+import { LookHero } from '@/components/entity-page/chapters/heroes/LookHero'
 import { loadCategoryGroupSlug } from '@/lib/entity-page/category-group'
+import { loadPageLook } from '@/lib/entity-page/page-look'
+import { isPageLook, resolveLook } from '@/lib/entity-page/look'
 
 // No `revalidate` declared on purpose: PublicHeader reads cookies in the root
 // layout, so every route is already dynamic and a revalidate here is dead —
@@ -129,7 +132,7 @@ function buildEventJsonLd(
 
 export default async function EntityPage({ params, searchParams }: PageProps) {
   const { citySlug, entityType, listingSlug } = await params
-  const { layout } = await searchParams
+  const { layout, look: lookParam } = await searchParams
   const entity = await getEntityPageFromDB(listingSlug)
 
   if (!entity) notFound()
@@ -239,9 +242,15 @@ export default async function EntityPage({ params, searchParams }: PageProps) {
   // Ticket 324: the sections follow the category's group. Only looked up for
   // a full page; null (no group, or the lookup failed) falls back to the
   // subcategory and the listing type.
-  const groupSlug = useChapters
-    ? await loadCategoryGroupSlug(supabase, entity.category?.slug)
-    : null
+  // Ticket 325: the look the owner chose (Starter and up), read fail-soft;
+  // nothing saved, a plan below Starter or no column yet shows the family's
+  // suggested look.
+  const [groupSlug, pageLook] = useChapters
+    ? await Promise.all([
+        loadCategoryGroupSlug(supabase, entity.category?.slug),
+        loadPageLook(supabase, entity.id),
+      ])
+    : [null, null]
 
   return (
     // `data-tour-listing` lets the Tester Tour remember this page so a step row
@@ -261,6 +270,13 @@ export default async function EntityPage({ params, searchParams }: PageProps) {
       {useChapters ? (
         (() => {
           const preset = liveStorefrontPreset(pageEntity, { groupSlug })
+          // The owner's Preview Page link (?look=) shows a look before it is
+          // saved; nobody else can switch it, and the plan still decides.
+          const look = resolveLook({
+            pageLook: isOwner && isPageLook(lookParam) ? lookParam : pageLook,
+            tier: entity.tier,
+            family: listingFamily(pageEntity, groupSlug),
+          })
           const data = buildChapterData(pageEntity, preset, new Date(), {
             initialSaved,
             userId: user?.id ?? null,
@@ -271,7 +287,11 @@ export default async function EntityPage({ params, searchParams }: PageProps) {
           // Keyed by listing id for the same reason as the outlet below.
           return (
             <ChaptersPage key={entity.id} data={data} type="storefront">
-              <StorefrontChapters data={data} preset={preset} />
+              <StorefrontChapters
+                data={data}
+                preset={preset}
+                hero={<LookHero look={look} data={data} coverAlt={preset.coverAlt} />}
+              />
             </ChaptersPage>
           )
         })()

@@ -21,6 +21,7 @@ import { BasicInfoSection } from '@/components/dashboard/BasicInfoSection'
 import { AboutSection } from '@/components/dashboard/AboutSection'
 import { FactsSection } from '@/components/dashboard/FactsSection'
 import { MediaGrid } from '@/components/dashboard/MediaGrid'
+import type { PageLookProp } from '@/components/dashboard/PageLookPanel'
 import { albumsAllowed } from '@/lib/listings/photoAlbums'
 import { CtaSection } from '@/components/dashboard/CtaSection'
 import { ContactSection } from '@/components/dashboard/ContactSection'
@@ -110,6 +111,11 @@ interface Props {
    * tab has no cards and is hidden.
    */
   whereSold?: OwnerWhereSold
+  /**
+   * The Page Look picker in Photos (ticket 325). Edit mode on a page that
+   * gets the full page; left out, no picker.
+   */
+  pageLook?: PageLookProp
 }
 
 // Which section shows each draft card's field, and that field's draft key.
@@ -176,6 +182,7 @@ export function PageFinishView({
   happeningNow,
   deals,
   whereSold,
+  pageLook,
 }: Props) {
   const d = data.details
   const fromProps: Draft = {
@@ -521,6 +528,7 @@ export function PageFinishView({
         }
         fullPageMissing={fullPageMissing}
         fullPageUpsell={fullPageUpsell}
+        pageLook={pageLook}
         photoLimit={photoCap}
       />
     ),

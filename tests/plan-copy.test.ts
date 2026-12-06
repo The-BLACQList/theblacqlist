@@ -140,7 +140,10 @@ describe('Starter copy matches the Starter gates and limits', () => {
   it('states the enforced numbers', () => {
     expect(photoLimit('starter')).toBe(10)
     expect(starter).toContain('Up to 10 photos (Free has 3)')
-    expect(starter).toContain('The full page layout for businesses, restaurants, and vendors')
+    // Ticket 325 (founder pick 4A): the full page, with a look the owner picks.
+    expect(starter).toContain('The full page, in the look you choose')
+    expect(canAccess('starter', 'choose_page_look')).toBe(true)
+    expect(canAccess('free', 'choose_page_look')).toBe(false)
     expect(starter).toContain('Your logo as your map pin, once your page is claimed')
     expect(videoLimit('starter')).toBe(1)
     expect(starter).toContain('A video on your page, your own upload or a link')

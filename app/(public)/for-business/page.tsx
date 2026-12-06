@@ -6,6 +6,7 @@ import { isFeatureEnabled } from '@/lib/env'
 import { createClient } from '@/lib/supabase/server'
 import { getPlanAvailability, isPlanPurchasable, isTierOpen } from '@/lib/stripe/availability'
 import { EXAMPLE_VARIANT_LABEL, type ExampleVariant } from '@/lib/example/fixtures'
+import { LOOK_NAMES, type PageLook } from '@/lib/entity-page/category-sections'
 import { TrustMark } from '@/components/brand/TrustMark'
 import { Reveal } from '@/components/motion/Reveal'
 import { PricingPlans } from '../pricing/PricingPlans'
@@ -96,19 +97,23 @@ const AI_ROW = {
 // One sample page per layout, so an owner can see a Page filled in before
 // claiming theirs. Each line names what its sample really shows
 // (lib/example/fixtures). The shots are screenshots of /example itself.
-const SAMPLES: { variant: ExampleVariant; shot: string; body: string }[] = [
+// Ticket 325: each card names the look its sample shows (founder pick 1A).
+const SAMPLES: { variant: ExampleVariant; look: PageLook; shot: string; body: string }[] = [
   {
     variant: 'storefront',
+    look: 'cover',
     shot: '/images/for-business/sample-storefront.webp',
     body: 'For places people visit, like cafés, shops, and salons. The sample is a café with a menu and bookings.',
   },
   {
     variant: 'professional',
+    look: 'split',
     shot: '/images/for-business/sample-professional.webp',
     body: 'For services and advice, like consultants and accountants. The sample is a consulting firm with prices and a team.',
   },
   {
     variant: 'creative',
+    look: 'photo',
     shot: '/images/for-business/sample-creative.webp',
     body: 'For makers and artists, like designers and photographers. The sample is a design studio with a portfolio and prints.',
   },
@@ -339,6 +344,9 @@ export default async function ForBusinessPage() {
                       </div>
                       <div className="flex flex-col grow p-5 md:p-6">
                         <h3 className="font-headline text-[22px] text-brand-black">{label}</h3>
+                        <p className="font-subhead text-sm font-semibold text-amber" data-fb-look>
+                          {LOOK_NAMES[sample.look]} Look
+                        </p>
                         <p className="font-body text-[15px] text-charcoal mt-1 grow">
                           {sample.body}
                         </p>
@@ -356,7 +364,8 @@ export default async function ForBusinessPage() {
             </ul>
             <p className="font-body text-sm text-charcoal mt-5 max-w-[64ch]">
               The business on these pages is made up, and so are its reviews and numbers. Some
-              features need a paid plan.
+              features need a paid plan. On Starter and up, your page can use any of the three
+              looks.
             </p>
           </div>
         </section>

@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation'
 import {
   AlertCircle,
   CheckCircle,
+  Columns2,
   Crop,
+  Image as ImageIcon,
   ImagePlus,
   LayoutGrid,
   Loader2,
@@ -53,6 +55,8 @@ export interface BannerSource {
 const PREVIEW_ICON: Record<BannerPreview['id'], typeof Monitor> = {
   computer: Monitor,
   phone: Smartphone,
+  split: Columns2,
+  photo: ImageIcon,
   card: LayoutGrid,
   share: Share2,
 }

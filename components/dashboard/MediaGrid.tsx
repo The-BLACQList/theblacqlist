@@ -20,6 +20,7 @@ import { deleteMediaAction } from '@/lib/actions/dashboard/deleteMedia'
 import { updateMediaAltTextAction } from '@/lib/actions/dashboard/updateMediaAltText'
 import { BannerCropDialog, BannerPanel, type BannerSource } from '@/components/dashboard/BannerEditor'
 import { LogoPanel } from '@/components/dashboard/LogoPanel'
+import { PageLookPanel, type PageLookProp } from '@/components/dashboard/PageLookPanel'
 import {
   PhotoAlbumField,
   PhotoAlbumsPanel,
@@ -68,6 +69,11 @@ interface Props {
    * `chaptersMissing` (ticket 233). Left out when the type or plan can't get it.
    */
   fullPageMissing?: string[]
+  /**
+   * The Page Look picker beside the banner (ticket 325). Pages that get the
+   * full page pass it; left out, no picker.
+   */
+  pageLook?: PageLookProp
   /**
    * The page's type gets the full layout but its plan doesn't (ticket 239:
    * Starter and up). Shows one line pointing at Upgrade instead.
@@ -637,6 +643,7 @@ export function MediaGrid({
   logo,
   albums,
   fullPageMissing,
+  pageLook,
   fullPageUpsell = false,
   citySlug = null,
   photoLimit = null,
@@ -716,6 +723,7 @@ export function MediaGrid({
           onCrop={setCropSource}
           creativeArea={{ citySlug, near }}
         />
+        {pageLook && <PageLookPanel listingId={listingId} {...pageLook} />}
         {albums && media.length > 0 && (
           <PhotoAlbumsPanel
             listingId={listingId}

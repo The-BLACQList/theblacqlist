@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { ExternalLink } from 'lucide-react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
-import { isFeatureEnabled } from '@/lib/env'
+import { IS_PRODUCTION, isFeatureEnabled } from '@/lib/env'
 import { requireOwner } from '@/lib/dashboard/guard'
 import { buildJobPriceLine, type JobPriceLine } from '@/lib/listings/jobPriceLine'
 import {
@@ -30,6 +30,7 @@ import { toOwnerPosts } from '@/lib/listings/happeningNow'
 import { dealsAllowed, toOwnerDeals } from '@/lib/listings/deals'
 import { loadOwnerWhereSold } from '@/lib/listings/whereSoldOwner'
 import { itemHelp } from '@/lib/ai/itemHelpServer'
+import { loadPageLookPanel } from '@/lib/entity-page/page-look'
 
 interface Props {
   params: Promise<{ entityId: string }>
@@ -270,6 +271,9 @@ export default async function EditPage({ params, searchParams }: Props) {
   // Every other page (business, creative, service provider, vendor) edits in
   // the same side-by-side finish view a new owner uses (ticket 129).
   const dealsOn = isFeatureEnabled('coupons')
+  // The full page is on in production with its flag; off production a
+  // ?layout=chapters link turns it on (chaptersRequested).
+  const fullPageOn = isFeatureEnabled('listingChapters') || !IS_PRODUCTION
   const [
     data,
     allowance,
@@ -280,6 +284,7 @@ export default async function EditPage({ params, searchParams }: Props) {
     dealRows,
     premiumForDeals,
     whereSold,
+    pageLook,
   ] = await Promise.all([
     loadFinishData(supabase, listing.id, owner.user.id),
     getWritingAllowance(listing.id, listing.tier),
@@ -322,6 +327,9 @@ export default async function EditPage({ params, searchParams }: Props) {
     isFeatureEnabled('orderWhereSold')
       ? loadOwnerWhereSold(supabase, listing.id)
       : Promise.resolve(null),
+    // Page Look picker (ticket 325): wherever the full page can show. null
+    // hides it (events and jobs, or the read failed).
+    fullPageOn ? loadPageLookPanel(supabase, listing.id) : Promise.resolve(null),
   ])
   if (!data) notFound()
   // Writing help sits inside the fields (ticket 138). Off means the switch is
@@ -412,6 +420,16 @@ export default async function EditPage({ params, searchParams }: Props) {
             : undefined
         }
         whereSold={whereSold ?? undefined}
+        pageLook={
+          pageLook
+            ? {
+                ...pageLook,
+                previewUrl: isFeatureEnabled('listingChapters')
+                  ? data.publicUrl
+                  : `${data.publicUrl}?layout=chapters`,
+              }
+            : undefined
+        }
       />
     </div>
   )

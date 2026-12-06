@@ -37,14 +37,25 @@ export const BANNER_MIN_WIDTH = 1200
 export const SCREEN_RATIOS = { computer: 2.6, phone: 1 } as const
 
 /**
+ * The photo's box in the other two full page looks on a computer (ticket
+ * 325), measured at 1280 and 1440 wide: Side by Side's photo beside the name,
+ * Photo First's big photo at the top right.
+ */
+export const LOOK_PHOTO_RATIOS = { split: 1.1, photo: 0.9 } as const
+
+/**
  * The part of a 2:1 banner every place shows (0 to 1 across and down the
  * banner): keep faces and key details inside it.
  */
 export const BANNER_SAFE_ZONE = { x0: 0.3, x1: 0.7, y0: 0.2, y1: 0.6 } as const
 
-/** Where the banner appears, previewed from the same crop. */
+/**
+ * Where the banner appears, previewed from the same crop. Ticket 325: one
+ * frame per page look. Big Cover is the wide computer frame; Side by Side and
+ * Photo First show the photo in a squarer box beside or above the name.
+ */
 export interface BannerPreview {
-  id: 'computer' | 'phone' | 'card' | 'share'
+  id: 'computer' | 'phone' | 'split' | 'photo' | 'card' | 'share'
   label: string
   /** Width / height of the box it fills. */
   ratio: number
@@ -53,8 +64,10 @@ export interface BannerPreview {
 }
 
 export const BANNER_PREVIEWS: readonly BannerPreview[] = [
-  { id: 'computer', label: 'Your Page (Computer)', ratio: SCREEN_RATIOS.computer },
-  { id: 'phone', label: 'Your Page (Phone)', ratio: SCREEN_RATIOS.phone, anchorY: 0.45 },
+  { id: 'computer', label: 'Big Cover (Computer)', ratio: SCREEN_RATIOS.computer },
+  { id: 'phone', label: 'Big Cover (Phone)', ratio: SCREEN_RATIOS.phone, anchorY: 0.45 },
+  { id: 'split', label: 'Side by Side', ratio: LOOK_PHOTO_RATIOS.split },
+  { id: 'photo', label: 'Photo First', ratio: LOOK_PHOTO_RATIOS.photo },
   { id: 'card', label: 'Discover Card', ratio: 1.5 },
   { id: 'share', label: 'Share Card', ratio: 0.83 },
 ]

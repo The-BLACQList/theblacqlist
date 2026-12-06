@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { ChapterData } from './model'
 import { pad } from './model'
 import type { ProfessionalPreset } from './presets'
@@ -7,13 +8,11 @@ import {
   BookPanel,
   ChapterHeading,
   EventsList,
-  Facts,
   Fig,
   FindHead,
   FindList,
   Glance,
   HappeningStrip,
-  Img,
   Interlude,
   MapFig,
   MoreBand,
@@ -22,6 +21,7 @@ import {
   VisitPanelInner,
   vars,
 } from './parts'
+import { HeroNumbers, SplitHero } from './heroes/SplitHero'
 
 /**
  * The Professional chapters (prototype v7): composed and trust-led. A split
@@ -29,77 +29,35 @@ import {
  * runs, the office, the shop, reviews and the rest.
  */
 
-/** The hero's numbers strip. F10: the rating lives in the facts row above it. */
-function Numbers({ data, preset }: { data: ChapterData; preset: ProfessionalPreset }) {
-  const [first, ...rest] = preset.nums
-  const cell = (n: ProfessionalPreset['nums'][number]) => {
-    const shown = `${n.value}${n.suffix ?? ''}`
-    return (
-      <div key={n.label}>
-        {/* The count-up rewrites this number as it runs, so screen readers get
-            the final figure from the label instead. */}
-        <b aria-hidden="true" data-count={n.value} data-suf={n.suffix}>
-          {shown}
-        </b>
-        <span>
-          <span className="vh">{shown} </span>
-          {n.label}
-        </span>
-      </div>
-    )
-  }
-  return (
-    <div className="p-nums" role="group" aria-label="The Firm in Numbers">
-      {first && cell(first)}
-      {data.founded && (
-        <div>
-          <b>{data.founded}</b>
-          <span>{preset.foundedLabel}</span>
-        </div>
-      )}
-      {rest.map(cell)}
-    </div>
-  )
-}
-
 export function ProfessionalChapters({
   data,
   preset,
+  hero,
 }: {
   data: ChapterData
   preset: ProfessionalPreset
+  /** Ticket 325: another look for /example?look=; left out, Side by Side. */
+  hero?: ReactNode
 }) {
   const [il0, il1, il2] = preset.interludes
   const people = [...(data.founder ? [data.founder] : []), ...data.team]
   return (
     <>
-      <header className="p-hero" id="top" data-hero>
-        <div className="p-hero-text">
-          <div className="p-id">
-            {data.logo && <Img src={data.logo.src} alt="" width={48} height={48} priority />}
-            <span className="label" style={{ color: 'var(--charcoal)' }}>
-              {data.category}
-            </span>
-          </div>
-          <h1 className="p-h1">{data.name}</h1>
-          <p className="p-tag lede">{data.tagline}</p>
-          <Facts data={data} />
-          <div className="btn-row">
-            <button className="btn btn-fill" type="button" data-off>
-              {data.cta} <Arr />
-            </button>
-            <a className="btn btn-line" href="#services" data-example-allow-links>
-              See Services and Prices
-            </a>
-          </div>
-          <Numbers data={data} preset={preset} />
-        </div>
-        <figure className="p-hero-photo drift">
-          {data.cover && (
-            <Img className="hero-img" src={data.cover.src} alt={preset.coverAlt} priority />
-          )}
-        </figure>
-      </header>
+      {hero ?? (
+        <SplitHero
+          data={data}
+          coverAlt={preset.coverAlt}
+          secondary={{ href: '#services', label: 'See Services and Prices' }}
+          numbers={
+            <HeroNumbers
+              nums={preset.nums}
+              founded={data.founded}
+              foundedLabel={preset.foundedLabel}
+              label="The Firm in Numbers"
+            />
+          }
+        />
+      )}
 
       <section className="band s-white" id="welcome" data-ch="welcome" aria-labelledby="h-welcome">
         <div className="wrap">

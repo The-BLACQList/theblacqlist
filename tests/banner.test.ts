@@ -101,14 +101,16 @@ describe('safe zone and previews (ticket 310)', () => {
     close(bannerShownPart(4, 0), { x0: 0, x1: 1, y0: 0, y1: 0.5 })
   })
 
-  it('previews the page on a computer and a phone, a Discover card and a share card', () => {
+  it('previews each page look, a Discover card and a share card (ticket 325)', () => {
     expect(BANNER_PREVIEWS.map((p) => p.label)).toEqual([
-      'Your Page (Computer)',
-      'Your Page (Phone)',
+      'Big Cover (Computer)',
+      'Big Cover (Phone)',
+      'Side by Side',
+      'Photo First',
       'Discover Card',
       'Share Card',
     ])
-    expect(BANNER_PREVIEWS.map((p) => p.ratio)).toEqual([2.6, 1, 1.5, 0.83])
+    expect(BANNER_PREVIEWS.map((p) => p.ratio)).toEqual([2.6, 1, 1.1, 0.9, 1.5, 0.83])
   })
 
   it('every preview shows the whole safe zone', () => {
