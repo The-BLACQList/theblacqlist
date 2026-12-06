@@ -10,7 +10,7 @@ const secondaryClass =
 const COPY: Record<Exclude<DiscoverTab, 'businesses'>, { title: string; body: string }> = {
   creators: {
     title: 'No Creators Yet',
-    body: 'Influencers, video creators, podcasters, streamers and writers show here once their pages are approved.',
+    body: 'Photographers, designers, artists, musicians, dancers, writers and online creators show here once their pages are approved.',
   },
   events: {
     title: 'No Events Yet',

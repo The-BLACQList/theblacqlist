@@ -219,6 +219,9 @@ export const GUIDE_ANSWERS: readonly GuideAnswer[] = [
       c('videography-film', 'come_to_them'),
       c('graphic-design', 'online'),
       c('music-recording', 'visit'),
+      // Ticket 326.
+      c('musicians-singers', 'come_to_them'),
+      c('dancers-choreographers', 'come_to_them'),
       c('visual-art-illustration', 'online', 'popups'),
       c('content-creation-reels', 'online'),
       c('brand-strategy', 'online'),
@@ -478,7 +481,11 @@ export const GUIDE_SEARCH_WORDS: Readonly<Record<string, readonly string[]>> = {
   logo: ['graphic-design'],
   artist: ['visual-art-illustration'],
   painter: ['visual-art-illustration', 'painting-finishing'],
-  musician: ['music-recording', 'djs-live-music'],
+  musician: ['musicians-singers', 'music-recording', 'djs-live-music'],
+  // Ticket 326.
+  singer: ['musicians-singers'],
+  rapper: ['musicians-singers'],
+  choreographer: ['dancers-choreographers'],
   // Not a lone "studio": dance, tattoo and yoga studios win on their names.
   'recording studio': ['music-recording'],
   podcast: ['content-creation-reels'],
@@ -577,7 +584,8 @@ export const GUIDE_SEARCH_WORDS: Readonly<Record<string, readonly string[]>> = {
   distillery: ['wine-beer-spirits'],
   tattoo: ['tattoo-piercing'],
   piercer: ['tattoo-piercing'],
-  dancer: ['dance-studios'],
+  // Ticket 326: a dancer is a Creator first; the studio still shows.
+  dancer: ['dancers-choreographers', 'dance-studios'],
   ballet: ['dance-studios'],
   karate: ['martial-arts-boxing'],
   taekwondo: ['martial-arts-boxing'],

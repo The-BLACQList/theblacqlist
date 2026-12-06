@@ -12,10 +12,12 @@ interface Choice {
  * "What Are You Adding?" (ticket 322), the first step of /add-business when
  * nothing says which kind of page yet.
  *
- * [Decision — founder, 2026-12-06, 2A] Someone hired by clients to make work
- * is a Business. Someone who builds their own audience and partners with
- * brands is a Creator. Something with a date is an Event, which needs Growth
- * and up and shows only while event posting is open.
+ * [Decision — founder, 2026-12-06, 2A, updated by ticket 326] A photographer,
+ * designer, artist, musician or dancer adds a Business page and it shows on
+ * the Creators tab ("I want creators to include people who create"). The
+ * Creator Page is for someone who builds an audience online and partners with
+ * brands. Something with a date is an Event, which needs Growth and up and
+ * shows only while event posting is open.
  *
  * Plain links, so each choice is a URL that can be shared or bookmarked
  * (`?as=business`, `?as=creator`, `/add-event`).
@@ -25,13 +27,13 @@ export function AddChooser({ showEvent }: { showEvent: boolean }) {
     {
       href: '/add-business?as=business',
       title: 'A Business',
-      body: 'A shop, restaurant, service, professional, creative, maker or vendor.',
+      body: 'A shop, restaurant, service, professional, maker or pop-up. Photographers, designers, artists, musicians and dancers start here too, and show under Creators.',
       badge: 'Most People Pick This',
     },
     {
       href: '/add-business?as=creator',
       title: 'A Creator Page',
-      body: 'You make content and partner with brands. You add your own page; 18 and over.',
+      body: 'You build an audience online: influencers, video creators, podcasters, streamers, newsletter writers. 18 and over.',
     },
     ...(showEvent
       ? [

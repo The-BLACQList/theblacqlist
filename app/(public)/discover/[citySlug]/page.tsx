@@ -29,6 +29,8 @@ import { SearchAssist } from '@/components/discovery/SearchAssist'
 import { shouldAssist } from '@/lib/search/assist'
 import { DiscoverTabs } from '@/components/discovery/DiscoverTabs'
 import { TabEmptyState } from '@/components/discovery/TabEmptyState'
+import { CreatorsPointer } from '@/components/discovery/CreatorsPointer'
+import { countCreatorMatches } from '@/lib/listings/creatorsPointer'
 import { parseDiscoverTab, tabMeta } from '@/lib/listings/kind'
 import { barShown, categoryOnBar, creatorMenuSlugs } from '@/lib/listings/quickBar'
 import { tabHref } from '@/lib/listings/tabHref'
@@ -110,16 +112,19 @@ async function CityContent({
   const tab = parseDiscoverTab(params.tab)
 
   const supabase = await createClient()
-  const [result, { data: categories }] = await Promise.all([
-    queryListings({
-      ...parseDiscoverParams(params, { withFacets: true, tabs: true }),
-      // The route segment is the city, and it overrides whatever `?city=` says.
-      // A visitor on /discover/atlanta with a stale `?city=houston` in the URL is
-      // on the Atlanta page and gets Atlanta.
-      city: city.slug,
-    }),
+  const listingParams = {
+    ...parseDiscoverParams(params, { withFacets: true, tabs: true }),
+    // The route segment is the city, and it overrides whatever `?city=` says.
+    // A visitor on /discover/atlanta with a stale `?city=houston` in the URL is
+    // on the Atlanta page and gets Atlanta.
+    city: city.slug,
+  }
+  const [result, { data: categories }, creatorMatches] = await Promise.all([
+    queryListings(listingParams),
     // Same sidebar as /discover, so the same full category list.
     supabase.from('categories').select('id, name, slug, parent_id').eq('is_active', true),
+    // The Creators pointer on a Businesses search (ticket 326), in this city.
+    tab === 'businesses' ? countCreatorMatches(listingParams) : Promise.resolve(0),
   ])
 
   const groups = result.facets?.groups ?? []
@@ -207,6 +212,9 @@ async function CityContent({
 
         {/* A thin search filled by a rescue says so (ticket 317). */}
         <UnderstoodNote understood={result.understood} />
+        {tab === 'businesses' && (
+          <CreatorsPointer count={creatorMatches} basePath={basePath} params={params} />
+        )}
         {tab !== 'businesses' && tabIsEmpty ? (
           <TabEmptyState tab={tab} basePath={basePath} />
         ) : (

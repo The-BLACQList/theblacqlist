@@ -50,7 +50,7 @@ describe('creativeHref', () => {
 
   it('rounds the point to three decimals so no exact address reaches the URL', () => {
     const href = creativeHref('graphic-design', null, { lat: 40.712_776_4, lng: -74.005_974_1 })
-    expect(href).toBe('/discover?category=graphic-design&lat=40.713&lng=-74.006&radius=25')
+    expect(href).toBe('/discover?tab=creators&category=graphic-design&lat=40.713&lng=-74.006&radius=25')
   })
 
   it('builds a location the Discover page accepts whole', () => {
@@ -66,26 +66,26 @@ describe('creativeHref', () => {
 
   it('falls back to the city when the page has no map point', () => {
     expect(creativeHref('photography-videography', 'atlanta-ga')).toBe(
-      '/discover/atlanta-ga?category=photography-videography'
+      '/discover/atlanta-ga?tab=creators&category=photography-videography'
     )
     expect(creativeHref('photography-videography', 'atlanta-ga', null)).toBe(
-      '/discover/atlanta-ga?category=photography-videography'
+      '/discover/atlanta-ga?tab=creators&category=photography-videography'
     )
   })
 
   it('falls back to the city when the map point is broken', () => {
     const broken = { lat: Number.NaN, lng: -84.388 }
     expect(creativeHref('graphic-design', 'atlanta-ga', broken)).toBe(
-      '/discover/atlanta-ga?category=graphic-design'
+      '/discover/atlanta-ga?tab=creators&category=graphic-design'
     )
     expect(creativeHref('graphic-design', 'atlanta-ga', { lat: 95, lng: 10 })).toBe(
-      '/discover/atlanta-ga?category=graphic-design'
+      '/discover/atlanta-ga?tab=creators&category=graphic-design'
     )
   })
 
   it('falls back to the national list with neither', () => {
-    expect(creativeHref('photography-videography')).toBe('/discover?category=photography-videography')
-    expect(creativeHref('graphic-design', null, null)).toBe('/discover?category=graphic-design')
+    expect(creativeHref('photography-videography')).toBe('/discover?tab=creators&category=photography-videography')
+    expect(creativeHref('graphic-design', null, null)).toBe('/discover?tab=creators&category=graphic-design')
   })
 })
 
@@ -114,9 +114,9 @@ describe('FindACreative', () => {
     expect(html).toContain('>Graphic Designers</a>')
     expect(html).toContain('on The BLACQList.')
     expect(html).toContain(
-      'href="/discover?category=photography-videography&amp;lat=33.749&amp;lng=-84.388&amp;radius=25"'
+      'href="/discover?tab=creators&amp;category=photography-videography&amp;lat=33.749&amp;lng=-84.388&amp;radius=25"'
     )
-    expect(html).toContain('href="/discover?category=graphic-design&amp;lat=33.749')
+    expect(html).toContain('href="/discover?tab=creators&amp;category=graphic-design&amp;lat=33.749')
   })
 
   it('shows one soft line for photographers and videographers', () => {
@@ -125,7 +125,7 @@ describe('FindACreative', () => {
     )
     expect(soft).toContain('data-find-a-creative="soft"')
     expect(soft).toContain('Need better photos or video? Find local ')
-    expect(soft).toContain('/discover/atlanta-ga?category=photography-videography')
+    expect(soft).toContain('/discover/atlanta-ga?tab=creators&amp;category=photography-videography')
     expect(soft).not.toContain('graphic-design')
     expect(soft).toContain('on The BLACQList.')
   })

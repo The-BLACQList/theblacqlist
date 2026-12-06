@@ -1,3 +1,5 @@
+import { isCreatorTabLink } from '@/lib/listings/type-shortcuts'
+
 /**
  * Builds the canonical public URL for a listing page.
  * URL structure: /{citySlug}/{entityType}/{listingSlug}
@@ -30,7 +32,10 @@ export function categoryFilterHref(
 ): string | null {
   const slug = category?.slug
   if (!slug || slug === 'general') return null
-  return `/discover?category=${encodeURIComponent(slug)}`
+  // A craft (photography, design, art, music, dance, writing) opens the
+  // Creators tab straight away (ticket 326) rather than through the redirect.
+  const tab = isCreatorTabLink(slug) ? 'tab=creators&' : ''
+  return `/discover?${tab}category=${encodeURIComponent(slug)}`
 }
 
 /**

@@ -15,13 +15,16 @@ export const ENTITY_TYPES: { value: EntityType; label: string }[] = [
 
 /**
  * The Type filter's options since ticket 322: collections inside Businesses
- * (Restaurants, Services, Professionals, Creatives, Vendors, and Jobs while
- * that flag is on). Creators and Events are tabs now, and "Businesses" is the
- * tab itself, so neither is a type to pick. ENTITY_TYPES keeps all nine for
- * the admin queue and the chip labels.
+ * (Restaurants, Services, Professionals, Vendors, and Jobs while that flag is
+ * on). Creators and Events are tabs now, and "Businesses" is the tab itself,
+ * so neither is a type to pick. Creatives left with ticket 326: the people
+ * who make work are on the Creators tab, and an old `?type=creative` link
+ * opens it. ENTITY_TYPES keeps all nine for the admin queue and the chip
+ * labels.
  */
 export const COLLECTION_TYPES = ENTITY_TYPES.filter(
-  ({ value }) => value !== 'business' && value !== 'creator' && value !== 'event'
+  ({ value }) =>
+    value !== 'business' && value !== 'creator' && value !== 'event' && value !== 'creative'
 )
 
 /**

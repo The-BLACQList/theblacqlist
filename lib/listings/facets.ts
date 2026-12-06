@@ -7,7 +7,9 @@ import { BUSINESS_LEVELS, isBusinessLevel } from '@/lib/listings/levels'
 import { ORDER_PLATFORM_IDS, isZip } from '@/lib/listings/whereSold'
 import { expandSearchQuery } from '@/lib/search/wordFamilies'
 import {
+  BUSINESSES_TAB_TYPE,
   businessesCategoryIds,
+  creatorTabCategoryIds,
   expandTypeCategoryIds,
   isMappedType,
   parseCellKey,
@@ -192,6 +194,13 @@ export interface UnresolvedFacets {
 export interface FacetResolution {
   params: ResolvedFacetParams
   unresolved: UnresolvedFacets
+  /**
+   * On the Businesses tab only: the Creators-tab category ids (ticket 326).
+   * A collection chip (Services) matches by location type too, which a
+   * photographer who travels to clients would pass, so the page drops these
+   * rows after the search (lib/listings/query.ts offTab).
+   */
+  creatorCategoryIds?: string[]
 }
 
 /** True when any requested slug failed to resolve. */
@@ -311,6 +320,8 @@ export function rpcArgs<T extends Record<string, unknown>>(args: T): Record<stri
 function withoutTypeKeys(args: Record<string, unknown>): Record<string, unknown> {
   const out = { ...args }
   for (const k of TYPE_KEYS) delete out[k]
+  // Without its category ids the Businesses tab's type matches nothing.
+  if (out.p_entity_type === BUSINESSES_TAB_TYPE) out.p_entity_type = 'business'
   return out
 }
 
@@ -440,7 +451,8 @@ export async function resolveFacetParams(
   raw: RawFacetParams
 ): Promise<FacetResolution> {
   const mappedType = isMappedType(raw.type)
-  const businessesOnly = !!raw.businessesOnly && !raw.type
+  const businessesTab = !!raw.businessesOnly
+  const businessesOnly = businessesTab && !raw.type
   const [categoryRes, cityRes, attrRes, categoryNodes] = await Promise.all([
     // A retired slug (ticket 313) from an old link answers as the kept one.
     raw.category
@@ -460,7 +472,7 @@ export async function resolveFacetParams(
       : Promise.resolve({ data: [] }),
     // Only a mapped type needs the tree. Business, event, job and vendor stay
     // exact `entity_type` matches and cost no extra query.
-    mappedType || businessesOnly
+    mappedType || businessesTab
       ? loadCategoryNodes(supabase)
       : Promise.resolve([] as CategoryNode[]),
   ])
@@ -481,8 +493,12 @@ export async function resolveFacetParams(
 
   // If the tree did not load, the ids come back empty and are sent as NULL, so
   // the search falls back to the exact type rather than failing.
+  // Creators (ticket 326) is wider than the Creators & Influencers group the
+  // `creator` type maps to elsewhere: every craft category comes too.
   const typeCategoryIds = mappedType
-    ? expandTypeCategoryIds(raw.type, categoryNodes)
+    ? raw.type === 'creator'
+      ? creatorTabCategoryIds(categoryNodes)
+      : expandTypeCategoryIds(raw.type, categoryNodes)
     : businessesOnly
       ? businessesCategoryIds(categoryNodes)
       : []
@@ -507,7 +523,12 @@ export async function resolveFacetParams(
       p_q: raw.q?.trim() || null,
       p_category_id: categoryId,
       p_city_id: cityId,
-      p_entity_type: raw.type || (businessesOnly ? 'business' : null),
+      // Businesses matches by category alone (BUSINESSES_TAB_TYPE). With no
+      // tree it falls back to `business`, as a mapped type falls back to its
+      // exact type, rather than to a value that matches nothing.
+      p_entity_type:
+        raw.type ||
+        (businessesOnly ? (typeCategoryIds.length > 0 ? BUSINESSES_TAB_TYPE : 'business') : null),
       p_trust_tier: raw.trust_tier || null,
       // An empty array is the same as no filter, and it must be sent as NULL:
       // the RPC treats both as inert, but `[]` through PostgREST is a longer
@@ -535,6 +556,7 @@ export async function resolveFacetParams(
       p_include_jobs: isFeatureEnabled('jobsOpen') ? null : false,
     },
     unresolved,
+    ...(businessesTab ? { creatorCategoryIds: creatorTabCategoryIds(categoryNodes) } : {}),
   }
 }
 

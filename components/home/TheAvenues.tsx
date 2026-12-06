@@ -54,8 +54,10 @@ interface Avenue {
 // ticket 322] The six keep their names and art; only where they land changed.
 // Brick & Mortar and Products & Services open Businesses with a How You Get It
 // filter set (Visit Them; They Come to You + Online & Shipped), Professionals
-// and Creatives open Businesses with their collection chip, and Events opens
-// the Events tab.
+// opens Businesses with its collection chip, Creatives opens the Creators tab
+// (ticket 326: photographers, designers, artists, musicians, dancers, writers
+// and creators), and Events opens the Events tab. app/page.tsx counts each
+// door the way its page searches (lib/listings/homeDoors.ts).
 const AVENUES: Avenue[] = [
   {
     key: 'brick',
@@ -74,7 +76,7 @@ const AVENUES: Avenue[] = [
     banner: 'service_provider',
   },
   { key: 'professionals', label: 'Professionals', verb: 'consult & advise', href: '/discover?type=professional', icon: Briefcase, banner: 'professional' },
-  { key: 'creatives', label: 'Creatives', verb: 'commission & collect', href: '/discover?type=creative', icon: Palette, banner: 'creative' },
+  { key: 'creatives', label: 'Creatives', verb: 'commission & collect', href: '/discover?tab=creators', icon: Palette, banner: 'creative' },
   { key: 'events', label: 'Events', verb: 'pull up', href: '/discover?tab=events', icon: CalendarDays, banner: 'event' },
   { key: 'jobs', label: 'Jobs', verb: 'find your next role', href: '/jobs', icon: Handshake, banner: 'job' },
 ]

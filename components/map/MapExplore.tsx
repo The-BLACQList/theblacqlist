@@ -25,11 +25,11 @@ import { usePinMarkers } from '@/components/map/usePinMarkers'
 import { useSelectionPopup } from '@/components/map/useSelectionPopup'
 import { DEFAULT_RADIUS_MILES } from '@/lib/listings/location-params'
 import { radiusBounds } from '@/lib/map/distance'
-import { NO_FILTERS, filterListings, sortByDistance } from '@/lib/map/filterListings'
+import { NO_FILTERS, filterListings, mapListingKind, sortByDistance } from '@/lib/map/filterListings'
 import { pickTiles, rankListings } from '@/lib/map/rankListings'
 import type { MapFilters, MapListing, MapPlace, NearMe } from '@/lib/map/types'
 import { phonePadding } from '@/components/map/phonePadding'
-import { DISCOVER_TABS, listingKind } from '@/lib/listings/kind'
+import { DISCOVER_TABS } from '@/lib/listings/kind'
 import { useFollowSelection } from '@/components/map/useFollowSelection'
 import { useNearMeOverlay } from '@/components/map/useNearMeOverlay'
 
@@ -115,7 +115,7 @@ export function MapExplore() {
   // shows only for a kind the map holds, and the row only with two or more.
   const entityTypes = useMemo(
     () =>
-      DISCOVER_TABS.filter((t) => listings.some((l) => listingKind(l.entityType) === t.kind)).map(
+      DISCOVER_TABS.filter((t) => listings.some((l) => mapListingKind(l) === t.kind)).map(
         (t) => ({ value: t.kind, label: t.label })
       ),
     [listings]

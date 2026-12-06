@@ -225,9 +225,10 @@ describe('Products & Services is binned by location_type', () => {
     expect(avenues).toContain("location_type=${BRICK_DOOR_VALUES.join(',')}")
     expect(avenues).not.toContain('discover?type=service_provider')
 
+    // Since ticket 326 the home page hands both lists to lib/listings/homeDoors.ts
+    // (tests/creator-crafts-326.test.ts checks the counts themselves).
     const home = source('app/page.tsx')
-    expect(home).toContain('countBusinessesWith(PRODUCTS_DOOR_VALUES)')
-    expect(home).toContain('countBusinessesWith(BRICK_DOOR_VALUES)')
+    expect(home).toMatch(/homeDoorCounts\([^)]*brick: BRICK_DOOR_VALUES,\s*products: PRODUCTS_DOOR_VALUES/)
     // The facet scan must actually select the column it now counts.
     expect(home).toMatch(/\.select\('category_id, entity_type, location_type'\)/)
   })

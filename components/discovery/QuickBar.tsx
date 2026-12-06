@@ -43,8 +43,10 @@ interface QuickBarProps extends FacetSidebarProps {
  * - **Businesses:** Near Me · Open Now · How You Get It ▾, and the category
  *   groups. A group opens its subcategories in a second row. A home door's
  *   collection (Professionals) narrows the group row to its own groups.
- * - **Creators:** Niche ▾ · Platform ▾ · Open to Partnerships, and the creator
- *   subcategories (Podcasters, Streamers…).
+ * - **Creators:** Near Me · Niche ▾ · Platform ▾ · Open to Partnerships, and
+ *   the crafts (Photography & Videography, Graphic Design, Musicians &
+ *   Singers, Podcasters…). Near Me shows here since ticket 326: a
+ *   photographer or a dancer is someone you hire nearby.
  * - **Events:** Near Me · Online.
  *
  * Everything here applies on tap and is a pressed button, so none of it gets
@@ -110,7 +112,7 @@ export function QuickBar({ tab, total, ...filters }: QuickBarProps) {
           <AllFiltersSheet tab={tab} total={total} {...filters} />
         </div>
 
-        {tab !== 'creators' && nearMeButton}
+        {nearMeButton}
 
         {tab === 'businesses' && (
           <>
@@ -205,7 +207,9 @@ export function QuickBar({ tab, total, ...filters }: QuickBarProps) {
           className={swipeRow}
         >
           {row.map((c) => {
-            const on = tab === 'creators' ? activeSlug === c.slug : activeGroup?.id === c.id
+            // A group pill (a Businesses group, or Photography on Creators) is
+            // on while it or one of its kinds is picked; a craft, while it is.
+            const on = activeGroup?.id === c.id || activeSlug === c.slug
             return (
               <button
                 key={c.id}

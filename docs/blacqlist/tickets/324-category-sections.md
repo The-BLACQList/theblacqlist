@@ -1,6 +1,6 @@
 # Ticket 324: Page Sections Follow the Category
 
-**Status:** Open PR. Code only, no migration. Ticket 325 (Choose Your Look) is stacked on it.
+**Status:** Merged #471 (`5e9d479e`) 2026-12-06 with the founder's OK. Code only, no migration.
 
 ## Why
 

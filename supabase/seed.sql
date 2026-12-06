@@ -594,7 +594,10 @@ INSERT INTO categories (id, name, slug, parent_id, display_order, is_active, des
   ('c0000002-0021-0000-0000-000000000010', 'Locksmith & Security',              'locksmith-security',      'c0000001-0000-0000-0000-000000000021', 10, true, 'Locksmiths, security systems and cameras.'),
   ('c0000002-0005-0000-0000-000000000009', 'Coworking & Office Space',          'coworking-office-space',  'c0000001-0000-0000-0000-000000000005', 9,  true, 'Coworking spaces, shared offices and meeting rooms.'),
   ('c0000002-0006-0000-0000-000000000009', 'News & Media Outlets',              'news-media-outlets',      'c0000001-0000-0000-0000-000000000006', 9,  true, 'Newspapers, magazines, radio and online news.'),
-  ('c0000002-0006-0000-0000-000000000010', 'Printing & Signage',                'printing-signage',        'c0000001-0000-0000-0000-000000000006', 10, true, 'Printing, signs, banners and custom prints.')
+  ('c0000002-0006-0000-0000-000000000010', 'Printing & Signage',                'printing-signage',        'c0000001-0000-0000-0000-000000000006', 10, true, 'Printing, signs, banners and custom prints.'),
+  -- Ticket 326 (migration 20261219000000_creator_crafts): on the Creators tab.
+  ('c0000002-0006-0000-0000-000000000011', 'Musicians & Singers',               'musicians-singers',       'c0000001-0000-0000-0000-000000000006', 11, true, 'Singers, rappers, bands and musicians to book or follow.'),
+  ('c0000002-0006-0000-0000-000000000012', 'Dancers & Choreographers',          'dancers-choreographers',  'c0000001-0000-0000-0000-000000000006', 12, true, 'Dancers and choreographers for shows, videos and events.')
 ON CONFLICT (slug) DO NOTHING;
 
 
