@@ -58,7 +58,13 @@ function tabSets(categories: readonly CategoryNode[]) {
     (businessIds.size > 0
       ? !!row.category_id && businessIds.has(row.category_id)
       : row.entity_type === 'business')
-  const onCreators = (row: DoorRow): boolean => listingMatchesType('creator', row, creatorIds)
+  // On the Creators tab: a `creator` page or anything under a craft category,
+  // except events and jobs (lib/listings/query.ts offTab: they have their own
+  // tab, and jobs are closed).
+  const onCreators = (row: DoorRow): boolean => {
+    const kind = listingKind(row.entity_type)
+    return kind !== 'event' && kind !== 'job' && listingMatchesType('creator', row, creatorIds)
+  }
   return { creatorIds, onBusinesses, onCreators }
 }
 

@@ -313,10 +313,17 @@ export async function queryListings(
   // row that is not a business. None are published under the tab itself
   // today (prod, 2026-12-06); an exclude argument in the SQL would make the
   // total exact too.
+  // The Creators tab matches every craft category, so an event or job filed
+  // under one (a concert under Music & Recording) would land among the
+  // creators. It drops them the same way: they have their own tab.
   const creatorCats = new Set(creatorCategoryIds ?? [])
-  const offTab = (entityType: string | null | undefined, categoryId: string | null): boolean =>
-    !!params.businessesOnly &&
-    (listingKind(entityType) !== 'business' || (!!categoryId && creatorCats.has(categoryId)))
+  const offTab = (entityType: string | null | undefined, categoryId: string | null): boolean => {
+    const kind = listingKind(entityType)
+    if (params.businessesOnly) {
+      return kind !== 'business' || (!!categoryId && creatorCats.has(categoryId))
+    }
+    return params.type === 'creator' && (kind === 'event' || kind === 'job')
+  }
   const jobsOpen = isFeatureEnabled('jobsOpen')
 
   // A slug that does not exist is not "no filter" — it is a filter nothing can

@@ -250,6 +250,14 @@ describe('the home doors count what their click shows', () => {
     expect(counts.creatives).toBe(1)
   })
 
+  it('an event or job under a craft is not a Creative (the Creators cards drop them)', () => {
+    const counts = homeDoorCounts([row('wed', 'event'), row('gd', 'job'), row('gd')], CATS, doors)
+    expect(counts.creatives).toBe(1)
+    expect(counts.events).toBe(1)
+    const src = read('lib/listings/query.ts')
+    expect(src).toMatch(/params\.type === 'creator' && \(kind === 'event' \|\| kind === 'job'\)/)
+  })
+
   it('with no category tree the Businesses doors fall back to entity_type business', () => {
     const counts = homeDoorCounts([row(null, 'business', 'physical'), row(null, 'restaurant')], [], doors)
     expect(counts.brick).toBe(1)

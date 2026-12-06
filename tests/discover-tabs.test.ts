@@ -238,7 +238,7 @@ describe('the Businesses tab search (lib/listings/facets.ts businessesOnly)', ()
     const src = read('lib/listings/query.ts')
     // Ticket 326: and every row filed under a Creators-tab category.
     expect(src).toContain(
-      "(listingKind(entityType) !== 'business' || (!!categoryId && creatorCats.has(categoryId)))"
+      "return kind !== 'business' || (!!categoryId && creatorCats.has(categoryId))"
     )
     expect(src).toContain('if (!offTab(raw.entity_type, raw.category_id)) byId.set(raw.id, mapRow(raw))')
     expect(src).toContain('if (offTab(raw.entity_type, raw.category_id)) continue')
