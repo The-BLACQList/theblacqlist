@@ -12,6 +12,9 @@ import { CreativeChapters } from '@/components/entity-page/chapters/CreativeChap
 import { ProfessionalChapters } from '@/components/entity-page/chapters/ProfessionalChapters'
 import { StorefrontChapters } from '@/components/entity-page/chapters/StorefrontChapters'
 import { buildChapterData, type ChapterData } from '@/components/entity-page/chapters/model'
+import { LookHero } from '@/components/entity-page/chapters/heroes/LookHero'
+import type { PageLook } from '@/lib/entity-page/category-sections'
+import { isPageLook } from '@/lib/entity-page/look'
 import {
   CREATIVE_PRESET,
   PROFESSIONAL_PRESET,
@@ -45,24 +48,66 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 }
 
-/** The chapters layout's data and body for one type, each with its own preset. */
+/** Each sample's own look (ticket 325): the hero it was designed with. */
+const SAMPLE_LOOK: Record<ExampleVariant, PageLook> = {
+  storefront: 'cover',
+  professional: 'split',
+  creative: 'photo',
+}
+
+/**
+ * The chapters layout's data and body for one type, each with its own preset.
+ * `look` (ticket 325, `?look=`) swaps the hero for another look; the sample's
+ * own look, or none, keeps its hero exactly.
+ */
 function chaptersView(
   variant: ExampleVariant,
   entity: ReturnType<typeof buildExampleEntity>,
-  now: Date
+  now: Date,
+  look: PageLook | null
 ): { data: ChapterData; body: ReactNode } {
+  const swap = look && look !== SAMPLE_LOOK[variant] ? look : null
+  const hero = (data: ChapterData, coverAlt: string) =>
+    swap ? <LookHero look={swap} data={data} coverAlt={coverAlt} /> : undefined
   switch (variant) {
     case 'storefront': {
       const data = buildChapterData(entity, STOREFRONT_PRESET, now)
-      return { data, body: <StorefrontChapters data={data} preset={STOREFRONT_PRESET} /> }
+      return {
+        data,
+        body: (
+          <StorefrontChapters
+            data={data}
+            preset={STOREFRONT_PRESET}
+            hero={hero(data, STOREFRONT_PRESET.coverAlt)}
+          />
+        ),
+      }
     }
     case 'professional': {
       const data = buildChapterData(entity, PROFESSIONAL_PRESET, now)
-      return { data, body: <ProfessionalChapters data={data} preset={PROFESSIONAL_PRESET} /> }
+      return {
+        data,
+        body: (
+          <ProfessionalChapters
+            data={data}
+            preset={PROFESSIONAL_PRESET}
+            hero={hero(data, PROFESSIONAL_PRESET.coverAlt)}
+          />
+        ),
+      }
     }
     case 'creative': {
       const data = buildChapterData(entity, CREATIVE_PRESET, now)
-      return { data, body: <CreativeChapters data={data} preset={CREATIVE_PRESET} /> }
+      return {
+        data,
+        body: (
+          <CreativeChapters
+            data={data}
+            preset={CREATIVE_PRESET}
+            hero={hero(data, CREATIVE_PRESET.coverAlt)}
+          />
+        ),
+      }
     }
   }
 }
@@ -91,6 +136,9 @@ function chaptersView(
  * `?layout=stack` shows the live listing template instead, which the
  * template e2e checks section by section; `?layout=chapters` still works for
  * links shared before the switch.
+ *
+ * `?look=cover|split|photo` (ticket 325) shows the sample in another of the
+ * three looks an owner can choose; the switcher keeps it across types.
  */
 export default async function ExampleVariantPage({ params, searchParams }: PageProps) {
   const { variant } = await params
@@ -99,13 +147,19 @@ export default async function ExampleVariantPage({ params, searchParams }: PageP
   const now = new Date()
   const entity = buildExampleEntity(variant, now)
   const jsonLd = IS_PRODUCTION ? null : buildJsonLd(entity, entity.entity_type)
-  const chapters = (await searchParams)?.layout !== 'stack'
-  const query = chapters ? '' : '?layout=stack'
+  const sp = await searchParams
+  const chapters = sp?.layout !== 'stack'
+  const look = chapters && isPageLook(sp?.look) ? sp.look : null
+  const query = chapters ? (look ? `?look=${look}` : '') : '?layout=stack'
 
   if (chapters) {
-    const view = chaptersView(variant, entity, now)
+    const view = chaptersView(variant, entity, now, look)
     return (
-      <div data-example-variant={variant} data-layout="chapters">
+      <div
+        data-example-variant={variant}
+        data-layout="chapters"
+        data-look={look ?? SAMPLE_LOOK[variant]}
+      >
         {jsonLd && (
           <script
             type="application/ld+json"

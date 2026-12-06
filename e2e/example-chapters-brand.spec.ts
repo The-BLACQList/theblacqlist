@@ -263,6 +263,59 @@ for (const variant of PAGES) {
   })
 }
 
+// ── Ticket 325: every look in every sample ───────────────────────────────────
+
+// Choose Your Look: each sample in each of the three looks, at phone and
+// desktop. The hero is the look asked for, the page keeps one name, the
+// photo is on screen, and the brand rules above still hold: a hero borrowed
+// from another sample must not bring gold onto a light surface, text under
+// 14px, or a second font. The sample switcher keeps the look across types.
+const LOOKS = ['cover', 'split', 'photo'] as const
+
+for (const variant of PAGES) {
+  for (const look of LOOKS) {
+    for (const width of [375, 1280] as const) {
+      test.describe(`${variant} in the ${look} look at ${width}px`, () => {
+        test.use({ viewport: { width, height: 900 }, contextOptions: { reducedMotion: 'reduce' } })
+
+        test('the hero is the look, and the brand rules hold', async ({ page }) => {
+          await page.goto(`/example/${variant}?look=${look}`)
+          const root = page.locator('#lp-root')
+          await expect(root).toHaveAttribute('data-ready', '1')
+          await expect(page.locator('[data-example-variant]')).toHaveAttribute('data-look', look)
+          const hero = page.locator('header[data-hero]')
+          await expect(hero).toHaveCount(1)
+          await expect(hero).toHaveAttribute('data-look', look)
+          await expect(root.locator('h1')).toHaveCount(1)
+          // The biggest picture in the hero is the photo (the logo is 48px).
+          const photo = await hero.evaluate((h) =>
+            [...h.querySelectorAll('img')]
+              .map((i) => i.getBoundingClientRect())
+              .reduce((big, r) => (r.width * r.height > big.width * big.height ? r : big), {
+                width: 0,
+                height: 0,
+              })
+          )
+          expect(photo.width, 'the hero photo has width').toBeGreaterThan(width / 3)
+          expect(photo.height, 'and height').toBeGreaterThan(150)
+
+          const a = await auditText(page)
+          expect(a.checked, 'the audit found text to check').toBeGreaterThan(100)
+          expect(a.font, 'Jost only').toEqual([])
+          expect(a.size, 'nothing under 14px').toEqual([])
+          expect(a.floor, 'no grey lighter than #6b6b6b on light').toEqual([])
+          expect(a.gold, 'no gold on light').toEqual([])
+          expect(a.contrast, 'all text at least 4.5:1').toEqual([])
+
+          const other = PAGES.find((p) => p !== variant)!
+          const link = page.locator(`a[href="/example/${other}?look=${look}"]`)
+          await expect(link.first(), 'the switcher keeps the look').toBeAttached()
+        })
+      })
+    }
+  }
+}
+
 // ── The audits catch what they are meant to catch ────────────────────────────
 
 test.describe('reduced-motion self-check', () => {

@@ -165,7 +165,7 @@ export const PLANS: PlanMeta[] = [
       'Everything in Free',
       aiLine('starter'),
       pagesLine('starter'),
-      'The full page layout for businesses, restaurants, and vendors',
+      'The full page, in the look you choose',
       'Your logo as your map pin, once your page is claimed',
       'Up to 10 photos (Free has 3)',
       'A video on your page, your own upload or a link',

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import type { ChapterData, GlidePhoto } from './model'
 import { pad } from './model'
 import type { CreativePreset } from './presets'
@@ -8,7 +9,6 @@ import {
   ChapterHeading,
   DealCard,
   EventsList,
-  Facts,
   Fig,
   FindHead,
   FindList,
@@ -23,6 +23,7 @@ import {
   VisitPanelInner,
   vars,
 } from './parts'
+import { PhotoHero } from './heroes/PhotoHero'
 
 /**
  * The Creative chapters (prototype v7): gallery-led, with bold imagery. A
@@ -46,47 +47,28 @@ function workLead(items: GlidePhoto[]): string {
   return `${n} Piece${n === 1 ? '' : 's'}${albums.length ? ` · ${albums.join(', ')}` : ''}`
 }
 
-export function CreativeChapters({ data, preset }: { data: ChapterData; preset: CreativePreset }) {
+export function CreativeChapters({
+  data,
+  preset,
+  hero,
+}: {
+  data: ChapterData
+  preset: CreativePreset
+  /** Ticket 325: another look for /example?look=; left out, Photo First. */
+  hero?: ReactNode
+}) {
   const [il0, il1, il2] = preset.interludes
   const people = [...(data.founder ? [data.founder] : []), ...data.team]
   const work = workItems(data, preset)
   return (
     <>
-      {/* Photo first (founder, 2026-11-18, ticket 206), in the markup too, so
-          screen readers meet the hero in the order it is seen: the photo's
-          description, then the name. The figure holds nothing focusable. */}
-      <header className="c-hero" id="top" data-hero>
-        <figure className="c-a drift" style={vars({ '--k': '6%' })}>
-          {data.cover && (
-            <Img className="hero-img" src={data.cover.src} alt={preset.coverAlt} priority />
-          )}
-        </figure>
-        {/* The photo's alt text already says this; the caption is for sighted readers. */}
-        <p className="c-cap" aria-hidden="true">
-          {preset.coverAlt}
-        </p>
-        <div className="c-title">
-          <div className="c-meta">
-            {data.logo && <Img src={data.logo.src} alt="" width={48} height={48} priority />}
-            <span className="label" style={{ color: 'var(--charcoal)' }}>
-              {data.category}
-            </span>
-          </div>
-          <h1 className="c-h1">{data.name}</h1>
-          <p className="c-tag lede">{data.tagline}</p>
-          <Facts data={data} />
-          <div className="btn-row">
-            <button className="btn btn-fill" type="button" data-off>
-              {data.cta} <Arr />
-            </button>
-            {work.length > 0 && (
-              <a className="btn btn-line" href="#work" data-example-allow-links>
-                See the Work
-              </a>
-            )}
-          </div>
-        </div>
-      </header>
+      {hero ?? (
+        <PhotoHero
+          data={data}
+          coverAlt={preset.coverAlt}
+          secondary={work.length > 0 ? { href: '#work', label: 'See the Work' } : null}
+        />
+      )}
 
       <section
         className="band s-off c-big"

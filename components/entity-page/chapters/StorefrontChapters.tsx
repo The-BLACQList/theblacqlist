@@ -1,6 +1,6 @@
 import { Fragment, type ReactNode } from 'react'
 import type { ChapterData, MenuGroup } from './model'
-import { pad, visitJump } from './model'
+import { pad } from './model'
 import type { StorefrontPreset } from './presets'
 import { photoKey, storefrontPlacedSrcs } from './presets'
 import {
@@ -10,14 +10,12 @@ import {
   ChapterHeading,
   Disc,
   EventsList,
-  Facts,
   Fig,
   FindHead,
   FindList,
   Glance,
   Glide,
   HappeningStrip,
-  Img,
   Interlude,
   LiveMap,
   MapFig,
@@ -26,12 +24,10 @@ import {
   ReviewsBand,
   Videos,
   VisitPanelInner,
-  ext,
   vars,
 } from './parts'
-import { ContactLink } from '@/components/entity-page/ContactLink'
-import { SaveButton } from '@/components/entity-page/SaveButton'
-import { ShareButton } from '@/components/entity-page/ShareButton'
+import { CoverHero } from './heroes/CoverHero'
+import { heroSecondary } from './heroes/LookHero'
 
 /** The Storefront chapters (prototype v7): warm, photo-led, Visit straight after Welcome. */
 
@@ -64,9 +60,12 @@ function galleryLead(items: ChapterData['gallery']): string {
 export function StorefrontChapters({
   data,
   preset,
+  hero,
 }: {
   data: ChapterData
   preset: StorefrontPreset
+  /** Ticket 325: the page's chosen look; left out, Big Cover. */
+  hero?: ReactNode
 }) {
   const moreMenu = data.menu.slice(2)
   const moreItems = moreMenu.reduce((n, g) => n + g.items.length, 0)
@@ -238,90 +237,13 @@ export function StorefrontChapters({
   if (!middle.includes('menu')) ordered.push(<Fragment key="shop">{shopBlock}</Fragment>)
   return (
     <>
-      <header className="s-hero" id="top" data-hero>
-        <div className="s-hero-photo">
-          {data.cover && (
-            <Img className="hero-img" src={data.cover.src} alt={preset.coverAlt} priority />
-          )}
-        </div>
-        <div className="wrap s-hero-foot">
-          <div className="s-plate">
-            <div className="s-id">
-              {data.logo && <Img src={data.logo.src} alt="" width={52} height={52} priority />}
-              <span className="label" style={{ color: 'var(--charcoal)' }}>
-                {data.category}
-              </span>
-            </div>
-            <h1 className="s-h1">{data.name}</h1>
-            <p className="s-tag lede">{data.tagline}</p>
-            <Facts data={data} />
-            {live ? (
-              <>
-                <div className="btn-row">
-                  {live.cta && (
-                    <ContactLink
-                      className="btn btn-fill"
-                      href={live.cta.href}
-                      listingId={live.listingId}
-                      source="hero"
-                      style={vars({ '--btn': 'var(--amber)', '--btn-fg': '#fff' })}
-                      {...ext(live.cta.href)}
-                    >
-                      {live.cta.label} <Arr />
-                    </ContactLink>
-                  )}
-                  {has('visit') && (
-                    <a className="btn btn-line" href="#visit">
-                      {visitJump(data.chapters)}
-                    </a>
-                  )}
-                </div>
-                {/* Save, Share and Message stay on phones too, where F01 drops the buttons above. */}
-                <p className="hero-acts">
-                  <SaveButton
-                    listingId={live.listingId}
-                    initialSaved={live.initialSaved}
-                    variant="text"
-                    className="tlink"
-                  />
-                  <ShareButton
-                    listingName={live.listingName}
-                    listingId={live.listingId}
-                    listingSlug={live.listingSlug}
-                    cityName={live.cityName}
-                    categoryName={live.categoryName}
-                    label="Share"
-                    className="tlink"
-                  />
-                  {live.message && (
-                    <a className="tlink" href={live.message.href}>
-                      {live.message.label}
-                    </a>
-                  )}
-                  {live.messagingClosed && <span className="meta">Not Accepting Messages</span>}
-                </p>
-              </>
-            ) : (
-              <div className="btn-row">
-                <button
-                  className="btn btn-fill"
-                  type="button"
-                  data-off
-                  style={vars({ '--btn': 'var(--amber)', '--btn-fg': '#fff' })}
-                >
-                  {data.cta} <Arr />
-                </button>
-                <a className="btn btn-line" href="#visit" data-example-allow-links>
-                  Hours and Directions
-                </a>
-                <button className="tlink" type="button" data-off>
-                  Save
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-      </header>
+      {hero ?? (
+        <CoverHero
+          data={data}
+          coverAlt={preset.coverAlt}
+          secondary={heroSecondary('cover', data.chapters)}
+        />
+      )}
 
       <section
         className="band s-warm"
