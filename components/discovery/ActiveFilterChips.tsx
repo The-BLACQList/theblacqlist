@@ -18,12 +18,22 @@ import { howYouGetItChips, removeHowYouGetItChip } from '@/lib/listings/howYouGe
 import { parseLocationFromQuery } from '@/lib/listings/location-params'
 import { isBusinessLevel, LEVEL_META } from '@/lib/listings/levels'
 import { isOrderPlatform, ORDER_PLATFORMS } from '@/lib/listings/whereSold'
+import { cn } from '@/lib/utils'
 
 interface ActiveFilterChipsProps {
   groups: FacetGroupData[]
   categories?: { name: string; slug: string }[]
   cities?: { name: string; slug: string }[]
   hideCityFilter?: boolean
+  /**
+   * Keys a Quick Bar already shows as pressed buttons or rows (ticket 323,
+   * lib/listings/quickBar.ts barShown): no chip for those. 'location' is the
+   * Near Me triple. Clear All still clears them.
+   */
+  hideKeys?: readonly string[]
+  /** Attribute values a Quick Bar menu already shows (Creators: Niche, Platform). */
+  hideAttrs?: readonly string[]
+  className?: string
 }
 
 interface Chip {
@@ -36,6 +46,9 @@ export function ActiveFilterChips({
   categories = [],
   cities = [],
   hideCityFilter = false,
+  hideKeys = [],
+  hideAttrs = [],
+  className,
 }: ActiveFilterChipsProps) {
   const { searchParams, setParam, setParams, getCsv, removeCsv } = useFacetParams()
 
@@ -51,12 +64,13 @@ export function ActiveFilterChips({
   const cityLabel: Record<string, string> = Object.fromEntries(cities.map((c) => [c.slug, c.name]))
 
   const chips: Chip[] = []
+  const shows = (key: string) => !hideKeys.includes(key)
 
   const type = searchParams.get('type')
   if (type) chips.push({ label: ENTITY_TYPE_LABEL[type] ?? type, onRemove: () => setParam('type', '') })
 
   const category = searchParams.get('category')
-  if (category)
+  if (category && shows('category'))
     chips.push({ label: catLabel[category] ?? category, onRemove: () => setParam('category', '') })
 
   const city = searchParams.get('city')
@@ -81,7 +95,7 @@ export function ActiveFilterChips({
   // each can go on its own. A value from an old link that fills no whole word
   // still gets a chip, so it can be seen and removed.
   const locationTypes = getCsv('location_type')
-  for (const chip of howYouGetItChips(locationTypes))
+  for (const chip of shows('location_type') ? howYouGetItChips(locationTypes) : [])
     chips.push({
       label: chip.label,
       onRemove: () =>
@@ -100,16 +114,16 @@ export function ActiveFilterChips({
   // Parsed, not merely present: a chip reading "Within 10 miles" over results the
   // server never filtered is the one thing this feature must never do.
   const location = parseLocationFromQuery((key) => searchParams.get(key))
-  if (location)
+  if (location && shows('location'))
     chips.push({
       label: `Within ${location.radius} ${location.radius === 1 ? 'Mile' : 'Miles'}`,
       onRemove: () => setParams(clearEntries(LOCATION_KEYS, searchParams.get('sort'))),
     })
 
-  if (searchParams.get('open_now') === '1')
+  if (searchParams.get('open_now') === '1' && shows('open_now'))
     chips.push({ label: 'Open Now', onRemove: () => setParam('open_now', '') })
 
-  if (searchParams.get('partners') === '1')
+  if (searchParams.get('partners') === '1' && shows('partners'))
     chips.push({ label: 'Open to Partnerships', onRemove: () => setParam('partners', '') })
 
   if (searchParams.get('deals') === '1')
@@ -128,30 +142,32 @@ export function ActiveFilterChips({
 
   for (const p of getCsv('price')) chips.push({ label: p, onRemove: () => removeCsv('price', p) })
 
-  for (const slug of getCsv('attrs'))
+  for (const slug of getCsv('attrs').filter((a) => !hideAttrs.includes(a)))
     chips.push({ label: attrLabel[slug] ?? slug, onRemove: () => removeCsv('attrs', slug) })
 
   if (chips.length === 0) return null
 
   return (
-    <div className="flex flex-wrap items-center gap-2" aria-label="Active filters">
+    <div className={cn('flex flex-wrap items-center gap-2', className)} aria-label="Active filters">
       {chips.map((chip, i) => (
         <button
           key={`${chip.label}-${i}`}
           type="button"
           onClick={chip.onRemove}
-          className="inline-flex items-center gap-1 rounded-full border border-charcoal/20 bg-pale-lavender px-3 py-1 text-xs font-subhead font-semibold text-brand-black hover:bg-pale-lavender/70"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-charcoal/20 bg-pale-lavender px-3 text-sm font-subhead font-semibold text-brand-black hover:bg-pale-lavender/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
         >
           {chip.label}
-          <X className="size-3" aria-hidden="true" />
+          <X className="size-3.5" aria-hidden="true" />
           <span className="sr-only">Remove filter</span>
         </button>
       ))}
-      {chips.length > 1 && (
+      {/* Under a Quick Bar one chip is enough: Clear All also lets go of the
+          bar's own picks (every key, the bar's too). */}
+      {(chips.length > 1 || hideKeys.length > 0) && (
         <button
           type="button"
           onClick={() => setParams(clearEntries(clearableKeys, searchParams.get('sort')))}
-          className="text-xs font-subhead text-charcoal underline underline-offset-2 hover:text-brand-black"
+          className="inline-flex min-h-9 items-center px-1 text-sm font-subhead font-semibold text-charcoal underline underline-offset-2 hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
         >
           Clear All
         </button>

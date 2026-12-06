@@ -231,12 +231,13 @@ describe('quick start role step', () => {
 })
 
 describe('surfaces', () => {
-  it('the sidebar has a Level section under Type, outside More filters', () => {
+  it('Level is a section of All Filters (ticket 323: Type is gone, nothing hides under More Filters)', () => {
     const s = src('components/discovery/FacetSidebar.tsx')
     expect(s).toMatch(/title="Level"/)
     expect(s).toMatch(/aria-label="Filter by level"/)
-    expect(s.indexOf('title="Level"')).toBeGreaterThan(s.indexOf('title="Type"'))
-    expect(s.indexOf('title="Level"')).toBeLessThan(s.indexOf('<MoreFilters'))
+    expect(s).not.toContain('title="Type"')
+    expect(s).not.toContain('MoreFilters')
+    expect(src('components/discovery/AllFiltersSheet.tsx')).toContain('<FacetSidebar')
   })
 
   it('a level filter with no results says which level is missing', () => {

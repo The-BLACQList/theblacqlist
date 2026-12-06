@@ -54,21 +54,23 @@ describe('?type=job while jobs are closed', () => {
 })
 
 describe('the Jobs type on /discover', () => {
-  it('the sidebar hides Jobs unless told jobs are open (closed by default)', () => {
+  // Ticket 323 took the Type list out of the filters: Discover is the three
+  // tabs (Businesses · Creators · Events), so there is no Jobs door to hide.
+  // Jobs stay off at launch (founder, 2026-11-27); a job row is still dropped
+  // by the query below while the switch is off.
+  it('All Filters has no Type list, so no Jobs option at all', () => {
     const src = read('components/discovery/FacetSidebar.tsx')
-    expect(src).toContain('showJobs = false')
-    // Since 322 the Type list is collections only (COLLECTION_TYPES).
-    expect(src).toContain("COLLECTION_TYPES.filter(({ value }) => value !== 'job')")
-    expect(src).toMatch(/showJobs\s*\?\s*COLLECTION_TYPES/)
+    expect(src).not.toContain('title="Type"')
+    expect(src).not.toContain('COLLECTION_TYPES')
+    expect(src).not.toContain('showJobs')
   })
 
-  it('both Discover pages pass the switch to the sidebar and the phone sheet', () => {
+  it('neither Discover page passes a Jobs switch any more', () => {
     for (const file of [
       'app/(public)/discover/(index)/page.tsx',
       'app/(public)/discover/[citySlug]/page.tsx',
     ]) {
-      const n = read(file).match(/showJobs=\{isFeatureEnabled\('jobsOpen'\)\}/g)?.length ?? 0
-      expect(n, file).toBe(2)
+      expect(read(file), file).not.toContain('showJobs')
     }
   })
 })

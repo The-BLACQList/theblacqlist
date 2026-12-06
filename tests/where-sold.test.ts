@@ -425,10 +425,15 @@ describe('wiring', () => {
       'app/(public)/discover/(index)/page.tsx',
       'app/(public)/discover/[citySlug]/page.tsx',
     ]) {
+      // Once per page since ticket 323: the Quick Bar takes it and hands it
+      // to All Filters, which holds Where to Buy.
       expect(
         read(page).match(/showOrderWhereSold=\{isFeatureEnabled\('orderWhereSold'\)\}/g)
-      ).toHaveLength(2)
+      ).toHaveLength(1)
     }
+    expect(read('components/discovery/QuickBar.tsx')).toContain(
+      '<AllFiltersSheet tab={tab} total={total} {...filters} />'
+    )
   })
 
   it('the new filters skip sponsored slots and the legacy fallback', () => {

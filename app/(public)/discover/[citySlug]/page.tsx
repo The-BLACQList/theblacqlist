@@ -19,9 +19,8 @@ import {
 } from '@/lib/listings/discover-params'
 import { Container } from '@/components/layout/container'
 import { SearchBar } from '@/components/discovery/SearchBar'
-import { FacetSidebar } from '@/components/discovery/FacetSidebar'
-import { MobileFilterSheet } from '@/components/discovery/MobileFilterSheet'
-import { SortDropdown } from '@/components/discovery/SortDropdown'
+import { QuickBar, QuickBarSkeleton } from '@/components/discovery/QuickBar'
+import { SortMenu } from '@/components/discovery/SortMenu'
 import { ActiveFilterChips } from '@/components/discovery/ActiveFilterChips'
 import { DiscoveryGrid } from '@/components/discovery/DiscoveryGrid'
 import { UnderstoodNote } from '@/components/discovery/UnderstoodNote'
@@ -30,7 +29,8 @@ import { SearchAssist } from '@/components/discovery/SearchAssist'
 import { shouldAssist } from '@/lib/search/assist'
 import { DiscoverTabs } from '@/components/discovery/DiscoverTabs'
 import { TabEmptyState } from '@/components/discovery/TabEmptyState'
-import { parseDiscoverTab } from '@/lib/listings/kind'
+import { parseDiscoverTab, tabMeta } from '@/lib/listings/kind'
+import { barShown, categoryOnBar, creatorMenuSlugs } from '@/lib/listings/quickBar'
 import { tabHref } from '@/lib/listings/tabHref'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -164,43 +164,46 @@ async function CityContent({
     !result.radiusUnavailable &&
     !result.filtersUnavailable
 
-  return (
-    <div className="flex gap-6 lg:gap-8 items-start">
-      {/* The same sidebar as /discover, minus the city picker: the route is the city. */}
-      <div className="hidden md:block w-56 lg:w-64 shrink-0">
-        <FacetSidebar
-          hideCityFilter
-          showDeals={isFeatureEnabled('coupons')}
-          showOrderWhereSold={isFeatureEnabled('orderWhereSold')}
-          showJobs={isFeatureEnabled('jobsOpen')}
-          tab={tab}
-          categories={categories ?? []}
-          groups={groups}
-          counts={counts}
-        />
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center justify-between gap-3 mb-4">
-          <div className="md:hidden">
-            <MobileFilterSheet
-              hideCityFilter
-              showDeals={isFeatureEnabled('coupons')}
-              showOrderWhereSold={isFeatureEnabled('orderWhereSold')}
-              showJobs={isFeatureEnabled('jobsOpen')}
-              tab={tab}
-              categories={categories ?? []}
-              groups={groups}
-              counts={counts}
-            />
-          </div>
-          <div className="ml-auto">
-            <SortDropdown />
-          </div>
-        </div>
+  // What the Quick Bar shows as pressed buttons and rows gets no chip
+  // ("Chips Only for Picks", ticket 323).
+  const shown = barShown(tab, {
+    locationTypes: params.location_type?.split(',').filter(Boolean) ?? [],
+    creatorAttrSlugs: creatorMenuSlugs(groups),
+    categoryOnBar: categoryOnBar(categories ?? [], {
+      tab,
+      activeSlug: params.category ?? null,
+      type: params.type ?? null,
+    }),
+  })
 
-        <div className="mb-4">
-          <ActiveFilterChips hideCityFilter groups={groups} categories={categories ?? []} />
-        </div>
+  return (
+    <>
+      {/* The same Quick Bar as /discover, minus the city picker in All
+          Filters: the route is the city. */}
+      <div className="border-b border-charcoal/10 bg-white">
+        <Container>
+          <QuickBar
+            hideCityFilter
+            showDeals={isFeatureEnabled('coupons')}
+            showOrderWhereSold={isFeatureEnabled('orderWhereSold')}
+            tab={tab}
+            total={result.total}
+            categories={categories ?? []}
+            groups={groups}
+            counts={counts}
+          />
+        </Container>
+      </div>
+
+      <Container className="pt-2 pb-8 md:pt-4">
+        <ActiveFilterChips
+          className="mb-2"
+          hideCityFilter
+          hideKeys={shown.keys}
+          hideAttrs={shown.attrs}
+          groups={groups}
+          categories={categories ?? []}
+        />
 
         {/* A thin search filled by a rescue says so (ticket 317). */}
         <UnderstoodNote understood={result.understood} />
@@ -224,10 +227,12 @@ async function CityContent({
           clearLocationUrl={clearLocationUrl}
           clearFiltersUrl={tabHref(basePath, tab, {})}
           assist={assist}
+          tab={tab}
+          controls={<SortMenu />}
         />
         )}
-      </div>
-    </div>
+      </Container>
+    </>
   )
 }
 
@@ -249,24 +254,14 @@ export default async function CityPage({ params, searchParams }: PageProps) {
 
   return (
     <>
-      {/* Search bar */}
-      <div className="border-b border-charcoal/10 bg-white">
-        <Container className="py-4">
-          <Suspense>
-            <SearchBar
-              placeholder={`Search businesses in ${city.name}…`}
-              targetPath={`/discover/${citySlug}`}
-            />
-          </Suspense>
-        </Container>
-      </div>
-
-      {/* City header */}
-      <div className="border-b border-charcoal/10 bg-white">
-        <Container className="pt-5">
+      {/* Search, then the city as a one-line title, then the tabs (ticket
+          323: the same compact top as /discover, so the first results show
+          on a phone's first screen). Breadcrumb and metro from md up. */}
+      <div className="bg-white">
+        <Container className="pt-2 md:pt-5">
           <nav
             aria-label="Breadcrumb"
-            className="flex items-center gap-1.5 font-subhead text-xs text-charcoal-soft mb-2"
+            className="hidden items-center gap-1.5 font-subhead text-sm text-charcoal-soft mb-2 md:flex"
           >
             <Link href="/discover" className="hover:text-charcoal transition-colors">
               Discover
@@ -274,17 +269,25 @@ export default async function CityPage({ params, searchParams }: PageProps) {
             <ChevronRight className="size-3" aria-hidden="true" />
             <span className="text-brand-black font-semibold">{locationLabel}</span>
           </nav>
-          <h1 className="font-headline text-2xl md:text-3xl text-brand-black">
+          <h1 className="font-headline text-xl md:text-3xl text-brand-black">
             Black-Owned Businesses in {city.name}
           </h1>
           {city.metro_area && (
-            <p className="font-body text-sm text-charcoal-soft mt-1">{city.metro_area}</p>
+            <p className="hidden font-body text-sm text-charcoal-soft mt-1 md:block">{city.metro_area}</p>
           )}
+          <div className="mt-2 md:mt-4">
+            <Suspense>
+              <SearchBar
+                placeholder={`${tabMeta(tab).searchLabel} in ${city.name}…`}
+                targetPath={`/discover/${citySlug}`}
+              />
+            </Suspense>
+          </div>
           <DiscoverTabs
             active={tab}
             basePath={`/discover/${citySlug}`}
             params={query}
-            className="mt-3"
+            className="md:mt-2"
           />
         </Container>
       </div>
@@ -295,11 +298,22 @@ export default async function CityPage({ params, searchParams }: PageProps) {
       </Suspense>
 
       {/* Listings */}
-      <Container className="py-8">
-        <Suspense fallback={<DiscoveryGrid entities={[]} total={0} isLoading />}>
-          <CityContent city={city} searchParams={searchParams} />
-        </Suspense>
-      </Container>
+      <Suspense
+        fallback={
+          <>
+            <div className="border-b border-charcoal/10 bg-white">
+              <Container>
+                <QuickBarSkeleton tab={tab} />
+              </Container>
+            </div>
+            <Container className="pt-2 pb-8 md:pt-4">
+              <DiscoveryGrid entities={[]} total={0} isLoading />
+            </Container>
+          </>
+        }
+      >
+        <CityContent city={city} searchParams={searchParams} />
+      </Suspense>
     </>
   )
 }
