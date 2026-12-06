@@ -1,5 +1,5 @@
 // =============================================================================
-// Business levels: Growers, Makers, Suppliers, Local businesses
+// Business levels (Role): Growers & Raw Goods, Makers, Suppliers, Shop or Service
 // =============================================================================
 // Spec: docs/blacqlist/product/business-levels-2026-10.md.
 // [Decision — founder, 2026-10-16] four levels matching The Collective, one
@@ -10,6 +10,9 @@
 // cases guard the app side: the rules mirror the database CHECKs, a level
 // filter never widens to the whole directory, the owner's role question only
 // shows when it matters, and Local never gets a pill.
+//
+// Ticket 327 (founder 2026-12-06): the filter is "Role", `local` reads "Shop or
+// Service" and goes unsaid, and shoppers filter by the other three only.
 // =============================================================================
 
 import { readFileSync } from 'node:fs'
@@ -19,12 +22,15 @@ import { describe, it, expect } from 'vitest'
 import {
   BUSINESS_LEVELS,
   LEVEL_META,
+  SHOPPER_LEVELS,
   extraLevelLabels,
   levelPill,
   levelsForCategory,
+  roleFilterRows,
   validateLevels,
 } from '@/lib/listings/levels'
 import { levelFilterHref } from '@/lib/listings/url'
+import { legendItems } from '@/components/flow-map/silo/SiloPanels'
 import { attachLevels, loadCategoryLevels } from '@/lib/listings/levelRows'
 import { searchSchema } from '@/lib/validations/search'
 import { hasUnresolved, resolveFacetParams, rpcArgs } from '@/lib/listings/facets'
@@ -63,6 +69,41 @@ describe('levels', () => {
         if (typeof text === 'string') expect(text).not.toContain('—')
       }
     }
+  })
+
+  it('use the ticket 327 role words (founder 2026-12-06)', () => {
+    expect(LEVEL_META.grower.plural).toBe('Growers & Raw Goods')
+    expect(LEVEL_META.maker.plural).toBe('Makers')
+    expect(LEVEL_META.supplier.plural).toBe('Suppliers')
+    expect(LEVEL_META.local).toEqual({
+      label: 'Shop or Service',
+      plural: 'Shops & Services',
+      pill: null,
+      description:
+        'You sell straight to shoppers: a shop, restaurant, salon or service. Online shops count.',
+      emptyNoun: 'shops and services',
+    })
+    // "Local" means nearby only, never a role.
+    for (const meta of Object.values(LEVEL_META)) {
+      expect(meta.label).not.toMatch(/local/i)
+      expect(meta.plural).not.toMatch(/local/i)
+      expect(meta.emptyNoun).not.toMatch(/local/i)
+    }
+  })
+
+  it('offer shoppers Growers, Makers and Suppliers only; Shop or Service goes unsaid', () => {
+    expect(SHOPPER_LEVELS).toEqual(['grower', 'maker', 'supplier'])
+    expect(BUSINESS_LEVELS.filter((l) => !(SHOPPER_LEVELS as readonly string[]).includes(l))).toEqual([
+      'local',
+    ])
+  })
+
+  it('show the Shop or Service row only while an old ?level=local has it on', () => {
+    expect(roleFilterRows([])).toEqual(['grower', 'maker', 'supplier'])
+    expect(roleFilterRows(['maker'])).toEqual(['grower', 'maker', 'supplier'])
+    expect(roleFilterRows(['local'])).toEqual(['grower', 'maker', 'supplier', 'local'])
+    expect(roleFilterRows(['supplier', 'local'])).toEqual(['grower', 'maker', 'supplier', 'local'])
+    expect(roleFilterRows(['locl'])).toEqual(['grower', 'maker', 'supplier'])
   })
 
   it('list extras in canonical order and drop unknowns', () => {
@@ -231,10 +272,16 @@ describe('quick start role step', () => {
 })
 
 describe('surfaces', () => {
-  it('Level is a section of All Filters (ticket 323: Type is gone, nothing hides under More Filters)', () => {
+  it('Role is a section of All Filters (ticket 323: Type is gone, nothing hides under More Filters)', () => {
     const s = src('components/discovery/FacetSidebar.tsx')
-    expect(s).toMatch(/title="Level"/)
-    expect(s).toMatch(/aria-label="Filter by level"/)
+    // Ticket 327: "Role", not "Level" (it sat beside Trust Level).
+    expect(s).toMatch(/title="Role"/)
+    expect(s).toMatch(/aria-label="Filter by role"/)
+    expect(s).not.toMatch(/title="Level"/)
+    expect(s).not.toMatch(/Filter by level/)
+    // Three shopper roles, plus Shop or Service only when already selected.
+    expect(s).toMatch(/roleFilterRows\(selectedLevels\)\.map/)
+    expect(s).not.toMatch(/BUSINESS_LEVELS\.map/)
     expect(s).not.toContain('title="Type"')
     expect(s).not.toContain('MoreFilters')
     expect(src('components/discovery/AllFiltersSheet.tsx')).toContain('<FacetSidebar')
@@ -245,6 +292,37 @@ describe('surfaces', () => {
     expect(s).toMatch(/function LevelEmptyState/)
     expect(s).toMatch(/listed yet/)
     expect(s).toMatch(/href="\/add-business"/)
+  })
+
+  it('the hero drops Shop or Service from "Also:" by its key, not its label', () => {
+    const s = src('components/entity-page/templates/TemplateHero.tsx')
+    expect(s).toMatch(/extraLevelLabels\(\(entity\.extra_levels \?\? \[\]\)\.filter\(\(l\) => l !== 'local'\)\)/)
+    expect(s).not.toMatch(/'Local Business'/)
+    // What that filter leaves: the other roles, never the unsaid one.
+    const extras = ['local', 'supplier', 'grower']
+    expect(extraLevelLabels(extras.filter((l) => l !== 'local'))).toEqual(['Grower', 'Supplier'])
+    expect(extraLevelLabels(['local'].filter((l) => l !== 'local'))).toEqual([])
+  })
+
+  it('the owner editor says shoppers filter by grower, maker or supplier', () => {
+    const s = src('components/dashboard/LevelSection.tsx')
+    expect(s).toMatch(/Shoppers can filter by grower, maker or supplier\./)
+    expect(s).not.toMatch(/local business/)
+  })
+
+  it('The Collective legend names Shop or Service, never Local Business', () => {
+    expect(legendItems('level').map((i) => i.label)).toEqual([
+      'Shop or Service',
+      'Supplier',
+      'Maker',
+      'Grower',
+    ])
+  })
+
+  it('The Collective colors and keys dots by role, in the role words', () => {
+    expect(src('components/flow-map/silo/SiloPanels.tsx')).toMatch(/level: 'Color by role'/)
+    expect(src('components/flow-map/silo/SiloPanels.tsx')).toMatch(/'Show roles'/)
+    expect(src('components/flow-map/silo/SiloExperience.tsx')).toMatch(/'Dots colored by role\.'/)
   })
 
   it('the card and hero show a level pill from levelPill only', () => {

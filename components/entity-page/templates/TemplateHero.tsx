@@ -106,12 +106,14 @@ export function TemplateHero({ entity, initialSaved = false, variant, mode = 'li
   const typePill = TYPE_PILL_LABELS[entity.entity_type as string]
   // Creatives already carry the category as the gold eyebrow, so they get no chip.
   const categoryHref = isCreative ? null : categoryFilterHref(entity.category)
-  // Grower, Maker or Supplier only; local goes unsaid. Extras read "Also: ...".
+  // Grower, Maker or Supplier only; Shop or Service goes unsaid. Extras read
+  // "Also: ...". Dropped by key, not by its label, so a renamed label (ticket
+  // 327) can never let "Also: Shop or Service" through.
   const levelText = isCreative ? null : levelPill(entity.primary_level)
   const levelHref = levelFilterHref(entity.primary_level)
   const alsoLevels = isCreative
     ? []
-    : extraLevelLabels(entity.extra_levels).filter((l) => l !== 'Local Business')
+    : extraLevelLabels((entity.extra_levels ?? []).filter((l) => l !== 'local'))
   // When the chip shows the category, the line under the name keeps the city only.
   const locationLine = [
     categoryHref ? null : entity.category?.name,

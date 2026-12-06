@@ -63,7 +63,7 @@ export function LevelSection({ listingId, primary, extras, allowed }: Props) {
       <div className="px-5 py-4 border-b border-charcoal/8">
         <h2 className="font-headline text-base text-brand-black">Your Role</h2>
         <p className="font-body text-xs text-charcoal-soft mt-0.5">
-          Shoppers can filter by grower, maker, supplier or local business.
+          Shoppers can filter by grower, maker or supplier.
         </p>
       </div>
       <form {...formProps} className="px-5 py-4 space-y-5">

@@ -13,7 +13,7 @@ import { NearYouFilter } from '@/components/discovery/NearYouFilter'
 import { FilterSection } from '@/components/discovery/FilterSection'
 import { CategoryTree } from '@/components/discovery/CategoryTree'
 import type { TreeCategory } from '@/lib/categories/tree'
-import { BUSINESS_LEVELS, LEVEL_META } from '@/lib/listings/levels'
+import { LEVEL_META, roleFilterRows } from '@/lib/listings/levels'
 import { WhereToBuyFilter } from '@/components/discovery/WhereToBuyFilter'
 import { discoverGroups } from '@/lib/listings/attributeScope'
 import { tabGroups, treeCategories } from '@/lib/listings/quickBar'
@@ -246,16 +246,19 @@ export function FacetSidebar({
         </div>
       </FilterSection>
 
-      {/* Where a business sits in the supply chain, the same four levels The
+      {/* Role: where a business sits in the supply chain, the levels The
           Collective maps. Multi-select, matching a main level or an extra.
-          Every level stays visible and clickable at 0: an empty level is a gap
+          Shoppers pick Growers & Raw Goods, Makers or Suppliers only: Shop or
+          Service is the default and goes unsaid (ticket 327, founder
+          2026-12-06), so its row shows only to take off an old ?level=local.
+          Every role stays visible and clickable at 0: an empty role is a gap
           worth showing ("No suppliers listed yet"), not a dead control.
           Spec: docs/blacqlist/product/business-levels-2026-10.md. Moved off the
           page into All Filters by ticket 323 (the Type section above it is gone). */}
       {(businessSections || selectedLevels.length > 0) && showLevels && (
-        <FilterSection title="Level" active={selectedLevels.length > 0}>
-          <div className="flex flex-col gap-1" role="group" aria-label="Filter by level">
-            {BUSINESS_LEVELS.map((level) => {
+        <FilterSection title="Role" active={selectedLevels.length > 0}>
+          <div className="flex flex-col gap-1" role="group" aria-label="Filter by role">
+            {roleFilterRows(selectedLevels).map((level) => {
               const isActive = selectedLevels.includes(level)
               const n = levelCounts ? (levelCounts[level] ?? 0) : null
               return (
