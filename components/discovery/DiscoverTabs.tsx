@@ -31,7 +31,7 @@ export function DiscoverTabs({ active, basePath, params, className }: DiscoverTa
                 aria-current={isActive ? 'page' : undefined}
                 scroll={false}
                 className={cn(
-                  '-mb-px inline-flex min-h-12 items-center border-b-2 font-subhead text-base transition-colors',
+                  '-mb-px inline-flex min-h-10 items-center md:min-h-12 border-b-2 font-subhead text-base transition-colors',
                   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber',
                   isActive
                     ? 'border-brand-black font-semibold text-brand-black'

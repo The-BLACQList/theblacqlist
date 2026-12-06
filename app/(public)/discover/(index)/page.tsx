@@ -4,17 +4,17 @@ import { redirect } from 'next/navigation'
 
 import { Container } from '@/components/layout/container'
 import { SearchBar } from '@/components/discovery/SearchBar'
-import { DiscoverBanner } from '@/components/discovery/DiscoverBanner'
-import { FacetSidebar } from '@/components/discovery/FacetSidebar'
-import { MobileFilterSheet } from '@/components/discovery/MobileFilterSheet'
-import { SortDropdown } from '@/components/discovery/SortDropdown'
+import { discoverTitle } from '@/components/discovery/DiscoverBanner'
+import { QuickBar, QuickBarSkeleton } from '@/components/discovery/QuickBar'
+import { SortMenu } from '@/components/discovery/SortMenu'
 import { ActiveFilterChips } from '@/components/discovery/ActiveFilterChips'
 import { DiscoveryGrid } from '@/components/discovery/DiscoveryGrid'
 import { UnderstoodNote } from '@/components/discovery/UnderstoodNote'
 import { SearchAssist } from '@/components/discovery/SearchAssist'
 import { DiscoverTabs } from '@/components/discovery/DiscoverTabs'
 import { TabEmptyState } from '@/components/discovery/TabEmptyState'
-import { parseDiscoverTab, tabEntityType } from '@/lib/listings/kind'
+import { parseDiscoverTab, tabEntityType, tabMeta } from '@/lib/listings/kind'
+import { barShown, categoryOnBar, creatorMenuSlugs } from '@/lib/listings/quickBar'
 import { tabHref } from '@/lib/listings/tabHref'
 import { shouldAssist } from '@/lib/search/assist'
 import { queryListings, LISTINGS_PAGE_SIZE } from '@/lib/listings/query'
@@ -104,46 +104,46 @@ async function DiscoverContent({
     !result.radiusUnavailable &&
     !result.filtersUnavailable
 
+  // What the Quick Bar shows as pressed buttons and rows gets no chip
+  // ("Chips Only for Picks", ticket 323).
+  const shown = barShown(tab, {
+    locationTypes: params.location_type?.split(',').filter(Boolean) ?? [],
+    creatorAttrSlugs: creatorMenuSlugs(groups),
+    categoryOnBar: categoryOnBar(categories ?? [], {
+      tab,
+      activeSlug: params.category ?? null,
+      type: params.type ?? null,
+    }),
+  })
+
   return (
-    <div className="flex gap-6 lg:gap-8 items-start">
-      {/* Sidebar filters — hidden on mobile, shown on md+ */}
-      <div className="hidden md:block w-56 lg:w-64 shrink-0">
-        <FacetSidebar
-          showDeals={isFeatureEnabled('coupons')}
-          showOrderWhereSold={isFeatureEnabled('orderWhereSold')}
-          showJobs={isFeatureEnabled('jobsOpen')}
-          tab={tab}
-          cities={cities ?? []}
-          categories={categories ?? []}
-          groups={groups}
-          counts={counts}
-        />
+    <>
+      {/* The Quick Bar (ticket 323): All Filters pinned left, the tab's own
+          quick filters, then the category rows. No sidebar at any width. */}
+      <div className="border-b border-charcoal/10 bg-white">
+        <Container>
+          <QuickBar
+            showDeals={isFeatureEnabled('coupons')}
+            showOrderWhereSold={isFeatureEnabled('orderWhereSold')}
+            tab={tab}
+            total={result.total}
+            cities={cities ?? []}
+            categories={categories ?? []}
+            groups={groups}
+            counts={counts}
+          />
+        </Container>
       </div>
 
-      {/* Results */}
-      <div className="flex-1 min-w-0">
-        {/* Controls row: mobile filters trigger + sort */}
-        <div className="flex items-center justify-between gap-3 mb-4">
-          <div className="md:hidden">
-            <MobileFilterSheet
-              showDeals={isFeatureEnabled('coupons')}
-              showOrderWhereSold={isFeatureEnabled('orderWhereSold')}
-              showJobs={isFeatureEnabled('jobsOpen')}
-              tab={tab}
-              cities={cities ?? []}
-              categories={categories ?? []}
-              groups={groups}
-              counts={counts}
-            />
-          </div>
-          <div className="ml-auto">
-            <SortDropdown />
-          </div>
-        </div>
-
-        <div className="mb-4">
-          <ActiveFilterChips groups={groups} categories={categories ?? []} cities={cities ?? []} />
-        </div>
+      <Container className="pt-1 pb-8 md:pt-4">
+        <ActiveFilterChips
+          className="mb-2"
+          hideKeys={shown.keys}
+          hideAttrs={shown.attrs}
+          groups={groups}
+          categories={categories ?? []}
+          cities={cities ?? []}
+        />
 
         {/* A thin search filled by a rescue says so (ticket 317). */}
         <UnderstoodNote understood={result.understood} />
@@ -167,10 +167,12 @@ async function DiscoverContent({
           clearLocationUrl={clearLocationUrl}
           clearFiltersUrl={tabHref('/discover', tab, {})}
           assist={assist}
+          tab={tab}
+          controls={<SortMenu />}
         />
         )}
-      </div>
-    </div>
+      </Container>
+    </>
   )
 }
 
@@ -188,30 +190,37 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
   return (
     // As tall as its loader, so the footer never jumps in on a short page (ticket 272).
     <div className="min-h-screen">
-      {/* Avenue banner — swaps with the selected type */}
-      <DiscoverBanner
-        type={tabEntityType(tab) ?? (typeof params.type === 'string' ? params.type : null)}
-      />
-
-      {/* Search bar header */}
-      <div className="border-b border-charcoal/10 bg-white">
-        <Container className="pt-4">
+      {/* One line of title where the photo banner was (ticket 323), so the
+          first results show on a phone's first screen. On phones the title is
+          for screen readers only: the tabs say where you are. */}
+      <div className="bg-white">
+        <Container className="pt-2 md:pt-6">
+          <h1 className="sr-only font-headline text-brand-black md:not-sr-only md:mb-4 md:block md:text-3xl">
+            {discoverTitle(tabEntityType(tab) ?? (typeof params.type === 'string' ? params.type : null))}
+          </h1>
           <Suspense>
-            <SearchBar
-              placeholder="Search businesses, categories, or cities…"
-              targetPath="/discover"
-            />
+            <SearchBar placeholder={`${tabMeta(tab).searchLabel}…`} targetPath="/discover" />
           </Suspense>
-          <DiscoverTabs active={tab} basePath="/discover" params={params} className="mt-3" />
+          <DiscoverTabs active={tab} basePath="/discover" params={params} className="md:mt-2" />
         </Container>
       </div>
 
-      {/* Main content */}
-      <Container className="py-8">
-        <Suspense fallback={<DiscoveryGrid entities={[]} total={0} isLoading />}>
-          <DiscoverContent searchParams={searchParams} />
-        </Suspense>
-      </Container>
+      <Suspense
+        fallback={
+          <>
+            <div className="border-b border-charcoal/10 bg-white">
+              <Container>
+                <QuickBarSkeleton tab={tab} />
+              </Container>
+            </div>
+            <Container className="pt-1 pb-8 md:pt-4">
+              <DiscoveryGrid entities={[]} total={0} isLoading />
+            </Container>
+          </>
+        }
+      >
+        <DiscoverContent searchParams={searchParams} />
+      </Suspense>
     </div>
   )
 }

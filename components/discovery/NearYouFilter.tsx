@@ -1,27 +1,15 @@
 'use client'
 
-import { useState } from 'react'
 import { LoaderCircle, MapPin } from 'lucide-react'
 import { useFacetParams, LOCATION_KEYS, clearEntries } from './useFacetParams'
+import { LOCATE_FAILURE_COPY, isLocateFailure, useLocate } from './useLocate'
 // Shared with the server side of the page, which has to parse the same three
 // keys back out of the URL and offer the next radius up on an empty result.
 import {
   RADIUS_OPTIONS,
   DEFAULT_RADIUS_MILES,
-  roundCoord,
   parseLocationFromQuery,
 } from '@/lib/listings/location-params'
-
-type LocateState = 'idle' | 'locating' | 'denied' | 'unavailable' | 'unsupported'
-
-/** The copy for each failure. Every one of them ends somewhere the visitor can go. */
-const FAILURE_COPY: Record<'denied' | 'unavailable' | 'unsupported', string> = {
-  denied:
-    'Location is turned off for this site. You can turn it back on in your browser settings, or pick a city below.',
-  unavailable:
-    'We could not get your location just now. Try again, or pick a city below.',
-  unsupported: 'This browser cannot share a location. Pick a city below instead.',
-}
 
 interface NearYouFilterProps {
   cities: { name: string; slug: string }[]
@@ -31,7 +19,7 @@ interface NearYouFilterProps {
 
 export function NearYouFilter({ cities, showCityFallback = true }: NearYouFilterProps) {
   const { searchParams, setParam, setParams } = useFacetParams()
-  const [state, setState] = useState<LocateState>('idle')
+  const { state, locate, reset } = useLocate()
 
   // Parsed, not merely present — the same all-or-nothing read the page does on
   // the server. A location the server dropped must not leave this control
@@ -40,38 +28,14 @@ export function NearYouFilter({ cities, showCityFallback = true }: NearYouFilter
   const active = location !== null
   const radius = location?.radius ?? DEFAULT_RADIUS_MILES
 
-  function locate() {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setState('unsupported')
-      return
-    }
-    setState('locating')
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setState('idle')
-        // All three together: the search schema rejects a partial location.
-        setParams({
-          lat: String(roundCoord(pos.coords.latitude)),
-          lng: String(roundCoord(pos.coords.longitude)),
-          radius: String(DEFAULT_RADIUS_MILES),
-        })
-      },
-      (err) => {
-        setState(err.code === err.PERMISSION_DENIED ? 'denied' : 'unavailable')
-      },
-      { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 }
-    )
-  }
-
   function clearLocation() {
-    setState('idle')
+    reset()
     // clearEntries takes sort=distance with it — that sort cannot be honored
     // without coordinates, and the RPC's NULLS LAST would quietly fall through
     // to another key while the control still read "Nearest".
     setParams(clearEntries(LOCATION_KEYS, searchParams.get('sort')))
   }
 
-  const failure = state === 'denied' || state === 'unavailable' || state === 'unsupported'
 
   return (
     <fieldset className="border-b border-charcoal/15 pb-4">
@@ -132,9 +96,9 @@ export function NearYouFilter({ cities, showCityFallback = true }: NearYouFilter
             {state === 'locating' ? 'Finding You' : 'Use My Location'}
           </button>
 
-          {failure ? (
+          {isLocateFailure(state) ? (
             <div role="status" className="space-y-2">
-              <p className="font-subhead text-sm text-charcoal">{FAILURE_COPY[state]}</p>
+              <p className="font-subhead text-sm text-charcoal">{LOCATE_FAILURE_COPY[state]}</p>
 
               {state === 'unavailable' ? (
                 <button

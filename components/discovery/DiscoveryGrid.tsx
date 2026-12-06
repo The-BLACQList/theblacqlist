@@ -10,6 +10,8 @@ import type { LatLng } from '@/lib/map/distance'
 import type { DiscoveryEntity } from '@/types'
 import { BUSINESS_LEVELS, LEVEL_META } from '@/lib/listings/levels'
 import { LISTINGS_PAGE_SIZE_DEFAULT, showingCount } from '@/lib/listings/showing'
+import { resultsLabel } from '@/lib/listings/quickBar'
+import type { DiscoverTab } from '@/lib/listings/kind'
 
 interface DiscoveryGridProps {
   entities: DiscoveryEntity[]
@@ -50,6 +52,14 @@ interface DiscoveryGridProps {
   showDistance?: boolean
   /** The Near You point from the URL, used before the browser's location. */
   origin?: LatLng | null
+  /**
+   * Controls for the results line (ticket 323: the Sort menu on Discover).
+   * With them the line reads "312 Results · Sort: Best Match ▾", and How
+   * Ranking Works lives inside the Sort menu instead of beside the count.
+   */
+  controls?: ReactNode
+  /** The Discover tab, for the count's noun ("23 Upcoming" on Events). */
+  tab?: DiscoverTab
 }
 
 const linkClass =
@@ -270,6 +280,8 @@ export function DiscoveryGrid({
   assist,
   showDistance = false,
   origin = null,
+  controls,
+  tab,
 }: DiscoveryGridProps) {
   if (isLoading) return <LoadingGrid />
   if (error) return <ErrorState message={error} />
@@ -324,20 +336,32 @@ export function DiscoveryGrid({
       {/* Result count + the single site-wide ranking disclosure.
           Persistent by design: one link, no per-card badge. The "Sponsored"
           chip on EntityCard stays reserved for the manual placement engine,
-          where it means something materially different. */}
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-4">
-        <p className="font-subhead text-sm text-charcoal">
-          {total === 1
-            ? '1 result'
-            : `Showing ${showing.toLocaleString()} of ${total.toLocaleString()} results`}
-        </p>
-        <Link
-          href="/how-ranking-works"
-          className="font-subhead text-sm text-amber hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber rounded-sm"
-        >
-          How Ranking Works
-        </Link>
-      </div>
+          where it means something materially different. On Discover the link
+          sits inside the Sort menu that orders the list (ticket 323); every
+          other page keeps it beside the count. */}
+      {controls ? (
+        <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 md:mb-3">
+          <p className="font-subhead text-sm text-charcoal">{resultsLabel(total, tab)}</p>
+          <span aria-hidden="true" className="text-sm text-charcoal">
+            ·
+          </span>
+          {controls}
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-4">
+          <p className="font-subhead text-sm text-charcoal">
+            {total === 1
+              ? '1 result'
+              : `Showing ${showing.toLocaleString()} of ${total.toLocaleString()} results`}
+          </p>
+          <Link
+            href="/how-ranking-works"
+            className="font-subhead text-sm text-amber hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber rounded-sm"
+          >
+            How Ranking Works
+          </Link>
+        </div>
+      )}
 
       {showDistance ? <CardDistanceProvider origin={origin}>{grid}</CardDistanceProvider> : grid}
 
