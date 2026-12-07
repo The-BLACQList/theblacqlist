@@ -6,7 +6,7 @@ import { CollectionCard } from '@/components/editorial/CollectionCard'
 import { resolveEditorialCover } from '@/lib/editorial/cover'
 
 export const metadata: Metadata = {
-  title: 'Collections | The BLACQList',
+  title: 'Collections',
   description:
     'Curated lists of Black-owned businesses by category, occasion, city, and theme. Find the perfect spot for any need.',
 }

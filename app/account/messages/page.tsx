@@ -6,7 +6,7 @@ import { listInbox, ownsAnyPage } from '@/lib/messaging/loaders'
 import { CUSTOMER_INBOX_PATH, OWNER_INBOX_PATH } from '@/lib/messaging/constants'
 import { ConversationList } from '@/components/messaging/ConversationList'
 
-export const metadata: Metadata = { title: 'Messages | The BLACQList' }
+export const metadata: Metadata = { title: 'Messages' }
 
 export default async function CustomerMessagesPage() {
   if (!isFeatureEnabled('messaging')) notFound()

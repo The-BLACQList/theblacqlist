@@ -6,7 +6,7 @@ import { loadFinishData } from '@/lib/listings/finishData'
 import { PageFinishView } from '@/components/listings/PageFinishView'
 
 export const metadata = {
-  title: 'Finish Your Page | The BLACQList',
+  title: 'Finish Your Page',
   robots: { index: false },
 }
 

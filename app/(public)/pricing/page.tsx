@@ -22,7 +22,7 @@ import { LaunchWaitlist, type WaitlistOption } from '@/components/marketing/Laun
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'Pricing | The BLACQList',
+  title: 'Pricing',
   description:
     'Getting listed is free forever. Paid plans add richer media, review responses, your analytics dashboard, and more. More plans are on the way.',
 }

@@ -15,7 +15,7 @@ import { createClient } from '@/lib/supabase/server'
 import { isFeatureEnabled } from '@/lib/env'
 
 export const metadata: Metadata = {
-  title: 'Jobs | The BLACQList',
+  title: 'Jobs',
   description:
     'Open roles at Black-owned businesses, across every industry and city on The BLACQList.',
 }

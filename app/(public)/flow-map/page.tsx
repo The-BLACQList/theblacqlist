@@ -29,7 +29,7 @@ import { hasAnyOwnLine, parseYouParam } from '@/lib/spend/your-line'
 import { listingsWithReceiptsToVerify, ownedListingIds } from '@/lib/dashboard/receiptsToVerify'
 
 export const metadata: Metadata = {
-  title: 'The Collective | The BLACQList',
+  title: 'The Collective',
   description:
     'The Collective is one live map of what The BLACQList community spends with the businesses on the list. Shown in aggregate only. No buyer identities exposed.',
 }

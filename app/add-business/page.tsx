@@ -31,13 +31,13 @@ export async function generateMetadata({ searchParams }: PageProps): Promise<Met
   const { as } = await searchParams
   if (quickStartMode(as) === 'creator') {
     return {
-      title: 'Add Your Creator Page | The BLACQList',
+      title: 'Add Your Creator Page',
       description:
         'List yourself as a creator on The BLACQList, the home for Black-owned businesses and Black creators. Adding your page is free.',
     }
   }
   return {
-    title: 'Add Your Business | The BLACQList',
+    title: 'Add Your Business',
     description:
       'List your business on The BLACQList, the home for Black-owned businesses. Adding your page is free.',
   }

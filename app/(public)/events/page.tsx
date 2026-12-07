@@ -9,7 +9,7 @@ import { buildPageUrl } from '@/lib/listings/pagination'
 import { isFeatureEnabled } from '@/lib/env'
 
 export const metadata: Metadata = {
-  title: 'Events | The BLACQList',
+  title: 'Events',
   description:
     'Pop-ups, markets, networking nights, and cultural experiences hosted by and for the Black community.',
 }

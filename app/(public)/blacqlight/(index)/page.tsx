@@ -14,7 +14,7 @@ import { firstPullQuote } from '@/lib/editorial/inline'
 import { loadLinkedListings } from '@/lib/editorial/linkedListings'
 
 export const metadata: Metadata = {
-  title: 'BLACQLight | The BLACQList',
+  title: 'BLACQLight',
   description:
     'The people behind the businesses, the movements around them, and guides to spending on purpose.',
 }

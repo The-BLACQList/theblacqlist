@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { ReportCorrectionForm } from '@/components/entity-page/ReportCorrectionForm'
 
 export const metadata: Metadata = {
-  title: 'Suggest a Correction | The BLACQList',
+  title: 'Suggest a Correction',
   description:
     'Something wrong on a listing? Tell us. Community corrections are how the directory stays accurate.',
 }

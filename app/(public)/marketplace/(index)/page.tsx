@@ -9,7 +9,7 @@ import { ProductCard } from '@/components/marketplace/ProductCard'
 import { ServiceCard } from '@/components/marketplace/ServiceCard'
 
 export const metadata: Metadata = {
-  title: 'Marketplace | The BLACQList',
+  title: 'Marketplace',
   description:
     'Shop products and book services from Black-owned businesses. Visit their storefronts and keep the dollar circulating.',
 }

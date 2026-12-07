@@ -23,7 +23,7 @@ import {
 } from '@/components/account/CollectivePanel'
 import { isCovered } from '@/lib/features/covered'
 
-export const metadata: Metadata = { title: 'My Account | The BLACQList' }
+export const metadata: Metadata = { title: 'My Account' }
 
 // Ticket 114 (My Account A). Spec: docs/blacqlist/design/page-workshop-2026-10-spec.md §1.
 // Every query is the signed-in user's own rows under the existing RLS. Each

@@ -8,7 +8,7 @@ import { ClaimWithdrawButton } from '@/components/claim/ClaimWithdrawButton'
 import { buildEntityUrl } from '@/lib/listings/url'
 
 export const metadata: Metadata = {
-  title: 'My Claims | The BLACQList',
+  title: 'My Claims',
 }
 
 const STATUS_LABELS: Record<string, { label: string; className: string }> = {

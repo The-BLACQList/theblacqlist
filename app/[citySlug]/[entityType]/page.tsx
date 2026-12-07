@@ -7,6 +7,7 @@ import { ChevronRight } from 'lucide-react'
 import { isRetiredCategorySlug, resolveCategorySlug } from '@/lib/categories/retired'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { queryListings, LISTINGS_PAGE_SIZE } from '@/lib/listings/query'
+import { pageOpenGraph, pageTwitter } from '@/lib/seo/share'
 import { Container } from '@/components/layout/container'
 import { DiscoveryGrid } from '@/components/discovery/DiscoveryGrid'
 import { HappeningNowStrip } from '@/components/discovery/HappeningNowStrip'
@@ -109,25 +110,26 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { citySlug, entityType } = await params
   redirectRetired(citySlug, entityType)
   const [city, category] = await Promise.all([getCity(citySlug), getCategory(entityType)])
-  if (!city || !category) return { title: 'Not Found | The BLACQList' }
+  if (!city || !category) return { title: 'Not Found' }
 
   const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://theblacqlist.com'
   const canonicalUrl = `${BASE_URL}/${citySlug}/${entityType}`
   const locationLabel = city.states ? `${city.name}, ${city.states.code}` : city.name
 
-  const title = `${category.name} in ${locationLabel}: Black-Owned Businesses | The BLACQList`
+  // The root template adds " | The BLACQList" (ticket 330: it was here too).
+  const title = `${category.name} in ${locationLabel}: Black-Owned Businesses`
   const description = `Discover Black-owned ${category.name.toLowerCase()} businesses in ${locationLabel}. Browse and support local on The BLACQList.`
 
   return {
     title,
     description,
     alternates: { canonical: canonicalUrl },
-    openGraph: {
+    openGraph: pageOpenGraph({
       title: `${category.name} in ${locationLabel}`,
       description,
       url: canonicalUrl,
-    },
-    twitter: { card: 'summary_large_image', title, description },
+    }),
+    twitter: pageTwitter({ title, description, url: canonicalUrl }),
   }
 }
 

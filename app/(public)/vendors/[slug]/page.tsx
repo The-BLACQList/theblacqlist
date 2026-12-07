@@ -79,11 +79,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const storefront = await getStorefront(slug)
 
-  if (!storefront) return { title: 'Vendor | The BLACQList Marketplace' }
+  if (!storefront) return { title: 'Vendor | Marketplace' }
 
   const { listing } = storefront
   return {
-    title: `${listing.name} | The BLACQList Marketplace`,
+    title: `${listing.name} | Marketplace`,
     description:
       listing.tagline ?? `Shop products and services from ${listing.name} on The BLACQList.`,
   }

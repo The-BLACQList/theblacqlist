@@ -6,7 +6,7 @@ import { isPolicyUpdateInEffect } from '@/lib/legal/policyUpdate'
 import { PrivacyPolicy } from '../PrivacyPolicy'
 
 export const metadata: Metadata = {
-  title: 'Updated Privacy Policy | The BLACQList',
+  title: 'Updated Privacy Policy',
   description: "The BLACQList's updated Privacy Policy, before it takes effect.",
   robots: { index: false, follow: true },
 }

@@ -22,7 +22,7 @@ import { getPlanAvailability, isTierOpen } from '@/lib/stripe/availability'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'For Vendors | The BLACQList',
+  title: 'For Vendors',
   description:
     'Sell products and services from your business page on The BLACQList. Get listed free today, and see what a storefront needs.',
 }

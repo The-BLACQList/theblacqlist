@@ -7,7 +7,7 @@ import { AGGREGATE_MIN_TRANSACTIONS } from '@/lib/spend/aggregate-privacy'
 import { ADMIN_FALLBACK_DAYS } from '@/lib/spend/owner-receipts'
 
 export const metadata: Metadata = {
-  title: 'How We Count Community Spend | The BLACQList',
+  title: 'How We Count Community Spend',
   description:
     'Where every community spend figure on The BLACQList comes from, what it does and does not measure, how we protect the people behind it, and where it currently falls short.',
   robots: { index: true, follow: true },

@@ -5,7 +5,7 @@ import { isPolicyUpdateInEffect } from '@/lib/legal/policyUpdate'
 import { CookiePolicy } from '../CookiePolicy'
 
 export const metadata: Metadata = {
-  title: 'Updated Cookie Policy | The BLACQList',
+  title: 'Updated Cookie Policy',
   description: "The BLACQList's updated Cookie Policy, before it takes effect.",
   robots: { index: false, follow: true },
 }

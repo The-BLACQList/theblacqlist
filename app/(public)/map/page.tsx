@@ -3,7 +3,7 @@ import { MapPageClient } from '@/app/(public)/map/MapPageClient'
 import { TourWitness } from '@/components/tour/TourWitness'
 
 export const metadata: Metadata = {
-  title: 'Explore the Map | The BLACQList',
+  title: 'Explore the Map',
   description:
     'Every Black-owned business on The BLACQList, pinned on a live map. Search, filter, and traverse your neighborhood.',
 }

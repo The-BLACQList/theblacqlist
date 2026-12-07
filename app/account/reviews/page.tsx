@@ -6,7 +6,7 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { buildEntityUrl } from '@/lib/listings/url'
 
-export const metadata: Metadata = { title: 'My Reviews | The BLACQList' }
+export const metadata: Metadata = { title: 'My Reviews' }
 
 // reviews.status CHECK = intake / pending_approval / published / rejected / removed.
 // RLS ("reviews: authenticated read published or own") lets a user read their own

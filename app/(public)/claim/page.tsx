@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { ClaimSearchForm } from '@/components/claim/ClaimSearchForm'
 
 export const metadata: Metadata = {
-  title: 'Claim a Listing | The BLACQList',
+  title: 'Claim a Listing',
   description:
     'Find and claim your Black-owned business on The BLACQList to update your information, add photos, and connect with your community.',
 }

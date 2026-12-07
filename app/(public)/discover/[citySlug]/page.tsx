@@ -18,6 +18,7 @@ import {
   type DiscoverSearchParams,
 } from '@/lib/listings/discover-params'
 import { Container } from '@/components/layout/container'
+import { pageOpenGraph, pageTwitter } from '@/lib/seo/share'
 import { SearchBar } from '@/components/discovery/SearchBar'
 import { QuickBar, QuickBarSkeleton } from '@/components/discovery/QuickBar'
 import { SortMenu } from '@/components/discovery/SortMenu'
@@ -71,30 +72,28 @@ async function getCity(slug: string): Promise<CityRow | null> {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { citySlug } = await params
   const city = await getCity(citySlug)
-  if (!city) return { title: 'Not Found | The BLACQList' }
+  if (!city) return { title: 'Not Found' }
 
   const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://theblacqlist.com'
   const canonicalUrl = `${BASE_URL}/discover/${citySlug}`
 
   const locationLabel = city.states ? `${city.name}, ${city.states.code}` : city.name
 
-  const title = `Black-Owned Businesses in ${locationLabel} | The BLACQList`
+  // The root template adds " | The BLACQList" (ticket 330: it was here too).
+  const title = `Black-Owned Businesses in ${locationLabel}`
   const description = `Discover and support Black-owned businesses in ${locationLabel}. Browse restaurants, salons, professional services, and more on The BLACQList.`
+  const share = {
+    title,
+    description: `Discover Black-owned businesses in ${locationLabel} on The BLACQList.`,
+    url: canonicalUrl,
+  }
 
   return {
     title,
     description,
     alternates: { canonical: canonicalUrl },
-    openGraph: {
-      title: `Black-Owned Businesses in ${locationLabel}`,
-      description: `Discover Black-owned businesses in ${locationLabel} on The BLACQList.`,
-      url: canonicalUrl,
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title,
-      description,
-    },
+    openGraph: pageOpenGraph(share),
+    twitter: pageTwitter({ ...share, description }),
   }
 }
 

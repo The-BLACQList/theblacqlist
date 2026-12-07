@@ -32,13 +32,23 @@ import { BlacqlightFeature, type FeaturedArticle } from '@/components/home/Blacq
 import { EditorialRail, type RailArticle, type RailGuide } from '@/components/home/EditorialRail'
 import { OwnerCta } from '@/components/home/OwnerCta'
 import { Reveal } from '@/components/motion/Reveal'
+import { pageOpenGraph } from '@/lib/seo/share'
 
 export const revalidate = 1800
 
 export const metadata: Metadata = {
+  // The root template does not apply to the page in its own folder, so the
+  // brand stays in this title.
   title: 'Find & Be Found. | The BLACQList',
   description:
     'The national directory for Black-owned businesses. Built by community, powered by culture. Discover, support, and connect across every city.',
+  // The root share card no longer carries a url (ticket 330), so the home page
+  // sets its own.
+  openGraph: pageOpenGraph({
+    title: 'The BLACQList: Discover Black-Owned Businesses',
+    description: 'Find, save, and support Black-owned businesses near you.',
+    url: '/',
+  }),
 }
 
 interface ShowcaseRaw {

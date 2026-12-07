@@ -43,7 +43,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const entity = await getEntityPageFromDB(listingSlug)
 
   if (!entity) {
-    return { title: 'Not Found | The BLACQList' }
+    return { title: 'Not Found' }
   }
 
   const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://theblacqlist.com'

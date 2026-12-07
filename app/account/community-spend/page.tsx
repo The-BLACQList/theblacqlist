@@ -9,7 +9,7 @@ import { readCountedSpend } from '@/lib/spend/counted-spend'
 import { AGGREGATE_MIN_TRANSACTIONS, communityTotals } from '@/lib/spend/aggregate-privacy'
 
 export const metadata: Metadata = {
-  title: 'The Collective | The BLACQList',
+  title: 'The Collective',
   description: 'See how much our community has spent with the businesses on The BLACQList.',
 }
 

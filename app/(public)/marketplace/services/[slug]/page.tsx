@@ -27,10 +27,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     .in('listings.tier', STOREFRONT_TIERS)
     .maybeSingle()
 
-  if (!data) return { title: 'Service | The BLACQList Marketplace' }
+  if (!data) return { title: 'Service | Marketplace' }
 
   return {
-    title: `${data.name} | The BLACQList Marketplace`,
+    title: `${data.name} | Marketplace`,
     description: data.description ?? `Book ${data.name} on The BLACQList Marketplace.`,
   }
 }

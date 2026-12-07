@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Container } from '@/components/layout/container'
 
 export const metadata: Metadata = {
-  title: 'For Sponsors | The BLACQList',
+  title: 'For Sponsors',
   description:
     'Partner with The BLACQList. Reach an engaged, intentional audience that spends with purpose.',
 }

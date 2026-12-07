@@ -22,7 +22,7 @@ import { logZeroResultSearch } from '@/lib/search/zeroResultLog'
 import { UnderstoodNote } from '@/components/discovery/UnderstoodNote'
 
 export const metadata: Metadata = {
-  title: 'Search | The BLACQList',
+  title: 'Search',
   description:
     'Search for Black-owned businesses by name, category, city, or keyword across The BLACQList national directory.',
 }

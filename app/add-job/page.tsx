@@ -9,7 +9,7 @@ import type { HiringBusiness } from '@/components/jobs/post/types'
 import { loadOpenClaims, resolvePostingReadiness, type PostingReadiness } from '@/lib/jobs/postingReadiness'
 
 export const metadata = {
-  title: 'Post a Job | The BLACQList',
+  title: 'Post a Job',
   description: 'Post an open role in four short steps.',
 }
 
