@@ -119,14 +119,17 @@ export const E1_COPY: LaunchEmailCopy = {
   preheader: 'Hundreds of businesses across the US, Black-owned front and center, and one place to start.',
   greeting: 'Hi,',
   body: [
-    p('You asked us to tell you when The BLACQList opened. Today it is open to everyone.'),
+    p('You signed up to hear the moment The BLACQList went live. This week it opened to everyone.'),
     p(
-      'The BLACQList is a national place to find Black-owned businesses. The first Pages are in Atlanta, Chicago, Houston, Los Angeles, New Orleans and Washington DC, and owners anywhere in the US can join. More than 370 businesses were on the map before launch.'
+      'The BLACQList is a national place to find Black-owned businesses. The first Pages are in Atlanta, Chicago, Houston, Los Angeles, New Orleans and Washington DC, and owners anywhere in the US can join. More than 750 businesses were on the map before launch.'
     ),
     p(
       'If you are not sure where to begin, start with our first collection, Atlanta Soul Food & Southern Icons. Then search your own city and see who is already here.'
     ),
     p('When you find a place you love, save it so you can come back to it.'),
+    p(
+      "We'll send a few more launch updates over the next few weeks. If you'd rather not get them, unsubscribe at the bottom of this email."
+    ),
     p('Thank you for waiting with us.'),
   ],
   cta: {
