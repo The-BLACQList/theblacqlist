@@ -1,6 +1,6 @@
 # Ticket 332: Cue Examples Without "Black-owned" + New Bar Label
 
-**Status:** Open PR. Copy only, no migration.
+**Status:** Merged #481 `84e9e5cd` 2026-12-07 (founder OK inside the freeze). Prod `dpl_EvDdwCF1QiteXwdUJ7PMJFwzLNoK` Ready. Copy only, no migration.
 
 ## Why
 
