@@ -302,7 +302,7 @@ export function AiGuide({
             htmlFor="ai-guide-input"
             className="flex items-center gap-2 font-subhead text-sm font-semibold text-off-white mb-2"
           >
-            Tell Us What You&rsquo;re Looking For
+            What Can We Help You Find?
             {/* Cue's panel says it uses AI; the older guide keeps its tag. */}
             {!assistant && (
               <span
