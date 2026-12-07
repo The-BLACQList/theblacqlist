@@ -12,7 +12,7 @@ import { OWNER_CONNECTION_LABEL, ownerConnections } from '@/lib/spend/your-line'
 const lineBtnCls =
   'inline-flex items-center justify-center h-11 px-5 rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60'
 
-export const metadata: Metadata = { title: 'Receipts to Review | The BLACQList' }
+export const metadata: Metadata = { title: 'Receipts to Review' }
 
 // =============================================================================
 // /dashboard/receipts — the business approves its own receipts (ticket 183)

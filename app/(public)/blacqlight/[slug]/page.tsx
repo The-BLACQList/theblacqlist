@@ -9,6 +9,7 @@ import { Container } from '@/components/layout/container'
 import { BlogPostCard } from '@/components/editorial/BlogPostCard'
 import { EditorialRichTextDisplay } from '@/components/editorial/EditorialRichTextDisplay'
 import { resolveEditorialCover } from '@/lib/editorial/cover'
+import { pageOpenGraph, pageTwitter } from '@/lib/seo/share'
 import { PHOTO_FOCAL } from '@/lib/design/surfaces'
 import { cn } from '@/lib/utils'
 import { editorialKind } from '@/lib/editorial/kind'
@@ -35,19 +36,32 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const supabase = await createClient()
   const { data } = await supabase
     .from('editorial_articles')
-    .select('title, meta_description, subtitle')
+    .select('title, meta_description, subtitle, cover_image_path, published_at')
     .eq('slug', slug)
     .eq('status', 'published')
     .single()
 
-  if (!data) return { title: 'Article | The BLACQLight' }
+  // The root template adds " | The BLACQList". Ticket 330: this added
+  // " | The BLACQLight" as well, so the tab read three names.
+  if (!data) return { title: 'Article' }
+
+  const description =
+    data.meta_description ?? data.subtitle ?? `Read this story on The BLACQLight by The BLACQList.`
+  // Its own share card. Without one it inherited the home page's, and a shared
+  // story showed (and credited) the home page.
+  const share = {
+    title: data.title,
+    description,
+    url: `/blacqlight/${slug}`,
+    image: resolveEditorialCover(data.cover_image_path),
+    article: { publishedTime: data.published_at },
+  }
 
   return {
-    title: `${data.title} | The BLACQLight`,
-    description:
-      data.meta_description ??
-      data.subtitle ??
-      `Read this story on The BLACQLight by The BLACQList.`,
+    title: data.title,
+    description,
+    openGraph: pageOpenGraph(share),
+    twitter: pageTwitter(share),
   }
 }
 

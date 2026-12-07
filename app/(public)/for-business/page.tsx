@@ -16,7 +16,7 @@ import { PricingPlans } from '../pricing/PricingPlans'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'For Business | The BLACQList',
+  title: 'For Business',
   description:
     'Claiming your Page on The BLACQList is free, and so is adding your business. Then keep your hours and details right yourself.',
 }

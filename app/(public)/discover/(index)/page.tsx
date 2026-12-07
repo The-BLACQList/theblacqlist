@@ -34,7 +34,7 @@ import { createClient } from '@/lib/supabase/server'
 import { isFeatureEnabled } from '@/lib/env'
 
 export const metadata: Metadata = {
-  title: 'Discover Black-Owned Businesses | The BLACQList',
+  title: 'Discover Black-Owned Businesses',
   description:
     'Browse Black-owned businesses across every city, industry, and category. Filter by identity, amenities, price, and hours. Find exactly what you need and support who matters.',
 }

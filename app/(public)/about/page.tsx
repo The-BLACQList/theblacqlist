@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Trademark } from '@/components/ui/trademark'
 
 export const metadata: Metadata = {
-  title: 'About | The BLACQList',
+  title: 'About',
   description:
     'We started in Atlanta with a simple belief: Black-owned businesses deserve better tools and more visibility. Today, that belief is a national platform.',
 }

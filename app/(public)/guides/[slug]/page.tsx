@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/server'
 import { cn } from '@/lib/utils'
 import { PHOTO_FOCAL } from '@/lib/design/surfaces'
 import { resolveEditorialCover } from '@/lib/editorial/cover'
+import { pageOpenGraph, pageTwitter } from '@/lib/seo/share'
 import { guideLabel } from '@/lib/editorial/guide-label'
 import { EditorialRichTextDisplay } from '@/components/editorial/EditorialRichTextDisplay'
 
@@ -20,19 +21,28 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const supabase = await createClient()
   const { data } = await supabase
     .from('guides')
-    .select('title, meta_description, description')
+    .select('title, meta_description, description, cover_image_path')
     .eq('slug', slug)
     .eq('status', 'published')
     .single()
 
-  if (!data) return { title: 'Guide | The BLACQList' }
+  if (!data) return { title: 'Guide' }
+
+  const description =
+    data.meta_description ?? data.description ?? `A guide to Black-owned businesses on The BLACQList.`
+  // Its own share card (ticket 330), not the home page's.
+  const share = {
+    title: data.title,
+    description,
+    url: `/guides/${slug}`,
+    image: resolveEditorialCover(data.cover_image_path),
+  }
 
   return {
-    title: `${data.title} | The BLACQList`,
-    description:
-      data.meta_description ??
-      data.description ??
-      `A guide to Black-owned businesses on The BLACQList.`,
+    title: data.title,
+    description,
+    openGraph: pageOpenGraph(share),
+    twitter: pageTwitter(share),
   }
 }
 

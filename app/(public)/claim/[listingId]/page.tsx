@@ -18,10 +18,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     .eq('id', listingId)
     .maybeSingle()
 
-  if (!listing) return { title: 'Claim a Listing | The BLACQList' }
+  if (!listing) return { title: 'Claim a Listing' }
 
   return {
-    title: `Claim ${listing.name} | The BLACQList`,
+    title: `Claim ${listing.name}`,
   }
 }
 

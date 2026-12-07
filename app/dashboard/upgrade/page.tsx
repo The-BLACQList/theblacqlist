@@ -13,7 +13,7 @@ import { UpgradePlans } from './UpgradePlans'
 import { PlanCompareTable } from '@/components/billing/PlanCompareTable'
 import { compareOpen } from '@/lib/stripe/planCompare'
 
-export const metadata: Metadata = { title: 'Upgrade | The BLACQList' }
+export const metadata: Metadata = { title: 'Upgrade' }
 
 const UNCOVERABLE = new Set(['job', 'event'])
 

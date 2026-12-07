@@ -4,7 +4,7 @@ import { isPolicyUpdateInEffect, livePolicyVersion } from '@/lib/legal/policyUpd
 import { TermsOfService } from './TermsOfService'
 
 export const metadata: Metadata = {
-  title: 'Terms of Service | The BLACQList',
+  title: 'Terms of Service',
   description: 'The terms governing your use of The BLACQList platform.',
   robots: { index: true, follow: true },
 }

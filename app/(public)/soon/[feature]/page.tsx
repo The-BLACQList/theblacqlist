@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!isSoonFeature(feature)) return {}
   const config = SOON_FEATURES[feature]
   return {
-    title: `${config.name} Is Opening Soon | The BLACQList`,
+    title: `${config.name} Is Opening Soon`,
     description: config.blurb,
     robots: { index: false, follow: true },
   }

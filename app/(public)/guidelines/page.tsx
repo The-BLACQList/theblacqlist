@@ -7,7 +7,7 @@ import { COMMUNITY_GUIDELINES } from '@/lib/legal/policyUpdate'
 import { categoryFilterHref } from '@/lib/listings/url'
 
 export const metadata: Metadata = {
-  title: 'Community Guidelines | The BLACQList',
+  title: 'Community Guidelines',
   description:
     'What is and is not allowed on The BLACQList: respect for everyone, real photos, and how we restrict or ban accounts.',
   robots: { index: true, follow: true },

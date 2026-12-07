@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { CheckCircle } from 'lucide-react'
 import { requireOwner } from '@/lib/dashboard/guard'
 
-export const metadata: Metadata = { title: 'Upgrade Successful | The BLACQList' }
+export const metadata: Metadata = { title: 'Upgrade Successful' }
 
 interface Props {
   searchParams: Promise<{ renews?: string }>

@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/server'
 import { cn } from '@/lib/utils'
 import { PHOTO_FOCAL } from '@/lib/design/surfaces'
 import { resolveEditorialCover } from '@/lib/editorial/cover'
+import { pageOpenGraph, pageTwitter } from '@/lib/seo/share'
 import { trackServerEvent } from '@/lib/analytics/server'
 import { ANALYTICS_EVENTS } from '@/lib/analytics/constants'
 import { TourWitness } from '@/components/tour/TourWitness'
@@ -31,19 +32,30 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const supabase = await createClient()
   const { data } = await supabase
     .from('collections')
-    .select('title, description, subtitle')
+    .select('title, description, subtitle, cover_image_path')
     .eq('slug', slug)
     .eq('is_active', true)
     .single()
 
-  if (!data) return { title: 'Collection | The BLACQList' }
+  if (!data) return { title: 'Collection' }
+
+  const description =
+    data.description ??
+    data.subtitle ??
+    `A curated collection of Black-owned businesses on The BLACQList.`
+  // Its own share card (ticket 330), not the home page's.
+  const share = {
+    title: data.title,
+    description,
+    url: `/collections/${slug}`,
+    image: resolveEditorialCover(data.cover_image_path),
+  }
 
   return {
-    title: `${data.title} | The BLACQList`,
-    description:
-      data.description ??
-      data.subtitle ??
-      `A curated collection of Black-owned businesses on The BLACQList.`,
+    title: data.title,
+    description,
+    openGraph: pageOpenGraph(share),
+    twitter: pageTwitter(share),
   }
 }
 

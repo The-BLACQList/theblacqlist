@@ -7,7 +7,7 @@ import { isUuid } from '@/lib/messaging/rules'
 import { CUSTOMER_INBOX_PATH, OWNER_INBOX_PATH } from '@/lib/messaging/constants'
 import { ThreadView } from '@/components/messaging/ThreadView'
 
-export const metadata: Metadata = { title: 'Conversation | The BLACQList' }
+export const metadata: Metadata = { title: 'Conversation' }
 
 interface Props {
   params: Promise<{ conversationId: string }>

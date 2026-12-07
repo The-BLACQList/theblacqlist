@@ -5,7 +5,7 @@ import { PageHeader } from '@/components/layout/page-header'
 import { SUPPORT_EMAIL } from '@/lib/email/support'
 
 export const metadata: Metadata = {
-  title: 'Contact | The BLACQList',
+  title: 'Contact',
   description: "Reach the team behind The BLACQList. We'd love to hear from you.",
 }
 

@@ -4,7 +4,7 @@ import { isFeatureEnabled } from '@/lib/env'
 import { SubmitEventForm } from '@/components/listings/SubmitEventForm'
 
 export const metadata = {
-  title: 'Add an Event | The BLACQList',
+  title: 'Add an Event',
   description: 'List a Black-owned or Black-centered event on The BLACQList.',
 }
 

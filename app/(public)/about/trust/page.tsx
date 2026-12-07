@@ -6,7 +6,7 @@ import { SectionHeading } from '@/components/ui/section-heading'
 import { Button } from '@/components/ui/button'
 
 export const metadata: Metadata = {
-  title: 'How Trust Works | The BLACQList',
+  title: 'How Trust Works',
   description:
     'Every listing carries a trust tier: Unclaimed, Claimed, Verified, or Certified. Here is exactly what each one means and how a business moves between them.',
 }

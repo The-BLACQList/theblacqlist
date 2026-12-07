@@ -5,7 +5,7 @@ import { isPolicyUpdateInEffect, livePolicyVersion } from '@/lib/legal/policyUpd
 import { PrivacyPolicy } from './PrivacyPolicy'
 
 export const metadata: Metadata = {
-  title: 'Privacy Policy | The BLACQList',
+  title: 'Privacy Policy',
   description: 'How The BLACQList collects, uses, and protects your personal information.',
   robots: { index: true, follow: true },
 }

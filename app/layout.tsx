@@ -12,6 +12,7 @@ import { ReportProblemMount } from '@/components/feedback/ReportProblemMount'
 import { AssistantMount } from '@/components/assistant/AssistantMount'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/next'
+import { DEFAULT_OG_IMAGE } from '@/lib/seo/share'
 
 // Both faces are self-hosted from app/fonts (latin subset, variable weight,
 // SIL Open Font License, see the OFL files beside them). next/font/google
@@ -47,12 +48,7 @@ const inter = localFont({
  * The path is relative on purpose — `metadataBase` below resolves it to an
  * absolute URL, which is what crawlers require.
  */
-const OG_IMAGE = {
-  url: '/og-default.png',
-  width: 1200,
-  height: 630,
-  alt: 'The BLACQList',
-}
+const OG_IMAGE = DEFAULT_OG_IMAGE
 
 export const metadata: Metadata = {
   title: {
@@ -66,7 +62,10 @@ export const metadata: Metadata = {
     siteName: 'The BLACQList',
     title: 'The BLACQList: Discover Black-Owned Businesses',
     description: 'Find, save, and support Black-owned businesses near you.',
-    url: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://theblacqlist.com',
+    // No url here (ticket 330). Every page without its own openGraph inherits
+    // this object, and a url pointing at the home page made a shared story or
+    // guide show, and credit, the home page. Pages that need one set it through
+    // lib/seo/share.ts; the home page sets '/'.
     images: [OG_IMAGE],
   },
   twitter: {

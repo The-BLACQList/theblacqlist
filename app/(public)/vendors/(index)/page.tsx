@@ -6,7 +6,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { STOREFRONT_TIERS } from '@/lib/marketplace/visibility'
 
 export const metadata: Metadata = {
-  title: 'Storefronts | The BLACQList Marketplace',
+  title: 'Storefronts | Marketplace',
   description:
     'Browse Black-owned storefronts on The BLACQList. Shop products, book services, and buy direct from the business.',
 }
