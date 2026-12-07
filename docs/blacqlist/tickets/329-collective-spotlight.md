@@ -23,6 +23,7 @@ Before this, a pick barely stood out. Its own line went from 0.2 to 0.95 and its
 | `SiloScene.tsx` `PendingLinks` | A dashed line off the chain drops to 0.15. |
 | `SiloScene.tsx` `Pulses` | Only lines on the chain pulse. |
 | `SiloScene.tsx` `Nodes` | Dots off the chain take the filtered-out look (faded toward the background, 0.8 size). |
+| `SiloScene.tsx` `Tags` | With a pick, name labels go only to businesses on its chain, so dimmed dots carry no bright label. |
 | `SiloScene.tsx` tap handler | Tapping the picked dot again calls `onSelect(null)`. |
 | Follow a Dollar | Unchanged: while a trail runs, it keeps its own dimming and there is no spotlight. |
 

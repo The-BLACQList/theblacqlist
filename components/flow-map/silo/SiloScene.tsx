@@ -461,7 +461,7 @@ function SceneContents(props: Inner) {
         phone={phone}
       />
       <Marks shown={shown} selectedId={props.selectedId} ring={textures.ring} />
-      <Tags {...props} shown={shown} />
+      <Tags {...props} shown={shown} spot={spot} />
       {!phone && <Bloom />}
     </>
   )
@@ -2787,6 +2787,7 @@ function newLabelState() {
     hovered: null as string | null,
     selected: null as string | null,
     gap: null as SiloGap | null,
+    spot: null as Spotlight | null,
   }
 }
 
@@ -2827,7 +2828,8 @@ function Tags({
   selectedGap,
   phone,
   shape,
-}: Inner & { shown: readonly Shown[] }) {
+  spot,
+}: Inner & { shown: readonly Shown[]; spot: Spotlight | null }) {
   const { camera, size, gl, invalidate } = useThree()
   const tagged = hoveredId ?? selectedId
   const hover = tagged ? shown.find((s) => s.b.id === tagged) : undefined
@@ -2850,12 +2852,14 @@ function Tags({
       st.shown !== shown ||
       st.hovered !== hoveredId ||
       st.selected !== selectedId ||
-      st.gap !== selectedGap
+      st.gap !== selectedGap ||
+      st.spot !== spot
     if (changed) {
       st.shown = shown
       st.hovered = hoveredId
       st.selected = selectedId
       st.gap = selectedGap
+      st.spot = spot
     }
     if (moved || changed) st.stale = true
 
@@ -2923,6 +2927,8 @@ function Tags({
         const candidates: LabelCandidate[] = []
         for (const s of shown) {
           if (!s.on || s.b.isYou || skip.has(s.b.id)) continue
+          // A pick names only its own chain; the dimmed dots stay unnamed (ticket 329).
+          if (spot && !spot.ids.has(s.b.id)) continue
           const at = dotAt(s)
           if (!at || at.pr < minPx * LABEL_KEEP || !inView(at.x, at.y)) continue
           const w =

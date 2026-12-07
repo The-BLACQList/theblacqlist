@@ -6,6 +6,8 @@
 // all the way down), never sideways, and nothing is lit when nothing is picked.
 // =============================================================================
 
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, it, expect } from 'vitest'
 import { buildDemoCollective } from '@/lib/spend/collective-demo'
 import { isChainLink, spotlightFor, type SpotlightLink } from '@/lib/spend/silo-spotlight'
@@ -78,5 +80,21 @@ describe('spotlightFor', () => {
       // A pick never lights the whole tower.
       expect(spot.ids.size).toBeLessThan(demo.businesses.length)
     }
+  })
+})
+
+describe('SiloScene spotlight wiring', () => {
+  const src = readFileSync(join(process.cwd(), 'components/flow-map/silo/SiloScene.tsx'), 'utf8')
+
+  it('a second tap on the picked dot lets it go', () => {
+    expect(src).toMatch(/l\.onSelect\(hit\.id === l\.selectedId \? null : hit\.id\)/)
+  })
+
+  it('names only the picked chain while a pick is on', () => {
+    expect(src).toMatch(/if \(spot && !spot\.ids\.has\(s\.b\.id\)\) continue/)
+  })
+
+  it('stands down while Follow a Dollar runs', () => {
+    expect(src).toMatch(/trailing \? null : spotlightFor\(/)
   })
 })
