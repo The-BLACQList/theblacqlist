@@ -12,7 +12,7 @@ export const EXAMPLE_ASKS = [
   'Where can I get braids in Atlanta?',
   'I need a dentist near me',
   'Help me plan a party in Detroit',
-  'Who sells Black-owned produce in Chicago?',
+  'Who sells produce in Chicago?',
   'How do I switch to Black-owned bath products?',
   'Where can I get good soul food in Atlanta?',
   'Find me a barber close by',

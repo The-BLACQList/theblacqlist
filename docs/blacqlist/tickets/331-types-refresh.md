@@ -1,6 +1,6 @@
 # Ticket 331: Types Refresh for C-05 ⑤
 
-**Status:** Open PR. Types only, no migration, no runtime change.
+**Status:** Merged #480 `982e1f7e` 2026-12-07 (founder OK inside the freeze, for C-05). Prod `dpl_7mh9LXKu8wTmkZ3sPvsyA11KqBkb` Ready. Types only, no migration, no runtime change.
 
 ## Why
 
