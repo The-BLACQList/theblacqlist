@@ -116,12 +116,12 @@ export function w1Copy(opening: W1Opening): LaunchEmailCopy {
 export const E1_COPY: LaunchEmailCopy = {
   id: 'e1',
   subjects: ['The BLACQList is open', 'Find & Be Found starts today'],
-  preheader: 'Six cities, hundreds of businesses, Black-owned front and center, and one place to start.',
+  preheader: 'Hundreds of businesses across the US, Black-owned front and center, and one place to start.',
   greeting: 'Hi,',
   body: [
     p('You asked us to tell you when The BLACQList opened. Today it is open to everyone.'),
     p(
-      'BLACQList is a national place to find Black-owned businesses. We are starting in six cities: Atlanta, Chicago, Houston, Los Angeles, New Orleans and Washington DC. More than 370 businesses were on the map before launch.'
+      'The BLACQList is a national place to find Black-owned businesses. The first Pages are in Atlanta, Chicago, Houston, Los Angeles, New Orleans and Washington DC, and owners anywhere in the US can join. More than 370 businesses were on the map before launch.'
     ),
     p(
       'If you are not sure where to begin, start with our first collection, Where to Shop Black in Atlanta. Then search your own city and see who is already here.'
@@ -135,9 +135,9 @@ export const E1_COPY: LaunchEmailCopy = {
   },
   signature: FOUNDER_SIGNATURE,
   ps: {
-    lead: 'If you run a business in one of these six cities, your Page may already be here. Claiming it is free at ',
+    lead: 'If you run a Black-owned business, your Page may already be here. Claiming it is free at ',
     url: 'https://theblacqlist.com/claim?utm_source=resend&utm_medium=email&utm_campaign=public-launch&utm_content=e1-ps',
-    tail: '.',
+    tail: ". If it isn't there yet, you can create one.",
   },
 }
 
@@ -213,7 +213,7 @@ export const E4_COPY: LaunchEmailCopy = {
       "In that time three collections have gone up on the site, from shopping in Atlanta to coffee in Houston to today's pick, Chicago's Best Hair Salons. We will keep adding one every Tuesday."
     ),
     p(
-      'If you run a business, this is a good moment to claim your Page. Supporters are already searching these six cities, and a claimed Page lets you show up the way you want to. Claiming is free and takes a few minutes.'
+      'If you run a business, this is a good moment to claim your Page. Supporters are already searching The BLACQList, and a claimed Page lets you show up the way you want to. Claiming is free and takes a few minutes.'
     ),
     p(
       'If you are here to support, keep exploring and keep saving. Every save helps the next person find a place worth visiting.'
