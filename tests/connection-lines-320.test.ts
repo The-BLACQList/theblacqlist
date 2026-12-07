@@ -214,7 +214,8 @@ describe('the pages', () => {
   it('draws the owner’s dashed line and keeps their line bright', () => {
     const scene = read('components/flow-map/silo/SiloScene.tsx')
     expect(scene).toContain('(s.b.youPending || s.b.ownedPending) && !s.b.linked')
-    expect(scene).toContain('s.b.isYou || s.b.isOwned ? 0.85 : 0.2')
+    // Ticket 329 wrapped the line; the reader's own line still rests at 0.85.
+    expect(scene).toMatch(/s\.b\.isYou \|\| s\.b\.isOwned\s*\?\s*0\.85\s*:\s*0\.2/)
   })
 
   it('gives the owner "See the Connection" on the review page and after Approve, never after Not Ours', () => {
