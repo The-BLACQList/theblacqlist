@@ -165,6 +165,15 @@ export async function proxy(request: NextRequest) {
       url.search = ''
       return done(NextResponse.redirect(url))
     }
+  } else if (pathname === '/coming-soon' || pathname.startsWith('/coming-soon/')) {
+    // Ticket 328: once the site is open, the holding page has nothing to hold.
+    // It still says "Launching soon" and has no way into the site, and old links,
+    // /join with a bad code and the tester "Join the Waitlist" button all lead
+    // here. Send them to the home page instead.
+    const url = request.nextUrl.clone()
+    url.pathname = '/'
+    url.search = ''
+    return done(NextResponse.redirect(url))
   }
 
   // ─── Opening-soon covers (ticket 122) ───────────────────────────────────────

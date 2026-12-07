@@ -85,6 +85,23 @@ export type DiscoverSearchParams = {
   page?: string
 }
 
+/**
+ * Keeps the first value of each query key (ticket 328).
+ *
+ * Next.js hands a page a repeated key (`?location_type=a&location_type=b`) as
+ * a string array, whatever the props type says. Every reader of these keys
+ * calls string methods (`.split`, `.trim`), so an array threw and the page
+ * showed the error screen. Pages call this right after awaiting searchParams;
+ * first value wins, the same as URLSearchParams.get.
+ */
+export function firstSearchValues<T extends object>(raw: T): T {
+  const out: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(raw)) {
+    out[key] = Array.isArray(value) ? value[0] : value
+  }
+  return out as T
+}
+
 /** Splits a CSV URL value, or undefined when the key is absent or empty. */
 function csv(raw: string | undefined): string[] | undefined {
   if (!raw) return undefined

@@ -41,6 +41,12 @@ export const SIGN_UP_UNKNOWN_ERROR: SignUpErrorCopy = {
   field: 'general',
 }
 
+/**
+ * The rate-limit sentence. Shared with the forgot-password form
+ * (lib/auth/forgot-password-errors.ts), which hits the same Supabase email caps.
+ */
+export const AUTH_RATE_LIMITED_ERROR = 'Too many attempts. Wait a few minutes, then try again.'
+
 /** The shape we need off a Supabase AuthError, without importing the class. */
 export interface SupabaseAuthErrorLike {
   message: string
@@ -69,7 +75,7 @@ const RULES: Array<{
     copy: {
       // The staging project's default cap is a couple of confirmation emails an
       // hour, so this is the single most likely thing a tester hits.
-      error: 'Too many attempts. Wait a few minutes, then try again.',
+      error: AUTH_RATE_LIMITED_ERROR,
       field: 'general',
     },
   },

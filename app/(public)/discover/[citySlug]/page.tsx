@@ -15,6 +15,7 @@ import {
   parseDiscoverParams,
   hasFacetFilters,
   parsePage,
+  firstSearchValues,
   type DiscoverSearchParams,
 } from '@/lib/listings/discover-params'
 import { Container } from '@/components/layout/container'
@@ -106,7 +107,7 @@ async function CityContent({
   city: CityRow
   searchParams: PageProps['searchParams']
 }) {
-  const params = await searchParams
+  const params = firstSearchValues(await searchParams)
   const page = parsePage(params.page)
   const tab = parseDiscoverTab(params.tab)
 
@@ -254,7 +255,7 @@ export default async function CityPage({ params, searchParams }: PageProps) {
 
   // Old `?type=creator` / `?type=event` links (ticket 322). proxy.ts sends the
   // real 307; this is the backstop, as on /discover.
-  const query = await searchParams
+  const query = firstSearchValues(await searchParams)
   const canonical = canonicalTabQuery(query)
   if (canonical !== null) redirect(`/discover/${citySlug}${canonical}`)
   const tab = parseDiscoverTab(query.tab)

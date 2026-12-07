@@ -12,6 +12,7 @@ import {
   buildLocationEscapeUrls,
   parseDiscoverParams,
   parsePage,
+  firstSearchValues,
   type DiscoverSearchParams,
 } from '@/lib/listings/discover-params'
 import { TourWitness } from '@/components/tour/TourWitness'
@@ -33,7 +34,7 @@ interface SearchPageProps {
 }
 
 async function SearchResults({ searchParams }: { searchParams: SearchPageProps['searchParams'] }) {
-  const params = await searchParams
+  const params = firstSearchValues(await searchParams)
   const query = params.q?.trim() ?? ''
 
   if (!query) {

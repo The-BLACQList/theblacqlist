@@ -1,5 +1,6 @@
 'use server'
 
+import { after } from 'next/server'
 import { trackServerEvent } from '@/lib/analytics/server'
 import { getAppUrl } from '@/lib/env'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
@@ -207,29 +208,37 @@ export async function createClaimAction(
   // claim does not exist.
   const siteUrl = getAppUrl()
 
-  // ── Confirmation email to claimant (fire-and-forget) ────────────────────────
-  if (user.email) {
-    void sendEmail({
-      to: user.email,
-      subject: `Your Claim for ${listing.name} Is Under Review`,
-      react: ClaimSubmittedEmail({ listingName: listing.name, claimId: claim.id, siteUrl }),
-    })
+  // The emails go out in after(), so they finish once the response is sent. A
+  // const keeps the address narrowed inside those callbacks.
+  const claimantEmail = user.email
+
+  // ── Confirmation email to claimant (after the response) ─────────────────────
+  if (claimantEmail) {
+    after(() =>
+      sendEmail({
+        to: claimantEmail,
+        subject: `Your Claim for ${listing.name} Is Under Review`,
+        react: ClaimSubmittedEmail({ listingName: listing.name, claimId: claim.id, siteUrl }),
+      })
+    )
   }
 
-  // ── Admin notification (fire-and-forget) ────────────────────────────────────
+  // ── Admin notification (after the response) ─────────────────────────────────
   const adminRecipients = adminNotificationRecipients()
-  if (adminRecipients.length > 0 && user.email) {
-    void sendEmail({
-      to: adminRecipients,
-      subject: `New Claim Submitted: ${listing.name}`,
-      react: ClaimAdminNotificationEmail({
-        listingName: listing.name,
-        claimantEmail: user.email,
-        roleAtBusiness,
-        claimId: claim.id,
-        adminUrl: `${siteUrl}/admin/claims`,
-      }),
-    })
+  if (adminRecipients.length > 0 && claimantEmail) {
+    after(() =>
+      sendEmail({
+        to: adminRecipients,
+        subject: `New Claim Submitted: ${listing.name}`,
+        react: ClaimAdminNotificationEmail({
+          listingName: listing.name,
+          claimantEmail,
+          roleAtBusiness,
+          claimId: claim.id,
+          adminUrl: `${siteUrl}/admin/claims`,
+        }),
+      })
+    )
   }
 
   return { success: true, claimId: claim.id }
