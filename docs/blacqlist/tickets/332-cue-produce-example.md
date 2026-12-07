@@ -1,4 +1,4 @@
-# Ticket 332: Cue Examples Without "Black-owned"
+# Ticket 332: Cue Examples Without "Black-owned" + New Bar Label
 
 **Status:** Open PR. Copy only, no migration.
 
@@ -8,6 +8,8 @@ The founder on 7 Dec, looking at the home search bar: "For the ask Cue, we don't
 
 On the merge OK the founder added: "make sure this is the case for all pre-generated/autofilled suggestions (Like "How do I switch to Black-Owned bath products" > "Where can I find a complete set of bath products?")".
 
+Then: "Tell Us What You're Looking For > "What can we help you find?"". Title Case per the sitewide rule (2026-11-14) for the visible label; screen-reader names stay in sentence form.
+
 Every listing on The BLACQList is assumed Black-owned (same call as the card pills, 2026-10-16), so the word adds nothing to an example ask.
 
 ## What Changes
@@ -15,6 +17,8 @@ Every listing on The BLACQList is assumed Black-owned (same call as the card pil
 | Where | Change |
 |---|---|
 | `lib/assistant/examples.ts` | "Who sells Black-owned produce in Chicago?" → "Who sells produce in Chicago?"; "How do I switch to Black-owned bath products?" → "Where can I find a complete set of bath products?" (founder's wording). Shown as placeholder text on the home bar and as example asks in the Cue panel. |
+| `components/home/AiGuide.tsx` | Home bar label "Tell Us What You're Looking For" → "What Can We Help You Find?" |
+| `components/nav/HeaderSearch.tsx` | Header search panel title "Tell us what you're looking for" → "What Can We Help You Find?"; the search button's and form's screen-reader names → "What can we help you find?" |
 | `docs/blacqlist/tickets/331-types-refresh.md` + index | Status: Merged #480 `982e1f7e` (standing order: fold into the next real PR). |
 
 ## Checks

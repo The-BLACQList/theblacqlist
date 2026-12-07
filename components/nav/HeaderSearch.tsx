@@ -156,7 +156,7 @@ function SearchCueDropdown({ box }: { box: string }) {
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Trigger
         ref={triggerRef}
-        aria-label="Tell us what you’re looking for"
+        aria-label="What can we help you find?"
         className={cn(TRIGGER, box)}
       >
         <Search className="h-5 w-5" aria-hidden="true" />
@@ -190,7 +190,7 @@ function SearchCueDropdown({ box }: { box: string }) {
             <div className="flex items-center gap-2 mb-3">
               <GoldBrandMark className="size-5" />
               <DialogPrimitive.Title className="font-subhead text-sm font-semibold text-off-white">
-                Tell us what you&rsquo;re looking for
+                What Can We Help You Find?
               </DialogPrimitive.Title>
               <DialogPrimitive.Description id="header-search-description" className="sr-only">
                 A business name or what you need. Cue answers with AI from our listings; See all
@@ -205,7 +205,7 @@ function SearchCueDropdown({ box }: { box: string }) {
             <form
               onSubmit={onSubmit}
               role="search"
-              aria-label="Tell us what you’re looking for"
+              aria-label="What can we help you find?"
               className="flex items-center gap-2"
             >
               <label htmlFor="header-search-input" className="sr-only">
