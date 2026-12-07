@@ -94,6 +94,7 @@ import {
   type SiloGap,
 } from '@/lib/spend/silo-layout'
 import { demoArrivalAt, type DemoSupplyLink } from '@/lib/spend/collective-demo'
+import { isChainLink, spotlightFor, type Spotlight } from '@/lib/spend/silo-spotlight'
 import { YOUR_LINE_DRAW, yourLineDrawAt } from '@/lib/spend/your-line'
 import { FLOOR_ICON_PATHS } from './floor-icons'
 import { strandSeed, type StrandSpec } from './strand-geometry'
@@ -111,6 +112,9 @@ const BG_FOR_COMPOSER = BG.clone().convertSRGBToLinear()
 const DRAG_THRESHOLD_PX = 5
 /** Enough steps that a long link reads as one smooth curve, not a chain. */
 const LINK_SEGMENTS = 64
+/** A line off the pick's chain (ticket 329): still there, but out of the way. */
+const SPOTLIGHT_DIM = 0.05
+
 /** Every linked business under the total bar draws at this one size (ticket 250). */
 const LINKED_UNCOUNTED_SIZE = 0.55
 const ATLAS_CELLS = 8
@@ -385,6 +389,14 @@ function SceneContents(props: Inner) {
     return { shown: sized, halos: rings }
   }, [businesses, placed, visible, shape])
 
+  // Ticket 329: a pick lights its whole chain and dims the rest. Follow a
+  // Dollar moves the pick stop by stop and has its own dimming, so it wins.
+  const trailing = !!props.trail
+  const spot = useMemo(
+    () => (trailing ? null : spotlightFor(props.selectedId, props.supply)),
+    [trailing, props.selectedId, props.supply]
+  )
+
   return (
     <>
       <Controls {...props} shown={shown} halos={halos} glass={glass} />
@@ -402,6 +414,7 @@ function SceneContents(props: Inner) {
         shown={shown}
         colorBy={props.colorBy}
         selectedId={props.selectedId}
+        spot={spot}
         time={glass.time}
       />
       {props.supply && props.supply.length > 0 && (
@@ -410,7 +423,8 @@ function SceneContents(props: Inner) {
           supply={props.supply}
           colorBy={props.colorBy}
           selectedId={props.selectedId}
-          dimmed={!!props.trail}
+          spot={spot}
+          dimmed={trailing}
           time={glass.time}
         />
       )}
@@ -423,8 +437,8 @@ function SceneContents(props: Inner) {
           time={glass.time}
         />
       )}
-      <PendingLinks shown={shown} time={glass.time} />
-      {motion && active && <Pulses shown={shown} dot={textures.dot} />}
+      <PendingLinks shown={shown} spot={spot} time={glass.time} />
+      {motion && active && <Pulses shown={shown} spot={spot} dot={textures.dot} />}
       {props.arrivals && motion && active && (
         <Arrivals shown={shown} dot={textures.dot} time={glass.time} />
       )}
@@ -437,7 +451,7 @@ function SceneContents(props: Inner) {
           time={glass.time}
         />
       )}
-      <Nodes {...props} shown={shown} textures={textures} glass={glass} />
+      <Nodes {...props} shown={shown} spot={spot} textures={textures} glass={glass} />
       <Gaps
         shape={shape}
         gaps={props.gaps}
@@ -447,7 +461,7 @@ function SceneContents(props: Inner) {
         phone={phone}
       />
       <Marks shown={shown} selectedId={props.selectedId} ring={textures.ring} />
-      <Tags {...props} shown={shown} />
+      <Tags {...props} shown={shown} spot={spot} />
       {!phone && <Bloom />}
     </>
   )
@@ -1114,13 +1128,9 @@ function Controls(
       if (wasDrag) return
       const hit = pickAt(e.clientX, e.clientY)
       if (hit?.kind === 'business') {
-        // The same dot again: frame it once more.
-        const p = hit.id === l.selectedId ? l.placed.get(hit.id) : undefined
-        if (p) {
-          const floor = l.businesses.find((b) => b.id === hit.id)?.floorIndex
-          focusOn(r, el, 'business', p, floor, l.shape)
-        }
-        l.onSelect(hit.id)
+        // The same dot again lets it go (ticket 329): the chain dims back and
+        // the camera is free, like a tap on empty space.
+        l.onSelect(hit.id === l.selectedId ? null : hit.id)
       } else if (hit?.kind === 'gap') l.onSelectGap?.(hit.gap)
       else if (hit?.kind === 'halo') focusRing(hit.halo)
       else {
@@ -1978,11 +1988,13 @@ function Links({
   shown,
   colorBy,
   selectedId,
+  spot,
   time,
 }: {
   shown: readonly Shown[]
   colorBy: ColorBy
   selectedId: string | null
+  spot: Spotlight | null
 } & StrandProps) {
   const set = useStrandSet('link', time)
   const specs = useMemo(
@@ -1991,7 +2003,17 @@ function Links({
         .filter((s) => s.on && s.b.linked)
         .map((s): StrandSpec => {
           // The reader's own line, as its shopper or its owner (ticket 320), stays bright.
-          const k = s.b.id === selectedId ? 0.95 : s.b.isYou || s.b.isOwned ? 0.85 : 0.2
+          // With a pick (ticket 329), only its chain keeps a line worth reading.
+          const k =
+            s.b.id === selectedId
+              ? 0.95
+              : spot
+                ? spot.ids.has(s.b.id)
+                  ? 0.6
+                  : SPOTLIGHT_DIM
+                : s.b.isYou || s.b.isOwned
+                  ? 0.85
+                  : 0.2
           return {
             curve: linkCurve(s),
             from: new THREE.Color(crowdColor(s.b.familyIndex, colorBy)).multiplyScalar(k),
@@ -1999,7 +2021,7 @@ function Links({
             seed: strandSeed(s.b.id),
           }
         }),
-    [shown, colorBy, selectedId]
+    [shown, colorBy, selectedId, spot]
   )
   useStrands(set, specs)
   return <primitive object={set.object} />
@@ -2013,20 +2035,36 @@ function Links({
  * Only the reader's own page carries `youPending` and `ownedPending`, so no
  * one else ever sees these.
  */
-function PendingLinks({ shown, time }: { shown: readonly Shown[] } & StrandProps) {
+function PendingLinks({
+  shown,
+  spot,
+  time,
+}: { shown: readonly Shown[]; spot: Spotlight | null } & StrandProps) {
   const set = useStrandSet('pending', time)
   const specs = useMemo(() => {
     const gold = new THREE.Color(GOLD_BRIGHT)
+    const faint = gold.clone().multiplyScalar(0.15)
     return shown
       .filter((s) => s.on && (s.b.youPending || s.b.ownedPending) && !s.b.linked)
-      .map((s): StrandSpec => ({ curve: linkCurve(s), from: gold, to: gold, seed: 0 }))
-  }, [shown])
+      .map((s): StrandSpec => {
+        const c = !spot || spot.ids.has(s.b.id) ? gold : faint
+        return { curve: linkCurve(s), from: c, to: c, seed: 0 }
+      })
+  }, [shown, spot])
   useStrands(set, specs)
   return <primitive object={set.object} />
 }
 
 /** One gold pulse per link every one to two minutes (silo-layout pulseSchedule). */
-function Pulses({ shown, dot }: { shown: readonly Shown[]; dot: THREE.Texture }) {
+function Pulses({
+  shown,
+  spot,
+  dot,
+}: {
+  shown: readonly Shown[]
+  spot: Spotlight | null
+  dot: THREE.Texture
+}) {
   const links = useMemo(() => shown.filter((s) => s.on && s.b.linked), [shown])
   const curves = useMemo(() => links.map(linkCurve), [links])
   const slots = useMemo(() => pulseSchedule(links.map((s) => s.b.id)), [links])
@@ -2058,8 +2096,10 @@ function Pulses({ shown, dot }: { shown: readonly Shown[]; dot: THREE.Texture })
     const now = Date.now()
     slots.forEach((slot, i) => {
       const t = pulseProgress(slot, now)
-      // A resting pulse is black, which adds nothing to the picture.
-      const k = t === null ? 0 : Math.sin(Math.PI * t)
+      // A resting pulse is black, which adds nothing to the picture. With a
+      // pick, only lines on its chain pulse.
+      const off = t === null || (spot !== null && !spot.ids.has(links[i]!.b.id))
+      const k = off ? 0 : Math.sin(Math.PI * t)
       curves[i]!.getPoint(t ?? 0, at)
       pos.setXYZ(i, at.x, at.y, at.z)
       col.setXYZ(i, gold.r * k, gold.g * k, gold.b * k)
@@ -2255,6 +2295,7 @@ function SupplyLinks({
   supply,
   colorBy,
   selectedId,
+  spot,
   dimmed,
   time,
 }: {
@@ -2262,6 +2303,7 @@ function SupplyLinks({
   supply: readonly DemoSupplyLink[]
   colorBy: ColorBy
   selectedId: string | null
+  spot: Spotlight | null
   dimmed: boolean
 } & StrandProps) {
   const set = useStrandSet('supply', time)
@@ -2272,8 +2314,11 @@ function SupplyLinks({
       const a = byId.get(l.from)
       const b = byId.get(l.to)
       if (!a || !b || !a.on || !b.on) continue
-      const lit = selectedId !== null && (l.from === selectedId || l.to === selectedId)
-      const k = lit ? 0.8 : dimmed ? 0.05 : 0.13
+      // Ticket 329: a pick lights its whole chain, up and down the floors.
+      const lit = spot
+        ? isChainLink(l, spot)
+        : selectedId !== null && (l.from === selectedId || l.to === selectedId)
+      const k = lit ? 0.8 : spot ? SPOTLIGHT_DIM * 0.4 : dimmed ? 0.05 : 0.13
       out.push({
         curve: supplyCurve(a.p, b.p),
         from: new THREE.Color(colorBy === 'category' ? familyColor(a.b.familyIndex) : GOLD).multiplyScalar(k),
@@ -2282,7 +2327,7 @@ function SupplyLinks({
       })
     }
     return out
-  }, [shown, supply, colorBy, selectedId, dimmed])
+  }, [shown, supply, colorBy, selectedId, spot, dimmed])
   useStrands(set, specs)
   return <primitive object={set.object} />
 }
@@ -2454,7 +2499,13 @@ function Nodes({
   phone,
   textures,
   glass,
-}: Inner & { shown: readonly Shown[]; textures: Textures; glass: Glass }) {
+  spot,
+}: Inner & {
+  shown: readonly Shown[]
+  textures: Textures
+  glass: Glass
+  spot: Spotlight | null
+}) {
   const { gl, camera, invalidate } = useThree()
 
   const objects = useMemo(() => {
@@ -2535,12 +2586,13 @@ function Nodes({
     const c = new THREE.Color()
     shown.forEach((s, i) => {
       c.set(colorForBusiness(s.b, colorBy))
-      if (!s.on) c.lerp(BG, 0.78)
+      // Filtered out, or off the pick's chain (ticket 329): the same faded look.
+      if (!s.on || (spot && !spot.ids.has(s.b.id))) c.lerp(BG, 0.78)
       attr.setXYZ(i, c.r, c.g, c.b)
     })
     attr.needsUpdate = true
     invalidate()
-  }, [objects, shown, colorBy, invalidate])
+  }, [objects, shown, colorBy, spot, invalidate])
 
   // Sizes ease toward their resting size; new nodes grow in from nothing.
   const current = useRef<Map<string, number>>(new Map())
@@ -2558,7 +2610,7 @@ function Nodes({
     let moving = false
     shown.forEach((s, i) => {
       const was = current.current.get(s.b.id) ?? 0
-      const target = s.on ? s.size : s.size * 0.8
+      const target = s.on && (!spot || spot.ids.has(s.b.id)) ? s.size : s.size * 0.8
       const now = was + (target - was) * k
       if (Math.abs(target - now) > 0.002) moving = true
       current.current.set(s.b.id, now)
@@ -2735,6 +2787,7 @@ function newLabelState() {
     hovered: null as string | null,
     selected: null as string | null,
     gap: null as SiloGap | null,
+    spot: null as Spotlight | null,
   }
 }
 
@@ -2775,7 +2828,8 @@ function Tags({
   selectedGap,
   phone,
   shape,
-}: Inner & { shown: readonly Shown[] }) {
+  spot,
+}: Inner & { shown: readonly Shown[]; spot: Spotlight | null }) {
   const { camera, size, gl, invalidate } = useThree()
   const tagged = hoveredId ?? selectedId
   const hover = tagged ? shown.find((s) => s.b.id === tagged) : undefined
@@ -2798,12 +2852,14 @@ function Tags({
       st.shown !== shown ||
       st.hovered !== hoveredId ||
       st.selected !== selectedId ||
-      st.gap !== selectedGap
+      st.gap !== selectedGap ||
+      st.spot !== spot
     if (changed) {
       st.shown = shown
       st.hovered = hoveredId
       st.selected = selectedId
       st.gap = selectedGap
+      st.spot = spot
     }
     if (moved || changed) st.stale = true
 
@@ -2871,6 +2927,8 @@ function Tags({
         const candidates: LabelCandidate[] = []
         for (const s of shown) {
           if (!s.on || s.b.isYou || skip.has(s.b.id)) continue
+          // A pick names only its own chain; the dimmed dots stay unnamed (ticket 329).
+          if (spot && !spot.ids.has(s.b.id)) continue
           const at = dotAt(s)
           if (!at || at.pr < minPx * LABEL_KEEP || !inView(at.x, at.y)) continue
           const w =
