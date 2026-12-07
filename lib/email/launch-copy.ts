@@ -124,7 +124,7 @@ export const E1_COPY: LaunchEmailCopy = {
       'The BLACQList is a national place to find Black-owned businesses. The first Pages are in Atlanta, Chicago, Houston, Los Angeles, New Orleans and Washington DC, and owners anywhere in the US can join. More than 370 businesses were on the map before launch.'
     ),
     p(
-      'If you are not sure where to begin, start with our first collection, Where to Shop Black in Atlanta. Then search your own city and see who is already here.'
+      'If you are not sure where to begin, start with our first collection, Atlanta Soul Food & Southern Icons. Then search your own city and see who is already here.'
     ),
     p('When you find a place you love, save it so you can come back to it.'),
     p('Thank you for waiting with us.'),
