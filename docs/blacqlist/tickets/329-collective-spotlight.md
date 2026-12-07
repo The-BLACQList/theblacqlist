@@ -1,6 +1,6 @@
 # Ticket 329: Collective Spotlight
 
-**Status:** Open PR. Code only (no migration). Merges after the D0 watch unless the founder OKs it sooner.
+**Status:** Merged #477 `4f45f14e` 2026-12-06 (founder: "merge now"). Prod `dpl_J7iC48d1q62SAgWzTd8L1oF11XDP` Ready. Code only, no migration.
 
 ## Why
 
