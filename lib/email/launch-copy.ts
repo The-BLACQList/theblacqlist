@@ -68,7 +68,7 @@ export const W0_COPY: LaunchEmailCopy = {
   body: [
     p("You're on the list for The BLACQList. Thank you for joining."),
     p(
-      "BLACQList is where you'll find Black-owned businesses across six cities, in one place."
+      "The BLACQList is where you'll find Black-owned businesses across the US, in one place."
     ),
     p('We will email you when we open. Before then, you may get one short first look at what is coming.'),
     p('Until then, the best place to watch it come together is our Instagram.'),
@@ -82,13 +82,13 @@ export function w1Copy(opening: W1Opening): LaunchEmailCopy {
     id: 'w1',
     subjects: ['A first look at The BLACQList', "What you'll find when we open"],
     preheader:
-      'Black-owned businesses, six cities, and one small favor.',
+      'Black-owned businesses across the US, and one small favor.',
     greeting: 'Hi,',
     body: [
       p(W1_OPENING_LINES[opening]),
       p('Here is a first look at what you will be able to do when The BLACQList opens.'),
       p(
-        'Find Black-owned businesses in Atlanta, Chicago, Houston, Los Angeles, New Orleans and Washington DC. Hundreds of businesses across those six cities already have a Page.'
+        'Find Black-owned businesses across the US. The first Pages are in Atlanta, Chicago, Houston, Los Angeles, New Orleans and Washington DC, and hundreds of businesses already have a Page.'
       ),
       p('Save the places you love with a free account, so they are there when you need them.'),
       p('Read reviews, and leave your own.'),
@@ -96,7 +96,7 @@ export function w1Copy(opening: W1Opening): LaunchEmailCopy {
         'And we plan to share a new city collection every week, so you always have somewhere to start.'
       ),
       p(
-        "If you run a business in these cities, your Page may already be waiting. If it isn't, you can create one. Claiming or creating a Page will be free from the day we open."
+        "If you run a Black-owned business, your Page may already be waiting. If it isn't, you can create one. Claiming or creating a Page will be free from the day we open."
       ),
       p(
         'Now the favor. Do you know a business owner who should be here? Send them the link below so they can join the list and hear when they can claim their Page. Please share the link rather than forwarding this email: this email carries your own unsubscribe link, and we would hate for someone else to click it for you.'
@@ -104,7 +104,7 @@ export function w1Copy(opening: W1Opening): LaunchEmailCopy {
       p('Ready to paste:'),
       {
         kind: 'quote',
-        text: `The BLACQList is coming: find Black-Owned Anything in six cities. Get on the list to hear when it opens: ${W1_SHARE_URL}`,
+        text: `The BLACQList is coming: find Black-Owned Anything across the US. Get on the list to hear when it opens: ${W1_SHARE_URL}`,
       },
       p('We will email you when we open.'),
     ],
@@ -115,7 +115,7 @@ export function w1Copy(opening: W1Opening): LaunchEmailCopy {
 
 export const E1_COPY: LaunchEmailCopy = {
   id: 'e1',
-  subjects: ['The BLACQList is open', 'Find & Be Found starts today'],
+  subjects: ['The BLACQList Is Open', 'Find & Be Found starts today'],
   preheader: 'Hundreds of businesses across the US, Black-owned front and center, and one place to start.',
   greeting: 'Hi,',
   body: [
@@ -133,7 +133,7 @@ export const E1_COPY: LaunchEmailCopy = {
     p('Thank you for waiting with us.'),
   ],
   cta: {
-    label: 'Explore your city',
+    label: 'Explore Your City',
     href: 'https://theblacqlist.com/discover?utm_source=resend&utm_medium=email&utm_campaign=public-launch&utm_content=e1',
   },
   signature: FOUNDER_SIGNATURE,
