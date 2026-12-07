@@ -4448,6 +4448,18 @@ export type Database = {
           score: number
         }[]
       }
+      build_listing_search_vector: {
+        Args: {
+          p_category_id: string
+          p_city_id: string
+          p_description: string
+          p_listing_id: string
+          p_name: string
+          p_service_area: string
+          p_tagline: string
+        }
+        Returns: unknown
+      }
       check_rate_limit: {
         Args: {
           p_bucket: string
@@ -4513,6 +4525,7 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_open_now: { Args: { p_listing_id: string }; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      listing_cuisine_text: { Args: { p_listing_id: string }; Returns: string }
       listing_embedding_text: {
         Args: { p_listing_id: string }
         Returns: string
@@ -4640,10 +4653,14 @@ export type Database = {
           similarity: number
         }[]
       }
+      search_name_key: { Args: { p_text: string }; Returns: string }
       search_prefix_tsquery: {
         Args: { p_q: string; p_weights: string }
         Returns: unknown
       }
+      search_query_name_key: { Args: { p_q: string }; Returns: string }
+      search_unaccent: { Args: { "": string }; Returns: string }
+      search_web_tsquery: { Args: { p_q: string }; Returns: unknown }
       set_plan_page_coverage: {
         Args: { p_add?: string[]; p_owner: string; p_remove?: string[] }
         Returns: Json
