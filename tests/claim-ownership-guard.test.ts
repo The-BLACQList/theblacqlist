@@ -83,6 +83,13 @@ vi.mock('@/lib/admin/guard', () => ({
   getAdminSession: h.getAdminSession,
   writeAuditLog: h.writeAuditLog,
 }))
+// The actions send email in after(), which needs a request scope. Run the task now.
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  after: (task: () => unknown) => {
+    void task()
+  },
+}))
 vi.mock('@/lib/email/resend', () => ({ sendEmail: vi.fn(async () => undefined) }))
 vi.mock('@/lib/email/adminRecipients', () => ({ adminNotificationRecipients: () => [] }))
 vi.mock('@/lib/env', () => ({ getAppUrl: () => 'https://example.test' }))

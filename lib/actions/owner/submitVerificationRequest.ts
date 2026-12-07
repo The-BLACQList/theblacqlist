@@ -1,5 +1,6 @@
 'use server'
 
+import { after } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { getAppUrl } from '@/lib/env'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
@@ -94,32 +95,39 @@ export async function submitVerificationRequest(
   // email links land on that Preview — not on production, where the record
   // being linked to does not exist.
   const siteUrl = getAppUrl()
+  // The emails go out in after(), so they finish once the response is sent. A
+  // const keeps the address narrowed inside those callbacks.
+  const ownerEmail = session.user.email
 
-  if (session.user.email) {
-    void sendEmail({
-      to: session.user.email,
-      subject: `We Received Your Verification Request for ${listing.name}`,
-      react: VerificationSubmittedEmail({
-        listingName: listing.name,
-        listingId,
-        siteUrl,
-      }),
-    })
+  if (ownerEmail) {
+    after(() =>
+      sendEmail({
+        to: ownerEmail,
+        subject: `We Received Your Verification Request for ${listing.name}`,
+        react: VerificationSubmittedEmail({
+          listingName: listing.name,
+          listingId,
+          siteUrl,
+        }),
+      })
+    )
   }
 
   const adminRecipients = adminNotificationRecipients()
-  if (adminRecipients.length > 0 && session.user.email) {
-    void sendEmail({
-      to: adminRecipients,
-      subject: `Verification Requested: ${listing.name}`,
-      react: VerificationAdminNotificationEmail({
-        listingName: listing.name,
-        listingId,
-        ownerEmail: session.user.email,
-        documentCount: rawPaths.length,
-        adminUrl: `${siteUrl}/admin/verification`,
-      }),
-    })
+  if (adminRecipients.length > 0 && ownerEmail) {
+    after(() =>
+      sendEmail({
+        to: adminRecipients,
+        subject: `Verification Requested: ${listing.name}`,
+        react: VerificationAdminNotificationEmail({
+          listingName: listing.name,
+          listingId,
+          ownerEmail,
+          documentCount: rawPaths.length,
+          adminUrl: `${siteUrl}/admin/verification`,
+        }),
+      })
+    )
   }
 
   revalidatePath(`/dashboard/pages/${listingId}/verification`)

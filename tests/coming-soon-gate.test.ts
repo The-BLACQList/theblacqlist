@@ -178,4 +178,18 @@ describe('with the gate off', () => {
     const res = await proxy(request('/dashboard'))
     expect(redirectedTo(res)).toBe('/sign-in')
   })
+
+  it('sends /coming-soon to the home page, without its query (ticket 328)', async () => {
+    const res = await proxy(request('/coming-soon?invite=expired'))
+    expect(res.status).toBe(307)
+    expect(redirectedTo(res)).toBe('/')
+    expect(new URL(res.headers.get('location')!).search).toBe('')
+  })
+})
+
+describe('/coming-soon while the gate is on', () => {
+  it('still serves the holding page (ticket 328 only redirects it once open)', async () => {
+    const res = await proxy(request('/coming-soon'))
+    expect(redirectedTo(res)).toBeNull()
+  })
 })

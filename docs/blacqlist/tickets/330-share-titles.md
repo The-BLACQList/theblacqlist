@@ -1,6 +1,6 @@
 # Ticket 330: Shares and Titles
 
-**Status:** Open PR. Code only, no migration.
+**Status:** Merged #479 `eb854877` 2026-12-06. Code only, no migration. Preview checked before the merge: titles say the brand once on `/about`, `/for-business`, `/discover` and the founder letter; the letter shares with its own url, title and cover; robots.txt allows `/api/share-card/`.
 
 ## Why
 

@@ -1,5 +1,6 @@
 'use server'
 
+import { after } from 'next/server'
 import * as Sentry from '@sentry/nextjs'
 import { cookies } from 'next/headers'
 
@@ -126,11 +127,13 @@ export async function signUpAction(_prev: SignUpState, formData: FormData): Prom
     return SIGN_UP_ALREADY_REGISTERED
   }
 
-  void sendEmail({
-    to: email,
-    subject: 'Welcome to The BLACQList',
-    react: WelcomeEmail({ displayName }),
-  })
+  after(() =>
+    sendEmail({
+      to: email,
+      subject: 'Welcome to The BLACQList',
+      react: WelcomeEmail({ displayName }),
+    })
+  )
 
   // Counts sign-ups by where they came from, for the Go/No-Go and the weekly
   // numbers. Deliberately no user_id and no email: the account is unconfirmed

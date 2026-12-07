@@ -54,6 +54,13 @@ vi.mock('@/lib/env', () => ({
   IS_PRODUCTION: false,
 }))
 
+// The actions send email in after(), which needs a request scope. Run the task now.
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  after: (task: () => unknown) => {
+    void task()
+  },
+}))
 vi.mock('@/lib/email/resend', () => ({
   sendEmail: async ({ to, subject }: { to: string; subject: string }) => {
     h.emailsSent.push({ to, subject })

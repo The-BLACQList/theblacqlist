@@ -50,6 +50,13 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }))
 
+// The actions send email in after(), which needs a request scope. Run the task now.
+vi.mock('next/server', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('next/server')>()),
+  after: (task: () => unknown) => {
+    void task()
+  },
+}))
 vi.mock('@/lib/email/resend', () => ({ sendEmail: async () => {} }))
 vi.mock('@/lib/email/templates/welcome', () => ({ WelcomeEmail: () => null }))
 

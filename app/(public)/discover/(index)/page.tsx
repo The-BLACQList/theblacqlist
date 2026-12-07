@@ -28,6 +28,7 @@ import {
   parseDiscoverParams,
   hasFacetFilters,
   parsePage,
+  firstSearchValues,
   type DiscoverSearchParams,
 } from '@/lib/listings/discover-params'
 import { createClient } from '@/lib/supabase/server'
@@ -51,7 +52,7 @@ async function DiscoverContent({
 }: {
   searchParams: DiscoverPageProps['searchParams']
 }) {
-  const params = await searchParams
+  const params = firstSearchValues(await searchParams)
   const page = parsePage(params.page)
   const tab = parseDiscoverTab(params.tab)
 
@@ -186,7 +187,7 @@ async function DiscoverContent({
 }
 
 export default async function DiscoverPage({ searchParams }: DiscoverPageProps) {
-  const params = await searchParams
+  const params = firstSearchValues(await searchParams)
 
   // Old "Open now" links (`?open=now`, `?open_now=true`) land on the canonical
   // `open_now=1` so the sidebar checkbox and chip match the results. proxy.ts
