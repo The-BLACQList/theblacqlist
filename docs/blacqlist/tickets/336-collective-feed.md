@@ -1,6 +1,6 @@
 # Ticket 336: The Collective's Latest Feed
 
-**Status:** Open PR. Code only, no migration.
+**Status:** Merged #485 `7ca5ae04` 2026-12-08 (founder "merge both", in the freeze). Code only, no migration.
 
 ## Why
 
