@@ -7,6 +7,8 @@
 //
 // - The monogram never covers the hero text: on the right from 768 up, hidden
 //   on phones.
+// - Ticket 334: on screens wider than 1280 the monogram stays at the right of
+//   the hero text column, not 8% from the screen edge.
 // - The tablet/desktop top bar stays hidden on load and shows once the hero
 //   button has scrolled past.
 // - The trust panel shows the round DR-004 mark beside the tier name.
@@ -37,7 +39,7 @@ async function openAt(page: Page, width: number, height = 900) {
 }
 
 test.describe('Thin listing page', () => {
-  for (const width of [375, 768, 1024, 1280]) {
+  for (const width of [375, 768, 1024, 1280, 1600, 1920]) {
     test(`the monogram never covers the hero text at ${width}`, async ({ page }) => {
       await openAt(page, width)
       const monogram = page.locator('[data-fallback="aside"] [data-monogram]')
@@ -55,6 +57,15 @@ test.describe('Thin listing page', () => {
       for (const t of texts) {
         const b = await box(t)
         if (b) expect(overlaps(m, b), `monogram overlaps ${await t.first().textContent()}`).toBe(false)
+      }
+      if (width >= 1280) {
+        // Same column as the text: its right edge sits inside the column's
+        // right edge, and close to it (not floating mid-page).
+        const col = (await page.locator('[data-hero-content]').boundingBox())!
+        const colRight = col.x + col.width
+        const monoRight = m.x + m.width
+        expect(monoRight, 'monogram past the hero column').toBeLessThanOrEqual(colRight + 1)
+        expect(colRight - monoRight, 'monogram far from the column edge').toBeLessThan(col.width * 0.25)
       }
     })
   }

@@ -161,6 +161,7 @@ export function TemplateHero({ entity, initialSaved = false, variant, mode = 'li
       {/* With no cover the monogram sits on the right (ticket 232), so the text
           stops short of it on tablet and desktop. */}
       <div
+        data-hero-content=""
         className={cn(
           'relative z-10 w-full max-w-7xl mx-auto px-5 md:px-8 lg:px-10 pt-24 pb-9 md:pb-10',
           !cover.src && 'md:pr-[34%] lg:pr-[34%]'

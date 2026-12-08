@@ -93,11 +93,49 @@ export function ImageFallback({
   const isHero = size === 'hero'
   const aside = placement === 'aside'
 
+  const monogram = (
+    <div
+      className={cn('relative flex-col items-center gap-2', aside ? 'hidden md:flex' : 'flex')}
+      data-monogram=""
+    >
+      {/* Monogram inside the Q frame.
+          The asset is cropped square with the ring dead centre and the tail
+          fully inside it, so ordinary flex centring lands the initials in the
+          ring with no offsets to maintain — see the crop note in the PR.
+
+          ⚠ The box is deliberately larger than the 80/56px ring it replaces,
+          because the ring only occupies 80.8% of it (its hole, 65.8%). 96px
+          draws a 77.6px ring and 64px draws a 51.7px one — within a couple of
+          pixels of the drawn ring on both sides, so the artwork lands at the
+          weight the layout was tuned for rather than 13% heavier.
+
+          The card size is the constrained one: `CollectionBusinessCard` puts a
+          card fallback in a 112×112 tile, so the whole stack — box + gap-2 +
+          the ~14px label — has to fit 112px. At 64px it is 86px and breathes;
+          at 80px it was 102px and crowded the tile edge to edge. */}
+      <span
+        className={cn(
+          'flex items-center justify-center bg-contain bg-center bg-no-repeat font-headline text-gold select-none',
+          isHero ? 'size-24 text-3xl' : 'size-16 text-lg'
+        )}
+        style={{ backgroundImage: `url(${Q_FRAME})` }}
+      >
+        {initials}
+      </span>
+
+      {categoryName && (
+        <span className="font-subhead text-[10px] font-bold uppercase tracking-[0.16em] text-off-white/75">
+          {categoryName}
+        </span>
+      )}
+    </div>
+  )
+
   return (
     <div
       className={cn(
         'absolute inset-0 bg-deep-bg flex items-center',
-        aside ? 'justify-end md:pr-[8%]' : 'justify-center',
+        aside ? 'justify-end' : 'justify-center',
         className
       )}
       aria-hidden="true"
@@ -112,41 +150,17 @@ export function ImageFallback({
         }}
       />
 
-      <div
-        className={cn('relative flex-col items-center gap-2', aside ? 'hidden md:flex' : 'flex')}
-        data-monogram=""
-      >
-        {/* Monogram inside the Q frame.
-            The asset is cropped square with the ring dead centre and the tail
-            fully inside it, so ordinary flex centring lands the initials in the
-            ring with no offsets to maintain — see the crop note in the PR.
-
-            ⚠ The box is deliberately larger than the 80/56px ring it replaces,
-            because the ring only occupies 80.8% of it (its hole, 65.8%). 96px
-            draws a 77.6px ring and 64px draws a 51.7px one — within a couple of
-            pixels of the drawn ring on both sides, so the artwork lands at the
-            weight the layout was tuned for rather than 13% heavier.
-
-            The card size is the constrained one: `CollectionBusinessCard` puts a
-            card fallback in a 112×112 tile, so the whole stack — box + gap-2 +
-            the ~14px label — has to fit 112px. At 64px it is 86px and breathes;
-            at 80px it was 102px and crowded the tile edge to edge. */}
-        <span
-          className={cn(
-            'flex items-center justify-center bg-contain bg-center bg-no-repeat font-headline text-gold select-none',
-            isHero ? 'size-24 text-3xl' : 'size-16 text-lg'
-          )}
-          style={{ backgroundImage: `url(${Q_FRAME})` }}
-        >
-          {initials}
-        </span>
-
-        {categoryName && (
-          <span className="font-subhead text-[10px] font-bold uppercase tracking-[0.16em] text-off-white/75">
-            {categoryName}
-          </span>
-        )}
-      </div>
+      {aside ? (
+        // Ticket 334: the monogram sits in the same column as the hero text
+        // (TemplateHero's `max-w-7xl mx-auto px-5 md:px-8 lg:px-10`), so on a
+        // screen wider than 1280 it stays at the column's right edge instead of
+        // drifting to 8% from the screen edge. Keep the two columns identical.
+        <div className="relative w-full max-w-7xl mx-auto px-5 md:px-8 lg:px-10 flex justify-end">
+          <div className="md:pr-[4%]">{monogram}</div>
+        </div>
+      ) : (
+        monogram
+      )}
     </div>
   )
 }
