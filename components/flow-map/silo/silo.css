@@ -324,7 +324,8 @@
   z-index: 2;
   display: grid;
   grid-template-columns: 288px 1fr;
-  grid-template-rows: auto auto auto 1fr auto;
+  /* The Latest feed takes what is left at the bottom (ticket 336). */
+  grid-template-rows: auto auto auto auto minmax(0, 1fr);
   row-gap: 18px;
   padding: var(--et) 0 var(--eb) var(--el);
   pointer-events: none;
@@ -702,12 +703,72 @@
   flex: none;
 }
 
+/* Five rows (ticket 336), each a little fainter than the one above. */
 .ticker li:nth-child(2) {
-  opacity: 0.82;
+  opacity: 0.86;
 }
 
 .ticker li:nth-child(3) {
+  opacity: 0.74;
+}
+
+.ticker li:nth-child(4) {
   opacity: 0.64;
+}
+
+.ticker li:nth-child(5) {
+  opacity: 0.56;
+}
+
+/* On a computer the feed fills the bottom of the column, one line per receipt,
+   and shows as many receipts as fit, up to five (ticket 336). Each row is 20px
+   with its gap, the Latest tag and its gap 22px. */
+@media (min-width: 760px) and (min-height: 501px) {
+  .ticker {
+    container: ticker / size;
+    min-height: 0;
+    align-content: end;
+  }
+  .ticker li > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* Narrow computer windows: the dock reaches back over the column, so the feed
+   ends above it (dock 58px tall, plus a gap). Ticket 336. */
+@media (min-width: 760px) and (max-width: 959px) and (min-height: 501px) {
+  .ticker {
+    padding-bottom: 66px;
+  }
+}
+
+@container ticker (max-height: 121px) {
+  .ticker li:nth-child(n + 5) {
+    display: none;
+  }
+}
+@container ticker (max-height: 101px) {
+  .ticker li:nth-child(n + 4) {
+    display: none;
+  }
+}
+@container ticker (max-height: 81px) {
+  .ticker li:nth-child(n + 3) {
+    display: none;
+  }
+}
+@container ticker (max-height: 61px) {
+  .ticker li:nth-child(n + 2) {
+    display: none;
+  }
+}
+@container ticker (max-height: 41px) {
+  .ticker > * {
+    display: none;
+  }
 }
 
 /* ── Context card (right edge) ───────────────────────────────────────────── */
@@ -1324,6 +1385,14 @@
   display: none;
 }
 
+/* Report a Problem lives in More on a computer only; phones keep the pill
+   above the card sheet (ticket 336, app/globals.css). */
+@media (max-width: 759px), (max-height: 500px) {
+  .more-report {
+    display: none;
+  }
+}
+
 /* ── Short screens ───────────────────────────────────────────────────────── */
 
 @media (min-width: 760px) and (max-height: 905px) {
@@ -1336,26 +1405,17 @@
   .kpi + .kpi {
     padding-top: 6px;
   }
-  .ticker li:nth-child(3) {
-    display: none;
-  }
   .fl {
     min-height: 38px;
   }
 }
 
 /* The pinned stage is only as tall as the window, so the column sheds from the
-   bottom up. The color key moves into More when it leaves. Below 1280 the totals
-   share a row, which buys about 95px. */
-@media (min-width: 1280px) and (max-height: 820px),
-  (min-width: 760px) and (max-width: 1279px) and (max-height: 725px) {
-  .ticker {
-    display: none;
-  }
-}
-
-@media (min-width: 1280px) and (max-height: 740px),
-  (min-width: 760px) and (max-width: 1279px) and (max-height: 645px) {
+   bottom up. Below 1280, and on windows up to 905px tall, the totals share a
+   row, which buys about 95px. The Latest feed drops rows as it runs out of room
+   (above), and up to 840px tall the color key moves into More so the feed keeps
+   at least three (ticket 336; it was 740px, and 645px below 1280). */
+@media (min-width: 760px) and (max-height: 840px) {
   .hud .legend {
     display: none;
   }
@@ -1371,8 +1431,10 @@
 }
 
 /* ── Fold: 1024 to 1279, the totals share one row ────────────────────────── */
+/* Also on wider windows up to 905px tall, to leave the Latest feed room (336). */
 
-@media (min-width: 760px) and (max-width: 1279px) {
+@media (min-width: 760px) and (max-width: 1279px),
+  (min-width: 1280px) and (min-height: 501px) and (max-height: 905px) {
   .kpis {
     flex-direction: row;
     gap: 0;

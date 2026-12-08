@@ -1389,6 +1389,16 @@ body:has([data-map-side]) .stack-over-assistant {
     transition: none;
   }
 }
+/* On The Collective's computer layout the pill hides: the left column's Latest
+   feed fills the bottom-left corner and the top of the scene stays clear, so
+   the report sits in the More sheet instead (SiloExperience, via
+   lib/feedback/reportBridge.ts). The dialog is portalled to <body>, so it still
+   opens. Ticket 336. */
+@media (min-width: 760px) and (min-height: 501px) {
+  .report-on-collective {
+    display: none;
+  }
+}
 
 /* The owner Cue (ticket 203) takes the dashboard's bottom-right corner, like the
    visitor Cue. With the Tester Tour showing, the tour keeps the corner and the

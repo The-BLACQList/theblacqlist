@@ -1,6 +1,6 @@
 # Ticket 335: Ask Cue on the Map
 
-**Status:** Open PR. Code only, no migration.
+**Status:** Merged #484 `8000e1cd` 2026-12-08 (founder "merge both", in the freeze). Code only, no migration.
 
 ## Why
 
