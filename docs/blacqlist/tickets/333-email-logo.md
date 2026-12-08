@@ -1,6 +1,6 @@
 # Ticket 333: Email Logo on Main
 
-**Status:** Open PR. One image added, no code change, no migration.
+**Status:** Merged #482 `05fe8e0d` 2026-12-07. One image added, no code change, no migration.
 
 ## Why
 
