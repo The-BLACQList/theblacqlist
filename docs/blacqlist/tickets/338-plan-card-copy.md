@@ -30,7 +30,22 @@ Each line was workshopped with the founder. No "from our demo" in the line ("tak
 | Starter AI line, pricing FAQ | … review replies, and Happening now posts … | … review replies, and promotions … |
 | Compare grid labels | Full page layout · Extra buttons next to your main one · Happening now posts at a time · Review replies and Happening Now posts | Full customizable page · Extra CTA buttons · Promotions running at a time · Review replies and promotions |
 
-Files: `lib/stripe/plans.ts` (one list for /pricing, /dashboard/upgrade and Cue's plan help), `lib/stripe/planCompare.ts`, `app/(public)/pricing/page.tsx`, `app/(public)/pricing/PricingPlans.tsx`, `app/dashboard/upgrade/UpgradePlans.tsx`, `tests/plan-copy.test.ts`, `tests/plan-compare.test.ts`.
+Plan card files: `lib/stripe/plans.ts` (one list for /pricing, /dashboard/upgrade and Cue's plan help), `lib/stripe/planCompare.ts`, `app/(public)/pricing/page.tsx`, `app/(public)/pricing/PricingPlans.tsx`, `app/dashboard/upgrade/UpgradePlans.tsx`, `tests/plan-copy.test.ts`, `tests/plan-compare.test.ts`.
+
+## No City Pages
+
+The founder, after the first pass: "there are no city pages." Every claim of one comes out of the site copy:
+
+| Where | Before | After |
+|---|---|---|
+| `/pricing` Featured Placement (card + FAQ), `/for-sponsors` | homepage, city pages, and category views | homepage, Discover, and category views |
+| `/for-sponsors` City Spotlight | … on The BLACQList city pages where your audience already looks | … in Discover for your city, where your audience already looks |
+| `/how-ranking-works` (2 places) | on a city page, a category, or the map · Browsing a city page, a category, or the map | (Discover, a category, or the map) · Browsing Discover, a category, or the map |
+| Dashboard Happening Now card | … at the top of your page and on your city page: … | … at the top of your page: … |
+| Dashboard analytics, Post Views | On your page and city pages | On your page |
+| Tester tour, open a listing | from search, a city page, or a collection | from search, Discover, or a collection |
+
+Code comments and test names that say "city page" (meaning `/discover/[citySlug]`) are left as they are.
 
 ## Left As Is
 

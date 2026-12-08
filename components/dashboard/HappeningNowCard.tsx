@@ -36,8 +36,7 @@ export function HappeningNowCard({ listingId, posts, tier, upgradeTo, now }: Pro
         <div>
           <h2 className="font-headline text-base text-brand-black">Happening Now</h2>
           <p className="font-body text-xs text-charcoal-soft mt-0.5">
-            A short dated post at the top of your page and on your city page: a sale, a pop-up, a
-            new menu.
+            A short dated post at the top of your page: a sale, a pop-up, a new menu.
           </p>
         </div>
         <Link

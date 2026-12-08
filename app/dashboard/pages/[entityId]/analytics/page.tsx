@@ -476,7 +476,7 @@ export default async function AnalyticsPage({ params, searchParams }: Props) {
             <StatCard
               label="Post Views"
               value={postViewsCount.count ?? 0}
-              sub="On your page and city pages"
+              sub="On your page"
             />
             <StatCard label="Post Clicks" value={postClicksCount.count ?? 0} />
           </div>

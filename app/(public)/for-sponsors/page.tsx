@@ -22,7 +22,7 @@ const SPONSOR_TYPES = [
   {
     title: 'City Spotlight',
     description:
-      'Brands and organizations targeting a specific metropolitan area. Get a labeled Sponsored placement on The BLACQList city pages where your audience already looks.',
+      'Brands and organizations targeting a specific metropolitan area. Get a labeled Sponsored placement in Discover for your city, where your audience already looks.',
     badge: 'Regional',
   },
   {
@@ -144,7 +144,7 @@ export default function ForSponsorsPage() {
             </span>
             <h3 className="font-headline text-lg text-brand-black mb-1">Sponsored Spotlight</h3>
             <p className="font-subhead text-sm text-charcoal mb-4">
-              High-visibility placement on The BLACQList homepage, city pages, and category views.
+              High-visibility placement on The BLACQList homepage, Discover, and category views.
               Limited inventory. Pricing will be published when it opens.
             </p>
             <Button
