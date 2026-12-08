@@ -62,7 +62,7 @@ export function UpgradePlans({
         />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
         {PLANS.map((plan) => {
           const isFree = plan.slug === 'free'
           const rank = TIER_ORDER.indexOf(plan.slug)
@@ -131,11 +131,12 @@ export function UpgradePlans({
                       {leadIn(planFeatures(plan, { jobsOpen, marketplaceOpen }))}, plus:
                     </p>
                   )}
-                  <ul className="space-y-1.5">
+                  {/* Ticket 338: more room between lines, for easier reading. */}
+                  <ul className="space-y-3">
                     {addedLines(planFeatures(plan, { jobsOpen, marketplaceOpen })).map((f) => (
                       <li
                         key={f}
-                        className="flex items-start gap-1.5 font-subhead text-sm text-charcoal-soft"
+                        className="flex items-start gap-2 font-subhead text-sm leading-snug text-charcoal-soft"
                       >
                         <span
                           className="mt-2 h-1 w-1 shrink-0 rounded-full bg-amber-gold"

@@ -71,7 +71,7 @@ export function PricingPlans({
         />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 max-w-6xl mx-auto">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 max-w-7xl mx-auto">
         {PLANS.map((plan) => {
           const isFree = plan.slug === 'free'
           const price = isFree
@@ -129,12 +129,13 @@ export function PricingPlans({
                       {leadIn(planFeatures(plan, { jobsOpen, marketplaceOpen }))}, plus:
                     </p>
                   )}
-                  <ul className="space-y-2">
+                  {/* Ticket 338: more room between lines, for easier reading. */}
+                  <ul className="space-y-3">
                     {addedLines(planFeatures(plan, { jobsOpen, marketplaceOpen })).map(
                       (feature) => (
                         <li
                           key={feature}
-                          className="flex items-start gap-2 font-subhead text-sm text-charcoal"
+                          className="flex items-start gap-2 font-subhead text-sm leading-snug text-charcoal"
                         >
                           <span
                             className="mt-[5px] h-1.5 w-1.5 shrink-0 rounded-full bg-amber-gold"

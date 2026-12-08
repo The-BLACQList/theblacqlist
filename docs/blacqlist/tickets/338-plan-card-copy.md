@@ -1,6 +1,6 @@
 # Ticket 338: Plan Card Copy
 
-**Status:** Open PR. Copy plus one link, no migration, no gate or limit change.
+**Status:** Open PR. Copy, one link and plan card spacing, no migration, no gate or limit change.
 
 ## Why
 
@@ -46,6 +46,16 @@ The founder, after the first pass: "there are no city pages." Every claim of one
 | Tester tour, open a listing | from search, a city page, or a collection | from search, Discover, or a collection |
 
 Code comments and test names that say "city page" (meaning `/discover/[citySlug]`) are left as they are.
+
+## Easier Reading
+
+The founder, with a /dashboard/upgrade screenshot: "we also want the plan features separated a bit more and the column to be a bit wider for ease of reading."
+
+| Where | Before | After |
+|---|---|---|
+| `/dashboard/upgrade` page width | `max-w-4xl` (four cards about 210px each) | `max-w-6xl` (about 270px each); grid gap 4 → 5 |
+| `/pricing` plan grid + compare table | `max-w-6xl` | `max-w-7xl` |
+| Plan lines, both pages | `space-y-1.5` / `space-y-2` | `space-y-3`, `leading-snug` inside a line, so the gap between lines reads clearly |
 
 ## Left As Is
 

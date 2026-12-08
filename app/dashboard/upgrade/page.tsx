@@ -59,7 +59,8 @@ export default async function UpgradePage({
   const canManage = ownerPlan.canManage
 
   return (
-    <div className="max-w-4xl">
+    // Ticket 338 (founder, 8 Dec): wider plan columns for easier reading (was max-w-4xl).
+    <div className="max-w-6xl">
       <div className="mb-8">
         <h1 className="font-headline text-2xl text-brand-black mb-2">Upgrade Your Plan</h1>
         <p className="font-body text-sm text-charcoal-soft max-w-lg">

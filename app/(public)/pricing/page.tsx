@@ -187,7 +187,7 @@ export default async function PricingPage() {
           open={compareOpen(availability)}
           jobsOpen={jobsOpen}
           marketplaceOpen={marketplaceOpen}
-          className="mt-6 max-w-6xl mx-auto"
+          className="mt-6 max-w-7xl mx-auto"
         />
       </Section>
 
