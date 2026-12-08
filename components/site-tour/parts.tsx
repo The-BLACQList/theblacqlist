@@ -113,6 +113,7 @@ export interface CardButton {
 export function SiteTourCard({
   ref,
   titleRef,
+  textKey,
   mode,
   modal,
   barInUse,
@@ -127,6 +128,8 @@ export function SiteTourCard({
 }: {
   ref: Ref<HTMLDivElement>
   titleRef: Ref<HTMLHeadingElement>
+  /** A new step's words come in fresh, so they ease in while the card stays (340). */
+  textKey: string
   mode: CaptionMode
   modal: boolean
   barInUse: boolean
@@ -157,7 +160,7 @@ export function SiteTourCard({
         barInUse && 'is-typing'
       )}
     >
-      <div className="blq-tour-text">
+      <div className="blq-tour-text" key={textKey}>
         {mark}
         <h2 id="blq-tour-title" ref={titleRef} tabIndex={-1}>
           {title}

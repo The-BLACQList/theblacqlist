@@ -16,6 +16,7 @@ import {
   SITE_TOUR_QUIT_NOTE,
   SITE_TOUR_WAIT,
 } from '@/lib/site-tour/copy'
+import { canHandOff, mix, mixBox, travelAt, type LightTravel } from '@/lib/site-tour/handoff'
 import { captionMode, clip, lightPath, mapLight, mapRoom, scrollFor, union } from '@/lib/site-tour/layout'
 import { easeInOut, glideMs, MOTION } from '@/lib/site-tour/motion'
 import { siteTourTotals } from '@/lib/site-tour/report'
@@ -41,6 +42,8 @@ import {
   previousIndex,
   visibleSteps,
   type SiteTourContext,
+  type SiteTourItem,
+  type SiteTourTarget,
 } from '@/lib/site-tour/steps'
 
 const ON: SiteTourContext = { cue: true, stories: true, collective: true, ownerReview: true }
@@ -428,5 +431,79 @@ describe('the glide', () => {
     expect(glideMs(-400)).toBe(500)
     expect(glideMs(10000)).toBe(MOTION.scrollMax)
     expect(MOTION.scrollMin).toBeLessThan(MOTION.scrollMax)
+  })
+})
+
+describe('the hand-off between steps on one page (340)', () => {
+  const all: SiteTourContext = { cue: true, stories: true, collective: true, ownerReview: true }
+  const owner = buildItems('owner', all)
+  const shopper = buildItems('shopper', all)
+  const at = (items: SiteTourItem[], key: string) => items.findIndex((one) => itemKey(one) === key)
+  const targetAt = (items: SiteTourItem[], i: number): SiteTourTarget | null => {
+    const one = items[i]
+    if (one?.kind === 'step') return one.step
+    if (one?.kind === 'end') return one.target
+    return null
+  }
+  const hands = (items: SiteTourItem[], a: number, b: number) =>
+    canHandOff(items[a], targetAt(items, a), items[b], targetAt(items, b))
+
+  it('keeps the card and light from Start Free to the end card, both on For Business', () => {
+    expect(hands(owner, at(owner, 'owner-free'), at(owner, 'end'))).toBe(true)
+  })
+
+  it('never hands off into or out of a chapter card', () => {
+    const add = at(owner, 'owner-add')
+    expect(owner[add - 1]?.kind).toBe('chapter')
+    expect(hands(owner, add - 1, add)).toBe(false)
+    expect(hands(owner, at(owner, 'owner-claim'), add - 1)).toBe(false)
+  })
+
+  it('never hands off across pages, into the map or The Collective, or from Cue', () => {
+    expect(hands(shopper, at(shopper, 'map'), at(shopper, 'sample-page'))).toBe(false)
+    expect(hands(shopper, at(shopper, 'blacqlight'), at(shopper, 'collective'))).toBe(false)
+    expect(hands(shopper, at(shopper, 'cue'), at(shopper, 'answer'))).toBe(false)
+    expect(hands(shopper, at(shopper, 'answer'), at(shopper, 'map'))).toBe(false)
+  })
+
+  it('needs both steps lit, or both not', () => {
+    const lit: SiteTourTarget = { href: '/example', selectors: ['#a'], radius: 8, pad: 4 }
+    const dark: SiteTourTarget = { href: '/example', selectors: [], radius: 0, pad: 0 }
+    const step = owner.find((one) => one.kind === 'step' && one.step.key === 'owner-add')!
+    expect(canHandOff(step, lit, step, lit)).toBe(true)
+    expect(canHandOff(step, dark, step, dark)).toBe(true)
+    expect(canHandOff(step, lit, step, dark)).toBe(false)
+    expect(canHandOff(step, dark, step, lit)).toBe(false)
+  })
+
+  it('mixes boxes and corners in a straight line', () => {
+    const a = { x: 0, y: 100, w: 200, h: 40 }
+    const b = { x: 40, y: 300, w: 100, h: 80 }
+    expect(mixBox(a, b, 0)).toEqual(a)
+    expect(mixBox(a, b, 1)).toEqual(b)
+    expect(mixBox(a, b, 0.5)).toEqual({ x: 20, y: 200, w: 150, h: 60 })
+    expect(mix(12, 24, 0.25)).toBe(15)
+  })
+
+  it('rides the page: the light is as far along as the scroll is', () => {
+    const travel: LightTravel = { from: { x: 0, y: 0, w: 1, h: 1 }, r: 0, start: 0, ms: 360, scroll: { from: 2900, to: 340 } }
+    expect(travelAt(travel, 99_999, 2900)).toBe(0)
+    expect(travelAt(travel, 0, 1620)).toBeCloseTo(0.5)
+    expect(travelAt(travel, 0, 340)).toBe(1)
+    // Past either end holds at the end.
+    expect(travelAt(travel, 0, 3000)).toBe(0)
+    expect(travelAt(travel, 0, 100)).toBe(1)
+  })
+
+  it('with no glide, eases on its own clock, and waits while the words change', () => {
+    const travel: LightTravel = { from: { x: 0, y: 0, w: 1, h: 1 }, r: 0, start: null, ms: 360 }
+    expect(travelAt(travel, 5000, 0)).toBe(0)
+    travel.start = 1000
+    expect(travelAt(travel, 1000, 0)).toBe(0)
+    expect(travelAt(travel, 1180, 0)).toBeCloseTo(0.5)
+    expect(travelAt(travel, 1360, 0)).toBe(1)
+    // A glide too short to count falls back to the clock.
+    travel.scroll = { from: 500, to: 501 }
+    expect(travelAt(travel, 1360, 500)).toBe(1)
   })
 })

@@ -102,6 +102,54 @@ async function next(page: Page) {
   return (await heading(page).textContent()) ?? ''
 }
 
+/** One animation frame of the tour, as the visitor sees it (ticket 340). */
+interface Frame {
+  y: number
+  title: string | null
+  card: number | null
+  full: boolean
+  cover: number | null
+  scrim: boolean
+  open: boolean
+  ring: boolean
+}
+
+/** Logs every frame from the next page load on; a new page starts a new log. */
+async function recordFrames(page: Page) {
+  await page.addInitScript(() => {
+    const frames: unknown[] = []
+    ;(window as unknown as { __frames: unknown[] }).__frames = frames
+    const opacity = (el: Element | null) => (el ? Number(getComputedStyle(el).opacity) : null)
+    const tick = () => {
+      if (document.querySelector('#blq-site-tour')) {
+        const scrim = document.querySelector('.blq-tour-scrim')
+        frames.push({
+          y: Math.round(window.scrollY),
+          title: document.querySelector('#blq-tour-title')?.textContent ?? null,
+          card: opacity(document.querySelector('.blq-tour-card')),
+          full: !!document.querySelector('.blq-tour-full'),
+          cover: opacity(document.querySelector('.blq-tour-cover')),
+          scrim: !!scrim,
+          open: !!scrim?.classList.contains('is-open'),
+          ring: /^M/.test(document.querySelector('.blq-tour-ring')?.getAttribute('d') ?? ''),
+        })
+      }
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+}
+const frames = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames.splice(0))
+
+/** The owner path up to Start Free; The Collective is passed by when the map is thin. */
+async function toStartFree(page: Page) {
+  await toQuestion(page, '/for-business')
+  await press(page, 'Yes, I Own One')
+  await step(page, 'Search Your Business Name')
+  for (let i = 0; i < 3 && (await heading(page).textContent()) !== 'Start Free'; i++) await next(page)
+}
+
 async function toQuestion(page: Page, path = '/') {
   await page.goto(path)
   await expect(heading(page)).toHaveText(QUESTION, { timeout: 25_000 })
@@ -254,6 +302,53 @@ test.describe('Site tour', () => {
     expect(after - before).toBeGreaterThan(100)
     await page.waitForTimeout(1500)
     expect(Math.abs((await page.evaluate(() => window.scrollY)) - after)).toBeLessThan(4)
+  })
+
+  test('on one page the card stays and the light travels to the next step (340)', async ({ page }) => {
+    test.setTimeout(180_000)
+    await recordFrames(page)
+    await toStartFree(page)
+    await step(page, 'Start Free')
+    await page.waitForTimeout(900)
+    await frames(page)
+    await press(page, 'Next')
+    await step(page, 'Ready When You Are')
+    await page.waitForTimeout(1200)
+    const log = await frames(page)
+    expect(log.length, 'frames recorded').toBeGreaterThan(20)
+    log.forEach((frame, i) => {
+      const at = `frame ${i} (${frame.title})`
+      // No gap: the card never leaves, the dark never lifts, the light never drops.
+      expect(frame.card, `${at}: card`).toBeGreaterThanOrEqual(0.99)
+      expect(frame.full, `${at}: no full card`).toBe(false)
+      expect(frame.cover ?? 0, `${at}: no cover`).toBeLessThanOrEqual(0.01)
+      expect(frame.scrim && frame.open, `${at}: scrim open`).toBe(true)
+      expect(frame.ring, `${at}: ring`).toBe(true)
+    })
+  })
+
+  test('off a chapter card the page is placed in the dark, never scrolled in view (340)', async ({ page }) => {
+    test.setTimeout(180_000)
+    await recordFrames(page)
+    await toStartFree(page)
+    // Keep It Current, the chapter card before Start Free.
+    await step(page, 'Start Free')
+    await page.waitForTimeout(1200)
+    const log = await frames(page)
+    const chapter = log.findIndex((frame) => frame.full && frame.title === 'Keep It Current')
+    expect(chapter, 'the chapter card was recorded').toBeGreaterThanOrEqual(0)
+    let settled: number | null = null
+    log.slice(chapter).forEach((frame, i) => {
+      const at = `frame ${chapter + i} (${frame.title})`
+      // Never a bright frame: the chapter card, the cover or the scrim is always up.
+      expect(frame.full || frame.scrim || (frame.cover ?? 0) >= 0.99, `${at}: dark`).toBe(true)
+      // Once any of the page shows, it no longer moves.
+      const showing = !frame.full && (frame.cover === null || frame.cover < 0.99)
+      if (!showing) return
+      settled ??= frame.y
+      expect(Math.abs(frame.y - settled), `${at}: scroll while visible`).toBeLessThanOrEqual(2)
+    })
+    expect(settled, 'the page came into view').not.toBeNull()
   })
 
   test('End Tour says how to take it again, and a reload stays quiet', async ({ page }) => {

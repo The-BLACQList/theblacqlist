@@ -10,6 +10,8 @@ export const MOTION = {
   scrollMax: 700,
   /** A caption easing out before the next step comes in. */
   out: 180,
+  /** Same page: the card's words easing out before the next step's come in (340). */
+  swap: 140,
   /** The opening title card, before the question. */
   opening: 1600,
   /** A chapter card; reduced motion keeps the hold. */
