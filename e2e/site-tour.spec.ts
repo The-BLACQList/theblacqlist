@@ -65,6 +65,43 @@ async function answerCue(page: Page, after = 300) {
   })
 }
 
+/**
+ * Ticket 339: the lit part is on screen once the step settles. Its top is
+ * below the top of the window and, when it fits, its bottom is above the
+ * caption (a bar or sheet across the bottom) or the bottom of the window.
+ */
+async function lightInView(page: Page, title: string) {
+  await page.waitForTimeout(900)
+  const at = await page.evaluate(() => {
+    const ring = document.querySelector<SVGGraphicsElement>('.blq-tour-ring')
+    const card = document.querySelector('.blq-tour-card')
+    if (!ring || !card) return { missing: true, title: document.querySelector('#blq-tour-title')?.textContent }
+    const r = ring.getBBox()
+    const c = card.getBoundingClientRect()
+    const across = c.left <= 1 && c.right >= window.innerWidth - 1
+    return { top: r.y, bottom: r.y + r.height, limit: across ? c.top : window.innerHeight }
+  })
+  expect(at, `${title}: ring and card`).not.toHaveProperty('missing')
+  const { top, bottom, limit } = at as { top: number; bottom: number; limit: number }
+  // The ring's line is drawn 3px outside the lit box.
+  expect(top, `${title}: top of the light`).toBeGreaterThanOrEqual(-4)
+  expect(top, `${title}: top of the light`).toBeLessThan(limit)
+  if (bottom - top < limit) expect(bottom, `${title}: bottom of the light`).toBeLessThanOrEqual(limit + 4)
+}
+
+/**
+ * Next, then the next step's card. The old card eases out first (ticket 339),
+ * so wait for the heading to change before reading it; a chapter card on the
+ * way has no step card and moves on by itself.
+ */
+async function next(page: Page) {
+  const before = (await heading(page).textContent()) ?? ''
+  await press(page, 'Next')
+  await expect(heading(page)).not.toHaveText(before, { timeout: 25_000 })
+  await expect(page.locator(`${ROOT} .blq-tour-card`)).toBeVisible({ timeout: 25_000 })
+  return (await heading(page).textContent()) ?? ''
+}
+
 async function toQuestion(page: Page, path = '/') {
   await page.goto(path)
   await expect(heading(page)).toHaveText(QUESTION, { timeout: 25_000 })
@@ -134,11 +171,9 @@ test.describe('Site tour', () => {
     await step(page, 'Explore the Map')
     await expect(page).toHaveURL(/\/map/)
     for (let i = 0; i < 4; i++) {
-      await press(page, 'Next')
-      await expect(page.locator(`${ROOT} .blq-tour-card`)).toBeVisible({ timeout: 25_000 })
-      const title = await heading(page).textContent()
+      const title = await next(page)
       if (title === 'Welcome to The BLACQList') break
-      await step(page, title ?? '')
+      await step(page, title)
     }
     await step(page, 'Welcome to The BLACQList')
     // The lit bar stays above the sheet.
@@ -148,6 +183,77 @@ test.describe('Site tour', () => {
     await press(page, 'Start Exploring')
     await clean(page)
     await context.close()
+  })
+
+  for (const [size, viewport] of [
+    ['a laptop', { width: 1280, height: 800 }],
+    ['a phone', { width: 390, height: 844 }],
+    ['a short laptop', { width: 1366, height: 620 }],
+    ['a small phone', { width: 375, height: 667 }],
+  ] as const) {
+    test(`every lit step is in view on ${size}, both paths (339)`, async ({ browser, baseURL }) => {
+      test.setTimeout(240_000)
+      const phone = viewport.width < 600
+      const context = await browser.newContext({ baseURL, viewport, hasTouch: phone, isMobile: phone })
+      const page = await context.newPage()
+      await answerCue(page)
+      await toQuestion(page, '/for-business')
+      await press(page, 'Yes, I Own One')
+      for (const title of ['Search Your Business Name', 'Add Your Business', 'The Collective · Beta', 'Start Free']) {
+        await step(page, title)
+        await lightInView(page, title)
+        await press(page, 'Next')
+      }
+      await step(page, 'Ready When You Are')
+      await lightInView(page, 'Ready When You Are')
+      await context.clearCookies()
+      await page.evaluate(() => localStorage.clear())
+      await toCue(page)
+      await press(page, 'Try an Example')
+      await step(page, 'Cue’s Answer')
+      await lightInView(page, 'Cue’s Answer')
+      for (let i = 0; i < 6; i++) {
+        const title = await next(page)
+        await step(page, title)
+        await lightInView(page, title)
+        if (title === 'Welcome to The BLACQList') break
+      }
+      await context.close()
+    })
+  }
+
+  test('a page that shifts under a lit step brings the light back into view (339)', async ({ page }) => {
+    await toQuestion(page, '/for-business')
+    await press(page, 'Yes, I Own One')
+    await step(page, 'Search Your Business Name')
+    await next(page)
+    await step(page, 'Add Your Business')
+    await lightInView(page, 'Add Your Business')
+    // A late photo, say: everything below it moves down a screen.
+    await page.evaluate(() => {
+      const late = document.createElement('div')
+      late.style.height = `${window.innerHeight}px`
+      document.querySelector('main')?.prepend(late)
+    })
+    await page.waitForTimeout(1500)
+    await lightInView(page, 'Add Your Business, after the shift')
+  })
+
+  test('once the visitor scrolls, the step leaves the page where they put it (339)', async ({ page }) => {
+    await toQuestion(page, '/for-business')
+    await press(page, 'Yes, I Own One')
+    await step(page, 'Search Your Business Name')
+    await next(page)
+    await step(page, 'Add Your Business')
+    await page.waitForTimeout(900)
+    const before = await page.evaluate(() => window.scrollY)
+    await page.mouse.move(640, 200)
+    await page.mouse.wheel(0, 600)
+    await page.waitForTimeout(300)
+    const after = await page.evaluate(() => window.scrollY)
+    expect(after - before).toBeGreaterThan(100)
+    await page.waitForTimeout(1500)
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - after)).toBeLessThan(4)
   })
 
   test('End Tour says how to take it again, and a reload stays quiet', async ({ page }) => {

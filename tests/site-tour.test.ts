@@ -17,6 +17,7 @@ import {
   SITE_TOUR_WAIT,
 } from '@/lib/site-tour/copy'
 import { captionMode, clip, lightPath, mapLight, mapRoom, scrollFor, union } from '@/lib/site-tour/layout'
+import { easeInOut, glideMs, MOTION } from '@/lib/site-tour/motion'
 import { siteTourTotals } from '@/lib/site-tour/report'
 import { countsAsVisit, isSiteTourHiddenPath } from '@/lib/site-tour/routes'
 import {
@@ -398,5 +399,34 @@ describe('the words', () => {
       collectiveBody('owner', false),
     ]
     for (const text of owner) expect(text).not.toMatch(/\bCue\b/)
+  })
+})
+
+// Ticket 339: the glide between steps eases in and out, and its length
+// grows with the distance but stays inside the floor and the cap.
+describe('the glide', () => {
+  it('eases in and out from 0 to 1', () => {
+    expect(easeInOut(0)).toBe(0)
+    expect(easeInOut(0.5)).toBe(0.5)
+    expect(easeInOut(1)).toBe(1)
+    expect(easeInOut(-1)).toBe(0)
+    expect(easeInOut(2)).toBe(1)
+    let last = 0
+    for (let i = 1; i <= 100; i++) {
+      const v = easeInOut(i / 100)
+      expect(v).toBeGreaterThanOrEqual(last)
+      last = v
+    }
+    // Slow at both ends, quick in the middle.
+    expect(easeInOut(0.1)).toBeLessThan(0.1)
+    expect(easeInOut(0.9)).toBeGreaterThan(0.9)
+  })
+
+  it('takes longer for longer moves, inside the floor and the cap', () => {
+    expect(glideMs(0)).toBe(MOTION.scrollMin)
+    expect(glideMs(400)).toBe(500)
+    expect(glideMs(-400)).toBe(500)
+    expect(glideMs(10000)).toBe(MOTION.scrollMax)
+    expect(MOTION.scrollMin).toBeLessThan(MOTION.scrollMax)
   })
 })

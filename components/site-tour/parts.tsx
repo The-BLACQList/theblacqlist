@@ -244,19 +244,26 @@ export function SiteTourScrim({
   scrimRef,
   ringRef,
   clipRef,
+  veilRef,
   shade,
+  open,
 }: {
   scrimRef: Ref<SVGPathElement>
   ringRef: Ref<SVGPathElement>
   clipRef: Ref<SVGRectElement>
+  /** Shade over the light's openings: it fades out as the light opens. */
+  veilRef: Ref<SVGPathElement>
   shade: boolean
+  /** The light is open: the veil fades away and the ring fades in. */
+  open: boolean
 }) {
   return (
-    <svg className="blq-tour-scrim" aria-hidden="true">
+    <svg className={cn('blq-tour-scrim', open && 'is-open')} aria-hidden="true">
       <clipPath id="blq-tour-clear">
         <rect ref={clipRef} />
       </clipPath>
       {shade && <path ref={scrimRef} className="blq-tour-shade" fillRule="evenodd" />}
+      {shade && <path ref={veilRef} className="blq-tour-veil" />}
       <path ref={ringRef} className="blq-tour-ring" clipPath="url(#blq-tour-clear)" />
     </svg>
   )
