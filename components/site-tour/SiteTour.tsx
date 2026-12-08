@@ -32,7 +32,7 @@ import {
   type Box,
   type CaptionMode,
 } from '@/lib/site-tour/layout'
-import { glideTo, MOTION } from '@/lib/site-tour/motion'
+import { glideTo, MOTION, SCROLL_KEYS, scrollLimit } from '@/lib/site-tour/motion'
 import { isSiteTourHiddenPath } from '@/lib/site-tour/routes'
 import {
   CUE_ANSWERED,
@@ -110,6 +110,45 @@ const windowSize = () => ({ width: window.innerWidth, height: window.innerHeight
 
 const inRoot = (el: Element | null) => el?.closest(`#${TOUR_ROOT_ID}`) !== null && el !== null
 
+/** Where the caption's top comes to rest. A bar or sheet sits on the bottom edge. */
+function captionTop(card: HTMLElement | null, mode: CaptionMode): number {
+  const vh = window.innerHeight
+  if (!card || (mode !== 'bar' && mode !== 'sheet')) return vh
+  // offsetHeight, not the box on screen: the card may still be sliding in.
+  return vh - card.offsetHeight
+}
+
+/**
+ * The scroll that shows these targets whole between the header and the
+ * caption, or null when none is on the page.
+ */
+function scrollToShow(input: {
+  selectors: readonly string[]
+  pad: number
+  top?: number
+  caption?: SiteTourTarget['caption']
+  card: HTMLElement | null
+  isAnswer: boolean
+}): number | null {
+  const box = union(findAll(input.selectors).map(boxOf))
+  if (!box) return null
+  const mode = captionMode(input.caption ?? 'bar', window.innerWidth, window.innerHeight, input.isAnswer)
+  return scrollLimit(
+    scrollFor({
+      target: inflate(box, input.pad),
+      scrollY: window.scrollY,
+      headerBottom: headerBottom(),
+      captionTop: captionTop(input.card, mode),
+      top: input.top,
+    })
+  )
+}
+
+/** How often a lit step checks that its target is still in view. */
+const KEEP_IN_VIEW_MS = 250
+/** Out of place by less than this is left alone. */
+const KEEP_IN_VIEW_SLACK = 24
+
 export default function SiteTour({ open, signedIn, context, onClose }: Props) {
   const router = useRouter()
   const pathname = usePathname()
@@ -134,6 +173,8 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
   const [barInUse, setBarInUse] = useState(false)
   const [mode, setMode] = useState<CaptionMode>('bar')
   const [hint, setHint] = useState('')
+  /** The caption is easing out before the next step comes in. */
+  const [leaving, setLeaving] = useState(false)
   // Opened on its own: a browser that has seen no click rings the focused
   // title. Held back until the visitor uses the keyboard.
   const [quietFocus, setQuietFocus] = useState(
@@ -165,6 +206,12 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
   const scrim = useRef<SVGPathElement>(null)
   const ring = useRef<SVGPathElement>(null)
   const clear = useRef<SVGRectElement>(null)
+  const veil = useRef<SVGPathElement>(null)
+  /** A card or the question is on screen, so a move eases it out first. */
+  const showing = useRef(false)
+  const leavingRef = useRef(false)
+  /** The visitor scrolled during this step: the tour stops placing the page. */
+  const handsOn = useRef(false)
 
   const setWait = useCallback((next: Wait) => {
     waitRef.current = next
@@ -206,20 +253,41 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
 
   // ── Moving ────────────────────────────────────────────────────────────────
 
+  useEffect(() => {
+    showing.current = (view === 'item' && ready) || view === 'welcome'
+  }, [view, ready])
+
   const goTo = useCallback(
     (next: number, options: { quiet?: boolean; path?: SiteTourPath } = {}) => {
-      const onPath = options.path ?? path
-      quiet.current = options.quiet ?? false
-      arrived.current = quiet.current
-      if (!quiet.current) {
-        setReady(false)
-        setLit(false)
+      const move = () => {
+        const onPath = options.path ?? path
+        quiet.current = options.quiet ?? false
+        arrived.current = quiet.current
+        if (!quiet.current) {
+          handsOn.current = false
+          setReady(false)
+          setLit(false)
+        }
+        setHint('')
+        setPath(onPath)
+        setIndex(next)
+        setView('item')
+        writeRun({ path: onPath, key: itemKey(buildItems(onPath, context)[next]), start: start.current })
       }
-      setHint('')
-      setPath(onPath)
-      setIndex(next)
-      setView('item')
-      writeRun({ path: onPath, key: itemKey(buildItems(onPath, context)[next]), start: start.current })
+      // A quiet move changes words only; with reduced motion every move is a cut.
+      if (options.quiet || !showing.current || prefersReducedMotion()) {
+        move()
+        return
+      }
+      // The card eases out and the light closes, then the next step comes in.
+      if (leavingRef.current) return
+      leavingRef.current = true
+      setLeaving(true)
+      window.setTimeout(() => {
+        leavingRef.current = false
+        setLeaving(false)
+        if (!over.current) move()
+      }, MOTION.out)
     },
     [path, context]
   )
@@ -350,23 +418,15 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
         setLit(true)
         return
       }
-      // After the card is up, so the scroll clears it.
+      // After the card is up, so the scroll clears where it comes to rest.
       timers.push(
         window.setTimeout(() => {
           if (cancelled) return
-          const box = union(findAll(target.selectors).map(boxOf))
-          const top = card.current?.getBoundingClientRect().top ?? window.innerHeight
-          if (!box) {
+          const to = scrollToShow({ ...target, card: card.current, isAnswer: false })
+          if (to === null) {
             setLit(true)
             return
           }
-          const to = scrollFor({
-            target: inflate(box, target.pad),
-            scrollY: window.scrollY,
-            headerBottom: headerBottom(),
-            captionTop: top,
-            top: target.top,
-          })
           stopGlide = glideTo(to, reduce || crossing, () => !cancelled && setLit(true))
         }, 60)
       )
@@ -426,6 +486,56 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
     return () => window.clearTimeout(timer)
   }, [view, pathname, target, finish])
 
+  // The visitor's own scrolling wins: once they move the page, the tour leaves it be.
+  useEffect(() => {
+    if (view !== 'item') return
+    const theirs = () => {
+      handsOn.current = true
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (SCROLL_KEYS.has(event.key) && !inRoot(document.activeElement)) theirs()
+    }
+    window.addEventListener('wheel', theirs, { passive: true })
+    window.addEventListener('touchmove', theirs, { passive: true })
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('wheel', theirs)
+      window.removeEventListener('touchmove', theirs)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [view])
+
+  // A lit target stays in view: a late image, a taller caption or a turned
+  // phone can push it under the card or the header. Cue's steps place their own
+  // scroll, and the map and The Collective never scroll.
+  useEffect(() => {
+    if (view !== 'item' || !ready || !lit || !target || target.fixed || isCue) return
+    if (target.selectors.length === 0) return
+    let stop = () => {}
+    let gliding = false
+    let misses = 0
+    const check = window.setInterval(() => {
+      if (handsOn.current || gliding || over.current) return
+      const to = scrollToShow({ ...target, card: card.current, isAnswer: false })
+      if (to === null || Math.abs(to - window.scrollY) < KEEP_IN_VIEW_SLACK) {
+        misses = 0
+        return
+      }
+      // Out of place on two reads in a row, so a passing reflow moves nothing.
+      misses += 1
+      if (misses < 2) return
+      misses = 0
+      gliding = true
+      stop = glideTo(to, prefersReducedMotion(), () => {
+        gliding = false
+      })
+    }, KEEP_IN_VIEW_MS)
+    return () => {
+      window.clearInterval(check)
+      stop()
+    }
+  }, [view, ready, lit, target, isCue])
+
   // A step is counted once, when its card shows.
   const counted = useRef('')
   useEffect(() => {
@@ -481,16 +591,15 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
       if (next?.kind === 'step' && next.step.key === 'answer') goTo(cueIndex + 1, { quiet: true })
       if (moved || !inRoot(document.activeElement)) return
       window.setTimeout(() => {
-        const box = union(findAll([CUE_ANSWER]).map(boxOf))
-        if (!box || over.current) return
-        const top = card.current?.getBoundingClientRect().top ?? window.innerHeight
-        const to = scrollFor({
-          target: box,
-          scrollY: window.scrollY,
-          headerBottom: headerBottom(),
-          captionTop: top,
+        if (over.current) return
+        const to = scrollToShow({
+          selectors: [CUE_ANSWER],
+          pad: 0,
+          caption: 'bar',
+          card: card.current,
+          isAnswer: true,
         })
-        glideTo(to, prefersReducedMotion(), () => {})
+        if (to !== null) glideTo(to, prefersReducedMotion(), () => {})
       }, 60)
     }
     const onStopped = () => {
@@ -621,7 +730,14 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
     roomyRef.current = false
   }, [key])
   useLayoutEffect(() => {
-    if (view !== 'item' || !ready || !target || full) return
+    if (view !== 'item' || !target || full) return
+    if (!ready) {
+      // Between steps: the page stays dark, with no light and no ring.
+      scrim.current?.setAttribute('d', `M0 0H${window.innerWidth}V${window.innerHeight}H0Z`)
+      veil.current?.setAttribute('d', '')
+      ring.current?.setAttribute('d', '')
+      return
+    }
     let frame = 0
     let last = ''
     const draw = () => {
@@ -707,6 +823,8 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
       if (state !== last) {
         last = state
         scrim.current?.setAttribute('d', `M0 0H${vw}V${vh}H0Z${light}`)
+        // The same openings, shaded: it fades away as the light opens.
+        veil.current?.setAttribute('d', light)
         ring.current?.setAttribute('d', line)
         const c = clear.current
         // The map starts at the clear area's edges, so its ring sits outside them.
@@ -853,7 +971,6 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
     }
     content = (
       <>
-        <SiteTourScrim scrimRef={scrim} ringRef={ring} clipRef={clear} shade={!isCollective} />
         <SiteTourCard
           ref={card}
           titleRef={title}
@@ -878,12 +995,23 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
       id={TOUR_ROOT_ID}
       ref={root}
       tabIndex={-1}
-      className={cn('blq-tour-root', quietFocus && 'is-quiet-focus')}
+      className={cn('blq-tour-root', quietFocus && 'is-quiet-focus', leaving && 'is-leaving')}
     >
       {/* First in the tab order; its place on screen is fixed. */}
       {running && <SiteTourClose label={SITE_TOUR_BUTTONS.end} onClick={() => finish('now')} />}
       {view === 'item' && !full && (
         <div className={covered ? 'blq-tour-cover is-on' : 'blq-tour-cover'} aria-hidden="true" />
+      )}
+      {/* Stays up from one step to the next, so the page never flashes between them. */}
+      {view === 'item' && !full && (
+        <SiteTourScrim
+          scrimRef={scrim}
+          ringRef={ring}
+          clipRef={clear}
+          veilRef={veil}
+          shade={!isCollective}
+          open={lit && !leaving}
+        />
       )}
       {content}
       <div role="status" className={view === 'note' ? 'blq-tour-quit' : 'sr-only'}>

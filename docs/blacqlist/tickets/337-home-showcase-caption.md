@@ -1,6 +1,6 @@
 # Ticket 337: Home Showcase Caption
 
-**Status:** Open PR. Copy only, no migration.
+**Status:** Merged #486 `b24a69aa` 2026-12-08 (founder "merge now", in the freeze). Copy only, no migration.
 
 ## Why
 

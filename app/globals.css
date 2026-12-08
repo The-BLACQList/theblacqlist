@@ -757,6 +757,22 @@ body[data-site-tour-on] .stack-over-assistant {
   stroke: #fcfaf4;
   stroke-width: 2;
 }
+/* The light opens by fading this away, and closes by fading it back (339). */
+.blq-tour-veil {
+  fill: rgba(10, 9, 7, 0.84);
+  pointer-events: none;
+}
+.blq-tour-scrim.is-open .blq-tour-veil {
+  opacity: 0;
+}
+.blq-tour-scrim:not(.is-open) .blq-tour-ring {
+  opacity: 0;
+}
+/* While a card eases out, nothing on it can be pressed twice. */
+.blq-tour-root.is-leaving .blq-tour-card,
+.blq-tour-root.is-leaving .blq-tour-full {
+  pointer-events: none;
+}
 .blq-tour-cover {
   position: fixed;
   inset: 0;
@@ -1072,11 +1088,21 @@ body[data-site-tour-on] .stack-over-assistant {
   .blq-tour-welcome-in > :nth-child(n + 3) {
     animation-delay: 160ms;
   }
+  /* A step comes in easing out, and leaves easing in (339). */
   .blq-tour-card {
-    animation: blq-tour-slide 320ms cubic-bezier(0.16, 1, 0.3, 1);
+    animation: blq-tour-slide 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
+  .blq-tour-root.is-leaving .blq-tour-card,
+  .blq-tour-root.is-leaving .blq-tour-full > * {
+    animation: blq-tour-out 180ms cubic-bezier(0.55, 0, 1, 0.45) forwards;
+  }
+  .blq-tour-veil,
   .blq-tour-ring {
-    animation: blq-tour-in 200ms;
+    transition: opacity 340ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .blq-tour-scrim:not(.is-open) .blq-tour-veil,
+  .blq-tour-scrim:not(.is-open) .blq-tour-ring {
+    transition-duration: 180ms;
   }
   .blq-tour-prompt,
   .blq-tour-quit {
@@ -1097,6 +1123,12 @@ body[data-site-tour-on] .stack-over-assistant {
     from {
       opacity: 0;
       transform: translateY(16px);
+    }
+  }
+  @keyframes blq-tour-out {
+    to {
+      opacity: 0;
+      transform: translateY(8px);
     }
   }
 }
