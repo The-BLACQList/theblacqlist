@@ -21,6 +21,7 @@ import {
 } from '@/lib/assistant/store'
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
 import { findSection, jumpToSection } from '@/lib/assistant/scroll'
+import { useCueOnMap } from '@/lib/assistant/mapBridge'
 import { cn } from '@/lib/utils'
 import { AskBubble, AssistantReply, CueStreaming, CUE_LOOKING, replyStatus, type ReplyHandlers } from './AssistantAnswer'
 import { useExample, useExamples } from './useExample'
@@ -78,10 +79,11 @@ export function Assistant() {
           data-assistant="on"
           className={cn(
             'lift-over-quick-bar fixed bottom-4 right-4 z-40 inline-flex items-center gap-2 min-h-12 pl-1.5 pr-4 rounded-full bg-gold text-brand-black font-subhead text-sm font-bold shadow-lg shadow-brand-black/30 hover:bg-light-gold transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-black focus-visible:ring-4 focus-visible:ring-white data-[state=open]:invisible',
-            // The map's zoom and locate buttons sit bottom-right on a computer;
-            // on a phone the button rides above the card sheet (globals.css).
+            // On a phone the button rides above the card sheet (globals.css).
+            // On the map's computer layout (lg) it sits on the row of the
+            // locate button, just to its left (ticket 335, MapControls).
             (onMap || onCollective) && 'lift-over-map-sheet',
-            onMap && 'md:bottom-48',
+            onMap && 'md:bottom-48 lg:bottom-8 lg:right-[68px]',
             // The home bar is its own Ask Cue; one in view is enough.
             barInView && !open && 'invisible'
           )}
@@ -135,6 +137,10 @@ function AssistantPanel({
   // Alternates the empty-send line, so saying it twice is still heard.
   const nudged = useRef(false)
   const placeholder = useExample()
+  // The map shows an answer's businesses (ticket 335). On a computer the map
+  // moves beside the panel; the phone sheet covers it, so it gets a button.
+  const cueOnMap = useCueOnMap()
+  const seeOnMapTurn = !isDesktop && cueOnMap ? cueOnMap.turnId : null
 
   // A new answer: bring its start into view, not the bottom of a long list.
   const count = turns.length
@@ -373,7 +379,13 @@ function AssistantPanel({
             {turns.map((turn, i) => (
               <li key={turn.id} ref={i === turns.length - 1 ? lastRef : undefined} className="space-y-3 scroll-mt-4">
                 <AskBubble ask={turn.ask} />
-                <AssistantReply ask={turn.ask} reply={turn.reply} layout="panel" handlers={handlers} />
+                <AssistantReply
+                  ask={turn.ask}
+                  reply={turn.reply}
+                  layout="panel"
+                  handlers={handlers}
+                  onSeeOnMap={turn.id === seeOnMapTurn ? () => setAssistantOpen(false) : undefined}
+                />
               </li>
             ))}
             {pending && (

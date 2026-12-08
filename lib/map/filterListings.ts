@@ -14,6 +14,7 @@ export const NO_FILTERS: MapFilters = {
   entityType: '',
   query: '',
   near: null,
+  ids: null,
 }
 
 /**
@@ -28,12 +29,16 @@ export function mapListingKind(l: Pick<MapListing, 'entityType' | 'categorySlug'
 
 /** How many filters are switched on. The search text is not counted. */
 export function activeFilterCount(f: MapFilters): number {
-  return [f.openNow, f.trustOnly, f.categorySlug !== '', f.entityType !== '', f.near !== null].filter(Boolean).length
+  return [f.openNow, f.trustOnly, f.categorySlug !== '', f.entityType !== '', f.near !== null, f.ids !== null].filter(
+    Boolean
+  ).length
 }
 
 export function filterListings(listings: readonly MapListing[], f: MapFilters): MapListing[] {
   const q = f.query.trim().toLowerCase()
+  const picks = f.ids ? new Set(f.ids) : null
   return listings.filter((l) => {
+    if (picks && !picks.has(l.id)) return false
     if (f.openNow && !(l.hours && isOpenNow(l.hours).open)) return false
     if (f.trustOnly && l.trustTier !== 'verified' && l.trustTier !== 'certified') return false
     if (f.categorySlug && l.categorySlug !== f.categorySlug) return false
