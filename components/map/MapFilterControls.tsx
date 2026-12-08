@@ -26,6 +26,17 @@ export function FilterChips({ filters, onFilters, entityTypes, onNearMe, onRadiu
   const near = filters.near
   return (
     <>
+      {/* Cue's answer narrowed the map to its businesses (ticket 335). */}
+      {filters.ids && (
+        <button
+          type="button"
+          aria-label="Show All, Cue’s picks are showing"
+          onClick={() => onFilters({ ids: null })}
+          className={chipClass(true)}
+        >
+          Show All
+        </button>
+      )}
       <button
         type="button"
         aria-pressed={near !== null}

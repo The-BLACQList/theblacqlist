@@ -57,6 +57,11 @@ export interface MapFilters {
   entityType: string
   query: string
   near: NearMe | null
+  /**
+   * The businesses Cue just answered with on the map (ticket 335), or null.
+   * While set, only these show; the Show All chip clears it.
+   */
+  ids: string[] | null
 }
 
 /** A place the search box words point to (ticket 142), from /api/places/lookup. */

@@ -32,6 +32,9 @@ import { phonePadding } from '@/components/map/phonePadding'
 import { DISCOVER_TABS } from '@/lib/listings/kind'
 import { useFollowSelection } from '@/components/map/useFollowSelection'
 import { useNearMeOverlay } from '@/components/map/useNearMeOverlay'
+import { getAssistantState, useAssistant } from '@/lib/assistant/store'
+import { setCueOnMap } from '@/lib/assistant/mapBridge'
+import { cueMapPicks } from '@/lib/map/cuePicks'
 
 export type { MapListing }
 
@@ -99,6 +102,14 @@ export function MapExplore() {
   // a number, so a slow answer for old words never shows under new ones.
   const [placeHit, setPlaceHit] = useState<MapPlace | null>(null)
   const placeRequest = useRef(0)
+  // Cue's answers (ticket 335). The map acts on a new answer only: the last
+  // turn when the page opened is from before, maybe from another page.
+  const { turns: cueTurns } = useAssistant()
+  const cueTurn = cueTurns.at(-1) ?? null
+  const [cueSeen, setCueSeen] = useState(() => getAssistantState().turns.at(-1)?.id ?? null)
+  const [cueSaid, setCueSaid] = useState('')
+  // The answer whose businesses the map should frame next.
+  const [cueFrame, setCueFrame] = useState<{ turnId: string; picks: MapListing[] } | null>(null)
 
   const reduceMotion = useMemo(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -423,6 +434,64 @@ export function MapExplore() {
     writeCityParam(ALL_CITIES)
   }
 
+  /**
+   * Frames Cue's businesses. On a computer the open Cue panel covers the right
+   * of the map, so they sit in what is left; never so much that nothing fits.
+   */
+  function fitPicks(picks: readonly MapListing[]) {
+    const m = mapRef.current
+    if (!m) return
+    const bounds = new maplibregl.LngLatBounds()
+    for (const l of picks) bounds.extend([l.lng, l.lat])
+    let padding: number | { top: number; bottom: number; left: number; right: number }
+    if (isDesktop) {
+      const width = m.getContainer().clientWidth
+      const right = getAssistantState().open ? Math.max(60, Math.min(440, width - 260)) : 60
+      padding = { top: 60, bottom: 60, left: 60, right }
+    } else {
+      padding = phonePadding(mapBoxRef.current)
+    }
+    m.fitBounds(bounds, { padding, maxZoom: 13, duration: reduceMotion ? 0 : 1200 })
+  }
+
+  /**
+   * A new Cue answer with businesses on the map: show only those and frame
+   * them (founder 2026-12-08). Other filters go, or they could hide Cue's
+   * picks, and no city tab claims the view. Show All brings everything back.
+   * Worked out while rendering, once the map knows its listings; the camera
+   * move waits for the effect below.
+   */
+  const listingsReady = !loading && (mapReady || tilesStalled)
+  if (cueTurn && cueTurn.id !== cueSeen && listingsReady) {
+    setCueSeen(cueTurn.id)
+    const picks = cueMapPicks(cueTurn.reply, listings)
+    if (picks.length > 0) {
+      const n = picks.length
+      setFilters({ ...NO_FILTERS, ids: picks.map((l) => l.id) })
+      setCitySlug(ALL_CITIES)
+      setPlaceHit(null)
+      setSelectedId(null)
+      setCueSaid(n === 1 ? 'The map shows the business Cue found.' : `The map shows the ${n} businesses Cue found.`)
+      setCueFrame({ turnId: cueTurn.id, picks })
+    }
+  }
+
+  useEffect(() => {
+    if (!cueFrame) return
+    placeRequest.current++
+    writeCityParam(ALL_CITIES)
+    setCueOnMap({ turnId: cueFrame.turnId, count: cueFrame.picks.length })
+    fitPicks(cueFrame.picks)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cueFrame])
+
+  // Show All, Clear All, or leaving the map: See on Map has nothing to show.
+  const showingCue = filters.ids !== null
+  useEffect(() => {
+    if (!showingCue) setCueOnMap(null)
+  }, [showingCue])
+  useEffect(() => () => setCueOnMap(null), [])
+
   const filterProps = {
     filters,
     onFilters: (patch: Partial<MapFilters>) => {
@@ -489,6 +558,9 @@ export function MapExplore() {
           </p>
         )}
         <MapDrawer {...drawerProps} slot="overlay" />
+        <p role="status" className="sr-only">
+          {showingCue ? cueSaid : ''}
+        </p>
       </div>
     </div>
   )

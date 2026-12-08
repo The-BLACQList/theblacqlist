@@ -2,7 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowRight, ArrowUpRight, CornerDownRight, MessageCircle, Phone, RotateCcw, Square, Star } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, CornerDownRight, Map as MapIcon, MessageCircle, Phone, RotateCcw, Square, Star } from 'lucide-react'
 
 import type { AssistantAction, AssistantCard, CueReply } from '@/lib/ai/assistant-limits'
 import { fallbackHref } from '@/lib/ai/guide-limits'
@@ -54,14 +54,20 @@ export function AssistantReply({
   reply,
   layout,
   handlers = {},
+  onSeeOnMap,
 }: {
   ask: string
   reply: CueReply
   layout: AnswerLayout
   handlers?: ReplyHandlers
+  /**
+   * The phone sheet on /map, when the map already shows this answer's
+   * businesses (ticket 335): a button that closes the sheet onto them.
+   */
+  onSeeOnMap?: () => void
 }) {
   if (reply.kind === 'fallback') return <FallbackReply ask={ask} reply={reply} onAsk={handlers.onAsk} />
-  return <TextReply ask={ask} reply={reply} layout={layout} handlers={handlers} />
+  return <TextReply ask={ask} reply={reply} layout={layout} handlers={handlers} onSeeOnMap={onSeeOnMap} />
 }
 
 /** The visitor's words, in a gold bubble on the right (the chat panel and the /search thread). */
@@ -125,11 +131,13 @@ function TextReply({
   reply,
   layout,
   handlers,
+  onSeeOnMap,
 }: {
   ask: string
   reply: Reply
   layout: AnswerLayout
   handlers: ReplyHandlers
+  onSeeOnMap?: () => void
 }) {
   return (
     <CueVoice layout={layout}>
@@ -138,6 +146,13 @@ function TextReply({
         <CueText text={reply.text} />
         {reply.stopped && <p className="mt-1 font-body text-xs text-ink-soft">Stopped</p>}
       </div>
+
+      {onSeeOnMap && (
+        <button type="button" onClick={onSeeOnMap} className={JUMP_BUTTON}>
+          <MapIcon className="size-4" aria-hidden="true" />
+          See on Map
+        </button>
+      )}
 
       {reply.actions.length > 0 && <ActionRow actions={reply.actions} handlers={handlers} />}
 

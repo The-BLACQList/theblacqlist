@@ -1,6 +1,6 @@
 # Ticket 334: Hero Monogram Column
 
-**Status:** Open PR. Layout only, no copy change, no migration. Merge after the D0 watch closes (merge freeze), with the founder's OK.
+**Status:** Merged #483 `1663fc3b` 2026-12-08 (founder "merge now", in the freeze). Layout only, no copy change, no migration.
 
 ## Why
 
