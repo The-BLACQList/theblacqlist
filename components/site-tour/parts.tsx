@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode, type Ref } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react'
 
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
 import { SITE_TOUR_ANSWERS, SITE_TOUR_BUTTONS, SITE_TOUR_QUESTION } from '@/lib/site-tour/copy'
@@ -113,6 +113,7 @@ export interface CardButton {
 export function SiteTourCard({
   ref,
   titleRef,
+  textKey,
   mode,
   modal,
   barInUse,
@@ -127,6 +128,8 @@ export function SiteTourCard({
 }: {
   ref: Ref<HTMLDivElement>
   titleRef: Ref<HTMLHeadingElement>
+  /** A new step's words ease in again while the card stays (340). */
+  textKey: string
   mode: CaptionMode
   modal: boolean
   barInUse: boolean
@@ -140,6 +143,16 @@ export function SiteTourCard({
   /** Absent on the end card, which has only its two ways on. */
   onEnd?: () => void
 }) {
+  // The same nodes stay, so focus on the title survives (Cue's answer reads
+  // it); only the ease-in starts again for each step's words.
+  const text = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = text.current
+    if (!el) return
+    el.style.animation = 'none'
+    void el.offsetWidth
+    el.style.removeProperty('animation')
+  }, [textKey])
   let mark: ReactNode = null
   if (isEnd) mark = <GoldBrandMark className="blq-tour-end-mark" />
   else if (count) mark = <p className="blq-tour-count">{count}</p>
@@ -157,7 +170,7 @@ export function SiteTourCard({
         barInUse && 'is-typing'
       )}
     >
-      <div className="blq-tour-text">
+      <div className="blq-tour-text" ref={text}>
         {mark}
         <h2 id="blq-tour-title" ref={titleRef} tabIndex={-1}>
           {title}

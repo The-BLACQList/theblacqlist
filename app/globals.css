@@ -770,14 +770,17 @@ body[data-site-tour-on] .stack-over-assistant {
 }
 /* While a card eases out, nothing on it can be pressed twice. */
 .blq-tour-root.is-leaving .blq-tour-card,
+.blq-tour-root.is-swapping .blq-tour-card,
 .blq-tour-root.is-leaving .blq-tour-full {
   pointer-events: none;
 }
+/* Over a page change, and lifting off a chapter card onto a lit step (340):
+   the chapter card's own dark, so the one hands to the other unseen. */
 .blq-tour-cover {
   position: fixed;
   inset: 0;
   z-index: 84;
-  background: #0a0907;
+  background: radial-gradient(110% 90% at 30% 45%, #131210, #0a0907 62%) #0a0907;
   opacity: 0;
   pointer-events: none;
 }
@@ -1070,7 +1073,11 @@ body[data-site-tour-on] .stack-over-assistant {
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  /* Down in 200 ms; lifts off a placed, lit step in 320 ms (340). */
   .blq-tour-cover {
+    transition: opacity 320ms cubic-bezier(0.65, 0, 0.35, 1);
+  }
+  .blq-tour-cover.is-on {
     transition: opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .blq-tour-full {
@@ -1095,6 +1102,13 @@ body[data-site-tour-on] .stack-over-assistant {
   .blq-tour-root.is-leaving .blq-tour-card,
   .blq-tour-root.is-leaving .blq-tour-full > * {
     animation: blq-tour-out 180ms cubic-bezier(0.55, 0, 1, 0.45) forwards;
+  }
+  /* Same page: the card stays and only its words change (340). */
+  .blq-tour-text {
+    animation: blq-tour-words-in 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .blq-tour-root.is-swapping .blq-tour-text {
+    animation: blq-tour-words-out 110ms cubic-bezier(0.4, 0, 1, 1) forwards;
   }
   .blq-tour-veil,
   .blq-tour-ring {
@@ -1129,6 +1143,18 @@ body[data-site-tour-on] .stack-over-assistant {
     to {
       opacity: 0;
       transform: translateY(8px);
+    }
+  }
+  @keyframes blq-tour-words-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes blq-tour-words-out {
+    to {
+      opacity: 0;
+      transform: translateY(-4px);
     }
   }
 }

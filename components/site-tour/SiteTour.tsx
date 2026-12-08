@@ -32,6 +32,7 @@ import {
   type Box,
   type CaptionMode,
 } from '@/lib/site-tour/layout'
+import { canHandOff, mix, mixBox, travelAt, type LightTravel } from '@/lib/site-tour/handoff'
 import { glideTo, MOTION, SCROLL_KEYS, scrollLimit } from '@/lib/site-tour/motion'
 import { isSiteTourHiddenPath } from '@/lib/site-tour/routes'
 import {
@@ -173,8 +174,11 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
   const [barInUse, setBarInUse] = useState(false)
   const [mode, setMode] = useState<CaptionMode>('bar')
   const [hint, setHint] = useState('')
-  /** The caption is easing out before the next step comes in. */
-  const [leaving, setLeaving] = useState(false)
+  /**
+   * Easing out before the next step comes in: the whole card, or on the same
+   * page only its words, with the light kept up (340).
+   */
+  const [leaving, setLeaving] = useState<'card' | 'text' | null>(null)
   // Opened on its own: a browser that has seen no click rings the focused
   // title. Held back until the visitor uses the keyboard.
   const [quietFocus, setQuietFocus] = useState(
@@ -212,6 +216,26 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
   const leavingRef = useRef(false)
   /** The visitor scrolled during this step: the tour stops placing the page. */
   const handsOn = useRef(false)
+  const coveredRef = useRef(false)
+  /** The light travelling from the last step's target to this one's (340). */
+  const travel = useRef<LightTravel | null>(null)
+  /** The light as last drawn, in page coordinates: where a travel starts. */
+  const shown = useRef<{ box: Box; r: number } | null>(null)
+  /** The tour is placing the page for a step; the keep-in-view check waits. */
+  const placing = useRef(false)
+  /** What is on screen now, for a move to choose how it goes. */
+  const onScreen = useRef<{
+    view: View
+    item: SiteTourItem | undefined
+    target: SiteTourTarget | null
+    ready: boolean
+    lit: boolean
+  }>({ view, item: undefined, target: null, ready: false, lit: false })
+
+  const cover = useCallback((on: boolean) => {
+    coveredRef.current = on
+    setCovered(on)
+  }, [])
 
   const setWait = useCallback((next: Wait) => {
     waitRef.current = next
@@ -257,49 +281,77 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
     showing.current = (view === 'item' && ready) || view === 'welcome'
   }, [view, ready])
 
+  useLayoutEffect(() => {
+    onScreen.current = { view, item, target, ready, lit }
+  })
+
   const goTo = useCallback(
     (next: number, options: { quiet?: boolean; path?: SiteTourPath } = {}) => {
+      const onPath = options.path ?? path
+      const nextItems = buildItems(onPath, context)
+      const was = onScreen.current
+      const reduce = prefersReducedMotion()
+      // Same page, light to light: the card stays, its words change, and the
+      // light travels to the next target with the page (340).
+      const handOff =
+        !options.quiet &&
+        !options.path &&
+        !reduce &&
+        was.view === 'item' &&
+        was.ready &&
+        was.lit &&
+        canHandOff(was.item, was.target, nextItems[next], targetOf(nextItems, next))
+      // Off a chapter card or the question, the page is placed under a cover
+      // that then lifts off it lit, so no scroll is ever seen in the dark (340).
+      const offFull = was.view === 'welcome' || (was.view === 'item' && was.item?.kind === 'chapter')
       const move = () => {
-        const onPath = options.path ?? path
         quiet.current = options.quiet ?? false
         arrived.current = quiet.current
         if (!quiet.current) {
           handsOn.current = false
-          setReady(false)
-          setLit(false)
+          const from = handOff ? shown.current : null
+          travel.current = from ? { from: from.box, r: from.r, start: null, ms: MOTION.scrollMin } : null
+          if (!handOff) {
+            setReady(false)
+            setLit(false)
+          }
+          if (offFull && nextItems[next]?.kind !== 'chapter') cover(true)
         }
         setHint('')
         setPath(onPath)
         setIndex(next)
         setView('item')
-        writeRun({ path: onPath, key: itemKey(buildItems(onPath, context)[next]), start: start.current })
+        writeRun({ path: onPath, key: itemKey(nextItems[next]), start: start.current })
       }
       // A quiet move changes words only; with reduced motion every move is a cut.
-      if (options.quiet || !showing.current || prefersReducedMotion()) {
+      if (options.quiet || !showing.current || reduce) {
         move()
         return
       }
-      // The card eases out and the light closes, then the next step comes in.
+      // The card (or just its words) eases out, then the next step comes in.
       if (leavingRef.current) return
       leavingRef.current = true
-      setLeaving(true)
-      window.setTimeout(() => {
-        leavingRef.current = false
-        setLeaving(false)
-        if (!over.current) move()
-      }, MOTION.out)
+      setLeaving(handOff ? 'text' : 'card')
+      window.setTimeout(
+        () => {
+          leavingRef.current = false
+          setLeaving(null)
+          if (!over.current) move()
+        },
+        handOff ? MOTION.swap : MOTION.out
+      )
     },
-    [path, context]
+    [path, context, cover]
   )
 
   const goQuestion = useCallback(() => {
     writeRun(null)
     setWait('idle')
-    setCovered(false)
+    cover(false)
     setReady(false)
     setLit(false)
     setView('welcome')
-  }, [setWait])
+  }, [setWait, cover])
 
   /** The tour is over. `note`: say how to take it again, now or on the next page. */
   const finish = useCallback(
@@ -394,9 +446,9 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
     const timers: number[] = []
     if (crossing) router.push(target.href)
 
-    const reveal = () => {
+    const reveal = (uncover = true) => {
       if (cancelled) return
-      setCovered(false)
+      if (uncover) cover(false)
       setReady(true)
       frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => {
@@ -408,27 +460,53 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
     const light = () => {
       if (cancelled) return
       arrived.current = true
-      reveal()
+      // Under a cover the page is placed unseen, and the cover lifts off it lit.
+      const under = coveredRef.current
+      reveal(false)
+      const done = () => {
+        placing.current = false
+        if (cancelled) return
+        // The visitor took the scroll mid-glide: the light finishes on its own.
+        const moving = travel.current
+        const at = shown.current
+        if (moving?.scroll && at && travelAt(moving, performance.now(), window.scrollY) < 1) {
+          travel.current = { from: at.box, r: at.r, start: performance.now(), ms: MOTION.base }
+        }
+        setLit(true)
+        cover(false)
+      }
       if (target.fixed) {
         window.scrollTo(0, 0)
         if (target.caption === 'collective') {
           const silo = document.querySelector(SILO)
           if (silo) window.scrollTo(0, silo.getBoundingClientRect().top + window.scrollY - headerBottom())
         }
-        setLit(true)
+        done()
         return
       }
-      // After the card is up, so the scroll clears where it comes to rest.
+      placing.current = true
+      // After the card is up, so the scroll clears where it comes to rest. A
+      // card that stayed up has only changed its words.
       timers.push(
-        window.setTimeout(() => {
-          if (cancelled) return
-          const to = scrollToShow({ ...target, card: card.current, isAnswer: false })
-          if (to === null) {
-            setLit(true)
-            return
-          }
-          stopGlide = glideTo(to, reduce || crossing, () => !cancelled && setLit(true))
-        }, 60)
+        window.setTimeout(
+          () => {
+            if (cancelled) return
+            const to = scrollToShow({ ...target, card: card.current, isAnswer: false })
+            const moving = travel.current
+            if (moving) {
+              // The light rides the page's glide; with no glide, it moves on its own.
+              if (to !== null) moving.scroll = { from: window.scrollY, to }
+              moving.start = performance.now()
+            }
+            if (to === null) {
+              done()
+              return
+            }
+            // Under the cover the page is placed at once; in view it glides.
+            stopGlide = glideTo(to, reduce || under, done)
+          },
+          travel.current ? 0 : 60
+        )
       )
     }
 
@@ -451,9 +529,12 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
         else light()
         return
       } else if (elapsed > MOTION.cross || found) {
-        // Never dark for longer than a move: the page shows while it settles.
-        if (here) setCovered(false)
-        if (!silo) reveal()
+        // Never dark for longer than a move: the card comes up over the cover.
+        // The cover holds a slow page unseen until its part is there, so the
+        // page is never seen jumping to it (340); The Collective shows its own
+        // opening.
+        if (here && (silo || elapsed > MOTION.coverHold)) cover(false)
+        if (!silo) reveal(false)
       }
       timers.push(window.setTimeout(poll, 80))
     }
@@ -462,7 +543,7 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
         if (cancelled) return
         if (chapter) reveal()
         else if (crossing) {
-          setCovered(true)
+          cover(true)
           focusQuietly(root.current)
         }
         poll()
@@ -470,11 +551,12 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
     )
     return () => {
       cancelled = true
+      placing.current = false
       cancelAnimationFrame(frame)
       timers.forEach((timer) => window.clearTimeout(timer))
       stopGlide()
     }
-  }, [view, item, items, target, index, router, goTo])
+  }, [view, item, items, target, index, router, goTo, cover])
 
   // Leaving the step's page ends the tour.
   useEffect(() => {
@@ -515,7 +597,7 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
     let gliding = false
     let misses = 0
     const check = window.setInterval(() => {
-      if (handsOn.current || gliding || over.current) return
+      if (handsOn.current || gliding || placing.current || over.current) return
       const to = scrollToShow({ ...target, card: card.current, isAnswer: false })
       if (to === null || Math.abs(to - window.scrollY) < KEEP_IN_VIEW_SLACK) {
         misses = 0
@@ -730,12 +812,14 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
     roomyRef.current = false
   }, [key])
   useLayoutEffect(() => {
-    if (view !== 'item' || !target || full) return
-    if (!ready) {
-      // Between steps: the page stays dark, with no light and no ring.
+    if (view !== 'item' || !target) return
+    if (!ready || full) {
+      // Between steps and under a chapter card: the page stays dark, with no
+      // light and no ring, so a card coming or going never shows it bright.
       scrim.current?.setAttribute('d', `M0 0H${window.innerWidth}V${window.innerHeight}H0Z`)
       veil.current?.setAttribute('d', '')
       ring.current?.setAttribute('d', '')
+      shown.current = null
       return
     }
     let frame = 0
@@ -784,6 +868,7 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
       setBarInUse(typing)
       let holes: { box: Box; r: number }[] = []
       let rings: { box: Box; r: number }[] = []
+      shown.current = null
       if (lit && isCollective) {
         const box =
           want === 'sheet'
@@ -812,7 +897,21 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
           r: target.radius,
         }))
         const whole = union(holes.map((one) => one.box))
-        if (whole) rings = [{ box: whole, r: target.radius }]
+        const moving = travel.current
+        if (moving && whole) {
+          // On its way from the last target, carried by the page as it glides.
+          const at = travelAt(moving, performance.now(), window.scrollY)
+          const from = { ...moving.from, x: moving.from.x - window.scrollX, y: moving.from.y - window.scrollY }
+          const on = { box: mixBox(from, whole, at), r: mix(moving.r, target.radius, at) }
+          holes = [on]
+          rings = [on]
+          if (at >= 1) travel.current = null
+        } else {
+          travel.current = null
+          if (whole) rings = [{ box: whole, r: target.radius }]
+        }
+        const now = rings[0]
+        if (now) shown.current = { box: { ...now.box, x: now.box.x + window.scrollX, y: now.box.y + window.scrollY }, r: now.r }
       }
       const light = holes.map((one) => lightPath({ ...one.box, r: one.r }, area)).join('')
       const everywhere = { x: -10_000, y: -10_000, w: 40_000, h: 40_000 }
@@ -974,6 +1073,7 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
         <SiteTourCard
           ref={card}
           titleRef={title}
+          textKey={key}
           mode={mode}
           modal={modal}
           barInUse={barInUse}
@@ -995,22 +1095,28 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
       id={TOUR_ROOT_ID}
       ref={root}
       tabIndex={-1}
-      className={cn('blq-tour-root', quietFocus && 'is-quiet-focus', leaving && 'is-leaving')}
+      className={cn(
+        'blq-tour-root',
+        quietFocus && 'is-quiet-focus',
+        leaving === 'card' && 'is-leaving',
+        leaving === 'text' && 'is-swapping'
+      )}
     >
       {/* First in the tab order; its place on screen is fixed. */}
       {running && <SiteTourClose label={SITE_TOUR_BUTTONS.end} onClick={() => finish('now')} />}
       {view === 'item' && !full && (
         <div className={covered ? 'blq-tour-cover is-on' : 'blq-tour-cover'} aria-hidden="true" />
       )}
-      {/* Stays up from one step to the next, so the page never flashes between them. */}
-      {view === 'item' && !full && (
+      {/* Stays up from one step to the next, and under a chapter card, so the
+          page never flashes between them. */}
+      {view === 'item' && (
         <SiteTourScrim
           scrimRef={scrim}
           ringRef={ring}
           clipRef={clear}
           veilRef={veil}
-          shade={!isCollective}
-          open={lit && !leaving}
+          shade={!isCollective || full}
+          open={lit && leaving !== 'card'}
         />
       )}
       {content}

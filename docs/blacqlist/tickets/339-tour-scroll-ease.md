@@ -1,6 +1,6 @@
 # Ticket 339: Tour Scroll and Ease
 
-**Status:** Open PR. Code only, no migration. The tour stays off in prod (`FEATURE_SITE_TOUR`).
+**Status:** Merged #487 `d3ae25e2` (8 Dec, founder "merge"). Code only, no migration. Follow-up: [340](340-tour-smooth-steps.md).
 
 ## Why
 
