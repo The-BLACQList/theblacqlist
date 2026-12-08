@@ -43,6 +43,9 @@ export const VIEW_COOKIE = 'bl_collective_view'
 /** Thirty days. */
 export const VIEW_COOKIE_MAX_AGE = 60 * 60 * 24 * 30
 
+/** How many receipts the Latest feed lists, in Demo and Live (ticket 336: was 3, and 2 in Demo). */
+export const TICKER_ROWS = 5
+
 export const SAMPLE_BADGE = 'Sample Data'
 export const SAMPLE_NOTE = 'Not real businesses or spending.'
 /** The opening title in Demo, in place of the real total. */

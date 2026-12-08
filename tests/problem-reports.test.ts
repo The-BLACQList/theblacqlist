@@ -112,7 +112,10 @@ describe(BUTTON, () => {
 
   it('hides on the same routes as the tour rail', () => {
     expect(src).toContain("import { isHiddenPath } from '@/lib/tour/routes'")
-    expect(src).toContain('if (isHiddenPath(pathname)) return null')
+    // Ticket 336: the hook that offers the report to The Collective's More
+    // sheet runs first, then the same early return.
+    expect(src).toContain('const hidden = isHiddenPath(pathname)')
+    expect(src).toContain('if (hidden) return null')
   })
 
   it('sits bottom-left so it never overlaps the rail pill at bottom-right', () => {

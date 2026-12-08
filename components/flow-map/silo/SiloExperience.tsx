@@ -31,6 +31,7 @@ import {
 import Link from 'next/link'
 
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
+import { useReportOpener } from '@/lib/feedback/reportBridge'
 import { AGGREGATE_MIN_TRANSACTIONS } from '@/lib/spend/aggregate-privacy'
 import {
   DEMO_ARRIVAL,
@@ -41,6 +42,7 @@ import {
   VIEW_COOKIE_MAX_AGE,
   buildDemoCollective,
   demoDollarTrail,
+  TICKER_ROWS,
   recentDemoArrivals,
   trailStops,
   type CollectiveView,
@@ -267,6 +269,9 @@ export function SiloExperience({
   const sectionRef = useRef<HTMLElement>(null)
   const navRef = useRef<SiloNav>(null)
   const moreBtnRef = useRef<HTMLButtonElement>(null)
+  // Signed in, the Report a Problem pill is mounted; on a computer it hides here
+  // and the report lives in More (ticket 336).
+  const openReport = useReportOpener()
   const enterBtnRef = useRef<HTMLButtonElement>(null)
   const keysBtnRef = useRef<HTMLButtonElement>(null)
   const focusAfterSwap = useRef(false)
@@ -305,7 +310,7 @@ export function SiloExperience({
   const ticker: readonly SiloTickerItem[] = useMemo(() => {
     if (!demo) return realTicker
     if (arrivalSeq === null) return []
-    return recentDemoArrivals(arrivalSeq, demoLinked.length, 2).map((i, k) => ({
+    return recentDemoArrivals(arrivalSeq, demoLinked.length, TICKER_ROWS).map((i, k) => ({
       id: `demo-${arrivalSeq - k}`,
       label: businessDisplayName(demoLinked[i]!),
       when: k === 0 ? 'just now' : 'moments ago',
@@ -1253,6 +1258,25 @@ export function SiloExperience({
               <h4>Keys</h4>
               <ShortcutsToggle on={shortcutsOn} onChange={changeShortcuts} />
             </div>
+            {openReport && (
+              <div className="more-group more-report">
+                <h4>Feedback</h4>
+                <div className="more-row">
+                  <button
+                    type="button"
+                    className="more-option"
+                    onClick={() => {
+                      setMoreOpen(false)
+                      // After More hands focus back to its button, so the
+                      // dialog's own focus lands last.
+                      requestAnimationFrame(() => openReport(moreBtnRef.current))
+                    }}
+                  >
+                    Report a Problem
+                  </button>
+                </div>
+              </div>
+            )}
             {steps && (
               <div className="more-group more-steps">
                 <h4>How It Works</h4>

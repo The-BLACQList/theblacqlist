@@ -23,6 +23,7 @@ import {
   type SiloGap,
 } from '@/lib/spend/silo-layout'
 import { LEVEL_META } from '@/lib/listings/levels'
+import { TICKER_ROWS } from '@/lib/spend/collective-demo'
 import { FloorIcon } from './floor-icons'
 
 /**
@@ -254,9 +255,11 @@ export function SiloTicker({ items }: { items: readonly SiloTickerItem[] }) {
     <section className="ticker" aria-label="Latest receipts">
       <span className="live">Latest</span>
       <ul>
-        {items.slice(0, 3).map((t) => (
+        {items.slice(0, TICKER_ROWS).map((t) => (
           <li key={t.id}>
-            A receipt at {t.label}, {t.when}
+            <span>
+              A receipt at {t.label}, {t.when}
+            </span>
           </li>
         ))}
       </ul>

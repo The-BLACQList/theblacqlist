@@ -24,7 +24,7 @@ import {
 import { SiloExperience } from '@/components/flow-map/silo/SiloExperience'
 import type { SiloTickerItem } from '@/components/flow-map/silo/SiloPanels'
 import { pickFirstLookState } from '@/lib/spend/collective-first-look'
-import { pickView, VIEW_COOKIE } from '@/lib/spend/collective-demo'
+import { pickView, TICKER_ROWS, VIEW_COOKIE } from '@/lib/spend/collective-demo'
 import { hasAnyOwnLine, parseYouParam } from '@/lib/spend/your-line'
 import { listingsWithReceiptsToVerify, ownedListingIds } from '@/lib/dashboard/receiptsToVerify'
 
@@ -239,7 +239,7 @@ export default async function FlowMapPage({ searchParams }: FlowMapPageProps) {
     ownedPendingIds,
   })
 
-  // The latest three receipts at linked businesses (from 1 counted receipt,
+  // The latest receipts (TICKER_ROWS, ticket 336) at linked businesses (from 1 counted receipt,
   // ticket 250), by name and the day only. Never an amount. Held with the
   // totals (ticket 286): beside one counted receipt's total, a name and a day
   // are that receipt.
@@ -247,7 +247,7 @@ export default async function FlowMapPage({ searchParams }: FlowMapPageProps) {
   const ticker: SiloTickerItem[] = (totals ? spendData : [])
     .filter((r) => r.listing_id && siloById.get(r.listing_id)?.linked)
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
-    .slice(0, 3)
+    .slice(0, TICKER_ROWS)
     .map((r, i) => ({
       id: `${i}-${r.created_at}`,
       label: businessDisplayName(siloById.get(r.listing_id!)!),

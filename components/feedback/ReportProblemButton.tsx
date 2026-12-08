@@ -10,8 +10,11 @@
 // either covering the other. On a phone-width listing page both pills lift
 // above the quick-action bar while it shows (`.lift-over-quick-bar` in
 // app/globals.css), so neither covers its Save button. On The Collective the
-// pill rides above the phone card sheet the same way. Hidden on the same
-// routes the rail hides on
+// pill rides above the phone card sheet the same way; on a computer the pill
+// hides and the report sits in the Collective's More sheet instead, so nothing
+// floats over the scene or the Latest feed (`.report-on-collective` and
+// lib/feedback/reportBridge.ts, ticket 336). Hidden on the same routes the
+// rail hides on
 // (lib/tour/routes.ts): a report button floating over the admin console or the
 // sign-in form is noise, not help.
 
@@ -20,6 +23,7 @@ import { useFormStatus } from 'react-dom'
 import { usePathname } from 'next/navigation'
 import { Loader2, MessageSquareWarning } from 'lucide-react'
 import { isUnder } from '@/lib/nav/rail'
+import { setReportOpener } from '@/lib/feedback/reportBridge'
 
 import {
   Dialog,
@@ -122,21 +126,40 @@ function ReportProblemForm({ pagePath }: { pagePath: string }) {
 export function ReportProblemButton() {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
+  // Set when another control opened the dialog (the Collective's More sheet):
+  // focus goes back there on close, not to the hidden pill.
+  const returnToRef = useRef<HTMLElement | null>(null)
+  const hidden = isHiddenPath(pathname)
 
-  if (isHiddenPath(pathname)) return null
+  useEffect(() => {
+    if (hidden) return
+    setReportOpener((returnTo) => {
+      returnToRef.current = returnTo
+      setOpen(true)
+    })
+    return () => setReportOpener(null)
+  }, [hidden])
+
+  if (hidden) return null
 
   return (
     <div
       className={cn(
         'lift-over-quick-bar fixed bottom-4 left-4 z-40',
         // The Collective's card sheet fills a phone's bottom edge (globals.css).
-        pathname === '/flow-map' && 'lift-over-map-sheet',
+        pathname === '/flow-map' && 'lift-over-map-sheet report-on-collective',
         // The signed-in menu's black rail (w-68, lg and up) holds Sign Out in
         // this corner (ticket 252): sit just past the rail instead.
         (isUnder(pathname, '/account') || isUnder(pathname, '/dashboard')) && 'lg:left-72'
       )}
     >
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next)
+          if (next) returnToRef.current = null
+        }}
+      >
         <DialogTrigger asChild>
           <button
             type="button"
@@ -151,7 +174,17 @@ export function ReportProblemButton() {
         </DialogTrigger>
         {/* key on pathname so a report started on one page does not carry
             its text to the next; a fresh form per page. */}
-        <DialogContent key={pathname} className="max-h-[90dvh] overflow-y-auto">
+        <DialogContent
+          key={pathname}
+          className="max-h-[90dvh] overflow-y-auto"
+          onCloseAutoFocus={(e) => {
+            const back = returnToRef.current
+            if (!back) return
+            e.preventDefault()
+            returnToRef.current = null
+            back.focus()
+          }}
+        >
           {/* p-6 matches DeleteAccountSection; pr-8 keeps the title clear of
               the absolutely-positioned close button. */}
           <div className="p-6">
