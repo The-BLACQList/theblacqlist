@@ -112,7 +112,7 @@ export function planCompareGroups(opts: PlanLineSwitches = ALL_OPEN_LINES): Comp
       title: 'Your Page',
       rows: [
         row(
-          'Full page layout',
+          'Full customizable page',
           gate('chapters_layout'),
           undefined,
           'For businesses, restaurants, and vendors, once your page has a banner, 4 photos, and your story'
@@ -127,10 +127,10 @@ export function planCompareGroups(opts: PlanLineSwitches = ALL_OPEN_LINES): Comp
         row('Common questions', faqLimit),
         row('Menu or service list, with prices', gate('service_menu_pricing')),
         row('Social links', gate('social_links')),
-        row('Extra buttons next to your main one', extraButtonLimit),
+        row('Extra CTA buttons', extraButtonLimit),
         row('Downloadable PDFs, like your menu', documentLimit),
         row('Why choose us points', highlightLimit),
-        row('Happening now posts at a time', activePostLimit),
+        row('Promotions running at a time', activePostLimit),
       ],
     },
     {
@@ -156,7 +156,7 @@ export function planCompareGroups(opts: PlanLineSwitches = ALL_OPEN_LINES): Comp
       title: 'AI Help',
       rows: [
         row('Page text and Instagram captions', gate('ai_suggestions')),
-        row('Review replies and Happening Now posts', gate('ai_suggestions')),
+        row('Review replies and promotions', gate('ai_suggestions')),
         row('A monthly read of your numbers', gate('ai_suggestions')),
         row(
           jobsOpen

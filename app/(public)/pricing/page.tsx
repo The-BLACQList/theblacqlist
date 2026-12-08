@@ -48,7 +48,7 @@ const WAITLIST_SOURCE: Record<string, string> = {
 // the plan cards' small print.
 function faqItems(growthOpen: boolean, aiOn: boolean, jobsOpen: boolean, marketplaceOpen: boolean) {
   const starterAi = aiOn
-    ? `AI help with your page text, Instagram captions, review replies, and Happening now posts (up to ${aiQuota('starter')} times a month per page), `
+    ? `AI help with your page text, Instagram captions, review replies, and promotions (up to ${aiQuota('starter')} times a month per page), `
     : ''
   const growthAi = aiOn
     ? `AI help with product, service, event${jobsOpen ? ', and job' : ', and'} descriptions (up to ${aiQuota('growth')} times a month per page), `

@@ -149,6 +149,15 @@ export function UpgradePlans({
                   {plan.finePrint && (
                     <p className="font-subhead text-sm text-charcoal-soft mt-2">{plan.finePrint}</p>
                   )}
+                  {/* Ticket 338: Starter's full page, shown rather than told. */}
+                  {plan.slug === 'starter' && (
+                    <Link
+                      href="/example"
+                      className="inline-block mt-3 font-subhead text-sm font-semibold text-brand-black underline underline-offset-2 hover:text-amber-gold"
+                    >
+                      See an Example Page
+                    </Link>
+                  )}
                 </div>
               )}
 
