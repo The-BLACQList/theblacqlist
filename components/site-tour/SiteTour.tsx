@@ -502,7 +502,8 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
               done()
               return
             }
-            stopGlide = glideTo(to, reduce || crossing || under, done)
+            // Under the cover the page is placed at once; in view it glides.
+            stopGlide = glideTo(to, reduce || under, done)
           },
           travel.current ? 0 : 60
         )
@@ -528,9 +529,12 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
         else light()
         return
       } else if (elapsed > MOTION.cross || found) {
-        // Never dark for longer than a move: the page shows while it settles.
-        if (here) cover(false)
-        if (!silo) reveal()
+        // Never dark for longer than a move: the card comes up over the cover.
+        // The cover holds a slow page unseen until its part is there, so the
+        // page is never seen jumping to it (340); The Collective shows its own
+        // opening.
+        if (here && (silo || elapsed > MOTION.coverHold)) cover(false)
+        if (!silo) reveal(false)
       }
       timers.push(window.setTimeout(poll, 80))
     }

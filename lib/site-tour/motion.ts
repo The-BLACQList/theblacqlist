@@ -10,7 +10,7 @@ export const MOTION = {
   scrollMax: 700,
   /** A caption easing out before the next step comes in. */
   out: 180,
-  /** Same page: the card's words easing out before the next step's come in (340). */
+  /** Same page: the card's words ease out (110 ms in CSS, inside this) before the next step's come in (340). */
   swap: 140,
   /** The opening title card, before the question. */
   opening: 1600,
@@ -18,6 +18,8 @@ export const MOTION = {
   chapter: 1000,
   /** The longest a page crossing stays dark. */
   cross: 700,
+  /** The longest the cover holds a slow new page while its part loads (340). */
+  coverHold: 2000,
   /** The Collective: after its own opening, and the cap on waiting for it. */
   collectiveSettle: 200,
   collectiveCap: 8000,

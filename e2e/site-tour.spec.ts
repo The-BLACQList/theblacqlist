@@ -327,7 +327,7 @@ test.describe('Site tour', () => {
     })
   })
 
-  test('off a chapter card the page is placed in the dark, never scrolled in view (340)', async ({ page }) => {
+  test('off a chapter card and across pages, the page is placed in the dark, never scrolled in view (340)', async ({ page }) => {
     test.setTimeout(180_000)
     await recordFrames(page)
     await toStartFree(page)
@@ -342,9 +342,12 @@ test.describe('Site tour', () => {
       const at = `frame ${chapter + i} (${frame.title})`
       // Never a bright frame: the chapter card, the cover or the scrim is always up.
       expect(frame.full || frame.scrim || (frame.cover ?? 0) >= 0.99, `${at}: dark`).toBe(true)
-      // Once any of the page shows, it no longer moves.
+      // While any of the page shows, it doesn't move: it is placed in the dark.
       const showing = !frame.full && (frame.cover === null || frame.cover < 0.99)
-      if (!showing) return
+      if (!showing) {
+        settled = null
+        return
+      }
       settled ??= frame.y
       expect(Math.abs(frame.y - settled), `${at}: scroll while visible`).toBeLessThanOrEqual(2)
     })
