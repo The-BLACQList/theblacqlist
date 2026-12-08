@@ -52,7 +52,7 @@ describe('planCompareGroups', () => {
   })
 
   it('shows the full page layout from Starter, matching the gate', () => {
-    const layout = findRow('Full page layout')
+    const layout = findRow('Full customizable page')
     expect(canAccess('free', 'chapters_layout')).toBe(false)
     expect(layout.cells.free).toEqual({ kind: 'no' })
     expect(layout.cells.starter).toEqual({ kind: 'yes', up: true })
@@ -139,7 +139,7 @@ describe('visibleCompareGroups', () => {
     const labels = visibleCompareGroups(open).flatMap((g) => g.rows.map((r) => r.label))
     expect(labels).not.toContain('Storefront products and services')
     expect(labels).not.toContain('Events at a time')
-    expect(labels).toContain('Full page layout')
+    expect(labels).toContain('Full customizable page')
   })
 })
 

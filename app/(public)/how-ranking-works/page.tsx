@@ -104,8 +104,8 @@ export default function HowRankingWorksPage() {
               match above a better one.
             </p>
             <p>
-              When you are browsing rather than searching, on a city page, a category, or the map,
-              there is nothing to match against. This step does nothing there.
+              When you are browsing rather than searching (Discover, a category, or the map), there
+              is nothing to match against. This step does nothing there.
             </p>
           </section>
 
@@ -190,7 +190,7 @@ export default function HowRankingWorksPage() {
                 more active, it is listed first. Every time.
               </li>
               <li>
-                It only applies when you actually searched for something. Browsing a city page, a
+                It only applies when you actually searched for something. Browsing Discover, a
                 category, or the map is completely unaffected. Those are ordered the same way for
                 everyone.
               </li>

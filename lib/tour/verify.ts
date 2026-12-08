@@ -67,7 +67,7 @@ export const TOUR_STEP_COPY: Record<TourStepKey, TourStepCopy> = {
   },
   listing_opened: {
     title: 'Open a Listing That Isn’t Yours',
-    action: 'Open any listing that isn’t your own — from search, a city page, or a collection.',
+    action: 'Open any listing that isn’t your own — from search, Discover, or a collection.',
     retry:
       'We couldn’t confirm the listing step just now. Reload in a moment — if you already opened one, that still counts.',
     prompt: null,

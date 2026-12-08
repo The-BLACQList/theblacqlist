@@ -48,7 +48,7 @@ const WAITLIST_SOURCE: Record<string, string> = {
 // the plan cards' small print.
 function faqItems(growthOpen: boolean, aiOn: boolean, jobsOpen: boolean, marketplaceOpen: boolean) {
   const starterAi = aiOn
-    ? `AI help with your page text, Instagram captions, review replies, and Happening now posts (up to ${aiQuota('starter')} times a month per page), `
+    ? `AI help with your page text, Instagram captions, review replies, and promotions (up to ${aiQuota('starter')} times a month per page), `
     : ''
   const growthAi = aiOn
     ? `AI help with product, service, event${jobsOpen ? ', and job' : ', and'} descriptions (up to ${aiQuota('growth')} times a month per page), `
@@ -93,7 +93,7 @@ function faqItems(growthOpen: boolean, aiOn: boolean, jobsOpen: boolean, marketp
     },
     {
       q: 'What is a Sponsored Spotlight?',
-      a: 'A high-visibility paid placement on The BLACQList homepage, city pages, and category views, with limited inventory. It is not available for purchase yet — pricing will be published when it opens.',
+      a: 'A high-visibility paid placement on The BLACQList homepage, Discover, and category views, with limited inventory. It is not available for purchase yet — pricing will be published when it opens.',
     },
     {
       q: 'What is BLACQ Boost?',
@@ -187,7 +187,7 @@ export default async function PricingPage() {
           open={compareOpen(availability)}
           jobsOpen={jobsOpen}
           marketplaceOpen={marketplaceOpen}
-          className="mt-6 max-w-6xl mx-auto"
+          className="mt-6 max-w-7xl mx-auto"
         />
       </Section>
 
@@ -221,7 +221,7 @@ export default async function PricingPage() {
             </span>
             <h3 className="font-headline text-lg text-brand-black mb-1">Sponsored Spotlight</h3>
             <p className="font-subhead text-sm text-charcoal mb-4">
-              High-visibility placement on The BLACQList homepage, city pages, and category views.
+              High-visibility placement on The BLACQList homepage, Discover, and category views.
               Limited inventory. Pricing will be published when it opens.
             </p>
             <Button

@@ -12,7 +12,13 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { PLANS, getPlanMeta } from '@/lib/stripe/plans'
+import {
+  PLANS,
+  STARTER_FULL_PAGE_LINE,
+  addedLines,
+  getPlanMeta,
+  planFeatures,
+} from '@/lib/stripe/plans'
 import {
   activePostLimit,
   aiQuota,
@@ -66,15 +72,18 @@ describe('AI lines match the AI quota', () => {
 
   // Ticket 242 (founder, 2026-11-21): the line says what AI helps with; the
   // number sits in the card's small print.
-  it('each paid plan lists the jobs AI helps with, right after "Everything in"', () => {
+  // Ticket 338: on Starter the full page leads, so its AI line comes second.
+  const aiAt = (slug: 'starter' | 'growth' | 'premium') => (slug === 'starter' ? 2 : 1)
+
+  it('each paid plan lists the jobs AI helps with, right after "Everything in" (Starter: after the full page)', () => {
     for (const slug of ['starter', 'growth', 'premium'] as const) {
       const features = getPlanMeta(slug).features
       expect(features[0]).toMatch(/^Everything in /)
-      expect(features[1]).toMatch(/\bAI help\b/)
-      expect(features[1]).not.toMatch(/\d/)
+      expect(features[aiAt(slug)]).toMatch(/\bAI help\b/)
+      expect(features[aiAt(slug)]).not.toMatch(/\d/)
     }
-    expect(getPlanMeta('starter').features[1]).toBe(
-      'AI help with your page text, Instagram captions, review replies, and Happening now posts, plus a monthly read of your numbers'
+    expect(getPlanMeta('starter').features[2]).toBe(
+      'AI help with your page text, Instagram captions, review replies, and promotions, plus a monthly read of your numbers'
     )
     expect(getPlanMeta('growth').features[1]).toBe(
       'AI help with product, service, event, and job descriptions too'
@@ -141,7 +150,7 @@ describe('Starter copy matches the Starter gates and limits', () => {
     expect(photoLimit('starter')).toBe(10)
     expect(starter).toContain('Up to 10 photos (Free has 3)')
     // Ticket 325 (founder pick 4A): the full page, with a look the owner picks.
-    expect(starter).toContain('The full page, in the look you choose')
+    expect(starter).toContain('The full customizable page, in the look you choose')
     expect(canAccess('starter', 'choose_page_look')).toBe(true)
     expect(canAccess('free', 'choose_page_look')).toBe(false)
     expect(starter).toContain('Your logo as your map pin, once your page is claimed')
@@ -159,10 +168,12 @@ describe('Starter copy matches the Starter gates and limits', () => {
     expect(starter).toContain('A common questions section (up to 5)')
     expect(activePostLimit('free')).toBe(0)
     expect(activePostLimit('starter')).toBe(1)
-    expect(starter).toContain('A Happening now post on your page and city page, 1 at a time')
+    expect(starter).toContain(
+      'Promote a sale, event, or news at the top of your page, 1 post at a time'
+    )
     expect(extraButtonLimit('free')).toBe(0)
     expect(extraButtonLimit('starter')).toBe(1)
-    expect(starter).toContain('1 extra button on your page, next to your main one')
+    expect(starter).toContain('1 extra CTA button on your page')
   })
 })
 
@@ -182,9 +193,9 @@ describe('Growth and Premium lists match their limits', () => {
     expect(eventLimit('growth')).toBe(3)
     expect(jobLimit('growth')).toBe(1)
     expect(activePostLimit('growth')).toBe(3)
-    expect(growth).toContain('Up to 3 Happening now posts at a time (Starter has 1)')
+    expect(growth).toContain('Up to 3 promotions running at a time (Starter has 1)')
     expect(extraButtonLimit('growth')).toBe(2)
-    expect(growth).toContain('Up to 2 extra buttons on your page (Starter has 1)')
+    expect(growth).toContain('Up to 2 extra CTA buttons on your page (Starter has 1)')
     expect(analyticsHistoryDays('starter')).toBe(30)
     expect(analyticsHistoryDays('growth')).toBeGreaterThanOrEqual(365)
     // Ticket 241: the line names what advanced analytics shows today.
@@ -202,7 +213,9 @@ describe('Growth and Premium lists match their limits', () => {
   it('Growth does not promise search terms, team members or 1-day support', () => {
     const growth = getPlanMeta('growth').features
     expect(growth).toHaveLength(12)
-    expect(growth).toContain('Covers up to 2 of your pages')
+    expect(growth).toContain(
+      'Upgrade up to 2 business pages, like a second location (Starter has 1)'
+    )
     const text = growth.join(' ').toLowerCase()
     expect(text).not.toContain('search terms')
     expect(text).not.toContain('team member')
@@ -220,11 +233,11 @@ describe('Growth and Premium lists match their limits', () => {
     expect(jobLimit('premium')).toBe(3)
     expect(locationLimit('premium')).toBe(3)
     expect(premium).toContain('Link up to 3 locations so each page lists the others')
-    expect(premium).toContain('Covers up to 3 of your pages')
+    expect(premium).toContain('Upgrade up to 3 business pages (Growth has 2)')
     expect(activePostLimit('premium')).toBe(5)
-    expect(premium).toContain('Up to 5 Happening now posts at a time (Growth has 3)')
+    expect(premium).toContain('Up to 5 promotions running at a time (Growth has 3)')
     expect(extraButtonLimit('premium')).toBe(3)
-    expect(premium).toContain('Up to 3 extra buttons on your page (Growth has 2)')
+    expect(premium).toContain('Up to 3 extra CTA buttons on your page (Growth has 2)')
   })
 })
 
@@ -253,9 +266,13 @@ describe('/for-sponsors prints no price for an add-on that is not on sale', () =
 // about pages (founder 2026-11-21: extra pages are never stated).
 describe('each paid plan says how many pages it covers', () => {
   it('Starter 1, Growth 2, Premium 3; Free has no pages line', () => {
-    expect(getPlanMeta('starter').features).toContain('Covers 1 of your pages')
-    expect(getPlanMeta('growth').features).toContain('Covers up to 2 of your pages')
-    expect(getPlanMeta('premium').features).toContain('Covers up to 3 of your pages')
+    expect(getPlanMeta('starter').features).toContain('Upgrade 1 business page')
+    expect(getPlanMeta('growth').features).toContain(
+      'Upgrade up to 2 business pages, like a second location (Starter has 1)'
+    )
+    expect(getPlanMeta('premium').features).toContain(
+      'Upgrade up to 3 business pages (Growth has 2)'
+    )
     expect(getPlanMeta('free').features.join(' ')).not.toMatch(/covers|pages/i)
   })
 })
@@ -274,6 +291,35 @@ describe('cards lead with what the plan below has', () => {
       const added = addedLines(getPlanMeta(slug).features)
       expect(added).toHaveLength(getPlanMeta(slug).features.length - 1)
       expect(added.some((l) => l.startsWith('Everything in'))).toBe(false)
+    }
+  })
+})
+
+// Ticket 338 (founder, 2026-12-08): Free says its page is basic, Starter leads
+// with the full page, and no line promises the city page (its strip is off).
+describe('Plan card value lines (ticket 338)', () => {
+  it('Free calls its page basic', () => {
+    expect(getPlanMeta('free').features[0]).toBe(
+      'A basic page with hours, contact info, and website'
+    )
+  })
+
+  it('Starter leads with the full customizable page', () => {
+    expect(STARTER_FULL_PAGE_LINE).toBe('The full customizable page, in the look you choose')
+    expect(addedLines(getPlanMeta('starter').features)[0]).toBe(STARTER_FULL_PAGE_LINE)
+    for (const opts of [
+      { jobsOpen: false, marketplaceOpen: false },
+      { jobsOpen: true, marketplaceOpen: true },
+    ]) {
+      expect(addedLines(planFeatures(getPlanMeta('starter'), opts))[0]).toBe(STARTER_FULL_PAGE_LINE)
+    }
+  })
+
+  it('no plan line promises the city page', () => {
+    for (const plan of PLANS) {
+      for (const line of [...plan.features, plan.finePrint ?? '']) {
+        expect(line).not.toMatch(/city page/i)
+      }
     }
   })
 })

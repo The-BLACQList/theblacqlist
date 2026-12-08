@@ -47,9 +47,16 @@ export interface PlanMeta {
 // Ticket 238: a plan belongs to the owner and covers some of their pages. The
 // number comes from pageCap(), the same one the database enforces. Free has no
 // line: the founder chose (2026-11-21) not to state anything about extra pages.
+// Ticket 338 (founder, 2026-12-08): "Upgrade N business pages", with what the
+// plan below has in brackets like the other raised numbers.
+const PAGES_EXTRA: Partial<Record<PlanSlug, string>> = {
+  growth: ', like a second location (Starter has 1)',
+  premium: ' (Growth has 2)',
+}
 function pagesLine(slug: PlanSlug): string {
   const cap = pageCap(slug)
-  return cap === 1 ? 'Covers 1 of your pages' : `Covers up to ${cap} of your pages`
+  const base = cap === 1 ? 'Upgrade 1 business page' : `Upgrade up to ${cap} business pages`
+  return `${base}${PAGES_EXTRA[slug] ?? ''}`
 }
 
 // Ticket 242 (founder, 2026-11-21): each plan says what AI helps with, and the
@@ -107,9 +114,12 @@ function swapLines(
   })
 }
 
+/** Starter's first added line (ticket 338). The Starter cards link it to /example. */
+export const STARTER_FULL_PAGE_LINE = 'The full customizable page, in the look you choose'
+
 const AI_JOBS: Record<Exclude<PlanSlug, 'free'>, string> = {
   starter:
-    'AI help with your page text, Instagram captions, review replies, and Happening now posts, plus a monthly read of your numbers',
+    'AI help with your page text, Instagram captions, review replies, and promotions, plus a monthly read of your numbers',
   growth: GROWTH_AI_LINE,
   premium: 'The most AI help of any plan',
 }
@@ -143,7 +153,7 @@ export const PLANS: PlanMeta[] = [
     price_monthly: 0,
     price_yearly: 0,
     features: [
-      'Your page with hours, contact info, and website',
+      'A basic page with hours, contact info, and website',
       'A short description (up to 300 characters)',
       'Up to 3 photos',
       'Up to 3 details customers filter by, like outdoor seating',
@@ -163,9 +173,11 @@ export const PLANS: PlanMeta[] = [
     price_yearly: 182,
     features: [
       'Everything in Free',
+      // Ticket 338 (founder, 2026-12-08): the full page is Starter's biggest
+      // selling point, so it leads; the cards link it to /example.
+      STARTER_FULL_PAGE_LINE,
       aiLine('starter'),
       pagesLine('starter'),
-      'The full page, in the look you choose',
       'Your logo as your map pin, once your page is claimed',
       'Up to 10 photos (Free has 3)',
       'A video on your page, your own upload or a link',
@@ -174,8 +186,8 @@ export const PLANS: PlanMeta[] = [
       'Up to 10 details customers filter by (Free has 3)',
       'A common questions section (up to 5)',
       'Social links on your page',
-      '1 extra button on your page, next to your main one',
-      'A Happening now post on your page and city page, 1 at a time',
+      '1 extra CTA button on your page',
+      'Promote a sale, event, or news at the top of your page, 1 post at a time',
       'Reply to reviews in public',
       'A simple analytics dashboard: views, saves, and taps over the last 30 days',
     ],
@@ -199,8 +211,8 @@ export const PLANS: PlanMeta[] = [
       'Up to 25 photos (Starter has 10)',
       'Up to 3 videos (Starter has 1)',
       'No limit on common questions or details customers filter by',
-      'Up to 3 Happening now posts at a time (Starter has 1)',
-      'Up to 2 extra buttons on your page (Starter has 1)',
+      'Up to 3 promotions running at a time (Starter has 1)',
+      'Up to 2 extra CTA buttons on your page (Starter has 1)',
       GROWTH_ANALYTICS_LINE,
     ],
     finePrint: aiFinePrint('growth'),
@@ -222,8 +234,8 @@ export const PLANS: PlanMeta[] = [
       PREMIUM_STOREFRONT_LINE,
       PREMIUM_JOB_LINE,
       'Up to 50 photos (Growth has 25)',
-      'Up to 5 Happening now posts at a time (Growth has 3)',
-      'Up to 3 extra buttons on your page (Growth has 2)',
+      'Up to 5 promotions running at a time (Growth has 3)',
+      'Up to 3 extra CTA buttons on your page (Growth has 2)',
       'Link up to 3 locations so each page lists the others',
       'Your community spend view, once 5 or more receipts are logged',
       'A named support contact',
