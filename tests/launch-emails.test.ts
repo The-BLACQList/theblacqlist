@@ -88,6 +88,13 @@ describe.each(CASES)('$name', ({ copy, subject, element }) => {
     expect(html).toContain(`href="${copy.cta.href}"`)
     expect(html).toContain(copy.cta.label)
     for (const block of copy.body) expect(text).toContain(block.text)
+    for (const block of copy.afterCta ?? []) expect(text).toContain(block.text)
+    if (copy.closing) expect(text).toContain(copy.closing)
+    if (copy.signature) expect(text).toContain(copy.signature.name)
+    if (copy.ps) {
+      expect(html).toContain(`href="${copy.ps.url}"`)
+      if (copy.ps.label) expect(html).toContain(`>${copy.ps.label}</a>`)
+    }
     expect(html).toContain(`href="${UNSUB}"`)
     expect(html).toContain('Unsubscribe')
   })

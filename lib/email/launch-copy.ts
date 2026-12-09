@@ -38,10 +38,17 @@ export interface LaunchEmailCopy {
   greeting: string
   body: readonly LaunchEmailBlock[]
   cta: LaunchEmailLink
+  /** Paragraphs that follow the button (E1, founder copy 9 Dec). */
+  afterCta?: readonly LaunchEmailBlock[]
+  /** A sign-off line above the signature, such as "With appreciation,". */
+  closing?: string
   /** Present only where the draft signs the email. */
   signature?: { name: string; title: string }
-  /** P.S. text before the link, the link itself, and the closing punctuation. */
-  ps?: { lead: string; url: string; tail: string }
+  /**
+   * P.S. text before the link, the link itself, and the closing punctuation.
+   * With a label the link reads as the label; without one it shows the URL.
+   */
+  ps?: { lead: string; url: string; tail: string; label?: string }
 }
 
 const p = (text: string): LaunchEmailBlock => ({ kind: 'p', text })
@@ -113,34 +120,45 @@ export function w1Copy(opening: W1Opening): LaunchEmailCopy {
   }
 }
 
+// E1 body: the founder's own copy, 9 Dec 2026 (relayed by Ops 6c, recorded in
+// Ops public-flip/notes/e1-founder-copy-2026-12-09.md). Subject, preheader and
+// button kept from 7 Dec. Marketing 54 owns the copy and may restore the
+// "You signed up" opening or the body unsubscribe line (adaa94): a draft until
+// Marketing confirms.
 export const E1_COPY: LaunchEmailCopy = {
   id: 'e1',
   subjects: ['The BLACQList Is Open', 'Find & Be Found starts today'],
   preheader: 'Hundreds of businesses across the US, Black-owned front and center, and one place to start.',
   greeting: 'Hi,',
   body: [
-    p('You signed up to hear the moment The BLACQList went live. This week it opened to everyone.'),
+    p("The wait is over! The BLACQList is officially live, and we're so glad you're here."),
     p(
-      'The BLACQList is a national place to find Black-owned businesses. The first Pages are in Atlanta, Chicago, Houston, Los Angeles, New Orleans and Washington DC, and owners anywhere in the US can join. More than 750 businesses were on the map before launch.'
+      'We built The BLACQList to make discovering, connecting with, and supporting Black-owned businesses a little more effortless, wherever you are.'
     ),
     p(
-      'If you are not sure where to begin, start with our first collection, Atlanta Soul Food & Southern Icons. Then search your own city and see who is already here.'
+      "We're opening our doors with more than 750 businesses already on the map, with Pages across Atlanta, Chicago, Houston, Los Angeles, New Orleans, and Washington, D.C. And we're just getting started."
     ),
-    p('When you find a place you love, save it so you can come back to it.'),
     p(
-      "We'll send a few more launch updates over the next few weeks. If you'd rather not get them, unsubscribe at the bottom of this email."
+      'Not sure where to begin? Explore our first curated collection, Atlanta Soul Food & Southern Icons, or search your own city. Discover something new, rediscover an old favorite, and save the places you love along the way.'
     ),
-    p('Thank you for waiting with us.'),
   ],
   cta: {
     label: 'Explore Your City',
     href: 'https://theblacqlist.com/discover?utm_source=resend&utm_medium=email&utm_campaign=public-launch&utm_content=e1',
   },
-  signature: FOUNDER_SIGNATURE,
+  afterCta: [
+    p(
+      "Over the next few weeks, we'll share more about what's here, what's coming, and how you can be part of what we're building."
+    ),
+    p("Thank you for being here from the beginning. We're excited to grow with you."),
+  ],
+  closing: 'With appreciation,',
+  signature: { name: 'Chalece D.', title: 'Founder, The BLACQList' },
   ps: {
-    lead: 'If you run a Black-owned business, your Page may already be here. Claiming it is free at ',
+    lead: 'Own a majority Black-owned business? You belong here, too. ',
+    label: 'Claim your Page for free',
     url: 'https://theblacqlist.com/claim?utm_source=resend&utm_medium=email&utm_campaign=public-launch&utm_content=e1-ps',
-    tail: ". If it isn't there yet, you can create one.",
+    tail: " or create one if you're not already on the map.",
   },
 }
 

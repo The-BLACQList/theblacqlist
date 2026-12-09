@@ -102,6 +102,14 @@ export function LaunchLayout({
               {copy.cta.label}
             </Button>
 
+            {copy.afterCta?.map((block, i) => (
+              <Text key={`after-${i}`} style={paragraph}>
+                {block.text}
+              </Text>
+            ))}
+
+            {copy.closing && <Text style={paragraph}>{copy.closing}</Text>}
+
             {copy.signature && (
               <Text style={signature}>
                 {copy.signature.name}
@@ -114,7 +122,7 @@ export function LaunchLayout({
               <Text style={ps}>
                 <strong>P.S.</strong> {copy.ps.lead}
                 <Link href={copy.ps.url} style={inlineLink}>
-                  {copy.ps.url}
+                  {copy.ps.label ?? copy.ps.url}
                 </Link>
                 {copy.ps.tail}
               </Text>
