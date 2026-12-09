@@ -122,16 +122,18 @@ export function w1Copy(opening: W1Opening): LaunchEmailCopy {
 
 // E1 body: the founder's own copy, 9 Dec 2026 (relayed by Ops 6c, recorded in
 // Ops public-flip/notes/e1-founder-copy-2026-12-09.md). Subject, preheader and
-// button kept from 7 Dec. Marketing 54 owns the copy and may restore the
-// "You signed up" opening or the body unsubscribe line (adaa94): a draft until
-// Marketing confirms.
+// button kept from 7 Dec. Consent and unsubscribe sentences added back on the
+// founder's re-sign apr_e1-founder-wording-re-sign_a05476 (Marketing 54,
+// dec_e1-goes-out-in-chalece-s-own-wording-wit_817869, 9 Dec).
 export const E1_COPY: LaunchEmailCopy = {
   id: 'e1',
   subjects: ['The BLACQList Is Open', 'Find & Be Found starts today'],
   preheader: 'Hundreds of businesses across the US, Black-owned front and center, and one place to start.',
   greeting: 'Hi,',
   body: [
-    p("The wait is over! The BLACQList is officially live, and we're so glad you're here."),
+    p(
+      "The wait is over! The BLACQList is officially live, and we're so glad you're here. You're getting this because you signed up to hear when we launched."
+    ),
     p(
       'We built The BLACQList to make discovering, connecting with, and supporting Black-owned businesses a little more effortless, wherever you are.'
     ),
@@ -148,7 +150,7 @@ export const E1_COPY: LaunchEmailCopy = {
   },
   afterCta: [
     p(
-      "Over the next few weeks, we'll share more about what's here, what's coming, and how you can be part of what we're building."
+      "Over the next few weeks, we'll share more about what's here, what's coming, and how you can be part of what we're building. If you'd rather not get these, you can unsubscribe at the bottom of this email."
     ),
     p("Thank you for being here from the beginning. We're excited to grow with you."),
   ],
