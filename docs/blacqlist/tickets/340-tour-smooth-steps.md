@@ -1,6 +1,6 @@
 # Ticket 340: Tour Smooth Steps
 
-**Status:** Open PR. Code only, no migration. The tour is ON in prod (`FEATURE_SITE_TOUR`, since about 15:00 ET on 8 Dec), so this reaches real visitors once merged.
+**Status:** Merged #488 `5bfcbc4f` 2026-12-08. Code only, no migration. The tour is ON in prod (`FEATURE_SITE_TOUR`, since about 15:00 ET on 8 Dec), so this reaches real visitors once merged.
 
 ## Why
 
