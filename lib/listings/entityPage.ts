@@ -416,11 +416,12 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
     { data: orderLinkData },
     { data: stockistData },
   ] = await Promise.all([
+    // services has no deleted_at: rows are hard-deleted (deleteService).
+    // A deleted_at filter here failed every read, so pages showed no services (341).
     supabase
       .from('services')
       .select('id, name, description, price_display, display_order')
       .eq('listing_id', raw.id)
-      .is('deleted_at', null)
       .order('display_order'),
     supabase
       .from('media_attachments')
