@@ -118,6 +118,21 @@ describe.each(CASES)('$name', ({ copy, subject, element }) => {
   })
 })
 
+describe('button alignment', () => {
+  // The button sits in a centred cell only in E1 (founder 9 Dec).
+  const centred = /text-align:center[^>]*>(?:(?!<\/td>)[\s\S])*?<a[^>]*href="https:\/\/theblacqlist\.com\/discover/
+
+  it('centres the E1 button', async () => {
+    const html = await render(createElement(LaunchE1LiveEmail, { unsubscribeUrl: UNSUB, postalAddress: '1 Test Street' }))
+    expect(html).toMatch(centred)
+  })
+
+  it.each(CASES.filter((c) => c.name !== 'E1'))('leaves the $name button where it was', async ({ element }) => {
+    const html = await render(element({ unsubscribeUrl: UNSUB, postalAddress: '1 Test Street' }))
+    expect(html).not.toMatch(centred)
+  })
+})
+
 describe('W1 opening line', () => {
   it('differs between A and B and is the first paragraph', () => {
     expect(w1Copy('A').body[0]?.text).toBe('Thank you for joining the list early.')

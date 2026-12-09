@@ -10,5 +10,5 @@ import { LaunchLayout, type LaunchEmailFrameProps } from './launch-layout'
 export const LAUNCH_E1_SUBJECT = E1_COPY.subjects[0]
 
 export function LaunchE1LiveEmail(props: LaunchEmailFrameProps) {
-  return <LaunchLayout copy={E1_COPY} {...props} />
+  return <LaunchLayout copy={E1_COPY} ctaAlign="center" {...props} />
 }

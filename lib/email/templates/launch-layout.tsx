@@ -51,6 +51,8 @@ export interface LaunchEmailFrameProps {
 
 interface LaunchLayoutProps extends LaunchEmailFrameProps {
   copy: LaunchEmailCopy
+  /** Where the button sits. E1 centres it (founder 9 Dec); the rest keep it left. */
+  ctaAlign?: 'left' | 'center'
 }
 
 export function LaunchLayout({
@@ -59,6 +61,7 @@ export function LaunchLayout({
   postalAddress,
   siteUrl = DEFAULT_SITE_URL,
   logoSrc,
+  ctaAlign = 'left',
 }: LaunchLayoutProps) {
   const address = postalAddress?.trim() || null
   const logo = logoSrc ?? `${siteUrl}${LOCKUP_EMAIL_PATH}`
@@ -98,9 +101,17 @@ export function LaunchLayout({
               )
             )}
 
-            <Button href={copy.cta.href} style={button}>
-              {copy.cta.label}
-            </Button>
+            {ctaAlign === 'center' ? (
+              <Section style={ctaCentered}>
+                <Button href={copy.cta.href} style={button}>
+                  {copy.cta.label}
+                </Button>
+              </Section>
+            ) : (
+              <Button href={copy.cta.href} style={button}>
+                {copy.cta.label}
+              </Button>
+            )}
 
             {copy.afterCta?.map((block, i) => (
               <Text key={`after-${i}`} style={paragraph}>
@@ -233,6 +244,10 @@ const button: React.CSSProperties = {
   margin: '8px 0 24px',
   padding: '12px 28px',
   textDecoration: 'none',
+}
+
+const ctaCentered: React.CSSProperties = {
+  textAlign: 'center',
 }
 
 const signature: React.CSSProperties = {
