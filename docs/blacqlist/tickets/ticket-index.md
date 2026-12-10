@@ -1,6 +1,6 @@
 # BLACQList Dev Ticket Index
 
-**Total tickets:** 281
+**Total tickets:** 282
 **Phases:** 0–18, plus V1 / V1.5 monetization work
 **Last updated:** 2026-12-02
 
@@ -342,3 +342,4 @@
 | [352](352-see-on-map.md) | See on Map From a Discover Card: cards with a map pin get "See on Map", which opens the map on the same search with that pin selected (`focus=<id>`, dropped from the address once open); Back to the map returns to the camera you left (sessionStorage, this tab only). Last of the Discover + Map blend (344–352) | V1 | P3 | 347 | Merged #501 `82a7b08f` | Founder 10 Dec "go ahead with 352"; code only |
 | [353](353-tour-intro-smooth.md) | Tour Opening Hands to the Question: the opening and the question are one screen that stays mounted, so the page never flashes through; the opening's words ease out, the dark fades off the question's glass and the gold mark glides to its place (420 ms) instead of jumping (up to 432 px in one frame on a tablet). Back to the question no longer shows the page bare. Reduced motion unchanged | V1 | P2 | 340 | Merged #496 `0459bf41` | Founder 10 Dec: "skip/stutter between the welcome slide and the 'Do you own a Black-owned business?' slide"; tour ON in prod; code only |
 | [354](354-tour-longer-holds.md) | Tour Holds Each Card Longer: the opening ("Welcome to The BLACQList") holds 2.4 s instead of 1.6 s and each chapter card 1.6 s instead of 1.0 s before moving on by itself; the moves between them are unchanged | V1 | P2 | 353 | Open PR | Founder 10 Dec: "hold each frame a little longer before moving on"; tour ON in prod; code only |
+| [355](355-product-photos-real-plus-styled.md) | Product Photos, a Real Main Photo Plus Styled Images: every product for sale needs a real Main photo + 1 more real photo (and one per variant that looks different); up to 6 Styled images (lifestyle, in use, infographics) where AI may build the scene but never the item; AI-edited file in a real slot → "Move It to Styled Images?" or hold for review; fully AI-made refused; private Proof Photo on report or spot check (7 days) | V1.5 | P1 | 222, 223, 300 | Decided (docs); code ships in 222/223 at Shop go-live | Founder workshop 10 Dec, all recommended picks; amends 222, 223, product-photo-policy.md, Seller Agreement §10.3 |

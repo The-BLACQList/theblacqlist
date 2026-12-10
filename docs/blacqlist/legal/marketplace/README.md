@@ -22,7 +22,7 @@ No attorney or CPA is engaged yet.
 | [seller-agreement.md](seller-agreement.md) | The full Seller Agreement | Counsel, sellers |
 | [buyer-terms.md](buyer-terms.md) | Shop Purchase Terms, and the proposed change to Terms §10 | Counsel, shoppers |
 | [prohibited-and-restricted-items.md](prohibited-and-restricted-items.md) | What can't be sold, and the conditions for food, cosmetics, children's products and supplements | Counsel, sellers |
-| [product-photo-policy.md](product-photo-policy.md) | Real photos for physical products, allowed edits, checks and strikes | Sellers, founder |
+| [product-photo-policy.md](product-photo-policy.md) | Real Main + Real photos for physical products, Styled images, allowed edits, checks, Proof Photos and strikes | Sellers, founder |
 | [shipping-and-delivery-policy.md](shipping-and-delivery-policy.md) | Shipping profiles, Mail Order Rule timing, delivery | Counsel, sellers, shoppers |
 | [returns-refunds-buyer-protection.md](returns-refunds-buyer-protection.md) | Seller return policies and the platform minimum | Counsel, sellers, shoppers |
 | [digital-products-policy.md](digital-products-policy.md) | Delivery, licence, refund consent checkbox, AI content disclosure | Counsel, sellers, shoppers |
@@ -42,7 +42,7 @@ No attorney or CPA is engaged yet.
 - BLACQList handles refunds and disputes up front and recovers from the seller.
 - BLACQList is marketplace facilitator. Stripe Tax calculates. Registrations are the CPA's call.
 - Checkout on BLACQList only. No link-out for products.
-- Real photos only for physical products, with per-photo confirmation, metadata checks, first 3 products reviewed, 3 strikes suspend.
+- Real photos for physical products (a real Main photo + 1 more real photo; up to 6 Styled images where the item is still real, ticket 355), with per-photo confirmation, metadata checks, first 3 products reviewed, Proof Photos on request, 3 strikes suspend.
 - Sold-out items hide on their own.
 - Shipping to the 50 states and DC. Mail Order Rule timing, corrected on 2026-11-13: seller reminder 1 business day before ship-by, delay notice no later than ship-by, auto-cancel at ship-by plus 7 days.
 - Buyer protection minimum: defective, damaged, wrong, not received, not as described.
