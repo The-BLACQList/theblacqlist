@@ -49,6 +49,7 @@ import { getAssistantState, useAssistant } from '@/lib/assistant/store'
 import { setCueOnMap } from '@/lib/assistant/mapBridge'
 import { cueMapPicks } from '@/lib/map/cuePicks'
 import { listHref } from '@/lib/listings/viewHref'
+import { offMapCount } from '@/lib/map/offMap'
 import { CUE_PICKS_KEY } from '@/lib/listings/cuePicksParam'
 import { ViewPill } from '@/components/discovery/ViewPill'
 
@@ -627,6 +628,13 @@ function MapExplorer() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listingsReady, cueKey])
 
+  // The search's results with no pin get a line, never a silent gap (ticket
+  // 349): Discover's total less the pins, so the two add up to the list.
+  const offMap =
+    filters.searchIds && search.answer && !showingCue && !near
+      ? offMapCount(search.answer.total, filtered.length)
+      : null
+
   const cueCount = showingCue ? filtered.length : 0
   const cueSaid =
     cueCount === 1
@@ -669,6 +677,7 @@ function MapExplorer() {
     near,
     // The address is the search, so the list view opens on the same one.
     discoverHref: listHref(address),
+    offMap,
   }
   const message =
     locateNotice ??

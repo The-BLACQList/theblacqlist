@@ -20,6 +20,7 @@ interface Props extends MapResultsProps, Pick<MapViewProps, 'showingCue' | 'onSh
  */
 export function MapBottomSheet(props: Props) {
   const { reduceMotion, selectedId, inViewCount, loading, loadError, near, listings, showingCue, onShowAll } = props
+  const offMap = !loading && !loadError ? props.offMap : null
   const [expanded, setExpanded] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const sheetRef = useRef<HTMLElement>(null)
@@ -74,6 +75,14 @@ export function MapBottomSheet(props: Props) {
               : near
                 ? `${inViewCount} within ${near.radiusMiles} mi`
                 : `${inViewCount} in view`}
+            {/* A phone keeps its map: the count rides on the heading, and the
+                List pill just above is the way to the rest. */}
+            {offMap && (
+              <span data-off-map="" className="text-[13px] font-normal text-charcoal">
+                {' '}
+                · {offMap.off.toLocaleString('en-US')} Not on the Map
+              </span>
+            )}
           </h2>
           {near && !loadError && (
             <p className="text-[12px] text-charcoal map-tiny:hidden">Nearest first. Only businesses with a map pin show here.</p>

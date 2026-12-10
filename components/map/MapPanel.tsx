@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { MapResultsList } from '@/components/map/MapResultsList'
+import { OffMapLine } from '@/components/map/OffMapLine'
 import { CITY_CHOICES } from '@/components/map/mapStyle'
 import type { MapResultsProps, MapViewProps } from '@/lib/map/types'
 
@@ -19,7 +20,7 @@ interface Props extends MapViewProps, MapResultsProps {
  */
 export function MapPanel(props: Props) {
   const { citySlug, onCity, showingCue, onShowAll, near } = props
-  const { reduceMotion, selectedId, loading, loadError, inViewCount } = props
+  const { reduceMotion, selectedId, loading, loadError, inViewCount, offMap, discoverHref } = props
   const scrollRef = useRef<HTMLDivElement>(null)
 
   // A pin click selects a card that may be off-screen in the panel: bring it in.
@@ -50,6 +51,7 @@ export function MapPanel(props: Props) {
         </div>
         {near && <p className="text-[12.5px] text-charcoal">Only businesses with a map pin show here.</p>}
         {showingCue && <CuePicksLine onShowAll={onShowAll} />}
+        {offMap && !loading && !loadError && <OffMapLine offMap={offMap} href={discoverHref ?? '/discover'} />}
       </div>
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
         <MapResultsList {...props} variant="grid" />
