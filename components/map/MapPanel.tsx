@@ -40,14 +40,13 @@ export function MapPanel(props: Props) {
       className="flex w-[480px] shrink-0 flex-col border-r border-hairline bg-off-white"
     >
       <div className="flex flex-col gap-4 px-6 pb-4 pt-6">
-        <div className="relative">
-          {/* List | Map (ticket 347): the same search on the list. */}
-          <ViewSwitch
-            current="map"
-            href={props.discoverHref ?? '/discover'}
-            className="absolute right-0 top-0"
-          />
-          <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-amber">The map</p>
+        <div>
+          {/* List | Map (ticket 347): the same search on the list. On the
+              eyebrow's row, so a long city name never runs under it. */}
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-amber">The map</p>
+            <ViewSwitch current="map" href={props.discoverHref ?? '/discover'} />
+          </div>
           <h1 className="mt-1 font-headline text-[52px] font-medium leading-none tracking-[-0.02em] text-ink">
             {CITY_CHOICES.find((c) => c.slug === citySlug)?.label ?? 'The Map'}
           </h1>
