@@ -1,6 +1,6 @@
 # Ticket 352: See on Map From a Discover Card
 
-**Status:** In review. PR pending founder OK. Code only, no migration.
+**Status:** DONE. Merged #501 `82a7b08f` 2026-12-10 (founder "merge 352"), prod OK: flows 5/5, 0 error logs. Code only, no migration.
 
 ## Why
 
