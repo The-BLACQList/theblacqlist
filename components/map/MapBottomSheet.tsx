@@ -43,15 +43,18 @@ export function MapBottomSheet(props: Props) {
   }, [])
 
   // A pin tap selects a card that may be off-screen in the strip: bring it in.
+  // See on Map (ticket 352) selects a pin before the camera reaches it, so
+  // this waits for the card to join the strip.
+  const chosenId = chosen?.id ?? null
   useEffect(() => {
-    if (!selectedId) return
-    const card = scrollRef.current?.querySelector(`[data-listing-id="${CSS.escape(selectedId)}"]`)
+    if (!chosenId) return
+    const card = scrollRef.current?.querySelector(`[data-listing-id="${CSS.escape(chosenId)}"]`)
     card?.scrollIntoView({
       block: 'nearest',
       inline: 'center',
       behavior: reduceMotion ? 'auto' : 'smooth',
     })
-  }, [selectedId, reduceMotion])
+  }, [chosenId, reduceMotion])
 
   return (
     <section

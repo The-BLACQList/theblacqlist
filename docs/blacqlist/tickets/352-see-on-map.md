@@ -22,6 +22,7 @@ The last ticket of the founder's 10 Dec pick, "One search, two views" (plan: tic
 - `app/(public)/discover/(index)/page.tsx`, `app/(public)/discover/[citySlug]/page.tsx`, `app/(public)/search/page.tsx`: pass the page's map link to both grids (results and Cue's picks).
 - `lib/map/cameraMemory.ts` (new): the saved camera, keyed by address without `focus`; `cameBack` (a popstate to this address in the last 30 s, or a whole-page Back).
 - `components/map/MapExplore.tsx`: opens `focus`, drops it, saves the camera on each move and address change, opens on the saved camera after Back.
+- `components/map/MapBottomSheet.tsx`: the phone's card strip centres the chosen card when it joins the strip, not only when the pin is chosen. See on Map picks the pin before the camera gets there, so the strip used to stay on another card.
 
 ## Tests
 
