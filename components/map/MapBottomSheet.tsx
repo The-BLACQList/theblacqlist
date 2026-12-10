@@ -3,21 +3,23 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { MapResultsList } from '@/components/map/MapResultsList'
-import type { MapResultsProps } from '@/lib/map/types'
+import { CuePicksLine } from '@/components/map/MapPanel'
+import type { MapResultsProps, MapViewProps } from '@/lib/map/types'
 import { cn } from '@/lib/utils'
 
-interface Props extends MapResultsProps {
+interface Props extends MapResultsProps, Pick<MapViewProps, 'showingCue' | 'onShowAll'> {
   reduceMotion: boolean
 }
 
 /**
- * Phone sheet: a snap-scrolling strip of photo cards under the map. "List"
- * lifts the sheet and stacks the cards so every business is reachable by scroll.
+ * Phone sheet: a snap-scrolling strip of photo cards under the map. "All Cards"
+ * lifts the sheet and stacks the cards so every business is reachable by scroll
+ * ("List" is the floating pill's, which goes to the list view: ticket 347).
  * The shorter the window, the less of it the closed sheet takes (ticket 285): row
- * cards, then one line with the count, or the chosen business, beside List.
+ * cards, then one line with the count, or the chosen business, beside All Cards.
  */
 export function MapBottomSheet(props: Props) {
-  const { reduceMotion, selectedId, inViewCount, loading, loadError, near, listings } = props
+  const { reduceMotion, selectedId, inViewCount, loading, loadError, near, listings, showingCue, onShowAll } = props
   const [expanded, setExpanded] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const sheetRef = useRef<HTMLElement>(null)
@@ -76,6 +78,7 @@ export function MapBottomSheet(props: Props) {
           {near && !loadError && (
             <p className="text-[12px] text-charcoal map-tiny:hidden">Nearest first. Only businesses with a map pin show here.</p>
           )}
+          {showingCue && <CuePicksLine onShowAll={onShowAll} className="flex flex-wrap items-center gap-x-2 map-tiny:hidden" />}
           {/* One line has no room for the chosen card, so its name leads to the Page. */}
           {chosen && !expanded && (
             <Link
@@ -93,7 +96,7 @@ export function MapBottomSheet(props: Props) {
           aria-expanded={expanded}
           className="min-h-11 shrink-0 rounded-xl border border-ink/80 bg-white px-5 text-[14px] font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
         >
-          {expanded ? 'Map' : 'List'}
+          {expanded ? 'Map' : 'All Cards'}
         </button>
       </div>
       <div

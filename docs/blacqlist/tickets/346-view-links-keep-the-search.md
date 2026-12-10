@@ -1,6 +1,6 @@
 # Ticket 346: Links Between the List and the Map Keep the Search
 
-**Status:** Open PR. Code only, no migration.
+**Status:** Merged #494 `6abe21eb` (2026-12-10). Code only, no migration.
 
 ## Why
 
@@ -9,7 +9,7 @@ The founder's pick on 10 Dec was "One search, two views": moving between Discove
 - On a thin Discover search, "Open the map" went to a bare `/map`.
 - When the map can't load, "Browse on Discover Instead" went to a bare `/discover`, even with a city picked.
 
-This ticket adds the one helper every link between the views will use (the switch in 350 and the phone pill in 351 too) and points the two existing links at it.
+This ticket adds the one helper every link between the views will use (the List | Map switch and the phone pill too, first planned as 350 and 351 and built in 347) and points the two existing links at it.
 
 ## What Changes
 

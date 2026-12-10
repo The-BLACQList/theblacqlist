@@ -101,17 +101,23 @@ describe('cueMapPicks', () => {
 
 describe('the Cue picks filter', () => {
   it('is off in NO_FILTERS', () => {
-    expect(NO_FILTERS.ids).toBeNull()
+    expect(NO_FILTERS.cueIds).toBeNull()
     expect(filterListings(MAP, NO_FILTERS)).toHaveLength(4)
   })
 
   it('shows only Cue’s businesses while set', () => {
-    expect(ids(filterListings(MAP, { ...NO_FILTERS, ids: ['b', 'd'] }))).toEqual(['b', 'd'])
-    expect(filterListings(MAP, { ...NO_FILTERS, ids: [] })).toEqual([])
+    expect(ids(filterListings(MAP, { ...NO_FILTERS, cueIds: ['b', 'd'] }))).toEqual(['b', 'd'])
+    expect(filterListings(MAP, { ...NO_FILTERS, cueIds: [] })).toEqual([])
+  })
+
+  it('wins over the search answer while set (ticket 347)', () => {
+    const searchIds = new Set(['a', 'c'])
+    expect(ids(filterListings(MAP, { ...NO_FILTERS, searchIds, cueIds: ['b'] }))).toEqual(['b'])
+    expect(ids(filterListings(MAP, { ...NO_FILTERS, searchIds }))).toEqual(['a', 'c'])
   })
 
   it('counts as a filter, so Clear All shows and clears it', () => {
-    expect(activeFilterCount({ ...NO_FILTERS, ids: ['a'] })).toBe(1)
+    expect(activeFilterCount({ ...NO_FILTERS, cueIds: ['a'] })).toBe(1)
   })
 })
 
@@ -125,10 +131,13 @@ describe('wiring', () => {
     expect(controls).toContain('size-11')
   })
 
-  it('gives the chip row a Show All while Cue’s picks show', () => {
-    const src = read('components/map/MapFilterControls.tsx')
-    expect(src).toContain('onFilters({ ids: null })')
-    expect(src).toContain('Show All')
+  it('says Cue’s Picks with a Show All while they show, in the panel and the sheet (ticket 348)', () => {
+    const line = read('components/map/MapPanel.tsx')
+    expect(line).toContain('Cue’s Picks')
+    expect(line).toContain('Show All')
+    expect(line).toContain('{showingCue && <CuePicksLine')
+    expect(read('components/map/MapBottomSheet.tsx')).toContain('{showingCue && <CuePicksLine')
+    expect(read('components/map/MapExplore.tsx')).toContain("onShowAll: () => setParam(CUE_PICKS_KEY, '')")
   })
 
   it('offers See on Map only on the phone sheet', () => {

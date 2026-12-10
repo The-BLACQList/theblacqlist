@@ -1,8 +1,16 @@
 'use client'
 
 import { useRouter, useSearchParams, usePathname } from 'next/navigation'
-import { useCallback } from 'react'
+import { createContext, useCallback, useContext } from 'react'
 import type { Route } from 'next'
+
+/**
+ * How a filter change moves to its new address. Discover leaves it unset and
+ * navigates with the router. The map (ticket 347) sets it to a plain
+ * `history.pushState`: Next keeps `useSearchParams` in step, the page never
+ * reloads, and the map canvas is never torn down. Back still steps through.
+ */
+export const FacetNavContext = createContext<((href: string) => void) | null>(null)
 
 /**
  * Shared URL-as-state helpers for the faceted discovery filters. The URL is the
@@ -18,14 +26,17 @@ export function useFacetParams() {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
+  const navigate = useContext(FacetNavContext)
 
   const push = useCallback(
     (params: URLSearchParams) => {
       params.delete('page') // any filter change returns to the first page
       const qs = params.toString()
-      router.push((qs ? `${pathname}?${qs}` : pathname) as Route, { scroll: false })
+      const href = qs ? `${pathname}?${qs}` : pathname
+      if (navigate) navigate(href)
+      else router.push(href as Route, { scroll: false })
     },
-    [pathname, router]
+    [pathname, router, navigate]
   )
 
   const setParam = useCallback(

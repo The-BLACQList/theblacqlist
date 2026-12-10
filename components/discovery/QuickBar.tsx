@@ -43,6 +43,12 @@ const swipeRow =
 interface QuickBarProps extends FacetSidebarProps {
   /** Results for the current URL, for "Show N Results" in All Filters. */
   total: number
+  /**
+   * The map (ticket 348, founder 2026-12-10): the category rows show from
+   * `lg` up only, where the map has its panel; below that it is the phone
+   * layout and keeps its map. Categories stay in All Filters.
+   */
+  categoriesFrom?: 'lg'
 }
 
 /**
@@ -67,7 +73,7 @@ interface QuickBarProps extends FacetSidebarProps {
  * Everything here applies on tap and is a pressed button, so none of it gets
  * a chip under the bar (lib/listings/quickBar.ts barShown).
  */
-export function QuickBar({ tab, total, ...filters }: QuickBarProps) {
+export function QuickBar({ tab, total, categoriesFrom, ...filters }: QuickBarProps) {
   const { searchParams, setParam, setParams, getCsv, toggleCsv } = useFacetParams()
   const { state, locate, reset } = useLocate()
 
@@ -247,7 +253,7 @@ export function QuickBar({ tab, total, ...filters }: QuickBarProps) {
         <div
           role="group"
           aria-label={tab === 'creators' ? 'Kinds of creator' : 'Categories'}
-          className={swipeRow}
+          className={cn(swipeRow, categoriesFrom === 'lg' && 'max-lg:hidden')}
         >
           {row.map((c) => {
             // A group pill (a Businesses group, or Photography on Creators) is
@@ -270,7 +276,11 @@ export function QuickBar({ tab, total, ...filters }: QuickBarProps) {
       )}
 
       {subs.length > 0 && activeGroup && (
-        <div role="group" aria-label={`Kinds of ${activeGroup.name}`} className={swipeRow}>
+        <div
+          role="group"
+          aria-label={`Kinds of ${activeGroup.name}`}
+          className={cn(swipeRow, categoriesFrom === 'lg' && 'max-lg:hidden')}
+        >
           {subs.map((c) => {
             const on = activeSlug === c.slug
             return (
@@ -302,7 +312,13 @@ export function QuickBar({ tab, total, ...filters }: QuickBarProps) {
  * The Quick Bar's shape while the results load: the same rows at the same
  * heights, so nothing under it jumps when the bar arrives (ticket 272 rule).
  */
-export function QuickBarSkeleton({ tab }: { tab: DiscoverTab }) {
+export function QuickBarSkeleton({
+  tab,
+  categoriesFrom,
+}: {
+  tab: DiscoverTab
+  categoriesFrom?: 'lg'
+}) {
   const pill = 'h-11 shrink-0 rounded-full bg-pale-lavender'
   return (
     <div className="flex flex-col gap-1.5 pt-1.5 pb-2 md:gap-2 md:pt-2 md:pb-3" aria-hidden="true">
@@ -315,7 +331,7 @@ export function QuickBarSkeleton({ tab }: { tab: DiscoverTab }) {
         <div className={`${pill} w-40`} />
       </div>
       {tab !== 'events' && (
-        <div className="flex gap-2 overflow-hidden">
+        <div className={cn('flex gap-2 overflow-hidden', categoriesFrom === 'lg' && 'max-lg:hidden')}>
           {[24, 32, 28, 36, 24, 30].map((w, i) => (
             <div key={i} className="h-10 shrink-0 rounded-full bg-pale-lavender" style={{ width: w * 4 }} />
           ))}

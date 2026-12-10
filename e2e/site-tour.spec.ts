@@ -555,9 +555,17 @@ test.describe('Site tour', () => {
     expect(lightTop).toBeGreaterThanOrEqual(chipsBottom)
     await expect(page.locator('[data-map-phonebar]')).toHaveAttribute('inert', '')
     await expect(page.locator('[data-tour="map"]')).not.toHaveAttribute('inert', '')
-    // Turned, the light starts below the one row; smaller still, there is none.
+    // Turned, the light starts below the band (ticket 348: the map's top bar
+    // is in flow, search and tabs on one row); smaller still, there is none.
     await page.setViewportSize({ width: 844, height: 390 })
-    await expect(ring).toHaveAttribute('d', /^M-3 1[23]/)
+    await expect(ring).toHaveAttribute('d', /^M/)
+    await expect
+      .poll(async () => {
+        const top = Number((await ring.getAttribute('d'))?.match(/^M[-\d.]+ ([\d.]+)/)?.[1])
+        const bandBottom = await chips.evaluate((el) => el.getBoundingClientRect().bottom)
+        return top >= bandBottom - 4
+      })
+      .toBe(true)
     await page.setViewportSize({ width: 390, height: 664 })
     await expect(ring).toHaveAttribute('d', /^M/)
     for (const size of [{ width: 667, height: 375 }, { width: 568, height: 320 }]) {

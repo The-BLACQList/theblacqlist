@@ -1,29 +1,25 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
-import { FilterChips, FilterExtras } from '@/components/map/MapFilterControls'
-import { MapCityTabs } from '@/components/map/MapCityTabs'
-import { MapFiltersButton } from '@/components/map/MapFiltersButton'
+import { useEffect, useRef } from 'react'
 import { MapResultsList } from '@/components/map/MapResultsList'
-import { MapSearchInput } from '@/components/map/MapSearchInput'
 import { CITY_CHOICES } from '@/components/map/mapStyle'
-import { activeFilterCount } from '@/lib/map/filterListings'
-import type { MapFilterProps, MapResultsProps } from '@/lib/map/types'
+import type { MapResultsProps, MapViewProps } from '@/lib/map/types'
 
-interface Props extends MapFilterProps, MapResultsProps {
-  cityTotal: number
+interface Props extends MapViewProps, MapResultsProps {
   reduceMotion: boolean
 }
 
 /**
- * Desktop docked panel. The h1 names the city, then search, filters and the
- * photo-card grid. This list is the keyboard-first path to every business; the
- * canvas is an enhancement, never the only way in.
+ * Desktop docked panel, under the map's top bar (ticket 348): the search,
+ * tabs and filters are Discover's, in the bar above, so the panel holds only
+ * what is the map's own. The count in view, the city the camera shows, Cue's
+ * picks when they are showing, then the photo-card grid. This list is the
+ * keyboard-first path to every business; the canvas is an enhancement, never
+ * the only way in.
  */
 export function MapPanel(props: Props) {
-  const { filters, onFilters, categories, entityTypes, citySlug, onCity, onNearMe, onRadius, locating } = props
-  const { cityTotal, reduceMotion, selectedId, loading, loadError, inViewCount } = props
-  const [extrasOpen, setExtrasOpen] = useState(false)
+  const { citySlug, onCity, showingCue, onShowAll, near } = props
+  const { reduceMotion, selectedId, loading, loadError, inViewCount } = props
   const scrollRef = useRef<HTMLDivElement>(null)
 
   // A pin click selects a card that may be off-screen in the panel: bring it in.
@@ -38,71 +34,78 @@ export function MapPanel(props: Props) {
       aria-label="Businesses on the map"
       className="flex w-[480px] shrink-0 flex-col border-r border-hairline bg-off-white"
     >
-      <div className="flex flex-col gap-4 px-6 pb-4 pt-6">
-        <div>
-          <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-amber">The map</p>
-          <h1 className="mt-1 font-headline text-[52px] font-medium leading-none tracking-[-0.02em] text-ink">
-            {CITY_CHOICES.find((c) => c.slug === citySlug)?.label ?? 'The Map'}
-          </h1>
-          <p className="mt-2 text-[15px] text-charcoal">
-            {loading && cityTotal === 0
-              ? 'Loading businesses'
-              : `${cityTotal} Black-owned ${cityTotal === 1 ? 'business' : 'businesses'}`}
-          </p>
-        </div>
-        <MapCityTabs citySlug={citySlug} onCity={onCity} />
-        <div className="flex gap-2">
-          <MapSearchInput
-            id="map-search-desktop"
-            value={filters.query}
-            onChange={(query) => onFilters({ query })}
-            onEnter={props.onPlaceSearch}
-            placeHit={props.placeHit}
-            onGoToPlace={props.onGoToPlace}
-          />
-          <MapFiltersButton
-            count={activeFilterCount(filters)}
-            expanded={extrasOpen}
-            onToggle={() => setExtrasOpen((v) => !v)}
-            controls="map-filter-extras"
-          />
-        </div>
-        {extrasOpen && (
-          <div id="map-filter-extras">
-            <FilterExtras filters={filters} onFilters={onFilters} categories={categories} />
-          </div>
-        )}
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Quick filters">
-          <FilterChips
-            filters={filters}
-            onFilters={onFilters}
-            entityTypes={entityTypes}
-            onNearMe={onNearMe}
-            onRadius={onRadius}
-            locating={locating}
-          />
-        </div>
-        {!loadError && (
-          <div aria-live="polite">
-            <p className="text-[13px] text-charcoal">
+      <div className="flex flex-col gap-1 px-6 pb-3 pt-4">
+        <div className="flex items-center justify-between gap-3">
+          {!loadError ? (
+            <p aria-live="polite" className="text-[13px] text-charcoal">
               <span className="font-headline text-[17px] text-ink">
-                {loading
-                  ? 'Businesses'
-                  : filters.near
-                    ? `${inViewCount} within ${filters.near.radiusMiles} mi`
-                    : `${inViewCount} in view`}
+                {loading ? 'Businesses' : near ? `${inViewCount} within ${near.radiusMiles} mi` : `${inViewCount} in view`}
               </span>
-              {filters.near ? ' · nearest first' : ' · trusted first'}
+              {near ? ' · nearest first' : ' · trusted first'}
             </p>
-            {filters.near && (
-              <p className="mt-1 text-[12.5px] text-charcoal">Only businesses with a map pin show here.</p>
-            )}
-          </div>
-        )}
+          ) : (
+            <span />
+          )}
+          <MapCitySelect citySlug={citySlug} onCity={onCity} />
+        </div>
+        {near && <p className="text-[12.5px] text-charcoal">Only businesses with a map pin show here.</p>}
+        {showingCue && <CuePicksLine onShowAll={onShowAll} />}
       </div>
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
         <MapResultsList {...props} variant="grid" />
       </div>
     </section>
+  )
+}
+
+/**
+ * Where the camera is: one of the framed cities or the whole country. Like
+ * zoom it moves the map and narrows nothing; panning out still shows the
+ * neighbours.
+ */
+function MapCitySelect({ citySlug, onCity }: Pick<MapViewProps, 'citySlug' | 'onCity'>) {
+  const known = CITY_CHOICES.some((c) => c.slug === citySlug)
+  return (
+    <div className="shrink-0">
+      <label htmlFor="map-city-select" className="sr-only">
+        Show on the map
+      </label>
+      <select
+        id="map-city-select"
+        value={known ? citySlug : ''}
+        onChange={(e) => e.target.value && onCity(e.target.value)}
+        className="min-h-9 max-w-[180px] rounded-full border border-charcoal/20 bg-white px-3 font-subhead text-sm font-semibold text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
+      >
+        {!known && <option value="">This City</option>}
+        {CITY_CHOICES.map(({ slug, label }) => (
+          <option key={slug} value={slug}>
+            {label}
+          </option>
+        ))}
+      </select>
+    </div>
+  )
+}
+
+/**
+ * Cue's picks are showing (`cue=` in the address): the same words as
+ * Discover's list, so both views say it one way. Show All brings the search
+ * back.
+ */
+export function CuePicksLine({ onShowAll, className }: { onShowAll: () => void; className?: string }) {
+  return (
+    <div className={className ?? 'flex flex-wrap items-center gap-x-2 gap-y-1'}>
+      <p className="font-subhead text-sm font-semibold text-brand-black">Cue’s Picks</p>
+      <span aria-hidden="true" className="text-sm text-charcoal">
+        ·
+      </span>
+      <button
+        type="button"
+        onClick={onShowAll}
+        className="-my-3 inline-flex min-h-11 items-center font-subhead text-sm font-semibold text-amber underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
+      >
+        Show All
+      </button>
+    </div>
   )
 }

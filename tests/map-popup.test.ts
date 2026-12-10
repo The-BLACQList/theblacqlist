@@ -262,11 +262,16 @@ describe('filterListings', () => {
   })
 
   it('applies trust, category and type filters together', () => {
-    expect(filterListings(all, { ...NO_FILTERS, trustOnly: true })).toHaveLength(1)
+    // One trust level, as Discover's trust_tier (ticket 347).
+    expect(filterListings(all, { ...NO_FILTERS, trustTier: 'verified' })).toHaveLength(1)
+    expect(filterListings(all, { ...NO_FILTERS, trustTier: 'certified' })).toHaveLength(0)
     expect(filterListings(all, { ...NO_FILTERS, categorySlug: 'food', entityType: 'business' })).toHaveLength(1)
     // The type chip is a kind since 322: a restaurant is a Business.
     expect(filterListings(all, { ...NO_FILTERS, entityType: 'business' })).toHaveLength(2)
     expect(filterListings(all, { ...NO_FILTERS, entityType: 'event' })).toHaveLength(0)
-    expect(activeFilterCount({ ...NO_FILTERS, trustOnly: true, categorySlug: 'food' })).toBe(2)
+    const two = { ...NO_FILTERS, trustTier: 'verified', categorySlug: 'food' }
+    expect(activeFilterCount(two)).toBe(2)
+    // One tab is always on, so the kind is not counted.
+    expect(activeFilterCount({ ...NO_FILTERS, entityType: 'business' })).toBe(0)
   })
 })

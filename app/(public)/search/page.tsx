@@ -3,9 +3,9 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 
 import { Container } from '@/components/layout/container'
-import { SearchBar } from '@/components/discovery/SearchBar'
+import { SearchRow } from '@/components/discovery/SearchRow'
 import { DiscoveryGrid } from '@/components/discovery/DiscoveryGrid'
-import { queryListings, LISTINGS_PAGE_SIZE } from '@/lib/listings/query'
+import { loadListingsByIds, queryListings, LISTINGS_PAGE_SIZE } from '@/lib/listings/query'
 import { buildPageUrl } from '@/lib/listings/pagination'
 import { parseLocationParams } from '@/lib/listings/location-params'
 import {
@@ -18,6 +18,7 @@ import {
 import { TourWitness } from '@/components/tour/TourWitness'
 import { SearchAssist } from '@/components/discovery/SearchAssist'
 import { mapHref } from '@/lib/listings/viewHref'
+import { parseCuePicks, withoutCuePicks } from '@/lib/listings/cuePicksParam'
 import { CueSearchAnswer } from '@/components/discovery/CueSearchAnswer'
 import { shouldAssist, wantsCue } from '@/lib/search/assist'
 import { logZeroResultSearch } from '@/lib/search/zeroResultLog'
@@ -66,7 +67,13 @@ async function SearchResults({ searchParams }: { searchParams: SearchPageProps['
     // `query` is the trimmed form the empty-state check above already ran on.
     q: query,
   }
-  const result = await queryListings(listingParams)
+  const cueIds = parseCuePicks(params.cue)
+  const [result, picked] = await Promise.all([
+    queryListings(listingParams),
+    cueIds ? loadListingsByIds(cueIds) : Promise.resolve([]),
+  ])
+  // The map opened from here comes back here (`list=search`, ticket 347).
+  const viewHref = mapHref(params, null, 'search')
 
   // Anonymous zero-result log (ticket 142). Skipped when a radius or deep
   // filter could not run: that zero is an outage, not a gap in the directory.
@@ -104,7 +111,7 @@ async function SearchResults({ searchParams }: { searchParams: SearchPageProps['
     <SearchAssist
       params={listingParams}
       exactTotal={result.total}
-      mapHref={mapHref(params)}
+      mapHref={viewHref}
     />
   ) : undefined
 
@@ -132,6 +139,17 @@ async function SearchResults({ searchParams }: { searchParams: SearchPageProps['
       {/* "See Results Below" in the answer strip jumps here. */}
       <div id="search-results" tabIndex={-1} className="scroll-mt-24 outline-none" />
       <UnderstoodNote understood={result.understood} />
+      {picked.length > 0 ? (
+        // Cue's picks, carried from the map or Cue's answer (ticket 347).
+        <DiscoveryGrid
+          entities={picked}
+          total={picked.length}
+          query={query}
+          showDistance
+          origin={location ? { lat: location.lat, lng: location.lng } : null}
+          cuePicksShowAllHref={withoutCuePicks('/search', params)}
+        />
+      ) : (
       <DiscoveryGrid
         entities={result.entities}
         total={result.total}
@@ -148,11 +166,13 @@ async function SearchResults({ searchParams }: { searchParams: SearchPageProps['
         clearFiltersUrl={`/search?q=${encodeURIComponent(query)}`}
         assist={assist}
       />
+      )}
     </>
   )
 }
 
 export default async function SearchPage({ searchParams }: SearchPageProps) {
+  const params = firstSearchValues(await searchParams)
   return (
     // As tall as its loader, so the footer never jumps in on a short page (ticket 272).
     <div className="min-h-screen">
@@ -163,9 +183,13 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               screen readers and the document outline still need an h1. */}
           <h1 className="sr-only">Search businesses</h1>
           <Suspense>
-            <SearchBar
+            {/* List | Map at the end of the row, as on Discover and the map
+                (ticket 348). No search yet, nothing to map. */}
+            <SearchRow
               placeholder="Search businesses, categories, or cities…"
               targetPath="/search"
+              view="list"
+              viewHref={params.q?.trim() ? mapHref(params, null, 'search') : undefined}
             />
           </Suspense>
         </Container>

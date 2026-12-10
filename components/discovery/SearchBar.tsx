@@ -17,6 +17,14 @@ interface SearchBarProps {
   labelledBy?: string
   /** On a dark photo: a gold focus outline the dark can show. */
   onDark?: boolean
+  /**
+   * The map's box (ticket 348): the same look, but the page owns the words.
+   * With these the bar never navigates; the map filters as you type and
+   * runs its place lookup on Search.
+   */
+  value?: string
+  onValueChange?: (value: string) => void
+  onSubmit?: () => void
 }
 
 export function SearchBar({
@@ -25,16 +33,22 @@ export function SearchBar({
   formLabel,
   labelledBy,
   onDark = false,
+  value,
+  onValueChange,
+  onSubmit,
 }: SearchBarProps) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
 
-  const [query, setQuery] = useState(searchParams.get('q') ?? '')
+  const [ownQuery, setOwnQuery] = useState(searchParams.get('q') ?? '')
+  const query = value ?? ownQuery
+  const setQuery = onValueChange ?? setOwnQuery
 
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
       e.preventDefault()
+      if (onSubmit) return onSubmit()
       const params = new URLSearchParams(searchParams.toString())
       const trimmed = query.trim()
       if (trimmed) {
@@ -50,7 +64,7 @@ export function SearchBar({
       const dest = samePage ? pathname : targetPath
       router.push(`${dest}?${params.toString()}` as Route, { scroll: !samePage })
     },
-    [query, searchParams, pathname, targetPath, router]
+    [query, searchParams, pathname, targetPath, router, onSubmit]
   )
 
   return (
@@ -73,6 +87,7 @@ export function SearchBar({
         <input
           id="discovery-search"
           type="search"
+          enterKeyHint="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={placeholder}

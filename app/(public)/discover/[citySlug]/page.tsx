@@ -6,7 +6,7 @@ import { ChevronRight } from 'lucide-react'
 
 import { createClient } from '@/lib/supabase/server'
 import { isFeatureEnabled } from '@/lib/env'
-import { queryListings, LISTINGS_PAGE_SIZE } from '@/lib/listings/query'
+import { loadListingsByIds, queryListings, LISTINGS_PAGE_SIZE } from '@/lib/listings/query'
 import { buildPageUrl } from '@/lib/listings/pagination'
 import { parseLocationParams } from '@/lib/listings/location-params'
 import {
@@ -20,7 +20,7 @@ import {
 } from '@/lib/listings/discover-params'
 import { Container } from '@/components/layout/container'
 import { pageOpenGraph, pageTwitter } from '@/lib/seo/share'
-import { SearchBar } from '@/components/discovery/SearchBar'
+import { SearchRow } from '@/components/discovery/SearchRow'
 import { QuickBar, QuickBarSkeleton } from '@/components/discovery/QuickBar'
 import { SortMenu } from '@/components/discovery/SortMenu'
 import { ActiveFilterChips } from '@/components/discovery/ActiveFilterChips'
@@ -29,6 +29,7 @@ import { UnderstoodNote } from '@/components/discovery/UnderstoodNote'
 import { HappeningNowStrip } from '@/components/discovery/HappeningNowStrip'
 import { SearchAssist } from '@/components/discovery/SearchAssist'
 import { mapHref } from '@/lib/listings/viewHref'
+import { parseCuePicks, withoutCuePicks } from '@/lib/listings/cuePicksParam'
 import { shouldAssist } from '@/lib/search/assist'
 import { DiscoverTabs } from '@/components/discovery/DiscoverTabs'
 import { TabEmptyState } from '@/components/discovery/TabEmptyState'
@@ -120,13 +121,17 @@ async function CityContent({
     // on the Atlanta page and gets Atlanta.
     city: city.slug,
   }
-  const [result, { data: categories }, creatorMatches] = await Promise.all([
+  const cueIds = parseCuePicks(params.cue)
+  const [result, { data: categories }, creatorMatches, picked] = await Promise.all([
     queryListings(listingParams),
     // Same sidebar as /discover, so the same full category list.
     supabase.from('categories').select('id, name, slug, parent_id').eq('is_active', true),
     // The Creators pointer on a Businesses search (ticket 326), in this city.
     tab === 'businesses' ? countCreatorMatches(listingParams) : Promise.resolve(0),
+    // Cue's picks, carried from the map (ticket 347).
+    cueIds ? loadListingsByIds(cueIds) : Promise.resolve([]),
   ])
+  const viewHref = mapHref(params, city.slug)
 
   const groups = result.facets?.groups ?? []
   const counts = result.facets?.counts ?? { attribute: {}, price: {}, openNow: 0 }
@@ -157,7 +162,7 @@ async function CityContent({
     <SearchAssist
       params={{ ...parseDiscoverParams(params, { tabs: true }), city: city.slug }}
       exactTotal={result.total}
-      mapHref={mapHref(params, city.slug)}
+      mapHref={viewHref}
     />
   ) : undefined
 
@@ -218,7 +223,17 @@ async function CityContent({
         {tab === 'businesses' && (
           <CreatorsPointer count={creatorMatches} basePath={basePath} params={params} />
         )}
-        {tab !== 'businesses' && tabIsEmpty ? (
+        {picked.length > 0 ? (
+          <DiscoveryGrid
+            entities={picked}
+            total={picked.length}
+            query={params.q}
+            showDistance
+            origin={location ? { lat: location.lat, lng: location.lng } : null}
+            tab={tab}
+            cuePicksShowAllHref={withoutCuePicks(basePath, { ...params, city: undefined })}
+          />
+        ) : tab !== 'businesses' && tabIsEmpty ? (
           <TabEmptyState tab={tab} basePath={basePath} />
         ) : (
         <DiscoveryGrid
@@ -288,9 +303,11 @@ export default async function CityPage({ params, searchParams }: PageProps) {
           )}
           <div className="mt-2 md:mt-4">
             <Suspense>
-              <SearchBar
+              <SearchRow
                 placeholder={`${tabMeta(tab).searchLabel} in ${city.name}…`}
                 targetPath={`/discover/${citySlug}`}
+                view="list"
+                viewHref={mapHref(query, city.slug)}
               />
             </Suspense>
           </div>

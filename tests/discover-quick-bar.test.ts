@@ -268,7 +268,7 @@ describe('call sites', () => {
   it('How Ranking Works sits in the Sort menu on Discover and beside the count elsewhere', () => {
     expect(read('components/discovery/SortMenu.tsx')).toContain('href="/how-ranking-works"')
     const grid = read('components/discovery/DiscoveryGrid.tsx')
-    expect(grid).toContain('{controls ? (')
+    expect(grid).toContain(') : controls ? (')
     expect(grid).toContain('href="/how-ranking-works"')
   })
 
