@@ -99,8 +99,9 @@ describe('the related queries pin type and locality', () => {
   })
 
   it('runs both passes inside the existing Promise.all and merges them', () => {
-    expect(src).toContain('relatedLocalQuery,')
-    expect(src).toContain('relatedBase(),')
+    // Each pass is reported if it fails (ticket 342).
+    expect(src).toContain("soft('related_local', relatedLocalQuery),")
+    expect(src).toContain("soft('related_anywhere', relatedBase()),")
     expect(src).toContain('mergeRelated(')
   })
 })

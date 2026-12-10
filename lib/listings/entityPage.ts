@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
+import { noteReadError, soft } from '@/lib/observability/readErrors'
 import { attachLevels } from '@/lib/listings/levelRows'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { resolveMediaPath } from '@/lib/listings/coverImage'
@@ -207,16 +208,22 @@ function toDiscoveryEntity(raw: RawRow): DiscoveryEntity {
 export async function getEntityPageFromDB(slug: string): Promise<EntityPageData | null> {
   const supabase = await createClient()
 
-  const { data } = await supabase
-    .from('listings')
-    .select(LISTING_SELECT)
-    .eq('slug', slug)
-    // Ticket 155: a job past its closing date is 'closed', and its page stays up
-    // with the closed banner so shared links keep working. Jobs only: a closed
-    // status on any other entity type is never public (the RLS policy agrees).
-    .or('status.eq.published,and(status.eq.closed,entity_type.eq.job)')
-    .is('deleted_at', null)
-    .maybeSingle()
+  // Ticket 342: every read below goes through soft(), which reports a failed
+  // read (Vercel log + Sentry + the listing flow check) and hands back the
+  // result, so each part's own fallback still applies.
+  const { data } = await soft(
+    'listing',
+    supabase
+      .from('listings')
+      .select(LISTING_SELECT)
+      .eq('slug', slug)
+      // Ticket 155: a job past its closing date is 'closed', and its page stays up
+      // with the closed banner so shared links keep working. Jobs only: a closed
+      // status on any other entity type is never public (the RLS policy agrees).
+      .or('status.eq.published,and(status.eq.closed,entity_type.eq.job)')
+      .is('deleted_at', null)
+      .maybeSingle()
+  )
 
   if (!data) return null
   const raw = data as unknown as RawRow
@@ -254,7 +261,8 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
   // Team members (ticket 107): Growth+ business pages. Fail-soft: the table
   // may not be migrated yet, and a read error just means no team block.
   const teamPromise: Promise<OwnerTeamMember[]> = teamShowsOn(raw)
-    ? Promise.resolve(
+    ? soft(
+        'team',
         sb
           .from('listing_team_members')
           .select(TEAM_COLUMNS)
@@ -270,7 +278,8 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
   // Credentials, awards and press (ticket 192): Starter+ business pages.
   // Fail-soft the same way: no table yet, or a read error, means no block.
   const credentialsPromise: Promise<OwnerCredential[]> = credentialsShowOn(raw)
-    ? Promise.resolve(
+    ? soft(
+        'credentials',
         sb
           .from('listing_credentials')
           .select(CREDENTIAL_COLUMNS)
@@ -286,7 +295,8 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
   // Documents (ticket 194): Starter+ business pages. Fail-soft: no table yet,
   // or a read error, means no downloads row.
   const documentsPromise: Promise<OwnerDocument[]> = documentsShowOn(raw)
-    ? Promise.resolve(
+    ? soft(
+        'documents',
         sb
           .from('listing_documents')
           .select(DOCUMENT_COLUMNS)
@@ -301,7 +311,8 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
     : Promise.resolve([])
   // Highlights (ticket 195): Starter+ business pages. Fail-soft, as documents.
   const highlightsPromise: Promise<OwnerHighlight[]> = highlightsShowOn(raw)
-    ? Promise.resolve(
+    ? soft(
+        'highlights',
         sb
           .from('listing_highlights')
           .select(HIGHLIGHT_COLUMNS)
@@ -321,7 +332,8 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
   const hoursOverridesPromise: Promise<HoursOverride[]> =
     raw.entity_type === 'job' || raw.entity_type === 'event'
       ? Promise.resolve([])
-      : Promise.resolve(
+      : soft(
+          'hours_overrides',
           sb
             .from('listing_hours_overrides')
             .select(HOURS_OVERRIDE_COLUMNS)
@@ -337,7 +349,8 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
   // Photo albums (ticket 193): Growth+ pages. A separate read so a database
   // without the column yet still shows the photos, just ungrouped.
   const albumsPromise: Promise<Record<string, string>> = albumsAllowed(raw.tier)
-    ? Promise.resolve(
+    ? soft(
+        'photo_albums',
         sb
           .from('media_attachments')
           .select('id, album')
@@ -352,7 +365,8 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
     : Promise.resolve({})
   // AI-Made tags (ticket 300): every plan. A separate read for the same reason
   // as albums: before the column exists the photos still show, untagged.
-  const aiMadePromise: Promise<ReadonlySet<string>> = Promise.resolve(
+  const aiMadePromise: Promise<ReadonlySet<string>> = soft(
+    'ai_made',
     sb
       .from('media_attachments')
       .select('id')
@@ -368,7 +382,8 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
   // Booking requests (ticket 109): Premium business pages with an owner, the
   // flag on and the owner's form switched on. Fail-soft like the team read.
   const bookingPromise: Promise<BookingConfig | null> = bookingShowsOn(raw)
-    ? Promise.resolve(
+    ? soft(
+        'booking',
         sb
           .from('listing_booking_settings')
           .select('enabled, prompt, ask_date, ask_party_size')
@@ -393,7 +408,10 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
   // Shown on a page its owner's Premium plan covers (ticket 238), from either
   // side of the link. Fail-soft like the reads above.
   const locationsPromise: Promise<LocationLink[]> = locationsShowOn(raw)
-    ? loadLocations(sb, raw.id).catch(() => [])
+    ? loadLocations(sb, raw.id).catch((err: unknown) => {
+        noteReadError('locations', err)
+        return []
+      })
     : Promise.resolve([])
 
   const nowIso = new Date().toISOString()
@@ -418,116 +436,155 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
   ] = await Promise.all([
     // services has no deleted_at: rows are hard-deleted (deleteService).
     // A deleted_at filter here failed every read, so pages showed no services (341).
-    supabase
-      .from('services')
-      .select('id, name, description, price_display, display_order')
-      .eq('listing_id', raw.id)
-      .order('display_order'),
-    supabase
-      .from('media_attachments')
-      .select('id, file_path, alt_text, display_order')
-      .eq('entity_type', 'listing')
-      .eq('entity_id', raw.id)
-      .eq('is_approved', true)
-      .order('display_order'),
-    supabase
-      .from('reviews')
-      .select(
-        'id, rating, title, body, published_at, is_verified_purchase, reviewer_user_id, owner_response, owner_responded_at'
-      )
-      .eq('listing_id', raw.id)
-      .eq('status', 'published')
-      .order('published_at', { ascending: false })
-      .limit(10),
-    relatedLocalQuery,
-    relatedBase(),
-    sb
-      .from('listing_attributes')
-      .select(
-        `attribute_values(
+    soft(
+      'services',
+      supabase
+        .from('services')
+        .select('id, name, description, price_display, display_order')
+        .eq('listing_id', raw.id)
+        .order('display_order')
+    ),
+    soft(
+      'photos',
+      supabase
+        .from('media_attachments')
+        .select('id, file_path, alt_text, display_order')
+        .eq('entity_type', 'listing')
+        .eq('entity_id', raw.id)
+        .eq('is_approved', true)
+        .order('display_order')
+    ),
+    soft(
+      'reviews',
+      supabase
+        .from('reviews')
+        .select(
+          'id, rating, title, body, published_at, is_verified_purchase, reviewer_user_id, owner_response, owner_responded_at'
+        )
+        .eq('listing_id', raw.id)
+        .eq('status', 'published')
+        .order('published_at', { ascending: false })
+        .limit(10)
+    ),
+    soft('related_local', relatedLocalQuery),
+    soft('related_anywhere', relatedBase()),
+    soft(
+      'attributes',
+      sb
+        .from('listing_attributes')
+        .select(
+          `attribute_values(
           name, slug, icon, display_order, group_id,
           attribute_groups(name, slug, display_order)
         )`
-      )
-      .eq('listing_id', raw.id),
+        )
+        .eq('listing_id', raw.id)
+    ),
     // Fail-soft: listing_videos (20261020000000) may not be migrated yet, so
     // it is queried on its own and a missing table just means no videos.
-    sb
-      .from('listing_videos')
-      .select('id, kind, embed_url, file_path')
-      .eq('listing_id', raw.id)
-      .order('position', { ascending: true })
-      .order('created_at', { ascending: true }),
+    soft(
+      'videos',
+      sb
+        .from('listing_videos')
+        .select('id, kind, embed_url, file_path')
+        .eq('listing_id', raw.id)
+        .order('position', { ascending: true })
+        .order('created_at', { ascending: true })
+    ),
     // Fail-soft for the same reason: peak_tier comes with the same migration,
     // and keeping it out of LISTING_SELECT means a database without it still
     // renders the page, untrimmed.
-    sb.from('listings').select('peak_tier').eq('id', raw.id).maybeSingle(),
+    soft('peak_tier', sb.from('listings').select('peak_tier').eq('id', raw.id).maybeSingle()),
     // Fail-soft: services.group_label may not be migrated yet — queried separately
     // so offerings still render flat until the column exists.
-    sb.from('services').select('id, group_label').eq('listing_id', raw.id),
+    soft('service_groups', sb.from('services').select('id, group_label').eq('listing_id', raw.id)),
     // Owner-managed flexible links (booking, menu, order, socials, …). Separate
     // query so an empty/missing set never affects the rest of the page.
-    sb
-      .from('listing_links')
-      .select('id, link_type, url, label, display_order')
-      .eq('listing_id', raw.id)
-      .order('display_order', { ascending: true }),
+    soft(
+      'links',
+      sb
+        .from('listing_links')
+        .select('id, link_type, url, label, display_order')
+        .eq('listing_id', raw.id)
+        .order('display_order', { ascending: true })
+    ),
     // Fail-soft: listing_faqs may not be migrated yet — queried separately so its
     // absence returns { data: null } and the page still renders.
-    sb
-      .from('listing_faqs')
-      .select('id, question, answer, display_order, is_visible')
-      .eq('listing_id', raw.id)
-      .eq('is_visible', true)
-      .order('display_order', { ascending: true }),
+    soft(
+      'faqs',
+      sb
+        .from('listing_faqs')
+        .select('id, question, answer, display_order, is_visible')
+        .eq('listing_id', raw.id)
+        .eq('is_visible', true)
+        .order('display_order', { ascending: true })
+    ),
     // Extra buttons (part B). Fail-soft: listing_buttons may not be migrated yet.
-    sb
-      .from('listing_buttons')
-      .select('id, type, value, label_override, position')
-      .eq('listing_id', raw.id)
-      .order('position', { ascending: true })
-      .order('created_at', { ascending: true }),
+    soft(
+      'buttons',
+      sb
+        .from('listing_buttons')
+        .select('id, type, value, label_override, position')
+        .eq('listing_id', raw.id)
+        .order('position', { ascending: true })
+        .order('created_at', { ascending: true })
+    ),
     // Fail-soft: review_criteria may not be migrated yet — drives the optional
     // per-criterion rows in the review form and the category-average summary.
-    sb
-      .from('review_criteria')
-      .select('id, name, display_order')
-      .eq('is_active', true)
-      .order('display_order', { ascending: true }),
+    soft(
+      'review_criteria',
+      sb
+        .from('review_criteria')
+        .select('id, name, display_order')
+        .eq('is_active', true)
+        .order('display_order', { ascending: true })
+    ),
     // Happening now posts (part F). Fail-soft, and only read with the flag on.
     // Live ones only, filtered here as well as in RLS: the owner's own client
     // can also read their drafts and scheduled posts.
     postsShowOn(raw.entity_type)
-      ? sb
-          .from('listing_posts')
-          .select('id, headline, body, image_path, button_label, button_url, starts_at, ends_at, status, created_at')
-          .eq('listing_id', raw.id)
-          .eq('status', 'active')
-          .lte('starts_at', nowIso)
-          .gt('ends_at', nowIso)
-          .order('created_at', { ascending: true })
-          .limit(50)
+      ? soft(
+          'posts',
+          sb
+            .from('listing_posts')
+            .select('id, headline, body, image_path, button_label, button_url, starts_at, ends_at, status, created_at')
+            .eq('listing_id', raw.id)
+            .eq('status', 'active')
+            .lte('starts_at', nowIso)
+            .gt('ends_at', nowIso)
+            .order('created_at', { ascending: true })
+            .limit(50)
+        )
       : Promise.resolve({ data: null }),
     // Deals (part G). Fail-soft, and only read with the flag on. Live ones
     // only, as for posts: the owner's own client can read their drafts too.
     dealsShowOn(raw.entity_type)
-      ? sb
-          .from('listing_deals')
-          .select('id, title, description, code, terms, starts_at, ends_at, status, created_at')
-          .eq('listing_id', raw.id)
-          .eq('status', 'active')
-          .lte('starts_at', nowIso)
-          .or(`ends_at.is.null,ends_at.gt."${nowIso}"`)
-          .order('created_at', { ascending: true })
-          .limit(50)
+      ? soft(
+          'deals',
+          sb
+            .from('listing_deals')
+            .select('id, title, description, code, terms, starts_at, ends_at, status, created_at')
+            .eq('listing_id', raw.id)
+            .eq('status', 'active')
+            .lte('starts_at', nowIso)
+            .or(`ends_at.is.null,ends_at.gt."${nowIso}"`)
+            .order('created_at', { ascending: true })
+            .limit(50)
+        )
       : Promise.resolve({ data: null }),
     // "Order on" links and "Find us at" stores (part D). Fail-soft, and only
     // read with the flag on.
     whereSoldShowOn(raw.entity_type)
-      ? sb.from('listing_order_platforms').select('platform, url').eq('listing_id', raw.id)
+      ? soft(
+          'order_links',
+          sb.from('listing_order_platforms').select('platform, url').eq('listing_id', raw.id)
+        )
       : Promise.resolve({ data: null }),
     whereSoldShowOn(raw.entity_type)
-      ? sb.from('listing_stockists').select(STOCKIST_SELECT).eq('listing_id', raw.id).limit(50)
+      ? soft(
+          'stockists',
+          sb.from('listing_stockists').select(STOCKIST_SELECT).eq('listing_id', raw.id).limit(50)
+        )
       : Promise.resolve({ data: null }),
   ])
 
@@ -606,7 +663,10 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
   // published reviews on this listing. Fail-soft: no names → "A Customer".
   const reviewerNameMap: Record<string, string> = {}
   if ((reviewsData ?? []).some((r) => r.reviewer_user_id)) {
-    const { data: authorNames } = await supabase.rpc('review_author_names', { p_listing_id: raw.id })
+    const { data: authorNames } = await soft(
+      'review_author_names',
+      supabase.rpc('review_author_names', { p_listing_id: raw.id })
+    )
     for (const a of authorNames ?? []) {
       if (a.reviewer_user_id && a.short_name) reviewerNameMap[a.reviewer_user_id] = a.short_name
     }
@@ -621,18 +681,24 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
   if (reviewIds.length > 0) {
     const storageBase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
     const [{ data: ratingsData }, { data: reviewMedia }] = await Promise.all([
-      sb
-        .from('review_ratings')
-        .select('review_id, rating, review_criteria(name, display_order)')
-        .in('review_id', reviewIds),
+      soft(
+        'review_ratings',
+        sb
+          .from('review_ratings')
+          .select('review_id, rating, review_criteria(name, display_order)')
+          .in('review_id', reviewIds)
+      ),
       // Approved review photos only (RLS also gates on the review being published).
-      supabase
-        .from('media_attachments')
-        .select('id, entity_id, file_path, alt_text')
-        .eq('entity_type', 'review')
-        .in('entity_id', reviewIds)
-        .eq('is_approved', true)
-        .order('created_at', { ascending: true }),
+      soft(
+        'review_photos',
+        supabase
+          .from('media_attachments')
+          .select('id, entity_id, file_path, alt_text')
+          .eq('entity_type', 'review')
+          .in('entity_id', reviewIds)
+          .eq('is_approved', true)
+          .order('created_at', { ascending: true })
+      ),
     ])
     type RatingRow = {
       review_id: string
@@ -782,13 +848,16 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
   // listing_details_event table simply yields a null event and the page degrades).
   let event: EventDetails | null = null
   if (raw.entity_type === 'event') {
-    const { data: ev } = await sb
-      .from('listing_details_event')
-      .select(
-        'description, starts_at, ends_at, timezone, is_online, venue_name, venue_address, city_text, state, ticket_url, price_text, cta_type, cta_url, organizer_listing_id'
-      )
-      .eq('listing_id', raw.id)
-      .maybeSingle()
+    const { data: ev } = await soft(
+      'event_details',
+      sb
+        .from('listing_details_event')
+        .select(
+          'description, starts_at, ends_at, timezone, is_online, venue_name, venue_address, city_text, state, ticket_url, price_text, cta_type, cta_url, organizer_listing_id'
+        )
+        .eq('listing_id', raw.id)
+        .maybeSingle()
+    )
     if (ev) {
       const e = ev as {
         description: string | null
@@ -808,13 +877,16 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
       }
       let organizer: { name: string; url: string } | null = null
       if (e.organizer_listing_id) {
-        const { data: org } = await supabase
-          .from('listings')
-          .select('name, slug, entity_type, cities(slug)')
-          .eq('id', e.organizer_listing_id)
-          .eq('status', 'published')
-          .is('deleted_at', null)
-          .maybeSingle()
+        const { data: org } = await soft(
+          'event_organizer',
+          supabase
+            .from('listings')
+            .select('name, slug, entity_type, cities(slug)')
+            .eq('id', e.organizer_listing_id)
+            .eq('status', 'published')
+            .is('deleted_at', null)
+            .maybeSingle()
+        )
         if (org) {
           organizer = {
             name: org.name,
@@ -850,13 +922,16 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
   // rather than throwing.
   let job: JobDetails | null = null
   if (raw.entity_type === 'job') {
-    const { data: jb } = await sb
-      .from('listing_details_job')
-      .select(
-        'description, employment_type, workplace_type, salary_min, salary_max, salary_period, salary_currency, apply_url, apply_email, posted_at, closes_at, cta_type, cta_url, hiring_listing_id'
-      )
-      .eq('listing_id', raw.id)
-      .maybeSingle()
+    const { data: jb } = await soft(
+      'job_details',
+      sb
+        .from('listing_details_job')
+        .select(
+          'description, employment_type, workplace_type, salary_min, salary_max, salary_period, salary_currency, apply_url, apply_email, posted_at, closes_at, cta_type, cta_url, hiring_listing_id'
+        )
+        .eq('listing_id', raw.id)
+        .maybeSingle()
+    )
     if (jb) {
       const j = jb as {
         description: string | null
@@ -876,13 +951,16 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
       }
       let hiring: JobHiring | null = null
       if (j.hiring_listing_id) {
-        const { data: co } = await supabase
-          .from('listings')
-          .select('name, slug, entity_type, tagline, logo_path, cities(slug, name)')
-          .eq('id', j.hiring_listing_id)
-          .eq('status', 'published')
-          .is('deleted_at', null)
-          .maybeSingle()
+        const { data: co } = await soft(
+          'job_hiring',
+          supabase
+            .from('listings')
+            .select('name, slug, entity_type, tagline, logo_path, cities(slug, name)')
+            .eq('id', j.hiring_listing_id)
+            .eq('status', 'published')
+            .is('deleted_at', null)
+            .maybeSingle()
+        )
         if (co) {
           const coCity = co.cities as { slug: string; name: string } | null
           hiring = {
@@ -922,13 +1000,16 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
   let organizerEvents: OrganizerEvent[] = []
   if (raw.entity_type !== 'event') {
     const nowIso = new Date().toISOString()
-    const { data: evRows } = await sb
-      .from('listing_details_event')
-      .select('listing_id, starts_at, is_online, venue_name, city_text')
-      .eq('organizer_listing_id', raw.id)
-      .gte('starts_at', nowIso)
-      .order('starts_at', { ascending: true })
-      .limit(8)
+    const { data: evRows } = await soft(
+      'organizer_events',
+      sb
+        .from('listing_details_event')
+        .select('listing_id, starts_at, is_online, venue_name, city_text')
+        .eq('organizer_listing_id', raw.id)
+        .gte('starts_at', nowIso)
+        .order('starts_at', { ascending: true })
+        .limit(8)
+    )
     const evList =
       (evRows as {
         listing_id: string
@@ -938,15 +1019,18 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
         city_text: string | null
       }[] | null) ?? []
     if (evList.length > 0) {
-      const { data: evListings } = await supabase
-        .from('listings')
-        .select('id, name, slug, entity_type, cities(slug)')
-        .in(
-          'id',
-          evList.map((e) => e.listing_id)
-        )
-        .eq('status', 'published')
-        .is('deleted_at', null)
+      const { data: evListings } = await soft(
+        'organizer_event_pages',
+        supabase
+          .from('listings')
+          .select('id, name, slug, entity_type, cities(slug)')
+          .in(
+            'id',
+            evList.map((e) => e.listing_id)
+          )
+          .eq('status', 'published')
+          .is('deleted_at', null)
+      )
       const listingMap = new Map(
         (evListings ?? []).map((l) => [
           l.id,
@@ -992,10 +1076,13 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
   await attachLevels(sb, [self, ...related])
   const relatedEventIds = related.filter((e) => e.entity_type === 'event').map((e) => e.id)
   if (relatedEventIds.length > 0) {
-    const { data: relEvRows } = await sb
-      .from('listing_details_event')
-      .select('listing_id, starts_at')
-      .in('listing_id', relatedEventIds)
+    const { data: relEvRows } = await soft(
+      'related_event_dates',
+      sb
+        .from('listing_details_event')
+        .select('listing_id, starts_at')
+        .in('listing_id', relatedEventIds)
+    )
     const relStartMap = new Map<string, string>()
     for (const row of (relEvRows as { listing_id: string; starts_at: string }[] | null) ?? []) {
       relStartMap.set(row.listing_id, row.starts_at)
@@ -1010,13 +1097,16 @@ export async function getEntityPageFromDB(slug: string): Promise<EntityPageData 
   // isn't migrated yet) leaves the badge without its "among X" line.
   let featuredBucket: string | null = null
   if (raw.is_featured) {
-    const { data: award } = await sb
-      .from('featured_awards')
-      .select('bucket')
-      .eq('listing_id', raw.id)
-      .order('week_start', { ascending: false })
-      .limit(1)
-      .maybeSingle()
+    const { data: award } = await soft(
+      'featured_award',
+      sb
+        .from('featured_awards')
+        .select('bucket')
+        .eq('listing_id', raw.id)
+        .order('week_start', { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    )
     featuredBucket = (award as { bucket: string } | null)?.bucket ?? null
   }
 
