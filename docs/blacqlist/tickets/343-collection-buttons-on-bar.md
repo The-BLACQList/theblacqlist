@@ -1,6 +1,6 @@
 # Ticket 343: Professionals and Products & Services on the Discover Bar
 
-**Status:** Open PR. Code only, no migration.
+**Status:** Merged #491 `916368fb` (10 Dec). Code only, no migration.
 
 ## Why
 
