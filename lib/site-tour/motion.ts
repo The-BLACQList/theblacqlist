@@ -14,6 +14,8 @@ export const MOTION = {
   swap: 140,
   /** The opening title card, before the question. */
   opening: 1600,
+  /** Opening to question: the dark fades off the question's glass and the mark glides to its place (353). */
+  introTurn: 420,
   /** A chapter card; reduced motion keeps the hold. */
   chapter: 1000,
   /** The longest a page crossing stays dark. */

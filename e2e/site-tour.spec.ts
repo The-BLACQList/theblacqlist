@@ -150,6 +150,61 @@ async function toStartFree(page: Page) {
   for (let i = 0; i < 3 && (await heading(page).textContent()) !== 'Start Free'; i++) await next(page)
 }
 
+/** One frame of the opening and the question (353). */
+interface IntroFrame {
+  title: string | null
+  /** How much of the page the intro hides, 0 to 1. */
+  dark: number
+  /** What shows of the title's words, 0 to 1. */
+  words: number
+  mark: { x: number; y: number; seen: number } | null
+}
+
+/** Logs every frame of the opening and the question from the next page load on. */
+async function recordIntro(page: Page) {
+  await page.addInitScript(() => {
+    const frames: unknown[] = []
+    ;(window as unknown as { __intro: unknown[] }).__intro = frames
+    const seen = (el: Element) => {
+      let o = 1
+      for (let e: Element | null = el; e && e !== document.body; e = e.parentElement) {
+        o *= Number(getComputedStyle(e).opacity)
+      }
+      return o
+    }
+    // A layer hides its share of the page: its background's alpha times its opacity.
+    const hides = (el: Element | null) => {
+      if (!el) return 0
+      const style = getComputedStyle(el)
+      const parts = style.backgroundColor.match(/[\d.]+/g) ?? []
+      const alpha = style.backgroundImage !== 'none' ? 1 : parts.length === 4 ? Number(parts[3]) : parts.length === 3 ? 1 : 0
+      return alpha * Number(style.opacity)
+    }
+    const tick = () => {
+      const full = document.querySelector('#blq-site-tour .blq-tour-full')
+      if (full) {
+        const layers = [full, full.querySelector('.blq-tour-intro-glass'), full.querySelector('.blq-tour-intro-dark')]
+        const through = layers.reduce((left, el) => left * (1 - hides(el)), 1)
+        // The layers sit inside the screen, so its own fade-in scales them.
+        const shell = layers[1] ? Number(getComputedStyle(full).opacity) : 1
+        const title = document.querySelector('#blq-tour-title')
+        const mark = full.querySelector('.blq-tour-mark')
+        const box = mark?.getBoundingClientRect()
+        frames.push({
+          title: title?.textContent ?? null,
+          dark: (1 - through) * shell,
+          words: title ? seen(title) : 0,
+          mark: mark && box ? { x: box.x, y: box.y, seen: seen(mark) } : null,
+        })
+      }
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+}
+const introFrames = (page: Page) =>
+  page.evaluate(() => (window as unknown as { __intro: IntroFrame[] }).__intro.splice(0))
+
 async function toQuestion(page: Page, path = '/') {
   await page.goto(path)
   await expect(heading(page)).toHaveText(QUESTION, { timeout: 25_000 })
@@ -352,6 +407,53 @@ test.describe('Site tour', () => {
       expect(Math.abs(frame.y - settled), `${at}: scroll while visible`).toBeLessThanOrEqual(2)
     })
     expect(settled, 'the page came into view').not.toBeNull()
+  })
+
+  test('opening to question: the dark never lifts, the words ease and the mark glides (353)', async ({ page }) => {
+    await recordIntro(page)
+    await toQuestion(page)
+    await page.waitForTimeout(1000)
+    const log = await introFrames(page)
+    const up = log.findIndex((frame) => frame.dark >= 0.99)
+    const asked = log.findIndex((frame) => frame.title === QUESTION)
+    expect(up, 'the opening came up').toBeGreaterThanOrEqual(0)
+    expect(asked, 'the question came').toBeGreaterThan(up)
+    log.slice(up).forEach((frame, i) => {
+      // The question's own glass (88%) is the least the page is ever hidden.
+      expect(frame.dark, `frame ${up + i} (${frame.title}): dark`).toBeGreaterThanOrEqual(0.87)
+    })
+    // Once the mark has risen on the opening, it never goes, through the turn and after.
+    const risen = log.findIndex((frame) => (frame.mark?.seen ?? 0) >= 0.99)
+    expect(risen, 'the mark rose before the question').toBeGreaterThanOrEqual(0)
+    expect(risen).toBeLessThan(asked)
+    const span = log.slice(risen)
+    span.forEach((frame, i) => {
+      expect(frame.mark?.seen ?? 0, `frame ${risen + i} (${frame.title}): mark`).toBeGreaterThanOrEqual(0.99)
+    })
+    // The opening's words have eased out before the question takes over.
+    expect(log[asked - 1]?.words, 'opening words before the question').toBeLessThanOrEqual(0.05)
+    // The mark glides: a real move, in steps, never a jump.
+    const marks = span.map((frame) => frame.mark ?? { x: NaN, y: NaN })
+    const gap = (a: { x: number; y: number }, b: { x: number; y: number }) => Math.hypot(b.x - a.x, b.y - a.y)
+    const steps = marks.slice(1).map((mark, i) => gap(marks[i] ?? mark, mark))
+    expect(gap(marks.at(0) ?? { x: NaN, y: NaN }, marks.at(-1) ?? { x: NaN, y: NaN }), 'the mark moved').toBeGreaterThan(20)
+    expect(Math.max(...steps), 'largest move in one frame').toBeLessThanOrEqual(30)
+    await expect(page.locator(`${ROOT} .blq-tour-answer`)).toHaveCount(2)
+  })
+
+  test('Back to the question never shows the page bare (353)', async ({ page }) => {
+    await recordIntro(page)
+    await toCue(page)
+    await introFrames(page)
+    await press(page, 'Back')
+    await expect(heading(page)).toHaveText(QUESTION)
+    await page.waitForTimeout(600)
+    const log = await introFrames(page)
+    expect(log.length, 'frames recorded').toBeGreaterThan(10)
+    log.forEach((frame, i) => {
+      // The step's dim is up until the question's glass is, with nothing between.
+      expect(frame.dark, `frame ${i} (${frame.title}): dark`).toBeGreaterThanOrEqual(0.87)
+    })
   })
 
   test('End Tour says how to take it again, and a reload stays quiet', async ({ page }) => {
