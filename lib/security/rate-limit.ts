@@ -23,6 +23,8 @@ import { createServiceClient } from '@/lib/supabase/server'
 // is a TypeScript change only; the ledger needs no migration.
 export type RateLimitBucket =
   | 'search'
+  // The map's search (ticket 345): one call per filter change.
+  | 'map_search'
   | 'analytics_event'
   | 'problem_report'
   | 'checkout'
