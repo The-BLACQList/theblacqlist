@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { MapResultsList } from '@/components/map/MapResultsList'
 import { CuePicksLine } from '@/components/map/MapPanel'
-import { OffMapLine } from '@/components/map/OffMapLine'
 import type { MapResultsProps, MapViewProps } from '@/lib/map/types'
 import { cn } from '@/lib/utils'
 
@@ -76,10 +75,10 @@ export function MapBottomSheet(props: Props) {
               : near
                 ? `${inViewCount} within ${near.radiusMiles} mi`
                 : `${inViewCount} in view`}
-            {/* A short screen keeps its map: the count rides on the heading, and
-                the List pill is the way to the rest. */}
+            {/* A phone keeps its map: the count rides on the heading, and the
+                List pill just above is the way to the rest. */}
             {offMap && (
-              <span className="hidden text-[13px] font-normal text-charcoal map-short:inline">
+              <span data-off-map="" className="text-[13px] font-normal text-charcoal">
                 {' '}
                 · {offMap.off.toLocaleString('en-US')} Not on the Map
               </span>
@@ -89,13 +88,6 @@ export function MapBottomSheet(props: Props) {
             <p className="text-[12px] text-charcoal map-tiny:hidden">Nearest first. Only businesses with a map pin show here.</p>
           )}
           {showingCue && <CuePicksLine onShowAll={onShowAll} className="flex flex-wrap items-center gap-x-2 map-tiny:hidden" />}
-          {offMap && (
-            <OffMapLine
-              offMap={offMap}
-              href={props.discoverHref ?? '/discover'}
-              className="text-[12px] map-short:hidden"
-            />
-          )}
           {/* One line has no room for the chosen card, so its name leads to the Page. */}
           {chosen && !expanded && (
             <Link

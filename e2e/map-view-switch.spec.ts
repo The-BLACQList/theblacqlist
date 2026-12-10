@@ -154,23 +154,27 @@ test('the Quick Bar on the map writes the address and stays on the map (ticket 3
   await expect(page).toHaveURL(/city=atlanta-ga/)
 })
 
-// Ticket 349: three of the five results have no pin. The map says so and links
-// to the list, on a computer and on a phone; with every result on the map it
-// says nothing.
-for (const [width, height] of [
-  [1280, 800],
-  [390, 844],
-] as const) {
-  test(`results with no pin get a line at ${width}x${height} (ticket 349)`, async ({ page }) => {
-    await page.setViewportSize({ width, height })
-    await mockMap(page, 5)
-    await page.goto('/map?q=hair')
-    const line = page.locator('[data-off-map]')
-    await expect(line).toBeVisible({ timeout: 40_000 })
-    await expect(line).toContainText('2 on the Map · 3 Not on the Map · See in List')
-    await expect(line.getByRole('link', { name: 'See in List' })).toHaveAttribute('href', '/discover?q=hair')
-  })
-}
+// Ticket 349: three of the five results have no pin. The map says so: a line
+// with See in List on a computer, the count on the sheet heading on a phone
+// (the List pill leads on); with every result on the map it says nothing.
+test('results with no pin get a line on a computer (ticket 349)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await mockMap(page, 5)
+  await page.goto('/map?q=hair')
+  const line = page.locator('[data-off-map]')
+  await expect(line).toBeVisible({ timeout: 40_000 })
+  await expect(line).toContainText('2 on the Map · 3 Not on the Map · See in List')
+  await expect(line.getByRole('link', { name: 'See in List' })).toHaveAttribute('href', '/discover?q=hair')
+})
+
+test('on a phone the count rides on the sheet heading (ticket 349)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await mockMap(page, 5)
+  await page.goto('/map?q=hair')
+  const heading = page.locator('[data-map-sheet] h2')
+  await expect(heading).toContainText('· 3 Not on the Map', { timeout: 40_000 })
+  await expect(page.locator('[data-view-pill]')).toBeVisible()
+})
 
 test('no line when every result has a pin (ticket 349)', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })

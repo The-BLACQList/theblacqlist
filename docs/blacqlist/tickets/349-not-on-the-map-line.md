@@ -23,7 +23,7 @@ Only 14 of 187 pages with no pin are online. Most are storefronts without a map 
 ## What Shows
 
 - **On a computer:** under the panel's count, "23 on the Map · 9 Not on the Map · See in List". See in List opens Discover with the same search (`listHref`).
-- **On a phone:** the same line under the sheet's heading on a tall screen (760px and up). On a shorter one the map keeps its room: the heading reads "23 in view · 9 Not on the Map", and the List pill is the way to the rest. A separate line there cost 30px of map (360×560 went from 177px to 147px).
+- **On a phone:** the count rides on the sheet's heading, "23 in view · 9 Not on the Map", and the List pill just above it is the way to the rest. A separate line under the heading wrapped See in List onto a third line beside All Cards and cost 30px of map (390×844 went from 282px to 252px, 360×560 from 177px to 147px), so phones keep their map.
 - **The numbers:** "on the Map" is the search's pins (all of them, not only those in view); "Not on the Map" is Discover's total less those. The two add up to Discover's count.
 - **When it shows:** only on a search the server answered. Not with no search (a bare map or a tab alone), while typing ahead of the server, for Cue's picks (Cue keeps pinless picks in the chat, ticket 335), with Near Me on (the existing "Only businesses with a map pin show here." line covers it), or when every result has a pin.
 - **Calm Map:** text only. No new pin mark, badge or number on the map.
@@ -33,13 +33,13 @@ Only 14 of 187 pages with no pin are online. Most are storefronts without a map 
 - `lib/map/offMap.ts`: `offMapCount(total, onMap)`, null when nothing is off the map.
 - `components/map/OffMapLine.tsx`: the line (`data-off-map`).
 - `components/map/MapExplore.tsx`: counts it from the search answer and passes `offMap` to the panel and sheet.
-- `components/map/MapPanel.tsx`, `components/map/MapBottomSheet.tsx`: show it once loaded.
+- `components/map/MapPanel.tsx`: the line, once loaded. `components/map/MapBottomSheet.tsx`: the count on the heading, once loaded.
 - `lib/map/types.ts`: `offMap` on `MapResultsProps`.
 
 ## Tests
 
 - `tests/map-off-map-line-349.test.ts`: the count (total less pins, never zero or below), the line's words and link, and where it shows.
-- `e2e/map-view-switch.spec.ts`: with 2 of 5 results pinned, the line shows on a computer and a phone with See in List to `/discover?q=hair`; with every result pinned, no line.
+- `e2e/map-view-switch.spec.ts`: with 2 of 5 results pinned, the computer line shows with See in List to `/discover?q=hair`, and a phone's sheet heading carries "· 3 Not on the Map"; with every result pinned, no line.
 
 ## Left As Is
 

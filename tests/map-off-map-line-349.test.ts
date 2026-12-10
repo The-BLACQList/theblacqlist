@@ -49,15 +49,13 @@ describe('where the line shows', () => {
     expect(explore).toMatch(/discoverHref: listHref\(address\),\n\s+offMap,/)
   })
 
-  it('the computer panel and the phone sheet both show it, once loaded', () => {
+  it('the computer panel shows the line, the phone sheet the count, once loaded', () => {
     const panel = read('components/map/MapPanel.tsx')
     expect(panel).toContain('{offMap && !loading && !loadError && <OffMapLine')
     const sheet = read('components/map/MapBottomSheet.tsx')
     expect(sheet).toContain('const offMap = !loading && !loadError ? props.offMap : null')
-    expect(sheet).toMatch(/<OffMapLine\s+offMap={offMap}/)
-    // A short screen keeps its map: the count rides on the heading instead.
-    expect(sheet).toContain('map-short:inline')
-    expect(sheet).toContain('map-short:hidden')
-    expect(sheet).toContain('Not on the Map')
+    // A phone keeps its map: the count rides on the heading, the List pill leads on.
+    expect(sheet).not.toContain('<OffMapLine')
+    expect(sheet).toContain('· {offMap.off.toLocaleString(\'en-US\')} Not on the Map')
   })
 })
