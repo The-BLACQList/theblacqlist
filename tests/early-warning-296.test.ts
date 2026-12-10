@@ -92,6 +92,19 @@ describe('runFlowChecks', () => {
     expect(failedChecks(await runFlowChecks())).toEqual(['listing'])
   })
 
+  it('fails listing when a part of the page failed to read, naming only the part (342)', async () => {
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { noteReadError } = await import('@/lib/observability/readErrors')
+    m.entity.mockImplementation(async () => {
+      noteReadError('services', { code: '42703', message: 'column services.deleted_at does not exist' })
+      return { id: 'x' }
+    })
+    const r = await runFlowChecks()
+    expect(failedChecks(r)).toEqual(['listing'])
+    expect(r.listing.detail).toBe('page parts failed: services')
+    quiet.mockRestore()
+  })
+
   it('fails signIn when Supabase Auth is unhealthy', async () => {
     fetchMock.mockResolvedValue(new Response('', { status: 503 }))
     const r = await runFlowChecks()

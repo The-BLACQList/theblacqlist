@@ -1,6 +1,6 @@
 # Ticket 341: Listing Pages Show Their Services
 
-**Status:** Open PR. Code only, no migration. Live listing pages will start showing services once this merges.
+**Status:** Merged #489 `543c3185`, 9 Dec (founder: "merge 341"). Code only, no migration. Prod deploy Ready 08:55 ET. Follow-up: 342 makes a failed read like this one raise the alarm.
 
 ## Why
 

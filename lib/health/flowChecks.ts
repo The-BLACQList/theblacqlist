@@ -1,5 +1,6 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { getEntityPageFromDB } from '@/lib/listings/entityPage'
+import { collectReadErrors } from '@/lib/observability/readErrors'
 import { searchListings } from '@/lib/services/search'
 import { searchSchema } from '@/lib/validations/search'
 import { stripe } from '@/lib/stripe/client'
@@ -14,7 +15,9 @@ import { stripe } from '@/lib/stripe/client'
  *
  * - search:   the same `searchListings` the search API calls finds at least one
  *             published listing.
- * - listing:  the listing page's own loader returns that listing.
+ * - listing:  the listing page's own loader returns that listing, and none of
+ *             the page's parts failed to read (ticket 342: a part that fails
+ *             still leaves a page, which is how 341 went unnoticed).
  * - signIn:   Supabase Auth, which the sign-in page posts to, answers healthy.
  * - checkout: the checkout route answers a signed-out caller with a refusal,
  *             not a crash, and the Starter monthly price is live in Stripe.
@@ -113,7 +116,10 @@ export async function runFlowChecks(force: FlowCheck | null = null): Promise<Flo
           slug = data?.slug ?? null
         }
         if (!slug) fail('no published listing to load')
-        const page = await getEntityPageFromDB(slug)
+        const pageSlug: string = slug
+        const { result: page, failed } = await collectReadErrors(() => getEntityPageFromDB(pageSlug))
+        // Part names only (lib/observability/readErrors.ts): fixed words, never row data.
+        if (failed.length > 0) fail(`page parts failed: ${failed.join(', ')}`)
         if (!page) fail('page loader returned nothing')
         return 'loaded'
       },
