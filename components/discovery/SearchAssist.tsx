@@ -44,7 +44,14 @@ function chipCount(chip: SearchAssistData['chips'][number], scopeLabel: string |
   return null
 }
 
-export function SearchAssistPanel({ data }: { data: SearchAssistData }) {
+export function SearchAssistPanel({
+  data,
+  mapHref = '/map',
+}: {
+  data: SearchAssistData
+  /** The map with the same search (lib/listings/viewHref.ts, ticket 346). */
+  mapHref?: string
+}) {
   const { query, exactTotal, scopeLabel, chips, gaps, uncovered, nearestToYou, elsewhere, online, explore } =
     data
 
@@ -159,7 +166,7 @@ export function SearchAssistPanel({ data }: { data: SearchAssistData }) {
           )}
           <p className="font-subhead text-sm text-charcoal">
             Or see every business at once.{' '}
-            <Link href="/map" className={linkClass}>
+            <Link href={mapHref} className={linkClass}>
               Open the map
             </Link>
           </p>
@@ -173,6 +180,8 @@ export function SearchAssistPanel({ data }: { data: SearchAssistData }) {
 export async function SearchAssist(props: {
   params: ListingsParams
   exactTotal: number
+  /** The map with the same search (lib/listings/viewHref.ts, ticket 346). */
+  mapHref?: string
 }) {
   let data: SearchAssistData
   try {
@@ -191,7 +200,7 @@ export async function SearchAssist(props: {
             Browse every business
           </Link>{' '}
           or{' '}
-          <Link href="/map" className={linkClass}>
+          <Link href={props.mapHref ?? '/map'} className={linkClass}>
             open the map
           </Link>
           .
@@ -199,5 +208,5 @@ export async function SearchAssist(props: {
       </section>
     )
   }
-  return <SearchAssistPanel data={data} />
+  return <SearchAssistPanel data={data} mapHref={props.mapHref} />
 }

@@ -27,6 +27,7 @@ export function MapResultsList({
   onSelect,
   near,
   onRadius,
+  discoverHref = '/discover',
   variant,
   className,
 }: Props) {
@@ -35,7 +36,7 @@ export function MapResultsList({
     <div className="p-4 text-center">
       <p className="text-sm text-charcoal">Couldn&apos;t load the map listings.</p>
       <Link
-        href="/discover"
+        href={discoverHref}
         className="inline-flex min-h-11 items-center text-sm font-bold text-amber underline underline-offset-2"
       >
         Browse on Discover Instead

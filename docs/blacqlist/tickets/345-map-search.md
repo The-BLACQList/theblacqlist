@@ -1,6 +1,6 @@
 # Ticket 345: One Search for the List and the Map
 
-**Status:** Open PR. Code only, no migration. Nothing visible changes yet; the map starts using this in 347.
+**Status:** Merged #493 `91be0f6b` (2026-12-10). Code only, no migration. Nothing visible changes yet; the map starts using this in 347.
 
 ## Why
 
