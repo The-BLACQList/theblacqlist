@@ -5,6 +5,7 @@
 **Gates:** no new migration (221 adds the queue types). Admin-only, plus the public report button behind `FEATURE_CART`.
 **Decision record:** founder, 2026-11-13, pick 4. The founder approves each seller's first products, then spot checks, shopper reports and strikes.
 **Ticket 300 (2026-12-01):** gallery photos already have Report This Photo (`queue_type = 'photo_report'`, `lib/actions/media/reportPhoto.ts`) and an admin **Remove Photo** on `/admin/reports`. When 221 redefines the `moderation_queue` type CHECK, it must keep `photo_report` (and `review_report` from ticket 303).
+**Ticket 355 (founder, 2026-12-10):** held photos and private Proof Photos join this queue. Where this ticket and 355 differ, **355 wins**.
 
 ## Why
 
@@ -20,7 +21,12 @@ In:
     - **Reject** with a reason, chosen from a list plus a note, and emailed to the seller;
     - **Reject + strike**.
   - Spot checks use the same screen, with a "Spot check" tag. The product stays live while it waits.
-- **Shopper reports.** "Report this listing" on the product page (217) and in the cart. It offers 5 reasons and an optional note, and works signed in or signed out, with a rate limit like the existing report endpoints.
+  - **Held photos (355):** a photo the seller kept in a real slot after an AI-edited flag. Actions: **Approve** (shown as real), **Move to Styled**, **Remove**. No strike for a held photo that was never public.
+  - **Request Proof (355):** on a report or a spot check, the admin can ask for a private Proof Photo: the item next to a handwritten note with the shop name and that day's date.
+    - The seller uploads it from the dashboard within 7 days. If not, the item is hidden (no strike) until a Proof Photo is approved.
+    - Stored in `product_proof_requests` and a private bucket, readable by admins only, never public. Deleted 90 days after the case closes.
+    - Asking for proof is not a strike. One appeal by reply within 14 days, as in 303.
+- **Shopper reports.** "Report this listing" on the product page (217) and in the cart. It offers 5 reasons, one of them "Doesn't Match the Item" (355), and an optional note, and works signed in or signed out, with a rate limit like the existing report endpoints.
   - It writes `moderation_queue` with `queue_type = 'listing_report'`.
   - Three open reports on one product hide it until reviewed.
 - **Strikes:**
@@ -33,7 +39,8 @@ In:
   - approved;
   - rejected (reason);
   - strike (count, reason);
-  - suspended.
+  - suspended;
+  - proof requested (355), with a reminder on day 5 and the hidden notice on day 8.
 - **The admin marketplace page** shows queue counts.
 
 Out:
@@ -45,3 +52,4 @@ Out:
 - A rejected product never appears in the view.
 - 3 strikes removes every product of that seller from the view, and unsuspending restores them.
 - The report endpoint is rate-limited and needs no account.
+- **355:** a Proof Photo is unreadable to anyone but an admin (RLS + bucket policy test); a request with no upload hides the item after 7 days; Approve on a held photo shows it in the gallery.

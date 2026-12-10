@@ -5,6 +5,7 @@
 **Gates:** no migration beyond 221. Behind `FEATURE_CART` for the seller dashboard entry point. A new dependency for C2PA parsing, if one is used, needs its licence noted in the PR.
 **Decision record:** founder, 2026-11-13, pick 4. "Physical products cannot be represented with AI generated images." The rule is uploads only, no pasted URLs, an attestation, a provenance check, review of the first products, then spot checks.
 **Ticket 300 (2026-12-01):** `lib/media/provenance.ts` now exists, built for gallery photos. It is a plain byte reader (no sharp, so it also runs in the browser before compression) returning `{ aiMade, signal, detail }`. Reuse it for the `product` role instead of writing a second one; the fixtures are built in `tests/media-provenance.test.ts`.
+**Ticket 355 (founder, 2026-12-10):** a real Main photo + 1 more real photo, then up to 6 Styled images (lifestyle, in use, infographics). AI-edited files in a real slot get "Move It to Styled Images?" instead of a 422; only fully AI-made files are refused. Where this ticket and 355 differ, **355 wins**.
 
 ## Why
 
@@ -16,7 +17,9 @@ In:
 - **The editor** at `/dashboard/products/new` and `/[id]/edit`, rebuilt as on round 3 board R3-6:
   - **Type:** Physical or Digital.
   - **Basics:** title, description, department and type (from 211), and tags.
-  - **Photos:** up to 8, dragged to reorder, with alt text. For a physical product, the attestation "Real photos of this item. No AI-generated or AI-altered product." is required per upload batch. The version text lives in `lib/marketplace/photoPolicy.ts`.
+  - **Photos (355):** up to 8, with alt text, in three slot kinds: **Main Photo** (real, required, always first), **Real Photo** (at least 1 more) and **Styled Image** (up to 6: lifestyle, in use, infographics, size charts). Drag to reorder within the rules; the Main photo stays first.
+    - For a physical product, each real photo has its own tick: "This is a real photo of this item. Any edits are limited to crop, light, colour and background cleanup." Stored as `real_confirmed_at` and `real_confirmed_by`. The version text lives in `lib/marketplace/photoPolicy.ts`.
+    - **Publish gate:** no physical product publishes without a real Main photo, 1 more real photo, and a real photo of each variant that looks different.
   - **Options and stock:**
     - up to 2 options, which generate variant rows;
     - each row has price, SKU, stock or Unlimited, and Active;
@@ -35,8 +38,13 @@ In:
     - a C2PA manifest or JUMBF box with an assertion `digitalSourceType` of `trainedAlgorithmicMedia` or `compositeWithTrainedAlgorithmicMedia`;
     - IPTC/XMP `Iptc4xmpExt:DigitalSourceType` with the same values;
     - EXIF/XMP `Software` or `CreatorTool` matching a maintained list of known generators, kept in `lib/media/aiGenerators.ts`.
-  - On a physical product, a hit returns 422 `AI_IMAGE_REJECTED` with the plain message "This photo carries an AI-generated tag, so it can't be used for a physical product." A digital product accepts it and records it.
-  - The verdict is stored on `product_images.provenance`.
+  - **The verdict gains a `kind` (355):** `generated` (`trainedAlgorithmicMedia`, or a from-scratch generator in `aiGenerators.ts`) or `edited` (`compositeWithTrainedAlgorithmicMedia`, or a tool that also edits real photos: Adobe Firefly, ChatGPT, Canva AI). Each `AI_GENERATORS` entry gets that flag.
+  - **On a physical product:**
+    - `generated` in any slot returns 422 `AI_IMAGE_REJECTED` with "This image looks fully AI-made, so it can't show a physical product." plus Find a Creative links (312).
+    - `edited` in a Main or Real slot returns 422 `AI_IMAGE_NEEDS_SLOT`; the editor asks "This Looks AI-Edited. Move It to Styled Images?" **Yes** re-sends it as Styled. **No** re-sends it with `hold=1`, saved as `review_status = held`, hidden and queued for 223.
+    - `edited` in a Styled slot is accepted.
+  - A digital product accepts any verdict and records it.
+  - The verdict is stored on `product_images.provenance`; the slot on `product_images.kind` (`main` | `real` | `styled`).
   - `unknown` means no metadata, which is the normal case for phone photos after sharing. It's allowed, and review and spot checks catch the rest. The PR and the photo policy say so plainly: the check catches tagged images, not every AI image.
   - Keep `lib/security/file-signature.ts` checks and `prepareImage` resizing as they are.
   - **Never store the original bytes.** Only the `prepareImage` output is stored, so EXIF GPS location in sellers' photos never reaches the public. A test asserts that a stored product image has no GPS tags.
@@ -48,11 +56,14 @@ Out:
 ## Checks
 
 - **Unit tests for `provenance.ts`** use fixtures in `tests/fixtures/provenance/`:
-  - a C2PA-signed image with `trainedAlgorithmicMedia`, which is rejected;
-  - an IPTC DigitalSourceType image, which is rejected;
-  - an image with a generator `Software` tag, which is rejected;
+  - a C2PA-signed image with `trainedAlgorithmicMedia`: `generated`, refused in every slot;
+  - an IPTC `compositeWithTrainedAlgorithmicMedia` image: `edited`, asks to move in a real slot, accepted as Styled;
+  - an image with a from-scratch generator `Software` tag (Midjourney): `generated`;
+  - an image with an editing tool tag (Firefly): `edited`;
   - a plain camera JPEG, which is clean;
   - a stripped PNG, which is unknown.
-- **The zod schemas** reject unknown fields, negative stock, a price of 0, more than 2 options and more than 8 photos.
+- **The zod schemas** reject unknown fields, negative stock, a price of 0, more than 2 options, more than 8 photos and more than 6 Styled images.
 - **A seller can't approve their own product** by posting extra fields.
 - **E2E:** a seller creates a physical product with 2 sizes and stock, uploads a clean photo with the attestation, and the product shows as "In review".
+- **Publish gate (355):** a product with only a Main photo, or with a variant that looks different and has no real photo, can't publish.
+- **E2E (355):** an AI-edited file in the Main slot → Move to Styled → it shows as Styled; the same file with No → held, not public.

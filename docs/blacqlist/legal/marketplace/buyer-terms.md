@@ -57,7 +57,7 @@ Digital products are delivered as download links. Each link lasts 15 minutes, an
 
 ### 7. Product information
 
-Sellers write their product listings and are responsible for them. Physical products must be shown with real photos of the item, and you can report a photo you think breaks this rule. Ownership descriptions on BLACQList are written by each business. We do not check them.
+Sellers write their product listings and are responsible for them. Physical products must be shown with real photos of the item. Sellers may add images tagged "Styled", such as lifestyle shots or infographics, but the item in them must be the real item. You can report a photo you think breaks this rule. Ownership descriptions on BLACQList are written by each business. We do not check them.
 
 ### 8. Reporting a problem
 

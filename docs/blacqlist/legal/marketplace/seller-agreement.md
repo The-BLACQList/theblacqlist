@@ -145,7 +145,7 @@
 
 10.2 **Prices.** Show the price you will actually charge. Do not inflate a "was" price to suggest a discount that did not happen.
 
-10.3 **Photos of physical products.** You may only show physical products with real photos of the actual item, uploaded by you. AI-generated or AI-altered product images are not allowed. You confirm this for each photo when you upload it. The full rule, what edits are allowed, how we check, and the strike ladder are in `product-photo-policy.md`.
+10.3 **Photos of physical products.** Each physical product needs a real Main photo and at least 1 more real photo of the actual item, uploaded by you, plus a real photo of each variant that looks different. You confirm this for each real photo when you upload it. You may add Styled images, such as lifestyle shots, the item in use and infographics, as long as the item in them is your real item. AI must never create or change the item, and fully AI-made images of the item are not allowed. When we ask, after a report or as a spot check, you must send a private Proof Photo of the item within 7 days, or the item is hidden until you do. The full rule, what edits are allowed, how we check, and the strike ladder are in `product-photo-policy.md`.
 
 10.4 **Ownership claims.** You may describe your business in your own words, within Terms §4. You must not say, on a product or anywhere in Shop, that a product or business is "verified", "confirmed" or "certified" Black-owned, or that BLACQList has checked ownership.
 
