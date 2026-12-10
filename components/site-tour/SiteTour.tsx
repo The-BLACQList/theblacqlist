@@ -74,8 +74,8 @@ import {
   SiteTourClose,
   SiteTourPrompt,
   SiteTourScrim,
+  SiteTourIntro,
   SiteTourTitleCard,
-  SiteTourWelcome,
   type CardAction,
   type CardButton,
 } from './parts'
@@ -179,6 +179,10 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
    * page only its words, with the light kept up (340).
    */
   const [leaving, setLeaving] = useState<'card' | 'text' | null>(null)
+  /** The opening's words are easing out before the question (353). */
+  const [turning, setTurning] = useState(false)
+  /** The question came back from a step: it comes up at once over the dim (353). */
+  const [steady, setSteady] = useState(false)
   // Opened on its own: a browser that has seen no click rings the focused
   // title. Held back until the visitor uses the keyboard.
   const [quietFocus, setQuietFocus] = useState(
@@ -269,10 +273,26 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
     }
   }, [open, markSeen, send])
 
+  // The opening's words ease out, then the question takes the same screen
+  // (353). With reduced motion it is one cut.
   useEffect(() => {
     if (view !== 'opening') return
-    const timer = window.setTimeout(() => setView('welcome'), MOTION.opening)
-    return () => window.clearTimeout(timer)
+    let turn = 0
+    const timer = window.setTimeout(() => {
+      if (prefersReducedMotion()) {
+        setView('welcome')
+        return
+      }
+      setTurning(true)
+      turn = window.setTimeout(() => {
+        setTurning(false)
+        setView('welcome')
+      }, MOTION.out)
+    }, MOTION.opening)
+    return () => {
+      window.clearTimeout(timer)
+      window.clearTimeout(turn)
+    }
   }, [view])
 
   // ── Moving ────────────────────────────────────────────────────────────────
@@ -344,13 +364,30 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
     [path, context, cover]
   )
 
+  // Back to the question: the card eases out under the dim, then the question
+  // comes up at once on its own glass, so the page never shows bare (353).
   const goQuestion = useCallback(() => {
-    writeRun(null)
-    setWait('idle')
-    cover(false)
-    setReady(false)
-    setLit(false)
-    setView('welcome')
+    const ask = () => {
+      writeRun(null)
+      setWait('idle')
+      cover(false)
+      setReady(false)
+      setLit(false)
+      setSteady(true)
+      setView('welcome')
+    }
+    if (!showing.current || prefersReducedMotion()) {
+      ask()
+      return
+    }
+    if (leavingRef.current) return
+    leavingRef.current = true
+    setLeaving('card')
+    window.setTimeout(() => {
+      leavingRef.current = false
+      setLeaving(null)
+      if (!over.current) ask()
+    }, MOTION.out)
   }, [setWait, cover])
 
   /** The tour is over. `note`: say how to take it again, now or on the next page. */
@@ -1013,21 +1050,22 @@ export default function SiteTour({ open, signedIn, context, onClose }: Props) {
         }}
       />
     )
-  } else if (view === 'opening') {
+  } else if (view === 'opening' || view === 'welcome') {
+    // One screen from the opening to the question, so the dark never lifts (353).
     content = (
-      <SiteTourTitleCard
-        kind="opening"
+      <SiteTourIntro
         titleRef={title}
-        title={SITE_TOUR_OPENING}
+        opening={view === 'opening'}
+        opener={SITE_TOUR_OPENING}
+        turning={view === 'opening' && turning}
+        steady={view === 'welcome' && steady}
+        onAnswer={onAnswer}
       />
     )
-  } else if (view === 'welcome') {
-    content = <SiteTourWelcome titleRef={title} onAnswer={onAnswer} />
   } else if (view === 'item' && item?.kind === 'chapter') {
     const words = SITE_TOUR_CHAPTERS[item.chapter]
     content = (
       <SiteTourTitleCard
-        kind="chapter"
         titleRef={title}
         eyebrow={words.eyebrow}
         title={words.title}
