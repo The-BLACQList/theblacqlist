@@ -229,6 +229,7 @@ async function CityContent({
             total={picked.length}
             query={params.q}
             showDistance
+            mapViewHref={viewHref}
             origin={location ? { lat: location.lat, lng: location.lng } : null}
             tab={tab}
             cuePicksShowAllHref={withoutCuePicks(basePath, { ...params, city: undefined })}
@@ -244,6 +245,7 @@ async function CityContent({
           currentPage={page}
           radiusMiles={location?.radius ?? null}
           showDistance
+          mapViewHref={viewHref}
           origin={location ? { lat: location.lat, lng: location.lng } : null}
           radiusUnavailable={result.radiusUnavailable ?? false}
           filtersUnavailable={result.filtersUnavailable ?? false}

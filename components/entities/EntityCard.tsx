@@ -23,6 +23,8 @@ interface EntityCardProps {
   isPriority?: boolean
   /** Show "About N mi from you" under the location (ticket 141). Needs a CardDistanceProvider above. */
   showDistance?: boolean
+  /** The map opened on this card's pin (ticket 352). Shows "See on Map". */
+  mapHref?: string
 }
 
 // Only events and jobs keep a type pill: "Event" and "Job" tell a shopper
@@ -81,6 +83,7 @@ export function EntityCard({
   className,
   isPriority = false,
   showDistance = false,
+  mapHref,
 }: EntityCardProps) {
   const href = getEntityHref(entity)
   const locationStr = getLocationString(entity)
@@ -208,7 +211,21 @@ export function EntityCard({
         </h3>
 
         {/* Location (the category now sits in the chip above) */}
-        <p className="text-xs font-subhead text-charcoal">{locationStr}</p>
+        {mapHref ? (
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-xs font-subhead text-charcoal">{locationStr}</p>
+            <Link
+              href={mapHref as Route}
+              data-see-on-map=""
+              aria-label={`See on Map: ${entity.name}`}
+              className="relative shrink-0 whitespace-nowrap text-xs font-subhead font-semibold text-amber hover:underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-black after:absolute after:-inset-x-2 after:-inset-y-3 after:content-['']"
+            >
+              See on Map
+            </Link>
+          </div>
+        ) : (
+          <p className="text-xs font-subhead text-charcoal">{locationStr}</p>
+        )}
         {showDistance && <CardDistance entity={entity} />}
 
         {/* Event date (event cards only) */}

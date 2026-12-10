@@ -12,6 +12,7 @@ import { BUSINESS_LEVELS, LEVEL_META } from '@/lib/listings/levels'
 import { LISTINGS_PAGE_SIZE_DEFAULT, showingCount } from '@/lib/listings/showing'
 import { resultsLabel } from '@/lib/listings/quickBar'
 import type { DiscoverTab } from '@/lib/listings/kind'
+import { focusHref } from '@/lib/listings/viewHref'
 
 interface DiscoveryGridProps {
   entities: DiscoveryEntity[]
@@ -65,6 +66,11 @@ interface DiscoveryGridProps {
   cuePicksShowAllHref?: string
   /** The Discover tab, for the count's noun ("23 Upcoming" on Events). */
   tab?: DiscoverTab
+  /**
+   * The map showing this search (ticket 352). With it, each card that has a
+   * pin gets "See on Map", which opens the map on that pin.
+   */
+  mapViewHref?: string
 }
 
 const linkClass =
@@ -288,6 +294,7 @@ export function DiscoveryGrid({
   controls,
   tab,
   cuePicksShowAllHref,
+  mapViewHref,
 }: DiscoveryGridProps) {
   if (isLoading) return <LoadingGrid />
   if (error) return <ErrorState message={error} />
@@ -331,6 +338,11 @@ export function DiscoveryGrid({
             entity={entity}
             isPriority={i === 0}
             showDistance={showDistance}
+            mapHref={
+              mapViewHref && entity.lat != null && entity.lng != null
+                ? focusHref(mapViewHref, entity.id)
+                : undefined
+            }
           />
         )
       )}
