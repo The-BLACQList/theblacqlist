@@ -76,9 +76,10 @@ export function MapBottomSheet(props: Props) {
               : near
                 ? `${inViewCount} within ${near.radiusMiles} mi`
                 : `${inViewCount} in view`}
-            {/* One line has no room for the full line: the count rides along. */}
+            {/* A short screen keeps its map: the count rides on the heading, and
+                the List pill is the way to the rest. */}
             {offMap && (
-              <span className="hidden text-[13px] font-normal text-charcoal map-tiny:inline">
+              <span className="hidden text-[13px] font-normal text-charcoal map-short:inline">
                 {' '}
                 · {offMap.off.toLocaleString('en-US')} Not on the Map
               </span>
@@ -92,7 +93,7 @@ export function MapBottomSheet(props: Props) {
             <OffMapLine
               offMap={offMap}
               href={props.discoverHref ?? '/discover'}
-              className="text-[12px] map-tiny:hidden"
+              className="text-[12px] map-short:hidden"
             />
           )}
           {/* One line has no room for the chosen card, so its name leads to the Page. */}

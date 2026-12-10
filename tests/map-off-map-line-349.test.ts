@@ -55,8 +55,9 @@ describe('where the line shows', () => {
     const sheet = read('components/map/MapBottomSheet.tsx')
     expect(sheet).toContain('const offMap = !loading && !loadError ? props.offMap : null')
     expect(sheet).toMatch(/<OffMapLine\s+offMap={offMap}/)
-    // The one-line sheet on a tiny screen keeps the count beside the heading.
-    expect(sheet).toContain('map-tiny:inline')
+    // A short screen keeps its map: the count rides on the heading instead.
+    expect(sheet).toContain('map-short:inline')
+    expect(sheet).toContain('map-short:hidden')
     expect(sheet).toContain('Not on the Map')
   })
 })
