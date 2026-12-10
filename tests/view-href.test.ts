@@ -81,7 +81,7 @@ describe('the links between the views carry the search (ticket 346)', () => {
 
   it("the map's way back to Discover carries its search", () => {
     expect(read('components/map/MapExplore.tsx')).toContain(
-      'discoverHref: listHref(window.location.search)'
+      'discoverHref: listHref(address)'
     )
     expect(read('components/map/MapResultsList.tsx')).toContain('href={discoverHref}')
   })

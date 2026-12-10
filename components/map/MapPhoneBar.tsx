@@ -53,7 +53,7 @@ export function MapPhoneBar({ onLocate, ...filterProps }: Props) {
         <MapSearchInput
           id="map-search-phone"
           value={filters.query}
-          onChange={(query) => onFilters({ query })}
+          onChange={filterProps.onQuery}
           onEnter={filterProps.onPlaceSearch}
           placeHit={filterProps.placeHit}
           onGoToPlace={filterProps.onGoToPlace}

@@ -9,12 +9,13 @@ export type { MapFilters }
 
 export const NO_FILTERS: MapFilters = {
   openNow: false,
-  trustOnly: false,
+  trustTier: '',
   categorySlug: '',
   entityType: '',
   query: '',
   near: null,
-  ids: null,
+  searchIds: null,
+  cueIds: null,
 }
 
 /**
@@ -27,23 +28,40 @@ export function mapListingKind(l: Pick<MapListing, 'entityType' | 'categorySlug'
   return kind === 'business' && isCreatorTabLink(l.categorySlug) ? 'creator' : kind
 }
 
-/** How many filters are switched on. The search text is not counted. */
+/**
+ * How many filters are switched on. The search text is not counted, and
+ * neither is the kind: one of the three tabs is always on (ticket 347).
+ */
 export function activeFilterCount(f: MapFilters): number {
-  return [f.openNow, f.trustOnly, f.categorySlug !== '', f.entityType !== '', f.near !== null, f.ids !== null].filter(
-    Boolean
-  ).length
+  const on = [f.openNow, f.trustTier, f.categorySlug, f.near, f.cueIds]
+  return on.filter((v) => v !== false && v !== '' && v !== null).length
 }
 
+/**
+ * The pins to draw. Cue's picks win while they show (ticket 335). Otherwise,
+ * when the search answered (ticket 347), the pins are the ids Discover would
+ * show for the same address, less any off-tab row (an event under a business
+ * category), which the grid drops too when it loads its cards. With no
+ * answer (no search set, or the search failed), the map filters on its own.
+ */
 export function filterListings(listings: readonly MapListing[], f: MapFilters): MapListing[] {
+  if (f.cueIds) {
+    const picks = new Set(f.cueIds)
+    return listings.filter((l) => picks.has(l.id))
+  }
+  const found = f.searchIds
+  if (found) {
+    return listings.filter(
+      (l) => found.has(l.id) && (!f.entityType || mapListingKind(l) === f.entityType)
+    )
+  }
   const q = f.query.trim().toLowerCase()
-  const picks = f.ids ? new Set(f.ids) : null
   return listings.filter((l) => {
-    if (picks && !picks.has(l.id)) return false
     if (f.openNow && !(l.hours && isOpenNow(l.hours).open)) return false
-    if (f.trustOnly && l.trustTier !== 'verified' && l.trustTier !== 'certified') return false
+    if (f.trustTier && l.trustTier !== f.trustTier) return false
     if (f.categorySlug && l.categorySlug !== f.categorySlug) return false
     // `entityType` holds a kind since ticket 322 (business, creator, event):
-    // the map's chips are the same three words as Discover's tabs.
+    // the map's tabs are the same three words as Discover's.
     if (f.entityType && mapListingKind(l) !== f.entityType) return false
     if (q && !`${l.name} ${l.category ?? ''}`.toLowerCase().includes(q)) return false
     if (f.near && distanceMiles(f.near, l) > f.near.radiusMiles) return false

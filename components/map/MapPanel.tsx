@@ -55,7 +55,7 @@ export function MapPanel(props: Props) {
           <MapSearchInput
             id="map-search-desktop"
             value={filters.query}
-            onChange={(query) => onFilters({ query })}
+            onChange={props.onQuery}
             onEnter={props.onPlaceSearch}
             placeHit={props.placeHit}
             onGoToPlace={props.onGoToPlace}

@@ -1,6 +1,7 @@
 'use client'
 
 import { ChevronDown, LoaderCircle, MapPin } from 'lucide-react'
+import { TRUST_TIERS } from '@/components/discovery/facetConstants'
 import { RADIUS_OPTIONS } from '@/lib/listings/location-params'
 import { NO_FILTERS, activeFilterCount } from '@/lib/map/filterListings'
 import type { MapFilterProps } from '@/lib/map/types'
@@ -27,11 +28,11 @@ export function FilterChips({ filters, onFilters, entityTypes, onNearMe, onRadiu
   return (
     <>
       {/* Cue's answer narrowed the map to its businesses (ticket 335). */}
-      {filters.ids && (
+      {filters.cueIds && (
         <button
           type="button"
           aria-label="Show All, Cue’s picks are showing"
-          onClick={() => onFilters({ ids: null })}
+          onClick={() => onFilters({ cueIds: null })}
           className={chipClass(true)}
         >
           Show All
@@ -75,21 +76,14 @@ export function FilterChips({ filters, onFilters, entityTypes, onNearMe, onRadiu
       >
         Open Now
       </button>
-      <button
-        type="button"
-        aria-pressed={filters.trustOnly}
-        onClick={() => onFilters({ trustOnly: !filters.trustOnly })}
-        className={chipClass(filters.trustOnly)}
-      >
-        Verified+
-      </button>
+      {/* Discover's three tabs (ticket 347): one is always on, Businesses first. */}
       {entityTypes.length > 1 &&
         entityTypes.map((t) => (
           <button
             key={t.value}
             type="button"
             aria-pressed={filters.entityType === t.value}
-            onClick={() => onFilters({ entityType: filters.entityType === t.value ? '' : t.value })}
+            onClick={() => onFilters({ entityType: t.value })}
             className={chipClass(filters.entityType === t.value)}
           >
             {t.label}
@@ -99,7 +93,10 @@ export function FilterChips({ filters, onFilters, entityTypes, onNearMe, onRadiu
   )
 }
 
-/** The slower filters: category, plus a way back to everything. */
+/**
+ * The slower filters: category and trust level, plus a way back to everything.
+ * Trust Level is Discover's (one level each), so both views count the same.
+ */
 export function FilterExtras({ filters, onFilters, categories }: Omit<ChipProps, 'entityTypes'> & Pick<MapFilterProps, 'categories'>) {
   const count = activeFilterCount(filters)
   return (
@@ -118,6 +115,28 @@ export function FilterExtras({ filters, onFilters, categories }: Omit<ChipProps,
           {categories.map((c) => (
             <option key={c.value} value={c.value}>
               {c.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDown
+          className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-charcoal"
+          aria-hidden="true"
+        />
+      </div>
+      <label htmlFor="map-trust-filter" className="sr-only">
+        Filter by trust level
+      </label>
+      <div className="relative min-w-[160px] flex-1">
+        <select
+          id="map-trust-filter"
+          value={filters.trustTier}
+          onChange={(e) => onFilters({ trustTier: e.target.value })}
+          className="min-h-11 w-full appearance-none rounded-xl border border-hairline bg-white pl-4 pr-10 text-[14px] text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
+        >
+          <option value="">Any Trust Level</option>
+          {TRUST_TIERS.map((t) => (
+            <option key={t.value} value={t.value}>
+              {t.label}
             </option>
           ))}
         </select>

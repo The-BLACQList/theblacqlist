@@ -9,7 +9,7 @@ interface Props {
   onChange: (value: string) => void
   id: string
   className?: string
-  /** Enter: asks whether the words name a place (ticket 142). */
+  /** Enter: searches the words, and asks whether they name a place (ticket 142). */
   onEnter?: () => void
   /** The place the words name, shown as a "Go to" row under the box. */
   placeHit?: MapPlace | null
@@ -17,10 +17,10 @@ interface Props {
 }
 
 /**
- * Searches the loaded businesses by name or category. Filters as you type.
- * Enter also asks whether the words name a place, and offers a row that moves
- * the map there. A miss shows nothing: the words may be a business name, and
- * the pin filter already answered that.
+ * The search box. Enter searches the words the same way Discover does (ticket
+ * 347) and also asks whether they name a place, offering a row that moves the
+ * map there. A miss shows nothing: the words may be a business name, and the
+ * search already answered that.
  */
 export function MapSearchInput({
   value,

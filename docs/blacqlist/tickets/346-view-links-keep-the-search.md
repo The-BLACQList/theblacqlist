@@ -1,6 +1,6 @@
 # Ticket 346: Links Between the List and the Map Keep the Search
 
-**Status:** Open PR. Code only, no migration.
+**Status:** Merged #494 `6abe21eb` (2026-12-10). Code only, no migration.
 
 ## Why
 
