@@ -1,6 +1,6 @@
 # Ticket 347: The Map Reads and Writes the Address, With a List | Map Switch
 
-**Status:** Open PR #495, round 2. Code only, no migration. The Preview goes to the founder before merge. Tickets 350 (List | Map switch) and 351 (phone pill) are folded in here.
+**Status:** DONE. Merged #495 `e535018b` 2026-12-10 (founder "merge 347"), prod OK: flows 5/5, 0 error logs. Round 3 folds in 348. Code only, no migration. Tickets 350 (List | Map switch) and 351 (phone pill) are folded in here.
 
 ## Why
 
