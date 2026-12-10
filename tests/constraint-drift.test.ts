@@ -220,7 +220,9 @@ describe('Products & Services is binned by location_type', () => {
     // carries its own copy of the list. Since ticket 322 the doors read the
     // How You Get It groups (BRICK_DOOR_VALUES, PRODUCTS_DOOR_VALUES).
     const avenues = source('components/home/TheAvenues.tsx')
-    expect(avenues).toContain("PRODUCTS_DOOR_VALUES = howYouGetItValues(['come', 'online'])")
+    // Ticket 343: the Products & Services door and the Discover bar's button
+    // read the same groups (lib/listings/howYouGetIt.ts).
+    expect(avenues).toContain('PRODUCTS_DOOR_VALUES = howYouGetItValues(PRODUCTS_SERVICES_GROUPS)')
     expect(avenues).toContain("location_type=${PRODUCTS_DOOR_VALUES.join(',')}")
     expect(avenues).toContain("location_type=${BRICK_DOOR_VALUES.join(',')}")
     expect(avenues).not.toContain('discover?type=service_provider')

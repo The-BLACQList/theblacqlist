@@ -155,6 +155,14 @@ export interface BarShown {
   attrs: readonly string[]
 }
 
+/**
+ * The collection the Businesses bar has a button for (ticket 343, founder
+ * 2026-12-09): Professionals, the same `?type=professional` the home door
+ * opens. Its partner button, Products & Services, is a How You Get It pick
+ * (lib/listings/howYouGetIt.ts PRODUCTS_SERVICES_GROUPS).
+ */
+export const BAR_COLLECTION_TYPE = 'professional'
+
 /** The attribute groups behind the Creators tab's Niche and Platform menus. */
 export const CREATOR_MENU_GROUPS = { niche: 'creator-niche', platform: 'creator-platforms' } as const
 
@@ -177,11 +185,19 @@ export function barShown(
      * Creators tab with an old link: it keeps its chip so it can be cleared.
      */
     categoryOnBar?: boolean
+    /**
+     * The collection in the URL. Professionals is a button on the Businesses
+     * bar (ticket 343), so it gets no chip there; any other collection (an
+     * old `?type=restaurant` link) keeps its chip so it can be cleared.
+     */
+    type?: string | null
   }
 ): BarShown {
   const category = opts.categoryOnBar === false ? [] : ['category']
-  if (tab === 'businesses')
-    return { keys: ['location', 'open_now', 'location_type', ...category], attrs: [] }
+  if (tab === 'businesses') {
+    const type = opts.type === BAR_COLLECTION_TYPE ? ['type'] : []
+    return { keys: ['location', 'open_now', 'location_type', ...category, ...type], attrs: [] }
+  }
   if (tab === 'creators')
     return { keys: ['location', 'partners', ...category], attrs: opts.creatorAttrSlugs ?? [] }
   // Events: Online is a button. A location type it does not cover (an old

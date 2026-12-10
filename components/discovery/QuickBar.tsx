@@ -1,6 +1,15 @@
 'use client'
 
-import { Clock, Handshake, LoaderCircle, MapPin, Wifi, X } from 'lucide-react'
+import {
+  Briefcase,
+  Clock,
+  Handshake,
+  LoaderCircle,
+  MapPin,
+  ShoppingBag,
+  Wifi,
+  X,
+} from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { useFacetParams, LOCATION_KEYS, clearEntries } from '@/components/discovery/useFacetParams'
@@ -12,10 +21,12 @@ import { HOW_YOU_GET_IT, HOW_YOU_GET_IT_TITLE } from '@/lib/constants/listing'
 import {
   activeHowYouGetIt,
   isHowYouGetItOn,
+  isProductsServicesOn,
   toggleHowYouGetIt,
+  toggleProductsServices,
 } from '@/lib/listings/howYouGetIt'
 import { parseLocationFromQuery } from '@/lib/listings/location-params'
-import { CREATOR_MENU_GROUPS, categoryRows } from '@/lib/listings/quickBar'
+import { BAR_COLLECTION_TYPE, CREATOR_MENU_GROUPS, categoryRows } from '@/lib/listings/quickBar'
 import type { DiscoverTab } from '@/lib/listings/kind'
 
 /** Near Me failing in the bar. Short, and true on a city page too (the city picker lives in All Filters). */
@@ -40,9 +51,13 @@ interface QuickBarProps extends FacetSidebarProps {
  * One row of the filters people reach for most, different per tab, with All
  * Filters pinned at its left; then a sideways row of categories:
  *
- * - **Businesses:** Near Me · Open Now · How You Get It ▾, and the category
- *   groups. A group opens its subcategories in a second row. A home door's
- *   collection (Professionals) narrows the group row to its own groups.
+ * - **Businesses:** Professionals · Products & Services · Near Me · Open Now ·
+ *   How You Get It ▾, and the category groups. A group opens its
+ *   subcategories in a second row. Professionals narrows the group row to its
+ *   own groups. The two first buttons are the home page doors of the same
+ *   names (ticket 343, founder 2026-12-09): Professionals is the
+ *   `?type=professional` collection, Products & Services is They Come to You +
+ *   Online & Shipped, so How You Get It ▾ shows "2" while it is on.
  * - **Creators:** Near Me · Niche ▾ · Platform ▾ · Open to Partnerships, and
  *   the crafts (Photography & Videography, Graphic Design, Musicians &
  *   Singers, Podcasters…). Near Me shows here since ticket 326: a
@@ -59,7 +74,9 @@ export function QuickBar({ tab, total, ...filters }: QuickBarProps) {
   const location = parseLocationFromQuery((key) => searchParams.get(key))
   const openNow = searchParams.get('open_now') === '1'
   const partners = searchParams.get('partners') === '1'
+  const professionals = searchParams.get('type') === BAR_COLLECTION_TYPE
   const locationTypes = getCsv('location_type')
+  const productsServices = isProductsServicesOn(locationTypes)
   const attrs = getCsv('attrs')
   const countsOff = filters.counts.countsUnavailable === true
 
@@ -111,6 +128,32 @@ export function QuickBar({ tab, total, ...filters }: QuickBarProps) {
         <div className="sticky left-0 z-10 -my-0.5 shrink-0 bg-white py-0.5 pr-1 before:absolute before:inset-y-0 before:right-full before:w-4 before:bg-white md:before:w-6 lg:before:w-8">
           <AllFiltersSheet tab={tab} total={total} {...filters} />
         </div>
+
+        {tab === 'businesses' && (
+          <button
+            type="button"
+            aria-pressed={professionals}
+            onClick={() => setParam('type', professionals ? '' : BAR_COLLECTION_TYPE)}
+            className={quickPillClass(professionals)}
+          >
+            <Briefcase className="size-4" aria-hidden="true" />
+            Professionals
+          </button>
+        )}
+
+        {tab === 'businesses' && (
+          <button
+            type="button"
+            aria-pressed={productsServices}
+            onClick={() =>
+              setParam('location_type', toggleProductsServices(locationTypes).join(','))
+            }
+            className={quickPillClass(productsServices)}
+          >
+            <ShoppingBag className="size-4" aria-hidden="true" />
+            Products & Services
+          </button>
+        )}
 
         {nearMeButton}
 
@@ -265,6 +308,8 @@ export function QuickBarSkeleton({ tab }: { tab: DiscoverTab }) {
     <div className="flex flex-col gap-1.5 pt-1.5 pb-2 md:gap-2 md:pt-2 md:pb-3" aria-hidden="true">
       <div className="flex gap-2 overflow-hidden">
         <div className={`${pill} w-36`} />
+        {tab === 'businesses' && <div className={`${pill} w-40`} />}
+        {tab === 'businesses' && <div className={`${pill} w-52`} />}
         <div className={`${pill} w-28`} />
         <div className={`${pill} w-32`} />
         <div className={`${pill} w-40`} />

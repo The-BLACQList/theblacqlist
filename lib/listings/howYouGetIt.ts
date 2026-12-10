@@ -92,3 +92,33 @@ export function removeHowYouGetItChip(selected: readonly string[], chip: HowYouG
   const keep = new Set(others.flatMap((c) => c.values))
   return selected.filter((v) => keep.has(v) || !chip.values.includes(v))
 }
+
+/**
+ * Products & Services (ticket 343): the home door's two groups, They Come to
+ * You + Online & Shipped, as one button on the Discover bar. The door
+ * (components/home/TheAvenues.tsx) and the button both read this, so they
+ * cannot drift apart.
+ */
+export const PRODUCTS_SERVICES_GROUPS = [
+  'come',
+  'online',
+] as const satisfies readonly HowYouGetItId[]
+
+const PRODUCTS_SERVICES_VALUES = howYouGetItValues(PRODUCTS_SERVICES_GROUPS)
+
+/**
+ * True when the selection is exactly the door's: both groups on and nothing
+ * else. With Visit Them on as well it is a different filter, so the button
+ * reads off and How You Get It shows what is picked.
+ */
+export function isProductsServicesOn(selected: readonly string[]): boolean {
+  return (
+    selected.length === PRODUCTS_SERVICES_VALUES.length &&
+    PRODUCTS_SERVICES_VALUES.every((v) => selected.includes(v))
+  )
+}
+
+/** The selection after tapping Products & Services: the door's values, or nothing. */
+export function toggleProductsServices(selected: readonly string[]): string[] {
+  return isProductsServicesOn(selected) ? [] : [...PRODUCTS_SERVICES_VALUES]
+}
