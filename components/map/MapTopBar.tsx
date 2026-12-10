@@ -146,8 +146,10 @@ export function MapTopBar({
       data-map-phonebar=""
       className="relative z-10 shrink-0 border-b border-charcoal/10 bg-white"
     >
-      <Container className="pt-2 md:pt-6 map-tiny:pt-1">
-        <h1 className="sr-only font-headline text-brand-black md:not-sr-only md:mb-4 md:block md:text-3xl">
+      {/* The title and Discover's spacing from lg, where the map has its panel;
+          below that the map is the phone layout and needs the height. */}
+      <Container className="pt-2 lg:pt-6 map-tiny:pt-1">
+        <h1 className="sr-only font-headline text-brand-black lg:not-sr-only lg:mb-4 lg:block lg:text-3xl">
           {discoverTitle(tabEntityType(tab) ?? type)}
         </h1>
         {/* A sideways phone has the height for one row: search, then the tabs. */}
@@ -157,7 +159,7 @@ export function MapTopBar({
             active={tab}
             basePath="/map"
             params={params}
-            className={cn('md:mt-2 map-tiny:sm:shrink-0', NO_ROOM)}
+            className={cn('lg:mt-2 map-tiny:sm:shrink-0', NO_ROOM)}
           />
         </div>
       </Container>

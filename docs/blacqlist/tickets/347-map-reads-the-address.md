@@ -55,7 +55,20 @@ Now the map keeps Discover's search in its address and shows exactly the pins Di
 - The camera (centre and zoom) stays out of the address: `lat`/`lng` already mean Near Me's origin.
 - On the map, the city moves the camera and does not narrow the pins. The search sent to the server leaves the city out.
 - The Calm Map gets no new pin marks, badges or numbers.
-- The Quick Bar comes to the map in 348, and the online-only line in 349.
+- The online-only line comes in 349.
+
+## Round 3: One Top Bar (348 Folded In)
+
+Founder 10 Dec: "I love the new switch, but now my eyes get confused switching to a filter system on the map page that doesn't match what I just did on the discover page." Picks: **Same Top Bar** on computers, **Same, Minus Categories** on phones.
+
+- **One header, both views:** the map's top band is Discover's own: the title, the search row with List \| Map at its right end (`SearchRow`), the tabs, the Quick Bar and the chips. Only what sits under it changes: the card grid on Discover, the panel and map on the map.
+- **Phones:** the same white band, without the category rows (categories stay in All Filters). A tiny sideways phone (under 640 × 360) keeps the search row alone.
+- **The search box** is Discover's `SearchBar` in a controlled mode: the map still filters as you type, and Search still offers Go to a place.
+- **The filters** write the address without a page load (`FacetNavContext`); a filter tap lets Cue's picks go, as before.
+- **A bare map** asks `GET /api/map/search?only=facets` so the Quick Bar has its counts; the answer also carries the Deals and Order Where Sold flags, since `/map` is a static page.
+- **The panel** keeps only the map's own: the count in view, a city picker (it moves the camera), and Cue's Picks · Show All.
+- **Gone:** the map's pill tabs, radius chips, Filters popover, city tab row, phone bar and its own search box. Trust Level, category and Near Me radius live in the Quick Bar and All Filters, as on Discover.
+- **Switch and pill:** List \| Map shows from `md` on both views; the pill is phones only (`md:hidden`).
 
 ## Checks
 
