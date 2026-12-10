@@ -1,6 +1,6 @@
 # Ticket 354: Tour Holds Each Card Longer
 
-**Status:** Open PR. Code only, no migration. The tour is ON in prod (`FEATURE_SITE_TOUR`), so this reaches real visitors once merged.
+**Status:** Merged #497 `32b7bf46` 2026-12-10. Code only, no migration. The tour is ON in prod (`FEATURE_SITE_TOUR`).
 
 ## Why
 
