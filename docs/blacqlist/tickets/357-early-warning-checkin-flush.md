@@ -1,6 +1,6 @@
 # Ticket 357: Early-Warning Cron Sends Its Sentry Check-In Before It Ends
 
-**Status:** Open PR. Code only, no migration. The change is server-side and visitors don't see it.
+**Status:** DONE. Merged #504 `c2af8ef9` 2026-12-10, prod OK (23:00Z run 200 on the fixed build). Code only, no migration. The change is server-side and visitors don't see it.
 
 ## Why
 
