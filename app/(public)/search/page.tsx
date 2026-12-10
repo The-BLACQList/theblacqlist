@@ -17,6 +17,7 @@ import {
 } from '@/lib/listings/discover-params'
 import { TourWitness } from '@/components/tour/TourWitness'
 import { SearchAssist } from '@/components/discovery/SearchAssist'
+import { mapHref } from '@/lib/listings/viewHref'
 import { CueSearchAnswer } from '@/components/discovery/CueSearchAnswer'
 import { shouldAssist, wantsCue } from '@/lib/search/assist'
 import { logZeroResultSearch } from '@/lib/search/zeroResultLog'
@@ -103,6 +104,7 @@ async function SearchResults({ searchParams }: { searchParams: SearchPageProps['
     <SearchAssist
       params={listingParams}
       exactTotal={result.total}
+      mapHref={mapHref(params)}
     />
   ) : undefined
 

@@ -11,6 +11,7 @@ import { ActiveFilterChips } from '@/components/discovery/ActiveFilterChips'
 import { DiscoveryGrid } from '@/components/discovery/DiscoveryGrid'
 import { UnderstoodNote } from '@/components/discovery/UnderstoodNote'
 import { SearchAssist } from '@/components/discovery/SearchAssist'
+import { mapHref } from '@/lib/listings/viewHref'
 import { DiscoverTabs } from '@/components/discovery/DiscoverTabs'
 import { TabEmptyState } from '@/components/discovery/TabEmptyState'
 import { CreatorsPointer } from '@/components/discovery/CreatorsPointer'
@@ -98,6 +99,7 @@ async function DiscoverContent({
     <SearchAssist
       params={parseDiscoverParams(params, { tabs: true })}
       exactTotal={result.total}
+      mapHref={mapHref(params)}
     />
   ) : undefined
 

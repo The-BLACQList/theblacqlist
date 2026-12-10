@@ -28,6 +28,7 @@ import { DiscoveryGrid } from '@/components/discovery/DiscoveryGrid'
 import { UnderstoodNote } from '@/components/discovery/UnderstoodNote'
 import { HappeningNowStrip } from '@/components/discovery/HappeningNowStrip'
 import { SearchAssist } from '@/components/discovery/SearchAssist'
+import { mapHref } from '@/lib/listings/viewHref'
 import { shouldAssist } from '@/lib/search/assist'
 import { DiscoverTabs } from '@/components/discovery/DiscoverTabs'
 import { TabEmptyState } from '@/components/discovery/TabEmptyState'
@@ -156,6 +157,7 @@ async function CityContent({
     <SearchAssist
       params={{ ...parseDiscoverParams(params, { tabs: true }), city: city.slug }}
       exactTotal={result.total}
+      mapHref={mapHref(params, city.slug)}
     />
   ) : undefined
 

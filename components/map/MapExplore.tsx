@@ -35,6 +35,7 @@ import { useNearMeOverlay } from '@/components/map/useNearMeOverlay'
 import { getAssistantState, useAssistant } from '@/lib/assistant/store'
 import { setCueOnMap } from '@/lib/assistant/mapBridge'
 import { cueMapPicks } from '@/lib/map/cuePicks'
+import { listHref } from '@/lib/listings/viewHref'
 
 export type { MapListing }
 
@@ -528,6 +529,8 @@ export function MapExplore() {
     onHover: setHoverId,
     onSelect: focusListing,
     near: filters.near,
+    // Read at render: the city picker writes the address before it re-renders.
+    discoverHref: listHref(window.location.search),
   }
   const message = notice ?? (tilesStalled ? 'Map imagery is taking a while. The list is live.' : null)
 
