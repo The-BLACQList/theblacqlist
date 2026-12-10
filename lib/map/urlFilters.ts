@@ -77,6 +77,22 @@ export function mapSearchQuery(query: Query): string | null {
 }
 
 /**
+ * The query for the Quick Bar's facets when the address holds no search
+ * (a bare map, or a tab alone; ticket 348). The route answers the same
+ * groups, counts, categories and cities without the ids, so the pins stay
+ * the map's own.
+ */
+export function mapFacetsQuery(query: Query): string {
+  const params = new URLSearchParams()
+  query.forEach((value, key) => {
+    if (value !== '' && !NOT_SEARCH.has(key)) params.append(key, value)
+  })
+  params.set('only', 'facets')
+  params.sort()
+  return params.toString()
+}
+
+/**
  * The address entries for a filter change. An empty string clears its key.
  * The kind is a tab, written by mapTabHref. A distance order goes with its
  * location, as on Discover. Any change to the search lets Cue's picks go.

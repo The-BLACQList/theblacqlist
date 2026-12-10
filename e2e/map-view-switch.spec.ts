@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 
-// Ticket 347 round 2 (founder 2026-12-10): one search, two views. The map
-// filters as you type and writes the words without a Back step per letter; a
+// Ticket 347 rounds 2 and 3 (founder 2026-12-10): one search, two views, one
+// top bar. The map filters as you type and writes the words without a Back step per letter; a
 // List | Map switch (computers) and a dark pill (phones) carry the search
 // between the views. /map is filled with made-up listings so the test doesn't
 // lean on seed data.
@@ -128,4 +128,28 @@ test('on a computer, List | Map on the map goes back to the same search', async 
     '/discover?q=hair&tab=creators'
   )
   await expect(page.locator('[data-view-pill]')).toBeHidden()
+  // Ticket 348: in the top bar, at the end of the search row, as on Discover.
+  await expect(page.locator('[data-map-phonebar] [data-view-switch]')).toBeVisible()
+})
+
+test('the Quick Bar on the map writes the address and stays on the map (ticket 348)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await mockMap(page)
+  const asked: string[] = []
+  page.on('request', (r) => {
+    if (r.url().includes('/api/map/search')) asked.push(new URL(r.url()).search)
+  })
+  await page.goto('/map?city=atlanta-ga')
+  const openNow = page.locator('[data-map-chips]').getByRole('button', { name: 'Open Now' })
+  await expect(openNow).toBeVisible({ timeout: 40_000 })
+  // The bare map asked for the Quick Bar alone.
+  expect(asked.some((s) => s.includes('only=facets'))).toBe(true)
+  await openNow.click()
+  await expect(page).toHaveURL(/\/map\?.*open_now=1/)
+  await expect(openNow).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => asked.some((s) => s.includes('open_now=1') && !s.includes('only='))).toBe(true)
+  // The city stays: it is where the camera is.
+  await expect(page).toHaveURL(/city=atlanta-ga/)
 })

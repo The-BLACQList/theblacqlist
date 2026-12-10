@@ -21,9 +21,10 @@ describe('the switch', () => {
     expect(sw).toContain("label: 'Map'")
   })
 
-  it('the pill is for phones: hidden from md on the lists, from lg on the map', () => {
+  it('the pill is for phones: hidden from md on both views (ticket 348)', () => {
     expect(pill).toContain('data-view-pill=""')
-    expect(pill).toContain("onMap ? 'lift-over-map-sheet lg:hidden' : 'md:hidden'")
+    expect(pill).toContain("'md:hidden',")
+    expect(pill).toContain("onMap && 'lift-over-map-sheet'")
     expect(pill).toContain("aria-label={onMap ? 'List View' : 'Map View'}")
     expect(pill).toContain('min-h-11 min-w-11')
   })
@@ -35,21 +36,31 @@ describe('the switch', () => {
 })
 
 describe('call sites', () => {
-  it('the lists put the switch and the pill in the grid', () => {
+  it('the search row ends in the switch, and the lists add the pill (ticket 348)', () => {
+    const row = read('components/discovery/SearchRow.tsx')
+    expect(row).toContain('<ViewSwitch current={view} href={viewHref} className="ml-auto shrink-0" />')
+    expect(row).toContain("{viewHref && view === 'list' && <ViewPill to=\"map\" href={viewHref} />}")
+    // Not in the grid any more: one spot, the same on both views.
     const grid = read('components/discovery/DiscoveryGrid.tsx')
-    expect(grid).toContain('<ViewSwitch current="list" href={viewHref} className="ml-auto" />')
-    expect(grid).toContain('<ViewPill to="map" href={viewHref} />')
+    expect(grid).not.toContain('<ViewSwitch')
+    expect(grid).not.toContain('<ViewPill')
     for (const page of [
       'app/(public)/discover/(index)/page.tsx',
       'app/(public)/discover/[citySlug]/page.tsx',
       'app/(public)/search/page.tsx',
-    ])
-      expect(read(page), page).toContain('viewHref={viewHref}')
+    ]) {
+      const src = read(page)
+      expect(src, page).toContain('<SearchRow')
+      expect(src, page).toContain('view="list"')
+    }
   })
 
-  it('the map puts the switch in its panel and the pill on the sheet', () => {
-    expect(read('components/map/MapPanel.tsx')).toContain('<ViewSwitch')
-    expect(read('components/map/MapPanel.tsx')).toContain('current="map"')
+  it('the map uses the same search row in its top bar, and the pill on the sheet', () => {
+    const bar = read('components/map/MapTopBar.tsx')
+    expect(bar).toContain('<SearchRow')
+    expect(bar).toContain('view="map"')
+    expect(bar).toContain('viewHref={listHref(address)}')
+    expect(read('components/map/MapPanel.tsx')).not.toContain('<ViewSwitch')
     expect(read('components/map/MapExplore.tsx')).toContain(
       '<ViewPill href={listHref(address)} to="list" />'
     )

@@ -254,7 +254,8 @@ describe('wiring', () => {
 
   it('the map navigates with history, so the canvas is never torn down', () => {
     expect(explore).toContain("window.history.pushState(null, '', href)")
-    expect(explore).toContain('<FacetNavContext.Provider value={pushHistory}>')
+    // Quick Bar, chip and tab changes (ticket 348) go the same way.
+    expect(explore).toContain('<FacetNavContext.Provider value={pushFilters}>')
     expect(explore).not.toContain('router.push')
   })
 
@@ -268,14 +269,14 @@ describe('wiring', () => {
 
   it('Near Me is Discover’s useLocate, writing to the address', () => {
     expect(explore).toContain('const { state: locateState, locate } = useLocate()')
-    expect(explore).toContain('onNearMe: locate,')
+    expect(explore).toContain('onLocate={locate}')
+    expect(explore).toContain('onClick={locate}')
     expect(explore).not.toContain('navigator.geolocation')
   })
 
   it('the city picker writes the address and the camera follows it', () => {
-    expect(explore).toContain(
-      "onCity: (slug: string) => setParam('city', slug === ALL_CITIES ? '' : slug)"
-    )
+    expect(explore).toContain('onCity: (slug: string) => {')
+    expect(explore).toContain("else params.set('city', slug)")
     expect(explore).toContain('if (cameraCity.current === citySlug) return')
   })
 
@@ -283,7 +284,8 @@ describe('wiring', () => {
     expect(explore).toContain('const cueIds = fromAddress.cueIds')
     expect(explore).toContain('pushHistory(cuePicksHref(window.location.search, cueAnswer.ids))')
     expect(explore).toContain('cueIds: typing ? null : cueIds')
-    expect(explore).toContain("'q', 'cue']")
+    // A Quick Bar, chip or tab change lets them go too (ticket 348).
+    expect(explore).toContain('url.searchParams.delete(CUE_PICKS_KEY)')
   })
 
   it('filters as you type, and writes the words after a pause without a Back step', () => {

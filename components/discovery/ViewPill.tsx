@@ -20,8 +20,9 @@ interface ViewPillProps {
  *   (right). Under 400px it steps a little left, into the middle of the gap
  *   between them, and under 360px it shows its icon alone.
  * - On the map it rides on the card sheet beside Ask Cue
- *   (`.lift-over-map-sheet` in app/globals.css), and the map's phone layout
- *   runs up to `lg`, where the panel's ViewSwitch takes over.
+ *   (`.lift-over-map-sheet` in app/globals.css).
+ * - From `md` up both views show ViewSwitch at the end of the search row
+ *   (ticket 348), so the pill steps aside there.
  */
 export function ViewPill({ to, href }: ViewPillProps) {
   const picks = useViewPicks()
@@ -35,7 +36,8 @@ export function ViewPill({ to, href }: ViewPillProps) {
       aria-label={onMap ? 'List View' : 'Map View'}
       className={cn(
         'fixed bottom-4 left-1/2 z-40 inline-flex min-h-11 min-w-11 -translate-x-1/2 items-center justify-center gap-1.5 rounded-full bg-brand-black px-4 font-subhead text-sm font-bold text-white shadow-lg shadow-brand-black/30 hover:bg-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-black focus-visible:ring-4 focus-visible:ring-white max-[25rem]:-translate-x-[calc(50%+0.625rem)] max-[22.5rem]:px-3',
-        onMap ? 'lift-over-map-sheet lg:hidden' : 'md:hidden'
+        'md:hidden',
+        onMap && 'lift-over-map-sheet'
       )}
     >
       <Icon className="size-4" aria-hidden="true" />

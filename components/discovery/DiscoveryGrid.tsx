@@ -12,8 +12,6 @@ import { BUSINESS_LEVELS, LEVEL_META } from '@/lib/listings/levels'
 import { LISTINGS_PAGE_SIZE_DEFAULT, showingCount } from '@/lib/listings/showing'
 import { resultsLabel } from '@/lib/listings/quickBar'
 import type { DiscoverTab } from '@/lib/listings/kind'
-import { ViewSwitch } from '@/components/discovery/ViewSwitch'
-import { ViewPill } from '@/components/discovery/ViewPill'
 
 interface DiscoveryGridProps {
   entities: DiscoveryEntity[]
@@ -60,12 +58,6 @@ interface DiscoveryGridProps {
    * Ranking Works lives inside the Sort menu instead of beside the count.
    */
   controls?: ReactNode
-  /**
-   * The same search on the map (lib/listings/viewHref.ts mapHref). Shows the
-   * List | Map switch on the results line, and the Map pill on phones
-   * (ticket 347).
-   */
-  viewHref?: string
   /**
    * The list is Cue's picks (`cue=` in the address, ticket 347): the line
    * reads "Cue's Picks · Show All", and Show All is the search without them.
@@ -295,7 +287,6 @@ export function DiscoveryGrid({
   origin = null,
   controls,
   tab,
-  viewHref,
   cuePicksShowAllHref,
 }: DiscoveryGridProps) {
   if (isLoading) return <LoadingGrid />
@@ -346,13 +337,6 @@ export function DiscoveryGrid({
     </CardGrid>
   )
 
-  const viewSwitch = viewHref ? (
-    <>
-      <ViewSwitch current="list" href={viewHref} className="ml-auto" />
-      <ViewPill to="map" href={viewHref} />
-    </>
-  ) : null
-
   return (
     <section aria-label="Discovery results">
       {/* Result count + the single site-wide ranking disclosure.
@@ -373,7 +357,6 @@ export function DiscoveryGrid({
           >
             Show All
           </Link>
-          {viewSwitch}
         </div>
       ) : controls ? (
         <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 md:mb-3">
@@ -382,7 +365,6 @@ export function DiscoveryGrid({
             ·
           </span>
           {controls}
-          {viewSwitch}
         </div>
       ) : (
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-4">
@@ -397,7 +379,6 @@ export function DiscoveryGrid({
           >
             How Ranking Works
           </Link>
-          {viewSwitch}
         </div>
       )}
 

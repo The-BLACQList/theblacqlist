@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
+import { LocateFixed } from 'lucide-react'
 import * as maplibregl from 'maplibre-gl'
 import type { Map as MlMap, MapLayerMouseEvent } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
@@ -16,7 +17,7 @@ import {
 } from '@/components/map/mapLayers'
 import { toLandmarkGeoJSON } from '@/lib/map/landmarks'
 import { MapDrawer } from '@/components/map/MapDrawer'
-import { MapPhoneBar } from '@/components/map/MapPhoneBar'
+import { MapTopBar, mapFacets } from '@/components/map/MapTopBar'
 import { MapControls } from '@/components/map/MapControls'
 import { MapLegend, type LegendMarks } from '@/components/map/MapLegend'
 import type { PinSpec } from '@/components/map/photoPin'
@@ -24,36 +25,31 @@ import { useIsDesktop } from '@/components/map/useIsDesktop'
 import { useMapListings } from '@/components/map/useMapListings'
 import { usePinMarkers } from '@/components/map/usePinMarkers'
 import { useSelectionPopup } from '@/components/map/useSelectionPopup'
-import {
-  FACET_KEYS,
-  FacetNavContext,
-  LOCATION_KEYS,
-  clearEntries,
-  useFacetParams,
-} from '@/components/discovery/useFacetParams'
+import { FacetNavContext, useFacetParams } from '@/components/discovery/useFacetParams'
 import { useLocate } from '@/components/discovery/useLocate'
 import { useMapSearch } from '@/components/map/useMapSearch'
 import {
   cuePicksHref,
   filterEntries,
+  fromSearchPage,
   mapCityFromQuery,
+  mapFacetsQuery,
   mapFiltersFromQuery,
   mapSearchQuery,
-  mapTabHref,
   typedQueryHref,
 } from '@/lib/map/urlFilters'
 import { radiusBounds } from '@/lib/map/distance'
-import { NO_FILTERS, filterListings, mapListingKind, sortByDistance } from '@/lib/map/filterListings'
+import { filterListings, sortByDistance } from '@/lib/map/filterListings'
 import { pickTiles, rankListings } from '@/lib/map/rankListings'
 import type { MapFilters, MapListing, MapPlace, NearMe } from '@/lib/map/types'
 import { phonePadding } from '@/components/map/phonePadding'
-import { DISCOVER_TABS } from '@/lib/listings/kind'
 import { useFollowSelection } from '@/components/map/useFollowSelection'
 import { useNearMeOverlay } from '@/components/map/useNearMeOverlay'
 import { getAssistantState, useAssistant } from '@/lib/assistant/store'
 import { setCueOnMap } from '@/lib/assistant/mapBridge'
 import { cueMapPicks } from '@/lib/map/cuePicks'
 import { listHref } from '@/lib/listings/viewHref'
+import { CUE_PICKS_KEY } from '@/lib/listings/cuePicksParam'
 import { ViewPill } from '@/components/discovery/ViewPill'
 
 /** The pause after the last key before typed words become the address's search. */
@@ -97,9 +93,19 @@ function pushHistory(href: string) {
   window.history.pushState(null, '', href)
 }
 
+/**
+ * A Quick Bar, All Filters, chip or tab change (ticket 348): a history step,
+ * and like any change to the search it lets Cue's picks go.
+ */
+function pushFilters(href: string) {
+  const url = new URL(href, window.location.origin)
+  url.searchParams.delete(CUE_PICKS_KEY)
+  pushHistory(url.pathname + url.search)
+}
+
 export function MapExplore() {
   return (
-    <FacetNavContext.Provider value={pushHistory}>
+    <FacetNavContext.Provider value={pushFilters}>
       <MapExplorer />
     </FacetNavContext.Provider>
   )
@@ -128,6 +134,14 @@ function MapExplorer() {
   const fromAddress = useMemo(() => mapFiltersFromQuery(new URLSearchParams(address)), [address])
   const searchQuery = useMemo(() => mapSearchQuery(new URLSearchParams(address)), [address])
   const search = useMapSearch(searchQuery)
+  // A bare map, or a tab alone, asks only for the Quick Bar's facets (ticket
+  // 348): the pins stay the map's own. A map from /search has no Quick Bar.
+  const facetsQuery = useMemo(() => {
+    const query = new URLSearchParams(address)
+    return mapSearchQuery(query) === null && !fromSearchPage(query) ? mapFacetsQuery(query) : null
+  }, [address])
+  const bare = useMapSearch(facetsQuery)
+  const facets = mapFacets(searchQuery === null ? bare.answer : search.answer)
   // The words in the box (filter as you type, founder 2026-12-10). The pins
   // follow each key; after a pause the words become the address's search, and
   // they follow the address back (Back, Clear All). A trailing space is kept.
@@ -171,32 +185,6 @@ function MapExplorer() {
   const reduceMotion = useMemo(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     []
-  )
-
-  const categories = useMemo(() => {
-    const seen = new Map<string, string>()
-    for (const l of listings) if (l.categorySlug && l.category) seen.set(l.categorySlug, l.category)
-    return [...seen].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label))
-  }, [listings])
-  // The type chips are Discover's three tabs (ticket 322): every collection
-  // (restaurants, services, professionals…) is a Business here too. A chip
-  // shows only for a kind the map holds, and the row only with two or more.
-  // The tab the address names always shows, so it can be seen and left.
-  const entityTypes = useMemo(
-    () =>
-      DISCOVER_TABS.filter(
-        (t) =>
-          t.kind === fromAddress.entityType || listings.some((l) => mapListingKind(l) === t.kind)
-      ).map((t) => ({ value: t.kind, label: t.label })),
-    [listings, fromAddress.entityType]
-  )
-  // The panel line reads "N Black-owned businesses", so Ally listings stay on
-  // the map but are not counted in it.
-  const cityTotal = useMemo(
-    () =>
-      listings.filter((l) => l.ownershipLabel !== 'ally' && (citySlug === ALL_CITIES || l.citySlug === citySlug))
-        .length,
-    [listings, citySlug]
   )
 
   // While the box is ahead of the server (typing, or the typed words' answer
@@ -414,6 +402,16 @@ function MapExplorer() {
     if (!map || !mapReady) return
     ;(map.getSource('listings') as maplibregl.GeoJSONSource | undefined)?.setData(geojson)
   }, [map, mapReady, geojson])
+
+  // The top bar grows and shrinks (chips, a sideways phone), and the canvas
+  // follows its box, not only the window.
+  useEffect(() => {
+    const box = containerRef.current
+    if (!map || !box || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => map.resize())
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [map])
 
   useEffect(() => {
     if (!map || !mapReady) return
@@ -643,50 +641,20 @@ function MapExplorer() {
   }, [showingCue])
   useEffect(() => () => setCueOnMap(null), [])
 
-  /** A filter control's change, written to the address (one history step). */
-  function changeFilters(patch: Partial<MapFilters>) {
-    if (patch.query !== undefined) {
-      window.clearTimeout(typeTimer.current)
-      placeRequest.current++
-      setPlaceHit(null)
-      setDraft(patch.query)
-    }
-    if (patch.entityType && patch.entityType !== fromAddress.entityType) {
-      pushHistory(mapTabHref(searchParams, patch.entityType))
-      return
-    }
-    const entries = filterEntries(patch, searchParams.get('sort'))
-    if (Object.keys(entries).length > 0) setParams(entries)
-  }
-
-  /** Clear All: every filter and the words, but not the tab or the city. */
-  function clearAll() {
-    window.clearTimeout(typeTimer.current)
-    setDraft('')
-    const keys = [...FACET_KEYS.filter((k) => k !== 'city'), ...LOCATION_KEYS, 'q', 'cue']
-    setParams(clearEntries(keys, searchParams.get('sort')))
-  }
-
-  const filterProps = {
-    filters: { ...filters, query: draft },
-    onFilters: (patch: Partial<MapFilters>) =>
-      patch === NO_FILTERS ? clearAll() : changeFilters(patch),
-    onQuery: typeQuery,
-    categories,
-    entityTypes,
-    citySlug,
-    onCity: (slug: string) => setParam('city', slug === ALL_CITIES ? '' : slug),
-    onNearMe: locate,
-    onRadius: setRadius,
-    locating: locateState === 'locating',
-    placeHit,
-    onPlaceSearch: searchPlace,
-    onGoToPlace: goToPlace,
-  }
   const drawerProps = {
-    ...filterProps,
+    citySlug,
+    // The camera only: Cue's picks stay.
+    onCity: (slug: string) => {
+      const params = new URLSearchParams(window.location.search)
+      if (slug === ALL_CITIES) params.delete('city')
+      else params.set('city', slug)
+      const qs = params.toString()
+      pushHistory(qs ? `/map?${qs}` : '/map')
+    },
+    showingCue,
+    onShowAll: () => setParam(CUE_PICKS_KEY, ''),
+    onRadius: setRadius,
     isDesktop,
-    cityTotal,
     reduceMotion,
     listings: inView,
     hoverId,
@@ -708,7 +676,18 @@ function MapExplorer() {
     (tilesStalled ? 'Map imagery is taking a while. The list is live.' : null)
 
   return (
-    <div className="relative flex h-[calc(100dvh_-_3.5rem)] overflow-hidden md:h-[calc(100dvh_-_4rem)]">
+    <div className="flex h-[calc(100dvh_-_3.5rem)] flex-col overflow-hidden md:h-[calc(100dvh_-_4rem)]">
+      {/* Discover's header in the same spot (ticket 348): one search, two views. */}
+      <MapTopBar
+        query={searchParams as unknown as URLSearchParams}
+        draft={draft}
+        onType={typeQuery}
+        onSearch={searchPlace}
+        placeHit={placeHit}
+        onGoToPlace={goToPlace}
+        facets={facets}
+      />
+      <div className="relative isolate flex min-h-0 flex-1">
       <MapDrawer {...drawerProps} slot="side" />
       {/* The Tester Tour's map step rings this (lib/tour/targets.ts). */}
       <div ref={mapBoxRef} data-tour="map" className="relative min-w-0 flex-1">
@@ -723,7 +702,16 @@ function MapExplorer() {
             />
           </>
         ) : (
-          <MapPhoneBar {...filterProps} onLocate={locate} />
+          // Moves the camera to the visitor, like the computer's controls.
+          <button
+            type="button"
+            onClick={locate}
+            aria-label="Near me, use my location"
+            data-map-locate=""
+            className="absolute right-3 top-3 z-20 flex size-11 items-center justify-center rounded-full bg-white text-ink shadow-[0_6px_20px_rgba(29,28,29,0.2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
+          >
+            <LocateFixed className="size-5" aria-hidden="true" />
+          </button>
         )}
         {message && (
           <p
@@ -738,6 +726,7 @@ function MapExplorer() {
           {cueSaid}
         </p>
         <ViewPill href={listHref(address)} to="list" />
+      </div>
       </div>
     </div>
   )

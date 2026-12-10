@@ -212,8 +212,10 @@ describe('the map chips count crafts as Creators', () => {
     expect(filterListings(all, { ...NO_FILTERS, entityType: 'business' }).map((l) => l.id)).toEqual(['b'])
   })
 
-  it('MapExplore builds its chips from the same rule', () => {
-    expect(read('components/map/MapExplore.tsx')).toContain('listings.some((l) => mapListingKind(l) === t.kind)')
+  it('the map has Discover’s own tabs (ticket 348)', () => {
+    const bar = read('components/map/MapTopBar.tsx')
+    expect(bar).toContain('<DiscoverTabs')
+    expect(bar).toContain('basePath="/map"')
   })
 })
 

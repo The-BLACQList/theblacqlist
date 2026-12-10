@@ -7,6 +7,7 @@ import {
   type DiscoverSearchParams,
 } from '@/lib/listings/discover-params'
 import { matchListingIds } from '@/lib/listings/query'
+import { isFeatureEnabled } from '@/lib/env'
 
 /** Per visitor per minute. A filter tap is one call; a cached answer costs none. */
 const PER_IP_LIMIT = 120
@@ -40,6 +41,9 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   // A map opened from /search (`list=search`, ticket 347) reads it the way
   // /search does: no tabs, every kind.
   const tabs = url.searchParams.get('list') !== 'search'
+  // A bare map's Quick Bar (ticket 348) asks for the facets alone: the map
+  // keeps its own pins, so the ids stay home.
+  const facetsOnly = url.searchParams.get('only') === 'facets'
   const listingParams = parseDiscoverParams(params, { withFacets: true, tabs })
 
   const supabase = await createClient()
@@ -56,7 +60,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
 
   return NextResponse.json(
     {
-      ids: match.ids,
+      ids: facetsOnly ? [] : match.ids,
       total: match.total,
       ...(match.understood ? { understood: match.understood } : {}),
       ...(match.radiusUnavailable ? { radiusUnavailable: true } : {}),
@@ -65,6 +69,10 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
       counts: match.facets?.counts ?? { attribute: {}, price: {}, openNow: 0 },
       categories: categories ?? [],
       cities: cities ?? [],
+      // The Quick Bar's flagged buttons (ticket 348). Read here, per request,
+      // because /map itself is a static page.
+      showDeals: isFeatureEnabled('coupons'),
+      showOrderWhereSold: isFeatureEnabled('orderWhereSold'),
     },
     { headers: { 'Cache-Control': shared ? SHARED_CACHE : 'private, no-store' } }
   )

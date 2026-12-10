@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { MapResultsList } from '@/components/map/MapResultsList'
-import type { MapResultsProps } from '@/lib/map/types'
+import { CuePicksLine } from '@/components/map/MapPanel'
+import type { MapResultsProps, MapViewProps } from '@/lib/map/types'
 import { cn } from '@/lib/utils'
 
-interface Props extends MapResultsProps {
+interface Props extends MapResultsProps, Pick<MapViewProps, 'showingCue' | 'onShowAll'> {
   reduceMotion: boolean
 }
 
@@ -18,7 +19,7 @@ interface Props extends MapResultsProps {
  * cards, then one line with the count, or the chosen business, beside All Cards.
  */
 export function MapBottomSheet(props: Props) {
-  const { reduceMotion, selectedId, inViewCount, loading, loadError, near, listings } = props
+  const { reduceMotion, selectedId, inViewCount, loading, loadError, near, listings, showingCue, onShowAll } = props
   const [expanded, setExpanded] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const sheetRef = useRef<HTMLElement>(null)
@@ -77,6 +78,7 @@ export function MapBottomSheet(props: Props) {
           {near && !loadError && (
             <p className="text-[12px] text-charcoal map-tiny:hidden">Nearest first. Only businesses with a map pin show here.</p>
           )}
+          {showingCue && <CuePicksLine onShowAll={onShowAll} className="flex flex-wrap items-center gap-x-2 map-tiny:hidden" />}
           {/* One line has no room for the chosen card, so its name leads to the Page. */}
           {chosen && !expanded && (
             <Link

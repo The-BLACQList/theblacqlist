@@ -96,10 +96,11 @@ describe('the links between the views carry the search (ticket 346)', () => {
     expect(city).toContain('const viewHref = mapHref(params, city.slug)')
     // Ticket 347: a map opened from Cue's search page goes back there.
     expect(searchPage).toContain("const viewHref = mapHref(params, null, 'search')")
-    for (const src of [index, city, searchPage]) {
-      expect(src).toContain('mapHref={viewHref}')
-      expect(src).toContain('viewHref={viewHref}')
-    }
+    for (const src of [index, city, searchPage]) expect(src).toContain('mapHref={viewHref}')
+    // The switch sits in the header's search row (ticket 348).
+    expect(index).toContain('viewHref={mapHref(params)}')
+    expect(city).toContain('viewHref={mapHref(query, city.slug)}')
+    expect(searchPage).toContain("viewHref={params.q?.trim() ? mapHref(params, null, 'search') : undefined}")
   })
 
   it('SearchAssist has no bare /map link left', () => {

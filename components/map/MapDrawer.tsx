@@ -2,13 +2,12 @@
 
 import { MapBottomSheet } from '@/components/map/MapBottomSheet'
 import { MapPanel } from '@/components/map/MapPanel'
-import type { MapFilterProps, MapResultsProps } from '@/lib/map/types'
+import type { MapResultsProps, MapViewProps } from '@/lib/map/types'
 
-interface Props extends MapFilterProps, MapResultsProps {
+interface Props extends MapViewProps, MapResultsProps {
   isDesktop: boolean
   /** side = docked beside the map (desktop). overlay = floats over it (phone). */
   slot: 'side' | 'overlay'
-  cityTotal: number
   reduceMotion: boolean
 }
 
@@ -16,8 +15,8 @@ interface Props extends MapFilterProps, MapResultsProps {
  * Picks the results surface for the viewport: the docked panel at lg and up,
  * the bottom sheet below. Only one is mounted, so the cards never render twice.
  * MapExplore mounts this twice, once beside the map and once over it; the slot
- * decides which of the two actually renders. On phones the filters live in the
- * floating bar (MapPhoneBar), not here.
+ * decides which of the two actually renders. The filters live in the top bar
+ * above both (MapTopBar, ticket 348).
  */
 export function MapDrawer({ isDesktop, slot, ...props }: Props) {
   if (isDesktop && slot === 'side') return <MapPanel {...props} />

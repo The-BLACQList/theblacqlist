@@ -1427,11 +1427,6 @@ body:has([data-assistant='on']) .stack-over-assistant {
     visibility: hidden;
   }
 }
-@media (width < 40rem) and (height < 500px) {
-  [data-tour='map']:has([data-map-sheet='open']) > [data-map-phonebar='']:not(:has(#map-phone-extras)) [data-map-chips] {
-    visibility: hidden;
-  }
-}
 /* On The Collective, a sideways phone has floors down the left edge and the card
    down the right, so the pills sit on the map between them. The page writes the
    card's width to --map-card-w while the map fills the window. */

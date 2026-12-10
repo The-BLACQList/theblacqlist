@@ -174,10 +174,8 @@ describe('Near me placement', () => {
     expect(hero).toContain('pt-[200px] pb-10 md:py-20')
   })
 
-  it('leads the map quick filters as a pressed toggle', () => {
-    const src = read('components/map/MapFilterControls.tsx')
-    expect(src).toMatch(/aria-pressed=\{near !== null\}/)
-    expect(src.indexOf("'Near Me'")).toBeLessThan(src.indexOf('Open Now'))
+  it('is the Quick Bar’s Near Me on the map too (ticket 348)', () => {
+    expect(read('components/map/MapTopBar.tsx')).toContain('<QuickBar')
   })
 
   it('never logs the position', () => {

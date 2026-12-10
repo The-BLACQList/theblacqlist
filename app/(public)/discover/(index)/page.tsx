@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 
 import { Container } from '@/components/layout/container'
-import { SearchBar } from '@/components/discovery/SearchBar'
+import { SearchRow } from '@/components/discovery/SearchRow'
 import { discoverTitle } from '@/components/discovery/DiscoverBanner'
 import { QuickBar, QuickBarSkeleton } from '@/components/discovery/QuickBar'
 import { SortMenu } from '@/components/discovery/SortMenu'
@@ -173,7 +173,6 @@ async function DiscoverContent({
             showDistance
             origin={location ? { lat: location.lat, lng: location.lng } : null}
             tab={tab}
-            viewHref={viewHref}
             cuePicksShowAllHref={withoutCuePicks('/discover', params)}
           />
         ) : tab !== 'businesses' && tabIsEmpty ? (
@@ -198,7 +197,6 @@ async function DiscoverContent({
           assist={assist}
           tab={tab}
           controls={<SortMenu />}
-          viewHref={viewHref}
         />
         )}
       </Container>
@@ -229,7 +227,13 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
             {discoverTitle(tabEntityType(tab) ?? (typeof params.type === 'string' ? params.type : null))}
           </h1>
           <Suspense>
-            <SearchBar placeholder={`${tabMeta(tab).searchLabel}…`} targetPath="/discover" />
+            {/* List | Map at the end of the row, where the map has it too (ticket 348). */}
+            <SearchRow
+              placeholder={`${tabMeta(tab).searchLabel}…`}
+              targetPath="/discover"
+              view="list"
+              viewHref={mapHref(params)}
+            />
           </Suspense>
           <DiscoverTabs active={tab} basePath="/discover" params={params} className="md:mt-2" />
         </Container>

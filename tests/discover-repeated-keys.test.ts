@@ -67,7 +67,7 @@ describe('every page normalises searchParams before reading it', () => {
   const PAGES: Array<[string, number]> = [
     ['app/(public)/discover/(index)/page.tsx', 2],
     ['app/(public)/discover/[citySlug]/page.tsx', 2],
-    ['app/(public)/search/page.tsx', 1],
+    ['app/(public)/search/page.tsx', 2],
   ]
 
   it.each(PAGES)('%s', (file, reads) => {

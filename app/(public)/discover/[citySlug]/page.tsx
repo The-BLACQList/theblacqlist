@@ -20,7 +20,7 @@ import {
 } from '@/lib/listings/discover-params'
 import { Container } from '@/components/layout/container'
 import { pageOpenGraph, pageTwitter } from '@/lib/seo/share'
-import { SearchBar } from '@/components/discovery/SearchBar'
+import { SearchRow } from '@/components/discovery/SearchRow'
 import { QuickBar, QuickBarSkeleton } from '@/components/discovery/QuickBar'
 import { SortMenu } from '@/components/discovery/SortMenu'
 import { ActiveFilterChips } from '@/components/discovery/ActiveFilterChips'
@@ -231,7 +231,6 @@ async function CityContent({
             showDistance
             origin={location ? { lat: location.lat, lng: location.lng } : null}
             tab={tab}
-            viewHref={viewHref}
             cuePicksShowAllHref={withoutCuePicks(basePath, { ...params, city: undefined })}
           />
         ) : tab !== 'businesses' && tabIsEmpty ? (
@@ -256,7 +255,6 @@ async function CityContent({
           assist={assist}
           tab={tab}
           controls={<SortMenu />}
-          viewHref={viewHref}
         />
         )}
       </Container>
@@ -305,9 +303,11 @@ export default async function CityPage({ params, searchParams }: PageProps) {
           )}
           <div className="mt-2 md:mt-4">
             <Suspense>
-              <SearchBar
+              <SearchRow
                 placeholder={`${tabMeta(tab).searchLabel} in ${city.name}…`}
                 targetPath={`/discover/${citySlug}`}
+                view="list"
+                viewHref={mapHref(query, city.slug)}
               />
             </Suspense>
           </div>

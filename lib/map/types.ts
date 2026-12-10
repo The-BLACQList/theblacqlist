@@ -89,34 +89,18 @@ export interface MapPlace {
   zoom: number
 }
 
-export interface MapOption {
-  value: string
-  label: string
-}
-
 /** Everything the search and filter controls need, shared by panel and phone bar. */
-export interface MapFilterProps {
-  /** `query` holds the words in the box, which reach the address on Enter (ticket 347). */
-  filters: MapFilters
-  onFilters: (patch: Partial<MapFilters>) => void
-  /** Typing in the search box. Emptying it clears the search at once. */
-  onQuery: (text: string) => void
-  categories: MapOption[]
-  entityTypes: MapOption[]
+/**
+ * What the panel and sheet hold besides the cards (ticket 348). The search,
+ * tabs and filters are Discover's, in the map's top bar (MapTopBar).
+ */
+export interface MapViewProps {
+  /** The city the camera shows. The panel's picker moves it; it narrows nothing. */
   citySlug: string
   onCity: (slug: string) => void
-  /** Asks the browser for a position and turns Near me on. */
-  onNearMe: () => void
-  /** Changes the Near me radius and refits the map to it. */
-  onRadius: (miles: number) => void
-  /** True while the browser is still working out where the visitor is. */
-  locating: boolean
-  /** The place the search words name, after Enter. Null when they name none. */
-  placeHit: MapPlace | null
-  /** Enter in the search box: searches the words, and asks whether they name a place. */
-  onPlaceSearch: () => void
-  /** Moves the map to `placeHit` and clears the search. */
-  onGoToPlace: () => void
+  /** Cue's picks are showing (`cue=`): a line says so, with Show All. */
+  showingCue: boolean
+  onShowAll: () => void
 }
 
 /** What the results list (desktop panel or phone sheet) needs. */

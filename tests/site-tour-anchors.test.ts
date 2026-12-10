@@ -47,8 +47,9 @@ const ANCHORS: Record<string, { file: string; literals: readonly string[] }> = {
     literals: ['aria-label="Near me, use my location"'],
   },
   '[data-map-phonebar]': {
-    file: 'components/map/MapPhoneBar.tsx',
-    literals: ['data-map-phonebar', 'data-map-locate', 'data-map-chips'],
+    // The map's top band (ticket 348): the tour lights the map under it.
+    file: 'components/map/MapTopBar.tsx',
+    literals: ['data-map-phonebar=""', 'data-map-chips=""'],
   },
   '[data-map-sheet]': {
     file: 'components/map/MapBottomSheet.tsx',
@@ -103,10 +104,10 @@ describe('site tour anchors', () => {
     }
   })
 
-  it('gives the phone map bar the same Near Me name, so both go off', () => {
-    expect(source('components/map/MapPhoneBar.tsx')).toContain(
-      'aria-label="Near me, use my location"'
-    )
+  it('gives the phone locate button the same Near Me name, so both go off', () => {
+    const explore = source('components/map/MapExplore.tsx')
+    expect(explore).toContain('aria-label="Near me, use my location"')
+    expect(explore).toContain('data-map-locate=""')
   })
 
   it('lights something on every step that shows', () => {

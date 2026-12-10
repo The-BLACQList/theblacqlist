@@ -131,10 +131,13 @@ describe('wiring', () => {
     expect(controls).toContain('size-11')
   })
 
-  it('gives the chip row a Show All while Cue’s picks show', () => {
-    const src = read('components/map/MapFilterControls.tsx')
-    expect(src).toContain('onFilters({ cueIds: null })')
-    expect(src).toContain('Show All')
+  it('says Cue’s Picks with a Show All while they show, in the panel and the sheet (ticket 348)', () => {
+    const line = read('components/map/MapPanel.tsx')
+    expect(line).toContain('Cue’s Picks')
+    expect(line).toContain('Show All')
+    expect(line).toContain('{showingCue && <CuePicksLine')
+    expect(read('components/map/MapBottomSheet.tsx')).toContain('{showingCue && <CuePicksLine')
+    expect(read('components/map/MapExplore.tsx')).toContain("onShowAll: () => setParam(CUE_PICKS_KEY, '')")
   })
 
   it('offers See on Map only on the phone sheet', () => {

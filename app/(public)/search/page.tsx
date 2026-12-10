@@ -3,7 +3,7 @@ import { Suspense } from 'react'
 import Link from 'next/link'
 
 import { Container } from '@/components/layout/container'
-import { SearchBar } from '@/components/discovery/SearchBar'
+import { SearchRow } from '@/components/discovery/SearchRow'
 import { DiscoveryGrid } from '@/components/discovery/DiscoveryGrid'
 import { loadListingsByIds, queryListings, LISTINGS_PAGE_SIZE } from '@/lib/listings/query'
 import { buildPageUrl } from '@/lib/listings/pagination'
@@ -147,7 +147,6 @@ async function SearchResults({ searchParams }: { searchParams: SearchPageProps['
           query={query}
           showDistance
           origin={location ? { lat: location.lat, lng: location.lng } : null}
-          viewHref={viewHref}
           cuePicksShowAllHref={withoutCuePicks('/search', params)}
         />
       ) : (
@@ -166,7 +165,6 @@ async function SearchResults({ searchParams }: { searchParams: SearchPageProps['
         clearLocationUrl={clearLocationUrl}
         clearFiltersUrl={`/search?q=${encodeURIComponent(query)}`}
         assist={assist}
-        viewHref={viewHref}
       />
       )}
     </>
@@ -174,6 +172,7 @@ async function SearchResults({ searchParams }: { searchParams: SearchPageProps['
 }
 
 export default async function SearchPage({ searchParams }: SearchPageProps) {
+  const params = firstSearchValues(await searchParams)
   return (
     // As tall as its loader, so the footer never jumps in on a short page (ticket 272).
     <div className="min-h-screen">
@@ -184,9 +183,13 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               screen readers and the document outline still need an h1. */}
           <h1 className="sr-only">Search businesses</h1>
           <Suspense>
-            <SearchBar
+            {/* List | Map at the end of the row, as on Discover and the map
+                (ticket 348). No search yet, nothing to map. */}
+            <SearchRow
               placeholder="Search businesses, categories, or cities…"
               targetPath="/search"
+              view="list"
+              viewHref={params.q?.trim() ? mapHref(params, null, 'search') : undefined}
             />
           </Suspense>
         </Container>
