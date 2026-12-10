@@ -1,6 +1,6 @@
 # Ticket 353: Tour Opening Hands to the Question
 
-**Status:** Open PR. Code only, no migration. The tour is ON in prod (`FEATURE_SITE_TOUR`), so this reaches real visitors once merged.
+**Status:** Merged #496 `0459bf41` 2026-12-10. Code only, no migration. The tour is ON in prod (`FEATURE_SITE_TOUR`).
 
 ## Why
 
