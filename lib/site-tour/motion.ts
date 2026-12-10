@@ -12,12 +12,12 @@ export const MOTION = {
   out: 180,
   /** Same page: the card's words ease out (110 ms in CSS, inside this) before the next step's come in (340). */
   swap: 140,
-  /** The opening title card, before the question. */
-  opening: 1600,
+  /** The opening title card, before the question; held longer to read (354, was 1600). */
+  opening: 2400,
   /** Opening to question: the dark fades off the question's glass and the mark glides to its place (353). */
   introTurn: 420,
-  /** A chapter card; reduced motion keeps the hold. */
-  chapter: 1000,
+  /** A chapter card; reduced motion keeps the hold. Held longer to read (354, was 1000). */
+  chapter: 1600,
   /** The longest a page crossing stays dark. */
   cross: 700,
   /** The longest the cover holds a slow new page while its part loads (340). */
