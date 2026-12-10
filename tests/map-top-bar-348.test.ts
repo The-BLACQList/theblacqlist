@@ -112,15 +112,15 @@ describe('SearchBar on the map', () => {
 })
 
 describe('the Quick Bar on phones', () => {
-  it('drops the category rows below md on the map, keeps them on Discover', () => {
+  it('drops the category rows below lg on the map (its phone layout), keeps them on Discover', () => {
     const map = renderToStaticMarkup(
-      createElement(QuickBarSkeleton, { tab: 'businesses', categoriesFrom: 'md' })
+      createElement(QuickBarSkeleton, { tab: 'businesses', categoriesFrom: 'lg' })
     )
     const discover = renderToStaticMarkup(createElement(QuickBarSkeleton, { tab: 'businesses' }))
-    expect(map).toContain('max-md:hidden')
-    expect(discover).not.toContain('max-md:hidden')
+    expect(map).toContain('max-lg:hidden')
+    expect(discover).not.toContain('max-lg:hidden')
     const bar = read('components/discovery/QuickBar.tsx')
-    expect(bar.match(/categoriesFrom === 'md' && 'max-md:hidden'/g)?.length).toBe(3)
+    expect(bar.match(/categoriesFrom === 'lg' && 'max-lg:hidden'/g)?.length).toBe(3)
   })
 })
 
@@ -130,7 +130,7 @@ describe('the map top bar', () => {
   it('is Discover’s header: search row, tabs, Quick Bar, chips', () => {
     expect(bar).toContain('<SearchRow')
     expect(bar).toContain('<DiscoverTabs')
-    expect(bar).toContain('categoriesFrom="md"')
+    expect(bar).toContain('categoriesFrom="lg"')
     expect(bar).toContain('<ActiveFilterChips')
     // The city moves the camera here; Clear All keeps it.
     expect(bar).toContain('hideCityFilter')

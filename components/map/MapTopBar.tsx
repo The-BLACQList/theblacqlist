@@ -167,7 +167,7 @@ export function MapTopBar({
         <Container>
           {facets ? (
             <QuickBar
-              categoriesFrom="md"
+              categoriesFrom="lg"
               showDeals={facets.showDeals ?? false}
               showOrderWhereSold={facets.showOrderWhereSold ?? false}
               tab={tab}
@@ -178,7 +178,7 @@ export function MapTopBar({
               counts={facets.counts}
             />
           ) : (
-            <QuickBarSkeleton tab={tab} categoriesFrom="md" />
+            <QuickBarSkeleton tab={tab} categoriesFrom="lg" />
           )}
         </Container>
       </div>

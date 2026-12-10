@@ -45,9 +45,10 @@ interface QuickBarProps extends FacetSidebarProps {
   total: number
   /**
    * The map (ticket 348, founder 2026-12-10): the category rows show from
-   * `md` up only, so a phone keeps its map. Categories stay in All Filters.
+   * `lg` up only, where the map has its panel; below that it is the phone
+   * layout and keeps its map. Categories stay in All Filters.
    */
-  categoriesFrom?: 'md'
+  categoriesFrom?: 'lg'
 }
 
 /**
@@ -252,7 +253,7 @@ export function QuickBar({ tab, total, categoriesFrom, ...filters }: QuickBarPro
         <div
           role="group"
           aria-label={tab === 'creators' ? 'Kinds of creator' : 'Categories'}
-          className={cn(swipeRow, categoriesFrom === 'md' && 'max-md:hidden')}
+          className={cn(swipeRow, categoriesFrom === 'lg' && 'max-lg:hidden')}
         >
           {row.map((c) => {
             // A group pill (a Businesses group, or Photography on Creators) is
@@ -278,7 +279,7 @@ export function QuickBar({ tab, total, categoriesFrom, ...filters }: QuickBarPro
         <div
           role="group"
           aria-label={`Kinds of ${activeGroup.name}`}
-          className={cn(swipeRow, categoriesFrom === 'md' && 'max-md:hidden')}
+          className={cn(swipeRow, categoriesFrom === 'lg' && 'max-lg:hidden')}
         >
           {subs.map((c) => {
             const on = activeSlug === c.slug
@@ -316,7 +317,7 @@ export function QuickBarSkeleton({
   categoriesFrom,
 }: {
   tab: DiscoverTab
-  categoriesFrom?: 'md'
+  categoriesFrom?: 'lg'
 }) {
   const pill = 'h-11 shrink-0 rounded-full bg-pale-lavender'
   return (
@@ -330,7 +331,7 @@ export function QuickBarSkeleton({
         <div className={`${pill} w-40`} />
       </div>
       {tab !== 'events' && (
-        <div className={cn('flex gap-2 overflow-hidden', categoriesFrom === 'md' && 'max-md:hidden')}>
+        <div className={cn('flex gap-2 overflow-hidden', categoriesFrom === 'lg' && 'max-lg:hidden')}>
           {[24, 32, 28, 36, 24, 30].map((w, i) => (
             <div key={i} className="h-10 shrink-0 rounded-full bg-pale-lavender" style={{ width: w * 4 }} />
           ))}
