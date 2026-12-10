@@ -1,6 +1,6 @@
 # Ticket 356: A Dropped Connection Keeps the Owner on Their Step
 
-**Status:** Open PR. Code only, no migration.
+**Status:** Merged #505 `5158bd62` 2026-12-10, prod deploy Ready. Code only, no migration.
 
 ## Why
 
