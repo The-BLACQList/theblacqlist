@@ -52,6 +52,7 @@ import { listHref } from '@/lib/listings/viewHref'
 import { offMapCount } from '@/lib/map/offMap'
 import { CUE_PICKS_KEY } from '@/lib/listings/cuePicksParam'
 import { ViewPill } from '@/components/discovery/ViewPill'
+import { cameBack, cameraAddress, readCamera, saveCamera } from '@/lib/map/cameraMemory'
 
 /** The pause after the last key before typed words become the address's search. */
 const TYPE_PAUSE_MS = 300
@@ -102,6 +103,16 @@ function pushFilters(href: string) {
   const url = new URL(href, window.location.origin)
   url.searchParams.delete(CUE_PICKS_KEY)
   pushHistory(url.pathname + url.search)
+}
+
+/** Keeps the camera beside the address it shows (ticket 352). */
+function rememberCamera(m: MlMap) {
+  const { lng, lat } = m.getCenter()
+  saveCamera({
+    address: cameraAddress(window.location.pathname, window.location.search),
+    center: [lng, lat],
+    zoom: m.getZoom(),
+  })
 }
 
 export function MapExplore() {
@@ -314,15 +325,26 @@ function MapExplorer() {
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
     const opening = cityView(citySlug)
+    // Back or Forward to this address opens where you left it (ticket 352),
+    // and the city, Near Me and Cue's picks don't move the camera off it.
+    const here = cameraAddress(window.location.pathname, window.location.search)
+    const restored = cameBack(here) ? readCamera(here) : null
+    if (restored) {
+      cityFitted.current = true
+      framedNear.current = nearKey
+      framedCue.current = cueKey
+    }
     const m = new maplibregl.Map({
       container: containerRef.current,
       style: buildMapStyle(
         tileTemplate(window.location.origin, 'metros'),
         tileTemplate(window.location.origin, 'us')
       ),
-      ...(opening
-        ? { center: opening.center, zoom: opening.zoom }
-        : { bounds: US_BOUNDS, fitBoundsOptions: { padding: usPadding(mapBoxRef.current) } }),
+      ...(restored
+        ? { center: restored.center, zoom: restored.zoom }
+        : opening
+          ? { center: opening.center, zoom: opening.zoom }
+          : { bounds: US_BOUNDS, fitBoundsOptions: { padding: usPadding(mapBoxRef.current) } }),
       attributionControl: { compact: true },
     })
     mapRef.current = m
@@ -365,7 +387,10 @@ function MapExplorer() {
         setHoverId(id ?? null)
       })
       m.on('mouseleave', 'dots', () => setHoverId(null))
-      m.on('moveend', () => setViewNonce((n) => n + 1))
+      m.on('moveend', () => {
+        setViewNonce((n) => n + 1)
+        rememberCamera(m)
+      })
       m.on('idle', () => {
         const { loose, groups } = readLooseIds(m)
         const landmarks = m.queryRenderedFeatures({ layers: ['landmarks'] }).length > 0
@@ -398,6 +423,12 @@ function MapExplorer() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // A new address (typing, a filter, Back within the map) takes the camera
+  // with it, so Back from a business page returns to this view.
+  useEffect(() => {
+    if (map && mapReady) rememberCamera(map)
+  }, [map, mapReady, address])
 
   useEffect(() => {
     if (!map || !mapReady) return
@@ -627,6 +658,24 @@ function MapExplorer() {
     if (picks.length > 0) fitPicks(picks)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [listingsReady, cueKey])
+
+  // "See on Map" on a Discover card (ticket 352): `focus=<id>` opens that pin
+  // the way a pin tap does, once the pins are in. The address then drops
+  // `focus`, so Back and a shared link show the search. A business with no
+  // pin here just leaves the map on the search.
+  // The pin opens on the next frame, after the map has settled its first view.
+  const focusId = searchParams.get('focus')
+  const focused = useRef<string | null>(null)
+  useEffect(() => {
+    if (!focusId || !listingsReady || focused.current === focusId) return
+    focused.current = focusId
+    const url = new URL(window.location.href)
+    url.searchParams.delete('focus')
+    window.history.replaceState(window.history.state, '', url.pathname + url.search)
+    const listing = listings.find((l) => l.id === focusId)
+    if (listing) requestAnimationFrame(() => focusListing(listing))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusId, listingsReady])
 
   // The search's results with no pin get a line, never a silent gap (ticket
   // 349): Discover's total less the pins, so the two add up to the list.

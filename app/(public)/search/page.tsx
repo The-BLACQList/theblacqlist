@@ -146,6 +146,7 @@ async function SearchResults({ searchParams }: { searchParams: SearchPageProps['
           total={picked.length}
           query={query}
           showDistance
+          mapViewHref={viewHref}
           origin={location ? { lat: location.lat, lng: location.lng } : null}
           cuePicksShowAllHref={withoutCuePicks('/search', params)}
         />
@@ -158,6 +159,7 @@ async function SearchResults({ searchParams }: { searchParams: SearchPageProps['
         currentPage={page}
         radiusMiles={location?.radius ?? null}
         showDistance
+        mapViewHref={viewHref}
         origin={location ? { lat: location.lat, lng: location.lng } : null}
         radiusUnavailable={result.radiusUnavailable ?? false}
         filtersUnavailable={result.filtersUnavailable ?? false}

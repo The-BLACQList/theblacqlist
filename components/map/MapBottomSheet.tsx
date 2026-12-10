@@ -43,15 +43,21 @@ export function MapBottomSheet(props: Props) {
   }, [])
 
   // A pin tap selects a card that may be off-screen in the strip: bring it in.
+  // See on Map (ticket 352) selects a pin before the camera reaches it, and
+  // cards keep joining the strip on the way, so it centres again whenever the
+  // cards in view change. Swiping the strip changes nothing here.
+  const chosenId = chosen?.id ?? null
+  const strip = chosenId ? listings.map((l) => l.id).join(',') : ''
   useEffect(() => {
-    if (!selectedId) return
-    const card = scrollRef.current?.querySelector(`[data-listing-id="${CSS.escape(selectedId)}"]`)
+    if (!chosenId) return
+    const card = scrollRef.current?.querySelector(`[data-listing-id="${CSS.escape(chosenId)}"]`)
     card?.scrollIntoView({
       block: 'nearest',
       inline: 'center',
       behavior: reduceMotion ? 'auto' : 'smooth',
     })
-  }, [selectedId, reduceMotion])
+    // `strip` is the trigger: the card list it names has just been drawn.
+  }, [chosenId, strip, reduceMotion])
 
   return (
     <section

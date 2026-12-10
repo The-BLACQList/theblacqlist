@@ -93,3 +93,14 @@ export function listHref(query: ViewQuery): string {
   params.delete('city')
   return withQuery(city ? `/discover/${city}` : '/discover', params)
 }
+
+/**
+ * Ticket 352: a card's "See on Map". The map showing the same search, opened
+ * on that card's pin. The map selects the pin, then drops `focus` from the
+ * address, so Back and a shared link show the search, not one business.
+ */
+export function focusHref(mapViewHref: string, listingId: string): string {
+  const url = new URL(mapViewHref, 'https://x.invalid')
+  url.searchParams.set('focus', listingId)
+  return withQuery(url.pathname, url.searchParams)
+}

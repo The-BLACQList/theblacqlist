@@ -171,6 +171,7 @@ async function DiscoverContent({
             total={picked.length}
             query={params.q}
             showDistance
+            mapViewHref={viewHref}
             origin={location ? { lat: location.lat, lng: location.lng } : null}
             tab={tab}
             cuePicksShowAllHref={withoutCuePicks('/discover', params)}
@@ -186,6 +187,7 @@ async function DiscoverContent({
           currentPage={page}
           radiusMiles={location?.radius ?? null}
           showDistance
+          mapViewHref={viewHref}
           origin={location ? { lat: location.lat, lng: location.lng } : null}
           radiusUnavailable={result.radiusUnavailable ?? false}
           filtersUnavailable={result.filtersUnavailable ?? false}
