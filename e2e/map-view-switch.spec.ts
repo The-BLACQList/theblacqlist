@@ -35,7 +35,7 @@ const features = names.map((name, i) => ({
   },
 }))
 
-async function mockMap(page: Page) {
+async function mockMap(page: Page, total = 2) {
   await page.route('**/api/map/listings', (route) =>
     route.fulfill({ json: { type: 'FeatureCollection', features } })
   )
@@ -44,7 +44,7 @@ async function mockMap(page: Page) {
     route.fulfill({
       json: {
         ids: ['e2e-0', 'e2e-1'],
-        total: 2,
+        total,
         groups: [],
         counts: { attribute: {}, price: {}, openNow: 0 },
         categories: [],
@@ -152,4 +152,30 @@ test('the Quick Bar on the map writes the address and stays on the map (ticket 3
   await expect.poll(() => asked.some((s) => s.includes('open_now=1') && !s.includes('only='))).toBe(true)
   // The city stays: it is where the camera is.
   await expect(page).toHaveURL(/city=atlanta-ga/)
+})
+
+// Ticket 349: three of the five results have no pin. The map says so and links
+// to the list, on a computer and on a phone; with every result on the map it
+// says nothing.
+for (const [width, height] of [
+  [1280, 800],
+  [390, 844],
+] as const) {
+  test(`results with no pin get a line at ${width}x${height} (ticket 349)`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await mockMap(page, 5)
+    await page.goto('/map?q=hair')
+    const line = page.locator('[data-off-map]')
+    await expect(line).toBeVisible({ timeout: 40_000 })
+    await expect(line).toContainText('2 on the Map · 3 Not on the Map · See in List')
+    await expect(line.getByRole('link', { name: 'See in List' })).toHaveAttribute('href', '/discover?q=hair')
+  })
+}
+
+test('no line when every result has a pin (ticket 349)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await mockMap(page)
+  await page.goto('/map?q=hair')
+  await expect(page.getByText('2 in view')).toBeVisible({ timeout: 40_000 })
+  await expect(page.locator('[data-off-map]')).toHaveCount(0)
 })

@@ -1,3 +1,4 @@
+import type { OffMapCount } from '@/lib/map/offMap'
 import type { WeeklyHours } from '@/types'
 
 export type TrustTier = 'unclaimed' | 'claimed' | 'verified' | 'certified'
@@ -124,4 +125,10 @@ export interface MapResultsProps {
    * way out when the map can't load.
    */
   discoverHref?: string
+  /**
+   * The search's results with no pin (ticket 349), for the "Not on the Map"
+   * line. Null with no search, while typing, for Cue's picks or Near Me, and
+   * when every result has a pin.
+   */
+  offMap?: OffMapCount | null
 }

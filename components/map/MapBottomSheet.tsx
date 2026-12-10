@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { MapResultsList } from '@/components/map/MapResultsList'
 import { CuePicksLine } from '@/components/map/MapPanel'
+import { OffMapLine } from '@/components/map/OffMapLine'
 import type { MapResultsProps, MapViewProps } from '@/lib/map/types'
 import { cn } from '@/lib/utils'
 
@@ -20,6 +21,7 @@ interface Props extends MapResultsProps, Pick<MapViewProps, 'showingCue' | 'onSh
  */
 export function MapBottomSheet(props: Props) {
   const { reduceMotion, selectedId, inViewCount, loading, loadError, near, listings, showingCue, onShowAll } = props
+  const offMap = !loading && !loadError ? props.offMap : null
   const [expanded, setExpanded] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
   const sheetRef = useRef<HTMLElement>(null)
@@ -74,11 +76,25 @@ export function MapBottomSheet(props: Props) {
               : near
                 ? `${inViewCount} within ${near.radiusMiles} mi`
                 : `${inViewCount} in view`}
+            {/* One line has no room for the full line: the count rides along. */}
+            {offMap && (
+              <span className="hidden text-[13px] font-normal text-charcoal map-tiny:inline">
+                {' '}
+                · {offMap.off.toLocaleString('en-US')} Not on the Map
+              </span>
+            )}
           </h2>
           {near && !loadError && (
             <p className="text-[12px] text-charcoal map-tiny:hidden">Nearest first. Only businesses with a map pin show here.</p>
           )}
           {showingCue && <CuePicksLine onShowAll={onShowAll} className="flex flex-wrap items-center gap-x-2 map-tiny:hidden" />}
+          {offMap && (
+            <OffMapLine
+              offMap={offMap}
+              href={props.discoverHref ?? '/discover'}
+              className="text-[12px] map-tiny:hidden"
+            />
+          )}
           {/* One line has no room for the chosen card, so its name leads to the Page. */}
           {chosen && !expanded && (
             <Link
