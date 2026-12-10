@@ -1,6 +1,6 @@
 # Ticket 344: Every Map Pin Past the Row Cap
 
-**Status:** Open PR. Code only, no migration.
+**Status:** Merged #492 `e65060b2` (2026-12-10). Code only, no migration.
 
 ## Why
 

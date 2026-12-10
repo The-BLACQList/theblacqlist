@@ -14,6 +14,8 @@ import {
   type SortKey,
   type FacetGroupData,
   type FacetCounts,
+  type RawFacetParams,
+  type ResolvedFacetParams,
 } from '@/lib/listings/facets'
 import { listingMatchesType } from '@/lib/listings/type-shortcuts'
 import { listingKind } from '@/lib/listings/kind'
@@ -257,6 +259,58 @@ async function attachSavedState(
   for (const e of entities) e.isSaved = saved.has(e.id)
 }
 
+/**
+ * What the search reads from a page's params. queryListings (the Discover grid)
+ * and matchListingIds (the map, ticket 345) both build their search from this,
+ * so the two views can never search differently.
+ */
+export function searchArgs(params: ListingsParams): RawFacetParams {
+  return {
+    // "IT support" would search only "support": Postgres drops "it" (ticket 257).
+    // "near me" and "open now" are not what is wanted (ticket 317); a search
+    // of only those words is a browse.
+    q: params.q ? stripFillerPhrases(withTechIt(params.q)) || undefined : params.q,
+    category: params.category,
+    city: params.city,
+    type: params.type,
+    trust_tier: params.trust_tier,
+    location_type: params.location_type,
+    ownership: params.ownership,
+    level: params.level,
+    price: params.price,
+    attrs: params.attrs,
+    open_now: params.open_now,
+    partners: params.partners,
+    deals: params.deals,
+    order_on: params.order_on,
+    sold_near: params.sold_near,
+    lat: params.lat,
+    lng: params.lng,
+    radius: params.radius,
+    businessesOnly: params.businessesOnly,
+  }
+}
+
+/**
+ * A filter only the faceted RPC can answer (levels, partnerships, deals, where
+ * sold, attributes, price, open now, radius). The legacy fallback can't read
+ * any of them, so when the RPC fails under one the answer is "unavailable",
+ * never a wider result set; and no paid slot is spliced in under one.
+ */
+export function isDeepFilter(resolved: ResolvedFacetParams): boolean {
+  return !!(
+    resolved.p_levels ||
+    resolved.p_open_to_partnerships ||
+    resolved.p_has_deals ||
+    resolved.p_platforms ||
+    resolved.p_stockist_zip ||
+    resolved.p_attribute_values ||
+    resolved.p_price_ranges ||
+    resolved.p_open_now ||
+    resolved.p_radius_miles !== null
+  )
+}
+
 /** The request's Supabase client, the type queryListings works with. */
 export type ListingsClient = Awaited<ReturnType<typeof createClient>>
 
@@ -280,30 +334,7 @@ export async function queryListings(
     params: resolved,
     unresolved,
     creatorCategoryIds,
-  } = await resolveFacetParams(supabase, {
-    // "IT support" would search only "support": Postgres drops "it" (ticket 257).
-    // "near me" and "open now" are not what is wanted (ticket 317); a search
-    // of only those words is a browse.
-    q: params.q ? stripFillerPhrases(withTechIt(params.q)) || undefined : params.q,
-    category: params.category,
-    city: params.city,
-    type: params.type,
-    trust_tier: params.trust_tier,
-    location_type: params.location_type,
-    ownership: params.ownership,
-    level: params.level,
-    price: params.price,
-    attrs: params.attrs,
-    open_now: params.open_now,
-    partners: params.partners,
-    deals: params.deals,
-    order_on: params.order_on,
-    sold_near: params.sold_near,
-    lat: params.lat,
-    lng: params.lng,
-    radius: params.radius,
-    businessesOnly: params.businessesOnly,
-  })
+  } = await resolveFacetParams(supabase, searchArgs(params))
 
   const wantFacets = !!params.withFacets
   // The search keeps creator pages off the Businesses tab. An event filed
@@ -364,17 +395,7 @@ export async function queryListings(
   // "Open to partnerships" is deep for the same reason: the legacy fallback
   // cannot read the switch, and a sponsored page with it off would sit under a
   // chip that says every result has it on.
-  const deepFilter = !!(
-    resolved.p_levels ||
-    resolved.p_open_to_partnerships ||
-    resolved.p_has_deals ||
-    resolved.p_platforms ||
-    resolved.p_stockist_zip ||
-    resolved.p_attribute_values ||
-    resolved.p_price_ranges ||
-    resolved.p_open_now ||
-    radiusActive
-  )
+  const deepFilter = isDeepFilter(resolved)
 
   // A keyword search is a question with a best answer, and a paid slot above that
   // answer is not a placement, it is a wrong answer (the "photographer" search
@@ -565,6 +586,121 @@ export async function queryListings(
     facets,
     ...(understood ? { understood } : {}),
     // Radius wins when both are in play — see the ListingsResult comment.
+    ...(deepRpcFailed ? (radiusActive ? { radiusUnavailable: true } : { filtersUnavailable: true }) : {}),
+  }
+}
+
+/** Ids per RPC call: the hosted API returns at most 1,000 rows (ticket 278). */
+export const MATCH_PAGE_SIZE = 1000
+
+/** The most ids the map asks for. The BLACQList has under 1,000 pages today. */
+export const MATCH_MAX = 5000
+
+export interface MatchResult {
+  /** Every matching listing id, in the grid's order, at most MATCH_MAX. */
+  ids: string[]
+  /** The same number as the Discover results line for the same params. */
+  total: number
+  facets?: { groups: FacetGroupData[]; counts: FacetCounts }
+  understood?: Understood
+  /** Same meanings as on ListingsResult. */
+  radiusUnavailable?: boolean
+  filtersUnavailable?: boolean
+}
+
+/**
+ * Every id Discover would show for these params, not one page of them
+ * (ticket 345). The map shows these and only these, so the map and the list
+ * are one search in two views. Same search input (`searchArgs`), same
+ * unknown-slug rule, same fallback and same rescue as queryListings; it
+ * skips only what a map has no use for (paid slots, hydration, save state).
+ */
+export async function matchListingIds(
+  params: ListingsParams,
+  client?: ListingsClient
+): Promise<MatchResult> {
+  const supabase = client ?? (await createClient())
+  const sort: SortKey =
+    params.sort && (SORT_KEYS as string[]).includes(params.sort)
+      ? (params.sort as SortKey)
+      : 'relevance'
+  const wantFacets = !!params.withFacets
+
+  const { params: resolved, unresolved } = await resolveFacetParams(supabase, searchArgs(params))
+  if (hasUnresolved(unresolved)) {
+    const groups = wantFacets ? await loadAttributeGroups(supabase, params.type) : null
+    return {
+      ids: [],
+      total: 0,
+      facets: groups
+        ? { groups, counts: { attribute: {}, price: {}, openNow: 0, countsUnavailable: true } }
+        : undefined,
+    }
+  }
+
+  // Every id, page by page, up to `limit` (runRescue asks for fewer).
+  const readIds = async (p: ResolvedFacetParams, limit: number, offset: number) => {
+    const want = Math.min(limit, MATCH_MAX)
+    const ids: string[] = []
+    let total = 0
+    for (;;) {
+      const page = await searchFacetedIds(
+        supabase,
+        p,
+        sort,
+        Math.min(MATCH_PAGE_SIZE, want - ids.length),
+        offset + ids.length
+      )
+      if (page.error) return { ids: [], total: 0, error: true }
+      if (ids.length === 0) total = page.total
+      ids.push(...page.ids)
+      if (page.ids.length === 0 || ids.length >= want || ids.length >= total - offset) {
+        return { ids, total, error: false }
+      }
+    }
+  }
+
+  const deepFilter = isDeepFilter(resolved)
+  const radiusActive = resolved.p_radius_miles !== null
+  const [literal, counts, groups] = await Promise.all([
+    readIds(resolved, MATCH_MAX, 0),
+    wantFacets ? getFacetCounts(supabase, resolved) : Promise.resolve(null),
+    wantFacets ? loadAttributeGroups(supabase, params.type) : Promise.resolve(null),
+  ])
+
+  // The same resilience as the grid: the legacy query when the RPC is down,
+  // except under a filter it cannot read (then "unavailable", never wider).
+  const deepRpcFailed = literal.error && deepFilter
+  let search: { ids: string[]; total: number } =
+    literal.error && !deepFilter
+      ? await legacyFacetedIds(supabase, resolved, MATCH_PAGE_SIZE, 0)
+      : deepRpcFailed
+        ? { ids: [], total: 0 }
+        : literal
+  let facetCounts = counts
+
+  let understood: Understood | undefined
+  if (!literal.error) {
+    const rescued = await runRescue({
+      resolved,
+      literal,
+      limit: MATCH_MAX,
+      offset: 0,
+      run: readIds,
+      loadCategories: () => loadRescueCategories(supabase),
+    })
+    if (rescued) {
+      search = { ids: rescued.ids, total: rescued.total }
+      understood = rescued.understood
+      if (wantFacets) facetCounts = await getFacetCounts(supabase, rescued.params)
+    }
+  }
+
+  return {
+    ids: search.ids,
+    total: search.total,
+    facets: wantFacets && facetCounts && groups ? { groups, counts: facetCounts } : undefined,
+    ...(understood ? { understood } : {}),
     ...(deepRpcFailed ? (radiusActive ? { radiusUnavailable: true } : { filtersUnavailable: true }) : {}),
   }
 }

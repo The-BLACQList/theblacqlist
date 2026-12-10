@@ -314,8 +314,11 @@ describe('the fallback query cannot answer a deep facet', () => {
   })
 
   it('defines deepFilter as all four deep facets', () => {
-    const def = src.match(/const deepFilter = !!\(([\s\S]*?)\)\n/)?.[1] ?? ''
-    for (const facet of ['p_attribute_values', 'p_price_ranges', 'p_open_now', 'radiusActive']) {
+    // Ticket 345 moved the definition into isDeepFilter, shared with the map.
+    expect(src).toContain('const deepFilter = isDeepFilter(resolved)')
+    const isDeep = /export function isDeepFilter[\s\S]*?return !!\(([\s\S]*?)\)\n/
+    const def = src.match(isDeep)?.[1] ?? ''
+    for (const facet of ['p_attribute_values', 'p_price_ranges', 'p_open_now', 'p_radius_miles']) {
       expect(def).toContain(facet)
     }
   })
