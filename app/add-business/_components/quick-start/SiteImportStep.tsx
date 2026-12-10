@@ -4,6 +4,7 @@ import { useId, useState, useTransition } from 'react'
 import { Loader2 } from 'lucide-react'
 
 import { importSitePhotosAction, readSiteAction, type PhotoImportOutcome } from '@/lib/actions/listings/siteImport'
+import { callAction } from '@/lib/net/callAction'
 import type { SiteFindings } from '@/lib/import/read-site'
 import {
   applyFindings,
@@ -54,7 +55,12 @@ export function SiteImportStep({ answers, cities, signInEmail, onDone, onSkip }:
   function read() {
     setError(null)
     startTransition(async () => {
-      const result = await readSiteAction(url)
+      const called = await callAction(() => readSiteAction(url))
+      if (!called.ok) {
+        setError(called.message)
+        return
+      }
+      const result = called.value
       if (!result.ok) {
         setError(result.error)
         return
@@ -88,7 +94,14 @@ export function SiteImportStep({ answers, cities, signInEmail, onDone, onSkip }:
     }
 
     startTransition(async () => {
-      const result = await importSitePhotosAction({ listingId: tempId, picks, rightsConfirmed: rights })
+      const called = await callAction(() =>
+        importSitePhotosAction({ listingId: tempId, picks, rightsConfirmed: rights })
+      )
+      if (!called.ok) {
+        setError(called.message)
+        return
+      }
+      const result = called.value
       if (!result.ok) {
         setError(result.error)
         return

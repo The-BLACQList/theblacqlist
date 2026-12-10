@@ -6,6 +6,7 @@ import { ArrowLeft, Loader2 } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { createListingAction } from '@/lib/actions/listings/createListing'
+import { callAction } from '@/lib/net/callAction'
 import { siteFormFields, type SiteDraft } from '@/lib/import/siteDraft'
 import { resolveMediaPath } from '@/lib/listings/coverImage'
 import { ownershipLabelText } from '@/lib/constants/listing'
@@ -264,7 +265,12 @@ function QuickStartFlow({
     if (site) for (const [key, value] of siteFormFields(site)) fd.set(key, value)
 
     startTransition(async () => {
-      const result = await createListingAction(null, fd)
+      const called = await callAction(() => createListingAction(null, fd))
+      if (!called.ok) {
+        setFormError(called.message)
+        return
+      }
+      const result = called.value
       if (result && 'success' in result) {
         try {
           window.localStorage.removeItem(DRAFT_KEY)
