@@ -64,15 +64,42 @@ describe('mapHref and listHref (ticket 346)', () => {
   })
 })
 
+describe('Cue’s picks and Cue’s search page (ticket 347)', () => {
+  const a = '11111111-1111-4111-8111-111111111111'
+
+  it('Cue’s picks travel both ways', () => {
+    const there = mapHref({ q: 'hair', cue: a })
+    expect(search(there).get('cue')).toBe(a)
+    expect(listHref(search(there))).toBe(`/discover?q=hair&cue=${a}`)
+  })
+
+  it('a map opened from /search goes back to /search', () => {
+    const there = mapHref({ q: 'hair', city: 'atlanta-ga' }, null, 'search')
+    expect(search(there).get('list')).toBe('search')
+    expect(listHref(search(there))).toBe('/search?q=hair&city=atlanta-ga')
+  })
+
+  it('a map from Discover never says list=search, even if the query did', () => {
+    expect(mapHref('list=search&q=hair')).toBe('/map?q=hair')
+    expect(listHref('q=hair')).toBe('/discover?q=hair')
+  })
+})
+
 describe('the links between the views carry the search (ticket 346)', () => {
   const read = (p: string) => readFileSync(resolve(__dirname, '..', p), 'utf8')
 
   it('Discover and Search pass their search to the map link', () => {
-    expect(read('app/(public)/discover/(index)/page.tsx')).toContain('mapHref={mapHref(params)}')
-    expect(read('app/(public)/discover/[citySlug]/page.tsx')).toContain(
-      'mapHref={mapHref(params, city.slug)}'
-    )
-    expect(read('app/(public)/search/page.tsx')).toContain('mapHref={mapHref(params)}')
+    const index = read('app/(public)/discover/(index)/page.tsx')
+    const city = read('app/(public)/discover/[citySlug]/page.tsx')
+    const searchPage = read('app/(public)/search/page.tsx')
+    expect(index).toContain('const viewHref = mapHref(params)')
+    expect(city).toContain('const viewHref = mapHref(params, city.slug)')
+    // Ticket 347: a map opened from Cue's search page goes back there.
+    expect(searchPage).toContain("const viewHref = mapHref(params, null, 'search')")
+    for (const src of [index, city, searchPage]) {
+      expect(src).toContain('mapHref={viewHref}')
+      expect(src).toContain('viewHref={viewHref}')
+    }
   })
 
   it('SearchAssist has no bare /map link left', () => {

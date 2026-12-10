@@ -1,6 +1,6 @@
-# Ticket 347: The Map Reads and Writes the Address
+# Ticket 347: The Map Reads and Writes the Address, With a List | Map Switch
 
-**Status:** Open PR. Code only, no migration. Preview goes to the founder before merge.
+**Status:** Open PR #495, round 2. Code only, no migration. The Preview goes to the founder before merge. Tickets 350 (List | Map switch) and 351 (phone pill) are folded in here.
 
 ## Why
 
@@ -8,36 +8,62 @@ On 10 Dec the founder picked "One search, two views" for Discover and the Map (p
 
 Now the map keeps Discover's search in its address and shows exactly the pins Discover would show for it (the ids from `GET /api/map/search`, ticket 345).
 
+**Round 2.** The founder's notes on the first Preview (10 Dec):
+
+1. "I liked the filter as you type. I'd rather keep that."
+2. "A Map View visible on the Discover page to easily switch back and forth." The founder wants it on computers and phones, in this Preview.
+3. "Make sure Cue is included." The founder picked all three:
+   - the switch on Cue's search page;
+   - Cue's picks carry across the views;
+   - Cue knows the search.
+
 ## What Changes
 
 | Where | Change |
 |---|---|
-| `components/discovery/useFacetParams.ts` | `FacetNavContext`: how a filter change moves to its new address. Discover leaves it unset and still uses `router.push`. The map sets it to `history.pushState`: Next keeps `useSearchParams` in step, the page does not reload, and the map canvas is never torn down. |
-| `lib/map/urlFilters.ts` (new) | Reads the map's filters from Discover's keys (`q`, `tab`, `open_now`, `trust_tier`, `category`, `lat`/`lng`/`radius`) and writes them back. Builds the server query without `city`, `page`, `focus` or `sort`, and asks nothing when only a tab is set. Tab links keep the words, city and Near Me, the same as Discover's tabs. |
-| `components/map/useMapSearch.ts` (new) | Asks `/api/map/search`. A newer search cancels the one still out. The last answer stays while a new one loads, so the pins don't blink. On a failure the map filters on its own and says so. |
-| `lib/map/filterListings.ts`, `lib/map/types.ts` | `ids` becomes `cueIds`. New `searchIds`: while set, the pins are the server's ids, less off-tab rows (the grid drops those too). Verified+ becomes `trustTier`, one level as on Discover. The tab is not counted as a filter. The `NearMe` comment now says the position is in the address, rounded. |
-| `components/map/MapExplore.tsx` | Everything comes from the address. The search box writes `q` on Enter, and the place lookup still runs on Enter. Emptying the box clears the search at once. The city picker writes `city=` as a history step and the camera follows the address (Back included). A Discover city outside the 13 tabs frames its own pins. Near Me is Discover's `useLocate`, and the map frames the radius when it changes. Cue's picks win until the search changes, and Show All returns to the search. Clear All clears everything except the tab and the city. The way back to Discover carries the address. |
-| `components/map/MapFilterControls.tsx` | Businesses · Creators · Events are tabs: one is always on and they no longer switch off. Trust Level is a select (Any, Claimed, Verified, Certified) beside the category, replacing Verified+. |
-| `MapPanel.tsx`, `MapPhoneBar.tsx`, `MapSearchInput.tsx` | The search box types into a draft (`onQuery`) and searches on Enter. |
-| Tests | New `tests/map-shared-search.test.ts`. Updated `map-ask-cue-335`, `map-popup` and `view-href` for the renamed fields. |
-| `docs/blacqlist/tickets/346-…` + index | Status: Merged #494 `6abe21eb`. |
+| `components/discovery/useFacetParams.ts` | Adds `FacetNavContext`: how a filter change moves to its new address. Discover leaves it unset and still uses `router.push`. The map sets it to `history.pushState`, so the page does not reload and the map canvas is never torn down. |
+| `lib/map/urlFilters.ts` (new) | Reads the map's filters from Discover's keys and writes them back. The keys are `q`, `tab`, `open_now`, `trust_tier`, `category`, `lat`/`lng`/`radius` and `cue`. The server query leaves out `city`, `page`, `focus`, `sort` and `cue`, and nothing is asked when only a tab (or `list`) is set. Any filter or tab change lets Cue's picks go. `typedQueryHref` and `cuePicksHref` build the typing and Cue addresses. |
+| `components/map/useMapSearch.ts` (new) | Asks `/api/map/search`. A newer search cancels the one still out. The last answer stays while a new one loads. On a failure the map filters on its own and says so. |
+| `components/map/MapExplore.tsx` | **Filter as you type:** the pins follow the box at every key, using the device match. After a 300 ms pause `q` goes into the address with `replaceState`, so a word is never a Back step per letter. The server's answer then takes over. An empty box clears `q` at once. Enter writes `q` and runs the place lookup. **Cue:** an answer with picks pushes `cue=` (one Back step), and Show All or Back returns to the search. **Other:** the city picker, Near Me (Discover's `useLocate`), Clear All and the phone pill. |
+| `lib/listings/cuePicksParam.ts` (new) | `cue=<id>.<id>…` holds at most 6 listing ids in Cue's order. Anything malformed is ignored. Only ids travel, never the words of the conversation. |
+| `lib/listings/viewHref.ts`, `app/api/map/search/route.ts` | `cue` travels between the views. A map opened from `/search` carries `list=search`: its List goes back to `/search`, and the server reads it the way `/search` does (no tabs, every kind). |
+| `components/discovery/ViewSwitch.tsx` (new) | List \| Map from `md` up, with the current view marked. Shown in the grid's controls row on Discover, the city pages and `/search`, and in the map panel's heading. |
+| `components/discovery/ViewPill.tsx` (new) | The phone switch: a dark pill at the bottom centre, "Map" on the lists and "List" on the map (where it rides on the card sheet). Under 400px wide it steps left, between Report and Ask Cue. Under 360px it shows its icon alone. |
+| `components/map/MapBottomSheet.tsx` | The sheet's own "List" button becomes **All Cards**, so a phone never shows two "List" buttons. |
+| `lib/listings/query.ts` | `loadListingsByIds` loads Cue's picks in Cue's order. It is published only, keeps the `discover_hold` rule and the jobs rule, and has the grid's levels, chips and saved state. |
+| Discover index, city page, `/search`, `DiscoveryGrid.tsx` | With `cue=`, the grid shows Cue's picks under "Cue's Picks · Show All". Show All is the same address without `cue`. Each page passes `viewHref` to the switch and the pill. |
+| `lib/assistant/viewPicks.ts` (new), `CueSearchAnswer.tsx`, `lib/map/cuePicks.ts` | On `/search`, Cue's latest answer hands its picks (matched cards first, else related) to the switch and the pill, so Map View shows them as pins. It lives in memory only. |
+| `lib/assistant/page.ts` | Cue's page facts add the tab, trust level, "within N mi of the visitor" (never the point), the map or list view, and whether the page shows Cue's earlier picks. Show Only Open Now lets the picks go and stays on the map. |
+| `lib/assistant/near.ts`, `ask.ts` | When the address already holds Near Me's `lat`/`lng`, Cue gets them as `near` (rounded to about 100 m, and the server rounds again), so Cue never asks for a location the visitor already gave. |
+| `lib/map/filterListings.ts`, `lib/map/types.ts`, `MapFilterControls.tsx` | `searchIds` (the server's answer) and `cueIds`. Businesses · Creators · Events are tabs. Trust Level is a select, as on Discover. |
+| `lib/site-tour/steps.ts` | The map step keeps the pill out of its way (`off`). |
+| Tests | `map-shared-search` (typing, `cue`, `list`), new `cue-picks-param`, `view-switch`, `cue-page-context`, updated `view-href` and `discover-quick-bar`, and e2e `map-view-switch.spec.ts`. |
 
 ## What the Visitor Sees
 
-- From Discover's "Open the map", the map shows the same search: the same words, tab and filters, with Near Me's ring.
-- Back steps through filter changes on the map, then back to Discover.
-- A plain `/map` opens on Businesses only, the same as Discover. It used to show every kind.
-- The search box no longer filters as you type. Enter searches, as on Discover.
-- Verified+ (Verified or Certified) is now Trust Level, one level at a time, as on Discover.
+- **Computer:** List | Map at the top right of the results on Discover, a city page and Cue's search page, and in the map's panel. The search goes with it both ways.
+- **Phone:** a dark "Map" pill at the bottom of the lists, and "List" on the map. The card sheet's button reads All Cards.
+- **Map search box:** the pins narrow as you type, as before. After a pause the words are in the address, so Back leaves the map rather than stepping through letters.
+- **Cue:**
+  - Cue's picks on the map show on the list as "Cue's Picks", and the reverse also works. Show All returns to the search.
+  - On Cue's search page, Map shows the businesses Cue named.
+  - Cue knows the tab, trust level, Near Me distance and view, and uses the Near Me point the visitor already gave.
+- **Other:** a plain `/map` opens on Businesses, the same as Discover. Verified+ is now Trust Level.
 
 ## Left As Is
 
 - The camera (centre and zoom) stays out of the address: `lat`/`lng` already mean Near Me's origin.
-- On the map, the city moves the camera and does not narrow the pins, so panning out still shows the neighbours. The search sent to the server leaves the city out.
-- The Quick Bar comes to the map in 348. The online-only line comes in 349. The List | Map switch and the phone pill come in 350–351.
+- On the map, the city moves the camera and does not narrow the pins. The search sent to the server leaves the city out.
+- The Calm Map gets no new pin marks, badges or numbers.
+- The Quick Bar comes to the map in 348, and the online-only line in 349.
 
 ## Checks
 
-- `tsc --noEmit` clean. ESLint clean on changed files. Full Vitest suite passes.
-- **Preview:** `/discover?q=hair` → Open the map: the same count. The Creators tab: the address and pins change, and Back returns. Near Me writes rounded `lat`/`lng`/`radius` and draws the ring. Cue's picks show, and Show All returns to the search. Phone short screens are unchanged.
+- `tsc --noEmit` is clean, and ESLint is clean on the changed files. The full Vitest suite passes (371 files, 7,241 tests).
+- **Preview:**
+  1. Typing narrows the pins, `q` lands after the pause, and one Back leaves the map.
+  2. Discover → Map → List keeps the search.
+  3. On `/search`, Cue's answer → Map shows `cue=` pins → Show All → List returns to `/search`.
+  4. On the map, Ask Cue → List shows Cue's Picks.
+  5. At 360×740 and 360×560 the pill overlaps nothing.
 - **After merge:** prod `/api/health/flows` 5/5, 0 error logs.

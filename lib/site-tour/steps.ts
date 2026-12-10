@@ -100,7 +100,13 @@ export const SITE_TOUR_STEPS: readonly SiteTourStep[] = [
     pad: 0,
     live: ['[data-tour="map"]'],
     // Dimmed, or under the card: only the map itself is live.
-    off: ['[aria-label="Near me, use my location"]', '[data-map-phonebar]', '[data-map-sheet]'],
+    off: [
+      '[aria-label="Near me, use my location"]',
+      '[data-map-phonebar]',
+      '[data-map-sheet]',
+      // The List pill rides on the sheet (ticket 347).
+      '[data-view-pill]',
+    ],
     fixed: true,
     caption: 'side-left',
     fits: mapStepFits,

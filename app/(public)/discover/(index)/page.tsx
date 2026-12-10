@@ -12,6 +12,7 @@ import { DiscoveryGrid } from '@/components/discovery/DiscoveryGrid'
 import { UnderstoodNote } from '@/components/discovery/UnderstoodNote'
 import { SearchAssist } from '@/components/discovery/SearchAssist'
 import { mapHref } from '@/lib/listings/viewHref'
+import { parseCuePicks, withoutCuePicks } from '@/lib/listings/cuePicksParam'
 import { DiscoverTabs } from '@/components/discovery/DiscoverTabs'
 import { TabEmptyState } from '@/components/discovery/TabEmptyState'
 import { CreatorsPointer } from '@/components/discovery/CreatorsPointer'
@@ -20,7 +21,7 @@ import { parseDiscoverTab, tabEntityType, tabMeta } from '@/lib/listings/kind'
 import { barShown, categoryOnBar, creatorMenuSlugs } from '@/lib/listings/quickBar'
 import { tabHref } from '@/lib/listings/tabHref'
 import { shouldAssist } from '@/lib/search/assist'
-import { queryListings, LISTINGS_PAGE_SIZE } from '@/lib/listings/query'
+import { loadListingsByIds, queryListings, LISTINGS_PAGE_SIZE } from '@/lib/listings/query'
 import { buildPageUrl } from '@/lib/listings/pagination'
 import { parseLocationParams } from '@/lib/listings/location-params'
 import {
@@ -66,7 +67,8 @@ async function DiscoverContent({
 
   const supabase = await createClient()
   const listingParams = parseDiscoverParams(params, { withFacets: true, tabs: true })
-  const [result, { data: cities }, { data: categories }, creatorMatches] = await Promise.all([
+  const cueIds = parseCuePicks(params.cue)
+  const [result, { data: cities }, { data: categories }, creatorMatches, picked] = await Promise.all([
     queryListings(listingParams),
     supabase.from('cities').select('name, slug').order('name'),
     // Parents and subcategories both: the sidebar nests them into a tree, and
@@ -75,7 +77,10 @@ async function DiscoverContent({
     // A Businesses search also counts its Creators matches for the pointer
     // (ticket 326). Never throws; 0 shows nothing.
     tab === 'businesses' ? countCreatorMatches(listingParams) : Promise.resolve(0),
+    // Cue's picks, carried from the map (ticket 347).
+    cueIds ? loadListingsByIds(cueIds) : Promise.resolve([]),
   ])
+  const viewHref = mapHref(params)
 
   const groups = result.facets?.groups ?? []
   const counts = result.facets?.counts ?? { attribute: {}, price: {}, openNow: 0 }
@@ -99,7 +104,7 @@ async function DiscoverContent({
     <SearchAssist
       params={parseDiscoverParams(params, { tabs: true })}
       exactTotal={result.total}
-      mapHref={mapHref(params)}
+      mapHref={viewHref}
     />
   ) : undefined
 
@@ -160,7 +165,18 @@ async function DiscoverContent({
         {tab === 'businesses' && (
           <CreatorsPointer count={creatorMatches} basePath="/discover" params={params} />
         )}
-        {tab !== 'businesses' && tabIsEmpty ? (
+        {picked.length > 0 ? (
+          <DiscoveryGrid
+            entities={picked}
+            total={picked.length}
+            query={params.q}
+            showDistance
+            origin={location ? { lat: location.lat, lng: location.lng } : null}
+            tab={tab}
+            viewHref={viewHref}
+            cuePicksShowAllHref={withoutCuePicks('/discover', params)}
+          />
+        ) : tab !== 'businesses' && tabIsEmpty ? (
           <TabEmptyState tab={tab} basePath="/discover" />
         ) : (
         <DiscoveryGrid
@@ -182,6 +198,7 @@ async function DiscoverContent({
           assist={assist}
           tab={tab}
           controls={<SortMenu />}
+          viewHref={viewHref}
         />
         )}
       </Container>

@@ -134,6 +134,10 @@ export interface MapResultsProps {
   /** Set while Near me is on: cards show their distance, and the empty state offers a wider radius. */
   near: NearMe | null
   onRadius: (miles: number) => void
-  /** Discover with the map's search, for the way out when the map can't load (ticket 346). */
+  /**
+   * The list with the map's search (ticket 346): Discover, or Cue's search
+   * page for a map opened there. The List | Map switch (ticket 347) and the
+   * way out when the map can't load.
+   */
   discoverHref?: string
 }

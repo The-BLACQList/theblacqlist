@@ -4,7 +4,7 @@ import { ASSISTANT_PAGE_MAX, type AssistantAction, type AssistantCard, type CueR
 import type { CueAskInput } from '@/lib/ai/cue/ask'
 import { createCueParser, type CueEvent } from '@/lib/ai/cue/stream'
 import { fallbackHref } from '@/lib/ai/guide-limits'
-import { getNearPoint, wantsNearMe, type NearPoint } from './near'
+import { addressNearPoint, getNearPoint, wantsNearMe, type NearPoint } from './near'
 import {
   actionSchema,
   cardSchema,
@@ -55,8 +55,9 @@ const actionsSchema = z.array(actionSchema)
 /**
  * Sends the visitor's message to /api/cue and reads Cue's reply as it streams
  * (ticket 169). Along with the words go the conversation so far, the cards
- * Cue last showed, the page they're on, and their location when they asked
- * for Near me now or the last ask used it.
+ * Cue last showed, the page they're on, and their location: the Near Me point
+ * the page's address already holds (ticket 347), or, when they asked for Near
+ * me now or the last ask used it, the browser's.
  *
  * Always resolves. Any failure becomes a fallback to plain search. After Stop,
  * the words written so far are kept as a stopped reply, or null when Cue had
@@ -66,6 +67,7 @@ export async function streamCue(words: string, options: StreamCueOptions = {}): 
   const turns = options.turns ?? getAssistantState().turns
   const near =
     options.near ??
+    addressNearPoint(window.location.search) ??
     (options.locate !== false && (wantsNearMe(words) || lastWasNear(turns)) ? await getNearPoint() : null)
   const failed: CueReply = { kind: 'fallback', href: fallbackHref(words), reason: 'error' }
 

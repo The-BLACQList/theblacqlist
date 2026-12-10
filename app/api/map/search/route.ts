@@ -21,7 +21,8 @@ const SHARED_CACHE = 'public, s-maxage=300, stale-while-revalidate=900'
  * these, so the map and the list are one search in two views.
  *
  * Params are Discover's own (lib/listings/discover-params.ts), read the way
- * the Discover page reads them, tabs included.
+ * the Discover page reads them, tabs included (or the way /search reads
+ * them, without tabs, for `list=search`).
  */
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const allowed = await checkRateLimit({
@@ -33,9 +34,13 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Too many requests.', code: 'RATE_LIMITED' }, { status: 429 })
   }
 
-  const raw = Object.fromEntries(new URL(req.url).searchParams) as DiscoverSearchParams
+  const url = new URL(req.url)
+  const raw = Object.fromEntries(url.searchParams) as DiscoverSearchParams
   const params = firstSearchValues(raw)
-  const listingParams = parseDiscoverParams(params, { withFacets: true, tabs: true })
+  // A map opened from /search (`list=search`, ticket 347) reads it the way
+  // /search does: no tabs, every kind.
+  const tabs = url.searchParams.get('list') !== 'search'
+  const listingParams = parseDiscoverParams(params, { withFacets: true, tabs })
 
   const supabase = await createClient()
   const [match, { data: cities }, { data: categories }] = await Promise.all([

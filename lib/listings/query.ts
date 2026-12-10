@@ -590,6 +590,43 @@ export async function queryListings(
   }
 }
 
+/**
+ * Cue's picks as a list page shows them (`cue=`, ticket 347): those listings,
+ * in Cue's order, under the same rules as a search page. Published only, a
+ * held owner's pages left out (ticket 303), jobs only while they are open
+ * (ticket 291), and the same card data. Ids the page cannot show drop out;
+ * none left means an empty list, which the page reads as "no picks".
+ */
+export async function loadListingsByIds(
+  ids: readonly string[],
+  client?: ListingsClient
+): Promise<DiscoveryEntity[]> {
+  if (ids.length === 0) return []
+  const supabase = client ?? (await createClient())
+  const { data } = await supabase
+    .from('listings')
+    .select(NESTED_SELECT)
+    .in('id', [...ids])
+    .eq('status', 'published')
+    .eq('discover_hold', false)
+  const jobsOpen = isFeatureEnabled('jobsOpen')
+  const byId = new Map<string, DiscoveryEntity>()
+  for (const raw of (data as unknown as RawRow[]) ?? []) {
+    if (!jobsOpen && raw.entity_type === 'job') continue
+    byId.set(raw.id, mapRow(raw))
+  }
+  const entities = ids.map((id) => byId.get(id)).filter((e): e is DiscoveryEntity => !!e)
+  await attachLevels(supabase, entities)
+  await attachIdentityChips(supabase, entities)
+  await attachEventStartDates(supabase, entities)
+  await attachJobCardData(supabase, entities)
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  await attachSavedState(supabase, user?.id, entities)
+  return entities
+}
+
 /** Ids per RPC call: the hosted API returns at most 1,000 rows (ticket 278). */
 export const MATCH_PAGE_SIZE = 1000
 

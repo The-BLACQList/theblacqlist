@@ -7,6 +7,7 @@ import { MapFiltersButton } from '@/components/map/MapFiltersButton'
 import { MapResultsList } from '@/components/map/MapResultsList'
 import { MapSearchInput } from '@/components/map/MapSearchInput'
 import { CITY_CHOICES } from '@/components/map/mapStyle'
+import { ViewSwitch } from '@/components/discovery/ViewSwitch'
 import { activeFilterCount } from '@/lib/map/filterListings'
 import type { MapFilterProps, MapResultsProps } from '@/lib/map/types'
 
@@ -39,7 +40,13 @@ export function MapPanel(props: Props) {
       className="flex w-[480px] shrink-0 flex-col border-r border-hairline bg-off-white"
     >
       <div className="flex flex-col gap-4 px-6 pb-4 pt-6">
-        <div>
+        <div className="relative">
+          {/* List | Map (ticket 347): the same search on the list. */}
+          <ViewSwitch
+            current="map"
+            href={props.discoverHref ?? '/discover'}
+            className="absolute right-0 top-0"
+          />
           <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-amber">The map</p>
           <h1 className="mt-1 font-headline text-[52px] font-medium leading-none tracking-[-0.02em] text-ink">
             {CITY_CHOICES.find((c) => c.slug === citySlug)?.label ?? 'The Map'}

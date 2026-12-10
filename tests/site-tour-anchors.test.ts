@@ -54,6 +54,10 @@ const ANCHORS: Record<string, { file: string; literals: readonly string[] }> = {
     file: 'components/map/MapBottomSheet.tsx',
     literals: ['data-map-sheet'],
   },
+  '[data-view-pill]': {
+    file: 'components/discovery/ViewPill.tsx',
+    literals: ['data-view-pill=""'],
+  },
   '[data-site-tour="blacqlight-title"]': {
     file: 'app/(public)/blacqlight/(index)/page.tsx',
     literals: ['data-site-tour="blacqlight-title"'],

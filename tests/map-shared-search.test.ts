@@ -6,6 +6,8 @@
 // listings match (GET /api/map/search, ticket 345), and the map shows exactly
 // those pins. City moves the camera only. Filter changes are history steps
 // without a page load, so the canvas stays and Back walks through them.
+// Round 2 (founder 2026-12-10): the box filters as you type again, and Cue's
+// picks ride in the address as cue=, so they carry between the two views.
 // =============================================================================
 
 import { readFileSync } from 'node:fs'
@@ -16,12 +18,14 @@ import { describe, expect, it } from 'vitest'
 import { NO_FILTERS, filterListings } from '@/lib/map/filterListings'
 import type { MapListing } from '@/lib/map/types'
 import {
+  cuePicksHref,
   filterEntries,
+  fromSearchPage,
   mapCityFromQuery,
   mapFiltersFromQuery,
-  mapSearchKey,
   mapSearchQuery,
   mapTabHref,
+  typedQueryHref,
 } from '@/lib/map/urlFilters'
 
 const ROOT = path.resolve(__dirname, '..')
@@ -56,6 +60,16 @@ describe('mapFiltersFromQuery', () => {
     expect(mapFiltersFromQuery(q('open=now')).openNow).toBe(true)
     expect(mapFiltersFromQuery(q('tab=nope')).entityType).toBe('business')
     expect(mapFiltersFromQuery(q('tab=events')).entityType).toBe('event')
+  })
+
+  it('reads Cue’s picks, and a map from /search shows every kind', () => {
+    const a = '11111111-1111-4111-8111-111111111111'
+    const b = '22222222-2222-4222-8222-222222222222'
+    expect(mapFiltersFromQuery(q(`cue=${a}.${b}`)).cueIds).toEqual([a, b])
+    expect(mapFiltersFromQuery(q('cue=not-an-id')).cueIds).toBeNull()
+    expect(fromSearchPage(q('list=search'))).toBe(true)
+    expect(mapFiltersFromQuery(q('list=search')).entityType).toBe('')
+    expect(mapFiltersFromQuery(q('list=search&tab=events')).entityType).toBe('event')
   })
 
   it('a partial or out-of-range location is no location, as on Discover', () => {
@@ -97,25 +111,25 @@ describe('mapSearchQuery', () => {
   it('drops empty keys and sorts, so one search has one cache key', () => {
     expect(mapSearchQuery(q('open_now=1&q=&category=food'))).toBe('category=food&open_now=1')
   })
-})
 
-describe('mapSearchKey', () => {
-  it('changes with the search and the tab, never with the city', () => {
-    expect(mapSearchKey(q('q=hair&city=atlanta-ga'))).toBe(mapSearchKey(q('q=hair')))
-    expect(mapSearchKey(q('q=hair&tab=creators'))).not.toBe(mapSearchKey(q('q=hair')))
-    expect(mapSearchKey(q('q=hair&open_now=1'))).not.toBe(mapSearchKey(q('q=hair')))
+  it('never sends Cue’s picks, and list=search alone asks nothing', () => {
+    expect(mapSearchQuery(q('cue=x&q=hair'))).toBe('q=hair')
+    expect(mapSearchQuery(q('cue=x'))).toBeNull()
+    expect(mapSearchQuery(q('list=search'))).toBeNull()
+    expect(mapSearchQuery(q('list=search&q=hair'))).toBe('list=search&q=hair')
   })
 })
 
 describe('filterEntries', () => {
   it('writes Discover’s keys, and an empty value clears one', () => {
-    expect(filterEntries({ openNow: true }, null)).toEqual({ open_now: '1' })
-    expect(filterEntries({ openNow: false }, null)).toEqual({ open_now: '' })
+    expect(filterEntries({ openNow: true }, null)).toEqual({ open_now: '1', cue: '' })
+    expect(filterEntries({ openNow: false }, null)).toEqual({ open_now: '', cue: '' })
     expect(filterEntries({ trustTier: 'certified', categorySlug: '' }, null)).toEqual({
       trust_tier: 'certified',
       category: '',
+      cue: '',
     })
-    expect(filterEntries({ query: '  hair ' }, null)).toEqual({ q: 'hair' })
+    expect(filterEntries({ query: '  hair ' }, null)).toEqual({ q: 'hair', cue: '' })
   })
 
   it('writes a rounded location, and clears it with its distance order', () => {
@@ -125,20 +139,35 @@ describe('filterEntries', () => {
       lat: '33.749',
       lng: '-84.388',
       radius: '5',
+      cue: '',
     })
     expect(filterEntries({ near: null }, 'distance')).toEqual({
       lat: '',
       lng: '',
       radius: '',
       sort: '',
+      cue: '',
     })
-    expect(filterEntries({ near: null }, 'rating')).toEqual({ lat: '', lng: '', radius: '' })
+    expect(filterEntries({ near: null }, 'rating')).toEqual({
+      lat: '',
+      lng: '',
+      radius: '',
+      cue: '',
+    })
   })
 
-  it('never writes Cue’s picks, the search answer or the kind', () => {
-    expect(
-      filterEntries({ cueIds: ['a'], searchIds: new Set(['a']), entityType: 'creator' }, null)
-    ).toEqual({})
+  it('never writes the search answer or the kind', () => {
+    expect(filterEntries({ searchIds: new Set(['a']), entityType: 'creator' }, null)).toEqual({})
+  })
+
+  it('any change to the search lets Cue’s picks go', () => {
+    expect(filterEntries({ openNow: true }, null)).toMatchObject({ open_now: '1', cue: '' })
+  })
+
+  it('writes Cue’s picks when asked', () => {
+    const a = '11111111-1111-4111-8111-111111111111'
+    expect(filterEntries({ cueIds: [a] }, null)).toEqual({ cue: a })
+    expect(filterEntries({ cueIds: null }, null)).toEqual({ cue: '' })
   })
 })
 
@@ -150,6 +179,32 @@ describe('mapTabHref', () => {
     expect(mapTabHref(q('tab=creators&lat=33.7&lng=-84.3&radius=5'), 'business')).toBe(
       '/map?lat=33.7&lng=-84.3&radius=5'
     )
+  })
+
+  it('lets Cue’s picks go, and a tab leaves /search’s every-kind view', () => {
+    expect(mapTabHref(q('q=hair&cue=x&list=search'), 'event')).toBe('/map?tab=events&q=hair')
+  })
+})
+
+describe('typedQueryHref', () => {
+  it('writes the typed words over the address as it is now', () => {
+    expect(typedQueryHref('?q=hai&city=atlanta-ga', ' hair ')).toBe('/map?q=hair&city=atlanta-ga')
+  })
+
+  it('an empty box clears q, and the page and Cue’s picks go', () => {
+    expect(typedQueryHref('?q=hair&page=2&cue=x&tab=events', '')).toBe('/map?tab=events')
+    expect(typedQueryHref('', '  ')).toBe('/map')
+  })
+})
+
+describe('cuePicksHref', () => {
+  const a = '11111111-1111-4111-8111-111111111111'
+  it('adds the picks over the search, and lets the city and page go', () => {
+    expect(cuePicksHref('?q=hair&city=atlanta-ga&page=2', [a])).toBe(`/map?q=hair&cue=${a}`)
+  })
+
+  it('no picks leaves no cue key', () => {
+    expect(cuePicksHref('?q=hair&cue=x', [])).toBe('/map?q=hair')
   })
 })
 
@@ -208,7 +263,7 @@ describe('wiring', () => {
     expect(explore).toContain(
       'const search = useMapSearch(searchQuery)'
     )
-    expect(explore).toContain('({ ...fromAddress, searchIds: search.ids, cueIds })')
+    expect(explore).toContain('{ ...fromAddress, searchIds: search.ids }')
   })
 
   it('Near Me is Discover’s useLocate, writing to the address', () => {
@@ -224,8 +279,25 @@ describe('wiring', () => {
     expect(explore).toContain('if (cameraCity.current === citySlug) return')
   })
 
-  it('Cue’s picks go when the search changes', () => {
-    expect(explore).toContain('const cueIds = cue && cue.searchKey === searchKey ? cue.ids : null')
+  it('Cue’s picks live in the address: an answer pushes them, typing lets them go', () => {
+    expect(explore).toContain('const cueIds = fromAddress.cueIds')
+    expect(explore).toContain('pushHistory(cuePicksHref(window.location.search, cueAnswer.ids))')
+    expect(explore).toContain('cueIds: typing ? null : cueIds')
+    expect(explore).toContain("'q', 'cue']")
+  })
+
+  it('filters as you type, and writes the words after a pause without a Back step', () => {
+    expect(explore).toContain('const TYPE_PAUSE_MS = 300')
+    expect(explore).toContain('const typing = draft.trim() !== fromAddress.query')
+    expect(explore).toContain(
+      "window.history.replaceState(window.history.state, '', typedQueryHref(window.location.search, q))"
+    )
+    expect(explore).toContain('typeTimer.current = window.setTimeout(() => replaceQuery(text), TYPE_PAUSE_MS)')
+    expect(explore).toContain("if (fromAddress.query !== '') replaceQuery('')")
+  })
+
+  it('the phone pill goes back to the list', () => {
+    expect(explore).toContain('<ViewPill href={listHref(address)} to="list" />')
   })
 
   it('the list view opens on the same search', () => {

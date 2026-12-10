@@ -18,11 +18,23 @@ export function wantsNearMe(text: string): boolean {
   return NEAR_WORDS.test(text)
 }
 
-import { roundCoord } from '@/lib/listings/location-params'
+import { parseLocationFromQuery, roundCoord } from '@/lib/listings/location-params'
 
 export interface NearPoint {
   lat: number
   lng: number
+}
+
+/**
+ * The Near Me point the page's address already holds (ticket 347: Cue knows
+ * the search). Discover and the map write it only after the visitor pressed
+ * Near Me, rounded to about a hundred metres, so Cue never asks again for a
+ * location the visitor already gave.
+ */
+export function addressNearPoint(search: string): NearPoint | null {
+  const params = new URLSearchParams(search)
+  const location = parseLocationFromQuery((key) => params.get(key))
+  return location ? { lat: roundCoord(location.lat), lng: roundCoord(location.lng) } : null
 }
 
 export function getNearPoint(): Promise<NearPoint | null> {

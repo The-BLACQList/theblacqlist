@@ -12,6 +12,8 @@ import { BUSINESS_LEVELS, LEVEL_META } from '@/lib/listings/levels'
 import { LISTINGS_PAGE_SIZE_DEFAULT, showingCount } from '@/lib/listings/showing'
 import { resultsLabel } from '@/lib/listings/quickBar'
 import type { DiscoverTab } from '@/lib/listings/kind'
+import { ViewSwitch } from '@/components/discovery/ViewSwitch'
+import { ViewPill } from '@/components/discovery/ViewPill'
 
 interface DiscoveryGridProps {
   entities: DiscoveryEntity[]
@@ -58,6 +60,17 @@ interface DiscoveryGridProps {
    * Ranking Works lives inside the Sort menu instead of beside the count.
    */
   controls?: ReactNode
+  /**
+   * The same search on the map (lib/listings/viewHref.ts mapHref). Shows the
+   * List | Map switch on the results line, and the Map pill on phones
+   * (ticket 347).
+   */
+  viewHref?: string
+  /**
+   * The list is Cue's picks (`cue=` in the address, ticket 347): the line
+   * reads "Cue's Picks · Show All", and Show All is the search without them.
+   */
+  cuePicksShowAllHref?: string
   /** The Discover tab, for the count's noun ("23 Upcoming" on Events). */
   tab?: DiscoverTab
 }
@@ -282,6 +295,8 @@ export function DiscoveryGrid({
   origin = null,
   controls,
   tab,
+  viewHref,
+  cuePicksShowAllHref,
 }: DiscoveryGridProps) {
   if (isLoading) return <LoadingGrid />
   if (error) return <ErrorState message={error} />
@@ -331,6 +346,13 @@ export function DiscoveryGrid({
     </CardGrid>
   )
 
+  const viewSwitch = viewHref ? (
+    <>
+      <ViewSwitch current="list" href={viewHref} className="ml-auto" />
+      <ViewPill to="map" href={viewHref} />
+    </>
+  ) : null
+
   return (
     <section aria-label="Discovery results">
       {/* Result count + the single site-wide ranking disclosure.
@@ -339,13 +361,28 @@ export function DiscoveryGrid({
           where it means something materially different. On Discover the link
           sits inside the Sort menu that orders the list (ticket 323); every
           other page keeps it beside the count. */}
-      {controls ? (
+      {cuePicksShowAllHref ? (
+        <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 md:mb-3">
+          <p className="font-subhead text-sm font-semibold text-brand-black">Cue’s Picks</p>
+          <span aria-hidden="true" className="text-sm text-charcoal">
+            ·
+          </span>
+          <Link
+            href={cuePicksShowAllHref}
+            className="inline-flex min-h-11 items-center font-subhead text-sm font-semibold text-amber underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber -my-3"
+          >
+            Show All
+          </Link>
+          {viewSwitch}
+        </div>
+      ) : controls ? (
         <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 md:mb-3">
           <p className="font-subhead text-sm text-charcoal">{resultsLabel(total, tab)}</p>
           <span aria-hidden="true" className="text-sm text-charcoal">
             ·
           </span>
           {controls}
+          {viewSwitch}
         </div>
       ) : (
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-4">
@@ -360,6 +397,7 @@ export function DiscoveryGrid({
           >
             How Ranking Works
           </Link>
+          {viewSwitch}
         </div>
       )}
 

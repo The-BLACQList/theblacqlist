@@ -31,6 +31,8 @@ import {
 import { plainCueText } from '@/components/assistant/CueText'
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
 import { cn } from '@/lib/utils'
+import { setViewPicks } from '@/lib/assistant/viewPicks'
+import { cuePickIds } from '@/lib/map/cuePicks'
 
 /** Neither Cue nor the quick answer came back: the network, or every limit at once. */
 export const ANSWER_FAILED_LINE = "We couldn't load an answer just now. Your search results are below."
@@ -115,6 +117,14 @@ export function CueSearchAnswer({ query, near }: { query: string; near: NearPoin
       setHomeBarInView(false)
     }
   }, [form])
+
+  // The latest answer's businesses go with Map View (ticket 347), so the map
+  // shows what Cue named. A new search or leaving the page lets them go.
+  const lastReply = turns.at(-1)?.reply ?? null
+  useEffect(() => {
+    setViewPicks(lastReply ? cuePickIds(lastReply) : null)
+  }, [lastReply])
+  useEffect(() => () => setViewPicks(null), [])
 
   // The search page keys this component on the words and place, so each new
   // search mounts it fresh in the streaming state; the effect never resets it.

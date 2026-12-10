@@ -83,6 +83,11 @@ export type DiscoverSearchParams = {
   radius?: string
   sort?: string
   page?: string
+  /**
+   * Cue's picks, listing ids in Cue's order (ticket 347). The list shows them
+   * in place of the search; see lib/listings/cuePicksParam.ts.
+   */
+  cue?: string
 }
 
 /**

@@ -19,6 +19,9 @@ import { stripLinks } from '@/lib/ai/guide'
 import { sanitizeForPrompt } from '@/lib/ai/sanitize'
 import { VALID_ENTITY_TYPES } from '@/lib/constants/listing'
 import { directionsUrl } from '@/lib/listings/directions'
+import { CUE_PICKS_KEY, parseCuePicks } from '@/lib/listings/cuePicksParam'
+import { DISCOVER_TABS } from '@/lib/listings/kind'
+import { parseLocationFromQuery } from '@/lib/listings/location-params'
 
 /** First path segments that are routes of their own, never a city. */
 const TOP_ROUTES = new Set([
@@ -79,6 +82,15 @@ export type PageRef =
       city: string | null
       openNow: boolean
       search: string
+      /** Ticket 347: the rest of the search, and which view shows it. */
+      view: 'list' | 'map'
+      /** Creators or Events; null on Businesses (the default) or every kind. */
+      tab: string | null
+      trustTier: string | null
+      /** Miles around the visitor's Near Me point. The point itself stays out. */
+      radiusMiles: number | null
+      /** How many of Cue's earlier picks the page shows (`cue=`). */
+      cuePicks: number
     }
   | { kind: 'pricing'; path: string }
   | { kind: 'story'; section: string; slug: string }
@@ -122,6 +134,8 @@ export function parsePagePath(raw: string | null | undefined): PageRef | null {
     const p = url.searchParams
     const q = p.get('q')?.replace(/\s+/g, ' ').trim().slice(0, 60) || null
     const openRaw = p.get('open_now')
+    const tab = DISCOVER_TABS.find((t) => t.id === p.get('tab'))
+    const location = parseLocationFromQuery((key) => p.get(key))
     return {
       kind: 'discover',
       path,
@@ -130,6 +144,11 @@ export function parsePagePath(raw: string | null | undefined): PageRef | null {
       city: first === 'discover' && second ? second : slugParam(p.get('city')),
       openNow: openRaw === '1' || openRaw === 'true',
       search: url.search,
+      view: path === '/map' ? 'map' : 'list',
+      tab: tab && tab.id !== 'businesses' ? tab.label : null,
+      trustTier: slugParam(p.get('trust_tier')),
+      radiusMiles: location?.radius ?? null,
+      cuePicks: parseCuePicks(p.get(CUE_PICKS_KEY))?.length ?? 0,
     }
   }
 
@@ -283,17 +302,25 @@ export function discoverPage(ref: Extract<PageRef, { kind: 'discover' }>): PageC
   const q = cleanSearchWords(ref.q)
   const parts = [
     q ? `search "${q}"` : null,
+    ref.tab ? `${ref.tab} tab` : null,
     ref.category ? `category ${words(ref.category)}` : null,
     ref.city ? `city ${words(ref.city)}` : null,
     ref.openNow ? 'open now only' : null,
+    ref.trustTier ? `trust level ${words(ref.trustTier)}` : null,
+    ref.radiusMiles ? `within ${ref.radiusMiles} mi of the visitor` : null,
+    ref.cuePicks > 0
+      ? `showing only the ${ref.cuePicks === 1 ? 'business' : `${ref.cuePicks} businesses`} Cue picked in an earlier answer`
+      : null,
   ].filter(Boolean)
-  const facts = `Search results page${parts.length ? `: ${parts.join(', ')}` : ''}.`
+  const page = ref.view === 'map' ? 'Map view of search results' : 'Search results page'
+  const facts = `${page}${parts.length ? `: ${parts.join(', ')}` : ''}.`
 
   const actions: Record<string, AssistantAction> = {}
   if (!ref.openNow) {
     const params = new URLSearchParams(ref.search)
     params.delete('open')
     params.delete('page')
+    params.delete(CUE_PICKS_KEY)
     params.set('open_now', '1')
     actions.open_now = {
       kind: 'link',

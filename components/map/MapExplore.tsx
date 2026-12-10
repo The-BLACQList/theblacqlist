@@ -34,12 +34,13 @@ import {
 import { useLocate } from '@/components/discovery/useLocate'
 import { useMapSearch } from '@/components/map/useMapSearch'
 import {
+  cuePicksHref,
   filterEntries,
   mapCityFromQuery,
   mapFiltersFromQuery,
-  mapSearchKey,
   mapSearchQuery,
   mapTabHref,
+  typedQueryHref,
 } from '@/lib/map/urlFilters'
 import { radiusBounds } from '@/lib/map/distance'
 import { NO_FILTERS, filterListings, mapListingKind, sortByDistance } from '@/lib/map/filterListings'
@@ -53,6 +54,10 @@ import { getAssistantState, useAssistant } from '@/lib/assistant/store'
 import { setCueOnMap } from '@/lib/assistant/mapBridge'
 import { cueMapPicks } from '@/lib/map/cuePicks'
 import { listHref } from '@/lib/listings/viewHref'
+import { ViewPill } from '@/components/discovery/ViewPill'
+
+/** The pause after the last key before typed words become the address's search. */
+const TYPE_PAUSE_MS = 300
 
 export type { MapListing }
 
@@ -81,17 +86,6 @@ function usPadding(box: HTMLElement | null) {
 /** One of the 13 framed cities, or undefined (an own-key check: `constructor` is a slug too). */
 function cityView(slug: string) {
   return Object.hasOwn(CITY_VIEWS, slug) ? CITY_VIEWS[slug] : undefined
-}
-
-/**
- * Drops `?city=` without a new history step, when the camera has already moved
- * somewhere no city tab claims (Cue's picks, Go to a place).
- */
-function clearCityParam() {
-  const url = new URL(window.location.href)
-  if (!url.searchParams.has('city')) return
-  url.searchParams.delete('city')
-  window.history.replaceState(window.history.state, '', url)
 }
 
 /**
@@ -132,16 +126,22 @@ function MapExplorer() {
   const address = searchParams.toString()
   const citySlug = mapCityFromQuery(searchParams, ALL_CITIES)
   const fromAddress = useMemo(() => mapFiltersFromQuery(new URLSearchParams(address)), [address])
-  const searchKey = useMemo(() => mapSearchKey(new URLSearchParams(address)), [address])
   const searchQuery = useMemo(() => mapSearchQuery(new URLSearchParams(address)), [address])
   const search = useMapSearch(searchQuery)
-  // The words in the box. They reach the address on Enter, and follow it back.
+  // The words in the box (filter as you type, founder 2026-12-10). The pins
+  // follow each key; after a pause the words become the address's search, and
+  // they follow the address back (Back, Clear All). A trailing space is kept.
   const [draft, setDraft] = useState(fromAddress.query)
   const [draftFor, setDraftFor] = useState(fromAddress.query)
   if (draftFor !== fromAddress.query) {
     setDraftFor(fromAddress.query)
-    setDraft(fromAddress.query)
+    if (draft.trim() !== fromAddress.query) setDraft(fromAddress.query)
   }
+  const typeTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(typeTimer.current), [])
+  // The words the box last wrote. Until the server answers them, the pins keep
+  // the typed match rather than the answer to the words before.
+  const [typedWords, setTypedWords] = useState<string | null>(null)
   // Hover only rings a pin; selection is what opens the card. Kept separate so a
   // second pin click moves the card instead of closing the one it just opened.
   const [hoverId, setHoverId] = useState<string | null>(null)
@@ -160,13 +160,13 @@ function MapExplorer() {
   const { turns: cueTurns } = useAssistant()
   const cueTurn = cueTurns.at(-1) ?? null
   const [cueSeen, setCueSeen] = useState(() => getAssistantState().turns.at(-1)?.id ?? null)
-  // Cue's picks, and the search they were picked over. Any change to the search
-  // (a filter, the words, a tab, Back) means the visitor moved on: picks go.
-  const [cue, setCue] = useState<{ ids: string[]; searchKey: string } | null>(null)
-  const cueIds = cue && cue.searchKey === searchKey ? cue.ids : null
-  const [cueSaid, setCueSaid] = useState('')
-  // The answer whose businesses the map should frame next.
-  const [cueFrame, setCueFrame] = useState<{ turnId: string; picks: MapListing[] } | null>(null)
+  // Cue's picks live in the address (`cue=`, ticket 347), so they carry to
+  // the list and Back or Show All returns to the search. Any change to the
+  // search (a filter, the words, a tab) lets them go.
+  const cueIds = fromAddress.cueIds
+  const cueKey = cueIds?.join('.') ?? ''
+  // A new answer with businesses on the map, for the effect that writes it.
+  const [cueAnswer, setCueAnswer] = useState<{ turnId: string; ids: string[] } | null>(null)
 
   const reduceMotion = useMemo(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -199,14 +199,22 @@ function MapExplorer() {
     [listings, citySlug]
   )
 
+  // While the box is ahead of the server (typing, or the typed words' answer
+  // still out), the pins match the words on the device, as the map always has.
+  const typing = draft.trim() !== fromAddress.query
+  const matchTyped = typing || (search.pending && typedWords === fromAddress.query)
   const filters = useMemo<MapFilters>(
-    () => ({ ...fromAddress, searchIds: search.ids, cueIds }),
-    [fromAddress, search.ids, cueIds]
+    () =>
+      matchTyped
+        ? { ...fromAddress, query: draft.trim(), searchIds: null, cueIds: typing ? null : cueIds }
+        : { ...fromAddress, searchIds: search.ids },
+    [matchTyped, typing, draft, fromAddress, search.ids, cueIds]
   )
   // Cue's picks stand alone: no radius ring or distance order over them.
-  const near = cueIds ? null : filters.near
+  const showingCue = filters.cueIds !== null
+  const near = showingCue ? null : filters.near
   // Before the first answer the pins wait, rather than flash a rougher match.
-  const searching = search.pending && search.ids === null
+  const searching = !matchTyped && search.pending && search.ids === null
   const filtered = useMemo(
     () => (searching ? [] : filterListings(listings, filters)),
     [searching, listings, filters]
@@ -515,12 +523,29 @@ function MapExplorer() {
     if (filters.near) setParam('radius', String(radiusMiles))
   }
 
-  /** Typing. Emptying the box clears the search at once, as it always has. */
+  /**
+   * The words become the address's search without a history step, so Back
+   * leaves the search rather than walking it letter by letter. Built from the
+   * address as it is now; Cue's picks and the page go.
+   */
+  function replaceQuery(words: string) {
+    window.clearTimeout(typeTimer.current)
+    const q = words.trim()
+    setTypedWords(q)
+    window.history.replaceState(window.history.state, '', typedQueryHref(window.location.search, q))
+  }
+
+  /** Typing: the pins follow each key. Emptying the box clears the search at once. */
   function typeQuery(text: string) {
     placeRequest.current++
     setPlaceHit(null)
     setDraft(text)
-    if (text.trim() === '' && fromAddress.query !== '') setParam('q', '')
+    window.clearTimeout(typeTimer.current)
+    if (text.trim() === '') {
+      if (fromAddress.query !== '') replaceQuery('')
+      return
+    }
+    typeTimer.current = window.setTimeout(() => replaceQuery(text), TYPE_PAUSE_MS)
   }
 
   /**
@@ -529,7 +554,8 @@ function MapExplorer() {
    */
   async function searchPlace() {
     const q = draft.trim()
-    if (q !== fromAddress.query) setParam('q', q)
+    if (q !== fromAddress.query) replaceQuery(q)
+    else window.clearTimeout(typeTimer.current)
     const request = ++placeRequest.current
     setPlaceHit(null)
     if (q.length < 2 || q.length > 100) return
@@ -550,6 +576,7 @@ function MapExplorer() {
   function goToPlace() {
     if (!placeHit) return
     placeRequest.current++
+    window.clearTimeout(typeTimer.current)
     moveTo([placeHit.lng, placeHit.lat], placeHit.zoom)
     setPlaceHit(null)
     setDraft('')
@@ -560,36 +587,57 @@ function MapExplorer() {
   /**
    * A new Cue answer with businesses on the map: show only those and frame
    * them (founder 2026-12-08). They win over the search, which stays in the
-   * address, and no city tab claims the view. Show All brings the search back.
-   * Worked out while rendering, once the map knows its listings; the camera
-   * move waits for the effect below.
+   * address beside them (`cue=`, one history step), and no city tab claims
+   * the view. Show All or Back brings the search back. Worked out while
+   * rendering, once the map knows its listings; the address waits for the
+   * effect below.
    */
   const listingsReady = !loading && (mapReady || tilesStalled)
   if (cueTurn && cueTurn.id !== cueSeen && listingsReady) {
     setCueSeen(cueTurn.id)
     const picks = cueMapPicks(cueTurn.reply, listings)
     if (picks.length > 0) {
-      const n = picks.length
-      setCue({ ids: picks.map((l) => l.id), searchKey })
       setPlaceHit(null)
       setSelectedId(null)
-      setCueSaid(n === 1 ? 'The map shows the business Cue found.' : `The map shows the ${n} businesses Cue found.`)
-      setCueFrame({ turnId: cueTurn.id, picks })
+      // Words typed but not yet searched give way to Cue's answer.
+      setDraft(fromAddress.query)
+      setCueAnswer({ turnId: cueTurn.id, ids: picks.map((l) => l.id) })
     }
   }
 
   useEffect(() => {
-    if (!cueFrame) return
+    if (!cueAnswer) return
     placeRequest.current++
+    window.clearTimeout(typeTimer.current)
     cameraCity.current = ALL_CITIES
-    clearCityParam()
-    setCueOnMap({ turnId: cueFrame.turnId, count: cueFrame.picks.length })
-    fitPicks(cueFrame.picks)
+    pushHistory(cuePicksHref(window.location.search, cueAnswer.ids))
+    setCueOnMap({ turnId: cueAnswer.turnId, count: cueAnswer.ids.length })
+  }, [cueAnswer])
+
+  // Whenever the address's picks change (an answer, Back, Forward, a link
+  // from the list), the map frames the ones it holds.
+  const framedCue = useRef('')
+  useEffect(() => {
+    if (!cueKey) {
+      framedCue.current = ''
+      return
+    }
+    if (!listingsReady || cueKey === framedCue.current) return
+    framedCue.current = cueKey
+    const picks = listings.filter((l) => cueIds?.includes(l.id))
+    if (picks.length > 0) fitPicks(picks)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cueFrame])
+  }, [listingsReady, cueKey])
+
+  const cueCount = showingCue ? filtered.length : 0
+  const cueSaid =
+    cueCount === 1
+      ? 'The map shows the business Cue found.'
+      : cueCount > 1
+        ? `The map shows the ${cueCount} businesses Cue found.`
+        : ''
 
   // Show All, a new search, or leaving the map: See on Map has nothing to show.
-  const showingCue = cueIds !== null
   useEffect(() => {
     if (!showingCue) setCueOnMap(null)
   }, [showingCue])
@@ -597,8 +645,8 @@ function MapExplorer() {
 
   /** A filter control's change, written to the address (one history step). */
   function changeFilters(patch: Partial<MapFilters>) {
-    if (patch.cueIds === null) setCue(null)
     if (patch.query !== undefined) {
+      window.clearTimeout(typeTimer.current)
       placeRequest.current++
       setPlaceHit(null)
       setDraft(patch.query)
@@ -613,9 +661,9 @@ function MapExplorer() {
 
   /** Clear All: every filter and the words, but not the tab or the city. */
   function clearAll() {
-    setCue(null)
+    window.clearTimeout(typeTimer.current)
     setDraft('')
-    const keys = [...FACET_KEYS.filter((k) => k !== 'city'), ...LOCATION_KEYS, 'q']
+    const keys = [...FACET_KEYS.filter((k) => k !== 'city'), ...LOCATION_KEYS, 'q', 'cue']
     setParams(clearEntries(keys, searchParams.get('sort')))
   }
 
@@ -687,8 +735,9 @@ function MapExplorer() {
         )}
         <MapDrawer {...drawerProps} slot="overlay" />
         <p role="status" className="sr-only">
-          {showingCue ? cueSaid : ''}
+          {cueSaid}
         </p>
+        <ViewPill href={listHref(address)} to="list" />
       </div>
     </div>
   )
