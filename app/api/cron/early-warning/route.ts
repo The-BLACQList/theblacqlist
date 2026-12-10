@@ -13,7 +13,16 @@ import { createServiceClient } from '@/lib/supabase/server'
  * on the first check-in and raises a "missed check-in" issue if an hour passes
  * with none, so a cron that stops running (or is blocked by the firewall) is
  * itself an alert. A tripped rule raises its own issue, one per rule.
+ *
+ * Ticket 357: withMonitor sends the "finished" check-in in the background. On
+ * Vercel the function is frozen as soon as the response goes out, so that
+ * check-in was often lost and Sentry logged a timeout on runs that had
+ * returned 200. Flush before responding so the check-in (and any canary
+ * issue) leaves first.
  */
+
+/** How long to wait for Sentry to send before responding. */
+const FLUSH_MS = 2000
 
 export const dynamic = 'force-dynamic'
 
@@ -57,5 +66,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   } catch (err) {
     console.error('[cron/early-warning] canary failed:', err)
     return NextResponse.json({ error: 'Canary failed.' }, { status: 500 })
+  } finally {
+    await Sentry.flush(FLUSH_MS)
   }
 }

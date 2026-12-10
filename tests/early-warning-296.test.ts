@@ -13,6 +13,7 @@ const m = vi.hoisted(() => ({
   claimPOST: vi.fn(),
   captureMessage: vi.fn(),
   withMonitor: vi.fn(async (_slug: string, fn: () => unknown) => fn()),
+  flush: vi.fn(async () => true),
   env: { IS_PRODUCTION: false },
 }))
 
@@ -21,7 +22,11 @@ vi.mock('@/lib/listings/entityPage', () => ({ getEntityPageFromDB: m.entity }))
 vi.mock('@/lib/stripe/client', () => ({ stripe: { prices: { retrieve: m.priceRetrieve } } }))
 vi.mock('@/app/api/stripe/create-checkout-session/route', () => ({ POST: m.checkoutPOST }))
 vi.mock('@/app/api/tour/claim/route', () => ({ POST: m.claimPOST }))
-vi.mock('@sentry/nextjs', () => ({ captureMessage: m.captureMessage, withMonitor: m.withMonitor }))
+vi.mock('@sentry/nextjs', () => ({
+  captureMessage: m.captureMessage,
+  withMonitor: m.withMonitor,
+  flush: m.flush,
+}))
 vi.mock('@/lib/env', () => ({
   get IS_PRODUCTION() {
     return m.env.IS_PRODUCTION
@@ -226,5 +231,53 @@ describe('GET /api/cron/early-warning', () => {
       expect.any(Function),
       expect.objectContaining({ schedule: { type: 'crontab', value: '0 * * * *' } })
     )
+  })
+
+  // 357: the "finished" check-in must leave before Vercel freezes the function.
+  it('flushes Sentry before responding, after the monitor finishes', async () => {
+    vi.stubEnv('CRON_SECRET', 'right')
+    const order: string[] = []
+    m.withMonitor.mockImplementationOnce(async (_slug: string, fn: () => unknown) => {
+      const out = await fn()
+      order.push('monitor done')
+      return out
+    })
+    m.flush.mockImplementationOnce(async () => {
+      order.push('flush')
+      return true
+    })
+    const { GET } = await import('@/app/api/cron/early-warning/route')
+    const res = await GET(
+      new NextRequest('https://x.test/api/cron/early-warning', {
+        headers: { authorization: 'Bearer right' },
+      })
+    )
+    expect(res.status).toBe(200)
+    expect(order).toEqual(['monitor done', 'flush'])
+    expect(m.flush).toHaveBeenCalledWith(2000)
+  })
+
+  it('still flushes when the canary throws', async () => {
+    vi.stubEnv('CRON_SECRET', 'right')
+    m.withMonitor.mockImplementationOnce(async () => {
+      throw new Error('db down')
+    })
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const { GET } = await import('@/app/api/cron/early-warning/route')
+    const res = await GET(
+      new NextRequest('https://x.test/api/cron/early-warning', {
+        headers: { authorization: 'Bearer right' },
+      })
+    )
+    quiet.mockRestore()
+    expect(res.status).toBe(500)
+    expect(m.flush).toHaveBeenCalled()
+  })
+
+  it('does not flush for a refused caller', async () => {
+    vi.stubEnv('CRON_SECRET', 'right')
+    const { GET } = await import('@/app/api/cron/early-warning/route')
+    await GET(new NextRequest('https://x.test/api/cron/early-warning'))
+    expect(m.flush).not.toHaveBeenCalled()
   })
 })
