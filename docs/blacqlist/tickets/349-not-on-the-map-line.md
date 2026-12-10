@@ -1,6 +1,6 @@
 # Ticket 349: Results With No Pin Get a Line on the Map
 
-**Status:** Open PR. Code only, no migration. The Preview goes to the founder before merge.
+**Status:** DONE. Merged #499 `4dc425dd` 2026-12-10 (founder "merge 349"), prod OK: flows 5/5, 0 error logs. Code only, no migration.
 
 ## Why
 
