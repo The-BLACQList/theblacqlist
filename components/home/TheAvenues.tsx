@@ -13,7 +13,7 @@ import { bannerPhotoFor } from '@/components/discovery/DiscoverBanner'
 import { cn } from '@/lib/utils'
 import { avenuesEyebrow, jobsTileLabel } from '@/lib/listings/jobEntryPoints'
 import { PHOTO_FOCAL } from '@/lib/design/surfaces'
-import { howYouGetItValues } from '@/lib/listings/howYouGetIt'
+import { PRODUCTS_SERVICES_GROUPS, howYouGetItValues } from '@/lib/listings/howYouGetIt'
 
 /**
  * The How You Get It values behind the two doors that are not a type
@@ -21,7 +21,7 @@ import { howYouGetItValues } from '@/lib/listings/howYouGetIt'
  * door and the page behind it cannot disagree.
  */
 export const BRICK_DOOR_VALUES = howYouGetItValues(['visit'])
-export const PRODUCTS_DOOR_VALUES = howYouGetItValues(['come', 'online'])
+export const PRODUCTS_DOOR_VALUES = howYouGetItValues(PRODUCTS_SERVICES_GROUPS)
 
 export interface AvenueCounts {
   brick: number

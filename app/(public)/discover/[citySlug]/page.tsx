@@ -174,6 +174,7 @@ async function CityContent({
   const shown = barShown(tab, {
     locationTypes: params.location_type?.split(',').filter(Boolean) ?? [],
     creatorAttrSlugs: creatorMenuSlugs(groups),
+    type: params.type ?? null,
     categoryOnBar: categoryOnBar(categories ?? [], {
       tab,
       activeSlug: params.category ?? null,

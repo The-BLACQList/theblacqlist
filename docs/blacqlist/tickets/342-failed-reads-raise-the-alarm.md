@@ -1,6 +1,6 @@
 # Ticket 342: Failed Page Reads Raise the Alarm
 
-**Status:** Open PR. Code only, no migration. Pages look the same; failures now show up in the Vercel logs, in Sentry, and in the Watchtower's "Site checks failing".
+**Status:** Merged #490 `2976311d` (9 Dec). Code only, no migration. Pages look the same; failures now show up in the Vercel logs, in Sentry, and in the Watchtower's "Site checks failing".
 
 ## Why
 

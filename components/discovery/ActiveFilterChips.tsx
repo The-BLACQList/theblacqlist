@@ -67,7 +67,9 @@ export function ActiveFilterChips({
   const shows = (key: string) => !hideKeys.includes(key)
 
   const type = searchParams.get('type')
-  if (type) chips.push({ label: ENTITY_TYPE_LABEL[type] ?? type, onRemove: () => setParam('type', '') })
+  // Professionals is a button on the Businesses bar (ticket 343), so it gets no chip there.
+  if (type && shows('type'))
+    chips.push({ label: ENTITY_TYPE_LABEL[type] ?? type, onRemove: () => setParam('type', '') })
 
   const category = searchParams.get('category')
   if (category && shows('category'))
