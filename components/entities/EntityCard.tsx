@@ -218,7 +218,7 @@ export function EntityCard({
               href={mapHref as Route}
               data-see-on-map=""
               aria-label={`See on Map: ${entity.name}`}
-              className="relative shrink-0 whitespace-nowrap text-xs font-subhead font-semibold text-amber hover:underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-black after:absolute after:-inset-x-2 after:-inset-y-3 after:content-['']"
+              className="relative shrink-0 whitespace-nowrap text-xs font-subhead font-semibold text-amber hover:underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-black after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-['']"
             >
               See on Map
             </Link>

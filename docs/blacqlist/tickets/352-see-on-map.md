@@ -17,7 +17,7 @@ The last ticket of the founder's 10 Dec pick, "One search, two views" (plan: tic
 ## Files
 
 - `lib/listings/viewHref.ts`: `focusHref(mapViewHref, id)`.
-- `components/entities/EntityCard.tsx`: `mapHref` prop, the link (`data-see-on-map`, label "See on Map: <name>", 44px tap area).
+- `components/entities/EntityCard.tsx`: `mapHref` prop, the link (`data-see-on-map`, label "See on Map: <name>", 44px tap area via an ::after box).
 - `components/discovery/DiscoveryGrid.tsx`: `mapViewHref` prop; only cards with `lat`/`lng` get the link.
 - `app/(public)/discover/(index)/page.tsx`, `app/(public)/discover/[citySlug]/page.tsx`, `app/(public)/search/page.tsx`: pass the page's map link to both grids (results and Cue's picks).
 - `lib/map/cameraMemory.ts` (new): the saved camera, keyed by address without `focus`; `cameBack` (a popstate to this address in the last 30 s, or a whole-page Back).
