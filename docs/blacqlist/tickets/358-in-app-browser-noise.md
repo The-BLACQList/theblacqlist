@@ -1,6 +1,6 @@
 # Ticket 358: Facebook's In-App Browser Errors Stay Out of Sentry
 
-**Status:** PR open, awaiting founder merge OK. Code only, no migration. Visitors don't see a change.
+**Status:** DONE. Merged #508 `eb5e86dd` 2026-12-10, prod deploy Ready 23:37Z, main CI green. Code only, no migration. Visitors don't see a change.
 
 ## Why
 
