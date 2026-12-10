@@ -606,10 +606,6 @@ body[data-site-tour-on] .stack-over-assistant {
   line-height: 1.05;
   max-width: 14ch;
 }
-.blq-tour-card-title.is-opening h2 {
-  font-size: 104px;
-  line-height: 1;
-}
 .blq-tour-eyebrow {
   font-family: var(--font-subhead);
   font-size: 14px;
@@ -623,22 +619,54 @@ body[data-site-tour-on] .stack-over-assistant {
   margin-top: 36px;
 }
 
-/* The question */
-.blq-tour-welcome {
+/* The opening and the question: one screen that stays up between them (353).
+   The question's glass is there from the first frame, under the opening's
+   dark, which fades off it; the mark glides; only the words change. */
+.blq-tour-intro-glass,
+.blq-tour-intro-dark {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+.blq-tour-intro-glass {
   background: rgba(10, 9, 7, 0.88);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
 }
-.blq-tour-welcome-in {
+.blq-tour-intro-dark {
+  background: radial-gradient(110% 90% at 30% 45%, #131210, #0a0907 62%) #0a0907;
+}
+.blq-tour-intro.is-asking .blq-tour-intro-dark {
+  opacity: 0;
+}
+.blq-tour-intro-in {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  width: 600px;
   min-height: 100%;
+}
+.blq-tour-intro-words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: stretch;
+}
+.blq-tour-intro.is-opening .blq-tour-intro-in {
+  justify-content: center;
+  padding: 80px 112px;
+}
+.blq-tour-intro.is-opening h2 {
+  font-size: 104px;
+  line-height: 1;
+  max-width: 14ch;
+}
+.blq-tour-intro.is-asking .blq-tour-intro-in {
+  width: 600px;
   margin-left: 112px;
   padding: max(72px, min(200px, 22vh)) 0 40px;
 }
-.blq-tour-welcome h2 {
+.blq-tour-intro.is-asking h2 {
   font-size: 52px;
   line-height: 1.1;
   margin-bottom: 36px;
@@ -662,7 +690,7 @@ body[data-site-tour-on] .stack-over-assistant {
 .blq-tour-answer + .blq-tour-btn {
   margin-top: 0;
 }
-.blq-tour-welcome .blq-tour-answer:nth-of-type(2) {
+.blq-tour-intro-words .blq-tour-answer:nth-of-type(2) {
   border-bottom: 1px solid var(--hair);
   margin-bottom: 20px;
 }
@@ -1005,10 +1033,13 @@ body[data-site-tour-on] .stack-over-assistant {
   .blq-tour-card-title h2 {
     font-size: 64px;
   }
-  .blq-tour-card-title.is-opening h2 {
+  .blq-tour-intro.is-opening .blq-tour-intro-in {
+    padding: 80px 32px;
+  }
+  .blq-tour-intro.is-opening h2 {
     font-size: 72px;
   }
-  .blq-tour-welcome-in {
+  .blq-tour-intro.is-asking .blq-tour-intro-in {
     width: auto;
     margin: 0 auto;
     max-width: 600px;
@@ -1030,15 +1061,18 @@ body[data-site-tour-on] .stack-over-assistant {
   .blq-tour-card-title h2 {
     font-size: 44px;
   }
-  .blq-tour-card-title.is-opening h2 {
+  .blq-tour-intro.is-opening .blq-tour-intro-in {
+    padding: 72px 24px;
+  }
+  .blq-tour-intro.is-opening h2 {
     font-size: 48px;
   }
-  .blq-tour-welcome {
+  .blq-tour-intro-glass {
     background: #0a0907;
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-  .blq-tour-welcome h2 {
+  .blq-tour-intro.is-asking h2 {
     font-size: 36px;
   }
   .blq-tour-answer {
@@ -1063,11 +1097,14 @@ body[data-site-tour-on] .stack-over-assistant {
   .blq-tour-card-title {
     justify-content: flex-start;
   }
+  .blq-tour-intro.is-opening .blq-tour-intro-in {
+    justify-content: flex-start;
+  }
   .blq-tour-card-title h2,
-  .blq-tour-card-title.is-opening h2 {
+  .blq-tour-intro.is-opening h2 {
     font-size: 44px;
   }
-  .blq-tour-welcome-in {
+  .blq-tour-intro.is-asking .blq-tour-intro-in {
     padding-top: 32px;
   }
 }
@@ -1080,27 +1117,45 @@ body[data-site-tour-on] .stack-over-assistant {
   .blq-tour-cover.is-on {
     transition: opacity 200ms cubic-bezier(0.16, 1, 0.3, 1);
   }
+  /* The intro screen fades in once; from the opening to the question it
+     stays up (353). */
   .blq-tour-full {
     animation: blq-tour-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   .blq-tour-card-title > *,
-  .blq-tour-welcome-in > * {
+  .blq-tour-intro-mark,
+  .blq-tour-intro-words > * {
     animation: blq-tour-rise 700ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
   }
   .blq-tour-card-title > :nth-child(2),
-  .blq-tour-welcome-in > :nth-child(2) {
+  .blq-tour-intro-words > :first-child {
     animation-delay: 80ms;
   }
   .blq-tour-card-title > :nth-child(3),
-  .blq-tour-welcome-in > :nth-child(n + 3) {
+  .blq-tour-intro-words > :nth-child(n + 2) {
     animation-delay: 160ms;
+  }
+  /* Back from a step, the question comes up at once over the step's dim. */
+  .blq-tour-intro.is-steady {
+    animation: none;
+  }
+  /* Opening to question: the opening's words ease out, then the dark fades
+     off the glass while the mark glides (in script) and the question rises. */
+  .blq-tour-intro.is-turning .blq-tour-intro-words {
+    /* Done inside the 180 ms before the question takes over (MOTION.out). */
+    animation: blq-tour-out 140ms cubic-bezier(0.55, 0, 1, 0.45) forwards;
+  }
+  .blq-tour-intro-dark {
+    transition: opacity 420ms cubic-bezier(0.65, 0, 0.35, 1);
   }
   /* A step comes in easing out, and leaves easing in (339). */
   .blq-tour-card {
     animation: blq-tour-slide 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
+  /* Leaving a full screen, only its words go; its dark stays up (353). */
   .blq-tour-root.is-leaving .blq-tour-card,
-  .blq-tour-root.is-leaving .blq-tour-full > * {
+  .blq-tour-root.is-leaving .blq-tour-card-title > *,
+  .blq-tour-root.is-leaving .blq-tour-intro-in {
     animation: blq-tour-out 180ms cubic-bezier(0.55, 0, 1, 0.45) forwards;
   }
   /* Same page: the card stays and only its words change (340). */

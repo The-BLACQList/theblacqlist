@@ -2,9 +2,11 @@
 
 import { useEffect, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react'
 
+import { prefersReducedMotion } from '@/components/tour/spotlight'
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
 import { SITE_TOUR_ANSWERS, SITE_TOUR_BUTTONS, SITE_TOUR_QUESTION } from '@/lib/site-tour/copy'
 import type { CaptionMode } from '@/lib/site-tour/layout'
+import { MOTION } from '@/lib/site-tour/motion'
 import { cn } from '@/lib/utils'
 
 export function Arrow() {
@@ -31,16 +33,14 @@ export function SiteTourClose({ onClick, label }: { onClick: () => void; label: 
   )
 }
 
-/** The full-screen dark cards: the opening and the chapters. */
+/** The full-screen dark card between chapters. The opening is `SiteTourIntro`. */
 export function SiteTourTitleCard({
   titleRef,
-  kind,
   eyebrow,
   title,
   onNext,
 }: {
   titleRef: Ref<HTMLHeadingElement>
-  kind: 'opening' | 'chapter'
   eyebrow?: string
   title: string
   onNext?: () => void
@@ -50,7 +50,7 @@ export function SiteTourTitleCard({
       role="dialog"
       aria-modal="true"
       aria-labelledby="blq-tour-title"
-      className={cn('blq-tour-full blq-tour-card-title', kind === 'opening' && 'is-opening')}
+      className="blq-tour-full blq-tour-card-title"
     >
       <GoldBrandMark className="blq-tour-mark" />
       {eyebrow && <p className="blq-tour-eyebrow">{eyebrow}</p>}
@@ -66,36 +66,99 @@ export function SiteTourTitleCard({
   )
 }
 
-export function SiteTourWelcome({
+/**
+ * The opening ("Welcome to The BLACQList") and the question, as one screen
+ * (353). It stays mounted from one to the other, so the dark never lifts: the
+ * question's glass sits under the opening's dark from the first frame, and the
+ * dark fades off it. The gold mark is one node that glides to its new place,
+ * and only the words change.
+ */
+export function SiteTourIntro({
   titleRef,
+  opening,
+  opener,
+  turning,
+  steady,
   onAnswer,
 }: {
   titleRef: Ref<HTMLHeadingElement>
+  /** The opening is up; false once it is the question. */
+  opening: boolean
+  /** The opening's words. */
+  opener: string
+  /** The opening's words are easing out. */
+  turning: boolean
+  /** Back from a step: no fade in, as the step's dim is already up. */
+  steady: boolean
   onAnswer: (answer: 'owner' | 'shopper' | 'notNow') => void
 }) {
+  const mark = useRef<HTMLDivElement>(null)
+  const from = useRef<DOMRect | null>(null)
+
+  // Where the mark sat on the opening, read as its words ease out (its rise
+  // finished long before).
+  useLayoutEffect(() => {
+    if (turning && mark.current) from.current = mark.current.getBoundingClientRect()
+  }, [turning])
+
+  // On the question, the mark starts where it was and glides to its place.
+  useLayoutEffect(() => {
+    const el = mark.current
+    const was = from.current
+    from.current = null
+    if (opening || !el || !was || prefersReducedMotion()) return
+    const now = el.getBoundingClientRect()
+    const dx = was.left - now.left
+    const dy = was.top - now.top
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return
+    el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'translate(0, 0)' }], {
+      duration: MOTION.introTurn,
+      easing: 'cubic-bezier(0.65, 0, 0.35, 1)',
+    })
+  }, [opening])
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="blq-tour-title"
-      className="blq-tour-full blq-tour-welcome"
+      className={cn(
+        'blq-tour-full blq-tour-intro',
+        opening ? 'is-opening' : 'is-asking',
+        turning && 'is-turning',
+        steady && 'is-steady'
+      )}
     >
-      <div className="blq-tour-welcome-in">
-        <GoldBrandMark className="blq-tour-mark" />
-        <h2 id="blq-tour-title" ref={titleRef} tabIndex={-1}>
-          {SITE_TOUR_QUESTION}
-        </h2>
-        <button type="button" className="blq-tour-answer" onClick={() => onAnswer('owner')}>
-          {SITE_TOUR_ANSWERS.owner}
-          <Arrow />
-        </button>
-        <button type="button" className="blq-tour-answer" onClick={() => onAnswer('shopper')}>
-          {SITE_TOUR_ANSWERS.shopper}
-          <Arrow />
-        </button>
-        <button type="button" className="blq-tour-btn is-quiet" onClick={() => onAnswer('notNow')}>
-          {SITE_TOUR_ANSWERS.notNow}
-        </button>
+      <div className="blq-tour-intro-glass" aria-hidden="true" />
+      <div className="blq-tour-intro-dark" aria-hidden="true" />
+      <div className="blq-tour-intro-in">
+        <div ref={mark} className="blq-tour-intro-mark">
+          <GoldBrandMark className="blq-tour-mark" />
+        </div>
+        {opening ? (
+          <div key="opening" className="blq-tour-intro-words">
+            <h2 id="blq-tour-title" ref={titleRef} tabIndex={-1}>
+              {opener}
+            </h2>
+          </div>
+        ) : (
+          <div key="question" className="blq-tour-intro-words">
+            <h2 id="blq-tour-title" ref={titleRef} tabIndex={-1}>
+              {SITE_TOUR_QUESTION}
+            </h2>
+            <button type="button" className="blq-tour-answer" onClick={() => onAnswer('owner')}>
+              {SITE_TOUR_ANSWERS.owner}
+              <Arrow />
+            </button>
+            <button type="button" className="blq-tour-answer" onClick={() => onAnswer('shopper')}>
+              {SITE_TOUR_ANSWERS.shopper}
+              <Arrow />
+            </button>
+            <button type="button" className="blq-tour-btn is-quiet" onClick={() => onAnswer('notNow')}>
+              {SITE_TOUR_ANSWERS.notNow}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )

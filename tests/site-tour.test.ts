@@ -432,6 +432,16 @@ describe('the glide', () => {
     expect(glideMs(10000)).toBe(MOTION.scrollMax)
     expect(MOTION.scrollMin).toBeLessThan(MOTION.scrollMax)
   })
+
+  it('holds the opening and each chapter card long enough to read (354)', () => {
+    expect(MOTION.opening).toBeGreaterThanOrEqual(2400)
+    expect(MOTION.chapter).toBeGreaterThanOrEqual(1600)
+  })
+
+  it('turns the opening into the question inside the 700 ms rule (353)', () => {
+    expect(MOTION.introTurn).toBeGreaterThan(MOTION.out)
+    expect(MOTION.out + MOTION.introTurn).toBeLessThanOrEqual(700)
+  })
 })
 
 describe('the hand-off between steps on one page (340)', () => {
