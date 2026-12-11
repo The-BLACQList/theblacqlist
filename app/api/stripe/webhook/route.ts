@@ -8,6 +8,7 @@ import {
   handleSubscriptionDeleted,
   handleSubscriptionUpsert,
 } from '@/lib/services/billing/webhookHandlers'
+import { handleOrderCheckoutExpired } from '@/lib/marketplace/orders/webhook'
 import type { Json } from '@/lib/supabase/types'
 
 // Next.js must NOT parse the body — Stripe signature verification requires the raw bytes.
@@ -86,7 +87,12 @@ export async function POST(request: Request) {
         // One-time purchases (E-2 paid job postings). Subscription checkouts also
         // emit this; the handler ignores anything without our own metadata, since
         // subscription state is written by the `customer.subscription.*` cases.
-        await handleCheckoutSessionCompleted(supabase, event.data.object as Stripe.Checkout.Session)
+        await handleCheckoutSessionCompleted(supabase, event.data.object as Stripe.Checkout.Session, event.id)
+        break
+      case 'checkout.session.expired':
+        // Shop orders (ticket 226): free the stock holds, cancel the pending
+        // order. Anything without purpose 'order' is ignored.
+        await handleOrderCheckoutExpired(supabase, event.data.object as Stripe.Checkout.Session)
         break
       case 'invoice.payment_failed':
         await handlePaymentFailed(supabase, event.data.object as Stripe.Invoice)

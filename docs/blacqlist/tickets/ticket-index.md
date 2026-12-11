@@ -217,8 +217,8 @@
 | [222](222-product-editor-photos-provenance.md) | Product editor, photo uploads with AI provenance check and attestation | V1.5 | P1 | 221 | Merged into `staging/shop` #517 | Founder 2026-11-13 pick 4: real photos for physical items; 355 amends |
 | [223](223-product-review-reports-strikes.md) | Product review queue, spot checks, listing reports and strikes | V1.5 | P1 | 221, 222 | Merged into `staging/shop` #518 | Founder 2026-11-13 pick 4; 355 amends |
 | [224](224-seller-payments-onboarding.md) | Seller payments onboarding: Stripe Connect, seller agreement, INFORM | V1.5 | P1 | 221 | Merged into `staging/shop` #519 | Test mode; Connect application GATE-SPEND |
-| [225](225-cart.md) | The cart: one cart, many shops | V1.5 | P1 | 221 | PR open into `staging/shop` | Founder 2026-11-13 pick 2; new `FEATURE_CART`, closed by default |
-| [226](226-checkout-orders-split.md) | Checkout, stock reservation, sales tax and the order split | V1.5 | P1 | 221, 224, 225 | Ready | 8% fee; Stripe Tax; migration at GATE-DATA |
+| [225](225-cart.md) | The cart: one cart, many shops | V1.5 | P1 | 221 | Merged into `staging/shop` #520 | Founder 2026-11-13 pick 2; new `FEATURE_CART`, closed by default |
+| [226](226-checkout-orders-split.md) | Checkout, stock reservation, sales tax and the order split | V1.5 | P1 | 221, 224, 225 | PR open into `staging/shop` | 8% fee; Stripe Tax; migration at GATE-DATA |
 | [227](227-seller-fulfilment-transfers.md) | Seller orders, shipping, Mail Order Rule clock and transfers | V1.5 | P1 | 224, 226 | Ready | Vendors ship; transfers on ship with tracking |
 | [228](228-buyer-orders-refunds-disputes-downloads.md) | Buyer orders, digital downloads, refunds, cases and disputes | V1.5 | P1 | 226, 227 | Ready | BLACQList refunds first, recovers from the shop |
 | [229](229-marketplace-staging-rehearsal-go-live.md) | Staging rehearsal and the marketplace go-live gate | V1.5 | P1 | 210 to 228 | Blocked | No real money until CPA + attorney sign off |

@@ -3417,6 +3417,224 @@ export type Database = {
         }
         Relationships: []
       }
+      order_events: {
+        Row: {
+          created_at: string
+          detail: NonNullable<Json>
+          id: number
+          kind: string
+          order_id: string
+          seller_order_id: string | null
+          stripe_event_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          detail?: NonNullable<Json>
+          id?: never
+          kind: string
+          order_id: string
+          seller_order_id?: string | null
+          stripe_event_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          detail?: NonNullable<Json>
+          id?: never
+          kind?: string
+          order_id?: string
+          seller_order_id?: string | null
+          stripe_event_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_events_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_events_seller_order_id_fkey"
+            columns: ["seller_order_id"]
+            isOneToOne: false
+            referencedRelation: "seller_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_items: {
+        Row: {
+          created_at: string
+          id: string
+          image_path: string | null
+          order_id: string
+          product_id: string | null
+          product_kind: string
+          quantity: number
+          seller_order_id: string
+          tax_cents: number
+          title: string
+          unit_price_cents: number
+          variant_id: string | null
+          variant_label: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          image_path?: string | null
+          order_id: string
+          product_id?: string | null
+          product_kind: string
+          quantity: number
+          seller_order_id: string
+          tax_cents?: number
+          title: string
+          unit_price_cents: number
+          variant_id?: string | null
+          variant_label?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          image_path?: string | null
+          order_id?: string
+          product_id?: string | null
+          product_kind?: string
+          quantity?: number
+          seller_order_id?: string
+          tax_cents?: number
+          title?: string
+          unit_price_cents?: number
+          variant_id?: string | null
+          variant_label?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_items_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_purchasable_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_seller_order_id_fkey"
+            columns: ["seller_order_id"]
+            isOneToOne: false
+            referencedRelation: "seller_orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_items_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      orders: {
+        Row: {
+          canceled_at: string | null
+          created_at: string
+          currency: string
+          digital_consent_at: string | null
+          email: string
+          id: string
+          items_cents: number
+          needs_review: boolean
+          paid_at: string | null
+          profile_id: string | null
+          public_ref: string
+          review_reason: string | null
+          shipping_address: Json | null
+          shipping_cents: number
+          shipping_name: string | null
+          status: string
+          stripe_checkout_session_id: string | null
+          stripe_payment_intent_id: string | null
+          tax_cents: number
+          terms_version: string
+          total_cents: number
+          transfer_group: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          canceled_at?: string | null
+          created_at?: string
+          currency?: string
+          digital_consent_at?: string | null
+          email: string
+          id?: string
+          items_cents: number
+          needs_review?: boolean
+          paid_at?: string | null
+          profile_id?: string | null
+          public_ref: string
+          review_reason?: string | null
+          shipping_address?: Json | null
+          shipping_cents?: number
+          shipping_name?: string | null
+          status?: string
+          stripe_checkout_session_id?: string | null
+          stripe_payment_intent_id?: string | null
+          tax_cents?: number
+          terms_version: string
+          total_cents: number
+          transfer_group: string
+          updated_at?: string
+        }
+        Update: {
+          canceled_at?: string | null
+          created_at?: string
+          currency?: string
+          digital_consent_at?: string | null
+          email?: string
+          id?: string
+          items_cents?: number
+          needs_review?: boolean
+          paid_at?: string | null
+          profile_id?: string | null
+          public_ref?: string
+          review_reason?: string | null
+          shipping_address?: Json | null
+          shipping_cents?: number
+          shipping_name?: string | null
+          status?: string
+          stripe_checkout_session_id?: string | null
+          stripe_payment_intent_id?: string | null
+          tax_cents?: number
+          terms_version?: string
+          total_cents?: number
+          transfer_group?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "orders_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       page_do_not_re_add: {
         Row: {
           city_name: string | null
@@ -4440,6 +4658,91 @@ export type Database = {
           },
         ]
       }
+      seller_orders: {
+        Row: {
+          carrier: string | null
+          created_at: string
+          fee_bps: number
+          fee_cents: number
+          fulfillment_status: string
+          id: string
+          items_cents: number
+          listing_id: string
+          order_id: string
+          release_after: string | null
+          ship_by: string | null
+          shipped_at: string | null
+          shipping_cents: number
+          stripe_fee_share_cents: number
+          tax_cents: number
+          tracking_number: string | null
+          transfer_amount_cents: number
+          transfer_id: string | null
+          transfer_status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          carrier?: string | null
+          created_at?: string
+          fee_bps: number
+          fee_cents: number
+          fulfillment_status?: string
+          id?: string
+          items_cents: number
+          listing_id: string
+          order_id: string
+          release_after?: string | null
+          ship_by?: string | null
+          shipped_at?: string | null
+          shipping_cents?: number
+          stripe_fee_share_cents?: number
+          tax_cents?: number
+          tracking_number?: string | null
+          transfer_amount_cents?: number
+          transfer_id?: string | null
+          transfer_status?: string
+          updated_at?: string
+        }
+        Update: {
+          carrier?: string | null
+          created_at?: string
+          fee_bps?: number
+          fee_cents?: number
+          fulfillment_status?: string
+          id?: string
+          items_cents?: number
+          listing_id?: string
+          order_id?: string
+          release_after?: string | null
+          ship_by?: string | null
+          shipped_at?: string | null
+          shipping_cents?: number
+          stripe_fee_share_cents?: number
+          tax_cents?: number
+          tracking_number?: string | null
+          transfer_amount_cents?: number
+          transfer_id?: string | null
+          transfer_status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_orders_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "seller_orders_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       seller_status: {
         Row: {
           approved_count: number
@@ -5386,6 +5689,7 @@ export type Database = {
         }
         Returns: unknown
       }
+      cancel_pending_order: { Args: { p_session: string }; Returns: boolean }
       check_rate_limit: {
         Args: {
           p_bucket: string
@@ -5395,6 +5699,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      commit_reservation: { Args: { p_session: string }; Returns: number }
       facet_counts: {
         Args: {
           p_attribute_values?: string[]
@@ -5472,6 +5777,10 @@ export type Database = {
         Args: { p_city_id: string; p_listing_id: string }
         Returns: string
       }
+      mark_order_paid: {
+        Args: { p_order_id: string; p_payload: Json }
+        Returns: boolean
+      }
       marketplace_product_is_purchasable: {
         Args: { p_product_id: string }
         Returns: boolean
@@ -5542,6 +5851,11 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      release_reservation: { Args: { p_session: string }; Returns: number }
+      reserve_stock: {
+        Args: { p_expires: string; p_lines: Json; p_session: string }
+        Returns: number
+      }
       review_author_names: {
         Args: { p_listing_id: string }
         Returns: {
@@ -5603,6 +5917,13 @@ export type Database = {
       search_query_name_key: { Args: { p_q: string }; Returns: string }
       search_unaccent: { Args: { "": string }; Returns: string }
       search_web_tsquery: { Args: { p_q: string }; Returns: unknown }
+      seller_order_ship_to: {
+        Args: { p_seller_order_id: string }
+        Returns: {
+          shipping_address: Json
+          shipping_name: string
+        }[]
+      }
       set_plan_page_coverage: {
         Args: { p_add?: string[]; p_owner: string; p_remove?: string[] }
         Returns: Json

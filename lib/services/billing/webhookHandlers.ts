@@ -31,6 +31,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 import type { createServiceClient } from '@/lib/supabase/server'
 import { writeSystemAuditLog } from '@/lib/audit/system'
+import { handleOrderCheckoutCompleted } from '@/lib/marketplace/orders/webhook'
 import { sendEmail } from '@/lib/email/resend'
 import { PaymentFailedEmail } from '@/lib/email/templates/payment-failed'
 import { JobPostingPaidEmail, jobPostingPaidSubject } from '@/lib/email/templates/job-posting-paid'
@@ -366,9 +367,14 @@ export async function handlePaymentFailed(
  */
 export async function handleCheckoutSessionCompleted(
   supabase: ServiceClient,
-  session: Stripe.Checkout.Session
+  session: Stripe.Checkout.Session,
+  eventId = ''
 ): Promise<void> {
   const meta = (session.metadata ?? {}) as Record<string, string>
+
+  // Shop orders (ticket 226): their own handler, which checks the amounts,
+  // marks the order paid once and emails the shopper and each shop.
+  if (meta.purpose === 'order') return handleOrderCheckoutCompleted(supabase, session, eventId)
 
   // Subscription checkouts also emit this event. Their state is written by
   // `customer.subscription.*`, so anything that is not an explicit one-time

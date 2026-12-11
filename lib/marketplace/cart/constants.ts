@@ -15,10 +15,10 @@ export const CART_CHANGED_EVENT = 'blacqlist:cart-changed'
 export const CART_PATH = '/cart'
 
 /**
- * Where Check Out goes. Null until ticket 226 builds checkout; the button
- * stays off and says so.
+ * Where Check Out posts (ticket 226). Null turns the button off with a
+ * "Checkout opens soon" line, as 225 shipped it.
  */
-export const CHECKOUT_PATH: string | null = null
+export const CHECKOUT_PATH: string | null = '/api/checkout'
 
 /** "{n} left" shows on a line at this stock or below. */
 export const LOW_STOCK_SHOWN_AT = 5

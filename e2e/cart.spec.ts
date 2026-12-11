@@ -184,6 +184,10 @@ test.describe('cart', () => {
     await expect(page.getByText(SHOP_NAME).first()).toBeVisible()
     await expect(page.getByText(CANDLE).first()).toBeVisible()
     await expect(page.getByText('Calculated at Checkout')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Sign In to Check Out' }).first()).toHaveAttribute(
+      'href',
+      '/sign-in?next=%2Fcart'
+    )
 
     // 2. Sign in: the account already holds 1 candle and 3 soaps.
     await loginAsOwner(page)
@@ -195,6 +199,14 @@ test.describe('cart', () => {
       { variant_id: candleVariant, quantity: 2 },
       { variant_id: soapVariant, quantity: 3 },
     ])
+
+    // 3. Check Out (226) stays locked until the Terms box is ticked. Not
+    // clicked here: that would open a real Stripe test session.
+    await page.goto('/cart')
+    const checkOut = page.getByRole('button', { name: 'Check Out', exact: true })
+    await expect(checkOut).toBeDisabled()
+    await page.getByRole('checkbox', { name: /I agree to The BLACQList Terms of Service/ }).check()
+    await expect(checkOut).toBeEnabled()
   })
 
   test('a sold-out item is dropped and a low one lowered, with notices', async ({ page }) => {
