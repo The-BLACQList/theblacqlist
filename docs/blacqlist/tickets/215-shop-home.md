@@ -8,6 +8,7 @@
 - "Ships to you · {price}" links to the product page.
 - A small cart icon with a count joins the Shop header when `FEATURE_CART` is on, from 225.
 - Add to cart on cards waits for a round 3 pick; it's not in v1.
+**Amended 2026-12-11 (round 7):** the layout is now **R7-1 B, list first** (founder, 2026-12-11), drawn on the Shop canvas and described in `design/marketplace-workshop-2026-11.md` § Rounds 3 to 7. A full-width Shop My List card with saved lists opens the page, then the featured band, then full-width rows 5 across. There's no side tray on a computer and no bottom bar on a phone. Where Scope below says "list tray" or "bottom bar", read the R7-1 B list card.
 **Decision record:** S1 B (founder, 2026-11-08). The founder's list inputs for v1: type or paste, chat with Cue, or reorder a saved list.
 
 ## Why
