@@ -4,6 +4,7 @@ import { permanentRedirect } from 'next/navigation'
 import { PolicyUpdateBanner } from '@/components/legal/PolicyUpdateBanner'
 import { isPolicyUpdateInEffect } from '@/lib/legal/policyUpdate'
 import { PrivacyPolicy } from '../PrivacyPolicy'
+import { isShopSelling } from '@/lib/marketplace/purchasable'
 
 export const metadata: Metadata = {
   title: 'Updated Privacy Policy',
@@ -21,6 +22,7 @@ export default function UpcomingPrivacyPage() {
     <PrivacyPolicy
       version="next"
       meaningSearch={isFeatureEnabled('semanticSearch')}
+      shopCart={isShopSelling()}
       notice={<PolicyUpdateBanner kind="preview" docName="Privacy Policy" href="/privacy" />}
     />
   )

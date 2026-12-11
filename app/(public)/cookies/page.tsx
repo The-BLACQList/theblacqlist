@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { PolicyUpdateBanner } from '@/components/legal/PolicyUpdateBanner'
 import { isPolicyUpdateInEffect, livePolicyVersion } from '@/lib/legal/policyUpdate'
 import { CookiePolicy } from './CookiePolicy'
+import { isShopSelling } from '@/lib/marketplace/purchasable'
 
 export const metadata: Metadata = {
   title: 'Cookie Policy',
@@ -17,6 +18,7 @@ export default function CookiesPage() {
   const inEffect = isPolicyUpdateInEffect()
   return (
     <CookiePolicy
+      shopCart={isShopSelling()}
       version={livePolicyVersion()}
       notice={
         inEffect ? undefined : (

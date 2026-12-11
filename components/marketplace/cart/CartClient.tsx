@@ -1,0 +1,145 @@
+'use client'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
+
+import { CART_CHANGED_EVENT } from '@/lib/marketplace/cart/constants'
+import { announceCartCount, readLocalCart, writeLocalCart } from '@/lib/marketplace/cart/localCart'
+import type { CartView, StoredLine } from '@/lib/marketplace/cart/types'
+
+import { CartBoard, type CartActions } from './CartBoard'
+
+// Ticket 225. The /cart page's data. Signed in, the server renders the cart
+// and changes go through /api/cart/items. Signed out, the cart is in
+// localStorage and /api/cart/quote prices it after each change.
+
+const EMPTY: CartView = {
+  shops: [],
+  saved: [],
+  notices: [],
+  itemCount: 0,
+  subtotalCents: 0,
+  shippingCents: 0,
+  totalCents: 0,
+}
+
+async function call<T>(url: string, method: string, body?: unknown): Promise<T> {
+  const res = await fetch(url, {
+    method,
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  })
+  const json = (await res.json().catch(() => null)) as { data?: T; error?: string } | null
+  if (!res.ok || !json?.data) throw new Error(json?.error ?? 'Something went wrong. Please try again.')
+  return json.data
+}
+
+export function CartClient({ signedIn, initialView }: { signedIn: boolean; initialView: CartView | null }) {
+  const [view, setView] = useState<CartView | null>(initialView)
+  const [notices, setNotices] = useState<string[]>(initialView?.notices ?? [])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const viewRef = useRef(initialView)
+
+  const show = useCallback((next: CartView) => {
+    viewRef.current = next
+    setView(next)
+    if (next.notices.length) setNotices((prev) => [...prev, ...next.notices])
+  }, [])
+
+  const quote = useCallback(
+    async (lines: StoredLine[]) => {
+      if (lines.length === 0) {
+        writeLocalCart([])
+        show(EMPTY)
+        return
+      }
+      const data = await call<{ view: CartView; lines: StoredLine[] }>('/api/cart/quote', 'POST', { lines })
+      writeLocalCart(data.lines)
+      show(data.view)
+    },
+    [show]
+  )
+
+  // Signed out: price the browser's cart on arrival. Signed in: the count
+  // changed somewhere else (the header's sign-in merge), so read it again.
+  useEffect(() => {
+    if (!signedIn) {
+      Promise.resolve(readLocalCart())
+        .then((lines) => quote(lines))
+        .catch((e: Error) => {
+          setError(e.message)
+          setView(EMPTY)
+        })
+      return
+    }
+    announceCartCount(initialView?.itemCount ?? 0)
+    const onChange = (e: Event) => {
+      const count = (e as CustomEvent<{ count?: number }>).detail?.count
+      if (count === viewRef.current?.itemCount) return
+      call<{ view: CartView }>('/api/cart', 'GET')
+        .then((d) => show(d.view))
+        .catch(() => {})
+    }
+    window.addEventListener(CART_CHANGED_EVENT, onChange)
+    return () => window.removeEventListener(CART_CHANGED_EVENT, onChange)
+  }, [signedIn, initialView, quote, show])
+
+  const run = useCallback(
+    async (signedInCall: () => Promise<{ view: CartView }>, localChange: (lines: StoredLine[]) => StoredLine[]) => {
+      setBusy(true)
+      setError(null)
+      try {
+        if (signedIn) {
+          const { view: next } = await signedInCall()
+          show(next)
+          announceCartCount(next.itemCount)
+        } else {
+          await quote(localChange(readLocalCart()))
+        }
+      } catch (e) {
+        setError((e as Error).message)
+      } finally {
+        setBusy(false)
+      }
+    },
+    [signedIn, quote, show]
+  )
+
+  const actions: CartActions = {
+    busy,
+    onQuantity: (variantId, quantity) =>
+      run(
+        () => call('/api/cart/items', 'PATCH', { variantId, quantity }),
+        (lines) => lines.map((l) => (l.variantId === variantId ? { ...l, quantity } : l))
+      ),
+    onRemove: (variantId) =>
+      run(
+        () => call('/api/cart/items', 'DELETE', { variantId }),
+        (lines) => lines.filter((l) => l.variantId !== variantId)
+      ),
+    onSave: (variantId, savedForLater) =>
+      run(
+        () => call('/api/cart/items', 'PATCH', { variantId, savedForLater }),
+        (lines) => lines.map((l) => (l.variantId === variantId ? { ...l, savedForLater } : l))
+      ),
+  }
+
+  if (!view) {
+    return (
+      <p className="font-body text-sm text-charcoal-soft" role="status">
+        Loading Your Cart…
+      </p>
+    )
+  }
+
+  return (
+    <>
+      {error && (
+        <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-body text-sm text-red-800">
+          {error}
+        </p>
+      )}
+      <CartBoard view={view} notices={notices} actions={actions} />
+    </>
+  )
+}

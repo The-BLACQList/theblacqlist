@@ -15,6 +15,9 @@ import { SoonPill } from '@/components/ui/soon-pill'
 import { MAIN_NAV_LINKS, accountMenuLinks } from '@/components/nav/nav-links'
 import { AccountMenu } from '@/components/nav/AccountMenu'
 import { MessagesNavLink } from '@/components/nav/MessagesNavLink'
+import { CartNavLink } from '@/components/nav/CartNavLink'
+import { isShopSelling } from '@/lib/marketplace/purchasable'
+import { getCartCount } from '@/lib/marketplace/cart/getCart'
 import { getUnreadMessageCount, ownsAnyPage } from '@/lib/messaging/loaders'
 
 export async function PublicHeader() {
@@ -40,6 +43,10 @@ export async function PublicHeader() {
       ])
     : [null, undefined, false]
   const isAdmin = adminRole !== null
+  // Ticket 225: the cart shows only while the Shop is selling. Signed in, the
+  // count is one indexed read; signed out, CartNavLink reads the browser's.
+  const shopSelling = isShopSelling()
+  const cartCount = shopSelling && user ? await getCartCount(supabase, user.id) : 0
   // My Business sits inside the My Account menu (founder 2026-11-21).
   const accountLinks = accountMenuLinks({
     isOwner: ownsPages,
@@ -113,6 +120,7 @@ export async function PublicHeader() {
                 {messagesUnread !== undefined && (
                   <MessagesNavLink unread={messagesUnread} owner={ownsPages} />
                 )}
+                {shopSelling && <CartNavLink signedIn initialCount={cartCount} />}
                 <AccountMenu links={accountLinks} tour={tour} />
                 <form action={signOutAction}>
                   <button
@@ -125,6 +133,7 @@ export async function PublicHeader() {
               </>
             ) : (
               <>
+                {shopSelling && <CartNavLink signedIn={false} initialCount={0} />}
                 <Link
                   href="/sign-in"
                   className="font-subhead text-sm text-cream hover:text-gold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold focus-visible:ring-offset-2 focus-visible:ring-offset-deep-bg rounded-sm px-2 py-1"
@@ -147,6 +156,7 @@ export async function PublicHeader() {
             {messagesUnread !== undefined && (
               <MessagesNavLink unread={messagesUnread} owner={ownsPages} />
             )}
+            {shopSelling && <CartNavLink signedIn={isSignedIn} initialCount={cartCount} />}
             <MobileNav
               isSignedIn={isSignedIn}
               isAdmin={isAdmin}

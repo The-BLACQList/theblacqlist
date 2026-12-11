@@ -1,6 +1,6 @@
 # Ticket 224: Seller payments onboarding: Stripe Connect, seller agreement, INFORM
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** PR open into `staging/shop` (not main), 2026-12-11; migration `20261225000000` applied to staging only
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged into `staging/shop` #519 (1ec24e73), 2026-12-11; migration `20261225000000` applied to staging only
 **Depends on:** 221. 220 provides the Seller Agreement text; a draft version is fine in test mode.
 **Gates:**
 - A migration (GATE-DATA), staging first.

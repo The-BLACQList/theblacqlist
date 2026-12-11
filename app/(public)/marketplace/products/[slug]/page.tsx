@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { Package, ArrowLeft } from 'lucide-react'
 import Image from 'next/image'
 
-import { createServiceClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 import {
   isShopSelling,
   PURCHASABLE_PRODUCTS_VIEW,
@@ -16,6 +16,8 @@ import { ANALYTICS_EVENTS } from '@/lib/analytics/constants'
 import { ReportListingButton } from '@/components/marketplace/ReportListingButton'
 import { SellerDisclosureBlock } from '@/components/marketplace/SellerDisclosureBlock'
 import type { SellerDisclosure } from '@/lib/marketplace/inform'
+import { AddToCart } from '@/components/marketplace/cart/AddToCart'
+import { loadAddToCartOptions } from '@/lib/marketplace/cart/catalog'
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -73,9 +75,14 @@ export default async function ProductDetailPage({ params }: Props) {
 
   // Ticket 224 (INFORM): a seller at $20,000 a year shows its details here.
   // The SQL function decides; it returns null below that.
-  const { data: disclosure } = await serviceClient.rpc('marketplace_seller_disclosure', {
-    p_listing_id: product.listing_id,
-  })
+  // Ticket 225: Add to Cart, until 217's buy box takes its place.
+  const [{ data: disclosure }, cartOptions, signedIn] = await Promise.all([
+    serviceClient.rpc('marketplace_seller_disclosure', { p_listing_id: product.listing_id }),
+    loadAddToCartOptions(serviceClient, product.id),
+    createClient()
+      .then((supabase) => supabase.auth.getUser())
+      .then(({ data }) => !!data.user),
+  ])
 
   type ListingRef = { id: string; name: string; slug: string; trust_tier: string } | null
   const listing = product.listings as ListingRef
@@ -177,6 +184,8 @@ export default async function ProductDetailPage({ params }: Props) {
                 </span>
               )}
             </div>
+
+            {cartOptions.length > 0 && <AddToCart options={cartOptions} signedIn={signedIn} />}
 
             {/* Description */}
             {product.description && (

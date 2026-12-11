@@ -15,12 +15,17 @@ interface PrivacyPolicyProps {
    * while we send it anything, and never before.
    */
   meaningSearch?: boolean
+  /**
+   * The Shop is selling (ticket 225, FEATURE_CART and FEATURE_MARKETPLACE_OPEN).
+   * Adds the Shop cart line, so the page names the cart once there is one.
+   */
+  shopCart?: boolean
 }
 
 // [Needs professional review] Everything inside an `isNext` block is the
 // October 2026 update from docs/blacqlist/legal/ai-and-site-import-policy-update-2026-10.md.
 // Counsel reviews it before the notice email goes out.
-export function PrivacyPolicy({ version, notice, meaningSearch = false }: PrivacyPolicyProps) {
+export function PrivacyPolicy({ version, notice, meaningSearch = false, shopCart = false }: PrivacyPolicyProps) {
   const isNext = version === 'next'
   return (
     <>
@@ -95,6 +100,10 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false }: Privac
               {/* Ticket 242. Founder approved 2026-11-21; moved the "Last updated" date. */}
               {isNext && (
                 <li>If a business asks for help writing a reply to your review, the words and star rating of your review (not your name) are sent to Anthropic to suggest that reply. Nothing is posted until the business owner reads it and posts it</li>
+              )}
+              {/* Ticket 225. Shown while the Shop is selling. */}
+              {shopCart && (
+                <li>Your Shop cart: which items you add and how many. When you are signed in, your cart is kept with your account and is deleted when you delete your account. When you are signed out, your cart is kept in your browser&apos;s local storage on your device, and it joins your account cart when you sign in</li>
               )}
               <li>Communications you send to us through email or support channels</li>
             </ul>

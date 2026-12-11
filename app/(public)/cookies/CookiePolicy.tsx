@@ -9,11 +9,13 @@ interface CookiePolicyProps {
   version: PolicyVersion
   /** Shown under the title, for the "update coming" or "preview" note. */
   notice?: ReactNode
+  /** The Shop is selling (ticket 225): local storage also keeps a signed-out cart. */
+  shopCart?: boolean
 }
 
 // [Needs professional review] The `isNext` block is the October 2026 update
 // from docs/blacqlist/legal/ai-and-site-import-policy-update-2026-10.md.
-export function CookiePolicy({ version, notice }: CookiePolicyProps) {
+export function CookiePolicy({ version, notice, shopCart = false }: CookiePolicyProps) {
   const isNext = version === 'next'
   return (
     <>
@@ -49,6 +51,13 @@ export function CookiePolicy({ version, notice }: CookiePolicyProps) {
               In addition to cookies, we use similar technologies like local storage for session
               management. This policy covers all such technologies collectively.
             </p>
+            {/* Ticket 225. Shown while the Shop is selling. */}
+            {shopCart && (
+              <p>
+                When you are signed out, local storage on your device also keeps your Shop cart, so
+                it is still there when you come back. It joins your account cart when you sign in.
+              </p>
+            )}
           </section>
 
           <section id="cookies-we-use" className="space-y-3">

@@ -3,6 +3,7 @@ import { isFeatureEnabled } from '@/lib/env'
 import { PolicyUpdateBanner } from '@/components/legal/PolicyUpdateBanner'
 import { isPolicyUpdateInEffect, livePolicyVersion } from '@/lib/legal/policyUpdate'
 import { PrivacyPolicy } from './PrivacyPolicy'
+import { isShopSelling } from '@/lib/marketplace/purchasable'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
@@ -20,6 +21,7 @@ export default function PrivacyPage() {
     <PrivacyPolicy
       version={livePolicyVersion()}
       meaningSearch={isFeatureEnabled('semanticSearch')}
+      shopCart={isShopSelling()}
       notice={
         inEffect ? undefined : (
           <PolicyUpdateBanner kind="coming" docName="Privacy Policy" href="/privacy/upcoming" />

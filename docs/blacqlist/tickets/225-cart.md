@@ -1,6 +1,6 @@
 # Ticket 225: The cart: one cart, many shops
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Ready
+**Phase:** V1.5 · **Priority:** P1 · **Status:** PR open into `staging/shop` (not main), 2026-12-11; migration `20261226000000` applied to staging only
 **Depends on:** 221
 **Gates:**
 - A migration (GATE-DATA), staging first.
@@ -52,3 +52,16 @@ Out:
 - A variant set to 0 while it sits in a cart is dropped on the next read, with the notice shown.
 - The merge at sign-in neither duplicates lines nor exceeds stock.
 - With `FEATURE_CART` unset, every cart route returns 404 and no icon shows. This is checked on a Preview.
+
+## Build Notes (2026-12-11)
+
+- **Tables:** `carts` (one per account) and `cart_items` (one line per variant, 1 to 20 each, 50 lines a cart, Save for Later flag). Owner-only RLS; anon has no access. Deleting an account deletes its cart (profile CASCADE); deleting a variant deletes its lines.
+- **When the cart shows:** `isShopSelling()`, so `FEATURE_CART` and `FEATURE_MARKETPLACE_OPEN` both on. Otherwise `/cart` and every `/api/cart` route return 404 and the header has no cart. `/cart` is not on the opening-soon list.
+- **Signed out:** the browser keeps variant ids, quantities and the saved flag in local storage (`blacqlist.cart.v1`), nothing else. `/api/cart/quote` prices it. At sign-in the header sends it to `/api/cart/merge` once: for a variant in both carts the larger quantity wins, nothing goes above stock or 20, then the browser copy is cleared.
+- **Each read** drops lines that can't be bought ("{item} sold out and was removed." or "{item} is no longer available and was removed.") and lowers lines above stock ("{item} now has {n} left."). Saved lines stay saved and show "Not available right now".
+- **Shipping per shop:** per shipping profile, base for the first unit plus the extra-item charge for each after it; free when the shop's physical items reach that profile's free-over amount. Digital items add nothing and don't count toward free shipping. Tax shows "Calculated at Checkout"; the total is "Total Before Tax".
+- **Check Out** is shown but off until 226 ("Checkout opens soon. Your cart is saved until then.").
+- **Add to Cart** on the product page is a plain option, quantity and button box. 217's buy box replaces the look and keeps `POST /api/cart/items`.
+- **Rate limit:** new `cart` bucket, 60 a minute, per account or per IP signed out.
+- **Privacy:** while the Shop is selling, the Privacy Policy (Section 2) and Cookie Policy (Section 1) each gain a cart line. Gated on the flag, so the "Last updated" date does not move yet; it moves when the Shop opens. [Needs professional review] with the rest of the Shop policy text.
+- **Checks:** unit tests in `tests/cart-225.test.ts` (shipping maths, drop and lower with notices, merge, browser cart, flag-off 404s); migration tests in `tests/migrations/cart.test.ts`; `e2e/cart.spec.ts` (signed-out add, sign-in merge, sold-out and low-stock notices, empty state), 2/2 locally against staging. CI doesn't run it.
