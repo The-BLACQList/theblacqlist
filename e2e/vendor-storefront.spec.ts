@@ -214,6 +214,18 @@ test.beforeAll(async () => {
     }))
   )
   expect(variantError, `fixture variant insert failed: ${variantError?.message}`).toBeNull()
+
+  // Ticket 222/355 (20261223000000): a physical product sells only with a
+  // real Main photo and 1 more real photo, each ticked and not held. The rows
+  // are enough for the check; the files themselves aren't read here.
+  const realPhoto = { real_confirmed_at: new Date().toISOString(), attest_version: '2026-12-10' }
+  const { error: imageError } = await svc.from('product_images').insert(
+    (products as { id: string; slug: string }[]).flatMap((p) => [
+      { product_id: p.id, storage_path: `e2e/${p.slug}/main.jpg`, kind: 'main', position: 0, ...realPhoto },
+      { product_id: p.id, storage_path: `e2e/${p.slug}/real.jpg`, kind: 'real', position: 1, ...realPhoto },
+    ])
+  )
+  expect(imageError, `fixture image insert failed: ${imageError?.message}`).toBeNull()
 })
 
 test.afterAll(async () => {
