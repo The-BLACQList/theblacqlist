@@ -18,8 +18,8 @@ const SHOPPER_PAGES = [...files('app/(public)/marketplace'), ...files('app/(publ
 /** Text a shopper reads: JSX text, and the words inside quotes or template strings. */
 function shopperText(src: string): string[] {
   const out: string[] = []
-  for (const m of src.matchAll(/>([^<>{}]+)</g)) out.push(m[1])
-  for (const m of src.matchAll(/(['`])((?:(?!\1).)*)\1/g)) out.push(m[2])
+  for (const m of src.matchAll(/>([^<>{}]+)</g)) out.push(m[1] ?? '')
+  for (const m of src.matchAll(/(['`])((?:(?!\1).)*)\1/g)) out.push(m[2] ?? '')
   return out.filter((t) => !/^\/|^@\/|marketplace_|^[a-z_]+$/.test(t.trim()))
 }
 
