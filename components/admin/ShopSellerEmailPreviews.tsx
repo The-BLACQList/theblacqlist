@@ -1,0 +1,115 @@
+import type { ReactElement } from 'react'
+import { render } from '@react-email/components'
+
+import {
+  PROOF_HIDDEN_SUBJECT,
+  PROOF_REMINDER_SUBJECT,
+  PROOF_REQUESTED_SUBJECT,
+  PRODUCT_APPROVED_SUBJECT,
+  PRODUCT_REJECTED_SUBJECT,
+  ProductApprovedEmail,
+  ProductRejectedEmail,
+  ProofHiddenEmail,
+  ProofReminderEmail,
+  ProofRequestedEmail,
+  SELLER_STRIKE_SUBJECT,
+  SELLER_SUSPENDED_SUBJECT,
+  SellerStrikeEmail,
+  SellerSuspendedEmail,
+} from '@/lib/email/templates/shop-seller'
+
+// Ticket 223: the Shop seller emails, rendered with sample words so the
+// founder can read them before a real seller gets one. Nothing is sent here.
+
+const PRODUCT = 'Shea Butter Body Cream'
+const SHOP = 'Golden Hour Goods'
+
+export const SHOP_SELLER_PREVIEWS: { key: string; subject: string; email: ReactElement }[] = [
+  {
+    key: 'approved',
+    subject: PRODUCT_APPROVED_SUBJECT,
+    email: <ProductApprovedEmail productName={PRODUCT} trustedNow />,
+  },
+  {
+    key: 'rejected',
+    subject: PRODUCT_REJECTED_SUBJECT,
+    email: (
+      <ProductRejectedEmail
+        productName={PRODUCT}
+        reasonPlain="The photos do not show the item you are selling."
+        note="Please add a photo of the jar itself on a plain background."
+        appealBy="December 25, 2026"
+      />
+    ),
+  },
+  {
+    key: 'strike',
+    subject: SELLER_STRIKE_SUBJECT,
+    email: (
+      <SellerStrikeEmail
+        productName={PRODUCT}
+        reasonPlain="The item shoppers received did not match the listing."
+        strikes={1}
+        limit={3}
+        appealBy="December 25, 2026"
+      />
+    ),
+  },
+  {
+    key: 'suspended',
+    subject: SELLER_SUSPENDED_SUBJECT,
+    email: <SellerSuspendedEmail appealBy="December 25, 2026" />,
+  },
+  {
+    key: 'proof-requested',
+    subject: PROOF_REQUESTED_SUBJECT,
+    email: (
+      <ProofRequestedEmail
+        productName={PRODUCT}
+        shopName={SHOP}
+        dueBy="December 18, 2026"
+        note="A shopper asked whether this is handmade."
+        appealBy="December 25, 2026"
+      />
+    ),
+  },
+  {
+    key: 'proof-reminder',
+    subject: PROOF_REMINDER_SUBJECT,
+    email: <ProofReminderEmail productName={PRODUCT} shopName={SHOP} dueBy="December 18, 2026" />,
+  },
+  {
+    key: 'proof-hidden',
+    subject: PROOF_HIDDEN_SUBJECT,
+    email: <ProofHiddenEmail productName={PRODUCT} shopName={SHOP} />,
+  },
+]
+
+export async function ShopSellerEmailPreviews() {
+  const rendered = await Promise.all(
+    SHOP_SELLER_PREVIEWS.map(async (p) => ({ ...p, html: await render(p.email) }))
+  )
+  return (
+    <section className="space-y-3" data-shop-email-previews="">
+      <div>
+        <h2 className="font-headline text-xl text-brand-black">Shop Seller Emails</h2>
+        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
+          What a seller gets after a review, a strike or a Proof Photo request. Sample words, nothing is sent.
+        </p>
+      </div>
+      {rendered.map((p) => (
+        <details key={p.key} className="rounded-xl border border-charcoal/10 bg-white" data-shop-email={p.key}>
+          <summary className="cursor-pointer px-4 py-3 font-subhead text-sm font-semibold text-brand-black">
+            {p.subject}
+          </summary>
+          <iframe
+            title={`${p.subject} Preview`}
+            srcDoc={p.html}
+            sandbox=""
+            className="w-full h-[900px] border-0 bg-[#F5F5F0]"
+          />
+        </details>
+      ))}
+    </section>
+  )
+}

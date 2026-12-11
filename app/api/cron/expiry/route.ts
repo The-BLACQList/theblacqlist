@@ -9,6 +9,7 @@ import {
   purgePastHoursOverrides,
   unpublishPastEvents,
 } from '@/lib/services/expiry/sweeps'
+import { sweepProofRequests } from '@/lib/marketplace/proofSweep'
 import { stripe } from '@/lib/stripe/client'
 import { createServiceClient } from '@/lib/supabase/server'
 import { sendFreeMonthReminders } from '@/lib/tour/upgradeReminder'
@@ -110,6 +111,23 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     failures.push('freeMonthReminders')
     results.freeMonthReminders = { error: err instanceof Error ? err.message : 'unknown error' }
     console.error('[cron/expiry] free-month reminder sweep failed:', err)
+  }
+
+  // Shop Proof Photos (ticket 223 + 355): day 5 reminder, hidden after day 7,
+  // deleted 90 days after the case closes. Gated with the cart, like the rest
+  // of the Shop: product_proof_requests only exists where 223 is applied.
+  if (isFeatureEnabled('cart')) {
+    try {
+      const proofs = await sweepProofRequests(supabase, now)
+      results.proofPhotos = proofs
+      if (proofs.failed > 0) failures.push('proofPhotos')
+    } catch (err) {
+      failures.push('proofPhotos')
+      results.proofPhotos = { error: err instanceof Error ? err.message : 'unknown error' }
+      console.error('[cron/expiry] proof photo sweep failed:', err)
+    }
+  } else {
+    results.proofPhotos = { skipped: 'cart feature flag is off' }
   }
 
   return NextResponse.json(

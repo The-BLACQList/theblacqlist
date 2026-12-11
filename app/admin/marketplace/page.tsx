@@ -3,6 +3,7 @@ import Link from 'next/link'
 
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
+import { reviewQueueCounts } from '@/lib/marketplace/reviewQueue'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 
 export const metadata: Metadata = { title: 'Marketplace' }
@@ -11,7 +12,7 @@ export default async function AdminMarketplacePage() {
   await requireAdmin()
   const serviceClient = createServiceClient()
 
-  const [{ data: products }, { data: services }] = await Promise.all([
+  const [{ data: products }, { data: services }, reviewCounts] = await Promise.all([
     serviceClient
       .from('marketplace_products')
       .select('id, name, status, global_slug, listing_id, created_at, listings(name, slug)')
@@ -22,6 +23,8 @@ export default async function AdminMarketplacePage() {
       .select('id, name, status, global_slug, listing_id, created_at, listings(name, slug)')
       .order('created_at', { ascending: false })
       .limit(20),
+    // Ticket 223: the Shop's review queue.
+    reviewQueueCounts(serviceClient),
   ])
 
   type ListingRef = { name: string; slug: string } | null
@@ -54,6 +57,34 @@ export default async function AdminMarketplacePage() {
           Brand Directory →
         </Link>
       </div>
+
+      {/* Product review queue (ticket 223) */}
+      <section aria-labelledby="review-heading" className="rounded-xl border border-charcoal/10 bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="review-heading" className="font-subhead text-base font-semibold text-brand-black">
+            Product Review
+          </h2>
+          <Link
+            href="/admin/marketplace/review"
+            className="font-subhead text-sm font-semibold text-amber hover:text-light-gold"
+          >
+            Open the Queue →
+          </Link>
+        </div>
+        <dl className="mt-3 grid grid-cols-2 md:grid-cols-4 gap-4">
+          {[
+            { label: 'To Review', count: reviewCounts.toReview },
+            { label: 'Waiting on Seller', count: reviewCounts.waitingOnSeller },
+            { label: 'Reported Products', count: reviewCounts.reportedProducts },
+            { label: 'Held Photos', count: reviewCounts.heldPhotos },
+          ].map(({ label, count }) => (
+            <div key={label}>
+              <dt className="font-subhead text-xs text-charcoal-soft uppercase tracking-wide">{label}</dt>
+              <dd className="font-headline text-3xl text-brand-black">{count.toLocaleString()}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

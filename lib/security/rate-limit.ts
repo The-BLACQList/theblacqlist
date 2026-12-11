@@ -54,6 +54,8 @@ export type RateLimitBucket =
   | 'booking_request'
   | 'plan_pages'
   | 'photo_report'
+  // Report This Listing on a Shop product (ticket 223): signed in or out.
+  | 'listing_report'
 
 const DEFAULT_WINDOW_SECONDS = 60
 
