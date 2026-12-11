@@ -3,6 +3,7 @@ import 'server-only'
 import { isFeatureEnabled } from '@/lib/env'
 import { resolveRemoteImage } from '@/lib/listings/coverImage'
 import { productPriceLabel, servicePriceLabel } from '@/lib/marketplace/priceLabel'
+import { isShopSelling, PURCHASABLE_PRODUCTS_VIEW } from '@/lib/marketplace/purchasable'
 import { sellsPublicly } from '@/lib/marketplace/visibility'
 import { createServiceClient } from '@/lib/supabase/server'
 import type { EntityShop, EntityShopItem } from '@/types'
@@ -15,6 +16,10 @@ import type { EntityShop, EntityShopItem } from '@/types'
 // the service client, active rows only, and the plan filter applied here
 // because the service client skips the RLS rule that applies it for everyone
 // else (lib/marketplace/visibility.ts, ticket 105).
+//
+// Ticket 221: products come from the purchasable view, so a draft, an item in
+// review or a sold-out item never shows, and none show until the cart is on
+// (lib/marketplace/purchasable.ts). price_cents is the lowest in-stock price.
 
 /** Items of each kind the section shows. "Shop All (N)" counts the rest. */
 export const PROFILE_SHOP_MAX = 6
@@ -37,7 +42,8 @@ export interface ProfileServiceRow {
   cover_image_url: string | null
 }
 
-const PRODUCT_SELECT = 'id, name, global_slug, price_cents, price_display_text, cover_image_url'
+const PRODUCT_SELECT =
+  'id, name, global_slug, price_cents:min_price_cents, price_display_text, cover_image_url'
 const SERVICE_SELECT =
   'id, name, global_slug, starting_price_cents, price_display_text, cover_image_url'
 
@@ -116,14 +122,16 @@ export async function loadProfileShop(listing: {
   if (!profileShopShows(listing)) return null
   try {
     const sb = createServiceClient()
+    const noProducts = { data: [] as ProfileProductRow[], error: null, count: 0 }
     const [products, services] = await Promise.all([
-      sb
-        .from('marketplace_products')
-        .select(PRODUCT_SELECT, { count: 'exact' })
-        .eq('listing_id', listing.id)
-        .eq('status', 'active')
-        .order('created_at', { ascending: false })
-        .limit(PROFILE_SHOP_MAX),
+      isShopSelling()
+        ? sb
+            .from(PURCHASABLE_PRODUCTS_VIEW)
+            .select(PRODUCT_SELECT, { count: 'exact' })
+            .eq('listing_id', listing.id)
+            .order('created_at', { ascending: false })
+            .limit(PROFILE_SHOP_MAX)
+        : Promise.resolve(noProducts),
       sb
         .from('marketplace_services')
         .select(SERVICE_SELECT, { count: 'exact' })

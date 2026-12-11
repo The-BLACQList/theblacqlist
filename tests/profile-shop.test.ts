@@ -10,6 +10,7 @@ const h = vi.hoisted(() => {
   const calls: { table: string; filters: [string, unknown][] }[] = []
   const state = {
     flagOn: true,
+    cartOn: true,
     products: { data: [] as unknown[], count: 0, error: null as unknown },
     services: { data: [] as unknown[], count: 0, error: null as unknown },
   }
@@ -18,7 +19,8 @@ const h = vi.hoisted(() => {
       from(table: string) {
         const call = { table, filters: [] as [string, unknown][] }
         calls.push(call)
-        const result = table === 'marketplace_products' ? state.products : state.services
+        const result =
+          table === 'marketplace_purchasable_products' ? state.products : state.services
         const builder = {
           select: () => builder,
           eq: (col: string, v: unknown) => {
@@ -37,7 +39,8 @@ const h = vi.hoisted(() => {
 
 vi.mock('@/lib/supabase/server', () => ({ createServiceClient: h.createServiceClient }))
 vi.mock('@/lib/env', () => ({
-  isFeatureEnabled: (f: string) => f === 'marketplaceOpen' && h.state.flagOn,
+  isFeatureEnabled: (f: string) =>
+    (f === 'marketplaceOpen' && h.state.flagOn) || (f === 'cart' && h.state.cartOn),
 }))
 
 import {
@@ -174,6 +177,7 @@ describe('loadProfileShop', () => {
     h.calls.length = 0
     h.createServiceClient.mockClear()
     h.state.flagOn = true
+    h.state.cartOn = true
     h.state.products = { data: [product(1)], count: 8, error: null }
     h.state.services = { data: [service(1)], count: 3, error: null }
   })
@@ -183,13 +187,21 @@ describe('loadProfileShop', () => {
     expect(shop?.items).toHaveLength(2)
     expect(shop?.total).toBe(11)
     expect(h.calls.map((c) => c.table).sort()).toEqual([
-      'marketplace_products',
+      'marketplace_purchasable_products',
       'marketplace_services',
     ])
-    for (const c of h.calls) {
-      expect(c.filters).toContainEqual(['listing_id', 'l1'])
-      expect(c.filters).toContainEqual(['status', 'active'])
-    }
+    for (const c of h.calls) expect(c.filters).toContainEqual(['listing_id', 'l1'])
+    // Ticket 221: the view already keeps only purchasable products.
+    const services = h.calls.find((c) => c.table === 'marketplace_services')
+    expect(services?.filters).toContainEqual(['status', 'active'])
+  })
+
+  it('shows services alone until the cart is on', async () => {
+    h.state.cartOn = false
+    const shop = await loadProfileShop(LISTING)
+    expect(shop?.items).toHaveLength(1)
+    expect(shop?.total).toBe(3)
+    expect(h.calls.map((c) => c.table)).toEqual(['marketplace_services'])
   })
 
   it('does not read at all when the Shop cannot show', async () => {

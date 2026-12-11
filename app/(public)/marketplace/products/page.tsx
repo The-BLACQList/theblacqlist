@@ -3,7 +3,11 @@ import { Package } from 'lucide-react'
 import Link from 'next/link'
 
 import { createServiceClient } from '@/lib/supabase/server'
-import { STOREFRONT_TIERS } from '@/lib/marketplace/visibility'
+import {
+  isShopSelling,
+  PURCHASABLE_PRODUCTS_VIEW,
+  type PurchasableNonNull,
+} from '@/lib/marketplace/purchasable'
 import { ProductCard } from '@/components/marketplace/ProductCard'
 
 export const metadata: Metadata = {
@@ -16,16 +20,19 @@ export const revalidate = 3600
 export default async function MarketplaceProductsPage() {
   const serviceClient = createServiceClient()
 
-  const { data: rows } = await serviceClient
-    .from('marketplace_products')
-    .select(
-      'id, name, global_slug, description, price_cents, compare_at_price_cents, price_display_text, cover_image_url, shipping_options, external_purchase_url, listing_id, listings!inner(name, slug)'
-    )
-    .eq('status', 'active')
-    // Ticket 105: hidden while the page is below Growth (lib/marketplace/visibility.ts).
-    .in('listings.tier', STOREFRONT_TIERS)
-    .order('created_at', { ascending: false })
-    .limit(48)
+  // Ticket 221: only products that can be bought now, and none until the cart
+  // is on (lib/marketplace/purchasable.ts). The view also keeps the page on
+  // Growth or Premium (ticket 105).
+  const { data: rows } = isShopSelling()
+    ? await serviceClient
+        .from(PURCHASABLE_PRODUCTS_VIEW)
+        .select(
+          'id, name, global_slug, description, min_price_cents, compare_at_price_cents, price_display_text, cover_image_url, shipping_options, listing_id, listings!inner(name, slug)'
+        )
+        .order('created_at', { ascending: false })
+        .limit(48)
+        .overrideTypes<PurchasableNonNull[]>()
+    : { data: null }
 
   type ListingRef = { name: string; slug: string } | null
 
@@ -33,6 +40,7 @@ export default async function MarketplaceProductsPage() {
     const listing = p.listings as ListingRef
     return {
       ...p,
+      price_cents: p.min_price_cents,
       vendor_name: listing?.name ?? undefined,
       vendor_slug: listing?.slug ?? undefined,
     }

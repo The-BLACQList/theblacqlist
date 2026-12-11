@@ -1,6 +1,6 @@
 # Ticket 211: The brand directory, departments and price ranges
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** PR open into `staging/shop` (not main), 2026-12-11
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #511 `d6072211` into `staging/shop` (not main), 2026-12-11
 **Depends on:** none
 **Gates:** a migration (GATE-DATA). It goes to staging first, with a down plan, and reaches prod on the founder's word. `[Needs professional review]` Counsel should confirm the source rule below before the first directory brand is public. Everything public stays behind `FEATURE_MARKETPLACE_OPEN`.
 **Decision record:**

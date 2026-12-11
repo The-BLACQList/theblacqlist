@@ -69,6 +69,7 @@ export type FeatureFlag =
   | 'aiGuide'
   | 'aiOnboarding'
   | 'bookingRequests'
+  | 'cart'
   | 'collectiveOpen'
   | 'coupons'
   | 'earnedFeatured'
@@ -125,6 +126,12 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // so the cover is what every deployment shows; set =true and redeploy to open
   // one.
   collectiveOpen: 'FEATURE_COLLECTIVE_OPEN',
+  // The Shop cart and checkout (tickets 221 to 229, founder 2026-11-13). Off,
+  // the Shop sells nothing: lib/marketplace/purchasable.ts returns no products
+  // to public pages even when FEATURE_MARKETPLACE_OPEN shows the Shop. Closed
+  // everywhere by default; the staging/shop Preview sets it =true. No real
+  // money until the CPA and attorney sign off (ticket 229 is the gate).
+  cart: 'FEATURE_CART',
   // Gates coupons and deals (owner-experience round 2, part G): the Deals card
   // on the edit page's Services tab, the deal actions, the Deals section on
   // business pages and the "Has deals" filter on Discover. Off, none of it
@@ -256,6 +263,7 @@ const CLOSED_BY_DEFAULT: ReadonlySet<FeatureFlag> = new Set<FeatureFlag>([
   'aiGuide',
   'aiOnboarding',
   'bookingRequests',
+  'cart',
   'collectiveOpen',
   'jobsOpen',
   'listingChapters',

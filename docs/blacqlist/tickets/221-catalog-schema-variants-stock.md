@@ -1,6 +1,6 @@
 # Ticket 221: Sell-ready catalog schema: variants, stock, images, files, shipping, purchasable view
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Ready
+**Phase:** V1.5 · **Priority:** P1 · **Status:** PR open into `staging/shop` (not main), 2026-12-11; migration `20261222000000` applied to staging only
 **Depends on:** 211 for `department` and `product_type`. If 211 hasn't merged, this ticket adds the columns.
 **Gates:** a migration (GATE-DATA). It goes to staging first with a down plan, and reaches prod on the founder's word. It doesn't change who can see what today: `FEATURE_CART` is closed by default, and the purchasable view returns nothing until the flags are on and a seller is onboarded.
 **Decision record:** founder, 2026-11-13. Sold-out items are removed from the Shop. Both physical and digital products are sold. Photos for physical items are real uploads only.

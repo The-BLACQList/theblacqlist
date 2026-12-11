@@ -2890,6 +2890,8 @@ export type Database = {
       }
       marketplace_products: {
         Row: {
+          approved_at: string | null
+          approved_by: string | null
           category_id: string | null
           compare_at_price_cents: number | null
           cover_image_url: string | null
@@ -2897,23 +2899,37 @@ export type Database = {
           created_by: string | null
           department: string | null
           description: string | null
+          external_handle: string | null
+          external_id: string | null
           external_purchase_url: string | null
           global_slug: string
           id: string
+          imported_at: string | null
           listing_id: string
           name: string
           price_cents: number | null
           price_display_text: string | null
+          product_kind: string
           product_type: string | null
+          restricted_attested_at: string | null
+          restricted_category: string | null
+          return_policy_days: number | null
           return_policy_note: string | null
+          review_status: string
           shipping_options: string
+          shipping_profile_id: string | null
+          ships_to_override: string[] | null
           slug: string
+          source: string
+          source_url: string | null
           status: string
           tags: string[] | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          approved_at?: string | null
+          approved_by?: string | null
           category_id?: string | null
           compare_at_price_cents?: number | null
           cover_image_url?: string | null
@@ -2921,22 +2937,36 @@ export type Database = {
           created_by?: string | null
           department?: string | null
           description?: string | null
+          external_handle?: string | null
+          external_id?: string | null
           external_purchase_url?: string | null
           global_slug: string
           id?: string
+          imported_at?: string | null
           listing_id: string
           name: string
           price_cents?: number | null
           price_display_text?: string | null
+          product_kind?: string
           product_type?: string | null
+          restricted_attested_at?: string | null
+          restricted_category?: string | null
+          return_policy_days?: number | null
           return_policy_note?: string | null
+          review_status?: string
           shipping_options?: string
+          shipping_profile_id?: string | null
+          ships_to_override?: string[] | null
           slug: string
+          source?: string
+          source_url?: string | null
           status?: string
           tags?: string[] | null
           updated_at?: string
         }
         Update: {
+          approved_at?: string | null
+          approved_by?: string | null
           category_id?: string | null
           compare_at_price_cents?: number | null
           cover_image_url?: string | null
@@ -2944,22 +2974,41 @@ export type Database = {
           created_by?: string | null
           department?: string | null
           description?: string | null
+          external_handle?: string | null
+          external_id?: string | null
           external_purchase_url?: string | null
           global_slug?: string
           id?: string
+          imported_at?: string | null
           listing_id?: string
           name?: string
           price_cents?: number | null
           price_display_text?: string | null
+          product_kind?: string
           product_type?: string | null
+          restricted_attested_at?: string | null
+          restricted_category?: string | null
+          return_policy_days?: number | null
           return_policy_note?: string | null
+          review_status?: string
           shipping_options?: string
+          shipping_profile_id?: string | null
+          ships_to_override?: string[] | null
           slug?: string
+          source?: string
+          source_url?: string | null
           status?: string
           tags?: string[] | null
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "marketplace_products_approved_by_fkey"
+            columns: ["approved_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "marketplace_products_category_id_fkey"
             columns: ["category_id"]
@@ -2980,6 +3029,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "listings"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_shipping_profile_fk"
+            columns: ["shipping_profile_id", "listing_id"]
+            isOneToOne: false
+            referencedRelation: "shipping_profiles"
+            referencedColumns: ["id", "listing_id"]
           },
         ]
       }
@@ -3419,6 +3475,196 @@ export type Database = {
           user_id?: string | null
         }
         Relationships: []
+      }
+      product_files: {
+        Row: {
+          bytes: number
+          created_at: string
+          filename: string
+          id: string
+          mime: string
+          product_id: string
+          scan_status: string
+          sha256: string
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          bytes: number
+          created_at?: string
+          filename: string
+          id?: string
+          mime: string
+          product_id: string
+          scan_status?: string
+          sha256: string
+          storage_path: string
+        }
+        Update: {
+          bytes?: number
+          created_at?: string
+          filename?: string
+          id?: string
+          mime?: string
+          product_id?: string
+          scan_status?: string
+          sha256?: string
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_files_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_files_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_purchasable_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_images: {
+        Row: {
+          alt: string | null
+          attest_version: string | null
+          attested_at: string | null
+          attested_by: string | null
+          created_at: string
+          id: string
+          position: number
+          product_id: string
+          provenance: NonNullable<Json>
+          source_url: string | null
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          alt?: string | null
+          attest_version?: string | null
+          attested_at?: string | null
+          attested_by?: string | null
+          created_at?: string
+          id?: string
+          position?: number
+          product_id: string
+          provenance?: NonNullable<Json>
+          source_url?: string | null
+          storage_path: string
+        }
+        Update: {
+          alt?: string | null
+          attest_version?: string | null
+          attested_at?: string | null
+          attested_by?: string | null
+          created_at?: string
+          id?: string
+          position?: number
+          product_id?: string
+          provenance?: NonNullable<Json>
+          source_url?: string | null
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_images_attested_by_fkey"
+            columns: ["attested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_images_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_images_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_purchasable_products"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_variants: {
+        Row: {
+          created_at: string
+          external_id: string | null
+          id: string
+          is_active: boolean
+          low_stock_threshold: number | null
+          option1_name: string | null
+          option1_value: string | null
+          option2_name: string | null
+          option2_value: string | null
+          position: number
+          price_cents: number | null
+          product_id: string
+          quantity: number
+          sku: string | null
+          stock_mode: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          external_id?: string | null
+          id?: string
+          is_active?: boolean
+          low_stock_threshold?: number | null
+          option1_name?: string | null
+          option1_value?: string | null
+          option2_name?: string | null
+          option2_value?: string | null
+          position?: number
+          price_cents?: number | null
+          product_id: string
+          quantity?: number
+          sku?: string | null
+          stock_mode?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          external_id?: string | null
+          id?: string
+          is_active?: boolean
+          low_stock_threshold?: number | null
+          option1_name?: string | null
+          option1_value?: string | null
+          option2_name?: string | null
+          option2_value?: string | null
+          position?: number
+          price_cents?: number | null
+          product_id?: string
+          quantity?: number
+          sku?: string | null
+          stock_mode?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_variants_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_variants_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_purchasable_products"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
@@ -3924,6 +4170,90 @@ export type Database = {
           },
         ]
       }
+      seller_accounts: {
+        Row: {
+          charges_enabled: boolean
+          created_at: string
+          details_submitted: boolean
+          id: string
+          listing_id: string
+          payouts_enabled: boolean
+          stripe_account_id: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          charges_enabled?: boolean
+          created_at?: string
+          details_submitted?: boolean
+          id?: string
+          listing_id: string
+          payouts_enabled?: boolean
+          stripe_account_id?: string | null
+          updated_at?: string
+        }
+        Update: {
+          charges_enabled?: boolean
+          created_at?: string
+          details_submitted?: boolean
+          id?: string
+          listing_id?: string
+          payouts_enabled?: boolean
+          stripe_account_id?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_accounts_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: true
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seller_status: {
+        Row: {
+          approved_count: number
+          created_at: string
+          listing_id: string
+          strikes: number
+          suspended_at: string | null
+          suspended_reason: string | null
+          trust: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_count?: number
+          created_at?: string
+          listing_id: string
+          strikes?: number
+          suspended_at?: string | null
+          suspended_reason?: string | null
+          trust?: string
+          updated_at?: string
+        }
+        Update: {
+          approved_count?: number
+          created_at?: string
+          listing_id?: string
+          strikes?: number
+          suspended_at?: string | null
+          suspended_reason?: string | null
+          trust?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_status_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: true
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       services: {
         Row: {
           created_at: string
@@ -3965,6 +4295,57 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "services_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shipping_profiles: {
+        Row: {
+          additional_item_cents: number
+          base_cents: number
+          created_at: string
+          free_over_cents: number | null
+          id: string
+          listing_id: string
+          name: string
+          processing_days_max: number
+          processing_days_min: number
+          ships_to: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          additional_item_cents?: number
+          base_cents?: number
+          created_at?: string
+          free_over_cents?: number | null
+          id?: string
+          listing_id: string
+          name: string
+          processing_days_max?: number
+          processing_days_min?: number
+          ships_to?: string[]
+          updated_at?: string
+        }
+        Update: {
+          additional_item_cents?: number
+          base_cents?: number
+          created_at?: string
+          free_over_cents?: number | null
+          id?: string
+          listing_id?: string
+          name?: string
+          processing_days_max?: number
+          processing_days_min?: number
+          ships_to?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shipping_profiles_listing_id_fkey"
             columns: ["listing_id"]
             isOneToOne: false
             referencedRelation: "listings"
@@ -4175,6 +4556,48 @@ export type Database = {
           name?: string
         }
         Relationships: []
+      }
+      stock_reservations: {
+        Row: {
+          checkout_session_id: string | null
+          committed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          quantity: number
+          released_at: string | null
+          variant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          checkout_session_id?: string | null
+          committed_at?: string | null
+          created_at?: string
+          expires_at: string
+          id?: string
+          quantity: number
+          released_at?: string | null
+          variant_id: string
+        }
+        Update: {
+          checkout_session_id?: string | null
+          committed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          quantity?: number
+          released_at?: string | null
+          variant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stock_reservations_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       stripe_events_processed: {
         Row: {
@@ -4542,7 +4965,110 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      marketplace_purchasable_products: {
+        Row: {
+          category_id: string | null
+          compare_at_price_cents: number | null
+          cover_image_url: string | null
+          created_at: string | null
+          department: string | null
+          description: string | null
+          global_slug: string | null
+          id: string | null
+          in_stock_variant_count: number | null
+          listing_id: string | null
+          min_price_cents: number | null
+          name: string | null
+          price_display_text: string | null
+          product_kind: string | null
+          product_type: string | null
+          restricted_category: string | null
+          return_policy_days: number | null
+          return_policy_note: string | null
+          shipping_options: string | null
+          shipping_profile_id: string | null
+          ships_to_override: string[] | null
+          slug: string | null
+          tags: string[] | null
+          updated_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category_id?: string | null
+          compare_at_price_cents?: number | null
+          cover_image_url?: string | null
+          created_at?: string | null
+          department?: string | null
+          description?: string | null
+          global_slug?: string | null
+          id?: string | null
+          in_stock_variant_count?: never
+          listing_id?: string | null
+          min_price_cents?: never
+          name?: string | null
+          price_display_text?: string | null
+          product_kind?: string | null
+          product_type?: string | null
+          restricted_category?: string | null
+          return_policy_days?: number | null
+          return_policy_note?: string | null
+          shipping_options?: string | null
+          shipping_profile_id?: string | null
+          ships_to_override?: string[] | null
+          slug?: string | null
+          tags?: string[] | null
+          updated_at?: string | null
+        }
+        Update: {
+          category_id?: string | null
+          compare_at_price_cents?: number | null
+          cover_image_url?: string | null
+          created_at?: string | null
+          department?: string | null
+          description?: string | null
+          global_slug?: string | null
+          id?: string | null
+          in_stock_variant_count?: never
+          listing_id?: string | null
+          min_price_cents?: never
+          name?: string | null
+          price_display_text?: string | null
+          product_kind?: string | null
+          product_type?: string | null
+          restricted_category?: string | null
+          return_policy_days?: number | null
+          return_policy_note?: string | null
+          shipping_options?: string | null
+          shipping_profile_id?: string | null
+          ships_to_override?: string[] | null
+          slug?: string | null
+          tags?: string[] | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_products_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_products_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mp_shipping_profile_fk"
+            columns: ["shipping_profile_id", "listing_id"]
+            isOneToOne: false
+            referencedRelation: "shipping_profiles"
+            referencedColumns: ["id", "listing_id"]
+          },
+        ]
+      }
     }
     Functions: {
       account_can_post: { Args: { p_user_id: string }; Returns: boolean }
@@ -4717,6 +5243,14 @@ export type Database = {
       listing_place_text: {
         Args: { p_city_id: string; p_listing_id: string }
         Returns: string
+      }
+      marketplace_product_is_purchasable: {
+        Args: { p_product_id: string }
+        Returns: boolean
+      }
+      marketplace_variant_in_stock: {
+        Args: { p_variant_id: string }
+        Returns: boolean
       }
       messaging_restricted: { Args: { p_listing_id: string }; Returns: boolean }
       nearest_us_place: {

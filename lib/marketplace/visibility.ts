@@ -14,6 +14,11 @@ import { canAccess, TIER_RANK } from '@/lib/stripe/features'
 // The public marketplace pages read through the service client, which skips
 // RLS, so each of them filters on these tiers itself. Migration
 // 20261028000000 applies the same rule in RLS for every other reader.
+//
+// Ticket 221: for products this is now part of a wider rule, "can be bought
+// now", which the marketplace_purchasable_products view applies
+// (lib/marketplace/purchasable.ts). Public product reads go through that view;
+// services still use these tiers directly.
 
 /** Tiers whose products and services are public. Matches the RLS policy. */
 export const STOREFRONT_TIERS = Object.keys(TIER_RANK).filter((t) => canAccess(t, 'storefront'))

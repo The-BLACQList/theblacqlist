@@ -29,6 +29,13 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js'
  * section, with Shop All pointing at the vendor page; the Starter seller's
  * page shows no Shop. playwright.config.ts turns FEATURE_MARKETPLACE_OPEN on.
  *
+ * Ticket 221 (20261222000000): public pages show a product only while it can be
+ * bought now, and only with FEATURE_CART on (playwright.config.ts turns it on).
+ * So each fixture product is set up to sell: approved, a shipping profile, a
+ * seller account with charges and payouts on, and a variant in stock. The
+ * Starter product gets the same, so its page tier is the one thing hiding it.
+ * A second Growth product has its only variant at 0 and must stay hidden.
+ *
  * Hermetic by design, matching e2e/analytics-emission.spec.ts: creates and
  * deletes its own listings (the product row cascades on listing delete), so it
  * does not assume a particular database's contents.
@@ -148,29 +155,71 @@ test.beforeAll(async () => {
   ])
 
   // The seller's product is what makes it a storefront despite not being
-  // vendor-typed. Must be status 'active' — the page only counts active rows.
-  const { error: productError } = await svc.from('marketplace_products').insert([
-    {
-      listing_id: sellerId,
-      name: `E2E Fixture Product ${RUN_ID}`,
-      slug: `e2e-product-${RUN_ID}`,
-      global_slug: `e2e-product-${RUN_ID}`,
-      status: 'active',
-    },
-    {
-      listing_id: starterSellerId,
-      name: `E2E Starter Product ${RUN_ID}`,
-      slug: `e2e-starter-product-${RUN_ID}`,
-      global_slug: `e2e-starter-product-${RUN_ID}`,
-      status: 'active',
-    },
-  ])
+  // vendor-typed. It must be purchasable (ticket 221): active and approved,
+  // shipped from a profile on its own page, a seller account with charges and
+  // payouts on, and a variant in stock. The service role writes the review
+  // fields; the review guard only stops sellers.
+  const sellers = [sellerId, starterSellerId]
+  const { error: accountError } = await svc.from('seller_accounts').insert(
+    sellers.map((id) => ({ listing_id: id, charges_enabled: true, payouts_enabled: true }))
+  )
+  expect(accountError, `fixture seller account insert failed: ${accountError?.message}`).toBeNull()
+
+  const { data: profiles, error: profileError } = await svc
+    .from('shipping_profiles')
+    .insert(sellers.map((id) => ({ listing_id: id, name: 'Standard' })))
+    .select('id, listing_id')
+  expect(profileError, `fixture shipping profile insert failed: ${profileError?.message}`).toBeNull()
+  const profileFor = (id: string) =>
+    (profiles as { id: string; listing_id: string }[]).find((p) => p.listing_id === id)!.id
+
+  const approved = { status: 'active', review_status: 'approved', approved_at: new Date().toISOString() }
+  const { data: products, error: productError } = await svc
+    .from('marketplace_products')
+    .insert([
+      {
+        listing_id: sellerId,
+        name: `E2E Fixture Product ${RUN_ID}`,
+        slug: `e2e-product-${RUN_ID}`,
+        global_slug: `e2e-product-${RUN_ID}`,
+        shipping_profile_id: profileFor(sellerId),
+        ...approved,
+      },
+      {
+        listing_id: sellerId,
+        name: `E2E Sold Out Product ${RUN_ID}`,
+        slug: `e2e-sold-out-${RUN_ID}`,
+        global_slug: `e2e-sold-out-${RUN_ID}`,
+        shipping_profile_id: profileFor(sellerId),
+        ...approved,
+      },
+      {
+        listing_id: starterSellerId,
+        name: `E2E Starter Product ${RUN_ID}`,
+        slug: `e2e-starter-product-${RUN_ID}`,
+        global_slug: `e2e-starter-product-${RUN_ID}`,
+        shipping_profile_id: profileFor(starterSellerId),
+        ...approved,
+      },
+    ])
+    .select('id, slug')
   expect(productError, `fixture product insert failed: ${productError?.message}`).toBeNull()
+
+  const { error: variantError } = await svc.from('product_variants').insert(
+    (products as { id: string; slug: string }[]).map((p) => ({
+      product_id: p.id,
+      price_cents: 2500,
+      stock_mode: 'tracked',
+      quantity: p.slug.startsWith('e2e-sold-out') ? 0 : 5,
+    }))
+  )
+  expect(variantError, `fixture variant insert failed: ${variantError?.message}`).toBeNull()
 })
 
 test.afterAll(async () => {
   if (listingIds.length === 0) return
-  // marketplace_products.listing_id is ON DELETE CASCADE — the product goes too.
+  // Products, variants, shipping profiles and seller accounts all cascade on
+  // listing delete.
   await svc.from('listings').delete().in('id', listingIds)
 })
 
@@ -219,6 +268,17 @@ test.describe('vendor storefront', () => {
 
     await expect(page.getByRole('heading', { name: SELLER_NAME })).toBeVisible()
     await expect(page.getByText(`E2E Fixture Product ${RUN_ID}`)).toBeVisible()
+  })
+
+  test('a sold-out product is hidden, on the storefront and at its own address (221)', async ({
+    page,
+  }) => {
+    await page.goto(`/vendors/${SELLER_SLUG}`)
+    await expect(page.getByText(`E2E Fixture Product ${RUN_ID}`)).toBeVisible()
+    await expect(page.getByText(`E2E Sold Out Product ${RUN_ID}`)).toHaveCount(0)
+
+    const response = await page.goto(`/marketplace/products/e2e-sold-out-${RUN_ID}`)
+    expect(response?.status(), 'a sold-out product page is not found').toBe(404)
   })
 
   test('a non-vendor listing with nothing to sell is not a storefront — 404 (4.4a)', async ({

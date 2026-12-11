@@ -203,7 +203,7 @@
 | [203](203-owner-cue.md) | Cue for business owners, on the dashboard | V1.5 | P1 | 169, 138 | In progress | Round 2 part E; reverses 147 decision 6 for the dashboard only; prod waits for a privacy update |
 | [205](205-title-case.md) | Title Case across the site | V1.5 | P1 | — | Done | Founder 2026-11-14; PR #333 merged 2026-11-15 (6b3434b); migration applied staging and prod |
 | [210](210-shop-label-and-hero.md) | Call it Shop, and fix the Marketplace hero line | V1.5 | P1 | none | Merged #510 into `staging/shop` | Shop workshop Q8 A; copy only; was workshop 183 |
-| [211](211-brand-directory.md) | Brand directory, departments and price ranges | V1.5 | P1 | none | PR open into `staging/shop` | Shop workshop Q1 C, Q2 B; migration at GATE-DATA; counsel on the source rule |
+| [211](211-brand-directory.md) | Brand directory, departments and price ranges | V1.5 | P1 | none | Merged #511 into `staging/shop` | Shop workshop Q1 C, Q2 B; migration at GATE-DATA; counsel on the source rule |
 | [212](212-brand-claim-attest.md) | A brand claims its directory entry and attests | V1.5 | P2 | 211 | Ready | Shop workshop Q1 C; attest text needs counsel |
 | [213](213-stores-and-stockists.md) | Stores and stockists, added by the brand and reviewed | V1.5 | P1 | 211 | Ready | Shop workshop Q4 A; migration at GATE-DATA |
 | [214](214-my-stores.md) | My stores, a one-time sheet and a header chip | V1.5 | P1 | 213 | Ready | Shop workshop S4 B, Q9 C; migration; Privacy pass |
@@ -213,7 +213,7 @@
 | [218](218-cue-shop-my-list.md) | Cue shops a list, grouped by where you buy | V1.5 | P1 | 169, 211, 213, 214, 215, 225 | Ready | Shop workshop S2 B, Q3 B, Q6 A; Ships to you becomes Add to cart |
 | [219](219-saved-lists.md) | Saved lists, "Shop this list again" and "Add list to cart" | V1.5 | P2 | 218 | Ready | Shop workshop S7 A, Q5 A; migration; Privacy pass |
 | [220](220-marketplace-legal-and-go-live-packet.md) | Marketplace legal set, counsel and CPA packet | V1.5 | P0 | none | In progress | Founder 2026-11-13; drafts only, `[Needs professional review]` |
-| [221](221-catalog-schema-variants-stock.md) | Catalog schema: variants, stock, images, files, shipping, purchasable view | V1.5 | P1 | 211 | Ready | Founder 2026-11-13: sold-out removed; migration at GATE-DATA |
+| [221](221-catalog-schema-variants-stock.md) | Catalog schema: variants, stock, images, files, shipping, purchasable view | V1.5 | P1 | 211 | PR open into `staging/shop` | Founder 2026-11-13: sold-out removed; migration at GATE-DATA |
 | [222](222-product-editor-photos-provenance.md) | Product editor, photo uploads with AI provenance check and attestation | V1.5 | P1 | 221 | Ready | Founder 2026-11-13 pick 4: real photos for physical items |
 | [223](223-product-review-reports-strikes.md) | Product review queue, spot checks, listing reports and strikes | V1.5 | P1 | 221, 222 | Ready | Founder 2026-11-13 pick 4 |
 | [224](224-seller-payments-onboarding.md) | Seller payments onboarding: Stripe Connect, seller agreement, INFORM | V1.5 | P1 | 221 | Ready | Test mode; Connect application GATE-SPEND |
