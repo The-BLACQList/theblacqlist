@@ -7,7 +7,7 @@ import { STOREFRONT_TIERS } from '@/lib/marketplace/visibility'
 import { ProductCard } from '@/components/marketplace/ProductCard'
 
 export const metadata: Metadata = {
-  title: 'Products | Marketplace',
+  title: 'Products | Shop',
   description: 'Browse products from Black-owned businesses. Shop local, ship nationwide.',
 }
 
@@ -47,7 +47,7 @@ export default async function MarketplaceProductsPage() {
             <ol className="flex items-center gap-1.5 font-body text-xs text-charcoal-faint">
               <li>
                 <Link href="/marketplace" className="hover:text-charcoal">
-                  Marketplace
+                  Shop
                 </Link>
               </li>
               <li aria-hidden="true">/</li>

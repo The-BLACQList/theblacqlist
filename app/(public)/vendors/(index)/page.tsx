@@ -6,7 +6,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { STOREFRONT_TIERS } from '@/lib/marketplace/visibility'
 
 export const metadata: Metadata = {
-  title: 'Storefronts | Marketplace',
+  title: 'Storefronts | Shop',
   description:
     'Browse Black-owned storefronts on The BLACQList. Shop products, book services, and buy direct from the business.',
 }
@@ -146,7 +146,7 @@ export default async function VendorsIndexPage() {
             <ol className="flex items-center gap-1.5 font-body text-xs text-charcoal-faint">
               <li>
                 <Link href="/marketplace" className="hover:text-charcoal">
-                  Marketplace
+                  Shop
                 </Link>
               </li>
               <li aria-hidden="true">/</li>
@@ -188,7 +188,7 @@ export default async function VendorsIndexPage() {
               href="/marketplace"
               className="inline-flex items-center gap-1.5 mt-5 h-10 px-5 rounded-full bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold transition-colors min-h-[44px]"
             >
-              Browse the Marketplace <ArrowRight className="size-4" aria-hidden="true" />
+              Browse the Shop <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
         ) : storefronts.length === 0 ? (

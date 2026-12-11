@@ -27,11 +27,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     .in('listings.tier', STOREFRONT_TIERS)
     .maybeSingle()
 
-  if (!data) return { title: 'Service | Marketplace' }
+  if (!data) return { title: 'Service | Shop' }
 
   return {
-    title: `${data.name} | Marketplace`,
-    description: data.description ?? `Book ${data.name} on The BLACQList Marketplace.`,
+    title: `${data.name} | Shop`,
+    description: data.description ?? `Book ${data.name} on The BLACQList Shop.`,
   }
 }
 
@@ -110,7 +110,7 @@ export default async function ServiceDetailPage({ params }: Props) {
           <ol className="flex items-center gap-1.5 font-body text-xs text-charcoal-faint">
             <li>
               <Link href="/marketplace" className="hover:text-charcoal">
-                Marketplace
+                Shop
               </Link>
             </li>
             <li aria-hidden="true">/</li>

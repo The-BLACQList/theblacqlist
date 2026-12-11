@@ -35,7 +35,7 @@ export interface SoonFeatureConfig {
 export const SOON_FEATURES: Record<SoonFeature, SoonFeatureConfig> = {
   marketplace: {
     flag: 'marketplaceOpen',
-    name: 'The Marketplace',
+    name: 'The Shop',
     home: '/marketplace',
     // /for-vendors is left open on purpose. It already says selling isn't open
     // and carries its own vendor waitlist. The owner's Products and Services

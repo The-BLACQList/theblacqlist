@@ -79,11 +79,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
   const storefront = await getStorefront(slug)
 
-  if (!storefront) return { title: 'Vendor | Marketplace' }
+  if (!storefront) return { title: 'Vendor | Shop' }
 
   const { listing } = storefront
   return {
-    title: `${listing.name} | Marketplace`,
+    title: `${listing.name} | Shop`,
     description:
       listing.tagline ?? `Shop products and services from ${listing.name} on The BLACQList.`,
   }
@@ -133,7 +133,7 @@ export default async function VendorStorefrontPage({ params }: Props) {
             <ol className="flex items-center gap-1.5 font-body text-xs text-charcoal-faint">
               <li>
                 <Link href="/marketplace" className="hover:text-charcoal">
-                  Marketplace
+                  Shop
                 </Link>
               </li>
               <li aria-hidden="true">/</li>
@@ -234,7 +234,7 @@ export default async function VendorStorefrontPage({ params }: Props) {
           className="inline-flex items-center gap-1.5 font-subhead text-xs text-charcoal-faint hover:text-charcoal"
         >
           <ArrowLeft className="size-3" aria-hidden="true" />
-          Back to Marketplace
+          Back to Shop
         </Link>
       </div>
     </div>

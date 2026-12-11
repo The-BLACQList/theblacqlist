@@ -94,7 +94,7 @@ const columns: FooterColumn[] = [
       { label: 'Collections', href: '/collections', active: true },
       { label: 'Events', href: '/events', active: true },
       { label: 'Jobs', href: '/jobs', active: true, soon: 'jobs' },
-      { label: 'Marketplace', href: '/marketplace', active: true, soon: 'marketplace' },
+      { label: 'Shop', href: '/marketplace', active: true, soon: 'marketplace' },
       { label: 'The Collective', href: '/flow-map', active: true, soon: 'collective' },
       { label: 'BLACQLight', href: '/blacqlight', active: true },
     ],
