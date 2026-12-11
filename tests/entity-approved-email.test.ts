@@ -31,13 +31,10 @@ describe('with a listing URL', () => {
     expect(html).toContain(LISTING)
   })
 
-  it('says the site is still gated — the owner may need to sign in to see it', async () => {
-    // This sentence is the reason the template exists this week rather than
-    // after the flip. Without it an owner clicks through, lands on
-    // /coming-soon, and concludes the approval did not work.
+  it('no longer says the site is gated (public since D0, 2026-12-08; ticket 359)', async () => {
     const html = await render(EntityApprovedEmail({ listingName: LISTING, listingUrl: LISTING_URL }))
-    expect(html).toMatch(/private preview/i)
-    expect(html).toMatch(/signed in/i)
+    expect(html).not.toMatch(/private preview/i)
+    expect(html).not.toMatch(/signed in/i)
   })
 })
 

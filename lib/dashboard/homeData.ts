@@ -4,6 +4,8 @@ import type { createClient } from '@/lib/supabase/server'
 import { pagePeriodCounts } from '@/lib/analytics/pageCounts'
 import { summarizeInsights } from '@/lib/analytics/advanced'
 import { dailySeries, type DailySeries } from '@/lib/dashboard/home'
+import { ANALYTICS_EVENTS } from '@/lib/analytics/constants'
+import { OWNER_SHARE_SOURCE } from '@/lib/dashboard/shareCard'
 
 type Client = Awaited<ReturnType<typeof createClient>>
 
@@ -62,4 +64,21 @@ export async function countReviewsToAnswer(supabase: Client, listingId: string):
     .eq('status', 'published')
     .is('owner_response', null)
   return error ? 0 : (count ?? 0)
+}
+
+/**
+ * Has the owner shared this page from the dashboard? Owners can read their own
+ * page's events (RLS "owner read own listing events"). A failed read counts as
+ * not shared, so the worst case is the card showing once more. A yes or no on
+ * the owner's own action, never a figure, so it runs on every plan (ticket 359).
+ */
+export async function hasOwnerShared(supabase: Client, listingId: string): Promise<boolean> {
+  const { count, error } = await supabase
+    .from('analytics_events')
+    .select('id', { count: 'exact', head: true })
+    .eq('event_name', ANALYTICS_EVENTS.SHARE_INITIATED)
+    .eq('entity_type', 'listing')
+    .eq('entity_id', listingId)
+    .eq('properties->>source', OWNER_SHARE_SOURCE)
+  return !error && (count ?? 0) > 0
 }

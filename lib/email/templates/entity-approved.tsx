@@ -39,6 +39,12 @@ interface EntityApprovedEmailProps {
   ownerManages?: boolean
   /** Jobs is open at send time; adds the post-a-job line and button. */
   postJobOpen?: boolean
+  /**
+   * The page's id when the person getting this email owns it (ticket 359).
+   * Adds Share Your Page, which opens the share sheet on their dashboard. Null
+   * for a community submission: that person can't share as the owner.
+   */
+  shareListingId?: string | null
 }
 
 export function EntityApprovedEmail({
@@ -47,6 +53,7 @@ export function EntityApprovedEmail({
   siteUrl = 'https://theblacqlist.com',
   ownerManages = false,
   postJobOpen = false,
+  shareListingId = null,
 }: EntityApprovedEmailProps) {
   const showPostJob = ownerManages && postJobOpen
   return (
@@ -74,14 +81,27 @@ export function EntityApprovedEmail({
                 {showPostJob && ` ${OWNER_CAN_POST_JOB_LINE}`}
               </Text>
             )}
-            <Text style={paragraph}>
-              The site is still in private preview, so you may need to be signed in to see your
-              page. Once we open to the public, anyone with the link will be able to view it.
-            </Text>
+            {shareListingId && (
+              <Text style={paragraph}>
+                Let your people know where to find you. Share a post that says &ldquo;Check out my
+                business on The BLACQList&rdquo;, ready for your story or feed.
+              </Text>
+            )}
 
             <Button href={listingUrl ?? `${siteUrl}/dashboard`} style={button}>
               {listingUrl ? 'View Your Listing' : 'Go to Your Dashboard'}
             </Button>
+            {shareListingId && (
+              <>
+                {' '}
+                <Button
+                  href={`${siteUrl}/dashboard?share=${encodeURIComponent(shareListingId)}`}
+                  style={secondaryButton}
+                >
+                  Share Your Page
+                </Button>
+              </>
+            )}
             {showPostJob && (
               <>
                 {' '}
