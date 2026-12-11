@@ -9,7 +9,7 @@ import { ProductCard } from '@/components/marketplace/ProductCard'
 import { ServiceCard } from '@/components/marketplace/ServiceCard'
 
 export const metadata: Metadata = {
-  title: 'Marketplace',
+  title: 'Shop',
   description:
     'Shop products and book services from Black-owned businesses. Visit their storefronts and keep the dollar circulating.',
 }
@@ -79,14 +79,13 @@ export default async function MarketplacePage() {
       <section className="bg-brand-black py-16 md:py-20">
         <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
           <p className="font-subhead text-xs font-semibold text-gold uppercase tracking-widest mb-3">
-            The BLACQList Marketplace
+            The BLACQList Shop
           </p>
           <h1 className="font-headline text-4xl md:text-5xl text-white leading-tight max-w-2xl">
             Shop Black. Book Black. <span className="text-gold">Keep the dollar moving.</span>
           </h1>
           <p className="font-body text-base text-white/60 mt-4 max-w-xl">
-            Products and services from verified Black-owned businesses. Every purchase is a vote for
-            the community.
+            Products and services from Black-owned businesses, in one place.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 mt-8">
             <Link

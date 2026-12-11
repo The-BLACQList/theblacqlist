@@ -7,7 +7,7 @@ import { STOREFRONT_TIERS } from '@/lib/marketplace/visibility'
 import { ServiceCard } from '@/components/marketplace/ServiceCard'
 
 export const metadata: Metadata = {
-  title: 'Services | Marketplace',
+  title: 'Services | Shop',
   description: 'Book and hire services from Black-owned businesses. Virtual, in-person, and more.',
 }
 
@@ -46,7 +46,7 @@ export default async function MarketplaceServicesPage() {
             <ol className="flex items-center gap-1.5 font-body text-xs text-charcoal-faint">
               <li>
                 <Link href="/marketplace" className="hover:text-charcoal">
-                  Marketplace
+                  Shop
                 </Link>
               </li>
               <li aria-hidden="true">/</li>

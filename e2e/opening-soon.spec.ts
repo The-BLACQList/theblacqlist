@@ -47,7 +47,7 @@ test.describe('Opening-soon covers', () => {
   })
 
   for (const [path, name] of [
-    ['/marketplace', 'The Marketplace'],
+    ['/marketplace', 'The Shop'],
     ['/jobs', 'Jobs'],
   ] as const) {
     test(`${path} shows the cover while covered`, async ({ page, request }) => {
