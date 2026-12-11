@@ -39,6 +39,8 @@ export interface ShellFlags {
   bookings: boolean
   /** marketplaceOpen: Products and Services show under the page tools (ticket 308). */
   shop: boolean
+  /** marketplaceOpen and cart: Sell in the Shop shows under the page tools (ticket 224). */
+  sell?: boolean
   /** The Collective isn't open yet (ticket 122): one row with a Soon pill. */
   collectiveSoon: boolean
 }
@@ -128,6 +130,7 @@ export function pageToolGroups(
               { href: '/dashboard/services', label: 'Services' },
             ]
           : []),
+        ...(flags.shop && flags.sell ? [{ href: '/dashboard/sell', label: 'Sell in the Shop' }] : []),
         { href: `/dashboard/pages/${pageId}/offerings`, label: 'Offerings' },
         { href: `/dashboard/pages/${pageId}/events`, label: 'Events' },
         ...(flags.bookings

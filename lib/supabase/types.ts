@@ -4270,33 +4270,87 @@ export type Database = {
       }
       seller_accounts: {
         Row: {
+          agreement_accepted_at: string | null
+          agreement_accepted_by: string | null
+          agreement_version: string | null
           charges_enabled: boolean
+          contact_email: string | null
+          contact_phone: string | null
           created_at: string
+          deauthorized_at: string | null
           details_submitted: boolean
+          disabled_reason: string | null
           id: string
+          inform_certified_at: string | null
+          inform_checked_at: string | null
+          inform_details: Json | null
+          inform_required_at: string | null
+          inform_status: string
+          inform_verified_at: string | null
           listing_id: string
           payouts_enabled: boolean
+          payouts_ready_at: string | null
+          requirements: Json
+          return_policy: string | null
+          revenue_12m_cents: number
+          sales_12m_count: number
           stripe_account_id: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          agreement_accepted_at?: string | null
+          agreement_accepted_by?: string | null
+          agreement_version?: string | null
           charges_enabled?: boolean
+          contact_email?: string | null
+          contact_phone?: string | null
           created_at?: string
+          deauthorized_at?: string | null
           details_submitted?: boolean
+          disabled_reason?: string | null
           id?: string
+          inform_certified_at?: string | null
+          inform_checked_at?: string | null
+          inform_details?: Json | null
+          inform_required_at?: string | null
+          inform_status?: string
+          inform_verified_at?: string | null
           listing_id: string
           payouts_enabled?: boolean
+          payouts_ready_at?: string | null
+          requirements?: Json
+          return_policy?: string | null
+          revenue_12m_cents?: number
+          sales_12m_count?: number
           stripe_account_id?: string | null
           updated_at?: string
         }
         Update: {
+          agreement_accepted_at?: string | null
+          agreement_accepted_by?: string | null
+          agreement_version?: string | null
           charges_enabled?: boolean
+          contact_email?: string | null
+          contact_phone?: string | null
           created_at?: string
+          deauthorized_at?: string | null
           details_submitted?: boolean
+          disabled_reason?: string | null
           id?: string
+          inform_certified_at?: string | null
+          inform_checked_at?: string | null
+          inform_details?: Json | null
+          inform_required_at?: string | null
+          inform_status?: string
+          inform_verified_at?: string | null
           listing_id?: string
           payouts_enabled?: boolean
+          payouts_ready_at?: string | null
+          requirements?: Json
+          return_policy?: string | null
+          revenue_12m_cents?: number
+          sales_12m_count?: number
           stripe_account_id?: string | null
           updated_at?: string
         }
@@ -5349,6 +5403,10 @@ export type Database = {
       marketplace_product_media_ready: {
         Args: { p_product_id: string }
         Returns: boolean
+      }
+      marketplace_seller_disclosure: {
+        Args: { p_listing_id: string }
+        Returns: Json
       }
       marketplace_variant_in_stock: {
         Args: { p_variant_id: string }

@@ -2,6 +2,18 @@ import type { ReactElement } from 'react'
 import { render } from '@react-email/components'
 
 import {
+  INFORM_PAUSED_SUBJECT,
+  INFORM_REQUIRED_SUBJECT,
+  INFORM_YEARLY_SUBJECT,
+  InformPausedEmail,
+  InformRequiredEmail,
+  InformYearlyEmail,
+  PAYOUT_FAILED_SUBJECT,
+  PAYOUTS_READY_SUBJECT,
+  PayoutFailedEmail,
+  PayoutsReadyEmail,
+  STRIPE_NEEDS_INFO_SUBJECT,
+  StripeNeedsInfoEmail,
   PROOF_HIDDEN_SUBJECT,
   PROOF_REMINDER_SUBJECT,
   PROOF_REQUESTED_SUBJECT,
@@ -18,7 +30,7 @@ import {
   SellerSuspendedEmail,
 } from '@/lib/email/templates/shop-seller'
 
-// Ticket 223: the Shop seller emails, rendered with sample words so the
+// Tickets 223 and 224: the Shop seller emails, rendered with sample words so the
 // founder can read them before a real seller gets one. Nothing is sent here.
 
 const PRODUCT = 'Shea Butter Body Cream'
@@ -83,6 +95,37 @@ export const SHOP_SELLER_PREVIEWS: { key: string; subject: string; email: ReactE
     subject: PROOF_HIDDEN_SUBJECT,
     email: <ProofHiddenEmail productName={PRODUCT} shopName={SHOP} />,
   },
+  // Ticket 224: payouts and the INFORM Act.
+  {
+    key: 'payouts-ready',
+    subject: PAYOUTS_READY_SUBJECT,
+    email: <PayoutsReadyEmail shopName={SHOP} />,
+  },
+  {
+    key: 'stripe-needs-info',
+    subject: STRIPE_NEEDS_INFO_SUBJECT,
+    email: <StripeNeedsInfoEmail shopName={SHOP} needs={['Your Bank Account', 'a Photo ID']} dueBy="December 18, 2026" />,
+  },
+  {
+    key: 'payout-failed',
+    subject: PAYOUT_FAILED_SUBJECT,
+    email: <PayoutFailedEmail amount="$124.50" reason="The bank account number could not be found." />,
+  },
+  {
+    key: 'inform-required',
+    subject: INFORM_REQUIRED_SUBJECT,
+    email: <InformRequiredEmail shopName={SHOP} dueBy="December 21, 2026" />,
+  },
+  {
+    key: 'inform-yearly',
+    subject: INFORM_YEARLY_SUBJECT,
+    email: <InformYearlyEmail shopName={SHOP} dueBy="December 21, 2026" />,
+  },
+  {
+    key: 'inform-paused',
+    subject: INFORM_PAUSED_SUBJECT,
+    email: <InformPausedEmail shopName={SHOP} />,
+  },
 ]
 
 export async function ShopSellerEmailPreviews() {
@@ -94,7 +137,8 @@ export async function ShopSellerEmailPreviews() {
       <div>
         <h2 className="font-headline text-xl text-brand-black">Shop Seller Emails</h2>
         <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-          What a seller gets after a review, a strike or a Proof Photo request. Sample words, nothing is sent.
+          What a seller gets after a review, a strike, a Proof Photo request, a payout change or an INFORM notice.
+          Sample words, nothing is sent.
         </p>
       </div>
       {rendered.map((p) => (

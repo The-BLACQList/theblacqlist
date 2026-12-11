@@ -4,8 +4,9 @@ import { Body, Button, Container, Head, Html, Preview, Section, Text } from '@re
 // Ticket 223 (+355). The emails a Shop seller gets when a person looks at a
 // product: approved, not approved, a strike, the shop paused at 3 strikes,
 // and the Proof Photo request with its day 5 reminder and day 8 hidden
-// notice. Same look as account-standing-layout.tsx. Previews on
-// /admin/email-preview.
+// notice. Ticket 224 adds payouts (set up, Stripe needs more, a payout
+// bounced) and the INFORM Act notices. Same look as
+// account-standing-layout.tsx. Previews on /admin/email-preview.
 
 const SITE = 'https://theblacqlist.com'
 
@@ -305,6 +306,181 @@ export function ProofHiddenEmail({
         Send one any time and the product comes back once we approve it.
       </P>
       <ProofHowTo shopName={shopName} />
+    </ShopSellerLayout>
+  )
+}
+
+// ─── Payouts (ticket 224) ────────────────────────────────────────────────────
+
+const sellUrl = (siteUrl: string) => `${siteUrl}/dashboard/sell`
+
+export const PAYOUTS_READY_SUBJECT = 'Payouts Are Set Up'
+export const STRIPE_NEEDS_INFO_SUBJECT = 'Stripe Needs More Information'
+export const PAYOUT_FAILED_SUBJECT = 'A Payout Did Not Reach Your Bank'
+
+export function PayoutsReadyEmail({ shopName, siteUrl = SITE }: { shopName: string; siteUrl?: string }) {
+  return (
+    <ShopSellerLayout
+      preview={`Stripe finished checking ${shopName}. You can be paid for Shop orders.`}
+      eyebrow="Shop Setup"
+      heading="Your payouts are set up."
+      buttonLabel="Finish Your Shop Setup"
+      buttonUrl={sellUrl(siteUrl)}
+    >
+      <P>
+        Stripe finished checking the details for {shopName}. When a shopper buys from you, your money goes to your
+        Stripe account once you mark the order shipped, and Stripe pays it to your bank every Monday.
+      </P>
+      <Box label="What’s Next">
+        Finish the steps left on your setup page. We look at a new shop’s first 3 products before they show in the
+        Shop, which usually takes 1 to 2 business days.
+      </Box>
+    </ShopSellerLayout>
+  )
+}
+
+export function StripeNeedsInfoEmail({
+  shopName,
+  needs,
+  dueBy,
+  siteUrl = SITE,
+}: {
+  shopName: string
+  /** Plain words from requirementLabels(), e.g. "Your Bank Account". */
+  needs: string[]
+  /** "December 18, 2026", when Stripe set a deadline. */
+  dueBy?: string | null
+  siteUrl?: string
+}) {
+  return (
+    <ShopSellerLayout
+      preview={`Stripe needs a few more details for ${shopName} to keep payouts going.`}
+      eyebrow="Shop Payouts"
+      heading="Stripe needs more information."
+      buttonLabel="Update Your Details"
+      buttonUrl={sellUrl(siteUrl)}
+    >
+      <P>
+        Stripe, who pays sellers for us, needs a few more details for {shopName}
+        {dueBy ? ` by ${dueBy}` : ''}. Until then, payouts may pause and your products may leave the Shop.
+      </P>
+      {needs.length > 0 && <Box label="What Stripe Needs">{needs.join(', ')}</Box>}
+      <P>It takes a few minutes. Open your setup page and pick Payouts with Stripe.</P>
+    </ShopSellerLayout>
+  )
+}
+
+export function PayoutFailedEmail({
+  amount,
+  reason,
+  siteUrl = SITE,
+}: {
+  /** "$124.50" */
+  amount: string
+  /** Stripe's failure message, or a plain fallback. */
+  reason: string
+  siteUrl?: string
+}) {
+  return (
+    <ShopSellerLayout
+      preview={`Your bank sent back a payout of ${amount}. Check your bank details with Stripe.`}
+      eyebrow="Shop Payouts"
+      heading={`A payout of ${amount} did not reach your bank.`}
+      buttonLabel="Check Your Bank Details"
+      buttonUrl={sellUrl(siteUrl)}
+    >
+      <P>Your bank sent the payout back to Stripe. The money is safe in your Stripe balance.</P>
+      <Box label="What the Bank Said">{reason}</Box>
+      <P>
+        Open your setup page and pick See Payouts to check or change your bank account. Stripe tries again once it
+        is fixed.
+      </P>
+    </ShopSellerLayout>
+  )
+}
+
+// ─── INFORM Act (ticket 224) ─────────────────────────────────────────────────
+
+export const INFORM_REQUIRED_SUBJECT = 'We Need Your Seller Details'
+export const INFORM_YEARLY_SUBJECT = 'Please Check Your Seller Details'
+export const INFORM_PAUSED_SUBJECT = 'Your Shop Sales Are Paused'
+
+function InformWhy() {
+  return (
+    <Box label="Why We Ask">
+      A US law, the INFORM Consumers Act, asks online marketplaces to collect contact details from sellers with 200 or
+      more sales and $5,000 or more in a year. Stripe already holds your bank and tax details, so we only need your
+      name, address, email and phone.
+    </Box>
+  )
+}
+
+export function InformRequiredEmail({
+  shopName,
+  dueBy,
+  siteUrl = SITE,
+}: {
+  shopName: string
+  /** "December 21, 2026" */
+  dueBy: string
+  siteUrl?: string
+}) {
+  return (
+    <ShopSellerLayout
+      preview={`${shopName} has passed 200 sales. Please add your seller details by ${dueBy}.`}
+      eyebrow="Shop Update"
+      heading={`Congratulations, ${shopName} has passed 200 sales.`}
+      buttonLabel="Add Your Seller Details"
+      buttonUrl={sellUrl(siteUrl)}
+    >
+      <P>Please add your seller details by {dueBy}. It takes about 2 minutes.</P>
+      <InformWhy />
+      <P>If we don’t have them by {dueBy}, we pause your sales in the Shop until you add them. This is not a strike.</P>
+    </ShopSellerLayout>
+  )
+}
+
+export function InformYearlyEmail({
+  shopName,
+  dueBy,
+  siteUrl = SITE,
+}: {
+  shopName: string
+  dueBy: string
+  siteUrl?: string
+}) {
+  return (
+    <ShopSellerLayout
+      preview={`Once a year we ask you to check the seller details for ${shopName}.`}
+      eyebrow="Shop Update"
+      heading="Please check your seller details."
+      buttonLabel="Check Your Seller Details"
+      buttonUrl={sellUrl(siteUrl)}
+    >
+      <P>
+        Once a year we need you to check the seller details for {shopName}. Please confirm they’re current, or update
+        them, by {dueBy}.
+      </P>
+      <InformWhy />
+    </ShopSellerLayout>
+  )
+}
+
+export function InformPausedEmail({ shopName, siteUrl = SITE }: { shopName: string; siteUrl?: string }) {
+  return (
+    <ShopSellerLayout
+      preview={`Sales for ${shopName} are paused until you add your seller details.`}
+      eyebrow="Shop Update"
+      heading="Your Shop sales are paused."
+      buttonLabel="Add Your Seller Details"
+      buttonUrl={sellUrl(siteUrl)}
+    >
+      <P>
+        We didn’t get your seller details in time, so your products are out of the Shop for now. This is not a strike.
+        Add them any time and your products come back.
+      </P>
+      <P>Please still ship any open orders. Payouts for them carry on.</P>
+      <InformWhy />
     </ShopSellerLayout>
   )
 }
