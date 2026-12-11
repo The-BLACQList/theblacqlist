@@ -213,8 +213,8 @@
 | [218](218-cue-shop-my-list.md) | Cue shops a list, grouped by where you buy | V1.5 | P1 | 169, 211, 213, 214, 215, 225 | Ready | Shop workshop S2 B, Q3 B, Q6 A; Ships to you becomes Add to cart |
 | [219](219-saved-lists.md) | Saved lists, "Shop this list again" and "Add list to cart" | V1.5 | P2 | 218 | Ready | Shop workshop S7 A, Q5 A; migration; Privacy pass |
 | [220](220-marketplace-legal-and-go-live-packet.md) | Marketplace legal set, counsel and CPA packet | V1.5 | P0 | none | In progress | Founder 2026-11-13; drafts only, `[Needs professional review]` |
-| [221](221-catalog-schema-variants-stock.md) | Catalog schema: variants, stock, images, files, shipping, purchasable view | V1.5 | P1 | 211 | PR open into `staging/shop` | Founder 2026-11-13: sold-out removed; migration at GATE-DATA |
-| [222](222-product-editor-photos-provenance.md) | Product editor, photo uploads with AI provenance check and attestation | V1.5 | P1 | 221 | Ready | Founder 2026-11-13 pick 4: real photos for physical items |
+| [221](221-catalog-schema-variants-stock.md) | Catalog schema: variants, stock, images, files, shipping, purchasable view | V1.5 | P1 | 211 | Merged into `staging/shop` #516 | Founder 2026-11-13: sold-out removed; migration at GATE-DATA |
+| [222](222-product-editor-photos-provenance.md) | Product editor, photo uploads with AI provenance check and attestation | V1.5 | P1 | 221 | PR open into `staging/shop` | Founder 2026-11-13 pick 4: real photos for physical items; 355 amends |
 | [223](223-product-review-reports-strikes.md) | Product review queue, spot checks, listing reports and strikes | V1.5 | P1 | 221, 222 | Ready | Founder 2026-11-13 pick 4 |
 | [224](224-seller-payments-onboarding.md) | Seller payments onboarding: Stripe Connect, seller agreement, INFORM | V1.5 | P1 | 221 | Ready | Test mode; Connect application GATE-SPEND |
 | [225](225-cart.md) | The cart: one cart, many shops | V1.5 | P1 | 221 | Ready | Founder 2026-11-13 pick 2; new `FEATURE_CART`, closed by default |

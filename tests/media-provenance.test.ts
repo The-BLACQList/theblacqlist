@@ -47,6 +47,7 @@ describe('checkProvenance: AI markers', () => {
       aiMade: true,
       signal: 'digital_source_type',
       detail: 'trainedAlgorithmicMedia',
+      kind: 'generated',
     })
   })
 
@@ -63,6 +64,7 @@ describe('checkProvenance: AI markers', () => {
       aiMade: true,
       signal: 'digital_source_type',
       detail: 'compositeWithTrainedAlgorithmicMedia',
+      kind: 'edited',
     })
   })
 
@@ -71,7 +73,7 @@ describe('checkProvenance: AI markers', () => {
       .jpeg()
       .withXmp(xmpPacket(`xmp:CreatorTool="Adobe Firefly">`))
       .toBuffer()
-    expect(checkProvenance(bytes)).toEqual({ aiMade: true, signal: 'xmp_tool', detail: 'Adobe Firefly' })
+    expect(checkProvenance(bytes)).toEqual({ aiMade: true, signal: 'xmp_tool', detail: 'Adobe Firefly', kind: 'edited' })
   })
 
   it('finds a generator named in the EXIF Software tag', async () => {
@@ -79,7 +81,7 @@ describe('checkProvenance: AI markers', () => {
       .withExif({ IFD0: { Software: 'Midjourney v6' } })
       .jpeg()
       .toBuffer()
-    expect(checkProvenance(bytes)).toEqual({ aiMade: true, signal: 'exif_software', detail: 'Midjourney' })
+    expect(checkProvenance(bytes)).toEqual({ aiMade: true, signal: 'exif_software', detail: 'Midjourney', kind: 'generated' })
   })
 
   // EXIF is ASCII: libexif writes the middle dot as "?", which still matches.
@@ -96,7 +98,12 @@ describe('checkProvenance: AI markers', () => {
       'parameters',
       'a loaf of bread on a table\nNegative prompt: blurry\nSteps: 30, Sampler: DPM++ 2M, CFG scale: 7, Seed: 1'
     )
-    expect(checkProvenance(bytes)).toEqual({ aiMade: true, signal: 'png_text', detail: 'Stable Diffusion' })
+    expect(checkProvenance(bytes)).toEqual({
+      aiMade: true,
+      signal: 'png_text',
+      detail: 'Stable Diffusion',
+      kind: 'generated',
+    })
   })
 
   it('finds a ComfyUI graph in a PNG', async () => {

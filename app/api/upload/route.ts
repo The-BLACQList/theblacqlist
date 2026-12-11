@@ -55,6 +55,15 @@
 //   * logo: short side under 150px           -> 422 IMAGE_TOO_SMALL
 //   * post, team                             -> unchanged
 // Gallery rows also keep the stored width and height (media_attachments).
+//
+// Shop product photos (tickets 222 and 355): media_role=product, entity_id is
+// the product id. The slot (main, real or styled), the real-photo tick, the
+// browser's ai_hint (generated or edited) and hold=1 travel with the file, and
+// lib/marketplace/productImages.ts decides. Physical products only:
+//   * fully AI-made, any slot                 -> 422 AI_IMAGE_REJECTED
+//   * AI-edited in Main or Real, no hold      -> 422 AI_IMAGE_NEEDS_SLOT
+//   * AI-edited in Main or Real, hold=1       -> saved, held for a person
+//   * Main or Real without the tick           -> 400 REAL_PHOTO_CONFIRM_REQUIRED
 // =============================================================================
 
 import { NextRequest, NextResponse } from 'next/server'
@@ -74,6 +83,10 @@ import {
   CONFIRM_REAL_ERROR,
 } from '@/lib/media/realPhotos'
 import { listingImageLimit, storeListingImage, type ListingImageRole } from '@/lib/media/storeListingImage'
+import { parseAiHint, storeProductImage } from '@/lib/marketplace/productImages'
+import { isPhotoSlot } from '@/lib/marketplace/photoPolicy'
+import { isFeatureEnabled } from '@/lib/env'
+import { SHOP_CLOSED_MESSAGE } from '@/lib/constants/marketplace'
 import {
   matchesDeclaredType,
   readSignatureHeader,
@@ -89,7 +102,8 @@ const ALLOWED_BUCKETS = new Set(['listing-media', 'verification-docs'])
 
 // 'post': a Happening now image (part F); 'team': a team member's photo
 // (ticket 107). Like a cover, neither adds a media row.
-const LISTING_MEDIA_ROLES = new Set(['logo', 'cover', 'gallery', 'post', 'team'])
+// 'product': a Shop product photo (ticket 222); entity_id is the product.
+const LISTING_MEDIA_ROLES = new Set(['logo', 'cover', 'gallery', 'post', 'team', 'product'])
 
 // A claim upload attaches to a client-generated id before any claim row exists;
 // a listing-verification upload attaches to a listing the caller must own.
@@ -206,6 +220,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return bad('Invalid purpose for verification-docs bucket.', 'VALIDATION_ERROR', 400)
   }
 
+  const slot = formData.get('slot')?.toString() ?? ''
+  if (mediaRole === 'product') {
+    if (!isFeatureEnabled('marketplaceOpen') || !isFeatureEnabled('cart')) {
+      return bad(SHOP_CLOSED_MESSAGE, 'SHOP_CLOSED', 403)
+    }
+    if (!isPhotoSlot(slot)) return bad('Choose Main, Real or Styled.', 'VALIDATION_ERROR', 400)
+  }
+
   // A gallery photo is the owner's word that it is real (ticket 300). A flyer
   // or ad the check already flagged is the one exception: the owner said so.
   const role = (mediaRole ?? 'gallery') as ListingImageRole
@@ -235,6 +257,28 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   // Listing photos share one path with the site import (ticket 127): decoded
   // and re-encoded so EXIF data, including a phone's GPS position, never
   // reaches the public bucket. See lib/media/storeListingImage.ts.
+  if (bucket === 'listing-media' && mediaRole === 'product' && isPhotoSlot(slot)) {
+    const variantId = formData.get('variant_id')?.toString() || null
+    if (variantId && !/^[0-9a-f-]{36}$/.test(variantId)) {
+      return bad('variant_id must be a valid UUID.', 'VALIDATION_ERROR', 400)
+    }
+    const alt = formData.get('alt')?.toString().trim().slice(0, 200) || null
+    const stored = await storeProductImage({
+      userId: user.id,
+      productId: entityId,
+      slot,
+      confirmed: confirmReal,
+      aiHint: parseAiHint(formData.get('ai_hint')?.toString()),
+      hold: formData.get('hold')?.toString() === '1',
+      variantId,
+      alt,
+      original: Buffer.from(await file.arrayBuffer()),
+      mime: file.type,
+    })
+    if (!stored.ok) return bad(stored.error, stored.code, stored.status)
+    return NextResponse.json({ data: { path: stored.image.storage_path, image: stored.image } }, { status: 201 })
+  }
+
   if (bucket === 'listing-media') {
     const original = Buffer.from(await file.arrayBuffer())
 

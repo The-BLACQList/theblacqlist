@@ -19,10 +19,13 @@ export function DepartmentTypeFields({
   defaultDepartment,
   defaultType,
   errors,
+  onChange,
 }: {
   defaultDepartment?: string
   defaultType?: string
   errors: Partial<Record<string, string>>
+  /** Ticket 222: the editor shows restricted-item conditions as these change. */
+  onChange?: (department: string, type: string) => void
 }) {
   const [department, setDepartment] = useState(defaultDepartment ?? '')
   const [type, setType] = useState(defaultType ?? '')
@@ -45,6 +48,7 @@ export function DepartmentTypeFields({
           onChange={(e) => {
             setDepartment(e.target.value)
             setType('')
+            onChange?.(e.target.value, '')
           }}
           className={selectCls}
           aria-describedby={errors.department ? 'department-error' : undefined}
@@ -75,7 +79,10 @@ export function DepartmentTypeFields({
           required
           disabled={types.length === 0}
           value={type}
-          onChange={(e) => setType(e.target.value)}
+          onChange={(e) => {
+            setType(e.target.value)
+            onChange?.(department, e.target.value)
+          }}
           className={selectCls}
           aria-describedby={errors.product_type ? 'product-type-error' : undefined}
         >

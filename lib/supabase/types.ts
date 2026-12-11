@@ -2906,6 +2906,7 @@ export type Database = {
           id: string
           imported_at: string | null
           listing_id: string
+          made_with_ai: boolean
           name: string
           price_cents: number | null
           price_display_text: string | null
@@ -2944,6 +2945,7 @@ export type Database = {
           id?: string
           imported_at?: string | null
           listing_id: string
+          made_with_ai?: boolean
           name: string
           price_cents?: number | null
           price_display_text?: string | null
@@ -2981,6 +2983,7 @@ export type Database = {
           id?: string
           imported_at?: string | null
           listing_id?: string
+          made_with_ai?: boolean
           name?: string
           price_cents?: number | null
           price_display_text?: string | null
@@ -3532,47 +3535,56 @@ export type Database = {
         Row: {
           alt: string | null
           attest_version: string | null
-          attested_at: string | null
-          attested_by: string | null
           created_at: string
           id: string
+          kind: string
           position: number
           product_id: string
           provenance: NonNullable<Json>
+          real_confirmed_at: string | null
+          real_confirmed_by: string | null
+          review_status: string
           source_url: string | null
           storage_path: string
+          variant_id: string | null
         }
         ComputedFields: never
         Insert: {
           alt?: string | null
           attest_version?: string | null
-          attested_at?: string | null
-          attested_by?: string | null
           created_at?: string
           id?: string
+          kind?: string
           position?: number
           product_id: string
           provenance?: NonNullable<Json>
+          real_confirmed_at?: string | null
+          real_confirmed_by?: string | null
+          review_status?: string
           source_url?: string | null
           storage_path: string
+          variant_id?: string | null
         }
         Update: {
           alt?: string | null
           attest_version?: string | null
-          attested_at?: string | null
-          attested_by?: string | null
           created_at?: string
           id?: string
+          kind?: string
           position?: number
           product_id?: string
           provenance?: NonNullable<Json>
+          real_confirmed_at?: string | null
+          real_confirmed_by?: string | null
+          review_status?: string
           source_url?: string | null
           storage_path?: string
+          variant_id?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "product_images_attested_by_fkey"
-            columns: ["attested_by"]
+            columns: ["real_confirmed_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -3591,6 +3603,13 @@ export type Database = {
             referencedRelation: "marketplace_purchasable_products"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "product_images_variant_id_fkey"
+            columns: ["variant_id"]
+            isOneToOne: false
+            referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
         ]
       }
       product_variants: {
@@ -3599,6 +3618,7 @@ export type Database = {
           external_id: string | null
           id: string
           is_active: boolean
+          looks_different: boolean
           low_stock_threshold: number | null
           option1_name: string | null
           option1_value: string | null
@@ -3618,6 +3638,7 @@ export type Database = {
           external_id?: string | null
           id?: string
           is_active?: boolean
+          looks_different?: boolean
           low_stock_threshold?: number | null
           option1_name?: string | null
           option1_value?: string | null
@@ -3636,6 +3657,7 @@ export type Database = {
           external_id?: string | null
           id?: string
           is_active?: boolean
+          looks_different?: boolean
           low_stock_threshold?: number | null
           option1_name?: string | null
           option1_value?: string | null
@@ -5245,6 +5267,10 @@ export type Database = {
         Returns: string
       }
       marketplace_product_is_purchasable: {
+        Args: { p_product_id: string }
+        Returns: boolean
+      }
+      marketplace_product_media_ready: {
         Args: { p_product_id: string }
         Returns: boolean
       }
