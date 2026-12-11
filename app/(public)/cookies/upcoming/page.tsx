@@ -3,6 +3,7 @@ import { permanentRedirect } from 'next/navigation'
 import { PolicyUpdateBanner } from '@/components/legal/PolicyUpdateBanner'
 import { isPolicyUpdateInEffect } from '@/lib/legal/policyUpdate'
 import { CookiePolicy } from '../CookiePolicy'
+import { isShopSelling } from '@/lib/marketplace/purchasable'
 
 export const metadata: Metadata = {
   title: 'Updated Cookie Policy',
@@ -18,6 +19,7 @@ export default function UpcomingCookiesPage() {
   if (isPolicyUpdateInEffect()) permanentRedirect('/cookies')
   return (
     <CookiePolicy
+      shopCart={isShopSelling()}
       version="next"
       notice={<PolicyUpdateBanner kind="preview" docName="Cookie Policy" href="/cookies" />}
     />

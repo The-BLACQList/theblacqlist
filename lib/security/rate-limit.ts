@@ -56,6 +56,8 @@ export type RateLimitBucket =
   | 'photo_report'
   // Report This Listing on a Shop product (ticket 223): signed in or out.
   | 'listing_report'
+  // The Shop cart (ticket 225): add, change, quote and merge.
+  | 'cart'
 
 const DEFAULT_WINDOW_SECONDS = 60
 
