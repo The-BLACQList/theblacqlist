@@ -1,12 +1,16 @@
 # Ticket 211: The brand directory, departments and price ranges
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Ready
+**Phase:** V1.5 · **Priority:** P1 · **Status:** PR open into `staging/shop` (not main), 2026-12-11
 **Depends on:** none
 **Gates:** a migration (GATE-DATA). It goes to staging first, with a down plan, and reaches prod on the founder's word. `[Needs professional review]` Counsel should confirm the source rule below before the first directory brand is public. Everything public stays behind `FEATURE_MARKETPLACE_OPEN`.
 **Decision record:**
 - Founder, 2026-11-07: the catalog is Growth and Premium sellers, plus a curated directory of Black-owned brands we don't sell for, each with Where to buy.
 - 2026-11-08, Q1 C: a brand is listed only from a source, and the brand attests to claim it. The claim itself is ticket 212.
 - 2026-11-08, Q2 B: directory items show a price range from the brand.
+
+## Where It Lands
+
+Like every Shop ticket from 210 on, this merges into `staging/shop`, never main (founder, 11 Dec). The migration is applied to the **staging** database only (founder, 11 Dec: "yes, add them to staging"). Prod waits for the founder's word.
 
 ## Why
 
@@ -57,3 +61,15 @@ Out:
 - Signed out, an anon read of a `draft` or `hidden` brand or product returns nothing.
 - Every existing `marketplace_products` row has a department after the backfill. The staging count is posted in the PR.
 - The down migration drops the two new tables and the two new columns, and has been tested on staging.
+
+## Built (2026-12-11)
+
+- **Migration** `20261221000000_directory_brands_departments.sql`, applied to staging on 11 Dec. The down block is in the file's header.
+  - Backfill on staging: **5 `grocery_pantry`, 10 `home_kitchen`**, 0 with no department (15 products).
+  - None of the 15 staging products had a `category_id`, so the mapping falls back to the listing's category, then to `home_kitchen`. The mapping uses each category's top-level parent: food-dining → Grocery & Pantry; agriculture-sustainability → Produce, Meat & Seafood; beauty-grooming → Beauty & Hair; fashion-apparel → Clothing & Shoes; childcare-family → Kids & Baby; wellness-health and healthcare → Health & Wellness; anything else → Home & Kitchen.
+  - Down tested on staging: it dropped both tables and both columns, then the migration was applied again with the same counts.
+  - A `listed` brand also needs a source in the DB (`CHECK db_listed_has_source`), behind the route's `422 SOURCE_REQUIRED`.
+- **Code:** `lib/marketplace/departments.ts` (departments, labels, types), `directorySchema.ts` (zod), `globalSlug.ts` (one slug check across both product tables), `directoryAdmin.ts` (saves + audit log).
+- **Admin:** `/admin/marketplace/directory` (brands, their products, logo and photo upload to `listing-media`), linked from the admin Shop page. No new sidebar item.
+- **Seller form:** Department and Type selects on `/dashboard/products/new` and `/edit`. Required for new items; older items can be saved with a department and no type.
+- **Tests:** `tests/migrations/directory-brands-departments.test.ts` (8, real Postgres) and `tests/directory-211.test.ts` (18).

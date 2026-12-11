@@ -5,6 +5,8 @@ import { trackServerEvent } from '@/lib/analytics/server'
 import { SHOP_CLOSED_MESSAGE, VALID_SHIPPING_OPTIONS } from '@/lib/constants/marketplace'
 import { isFeatureEnabled } from '@/lib/env'
 import { assertCanAddMarketplaceItem } from '@/lib/marketplace/entitlements'
+import { readDepartmentFields } from '@/lib/marketplace/departments'
+import { globalSlugTaken } from '@/lib/marketplace/globalSlug'
 
 // A product may be created live or held back, but never archived — archiving is
 // an edit on something that already exists.
@@ -66,7 +68,10 @@ export async function createProductAction(
   // submits this field, and defaults its control to 'active'.
   const status = formData.get('status')?.toString().trim() || 'draft'
 
-  const fieldErrors: FieldErrors = {}
+  // Ticket 211: department and type are required for new items.
+  const dept = readDepartmentFields(formData, 'create')
+
+  const fieldErrors: FieldErrors = { ...dept.errors }
 
   if (!listingId) fieldErrors.listing_id = 'Select a listing.'
 
@@ -152,13 +157,9 @@ export async function createProductAction(
   let globalSlug = `${listing.slug}-${slug}`
 
   const serviceClient = createServiceClient()
-  const { data: existingGlobal } = await serviceClient
-    .from('marketplace_products')
-    .select('id')
-    .eq('global_slug', globalSlug)
-    .maybeSingle()
-
-  if (existingGlobal) globalSlug = `${globalSlug}-${Date.now().toString(36)}`
+  // Ticket 211: product URLs are shared with the brand directory, so the slug
+  // must be free in both tables.
+  if (await globalSlugTaken(serviceClient, globalSlug)) globalSlug = `${globalSlug}-${Date.now().toString(36)}`
 
   const { data: product, error: insertError } = await serviceClient
     .from('marketplace_products')
@@ -173,6 +174,8 @@ export async function createProductAction(
       price_display_text: priceDisplay,
       cover_image_url: coverUrl,
       category_id: categoryId || null,
+      department: dept.department,
+      product_type: dept.product_type,
       tags,
       shipping_options: shipping,
       return_policy_note: returnNote,

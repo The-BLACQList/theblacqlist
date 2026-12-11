@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react'
 import { type CreateProductState } from '@/lib/actions/marketplace/createProduct'
 import { VALID_SHIPPING_OPTIONS } from '@/lib/constants/marketplace'
 import { type UpdateProductState } from '@/lib/actions/marketplace/updateProduct'
+import { DepartmentTypeFields } from './DepartmentTypeFields'
 
 interface ListingOption {
   id: string
@@ -28,6 +29,8 @@ interface ProductFormProps {
     price_display_text?: string
     cover_image_url?: string
     category_id?: string
+    department?: string
+    product_type?: string
     tags?: string
     shipping_options?: string
     return_policy_note?: string
@@ -158,6 +161,13 @@ export function ProductForm({
           className="w-full rounded-lg border border-charcoal/20 bg-white px-3 py-2 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold resize-none"
         />
       </div>
+
+      {/* Department and type (ticket 211) */}
+      <DepartmentTypeFields
+        defaultDepartment={defaultValues?.department}
+        defaultType={defaultValues?.product_type}
+        errors={fieldErrors}
+      />
 
       {/* Pricing */}
       <div className="grid grid-cols-2 gap-4">

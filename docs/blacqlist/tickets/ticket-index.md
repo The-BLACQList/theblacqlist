@@ -202,8 +202,8 @@
 | [202](202-brand-accent-colour.md) | A brand accent colour on the page | V1.5 | P3 | 184 | Needs decision | Stub — not selected by the founder 2026-11-13; kept visible to strike or pick up |
 | [203](203-owner-cue.md) | Cue for business owners, on the dashboard | V1.5 | P1 | 169, 138 | In progress | Round 2 part E; reverses 147 decision 6 for the dashboard only; prod waits for a privacy update |
 | [205](205-title-case.md) | Title Case across the site | V1.5 | P1 | — | Done | Founder 2026-11-14; PR #333 merged 2026-11-15 (6b3434b); migration applied staging and prod |
-| [210](210-shop-label-and-hero.md) | Call it Shop, and fix the Marketplace hero line | V1.5 | P1 | none | PR open into `staging/shop` | Shop workshop Q8 A; copy only; was workshop 183 |
-| [211](211-brand-directory.md) | Brand directory, departments and price ranges | V1.5 | P1 | none | Ready | Shop workshop Q1 C, Q2 B; migration at GATE-DATA; counsel on the source rule |
+| [210](210-shop-label-and-hero.md) | Call it Shop, and fix the Marketplace hero line | V1.5 | P1 | none | Merged #510 into `staging/shop` | Shop workshop Q8 A; copy only; was workshop 183 |
+| [211](211-brand-directory.md) | Brand directory, departments and price ranges | V1.5 | P1 | none | PR open into `staging/shop` | Shop workshop Q1 C, Q2 B; migration at GATE-DATA; counsel on the source rule |
 | [212](212-brand-claim-attest.md) | A brand claims its directory entry and attests | V1.5 | P2 | 211 | Ready | Shop workshop Q1 C; attest text needs counsel |
 | [213](213-stores-and-stockists.md) | Stores and stockists, added by the brand and reviewed | V1.5 | P1 | 211 | Ready | Shop workshop Q4 A; migration at GATE-DATA |
 | [214](214-my-stores.md) | My stores, a one-time sheet and a header chip | V1.5 | P1 | 213 | Ready | Shop workshop S4 B, Q9 C; migration; Privacy pass |

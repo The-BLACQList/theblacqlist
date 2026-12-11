@@ -935,6 +935,172 @@ export type Database = {
           },
         ]
       }
+      directory_brands: {
+        Row: {
+          attest_version: string | null
+          attested_at: string | null
+          city: string | null
+          claimed_by: string | null
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          logo_path: string | null
+          name: string
+          slug: string
+          source_note: string
+          source_url: string
+          state: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
+          website_url: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attest_version?: string | null
+          attested_at?: string | null
+          city?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          logo_path?: string | null
+          name: string
+          slug: string
+          source_note: string
+          source_url: string
+          state?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          website_url?: string | null
+        }
+        Update: {
+          attest_version?: string | null
+          attested_at?: string | null
+          city?: string | null
+          claimed_by?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          logo_path?: string | null
+          name?: string
+          slug?: string
+          source_note?: string
+          source_url?: string
+          state?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          website_url?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "directory_brands_claimed_by_fkey"
+            columns: ["claimed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "directory_brands_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "directory_brands_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      directory_products: {
+        Row: {
+          brand_id: string
+          created_at: string
+          created_by: string | null
+          department: string
+          description: string | null
+          global_slug: string
+          id: string
+          image_path: string | null
+          name: string
+          price_high_cents: number
+          price_low_cents: number
+          product_type: string | null
+          size_text: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          brand_id: string
+          created_at?: string
+          created_by?: string | null
+          department: string
+          description?: string | null
+          global_slug: string
+          id?: string
+          image_path?: string | null
+          name: string
+          price_high_cents: number
+          price_low_cents: number
+          product_type?: string | null
+          size_text?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          brand_id?: string
+          created_at?: string
+          created_by?: string | null
+          department?: string
+          description?: string | null
+          global_slug?: string
+          id?: string
+          image_path?: string | null
+          name?: string
+          price_high_cents?: number
+          price_low_cents?: number
+          product_type?: string | null
+          size_text?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "directory_products_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "directory_brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "directory_products_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "directory_products_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       editorial_articles: {
         Row: {
           author_name: string
@@ -2729,6 +2895,7 @@ export type Database = {
           cover_image_url: string | null
           created_at: string
           created_by: string | null
+          department: string | null
           description: string | null
           external_purchase_url: string | null
           global_slug: string
@@ -2737,6 +2904,7 @@ export type Database = {
           name: string
           price_cents: number | null
           price_display_text: string | null
+          product_type: string | null
           return_policy_note: string | null
           shipping_options: string
           slug: string
@@ -2751,6 +2919,7 @@ export type Database = {
           cover_image_url?: string | null
           created_at?: string
           created_by?: string | null
+          department?: string | null
           description?: string | null
           external_purchase_url?: string | null
           global_slug: string
@@ -2759,6 +2928,7 @@ export type Database = {
           name: string
           price_cents?: number | null
           price_display_text?: string | null
+          product_type?: string | null
           return_policy_note?: string | null
           shipping_options?: string
           slug: string
@@ -2772,6 +2942,7 @@ export type Database = {
           cover_image_url?: string | null
           created_at?: string
           created_by?: string | null
+          department?: string | null
           description?: string | null
           external_purchase_url?: string | null
           global_slug?: string
@@ -2780,6 +2951,7 @@ export type Database = {
           name?: string
           price_cents?: number | null
           price_display_text?: string | null
+          product_type?: string | null
           return_policy_note?: string | null
           shipping_options?: string
           slug?: string
