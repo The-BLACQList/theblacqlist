@@ -3,8 +3,9 @@
 // =============================================================================
 // ShareSheet: one sheet for every share on the site.
 // =============================================================================
-// A business profile ("Look what I found") and, later, a support post ("I
-// supported") both open this with their own caption, link and images.
+// A business profile ("Look what I found"), a support post ("I supported")
+// and the owner's own post ("Check out my business", ticket 359) all open this
+// with their own caption, link and images.
 //
 // - Instagram, TikTok and Snapchat take an image, not a link. On a phone the
 //   image goes into the system share sheet and the caption is copied so it can
@@ -74,8 +75,13 @@ export interface ShareSheetProps {
     /** Missing for a receipt that isn't matched to a business. */
     entityId?: string
     entityType: 'listing'
-    source: 'entity_page' | 'support_post'
+    source: 'entity_page' | 'support_post' | 'owner_dashboard'
   }
+  /**
+   * Show the caption in a text box the sharer can change before posting (the
+   * owner's post, ticket 359). Every platform then uses the edited text.
+   */
+  editableCaption?: boolean
 }
 
 type ImageState =
@@ -127,7 +133,11 @@ function ShareSheetBody({
   businessName,
   images,
   analytics,
+  editableCaption = false,
 }: Omit<ShareSheetProps, 'open' | 'onOpenChange'>) {
+  const [captionText, setCaptionText] = useState(caption)
+  // An emptied box falls back to the suggested caption, never a blank post.
+  const postCaption = captionText.trim() || caption
   const [format, setFormat] = useState<ShareImageFormat>('story')
   const [image, setImage] = useState<ImageState>({ status: 'loading' })
   const [status, setStatus] = useState('')
@@ -181,7 +191,7 @@ function ShareSheetBody({
     record(platform)
     const target = IMAGE_TARGETS[platform]
     const link = withUtm(url, platform, campaign)
-    const postText = `${caption} ${link}`
+    const postText = `${postCaption} ${link}`
 
     if (image.status !== 'ready') {
       const copied = await copyToClipboard(postText)
@@ -217,7 +227,7 @@ function ShareSheetBody({
   function shareToIntent(platform: IntentPlatform) {
     record(platform)
     const href = intentUrl(platform, {
-      text: caption,
+      text: postCaption,
       url: withUtm(url, platform, campaign),
       subject: `${businessName} on The BLACQList`,
     })
@@ -233,7 +243,7 @@ function ShareSheetBody({
     record('native_share')
     const outcome = await shareLink({
       title: `${businessName} | The BLACQList`,
-      text: caption,
+      text: postCaption,
       url: withUtm(url, 'native_share', campaign),
     })
     if (outcome === 'failed' || outcome === 'unsupported')
@@ -301,6 +311,29 @@ function ShareSheetBody({
           ))}
         </div>
       </div>
+
+      {editableCaption && (
+        <div className="px-5 pt-5">
+          <label
+            htmlFor="share-caption"
+            className="font-body text-xs font-semibold uppercase tracking-wider text-charcoal-soft"
+          >
+            Your Caption
+          </label>
+          <textarea
+            id="share-caption"
+            data-testid="share-caption"
+            value={captionText}
+            onChange={(e) => setCaptionText(e.target.value)}
+            rows={3}
+            maxLength={500}
+            className="mt-2 w-full resize-none rounded-lg border border-charcoal/20 bg-white px-3 py-2 font-body text-sm text-brand-black focus-visible:border-amber-gold focus-visible:outline-none"
+          />
+          <p className="mt-1 font-body text-xs text-charcoal-soft">
+            Your link is added when you share.
+          </p>
+        </div>
+      )}
 
       <section aria-labelledby="share-post-heading" className="px-5 pt-5">
         <h3

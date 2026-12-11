@@ -16,7 +16,7 @@ Sellers have to be paid without BLACQList holding bank details. Stripe Express-s
 ## Scope
 
 In:
-- **Migration `seller_accounts`:**
+- **Migration `seller_accounts`:** 221 already creates a minimal table: `listing_id` (unique), `stripe_account_id` (unique), `charges_enabled`, `payouts_enabled`, `details_submitted` and timestamps, with owner read under RLS. The purchasable view reads `charges_enabled` and `payouts_enabled`. This ticket adds the remaining columns with `ADD COLUMN IF NOT EXISTS` and does not recreate the table. The full set:
   - `listing_id` (unique), `stripe_account_id`;
   - `charges_enabled`, `payouts_enabled`, `details_submitted`;
   - `requirements jsonb`, `disabled_reason`;

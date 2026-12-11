@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ExternalLink } from 'lucide-react'
+import { ExternalLink, Share2 } from 'lucide-react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { IS_PRODUCTION, isFeatureEnabled } from '@/lib/env'
@@ -28,6 +28,7 @@ import { OWNER_MANAGES_LINE, postJobInviteOpen } from '@/lib/listings/ownerLine'
 import { initialTab } from '@/lib/listings/editTabs'
 import { toOwnerPosts } from '@/lib/listings/happeningNow'
 import { dealsAllowed, toOwnerDeals } from '@/lib/listings/deals'
+import { OwnerShareButton } from '@/components/dashboard/OwnerShareButton'
 import { loadOwnerWhereSold } from '@/lib/listings/whereSoldOwner'
 import { itemHelp } from '@/lib/ai/itemHelpServer'
 import { loadPageLookPanel } from '@/lib/entity-page/page-look'
@@ -385,17 +386,34 @@ export default async function EditPage({ params, searchParams }: Props) {
             </p>
           )}
         </div>
-        {data.publicUrl && (
-          <Link
-            href={data.publicUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="shrink-0 inline-flex items-center gap-1.5 font-subhead text-xs text-charcoal-soft hover:text-brand-black transition-colors"
-          >
-            {listing.status === 'published' ? 'View live page' : 'Preview'}{' '}
-            <ExternalLink className="size-3" aria-hidden="true" />
-          </Link>
-        )}
+        <div className="flex shrink-0 items-center gap-4">
+          {/* Ticket 359: the owner's own post, for a live page only. */}
+          {listing.status === 'published' && data.publicUrl && (
+            <OwnerShareButton
+              listingId={listing.id}
+              listingName={listing.name}
+              listingSlug={listing.slug}
+              publicPath={data.publicUrl}
+              categoryName={data.categoryName}
+              cityName={cityB?.name ?? null}
+              testId="edit-share-page"
+              className="inline-flex items-center gap-1.5 font-subhead text-xs font-semibold text-amber hover:text-brand-black transition-colors"
+            >
+              Share Your Page <Share2 className="size-3" aria-hidden="true" />
+            </OwnerShareButton>
+          )}
+          {data.publicUrl && (
+            <Link
+              href={data.publicUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 font-subhead text-xs text-charcoal-soft hover:text-brand-black transition-colors"
+            >
+              {listing.status === 'published' ? 'View live page' : 'Preview'}{' '}
+              <ExternalLink className="size-3" aria-hidden="true" />
+            </Link>
+          )}
+        </div>
       </div>
 
       <PageFinishView

@@ -30,7 +30,7 @@ export async function approveClaimAction(
   const { data: claim } = await serviceClient
     .from('claims')
     .select(
-      'id, status, claimant_user_id, listing_id, listings!claims_listing_id_fkey(id, name, trust_tier, owner_user_id)'
+      'id, status, claimant_user_id, listing_id, listings!claims_listing_id_fkey(id, name, status, trust_tier, owner_user_id)'
     )
     .eq('id', claimId)
     .maybeSingle()
@@ -53,6 +53,7 @@ export async function approveClaimAction(
   const listing = claim.listings as {
     id: string
     name: string
+    status: string | null
     trust_tier: string
     owner_user_id: string | null
   } | null
@@ -150,7 +151,13 @@ export async function approveClaimAction(
       await sendEmail({
         to: claimantEmail,
         subject: `Your Claim for ${listing.name} Has Been Approved`,
-        react: ClaimApprovedEmail({ listingName: listing.name, postJobOpen: postJobInviteOpen() }),
+        react: ClaimApprovedEmail({
+          listingName: listing.name,
+          siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://theblacqlist.com',
+          postJobOpen: postJobInviteOpen(),
+          // Ticket 359: Share Your Page, only for a page that is already live.
+          shareListingId: listing.status === 'published' ? listing.id : null,
+        }),
       })
     }
   })()

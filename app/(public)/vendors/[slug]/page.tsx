@@ -6,6 +6,11 @@ import { Package, Briefcase, MapPin, ArrowLeft } from 'lucide-react'
 
 import { createServiceClient } from '@/lib/supabase/server'
 import { sellsPublicly } from '@/lib/marketplace/visibility'
+import {
+  isShopSelling,
+  PURCHASABLE_PRODUCTS_VIEW,
+  type PurchasableNonNull,
+} from '@/lib/marketplace/purchasable'
 import { ProductCard } from '@/components/marketplace/ProductCard'
 import { ServiceCard } from '@/components/marketplace/ServiceCard'
 
@@ -41,17 +46,19 @@ const getStorefront = cache(async (slug: string) => {
   const none = Promise.resolve({ data: [] as never[] })
 
   const [{ data: productRows }, { data: serviceRows }] = await Promise.all([
-    !sells
+    // Ticket 221: products show only while they can be bought now, and not at
+    // all until the cart is on (lib/marketplace/purchasable.ts).
+    !sells || !isShopSelling()
       ? none
       : serviceClient
-          .from('marketplace_products')
+          .from(PURCHASABLE_PRODUCTS_VIEW)
           .select(
-            'id, name, global_slug, description, price_cents, compare_at_price_cents, price_display_text, cover_image_url, shipping_options, external_purchase_url, listing_id'
+            'id, name, global_slug, description, min_price_cents, compare_at_price_cents, price_display_text, cover_image_url, shipping_options, listing_id'
           )
           .eq('listing_id', listing.id)
-          .eq('status', 'active')
           .order('created_at', { ascending: false })
-          .limit(24),
+          .limit(24)
+          .overrideTypes<PurchasableNonNull[]>(),
     !sells
       ? none
       : serviceClient
@@ -65,7 +72,7 @@ const getStorefront = cache(async (slug: string) => {
           .limit(24),
   ])
 
-  const products = productRows ?? []
+  const products = (productRows ?? []).map((p) => ({ ...p, price_cents: p.min_price_cents }))
   const services = serviceRows ?? []
 
   if (listing.entity_type !== 'vendor' && products.length === 0 && services.length === 0) {

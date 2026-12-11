@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { Package } from 'lucide-react'
-import { CTAButton } from './CTAButton'
 import { resolveRemoteImage } from '@/lib/listings/coverImage'
 import { formatPriceCents, productPriceLabel } from '@/lib/marketplace/priceLabel'
 
@@ -11,12 +10,12 @@ interface ProductCardProps {
     name: string
     global_slug: string
     description: string | null
+    // The lowest in-stock variant price (the view's min_price_cents).
     price_cents: number | null
     compare_at_price_cents: number | null
     price_display_text: string | null
     cover_image_url: string | null
     shipping_options: string
-    external_purchase_url: string | null
     listing_id: string
     vendor_name?: string
     vendor_slug?: string
@@ -31,8 +30,6 @@ export function ProductCard({ product, showVendor = false }: ProductCardProps) {
   const compareLabel = product.compare_at_price_cents
     ? formatPriceCents(product.compare_at_price_cents)
     : null
-
-  const ctaType = product.external_purchase_url ? 'shop-now' : 'visit-website'
 
   // cover_image_url holds an arbitrary owner-supplied host, which the next/image
   // optimizer rejects with a 400. The resolver decides per-URL whether it can be
@@ -106,21 +103,6 @@ export function ProductCard({ product, showVendor = false }: ProductCardProps) {
                   ? 'No shipping'
                   : 'Ships nationwide'}
         </p>
-
-        {/* CTA */}
-        {product.external_purchase_url && (
-          <div className="pt-2">
-            <CTAButton
-              href={product.external_purchase_url}
-              label="Shop Now"
-              ctaType={ctaType}
-              entityType="product"
-              entityId={product.id}
-              listingId={product.listing_id}
-              variant="primary"
-            />
-          </div>
-        )}
       </div>
     </article>
   )

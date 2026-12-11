@@ -4,6 +4,11 @@ import { Store, MapPin, Package, Briefcase, ArrowRight, AlertTriangle } from 'lu
 
 import { createServiceClient } from '@/lib/supabase/server'
 import { STOREFRONT_TIERS } from '@/lib/marketplace/visibility'
+import {
+  isShopSelling,
+  PURCHASABLE_PRODUCTS_VIEW,
+  type PurchasableNonNull,
+} from '@/lib/marketplace/purchasable'
 
 export const metadata: Metadata = {
   title: 'Storefronts | Shop',
@@ -41,13 +46,16 @@ export default async function VendorsIndexPage() {
   // the select shape below costs, and it has cost it before.
   const [{ data: productRows, error: productError }, { data: serviceRows, error: serviceError }] =
     await Promise.all([
-      serviceClient
-        .from('marketplace_products')
-        .select('listing_id, listings!inner(tier)')
-        .eq('status', 'active')
-        // Ticket 105: hidden while the page is below Growth (lib/marketplace/visibility.ts).
-        .in('listings.tier', STOREFRONT_TIERS)
-        .limit(MAX_OFFERING_ROWS),
+      // Ticket 221: products count only while they can be bought now, and not
+      // at all until the cart is on (lib/marketplace/purchasable.ts). The view
+      // also keeps the page on Growth or Premium (ticket 105).
+      isShopSelling()
+        ? serviceClient
+            .from(PURCHASABLE_PRODUCTS_VIEW)
+            .select('listing_id')
+            .limit(MAX_OFFERING_ROWS)
+            .overrideTypes<Pick<PurchasableNonNull, 'listing_id'>[]>()
+        : Promise.resolve({ data: [] as { listing_id: string }[], error: null }),
       serviceClient
         .from('marketplace_services')
         .select('listing_id, listings!inner(tier)')
@@ -60,7 +68,7 @@ export default async function VendorsIndexPage() {
   // [], which drops the query to the vendor-only branch and hides every
   // non-vendor-typed storefront. Quieter than an empty page and harder to spot.
   if (productError) {
-    console.error('[vendors] marketplace_products query failed:', productError.message)
+    console.error('[vendors] marketplace_purchasable_products query failed:', productError.message)
   }
   if (serviceError) {
     console.error('[vendors] marketplace_services query failed:', serviceError.message)

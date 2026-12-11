@@ -4,6 +4,11 @@ import { Package, Briefcase, Store, ArrowRight } from 'lucide-react'
 
 import { createServiceClient } from '@/lib/supabase/server'
 import { STOREFRONT_TIERS } from '@/lib/marketplace/visibility'
+import {
+  isShopSelling,
+  PURCHASABLE_PRODUCTS_VIEW,
+  type PurchasableNonNull,
+} from '@/lib/marketplace/purchasable'
 import { getPlanAvailability, isTierOpen } from '@/lib/stripe/availability'
 import { ProductCard } from '@/components/marketplace/ProductCard'
 import { ServiceCard } from '@/components/marketplace/ServiceCard'
@@ -19,17 +24,19 @@ export const revalidate = 3600
 export default async function MarketplacePage() {
   const serviceClient = createServiceClient()
 
-  // Latest active products
-  const { data: productRows } = await serviceClient
-    .from('marketplace_products')
-    .select(
-      'id, name, global_slug, description, price_cents, compare_at_price_cents, price_display_text, cover_image_url, shipping_options, external_purchase_url, listing_id, listings!inner(name, slug)'
-    )
-    .eq('status', 'active')
-    // Ticket 105: hidden while the page is below Growth (lib/marketplace/visibility.ts).
-    .in('listings.tier', STOREFRONT_TIERS)
-    .order('created_at', { ascending: false })
-    .limit(8)
+  // Ticket 221: only products that can be bought now, and none until the cart
+  // is on (lib/marketplace/purchasable.ts). The view also keeps the page on
+  // Growth or Premium (ticket 105).
+  const { data: productRows } = isShopSelling()
+    ? await serviceClient
+        .from(PURCHASABLE_PRODUCTS_VIEW)
+        .select(
+          'id, name, global_slug, description, min_price_cents, compare_at_price_cents, price_display_text, cover_image_url, shipping_options, listing_id, listings!inner(name, slug)'
+        )
+        .order('created_at', { ascending: false })
+        .limit(8)
+        .overrideTypes<PurchasableNonNull[]>()
+    : { data: null }
 
   // Latest active services
   const { data: serviceRows } = await serviceClient
@@ -48,6 +55,7 @@ export default async function MarketplacePage() {
     const listing = p.listings as ListingRef
     return {
       ...p,
+      price_cents: p.min_price_cents,
       vendor_name: listing?.name ?? undefined,
       vendor_slug: listing?.slug ?? undefined,
     }

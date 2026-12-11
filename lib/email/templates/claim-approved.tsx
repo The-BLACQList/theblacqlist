@@ -16,12 +16,15 @@ interface ClaimApprovedEmailProps {
   siteUrl?: string
   /** Jobs is open at send time; adds the post-a-job line and button (ticket 158). */
   postJobOpen?: boolean
+  /** The page's id when it is already live (ticket 359): adds Share Your Page. */
+  shareListingId?: string | null
 }
 
 export function ClaimApprovedEmail({
   listingName,
   siteUrl = 'https://theblacqlist.com',
   postJobOpen = false,
+  shareListingId = null,
 }: ClaimApprovedEmailProps) {
   return (
     <Html lang="en">
@@ -48,14 +51,30 @@ export function ClaimApprovedEmail({
               reviews.
             </Text>
             <Text style={paragraph}>
-              Your trust tier has been updated to <strong>Claimed</strong>. To unlock the{' '}
-              <strong>Verified</strong> badge and access premium features, visit your dashboard to
-              complete the verification process.
+              Your trust tier has been updated to <strong>Claimed</strong>. To earn the{' '}
+              <strong>Verified</strong> mark, visit your dashboard to complete verification.
             </Text>
+            {shareListingId && (
+              <Text style={paragraph}>
+                Let your people know where to find you. Share a post that says &ldquo;Check out my
+                business on The BLACQList&rdquo;, ready for your story or feed.
+              </Text>
+            )}
 
             <Button href={`${siteUrl}/dashboard`} style={button}>
               Go to Your Dashboard
             </Button>
+            {shareListingId && (
+              <>
+                {' '}
+                <Button
+                  href={`${siteUrl}/dashboard?share=${encodeURIComponent(shareListingId)}`}
+                  style={secondaryButton}
+                >
+                  Share Your Page
+                </Button>
+              </>
+            )}
             {postJobOpen && (
               <>
                 {' '}

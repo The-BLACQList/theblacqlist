@@ -5,8 +5,11 @@ import { Package, ArrowLeft } from 'lucide-react'
 import Image from 'next/image'
 
 import { createServiceClient } from '@/lib/supabase/server'
-import { STOREFRONT_TIERS } from '@/lib/marketplace/visibility'
-import { CTAButton } from '@/components/marketplace/CTAButton'
+import {
+  isShopSelling,
+  PURCHASABLE_PRODUCTS_VIEW,
+  type PurchasableNonNull,
+} from '@/lib/marketplace/purchasable'
 import { resolveRemoteImage } from '@/lib/listings/coverImage'
 import { trackServerEvent } from '@/lib/analytics/server'
 import { ANALYTICS_EVENTS } from '@/lib/analytics/constants'
@@ -17,14 +20,12 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
+  if (!isShopSelling()) return { title: 'Product | Shop' }
   const serviceClient = createServiceClient()
   const { data } = await serviceClient
-    .from('marketplace_products')
-    .select('name, description, listings!inner(tier)')
+    .from(PURCHASABLE_PRODUCTS_VIEW)
+    .select('name, description')
     .eq('global_slug', slug)
-    .eq('status', 'active')
-    // Ticket 105: hidden while the page is below Growth (lib/marketplace/visibility.ts).
-    .in('listings.tier', STOREFRONT_TIERS)
     .maybeSingle()
 
   if (!data) return { title: 'Product | Shop' }
@@ -41,15 +42,18 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductDetailPage({ params }: Props) {
   const { slug } = await params
+  // Ticket 221: a product that can't be bought now (draft, in review, sold
+  // out, seller not set up, page below Growth) is a 404, and so is every
+  // product until the cart is on. lib/marketplace/purchasable.ts.
+  if (!isShopSelling()) notFound()
   const serviceClient = createServiceClient()
 
   const { data: product } = await serviceClient
-    .from('marketplace_products')
+    .from(PURCHASABLE_PRODUCTS_VIEW)
     .select('*, listings!inner(id, name, slug, trust_tier)')
     .eq('global_slug', slug)
-    .eq('status', 'active')
-    .in('listings.tier', STOREFRONT_TIERS)
     .maybeSingle()
+    .overrideTypes<PurchasableNonNull>()
 
   if (!product) notFound()
 
@@ -77,7 +81,7 @@ export default async function ProductDetailPage({ params }: Props) {
 
   const priceLabel =
     product.price_display_text ??
-    (product.price_cents ? formatPrice(product.price_cents) : 'Contact for pricing')
+    (product.min_price_cents ? formatPrice(product.min_price_cents) : 'Contact for pricing')
 
   const compareLabel = product.compare_at_price_cents
     ? formatPrice(product.compare_at_price_cents)
@@ -164,19 +168,6 @@ export default async function ProductDetailPage({ params }: Props) {
                 </span>
               )}
             </div>
-
-            {/* CTA */}
-            {product.external_purchase_url && (
-              <CTAButton
-                href={product.external_purchase_url}
-                label="Shop Now"
-                ctaType="shop-now"
-                entityType="product"
-                entityId={product.id}
-                listingId={product.listing_id}
-                variant="primary"
-              />
-            )}
 
             {/* Description */}
             {product.description && (

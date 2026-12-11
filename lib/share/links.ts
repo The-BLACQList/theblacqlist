@@ -24,7 +24,7 @@ export type SharePlatform =
   | 'copy_link'
   | 'download'
 
-export type ShareCampaign = 'profile_share' | 'support_share'
+export type ShareCampaign = 'profile_share' | 'support_share' | 'owner_share'
 
 /** UTM source per platform. Short and stable, because reports group by it. */
 const UTM_SOURCE: Record<SharePlatform, string> = {

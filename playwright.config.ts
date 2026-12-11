@@ -28,7 +28,14 @@ if (!process.env.PLAYWRIGHT_USE_REAL_TURNSTILE) {
 // so the server Playwright starts opens them and the rest of the suite sees the
 // real pages. `??=` keeps an explicit value, which is how e2e/opening-soon.spec.ts
 // gets the covered state. Same caveat as above: a reused dev server keeps its own.
-for (const name of ['FEATURE_COLLECTIVE_OPEN', 'FEATURE_JOBS_OPEN', 'FEATURE_MARKETPLACE_OPEN']) {
+// FEATURE_CART is not a cover but the Shop shows no products without it
+// (lib/marketplace/purchasable.ts, ticket 221), so it opens with the Shop.
+for (const name of [
+  'FEATURE_CART',
+  'FEATURE_COLLECTIVE_OPEN',
+  'FEATURE_JOBS_OPEN',
+  'FEATURE_MARKETPLACE_OPEN',
+]) {
   process.env[name] ??= 'true'
 }
 
