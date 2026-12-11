@@ -19,11 +19,13 @@ import { getUnreadMessageCount } from '@/lib/messaging/loaders'
 import { countReceiptsToVerify } from '@/lib/dashboard/receiptsToVerify'
 import { getWritingAllowance } from '@/lib/ai/allowance'
 import { needsYouItems, pageChecklist } from '@/lib/dashboard/home'
-import { countReviewsToAnswer, loadHomeSnapshot } from '@/lib/dashboard/homeData'
+import { countReviewsToAnswer, hasOwnerShared, loadHomeSnapshot } from '@/lib/dashboard/homeData'
 import { BusinessHeader } from '@/components/dashboard/home/BusinessHeader'
 import { NeedsYou } from '@/components/dashboard/home/NeedsYou'
 import { LockedSnapshot, Snapshot } from '@/components/dashboard/home/Snapshot'
 import { FinishYourPage } from '@/components/dashboard/home/FinishYourPage'
+import { SharePageCard } from '@/components/dashboard/home/SharePageCard'
+import { shareCardCookieName, showShareCard } from '@/lib/dashboard/shareCard'
 import { QuickActions } from '@/components/dashboard/home/QuickActions'
 import { WriteWithAi } from '@/components/dashboard/home/WriteWithAi'
 import { ExplainNumbers } from './pages/[entityId]/analytics/_components/ExplainNumbers'
@@ -33,9 +35,15 @@ import { ExplainNumbers } from './pages/[entityId]/analytics/_components/Explain
 // useful to a business owner at first glance." Home is now about the one page
 // picked in the menu (same choice as the rail: cookie, else newest) and
 // answers what needs me, how am I doing, and what to do next.
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ share?: string }>
+}) {
   const owner = await getOwnerSession()
   if (!owner) redirect('/sign-in?next=/dashboard')
+  // Ticket 359: Share Your Page in owner emails links to /dashboard?share=<id>.
+  const { share: shareParam } = await searchParams
   const supabase = await createClient()
 
   // Newest first, the same order the menu's page switcher uses.
@@ -47,6 +55,7 @@ export default async function DashboardPage() {
       id, name, slug, status, entity_type, tier, trust_tier, tagline, meta_title, cover_image_path,
       last_edited_by_owner_at, published_at,
       cities(slug, name),
+      categories!listings_category_id_fkey(name),
       listing_details_business(description, phone, website_url, cta_type)
     `
       )
@@ -78,7 +87,10 @@ export default async function DashboardPage() {
     )
   }
 
+  // A Share Your Page link names its page; otherwise the menu's choice.
+  const sharePage = listings.find((l) => l.id === shareParam)
   const pageId =
+    sharePage?.id ??
     pickPageId(
       '/dashboard',
       listings.map((l) => ({ id: l.id, name: l.name, tier: l.tier })),
@@ -94,6 +106,7 @@ export default async function DashboardPage() {
     cta_type: string | null
   } | null
   const city = listing.cities as { slug: string; name: string } | null
+  const category = listing.categories as { name: string } | null
   const publicUrl = buildEntityUrl(listing.entity_type, city?.slug, listing.slug)
 
   const hasNumbers = canAccess(listing.tier, 'analytics')
@@ -135,6 +148,27 @@ export default async function DashboardPage() {
     seoTitle: !!listing.meta_title,
   })
 
+  // Ticket 359: once the page is complete and live, invite the owner to share
+  // it. The card goes after a share from the dashboard or a Not Now.
+  const live = listing.status === 'published'
+  const cookieName = shareCardCookieName(listing.id)
+  const closed = !!cookieName && jar.get(cookieName)?.value === '1'
+  const checklistDone = checklist.every((i) => i.done)
+  const shared =
+    live && checklistDone && !closed
+      ? await hasOwnerShared(supabase, listing.id)
+      : false
+  const shareProps = live
+    ? {
+        listingId: listing.id,
+        listingName: listing.name,
+        listingSlug: listing.slug,
+        publicPath: publicUrl,
+        categoryName: category?.name ?? null,
+        cityName: city?.name ?? null,
+      }
+    : null
+
   return (
     <div className="max-w-4xl space-y-6" data-testid="business-home" data-page-id={listing.id}>
       <BusinessHeader
@@ -161,10 +195,15 @@ export default async function DashboardPage() {
 
       <FinishYourPage pageId={listing.id} items={checklist} />
 
+      {shareProps && showShareCard({ checklistDone, status: listing.status, shared, closed }) && (
+        <SharePageCard {...shareProps} />
+      )}
+
       <QuickActions
         pageId={listing.id}
         posts={isFeatureEnabled('happeningNow')}
         shop={isFeatureEnabled('marketplaceOpen')}
+        share={shareProps && { ...shareProps, autoOpen: sharePage?.id === listing.id }}
       />
 
       {showAi && <WriteWithAi listingId={listing.id} listingName={listing.name} quota={quota} />}

@@ -241,7 +241,7 @@ export interface ShareInitiatedProperties {
   // Where it went: a SharePlatform from lib/share/links.ts ('instagram_story',
   // 'facebook', 'copy_link', 'native_share', 'download', ...). One event per pick.
   method?: string
-  source?: string // 'entity_page' | 'support_post'
+  source?: string // 'entity_page' | 'support_post' | 'owner_dashboard' (ticket 359)
 }
 
 export interface ReviewSubmittedProperties {

@@ -1,5 +1,6 @@
 // =============================================================================
-// The "Look what I found on The BLACQList" card, as Satori JSX.
+// The "Look what I found on The BLACQList" card, as Satori JSX. The owner
+// voice (ticket 359) swaps only the headline: "Check out my business on".
 // =============================================================================
 // One design in three sizes:
 //   og     1200×630   link previews (Facebook, X, Threads, iMessage, WhatsApp)
@@ -20,6 +21,21 @@ export const CARD_SIZES: Record<CardFormat, { width: number; height: number }> =
 
 export function parseCardFormat(value: string | null): CardFormat {
   return value === 'story' || value === 'feed' ? value : 'og'
+}
+
+/**
+ * Who is speaking on the card. A visitor found the business; an owner invites
+ * people to it (ticket 359). Anything unknown is the visitor card.
+ */
+export type CardVoice = 'visitor' | 'owner'
+
+export function parseCardVoice(value: string | null): CardVoice {
+  return value === 'owner' ? 'owner' : 'visitor'
+}
+
+export const CARD_HEADLINE: Record<CardVoice, string> = {
+  visitor: 'LOOK WHAT I FOUND ON',
+  owner: 'CHECK OUT MY BUSINESS ON',
 }
 
 // Brand tokens, from app/globals.css @theme. Satori can't read CSS variables.
@@ -66,7 +82,15 @@ function Lockup({ markDataUrl, scale }: { markDataUrl: string; scale: number }) 
   )
 }
 
-function TextBlock({ data, format }: { data: ListingCardData; format: CardFormat }) {
+function TextBlock({
+  data,
+  format,
+  voice,
+}: {
+  data: ListingCardData
+  format: CardFormat
+  voice: CardVoice
+}) {
   const scale = format === 'og' ? 0.8 : 1
   const meta = [data.categoryName, data.cityLabel].filter(Boolean).join('  ·  ')
   return (
@@ -81,7 +105,7 @@ function TextBlock({ data, format }: { data: ListingCardData; format: CardFormat
           marginBottom: 20 * scale,
         }}
       >
-        LOOK WHAT I FOUND ON
+        {CARD_HEADLINE[voice]}
       </div>
       <Lockup markDataUrl={data.markDataUrl} scale={scale} />
       <div
@@ -158,7 +182,15 @@ function BrandField() {
   )
 }
 
-export function ListingCard({ data, format }: { data: ListingCardData; format: CardFormat }) {
+export function ListingCard({
+  data,
+  format,
+  voice = 'visitor',
+}: {
+  data: ListingCardData
+  format: CardFormat
+  voice?: CardVoice
+}) {
   const { width, height } = CARD_SIZES[format]
 
   if (format === 'og') {
@@ -202,7 +234,7 @@ export function ListingCard({ data, format }: { data: ListingCardData; format: C
             padding: '64px 72px',
           }}
         >
-          <TextBlock data={data} format={format} />
+          <TextBlock data={data} format={format} voice={voice} />
           <Footer scale={0.8} />
         </div>
       </div>
@@ -265,7 +297,7 @@ export function ListingCard({ data, format }: { data: ListingCardData; format: C
           padding: format === 'story' ? '0 88px 120px' : '0 80px 80px',
         }}
       >
-        <TextBlock data={data} format={format} />
+        <TextBlock data={data} format={format} voice={voice} />
         <div style={{ display: 'flex', height: format === 'story' ? 96 : 64 }} />
         <Footer scale={1} />
       </div>

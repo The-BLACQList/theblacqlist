@@ -3,10 +3,15 @@ import { ImageResponse } from 'next/og'
 import { getEntityPageFromDB } from '@/lib/listings/entityPage'
 import { resolveCoverImage } from '@/lib/listings/coverImage'
 import { loadCardFonts, loadCoverDataUrl, loadMarkDataUrl } from '@/lib/share/cardAssets'
-import { CARD_SIZES, ListingCard, parseCardFormat } from '@/lib/share/listingCard'
+import {
+  CARD_SIZES,
+  ListingCard,
+  parseCardFormat,
+  parseCardVoice,
+} from '@/lib/share/listingCard'
 
 /**
- * GET /api/share-card/listing/[slug]?format=og|story|feed
+ * GET /api/share-card/listing/[slug]?format=og|story|feed&voice=owner
  *
  * The branded "Look what I found on The BLACQList" image for a business. It's
  * the page's Open Graph image (format=og), and the image the share sheet hands
@@ -14,10 +19,15 @@ import { CARD_SIZES, ListingCard, parseCardFormat } from '@/lib/share/listingCar
  *
  * Public data only: the same published-listing read the page itself uses, so a
  * draft, removed or closed listing is a 404 here too.
+ *
+ * voice=owner (ticket 359) is the owner's own post: "Check out my business on
+ * The BLACQList". Anything else is the visitor card.
  */
 export async function GET(request: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
-  const format = parseCardFormat(new URL(request.url).searchParams.get('format'))
+  const search = new URL(request.url).searchParams
+  const format = parseCardFormat(search.get('format'))
+  const voice = parseCardVoice(search.get('voice'))
 
   const entity = await getEntityPageFromDB(slug)
   if (!entity) return new Response('Not found', { status: 404 })
@@ -35,6 +45,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     return new ImageResponse(
       <ListingCard
         format={format}
+        voice={voice}
         data={{
           name: entity.name,
           categoryName: entity.category.name,
