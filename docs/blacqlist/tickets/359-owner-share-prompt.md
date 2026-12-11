@@ -1,6 +1,6 @@
 # Ticket 359: Owner Share Prompt, "Check Out My Business On The BLACQList"
 
-**Status:** In review. Code only, no migration.
+**Status:** DONE. Merged #512 `0cd0c060` 2026-12-11 (founder OK), prod deploy Ready, health flows 5/5, owner card checked on a live page. Code only, no migration.
 
 ## Why
 
