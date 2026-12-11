@@ -155,6 +155,28 @@ All of these are drawn on the States board.
   - affiliate links stay out until legal review (Q7).
 - **What stays the same:** storefronts are still Growth-only (ticket 105), and products on pages below Growth stay hidden.
 
+## Shopify
+
+**Founder, 2026-12-11:** "I like the import option… We want to make this task as easy as possible". Owners bring their products in with a one-time import, ticket [360](../tickets/360-bring-your-shopify-products.md). We don't use Shopify Collective.
+
+**Why not Collective.** From Shopify's Collective developer guides and retailer help pages, read 11 Dec:
+- Collective shares a supplier's products into another **Shopify store**, the retailer. Nothing else can receive them.
+- The retailer needs an active plan and **Shopify Payments**. Orders must go through **Shopify checkout** for inventory protection and supplier orders.
+- The supplier's cost price is debited from the retailer's Shopify Payments balance. The retailer is the seller of record and handles returns with the supplier.
+- No digital or gift card products. Prices sync from the supplier; retailer changes are reverted. Invitations and price lists have no API.
+
+So using it would mean The BLACQList runs its own Shopify store as the reseller, with a second checkout beside ours. That breaks the 2026-11-13 picks: one cart, Stripe Connect, the 8% fee and the owner as seller. It would also need the CPA and attorney.
+
+**Why not a Shopify app for live sync.** Public apps that act as sales channels must send buyers to Shopify checkout (App Store requirement 5.7.14). Live stock and price sync stays out until that's checked again.
+
+**What we do instead.** The owner pastes their store link (we read the public `products.json`) or uploads the Products → Export CSV. Products arrive as drafts in the 222 editor, go through the same photo check and 223 review, and sell through our one cart. 221 adds the `source` and `external_id` columns now so re-imports update instead of duplicating.
+
+**Fixes to the proposal pasted on 11 Dec**, for anyone reading it later:
+- "Verified Black-owned business" breaks the copy rule; we never say "verified".
+- Its 20% retailer margin is Collective's model, not ours; our fee is 8%.
+- Its revenue table is illustrative, not a forecast.
+- Collective has no digital products; we sell them.
+
 ## Later, not in these tickets
 
 - ~~Cart, checkout, orders and payouts (release item 38).~~ Moved into scope 2026-11-13, as tickets 220 to 229.
@@ -176,5 +198,6 @@ Tickets 210 to 229 in [../tickets/](../tickets/). Workshop tickets 183 to 192 we
 6. 225 and 226, cart and checkout.
 7. 227 and 228, fulfilment and after-sale.
 8. 212 to 214, directory claims, stockists and my stores.
-9. 215 to 219, the pages and Cue.
-10. 229, the rehearsal and go-live gate.
+9. 360, Bring Your Shopify Products. Needs 221 to 223; lands before the pages so sellers can arrive with full stores. Added 2026-12-11.
+10. 215 to 219, the pages and Cue.
+11. 229, the rehearsal and go-live gate.
