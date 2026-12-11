@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { SHOP_CLOSED_MESSAGE, VALID_SHIPPING_OPTIONS } from '@/lib/constants/marketplace'
 import { isFeatureEnabled } from '@/lib/env'
+import { readDepartmentFields } from '@/lib/marketplace/departments'
 
 type FieldErrors = Partial<Record<string, string>>
 
@@ -48,7 +49,11 @@ export async function updateProductAction(
 
   if (!productId) return { error: 'Product ID is required.' }
 
-  const fieldErrors: FieldErrors = {}
+  // Ticket 211: the form always sends Department and Type. A caller that
+  // doesn't send a department leaves both as they are.
+  const dept = formData.has('department') ? readDepartmentFields(formData, 'edit') : null
+
+  const fieldErrors: FieldErrors = { ...(dept?.errors ?? {}) }
 
   if (name.length < 2) fieldErrors.name = 'Name must be at least 2 characters.'
   else if (name.length > 200) fieldErrors.name = 'Name must be 200 characters or fewer.'
@@ -120,6 +125,7 @@ export async function updateProductAction(
       return_policy_note: returnNote,
       external_purchase_url: purchaseUrl,
       ...(newStatus ? { status: newStatus } : {}),
+      ...(dept ? { department: dept.department, product_type: dept.product_type } : {}),
     })
     .eq('id', productId)
 

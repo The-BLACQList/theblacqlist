@@ -1,6 +1,6 @@
 # Ticket 210: Call it Shop, and fix the Marketplace hero line
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** PR open into `staging/shop` (not main), 2026-12-11
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #510 `66193ab4` into `staging/shop` (not main), 2026-12-11
 **Depends on:** none
 **Gates:** none. No migration, no new dependency. Copy only, so it can ship before `FEATURE_MARKETPLACE_OPEN`. Merges on the founder's word.
 **Decision record:** [Shop workshop](../design/marketplace-workshop-2026-11.md), Q8 A, plus the copy rules from the same doc.

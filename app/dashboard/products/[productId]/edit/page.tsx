@@ -29,7 +29,7 @@ export default async function EditProductPage({ params }: Props) {
     supabase
       .from('marketplace_products')
       .select(
-        'id, name, description, price_cents, compare_at_price_cents, price_display_text, cover_image_url, tags, shipping_options, return_policy_note, external_purchase_url, status, listing_id'
+        'id, name, description, price_cents, compare_at_price_cents, price_display_text, cover_image_url, tags, shipping_options, return_policy_note, external_purchase_url, status, listing_id, department, product_type'
       )
       .eq('id', productId)
       .maybeSingle(),
@@ -77,6 +77,8 @@ export default async function EditProductPage({ params }: Props) {
             return_policy_note: product.return_policy_note ?? '',
             external_purchase_url: product.external_purchase_url ?? '',
             status: product.status ?? 'draft',
+            department: product.department ?? '',
+            product_type: product.product_type ?? '',
           }}
           submitLabel="Save Changes"
         />

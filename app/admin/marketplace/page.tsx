@@ -47,6 +47,12 @@ export default async function AdminMarketplacePage() {
         <p className="font-body text-sm text-charcoal-soft mt-0.5">
           Products and services listed in The BLACQList Marketplace.
         </p>
+        <Link
+          href="/admin/marketplace/directory"
+          className="mt-2 inline-block font-subhead text-sm font-semibold text-amber hover:text-light-gold"
+        >
+          Brand Directory →
+        </Link>
       </div>
 
       {/* Stats */}
