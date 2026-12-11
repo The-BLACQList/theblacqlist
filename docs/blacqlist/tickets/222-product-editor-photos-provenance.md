@@ -1,6 +1,6 @@
 # Ticket 222: Product editor, photo uploads with an AI provenance check and attestation
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** PR open into `staging/shop` (not main), 2026-12-11; migration `20261223000000` applied to staging only
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged into `staging/shop` (#517, 17b3d356), 2026-12-11; migration `20261223000000` applied to staging only
 **Depends on:** 221
 **Gates:** planned with no migration beyond 221, but 355 needed one: `20261223000000_product_editor.sql` (slots, held photos, per-photo real tick, `looks_different`, `made_with_ai`, the media-ready check), staging only, GATE-DATA for prod. Behind `FEATURE_CART` for the seller dashboard entry point. A new dependency for C2PA parsing, if one is used, needs its licence noted in the PR.
 **Decision record:** founder, 2026-11-13, pick 4. "Physical products cannot be represented with AI generated images." The rule is uploads only, no pasted URLs, an attestation, a provenance check, review of the first products, then spot checks.

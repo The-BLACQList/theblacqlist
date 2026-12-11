@@ -68,7 +68,7 @@ export default async function EditProductPage({ params, searchParams }: Props) {
     .select(
       `id, listing_id, product_kind, name, description, department, product_type, tags,
        compare_at_price_cents, shipping_profile_id, return_policy_days, return_policy_note,
-       restricted_category, restricted_attested_at, made_with_ai, status, review_status,
+       restricted_category, restricted_attested_at, made_with_ai, status, review_status, hidden_at,
        listings!inner(id, name, owner_user_id, deleted_at,
          cities!listings_city_id_fkey(slug),
          listing_details_business(lat, lng))`
@@ -170,7 +170,7 @@ export default async function EditProductPage({ params, searchParams }: Props) {
     near: toCreativeNear(pin?.lat, pin?.lng),
   }
 
-  const stage = productStage(product.status, product.review_status)
+  const stage = productStage(product.status, product.review_status, product.hidden_at)
 
   return (
     <div className="max-w-3xl space-y-6">

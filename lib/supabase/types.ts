@@ -2903,6 +2903,8 @@ export type Database = {
           external_id: string | null
           external_purchase_url: string | null
           global_slug: string
+          hidden_at: string | null
+          hidden_reason: string | null
           id: string
           imported_at: string | null
           listing_id: string
@@ -2942,6 +2944,8 @@ export type Database = {
           external_id?: string | null
           external_purchase_url?: string | null
           global_slug: string
+          hidden_at?: string | null
+          hidden_reason?: string | null
           id?: string
           imported_at?: string | null
           listing_id: string
@@ -2980,6 +2984,8 @@ export type Database = {
           external_id?: string | null
           external_purchase_url?: string | null
           global_slug?: string
+          hidden_at?: string | null
+          hidden_reason?: string | null
           id?: string
           imported_at?: string | null
           listing_id?: string
@@ -3608,6 +3614,76 @@ export type Database = {
             columns: ["variant_id"]
             isOneToOne: false
             referencedRelation: "product_variants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_proof_requests: {
+        Row: {
+          closed_at: string | null
+          closed_by: string | null
+          due_at: string
+          id: string
+          listing_id: string
+          note: string | null
+          overdue_at: string | null
+          product_id: string
+          queue_item_id: string | null
+          reminded_at: string | null
+          requested_at: string
+          requested_by: string
+          status: string
+          storage_path: string | null
+          uploaded_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          closed_at?: string | null
+          closed_by?: string | null
+          due_at: string
+          id?: string
+          listing_id: string
+          note?: string | null
+          overdue_at?: string | null
+          product_id: string
+          queue_item_id?: string | null
+          reminded_at?: string | null
+          requested_at?: string
+          requested_by: string
+          status?: string
+          storage_path?: string | null
+          uploaded_at?: string | null
+        }
+        Update: {
+          closed_at?: string | null
+          closed_by?: string | null
+          due_at?: string
+          id?: string
+          listing_id?: string
+          note?: string | null
+          overdue_at?: string | null
+          product_id?: string
+          queue_item_id?: string | null
+          reminded_at?: string | null
+          requested_at?: string
+          requested_by?: string
+          status?: string
+          storage_path?: string | null
+          uploaded_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_proof_requests_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "product_proof_requests_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_products"
             referencedColumns: ["id"]
           },
         ]

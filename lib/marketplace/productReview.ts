@@ -73,12 +73,20 @@ export function reviewOnSend(input: ReviewInput): ReviewOutcome {
 }
 
 /** The seller's view of a product's state, from status and review_status. */
-export type ProductStage = 'draft' | 'in_review' | 'live' | 'not_approved' | 'archived'
+export type ProductStage = 'draft' | 'in_review' | 'live' | 'hidden' | 'not_approved' | 'archived'
 
-export function productStage(status: string | null, reviewStatus: string | null): ProductStage {
+/**
+ * hiddenAt (ticket 223): an approved product hidden by 3 shopper reports or a
+ * late Proof Photo reads as Hidden, not Live.
+ */
+export function productStage(
+  status: string | null,
+  reviewStatus: string | null,
+  hiddenAt: string | null = null
+): ProductStage {
   if (status === 'archived') return 'archived'
   if (status !== 'active') return 'draft'
-  if (reviewStatus === 'approved') return 'live'
+  if (reviewStatus === 'approved') return hiddenAt ? 'hidden' : 'live'
   if (reviewStatus === 'rejected') return 'not_approved'
   return 'in_review'
 }
@@ -87,6 +95,7 @@ export const STAGE_LABELS: Record<ProductStage, string> = {
   draft: 'Draft',
   in_review: 'In Review',
   live: 'Live',
+  hidden: 'Hidden',
   not_approved: 'Not Approved',
   archived: 'Archived',
 }

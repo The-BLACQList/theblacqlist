@@ -13,6 +13,7 @@ import {
 import { resolveRemoteImage } from '@/lib/listings/coverImage'
 import { trackServerEvent } from '@/lib/analytics/server'
 import { ANALYTICS_EVENTS } from '@/lib/analytics/constants'
+import { ReportListingButton } from '@/components/marketplace/ReportListingButton'
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -217,6 +218,11 @@ export default async function ProductDetailPage({ params }: Props) {
               <ArrowLeft className="size-3" aria-hidden="true" />
               Back to Products
             </Link>
+
+            {/* Ticket 223: any shopper can report a product, signed in or not. */}
+            <div className="pt-2">
+              <ReportListingButton productId={product.id} />
+            </div>
           </div>
         </div>
       </div>
