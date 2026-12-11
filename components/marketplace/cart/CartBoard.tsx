@@ -6,6 +6,7 @@ import { Minus, Package, Plus } from 'lucide-react'
 
 import { formatCartCents } from '@/lib/marketplace/cart/build'
 import { CHECKOUT_PATH } from '@/lib/marketplace/cart/constants'
+import { DIGITAL_CONSENT_TEXT } from '@/lib/marketplace/orders/constants'
 import type { CartLine, CartShop, CartView } from '@/lib/marketplace/cart/types'
 
 // Ticket 225. The /cart page as board R3-2 B draws it: shop groups on the
@@ -18,6 +19,21 @@ export interface CartActions {
   onRemove: (variantId: string) => void
   onSave: (variantId: string, savedForLater: boolean) => void
 }
+
+/** Check Out (ticket 226): the consent boxes and the call to /api/checkout. */
+export interface CheckoutControls {
+  signedIn: boolean
+  terms: boolean
+  digital: boolean
+  setTerms: (v: boolean) => void
+  setDigital: (v: boolean) => void
+  onCheckOut: () => void
+  /** True while /api/checkout runs or the browser is leaving for Stripe. */
+  starting: boolean
+}
+
+const hasDigital = (view: CartView) => view.shops.some((s) => s.lines.some((l) => l.productKind === 'digital'))
+const consentReady = (view: CartView, c: CheckoutControls) => c.terms && (!hasDigital(view) || c.digital)
 
 const focusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber focus-visible:ring-offset-2 focus-visible:ring-offset-white'
@@ -204,24 +220,89 @@ function SavedSection({ lines, actions }: { lines: CartLine[]; actions: CartActi
   )
 }
 
-function CheckOutButton({ total, compact = false }: { total: number; compact?: boolean }) {
+function CheckOutButton({
+  view,
+  checkout,
+  busy,
+  compact = false,
+}: {
+  view: CartView
+  checkout: CheckoutControls
+  busy: boolean
+  compact?: boolean
+}) {
+  const total = view.totalCents
   const label = compact ? `Check Out · ${formatCartCents(total)}` : 'Check Out'
   const cls = `inline-flex h-12 w-full items-center justify-center rounded-lg bg-brand-black font-subhead text-sm font-bold text-gold ${focusRing}`
-  if (CHECKOUT_PATH) {
+  if (!CHECKOUT_PATH) {
     return (
-      <Link href={CHECKOUT_PATH} className={`${cls} hover:bg-brand-black/90`}>
+      <button type="button" disabled aria-describedby="checkout-soon" className={`${cls} cursor-not-allowed opacity-60`}>
         {label}
+      </button>
+    )
+  }
+  if (!checkout.signedIn) {
+    return (
+      <Link href={`/sign-in?next=${encodeURIComponent('/cart')}`} className={`${cls} hover:bg-brand-black/90`}>
+        Sign In to Check Out
       </Link>
     )
   }
+  // The Pay step stays off until the boxes are ticked (digital-products-policy §5).
+  const ready = consentReady(view, checkout)
+  const off = !ready || busy || checkout.starting
   return (
-    <button type="button" disabled aria-describedby="checkout-soon" className={`${cls} cursor-not-allowed opacity-60`}>
-      {label}
+    <button
+      type="button"
+      disabled={off}
+      onClick={checkout.onCheckOut}
+      aria-describedby={ready ? undefined : 'checkout-consent'}
+      className={`${cls} ${off ? 'cursor-not-allowed opacity-60' : 'hover:bg-brand-black/90'}`}
+    >
+      {checkout.starting ? 'Opening Secure Checkout…' : label}
     </button>
   )
 }
 
-function Summary({ view }: { view: CartView }) {
+function Consent({ view, checkout }: { view: CartView; checkout: CheckoutControls }) {
+  if (!CHECKOUT_PATH || !checkout.signedIn) return null
+  const box = 'mt-0.5 size-4 shrink-0 rounded border-hairline accent-brand-black'
+  return (
+    <fieldset id="checkout-consent" className="space-y-3 font-body text-sm text-charcoal">
+      <legend className="sr-only">Before You Pay</legend>
+      <label className="flex gap-3">
+        <input
+          type="checkbox"
+          className={box}
+          checked={checkout.terms}
+          onChange={(e) => checkout.setTerms(e.target.checked)}
+          disabled={checkout.starting}
+        />
+        <span>
+          I agree to The BLACQList{' '}
+          <Link href="/terms" target="_blank" className="font-semibold text-amber hover:underline">
+            Terms of Service
+          </Link>
+          .
+        </span>
+      </label>
+      {hasDigital(view) && (
+        <label className="flex gap-3">
+          <input
+            type="checkbox"
+            className={box}
+            checked={checkout.digital}
+            onChange={(e) => checkout.setDigital(e.target.checked)}
+            disabled={checkout.starting}
+          />
+          <span>{DIGITAL_CONSENT_TEXT}</span>
+        </label>
+      )}
+    </fieldset>
+  )
+}
+
+function Summary({ view, checkout, busy }: { view: CartView; checkout: CheckoutControls; busy: boolean }) {
   const shipping = view.shops.filter((s) => !s.digitalOnly)
   return (
     <section aria-labelledby="summary-heading" className="space-y-4 rounded-xl border border-hairline bg-white p-5">
@@ -260,7 +341,8 @@ function Summary({ view }: { view: CartView }) {
           <dd className="font-subhead text-base font-bold text-brand-black">{formatCartCents(view.totalCents)}</dd>
         </div>
       </dl>
-      <CheckOutButton total={view.totalCents} />
+      <Consent view={view} checkout={checkout} />
+      <CheckOutButton view={view} checkout={checkout} busy={busy} />
       {!CHECKOUT_PATH && (
         <p id="checkout-soon" className="font-body text-xs text-charcoal-soft">
           Checkout opens soon. Your cart is saved until then.
@@ -292,7 +374,17 @@ export function EmptyCart() {
   )
 }
 
-export function CartBoard({ view, notices, actions }: { view: CartView; notices: string[]; actions: CartActions }) {
+export function CartBoard({
+  view,
+  notices,
+  actions,
+  checkout,
+}: {
+  view: CartView
+  notices: string[]
+  actions: CartActions
+  checkout: CheckoutControls
+}) {
   const empty = view.shops.length === 0
   return (
     <>
@@ -322,14 +414,19 @@ export function CartBoard({ view, notices, actions }: { view: CartView; notices:
         </div>
         {!empty && (
           <div className="lg:sticky lg:top-6 lg:self-start">
-            <Summary view={view} />
+            <Summary view={view} checkout={checkout} busy={actions.busy} />
           </div>
         )}
       </div>
 
       {!empty && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-white px-4 py-3 lg:hidden">
-          <CheckOutButton total={view.totalCents} compact />
+          {CHECKOUT_PATH && checkout.signedIn && !consentReady(view, checkout) && (
+            <a href="#checkout-consent" className="mb-2 block text-center font-body text-xs text-charcoal-soft underline">
+              Tick the Boxes in Your Summary to Check Out
+            </a>
+          )}
+          <CheckOutButton view={view} checkout={checkout} busy={actions.busy} compact />
         </div>
       )}
     </>

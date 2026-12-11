@@ -29,12 +29,21 @@ import {
   SellerStrikeEmail,
   SellerSuspendedEmail,
 } from '@/lib/email/templates/shop-seller'
+import {
+  OrderHeldEmail,
+  OrderPlacedEmail,
+  SellerNewOrderEmail,
+  newOrderSubject,
+  orderHeldSubject,
+  orderPlacedSubject,
+} from '@/lib/email/templates/shop-order'
 
 // Tickets 223 and 224: the Shop seller emails, rendered with sample words so the
 // founder can read them before a real seller gets one. Nothing is sent here.
 
 const PRODUCT = 'Shea Butter Body Cream'
 const SHOP = 'Golden Hour Goods'
+const REF = 'BQ-7K3M9QX2'
 
 export const SHOP_SELLER_PREVIEWS: { key: string; subject: string; email: ReactElement }[] = [
   {
@@ -126,6 +135,56 @@ export const SHOP_SELLER_PREVIEWS: { key: string; subject: string; email: ReactE
     subject: INFORM_PAUSED_SUBJECT,
     email: <InformPausedEmail shopName={SHOP} />,
   },
+  // Ticket 226: what a paid order sends.
+  {
+    key: 'order-placed',
+    subject: orderPlacedSubject(REF),
+    email: (
+      <OrderPlacedEmail
+        publicRef={REF}
+        shops={[
+          {
+            name: SHOP,
+            items: [
+              { title: PRODUCT, variantLabel: 'Size: Large', quantity: 2, lineCents: 4800, productKind: 'physical' },
+            ],
+            shippingCents: 795,
+            shipBy: 'Tuesday, December 16',
+          },
+          {
+            name: 'Ink & Ivy Studio',
+            items: [{ title: 'Budget Planner Printable', variantLabel: null, quantity: 1, lineCents: 1200, productKind: 'digital' }],
+            shippingCents: 0,
+            shipBy: null,
+          },
+        ]}
+        itemsCents={6000}
+        shippingCents={795}
+        taxCents={476}
+        totalCents={7271}
+        orderUrl={`https://theblacqlist.com/orders/${REF}`}
+      />
+    ),
+  },
+  {
+    key: 'order-new',
+    subject: newOrderSubject(REF),
+    email: (
+      <SellerNewOrderEmail
+        shopName={SHOP}
+        publicRef={REF}
+        items={[{ title: PRODUCT, variantLabel: 'Size: Large', quantity: 2, lineCents: 4800, productKind: 'physical' }]}
+        shippingCents={795}
+        shipTo={{ name: 'Jasmine R.', lines: ['100 Sample St', 'Atlanta, GA 30303'] }}
+        shipBy="Tuesday, December 16"
+      />
+    ),
+  },
+  {
+    key: 'order-held',
+    subject: orderHeldSubject(REF),
+    email: <OrderHeldEmail publicRef={REF} reason="subtotal 7200 vs order 7271" orderId="00000000-0000-4000-8000-000000000226" />,
+  },
 ]
 
 export async function ShopSellerEmailPreviews() {
@@ -137,7 +196,7 @@ export async function ShopSellerEmailPreviews() {
       <div>
         <h2 className="font-headline text-xl text-brand-black">Shop Seller Emails</h2>
         <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-          What a seller gets after a review, a strike, a Proof Photo request, a payout change or an INFORM notice.
+          What a seller gets after a review, a strike, a Proof Photo request, a payout change, an INFORM notice or a new order. The order emails come last, with the shopper&apos;s receipt.
           Sample words, nothing is sent.
         </p>
       </div>

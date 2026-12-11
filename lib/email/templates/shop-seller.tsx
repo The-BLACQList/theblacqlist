@@ -10,7 +10,7 @@ import { Body, Button, Container, Head, Html, Preview, Section, Text } from '@re
 
 const SITE = 'https://theblacqlist.com'
 
-function ShopSellerLayout({
+export function ShopSellerLayout({
   preview,
   eyebrow,
   heading,
@@ -56,11 +56,11 @@ function ShopSellerLayout({
   )
 }
 
-function P({ children }: { children: ReactNode }) {
+export function P({ children }: { children: ReactNode }) {
   return <Text style={paragraph}>{children}</Text>
 }
 
-function Box({ label, children }: { label: string; children: ReactNode }) {
+export function Box({ label, children }: { label: string; children: ReactNode }) {
   return (
     <Section style={box}>
       <Text style={boxLabel}>{label}</Text>

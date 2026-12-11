@@ -1,6 +1,6 @@
 # Ticket 226: Checkout, stock reservation, sales tax and the order split
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Ready
+**Phase:** V1.5 · **Priority:** P1 · **Status:** PR open into `staging/shop` (not main), 2026-12-11; migration `20261227000000` applied to staging only
 **Depends on:** 221, 224, 225
 **Gates:**
 - A migration (GATE-DATA), staging first.
@@ -102,3 +102,50 @@ Out:
   - tax present for a registered test state;
   - stock decremented once.
 - **Fail closed:** if the session amount doesn't match the pre-computed order, the order is flagged, no transfer becomes eligible, and an admin alert is sent.
+
+## Build Notes (2026-12-11)
+
+- **Tables:** `orders`, `seller_orders`, `order_items` and `order_events` (append only), with RLS: a shopper reads their own order, and a shop owner reads their own part and its items. The ship-to address reaches a shop only once paid, through `seller_order_ship_to`. Every function is service role only: `reserve_stock`, `commit_reservation`, `release_reservation`, `mark_order_paid`, `cancel_pending_order`.
+- **Fees follow `docs/legal/fees-and-payouts.md` §3, not the wording above:**
+  - The 8% is on items plus shipping, rounded half up.
+  - Each shop's share of Stripe's fee is the fee × (its items + shipping + tax) ÷ the whole charge, rounded half up.
+  - The platform covers or keeps the rounding remainder.
+  - Transfer = items + shipping − 8% − fee share, never below $0. Tax is never transferred.
+  - Code is `lib/marketplace/fees.ts`.
+- **Check Out (`POST /api/checkout`):**
+  - It re-reads the cart. Any change, or any notice, answers 409 `CART_CHANGED` with the fresh cart, and nothing is written.
+  - It writes the pending order, then opens the hosted session (idempotency key `order-{id}`), then holds the stock. If the stock is gone, the session is expired, the order canceled, and the answer is 409 `SOLD_OUT` with the fresh cart. A Stripe failure deletes the pending order.
+  - Checking out again ends the shopper's earlier pending session first, so its holds don't count against them.
+- **Consent is on our cart page, not Stripe's `consent_collection`:**
+  - The Terms box, plus the digital box when the cart has a download. The order stores `digital_consent_at` and `terms_version`.
+  - Stripe's page repeats the digital line above the Pay button.
+  - `consent_collection` would need a Terms URL set in the Stripe Dashboard, and it can't carry the digital wording.
+- **Card only** (`payment_method_types: ['card']`). A card payment is settled when `checkout.session.completed` arrives, so there are no delayed methods to wait on. Saved cards and Link are out of scope.
+- **Holds:** the session lasts 31 minutes (Stripe's minimum is 30), and stock is held 15 minutes past that.
+- **Tax codes, pending CPA:**
+  - Physical items: `txcd_99999999` (general tangible goods) for every department.
+  - Digital: `txcd_10000000`.
+  - Shipping: `txcd_92010001`.
+  - Every line is tax exclusive.
+- **Webhook:**
+  - `checkout.session.completed` (purpose `order`): every Stripe read first, then the checks, then `mark_order_paid`, which returns false on a redelivery. Emails go out only on the call that returned true.
+  - The checks: each Stripe line against its order line, currency, subtotal, line tax against session tax, total, the charge against the parts, and the shipping state against where each item ships. A mismatch never stops the order. The order is held, its payouts frozen, and an admin emailed (fail closed).
+  - The actual fee is the `stripe_fee` part of the balance transaction.
+  - `checkout.session.expired` frees the holds and cancels the order if it is still pending.
+  - A payment that lands after its order was canceled is recorded and held for review. Its stock is not taken again.
+- **Ship-by** is the shop's longest processing time across the items in the order (3 business days when unset), counted Monday to Friday from the Eastern date. Holidays are not skipped yet.
+- **Digital parts** become `digital_ready` with `release_after` 3 days after payment. The download button comes in 228; the order page says "Your digital items are ready."
+- **Emails:**
+  - shopper: "Thanks for Your Order {ref}";
+  - each shop: "New Order {ref}", with the ship-to address and ship-by date;
+  - admin: "Order {ref} Is Held for Review".
+  - Previews are on `/admin/email-preview`.
+- **Order page:** `/orders/{BQ-XXXXXXXX}`, signed in, read through RLS. While the webhook is on its way, it shows "Finishing Your Payment" and refreshes itself. Stripe's cancel returns to `/cart`.
+- **Not done yet (Stripe test account):**
+  - Stripe Tax has no head office set, so session create is expected to fail until the founder adds one.
+  - There is no webhook endpoint for staging yet (completed + expired).
+  - The Stripe CLI run with a 3-shop cart waits on both.
+- **Checks:**
+  - unit tests: `tests/fees-226.test.ts`, `tests/checkout-226.test.ts` and `tests/order-webhook-226.test.ts` (consent, cart changed, sold out, session params, duplicate event, mismatch and ships-to holds, expired);
+  - migration tests: `tests/migrations/orders.test.ts`, including two checkouts racing for the last units;
+  - e2e: `e2e/cart.spec.ts` now checks that Check Out stays locked until the Terms box is ticked. 2/2 pass locally against staging.

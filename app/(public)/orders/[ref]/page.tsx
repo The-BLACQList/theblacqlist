@@ -1,0 +1,157 @@
+import Link from 'next/link'
+import { notFound, redirect } from 'next/navigation'
+import type { Metadata } from 'next'
+
+import { formatCartCents } from '@/lib/marketplace/cart/build'
+import { formatShipBy } from '@/lib/marketplace/orders/businessDays'
+import { orderPath } from '@/lib/marketplace/orders/constants'
+import { PUBLIC_REF_PATTERN } from '@/lib/marketplace/orders/publicRef'
+import { isShopSelling } from '@/lib/marketplace/purchasable'
+import { createClient } from '@/lib/supabase/server'
+
+import { PendingRefresh } from './PendingRefresh'
+
+// Ticket 226. The order page (board R3-3, step 2): where Stripe sends the
+// shopper after paying, and the link in the receipt email. Read with the
+// shopper's own client, so RLS shows an order to its buyer and no one else.
+// Downloads for digital items arrive with ticket 228.
+
+export const metadata: Metadata = {
+  title: 'Your Order',
+  robots: { index: false, follow: false },
+}
+
+export const dynamic = 'force-dynamic'
+
+const CHIP: Record<string, { label: string; cls: string }> = {
+  to_ship: { label: 'Preparing', cls: 'bg-amber/15 text-brand-black' },
+  shipped: { label: 'Shipped', cls: 'bg-brand-black text-gold' },
+  delivered: { label: 'Delivered', cls: 'bg-brand-black text-gold' },
+  digital_ready: { label: 'Ready', cls: 'bg-brand-black text-gold' },
+  canceled: { label: 'Canceled', cls: 'bg-hairline text-charcoal' },
+}
+
+export default async function OrderPage({ params }: { params: Promise<{ ref: string }> }) {
+  if (!isShopSelling()) notFound()
+  const { ref } = await params
+  if (!PUBLIC_REF_PATTERN.test(ref)) notFound()
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) redirect(`/sign-in?next=${encodeURIComponent(orderPath(ref))}`)
+
+  const { data: order } = await supabase
+    .from('orders')
+    .select('id, public_ref, email, status, items_cents, shipping_cents, tax_cents, total_cents, created_at')
+    .eq('public_ref', ref)
+    .maybeSingle()
+  if (!order) notFound()
+
+  const [{ data: parts }, { data: items }] = await Promise.all([
+    supabase
+      .from('seller_orders')
+      .select('id, listing_id, shipping_cents, fulfillment_status, ship_by, listings(name, slug)')
+      .eq('order_id', order.id)
+      .order('created_at', { ascending: true }),
+    supabase
+      .from('order_items')
+      .select('id, seller_order_id, title, variant_label, unit_price_cents, quantity, product_kind')
+      .eq('order_id', order.id)
+      .order('created_at', { ascending: true }),
+  ])
+
+  const pending = order.status === 'pending'
+  const canceled = order.status === 'canceled'
+  const placed = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric', year: 'numeric' }).format(
+    new Date(order.created_at)
+  )
+
+  return (
+    <div className="min-h-screen bg-off-white">
+      <div className="mx-auto max-w-3xl px-4 py-8 md:px-6 lg:px-8">
+        {pending && <PendingRefresh />}
+        <p className="font-subhead text-xs font-bold uppercase tracking-[0.12em] text-charcoal-soft">Order {order.public_ref}</p>
+        <h1 className="mt-1 font-headline text-3xl text-brand-black">
+          {pending ? 'Finishing Your Payment' : canceled ? 'This Order Was Canceled' : 'Thanks for Your Order'}
+        </h1>
+        <p className="mt-2 font-body text-sm text-charcoal-soft" role="status">
+          {pending
+            ? 'Stripe is sending us your payment. This page updates by itself in a few seconds.'
+            : canceled
+              ? 'Checkout ended before payment, so nothing was charged. Your cart is still saved.'
+              : `Placed ${placed}. We emailed your receipt to ${order.email}. Each shop ships its own part.`}
+        </p>
+
+        <div className="mt-6 space-y-4">
+          {(parts ?? []).map((part) => {
+            const shop = part.listings as { name: string; slug: string } | null
+            const chip = CHIP[part.fulfillment_status] ?? CHIP.to_ship!
+            const partItems = (items ?? []).filter((i) => i.seller_order_id === part.id)
+            return (
+              <section key={part.id} className="rounded-xl border border-hairline bg-white p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <h2 className="font-headline text-lg text-brand-black">{shop?.name ?? 'A Shop'}</h2>
+                  {!pending && (
+                    <span className={`shrink-0 rounded-full px-3 py-1 font-subhead text-xs font-bold ${chip.cls}`}>{chip.label}</span>
+                  )}
+                </div>
+                <ul className="mt-3 space-y-2 font-body text-sm">
+                  {partItems.map((i) => (
+                    <li key={i.id} className="flex justify-between gap-3">
+                      <span className="text-brand-black">
+                        {i.quantity} × {i.title}
+                        {i.variant_label && <span className="text-charcoal-soft"> · {i.variant_label}</span>}
+                        {i.product_kind === 'digital' && <span className="text-charcoal-soft"> · Digital</span>}
+                      </span>
+                      <span className="shrink-0 font-semibold text-brand-black">{formatCartCents(i.unit_price_cents * i.quantity)}</span>
+                    </li>
+                  ))}
+                  {part.shipping_cents > 0 && (
+                    <li className="flex justify-between gap-3 text-charcoal">
+                      <span>Shipping</span>
+                      <span>{formatCartCents(part.shipping_cents)}</span>
+                    </li>
+                  )}
+                </ul>
+                {!pending && part.fulfillment_status === 'to_ship' && part.ship_by && (
+                  <p className="mt-3 font-body text-xs text-charcoal-soft">Ships by {formatShipBy(part.ship_by)}</p>
+                )}
+                {!pending && part.fulfillment_status === 'digital_ready' && (
+                  <p className="mt-3 font-body text-xs text-charcoal-soft">Your digital items are ready.</p>
+                )}
+              </section>
+            )
+          })}
+        </div>
+
+        <dl className="mt-6 space-y-2 rounded-xl border border-hairline bg-white p-5 font-body text-sm">
+          <div className="flex justify-between">
+            <dt className="text-charcoal">Items</dt>
+            <dd className="text-brand-black">{formatCartCents(order.items_cents)}</dd>
+          </div>
+          <div className="flex justify-between">
+            <dt className="text-charcoal">Shipping</dt>
+            <dd className="text-brand-black">{order.shipping_cents === 0 ? 'Free' : formatCartCents(order.shipping_cents)}</dd>
+          </div>
+          <div className="flex justify-between">
+            <dt className="text-charcoal">Tax</dt>
+            <dd className="text-brand-black">{pending ? 'Being Added' : formatCartCents(order.tax_cents)}</dd>
+          </div>
+          <div className="flex justify-between border-t border-hairline pt-2">
+            <dt className="font-subhead font-bold text-brand-black">{pending || canceled ? 'Total Before Tax' : 'Total Paid'}</dt>
+            <dd className="font-subhead font-bold text-brand-black">{formatCartCents(order.total_cents)}</dd>
+          </div>
+        </dl>
+
+        <p className="mt-6 font-body text-xs text-charcoal-soft">
+          {!pending && !canceled && 'The charge on your statement reads BLACQLIST* SHOP. '}
+          <Link href="/marketplace" className="font-semibold text-amber hover:underline">
+            Keep Shopping
+          </Link>
+        </p>
+      </div>
+    </div>
+  )
+}

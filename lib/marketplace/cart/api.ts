@@ -18,6 +18,8 @@ import { CART_RATE_LIMIT, MAX_CART_LINES, MAX_LINE_QUANTITY } from './constants'
 export interface CartContext {
   supabase: SupabaseClient<Database>
   userId: string | null
+  /** The signed-in shopper's email, for checkout (226). */
+  email: string | null
 }
 
 export function cartJson(status: number, error: string, code: string): NextResponse {
@@ -39,7 +41,7 @@ export async function openCartRequest(headers: Headers): Promise<CartContext | N
     limit: CART_RATE_LIMIT,
   })
   if (!allowed) return cartJson(429, 'Too many requests.', 'RATE_LIMITED')
-  return { supabase, userId: user?.id ?? null }
+  return { supabase, userId: user?.id ?? null, email: user?.email ?? null }
 }
 
 export async function readJson(req: Request): Promise<unknown> {

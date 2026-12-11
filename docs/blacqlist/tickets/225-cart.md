@@ -1,6 +1,6 @@
 # Ticket 225: The cart: one cart, many shops
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** PR open into `staging/shop` (not main), 2026-12-11; migration `20261226000000` applied to staging only
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged into `staging/shop` #520 (dc9ab41c), 2026-12-11; migration `20261226000000` applied to staging only
 **Depends on:** 221
 **Gates:**
 - A migration (GATE-DATA), staging first.
