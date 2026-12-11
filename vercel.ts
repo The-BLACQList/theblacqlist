@@ -28,6 +28,10 @@ export const config: VercelConfig = {
     // Every hour: the silent-break canary (ticket 296). Reports to Sentry as
     // the `early-warning` cron monitor. See lib/health/canary.ts.
     { path: '/api/cron/early-warning', schedule: '0 * * * *' },
+    // 06:00 UTC, roughly 2am ET: the Shop's INFORM check (ticket 224).
+    // Recounts seller sales and moves each seller's details status on. Off
+    // while FEATURE_CART is off. See lib/marketplace/informJob.ts.
+    { path: '/api/cron/inform', schedule: '0 6 * * *' },
   ],
 }
 

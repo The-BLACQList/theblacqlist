@@ -240,6 +240,6 @@ test.describe('product review', () => {
     await loginAsAdmin(page)
     await page.goto('/admin/email-preview')
     await expect(page.getByRole('heading', { name: 'Shop Seller Emails' })).toBeVisible()
-    await expect(page.locator('[data-shop-email]')).toHaveCount(7)
+    await expect(page.locator('[data-shop-email]')).toHaveCount(13)
   })
 })

@@ -41,7 +41,7 @@ export const SOON_FEATURES: Record<SoonFeature, SoonFeatureConfig> = {
     // and carries its own vendor waitlist. The owner's Products and Services
     // pages are covered too (ticket 308), the way /add-job is for jobs, so
     // nobody adds items that could never show.
-    pages: ['/marketplace', '/vendors', '/dashboard/products', '/dashboard/services'],
+    pages: ['/marketplace', '/vendors', '/dashboard/products', '/dashboard/services', '/dashboard/sell'],
     apis: [],
     source: 'soon-marketplace',
     blurb: 'Shop products and book services from Black-owned businesses, all in one place.',

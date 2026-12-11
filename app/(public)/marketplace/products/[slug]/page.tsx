@@ -14,6 +14,8 @@ import { resolveRemoteImage } from '@/lib/listings/coverImage'
 import { trackServerEvent } from '@/lib/analytics/server'
 import { ANALYTICS_EVENTS } from '@/lib/analytics/constants'
 import { ReportListingButton } from '@/components/marketplace/ReportListingButton'
+import { SellerDisclosureBlock } from '@/components/marketplace/SellerDisclosureBlock'
+import type { SellerDisclosure } from '@/lib/marketplace/inform'
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -67,6 +69,12 @@ export default async function ProductDetailPage({ params }: Props) {
     entity_id: product.id,
     entity_type: 'product',
     properties: { listing_id: product.listing_id },
+  })
+
+  // Ticket 224 (INFORM): a seller at $20,000 a year shows its details here.
+  // The SQL function decides; it returns null below that.
+  const { data: disclosure } = await serviceClient.rpc('marketplace_seller_disclosure', {
+    p_listing_id: product.listing_id,
   })
 
   type ListingRef = { id: string; name: string; slug: string; trust_tier: string } | null
@@ -209,6 +217,8 @@ export default async function ProductDetailPage({ params }: Props) {
                 </p>
               )}
             </div>
+
+            {disclosure && <SellerDisclosureBlock disclosure={disclosure as unknown as SellerDisclosure} />}
 
             {/* Back link */}
             <Link

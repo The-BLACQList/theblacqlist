@@ -4,14 +4,14 @@
 
 **Status:** Draft. [Needs professional review]. Not live.
 **Last updated:** 2026-11-13
-**Audience:** BLACQList's attorney and CPA, then the founder. Once approved, sellers on Shop.
+**Audience:** The BLACQList's attorney and CPA, then the founder. Once approved, sellers on Shop.
 **Depends on:** the live Terms of Service (`app/(public)/terms/TermsOfService.tsx`, sections 1 to 16), the Privacy Policy, and every other file in this folder: `fees-and-payouts.md`, `shipping-and-delivery-policy.md`, `returns-refunds-buyer-protection.md`, `digital-products-policy.md`, `prohibited-and-restricted-items.md`, `product-photo-policy.md`, `inform-act-compliance.md`, `ip-and-counterfeit-takedown.md`, `privacy-policy-marketplace-addendum.md`.
 
 ---
 
 ## How to read this draft
 
-- The text under "Agreement" is the proposed seller-facing contract. It is written in plain English, in the second person. "You" means the business selling on Shop. "We" and "BLACQList" mean {Legal entity name}.
+- The text under "Agreement" is the proposed seller-facing contract. It is written in plain English, in the second person. "You" means the business selling on Shop. "We" and "The BLACQList" mean {Legal entity name}.
 - The live Terms name the operator as "BLACQList, LLC" (ticket 301, Georgia SOS; Terms §16, and `founder-legal-details-howto.md`). This draft uses `{Legal entity name}` until counsel confirms that is the right contracting party. State of formation is `{State of formation}`. `[Assumption]` It is Georgia, based on `legal-pages-and-discrimination-risk-review.md`. Confirm before use.
 - `[Needs professional review]` marks a legal judgement the drafter is not sure of. `[Assumption]` marks a fact or number the drafter chose that the founder has not decided.
 - Review notes for counsel are at the end, in "Review notes".
@@ -22,9 +22,9 @@
 
 ### 1. Who this agreement is between
 
-1.1 This Seller Agreement is between you and {Legal entity name}, a {State of formation} limited liability company ("BLACQList", "we", "us").
+1.1 This Seller Agreement is between you and {Legal entity name}, a {State of formation} limited liability company ("The BLACQList", "we", "us").
 
-1.2 It applies when you list products for sale in Shop, the BLACQList marketplace. It adds to our Terms of Service and Privacy Policy. If this agreement and the Terms of Service disagree about selling in Shop, this agreement controls.
+1.2 It applies when you list products for sale in Shop, The BLACQList marketplace. It adds to our Terms of Service and Privacy Policy. If this agreement and the Terms of Service disagree about selling in Shop, this agreement controls.
 
 1.3 The policies listed under "Depends on" above form part of this agreement. We call them the Shop policies.
 
@@ -32,7 +32,7 @@
 
 ### 2. Words we use
 
-- **Shop:** the part of BLACQList where shoppers buy products from sellers in one cart.
+- **Shop:** the part of The BLACQList where shoppers buy products from sellers in one cart.
 - **Shopper:** anyone who buys in Shop, signed in or as a guest.
 - **Order:** the part of a shopper's checkout that is for your products. One checkout can contain orders from several sellers.
 - **Product:** a physical good or a digital file you list for sale in Shop. Services are not products. They stay as listings and are not sold through the cart.
@@ -45,7 +45,7 @@
 
 3.1 To sell in Shop you must:
 
-- have a business page on BLACQList on the Growth plan or a higher plan, kept active and paid under Terms §13;
+- have a business page on The BLACQList on the Growth plan or a higher plan, kept active and paid under Terms §13;
 - be a business, or a person acting for a business, based in the United States, and at least 18 years old (Terms §1 and §3);
 - finish Stripe Connect onboarding and keep your connected account in good standing;
 - give us the information the INFORM Consumers Act requires, when it applies to you (section 16);
@@ -53,7 +53,7 @@
 
 3.2 **Stripe onboarding.** Stripe collects and checks your identity, business details, tax ID and bank account. We never see or store your full bank account number. Stripe's own terms, including the Stripe Connected Account Agreement, apply between you and Stripe. `[Needs professional review]` Confirm the exact Stripe agreement that applies to Express connected accounts and link it here.
 
-3.3 **Ownership labels have nothing to do with selling.** Selling in Shop is open to any business listed on BLACQList that meets section 3.1, whatever its ownership label. Your ownership label or description is self-described. We do not check it. No fee, payout, hold, review step or other selling term depends on it. You must not describe a product as "verified Black-owned", or say that BLACQList has checked or certified who owns your business. See section 10.4.
+3.3 **Ownership labels have nothing to do with selling.** Selling in Shop is open to any business listed on The BLACQList that meets section 3.1, whatever its ownership label. Your ownership label or description is self-described. We do not check it. No fee, payout, hold, review step or other selling term depends on it. You must not describe a product as "verified Black-owned", or say that The BLACQList has checked or certified who owns your business. See section 10.4.
 
 3.4 **If your plan lapses.** If your page drops below Growth, or your plan ends, your products are hidden from Shop, as Terms §13.6 already says for products. New orders stop. You must still ship, refund and support every order already placed, and sections 6 to 8 keep applying to those orders.
 
@@ -65,11 +65,11 @@
 
 4.2 **We run the marketplace.** We provide the Shop pages, the cart, checkout, payment collection through Stripe, buyer support and buyer protection, and we collect and pay sales tax where section 9 says so. We are not the seller of your products, and we do not take ownership of them.
 
-4.3 **We collect payment for you, as your limited agent.** You appoint BLACQList as your limited agent to accept payment from shoppers for your products. When a shopper pays us for your order, that payment counts as payment to you, and the shopper's debt to you for that order is settled, even if we have not yet transferred the money to you. We then owe you the transfer amount set out in section 5 and `fees-and-payouts.md`, when section 6 says it is due. `[Needs professional review]` This agent-of-the-payee wording is meant to keep BLACQList out of state money transmitter licensing. Counsel must confirm it works under separate charges and transfers in the states we sell into, and whether any state needs more. See `counsel-and-cpa-packet.md`.
+4.3 **We collect payment for you, as your limited agent.** You appoint The BLACQList as your limited agent to accept payment from shoppers for your products. When a shopper pays us for your order, that payment counts as payment to you, and the shopper's debt to you for that order is settled, even if we have not yet transferred the money to you. We then owe you the transfer amount set out in section 5 and `fees-and-payouts.md`, when section 6 says it is due. `[Needs professional review]` This agent-of-the-payee wording is meant to keep The BLACQList out of state money transmitter licensing. Counsel must confirm it works under separate charges and transfers in the states we sell into, and whether any state needs more. See `counsel-and-cpa-packet.md`.
 
-4.4 **What shows on the shopper's card statement.** Because one checkout can include several sellers, the card charge is made by BLACQList. Our name appears on the shopper's statement, not yours. `[Needs professional review]` This makes us the merchant of record for card network purposes, even though you are the seller of record. Counsel to confirm how that fits with 4.1 and 4.3.
+4.4 **What shows on the shopper's card statement.** Because one checkout can include several sellers, the card charge is made by The BLACQList. Our name appears on the shopper's statement, not yours. `[Needs professional review]` This makes us the merchant of record for card network purposes, even though you are the seller of record. Counsel to confirm how that fits with 4.1 and 4.3.
 
-4.5 **Checkout stays on BLACQList.** Shoppers buy your Shop products on BLACQList only. Do not link shoppers from a product to your own site or another checkout, and do not ask a shopper you met through Shop to pay you outside Shop for that product. Your business page can still link to your website, as it does today.
+4.5 **Checkout stays on The BLACQList.** Shoppers buy your Shop products on The BLACQList only. Do not link shoppers from a product to your own site or another checkout, and do not ask a shopper you met through Shop to pay you outside Shop for that product. Your business page can still link to your website, as it does today.
 
 ### 5. Fees
 
@@ -125,13 +125,13 @@
 3. if Stripe allows, debiting your connected account balance;
 4. sending you an invoice, payable within 14 days `[Assumption]`.
 
-8.4 **Negative balances.** If your connected account balance goes below zero, you must bring it back to zero. We may pause your selling until you do. Under Stripe Express, BLACQList is liable to Stripe for negative balances it cannot recover, so we may use any lawful means to collect, including a collections agency. `[Needs professional review]`
+8.4 **Negative balances.** If your connected account balance goes below zero, you must bring it back to zero. We may pause your selling until you do. Under Stripe Express, The BLACQList is liable to Stripe for negative balances it cannot recover, so we may use any lawful means to collect, including a collections agency. `[Needs professional review]`
 
 8.5 You authorise us to make the reversals and offsets in 8.3 without asking you each time. `[Needs professional review]` Confirm this authorisation, and any debit of a connected account, meets Stripe's rules and NACHA rules if a bank debit is used.
 
 ### 9. Taxes
 
-9.1 **We collect sales tax as marketplace facilitator.** In each state where BLACQList is registered as a marketplace facilitator, we work out sales tax at checkout using Stripe Tax, charge it to the shopper, and pay it to the state. Do not charge shoppers sales tax yourself on Shop orders.
+9.1 **We collect sales tax as marketplace facilitator.** In each state where The BLACQList is registered as a marketplace facilitator, we work out sales tax at checkout using Stripe Tax, charge it to the shopper, and pay it to the state. Do not charge shoppers sales tax yourself on Shop orders.
 
 9.2 **States where we are not registered.** We decide, with our CPA, when to register in each state. Until we are registered in a state, we do not collect tax on Shop sales to that state. If you owe tax on those sales under that state's law, you are responsible for it. `[Needs professional review]` CPA to confirm how facilitator thresholds count sales and what sellers must do in the meantime.
 
@@ -147,7 +147,7 @@
 
 10.3 **Photos of physical products.** Each physical product needs a real Main photo and at least 1 more real photo of the actual item, uploaded by you, plus a real photo of each variant that looks different. You confirm this for each real photo when you upload it. You may add Styled images, such as lifestyle shots, the item in use and infographics, as long as the item in them is your real item. AI must never create or change the item, and fully AI-made images of the item are not allowed. When we ask, after a report or as a spot check, you must send a private Proof Photo of the item within 7 days, or the item is hidden until you do. The full rule, what edits are allowed, how we check, and the strike ladder are in `product-photo-policy.md`.
 
-10.4 **Ownership claims.** You may describe your business in your own words, within Terms §4. You must not say, on a product or anywhere in Shop, that a product or business is "verified", "confirmed" or "certified" Black-owned, or that BLACQList has checked ownership.
+10.4 **Ownership claims.** You may describe your business in your own words, within Terms §4. You must not say, on a product or anywhere in Shop, that a product or business is "verified", "confirmed" or "certified" Black-owned, or that The BLACQList has checked ownership.
 
 10.5 **Health, safety and legal claims.** No disease, cure or treatment claims. No claims you cannot back up. Follow the rules for restricted items.
 
@@ -218,13 +218,13 @@ Full details are in `shipping-and-delivery-policy.md`. Late shipping counts towa
 
 17.1 **What you promise.** You own, or have permission to use, everything in your listings, including photos, text, logos, designs and digital files. Your products and listings do not infringe anyone's copyright, trademark, patent, design, publicity or other rights. Your products are not counterfeit.
 
-17.2 **Licence to us.** You give us the licence in Terms §6 for your Shop content, and also the right to show your products, photos and prices in Shop, in Cue answers, in search results, in emails to shoppers, and in BLACQList marketing for Shop. You keep ownership (Terms §9). `[Needs professional review]` Confirm whether the marketing use needs a separate opt-out.
+17.2 **Licence to us.** You give us the licence in Terms §6 for your Shop content, and also the right to show your products, photos and prices in Shop, in Cue answers, in search results, in emails to shoppers, and in The BLACQList marketing for Shop. You keep ownership (Terms §9). `[Needs professional review]` Confirm whether the marketing use needs a separate opt-out.
 
 17.3 **Takedowns.** We follow `ip-and-counterfeit-takedown.md`. We may remove listings, and end the selling of repeat infringers.
 
 ### 18. Indemnity
 
-You will defend and indemnify BLACQList, and its officers, employees and agents, against claims, losses, fines and costs, including reasonable legal fees, that come from:
+You will defend and indemnify The BLACQList, and its officers, employees and agents, against claims, losses, fines and costs, including reasonable legal fees, that come from:
 
 - your products, including injury, illness, property damage, recalls and labelling;
 - your listings, photos and digital files, including IP claims;
@@ -239,7 +239,7 @@ We will tell you promptly about a claim, let you control the defence with counse
 
 19.2 If a product is recalled, or you learn it may be unsafe, you must stop selling it at once, tell us within 2 business days, and handle the recall. Recalled goods are prohibited.
 
-19.3 **Insurance.** We expect you to carry general liability insurance that covers products, of at least $1,000,000 per occurrence `[Assumption]`. For restricted items, it is required, and we may ask for a certificate. We may later require BLACQList to be named as an additional insured once you pass a sales level we set. `[Needs professional review]` Limits and triggers for counsel and a broker.
+19.3 **Insurance.** We expect you to carry general liability insurance that covers products, of at least $1,000,000 per occurrence `[Assumption]`. For restricted items, it is required, and we may ask for a certificate. We may later require The BLACQList to be named as an additional insured once you pass a sales level we set. `[Needs professional review]` Limits and triggers for counsel and a broker.
 
 ### 20. Shopper data
 
@@ -309,11 +309,11 @@ We may change this agreement or the Shop policies. We will email you at least 14
 
 | # | Point | Where | Rating |
 |---|---|---|---|
-| S1 | Agent-of-payee appointment and state money transmitter exposure under separate charges and transfers, where funds sit in BLACQList's Stripe balance for days or weeks | 4.3, 6 | High. Consult attorney |
-| S2 | BLACQList is merchant of record on the card statement while the vendor is seller of record. Separate charges and transfers cannot use `on_behalf_of` for a multi-seller charge | 4.4 | High. Consult attorney |
+| S1 | Agent-of-payee appointment and state money transmitter exposure under separate charges and transfers, where funds sit in The BLACQList's Stripe balance for days or weeks | 4.3, 6 | High. Consult attorney |
+| S2 | The BLACQList is merchant of record on the card statement while the vendor is seller of record. Separate charges and transfers cannot use `on_behalf_of` for a multi-seller charge | 4.4 | High. Consult attorney |
 | S3 | Freeze scope: every pending transfer or only the disputed amount | 6.4 | Medium. Founder decision |
-| S4 | Express negative balance liability falls on BLACQList. Recovery terms must be enforceable | 8.4, 8.5 | High. Consult attorney |
-| S5 | Who must collect tax in states where BLACQList is not yet registered | 9.2 | High. CPA |
+| S4 | Express negative balance liability falls on The BLACQList. Recovery terms must be enforceable | 8.4, 8.5 | High. Consult attorney |
+| S5 | Who must collect tax in states where The BLACQList is not yet registered | 9.2 | High. CPA |
 | S6 | Seller liability cap differs from Terms §11 | 22.3 | Medium. Consult attorney |
 | S7 | Dispute clause mirrors Terms §14. No arbitration exists today | 23 | Medium. Consult attorney |
 | S8 | Assumed numbers: new-seller definition, invoice terms, insurance limit, strike window, appeal window, hold period, breach notice, fee-change notice | throughout | Founder decision |

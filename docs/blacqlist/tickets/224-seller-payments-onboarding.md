@@ -1,6 +1,6 @@
 # Ticket 224: Seller payments onboarding: Stripe Connect, seller agreement, INFORM
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Ready
+**Phase:** V1.5 · **Priority:** P1 · **Status:** PR open into `staging/shop` (not main), 2026-12-11; migration `20261225000000` applied to staging only
 **Depends on:** 221. 220 provides the Seller Agreement text; a draft version is fine in test mode.
 **Gates:**
 - A migration (GATE-DATA), staging first.
@@ -58,3 +58,21 @@ Out:
 - Connect webhook replays are idempotent: the same event twice is processed once.
 - A seller can't onboard for a listing they don't own, and a listing below Growth sees an upgrade prompt.
 - The INFORM job flags a seeded seller at 200 sales and $5,000, and doesn't flag one at 199 sales.
+
+## Build Notes (2026-12-11)
+
+- **New env var:** `STRIPE_CONNECT_WEBHOOK_SECRET`, the signing secret of a second Stripe webhook endpoint at `/api/stripe/connect-webhook` with "Events on connected accounts" on. It listens for `account.updated`, `account.application.deauthorized` and `payout.failed`. Without it the route returns 400. The platform webhook and its secret are unchanged.
+- **Stripe Accounts v2:** Stripe refuses v1 `accounts.create` for new Connect platforms. New sellers are made with `stripe.v2.core.accounts.create` (Express dashboard, US, the platform collects fees and covers losses, card payments plus transfers, a contact email is required). The same `acct_` id then works with v1 for retrieve, Account Links, login links, the payout schedule update, delete, and the v1 `account.updated` events. Checked in test mode on 2026-12-11.
+- **Payout schedule:** weekly on Monday, set on every Start or Continue so a failed first update fixes itself.
+- **Test mode only:** Set Up Payouts refuses on a live key until 229.
+- **Where:** `/dashboard/sell` (Growth and Premium pages; Free and Starter see an upgrade card) has 5 steps: Seller Agreement, Payouts With Stripe, Shipping, Return Policy, First Product. A status card shows what Stripe still needs, and See Payouts opens the Express Dashboard. The nav link shows only while the cart flag is on.
+- **INFORM:** the nightly `/api/cron/inform` (06:00 UTC, `0 6 * * *`) is off while `FEATURE_CART` is off. A seller needs details at 200 sales and $5,000 in any 12-month window in the last 24 months. After 10 days without details, selling is suspended. Details are certified again yearly. The $20,000 disclosure shows on product pages. Sales come from `seller_orders` (226): paid, partially refunded and refunded orders count, canceled fulfilment does not, and the value is items plus shipping. Until 226 adds the table, the job counts zero.
+- **Seller emails (6):** Payouts Are Set Up, Stripe Needs More Information, A Payout Did Not Reach Your Bank, We Need Your Seller Details, Please Check Your Seller Details (yearly) and Your Shop Sales Are Paused. All preview on `/admin/email-preview`. A disconnected Stripe account shows on the sell page; it has no email.
+- **Seller Agreement:** the page shows `docs/blacqlist/legal/marketplace/seller-agreement.md`, made into `lib/marketplace/sellerAgreementText.ts` by `scripts/marketplace/gen-seller-agreement.ts` (a unit test fails on drift). The draft says "The BLACQList" for the brand and names BLACQList, LLC. Draft notes and blanks show as labelled pills until 220 is final.
+- **Checks:** unit tests in `tests/seller-payments-224.test.ts`, `tests/connect-events-224.test.ts` and `tests/connect-webhook-224.test.ts`; migration tests in `tests/migrations/seller-payments.test.ts`; `e2e/seller-onboarding.spec.ts` (agreement, shipping, returns, Stripe onboarding opens with a weekly Monday account, Starter upgrade card), 2/2 locally against staging. CI doesn't run it.
+- **Founder steps (test mode):**
+  1. Add the Connect webhook endpoint on the staging Preview and set `STRIPE_CONNECT_WEBHOOK_SECRET` for Preview.
+  2. Stripe needs a protection bypass to reach the Preview.
+  3. In Connect settings, stop Express sellers from changing their payout schedule.
+  4. Fill in the platform profile.
+  5. Finish one hosted onboarding with Stripe's test values and check that payouts turn on.

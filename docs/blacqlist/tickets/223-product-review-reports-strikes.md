@@ -1,6 +1,6 @@
 # Ticket 223: Product review queue, spot checks, listing reports and strikes
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** PR open into `staging/shop` (not main), 2026-12-11; migration `20261224000000` applied to staging only
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged into `staging/shop` #518 (9932c135), 2026-12-11; migration `20261224000000` applied to staging only
 **Depends on:** 221, 222
 **Gates:** planned with no new migration (221 adds the queue types), but 355 needed one: `20261224000000_product_review.sql` (hidden products, Proof Photos, the strike functions), staging only, GATE-DATA for prod. See Build Notes. Admin-only, plus the public report button behind `FEATURE_CART`.
 **Decision record:** founder, 2026-11-13, pick 4. The founder approves each seller's first products, then spot checks, shopper reports and strikes.
