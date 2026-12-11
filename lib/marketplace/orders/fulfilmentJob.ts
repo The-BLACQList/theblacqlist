@@ -1,0 +1,376 @@
+import 'server-only'
+
+import type { SupabaseClient } from '@supabase/supabase-js'
+
+import { adminNotificationRecipients } from '@/lib/email/adminRecipients'
+import { sendEmail } from '@/lib/email/resend'
+import { TransferFailedEmail, transferFailedSubject } from '@/lib/email/templates/shop-fulfilment'
+import { getAppUrl } from '@/lib/env'
+import {
+  AUTO_DELIVERED_DAYS,
+  TRANSFER_ALERT_AFTER,
+  addCalendarDays,
+  autoCancelDue,
+  delayNoticeDue,
+  easternNow,
+  nextTransferRetry,
+  reminderDue,
+} from '@/lib/marketplace/fulfilment'
+import { sellerContact } from '@/lib/marketplace/reviewDecisions'
+import { stripe } from '@/lib/stripe/client'
+import type { Database } from '@/lib/supabase/types'
+
+import { LIVE_ORDER, emailDelayNotice, emailSellerLate, emailShipReminder, refundPart, safely } from './parts'
+
+// Ticket 227: the job behind app/api/cron/marketplace-transfers (every 15
+// minutes). Four sweeps, each safe to run twice:
+//
+//   1. Transfers. A part whose release time has passed, and whose seller and
+//      order are not on hold, gets one Stripe transfer for exactly its
+//      transfer_amount_cents, tied to the charge (source_transaction) so it
+//      never pays out money we haven't got. Before creating one, Stripe is
+//      asked for an earlier transfer for the part (metadata), so a crash
+//      between Stripe and our update never pays twice. Failures back off
+//      (15 min, 1 h, 6 h, then daily) and the admin hears at 3.
+//   2. The ship-by clock (shipping policy §5): the seller's reminder, the
+//      shopper's delay notice, and the 7-day auto-cancel with its refund.
+//      Each email is claimed first (a timestamp set only while null) and
+//      un-claimed if the send fails, so it goes once and is retried.
+//   3. Delivered: shipped parts 14 days on.
+
+type Service = SupabaseClient<Database>
+
+const BATCH = 200
+
+export interface FulfilmentJobResult {
+  transferred: number
+  transferFailed: number
+  transferSkipped: number
+  reminders: number
+  delayNotices: number
+  autoCanceled: number
+  delivered: number
+  failed: number
+}
+
+// ─── 1. Transfers ────────────────────────────────────────────────────────────
+
+interface TransferRow {
+  id: string
+  order_id: string
+  listing_id: string
+  transfer_amount_cents: number
+  transfer_status: string
+  fulfillment_status: string
+  transfer_attempts: number
+  orders: {
+    public_ref: string
+    status: string
+    needs_review: boolean
+    transfer_group: string
+    stripe_payment_intent_id: string | null
+  }
+}
+
+export async function runTransfers(service: Service, now: Date, r: FulfilmentJobResult): Promise<void> {
+  const at = now.toISOString()
+  const { data, error } = await service
+    .from('seller_orders')
+    .select(
+      'id, order_id, listing_id, transfer_amount_cents, transfer_status, fulfillment_status, transfer_attempts, orders!inner(public_ref, status, needs_review, transfer_group, stripe_payment_intent_id)'
+    )
+    .in('transfer_status', ['eligible', 'held'])
+    .in('fulfillment_status', ['shipped', 'delivered', 'digital_ready'])
+    .lte('release_after', at)
+    .or(`transfer_retry_at.is.null,transfer_retry_at.lte.${at}`)
+    .order('release_after')
+    .limit(BATCH)
+  if (error) throw new Error(`transfer candidates read failed: ${error.message}`)
+
+  const rows = ((data ?? []) as unknown as TransferRow[]).filter(
+    (p) =>
+      // A held part is a digital one waiting out its 3 days (226); a shipped
+      // part became eligible when it shipped. Anything else waits.
+      (p.transfer_status === 'eligible' || p.fulfillment_status === 'digital_ready') &&
+      !p.orders.needs_review &&
+      (LIVE_ORDER as readonly string[]).includes(p.orders.status)
+  )
+  if (rows.length === 0) return
+
+  const listingIds = [...new Set(rows.map((p) => p.listing_id))]
+  const [{ data: statuses }, { data: accounts }] = await Promise.all([
+    service.from('seller_status').select('listing_id, transfers_frozen_at').in('listing_id', listingIds),
+    service
+      .from('seller_accounts')
+      .select('listing_id, stripe_account_id, payouts_ready_at, deauthorized_at')
+      .in('listing_id', listingIds),
+  ])
+  const frozen = new Set((statuses ?? []).filter((s) => s.transfers_frozen_at).map((s) => s.listing_id))
+  const accountBy = new Map((accounts ?? []).map((a) => [a.listing_id, a]))
+  const chargeBy = new Map<string, string>()
+
+  for (const p of rows) {
+    if (frozen.has(p.listing_id)) {
+      r.transferSkipped++
+      continue
+    }
+    const account = accountBy.get(p.listing_id)
+    if (!account?.stripe_account_id || !account.payouts_ready_at || account.deauthorized_at) {
+      // Not a failure: the seller has to finish Stripe. Look again in an hour.
+      r.transferSkipped++
+      await service
+        .from('seller_orders')
+        .update({
+          transfer_error: 'seller payouts are not set up',
+          transfer_retry_at: new Date(now.getTime() + 3_600_000).toISOString(),
+        })
+        .eq('id', p.id)
+      continue
+    }
+
+    try {
+      let transferId: string | null = null
+      if (p.transfer_amount_cents > 0) {
+        const earlier = await stripe.transfers.list({ transfer_group: p.orders.transfer_group, limit: 100 })
+        const match = earlier.data.find((t) => t.metadata?.seller_order_id === p.id && !t.reversed)
+        if (match) {
+          transferId = match.id
+        } else {
+          const pi = p.orders.stripe_payment_intent_id
+          if (!pi) throw new Error('order has no payment intent')
+          let charge = chargeBy.get(pi)
+          if (!charge) {
+            const intent = await stripe.paymentIntents.retrieve(pi)
+            const latest = intent.latest_charge
+            charge = typeof latest === 'string' ? latest : latest?.id
+            if (!charge) throw new Error('payment has no charge')
+            chargeBy.set(pi, charge)
+          }
+          const transfer = await stripe.transfers.create(
+            {
+              amount: p.transfer_amount_cents,
+              currency: 'usd',
+              destination: account.stripe_account_id,
+              transfer_group: p.orders.transfer_group,
+              source_transaction: charge,
+              metadata: { seller_order_id: p.id, order_id: p.order_id, public_ref: p.orders.public_ref },
+            },
+            // Per attempt: Stripe replays a saved error for 24 hours under one
+            // key. The list above is what stops a second transfer.
+            { idempotencyKey: `transfer:${p.id}:${p.transfer_attempts}` }
+          )
+          transferId = transfer.id
+        }
+      }
+
+      const { data: moved, error: upErr } = await service
+        .from('seller_orders')
+        .update({
+          transfer_status: 'paid',
+          transfer_id: transferId,
+          transferred_at: now.toISOString(),
+          transfer_error: null,
+          transfer_retry_at: null,
+        })
+        .eq('id', p.id)
+        .in('transfer_status', ['eligible', 'held'])
+        .select('id')
+      if (upErr) throw new Error(`paid update failed (${upErr.code})`)
+      await service.from('order_events').insert({
+        order_id: p.order_id,
+        seller_order_id: p.id,
+        kind: 'transferred',
+        detail: { transfer_id: transferId, amount_cents: p.transfer_amount_cents },
+      })
+      if (!moved || moved.length === 0) {
+        // Frozen or canceled while Stripe was paying: a person sorts it out.
+        console.error(`[transfers] ${p.id} paid at Stripe (${transferId}) but its row had moved on`)
+        r.failed++
+      } else {
+        r.transferred++
+      }
+    } catch (err) {
+      r.transferFailed++
+      const message = (err instanceof Error ? err.message : String(err)).slice(0, 300)
+      const attempts = p.transfer_attempts + 1
+      await service
+        .from('seller_orders')
+        .update({
+          transfer_attempts: attempts,
+          transfer_retry_at: nextTransferRetry(attempts, now).toISOString(),
+          transfer_error: message,
+        })
+        .eq('id', p.id)
+      await service
+        .from('order_events')
+        .insert({ order_id: p.order_id, seller_order_id: p.id, kind: 'transfer_failed', detail: { attempts, error: message } })
+      if (attempts === TRANSFER_ALERT_AFTER) await alertTransferFailed(service, p, attempts, message)
+    }
+  }
+}
+
+async function alertTransferFailed(service: Service, p: TransferRow, attempts: number, error: string): Promise<void> {
+  const to = adminNotificationRecipients()
+  if (to.length === 0) {
+    console.error(`[transfers] ${p.id} failed ${attempts} times with no admin recipients: ${error}`)
+    return
+  }
+  const { shopName } = await sellerContact(service, p.listing_id).catch(() => ({ shopName: 'A Shop' }))
+  await safely('transfer alert', () =>
+    sendEmail({
+      to,
+      subject: transferFailedSubject(p.orders.public_ref),
+      react: TransferFailedEmail({
+        publicRef: p.orders.public_ref,
+        shopName,
+        amountCents: p.transfer_amount_cents,
+        attempts,
+        error,
+        sellerOrderId: p.id,
+        siteUrl: getAppUrl(),
+      }),
+    })
+  )
+}
+
+// ─── 2. The ship-by clock ────────────────────────────────────────────────────
+
+interface ClockRow {
+  id: string
+  listing_id: string
+  ship_by: string
+  revised_ship_by: string | null
+  reminder_sent_at: string | null
+  delay_notice_sent_at: string | null
+  orders: { public_ref: string; email: string; status: string }
+}
+
+type ClaimColumn = 'reminder_sent_at' | 'delay_notice_sent_at'
+
+/** Set the column if it is still empty. True when this run claimed it. */
+async function claim(service: Service, id: string, column: ClaimColumn, at: string): Promise<boolean> {
+  const { data } = await service
+    .from('seller_orders')
+    .update(column === 'reminder_sent_at' ? { reminder_sent_at: at } : { delay_notice_sent_at: at })
+    .eq('id', id)
+    .eq('fulfillment_status', 'to_ship')
+    .is(column, null)
+    .select('id')
+  return !!data && data.length > 0
+}
+
+async function unclaim(service: Service, id: string, column: ClaimColumn): Promise<void> {
+  await service
+    .from('seller_orders')
+    .update(column === 'reminder_sent_at' ? { reminder_sent_at: null } : { delay_notice_sent_at: null })
+    .eq('id', id)
+}
+
+export async function runClock(service: Service, now: Date, r: FulfilmentJobResult): Promise<void> {
+  const et = easternNow(now)
+  const at = now.toISOString()
+  // A reminder is due at most 3 calendar days early (Friday for a Monday).
+  const horizon = addCalendarDays(et.date, 4)
+  const { data, error } = await service
+    .from('seller_orders')
+    .select(
+      'id, listing_id, ship_by, revised_ship_by, reminder_sent_at, delay_notice_sent_at, orders!inner(public_ref, email, status)'
+    )
+    .eq('fulfillment_status', 'to_ship')
+    .not('ship_by', 'is', null)
+    // Near its date, or a new date set early whose notice hasn't gone yet.
+    .or(`ship_by.lte.${horizon},and(revised_ship_by.not.is.null,delay_notice_sent_at.is.null)`)
+    .order('ship_by')
+    .limit(BATCH)
+  if (error) throw new Error(`clock read failed: ${error.message}`)
+
+  for (const p of (data ?? []) as unknown as ClockRow[]) {
+    if (!(LIVE_ORDER as readonly string[]).includes(p.orders.status)) continue
+    const ref = { listing_id: p.listing_id, ship_by: p.ship_by, order: p.orders }
+
+    if (autoCancelDue(p, et.date)) {
+      const res = await refundPart(service, p.id, 'auto_late')
+      if (res.ok) r.autoCanceled++
+      else {
+        r.failed++
+        console.error(`[clock] auto-cancel ${p.id} failed: ${res.error}`)
+      }
+      continue
+    }
+
+    // A seller's new date sends the notice at once (the action does, and
+    // this retries it); otherwise it goes when ship_by passes unshipped.
+    if (!p.delay_notice_sent_at && (p.revised_ship_by || delayNoticeDue(p, et))) {
+      if (!(await claim(service, p.id, 'delay_notice_sent_at', at))) continue
+      try {
+        await emailDelayNotice(service, ref, p.revised_ship_by)
+        r.delayNotices++
+      } catch (err) {
+        r.failed++
+        console.error(`[clock] delay notice ${p.id} failed:`, err instanceof Error ? err.message : err)
+        await unclaim(service, p.id, 'delay_notice_sent_at')
+        continue
+      }
+      if (!p.revised_ship_by) await emailSellerLate(service, ref)
+      continue
+    }
+
+    if (!p.reminder_sent_at && reminderDue(p, et.date)) {
+      if (!(await claim(service, p.id, 'reminder_sent_at', at))) continue
+      try {
+        if (await emailShipReminder(service, ref)) r.reminders++
+      } catch (err) {
+        r.failed++
+        console.error(`[clock] reminder ${p.id} failed:`, err instanceof Error ? err.message : err)
+        await unclaim(service, p.id, 'reminder_sent_at')
+      }
+    }
+  }
+}
+
+// ─── 3. Delivered ────────────────────────────────────────────────────────────
+
+export async function runDelivered(service: Service, now: Date, r: FulfilmentJobResult): Promise<void> {
+  const cutoff = new Date(now.getTime() - AUTO_DELIVERED_DAYS * 86_400_000).toISOString()
+  const { data, error } = await service
+    .from('seller_orders')
+    .update({ fulfillment_status: 'delivered', delivered_at: now.toISOString() })
+    .eq('fulfillment_status', 'shipped')
+    .lte('shipped_at', cutoff)
+    .select('id, order_id')
+  if (error) throw new Error(`delivered update failed: ${error.message}`)
+  const rows = data ?? []
+  if (rows.length > 0) {
+    await service
+      .from('order_events')
+      .insert(rows.map((p) => ({ order_id: p.order_id, seller_order_id: p.id, kind: 'delivered', detail: { by: 'auto' } })))
+  }
+  r.delivered += rows.length
+}
+
+export async function runFulfilmentJob(service: Service, now: Date): Promise<FulfilmentJobResult> {
+  const r: FulfilmentJobResult = {
+    transferred: 0,
+    transferFailed: 0,
+    transferSkipped: 0,
+    reminders: 0,
+    delayNotices: 0,
+    autoCanceled: 0,
+    delivered: 0,
+    failed: 0,
+  }
+  // Each sweep stands alone: one failing doesn't stop the others.
+  for (const [name, sweep] of [
+    ['clock', runClock],
+    ['delivered', runDelivered],
+    ['transfers', runTransfers],
+  ] as const) {
+    try {
+      await sweep(service, now, r)
+    } catch (err) {
+      r.failed++
+      console.error(`[fulfilment] ${name} sweep failed:`, err instanceof Error ? err.message : err)
+    }
+  }
+  return r
+}

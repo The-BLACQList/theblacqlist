@@ -1,6 +1,6 @@
 # Ticket 226: Checkout, stock reservation, sales tax and the order split
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** PR open into `staging/shop` (not main), 2026-12-11; migration `20261227000000` applied to staging only
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged into `staging/shop` #521 (`757b085d`), 2026-12-11; migration `20261227000000` applied to staging only
 **Depends on:** 221, 224, 225
 **Gates:**
 - A migration (GATE-DATA), staging first.

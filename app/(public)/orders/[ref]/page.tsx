@@ -7,14 +7,17 @@ import { formatShipBy } from '@/lib/marketplace/orders/businessDays'
 import { orderPath } from '@/lib/marketplace/orders/constants'
 import { PUBLIC_REF_PATTERN } from '@/lib/marketplace/orders/publicRef'
 import { isShopSelling } from '@/lib/marketplace/purchasable'
+import { autoCancelDate, carrierLabel, trackingUrl } from '@/lib/marketplace/fulfilment'
 import { createClient } from '@/lib/supabase/server'
+import { CancelForRefundForm, MarkDeliveredForm } from '@/components/marketplace/orders/PartForms'
 
 import { PendingRefresh } from './PendingRefresh'
 
 // Ticket 226. The order page (board R3-3, step 2): where Stripe sends the
 // shopper after paying, and the link in the receipt email. Read with the
 // shopper's own client, so RLS shows an order to its buyer and no one else.
-// Downloads for digital items arrive with ticket 228.
+// Downloads for digital items arrive with ticket 228. Ticket 227 adds
+// tracking, the late notice with Cancel for a Full Refund, and Mark Delivered.
 
 export const metadata: Metadata = {
   title: 'Your Order',
@@ -52,7 +55,9 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
   const [{ data: parts }, { data: items }] = await Promise.all([
     supabase
       .from('seller_orders')
-      .select('id, listing_id, shipping_cents, fulfillment_status, ship_by, listings(name, slug)')
+      .select(
+          'id, listing_id, shipping_cents, fulfillment_status, ship_by, revised_ship_by, delay_notice_sent_at, carrier, tracking_number, refunded_cents, listings(name, slug)'
+        )
       .eq('order_id', order.id)
       .order('created_at', { ascending: true }),
     supabase
@@ -115,8 +120,35 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
                     </li>
                   )}
                 </ul>
-                {!pending && part.fulfillment_status === 'to_ship' && part.ship_by && (
+                {!pending && part.fulfillment_status === 'to_ship' && part.ship_by && !part.delay_notice_sent_at && (
                   <p className="mt-3 font-body text-xs text-charcoal-soft">Ships by {formatShipBy(part.ship_by)}</p>
+                )}
+                {!pending && part.fulfillment_status === 'to_ship' && part.ship_by && part.delay_notice_sent_at && (
+                  <div className="mt-4 space-y-3 rounded-lg bg-amber-50 p-4" data-testid="order-part-late">
+                    <p className="font-subhead text-sm font-bold text-brand-black">Running Late</p>
+                    <p className="font-body text-sm text-charcoal">
+                      {shop?.name ?? 'This shop'} hasn&apos;t shipped this part yet.{' '}
+                      {part.revised_ship_by
+                        ? `They now expect to ship it by ${formatShipBy(part.revised_ship_by)}.`
+                        : "They haven't given us a new ship date."}{' '}
+                      You can wait, or cancel this part for a full refund. If it hasn&apos;t shipped by{' '}
+                      {formatShipBy(autoCancelDate(part.ship_by))}, we&apos;ll cancel it and refund you.
+                    </p>
+                    <CancelForRefundForm partId={part.id} />
+                  </div>
+                )}
+                {(part.fulfillment_status === 'shipped' || part.fulfillment_status === 'delivered') && part.tracking_number && (
+                  <TrackingLine carrier={part.carrier} tracking={part.tracking_number} />
+                )}
+                {part.fulfillment_status === 'shipped' && (
+                  <div className="mt-3">
+                    <MarkDeliveredForm partId={part.id} />
+                  </div>
+                )}
+                {part.fulfillment_status === 'canceled' && part.refunded_cents > 0 && (
+                  <p className="mt-3 font-body text-xs text-charcoal-soft">
+                    Refunded {formatCartCents(part.refunded_cents)} to your card, including shipping and tax.
+                  </p>
                 )}
                 {!pending && part.fulfillment_status === 'digital_ready' && (
                   <p className="mt-3 font-body text-xs text-charcoal-soft">Your digital items are ready.</p>
@@ -153,5 +185,21 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
         </p>
       </div>
     </div>
+  )
+}
+
+function TrackingLine({ carrier, tracking }: { carrier: string | null; tracking: string }) {
+  const url = trackingUrl(carrier, tracking)
+  return (
+    <p className="mt-3 font-body text-xs text-charcoal-soft">
+      {carrierLabel(carrier)} Tracking:{' '}
+      {url ? (
+        <a href={url} target="_blank" rel="noopener noreferrer" className="font-semibold text-amber hover:underline">
+          {tracking}
+        </a>
+      ) : (
+        <span className="font-semibold text-brand-black">{tracking}</span>
+      )}
+    </p>
   )
 }

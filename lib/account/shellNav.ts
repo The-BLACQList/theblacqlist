@@ -130,7 +130,13 @@ export function pageToolGroups(
               { href: '/dashboard/services', label: 'Services' },
             ]
           : []),
-        ...(flags.shop && flags.sell ? [{ href: '/dashboard/sell', label: 'Sell in the Shop' }] : []),
+        ...(flags.shop && flags.sell
+          ? [
+              { href: '/dashboard/sell', label: 'Sell in the Shop' },
+              // Ticket 227: the seller's orders to ship, shipped, and cases.
+              { href: '/dashboard/orders', label: 'Shop Orders' },
+            ]
+          : []),
         { href: `/dashboard/pages/${pageId}/offerings`, label: 'Offerings' },
         { href: `/dashboard/pages/${pageId}/events`, label: 'Events' },
         ...(flags.bookings

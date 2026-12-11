@@ -32,6 +32,12 @@ export const config: VercelConfig = {
     // Recounts seller sales and moves each seller's details status on. Off
     // while FEATURE_CART is off. See lib/marketplace/informJob.ts.
     { path: '/api/cron/inform', schedule: '0 6 * * *' },
+    // Every 15 minutes: Shop seller transfers and the ship-by clock (ticket
+    // 227). Pays parts that are due, sends ship-by reminders and delay
+    // notices, auto-cancels parts 7 days late, marks parts delivered after 14
+    // days. Off while FEATURE_CART is off. See
+    // lib/marketplace/orders/fulfilmentJob.ts.
+    { path: '/api/cron/marketplace-transfers', schedule: '*/15 * * * *' },
   ],
 }
 
