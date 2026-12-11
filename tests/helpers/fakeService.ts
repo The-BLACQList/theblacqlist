@@ -1,10 +1,10 @@
-// A stand-in for the Supabase service client in unit tests (ticket 226).
+// A stand-in for the Supabase service client in unit tests (tickets 226, 227).
 // Every from() chain is recorded; awaiting it asks `answer` for the result,
 // so a test says what each table returns without a database.
 
 export interface FakeQuery {
   table: string
-  op: 'select' | 'insert' | 'update' | 'delete'
+  op: 'select' | 'insert' | 'update' | 'delete' | 'upsert'
   cols?: string
   rows?: unknown
   values?: unknown
@@ -46,10 +46,22 @@ export function fakeService(opts: {
           q.op = 'delete'
           return b
         },
+        upsert(rows: unknown) {
+          q.op = 'upsert'
+          q.rows = rows
+          return b
+        },
         eq: filter('eq'),
         in: filter('in'),
         is: filter('is'),
         lt: filter('lt'),
+        lte: filter('lte'),
+        gte: filter('gte'),
+        neq: filter('neq'),
+        or: (expr: string) => filter('or')('', expr),
+        order: () => b,
+        limit: () => b,
+        range: () => b,
         not: (col: string, _op: string, value: unknown) => filter('not')(col, value),
         maybeSingle() {
           q.single = 'maybe'

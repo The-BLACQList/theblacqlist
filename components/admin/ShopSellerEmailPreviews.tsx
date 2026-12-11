@@ -37,6 +37,22 @@ import {
   orderHeldSubject,
   orderPlacedSubject,
 } from '@/lib/email/templates/shop-order'
+import {
+  DelayNoticeEmail,
+  OrderShippedEmail,
+  PartCanceledEmail,
+  SellerLateEmail,
+  SellerPartCanceledEmail,
+  ShipReminderEmail,
+  TransferFailedEmail,
+  delayNoticeSubject,
+  orderShippedSubject,
+  partCanceledSubject,
+  sellerLateSubject,
+  sellerPartCanceledSubject,
+  shipReminderSubject,
+  transferFailedSubject,
+} from '@/lib/email/templates/shop-fulfilment'
 
 // Tickets 223 and 224: the Shop seller emails, rendered with sample words so the
 // founder can read them before a real seller gets one. Nothing is sent here.
@@ -44,6 +60,7 @@ import {
 const PRODUCT = 'Shea Butter Body Cream'
 const SHOP = 'Golden Hour Goods'
 const REF = 'BQ-7K3M9QX2'
+const ORDER_URL = `https://theblacqlist.com/orders/${REF}`
 
 export const SHOP_SELLER_PREVIEWS: { key: string; subject: string; email: ReactElement }[] = [
   {
@@ -185,6 +202,62 @@ export const SHOP_SELLER_PREVIEWS: { key: string; subject: string; email: ReactE
     subject: orderHeldSubject(REF),
     email: <OrderHeldEmail publicRef={REF} reason="subtotal 7200 vs order 7271" orderId="00000000-0000-4000-8000-000000000226" />,
   },
+  // Ticket 227: shipping, the ship-by clock, cancels and payouts.
+  {
+    key: 'ship-reminder',
+    subject: shipReminderSubject(REF, 'Tuesday, December 16'),
+    email: <ShipReminderEmail shopName={SHOP} publicRef={REF} shipBy="Tuesday, December 16" />,
+  },
+  {
+    key: 'order-shipped',
+    subject: orderShippedSubject(SHOP),
+    email: (
+      <OrderShippedEmail
+        shopName={SHOP}
+        publicRef={REF}
+        carrier="USPS"
+        trackingNumber="9400111899223197428490"
+        trackingUrl="https://tools.usps.com/go/TrackConfirmAction?tLabels=9400111899223197428490"
+        orderUrl={ORDER_URL}
+      />
+    ),
+  },
+  {
+    key: 'delay-notice',
+    subject: delayNoticeSubject(SHOP),
+    email: (
+      <DelayNoticeEmail shopName={SHOP} revisedDate="Friday, December 19" autoCancelDate="Tuesday, December 23" orderUrl={ORDER_URL} />
+    ),
+  },
+  {
+    key: 'seller-late',
+    subject: sellerLateSubject(REF),
+    email: <SellerLateEmail shopName={SHOP} publicRef={REF} shipBy="Tuesday, December 16" autoCancelDate="Tuesday, December 23" />,
+  },
+  {
+    key: 'part-canceled',
+    subject: partCanceledSubject(SHOP),
+    email: <PartCanceledEmail shopName={SHOP} publicRef={REF} reason="buyer_delay" refundCents={5974} orderUrl={ORDER_URL} />,
+  },
+  {
+    key: 'seller-part-canceled',
+    subject: sellerPartCanceledSubject(REF),
+    email: <SellerPartCanceledEmail shopName={SHOP} publicRef={REF} reason="auto_late" owedCents={634} />,
+  },
+  {
+    key: 'transfer-failed',
+    subject: transferFailedSubject(REF),
+    email: (
+      <TransferFailedEmail
+        publicRef={REF}
+        shopName={SHOP}
+        amountCents={4961}
+        attempts={3}
+        error="The destination account can't receive transfers yet."
+        sellerOrderId="00000000-0000-4000-8000-000000000227"
+      />
+    ),
+  },
 ]
 
 export async function ShopSellerEmailPreviews() {
@@ -196,7 +269,7 @@ export async function ShopSellerEmailPreviews() {
       <div>
         <h2 className="font-headline text-xl text-brand-black">Shop Seller Emails</h2>
         <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-          What a seller gets after a review, a strike, a Proof Photo request, a payout change, an INFORM notice or a new order. The order emails come last, with the shopper&apos;s receipt.
+          What a seller gets after a review, a strike, a Proof Photo request, a payout change, an INFORM notice, a new order, the ship-by clock or a cancel. The order emails come last, with the shopper&apos;s emails among them.
           Sample words, nothing is sent.
         </p>
       </div>

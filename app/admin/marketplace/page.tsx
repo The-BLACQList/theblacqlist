@@ -56,6 +56,12 @@ export default async function AdminMarketplacePage() {
         >
           Brand Directory →
         </Link>
+        <Link
+          href="/admin/marketplace/orders"
+          className="mt-2 ml-4 inline-block font-subhead text-sm font-semibold text-amber hover:text-light-gold"
+        >
+          Shop Orders →
+        </Link>
       </div>
 
       {/* Product review queue (ticket 223) */}

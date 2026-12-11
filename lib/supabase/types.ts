@@ -4660,8 +4660,12 @@ export type Database = {
       }
       seller_orders: {
         Row: {
+          cancel_reason: string | null
+          canceled_at: string | null
           carrier: string | null
           created_at: string
+          delay_notice_sent_at: string | null
+          delivered_at: string | null
           fee_bps: number
           fee_cents: number
           fulfillment_status: string
@@ -4669,7 +4673,11 @@ export type Database = {
           items_cents: number
           listing_id: string
           order_id: string
+          refund_id: string | null
+          refunded_cents: number
           release_after: string | null
+          reminder_sent_at: string | null
+          revised_ship_by: string | null
           ship_by: string | null
           shipped_at: string | null
           shipping_cents: number
@@ -4677,14 +4685,22 @@ export type Database = {
           tax_cents: number
           tracking_number: string | null
           transfer_amount_cents: number
+          transfer_attempts: number
+          transfer_error: string | null
           transfer_id: string | null
+          transfer_retry_at: string | null
           transfer_status: string
+          transferred_at: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          cancel_reason?: string | null
+          canceled_at?: string | null
           carrier?: string | null
           created_at?: string
+          delay_notice_sent_at?: string | null
+          delivered_at?: string | null
           fee_bps: number
           fee_cents: number
           fulfillment_status?: string
@@ -4692,7 +4708,11 @@ export type Database = {
           items_cents: number
           listing_id: string
           order_id: string
+          refund_id?: string | null
+          refunded_cents?: number
           release_after?: string | null
+          reminder_sent_at?: string | null
+          revised_ship_by?: string | null
           ship_by?: string | null
           shipped_at?: string | null
           shipping_cents?: number
@@ -4700,13 +4720,21 @@ export type Database = {
           tax_cents?: number
           tracking_number?: string | null
           transfer_amount_cents?: number
+          transfer_attempts?: number
+          transfer_error?: string | null
           transfer_id?: string | null
+          transfer_retry_at?: string | null
           transfer_status?: string
+          transferred_at?: string | null
           updated_at?: string
         }
         Update: {
+          cancel_reason?: string | null
+          canceled_at?: string | null
           carrier?: string | null
           created_at?: string
+          delay_notice_sent_at?: string | null
+          delivered_at?: string | null
           fee_bps?: number
           fee_cents?: number
           fulfillment_status?: string
@@ -4714,7 +4742,11 @@ export type Database = {
           items_cents?: number
           listing_id?: string
           order_id?: string
+          refund_id?: string | null
+          refunded_cents?: number
           release_after?: string | null
+          reminder_sent_at?: string | null
+          revised_ship_by?: string | null
           ship_by?: string | null
           shipped_at?: string | null
           shipping_cents?: number
@@ -4722,8 +4754,12 @@ export type Database = {
           tax_cents?: number
           tracking_number?: string | null
           transfer_amount_cents?: number
+          transfer_attempts?: number
+          transfer_error?: string | null
           transfer_id?: string | null
+          transfer_retry_at?: string | null
           transfer_status?: string
+          transferred_at?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -4747,10 +4783,13 @@ export type Database = {
         Row: {
           approved_count: number
           created_at: string
+          late_count: number
           listing_id: string
           strikes: number
           suspended_at: string | null
           suspended_reason: string | null
+          transfers_frozen_at: string | null
+          transfers_frozen_reason: string | null
           trust: string
           updated_at: string
         }
@@ -4758,20 +4797,26 @@ export type Database = {
         Insert: {
           approved_count?: number
           created_at?: string
+          late_count?: number
           listing_id: string
           strikes?: number
           suspended_at?: string | null
           suspended_reason?: string | null
+          transfers_frozen_at?: string | null
+          transfers_frozen_reason?: string | null
           trust?: string
           updated_at?: string
         }
         Update: {
           approved_count?: number
           created_at?: string
+          late_count?: number
           listing_id?: string
           strikes?: number
           suspended_at?: string | null
           suspended_reason?: string | null
+          transfers_frozen_at?: string | null
+          transfers_frozen_reason?: string | null
           trust?: string
           updated_at?: string
         }
@@ -5690,6 +5735,15 @@ export type Database = {
         Returns: unknown
       }
       cancel_pending_order: { Args: { p_session: string }; Returns: boolean }
+      cancel_seller_order: {
+        Args: {
+          p_reason: string
+          p_refund_id: string
+          p_refunded_cents: number
+          p_seller_order_id: string
+        }
+        Returns: boolean
+      }
       check_rate_limit: {
         Args: {
           p_bucket: string
@@ -5924,9 +5978,26 @@ export type Database = {
           shipping_name: string
         }[]
       }
+      set_order_hold: {
+        Args: { p_hold: boolean; p_order_id: string; p_reason: string }
+        Returns: number
+      }
       set_plan_page_coverage: {
         Args: { p_add?: string[]; p_owner: string; p_remove?: string[] }
         Returns: Json
+      }
+      set_revised_ship_by: {
+        Args: { p_date: string; p_seller_order_id: string; p_today: string }
+        Returns: boolean
+      }
+      ship_seller_order: {
+        Args: {
+          p_carrier: string
+          p_new_hold_days: number
+          p_seller_order_id: string
+          p_tracking: string
+        }
+        Returns: boolean
       }
       short_display_name: { Args: { p_name: string }; Returns: string }
       show_limit: { Args: Record<PropertyKey, never>; Returns: number }
