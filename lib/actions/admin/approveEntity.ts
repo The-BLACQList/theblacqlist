@@ -186,6 +186,8 @@ export async function approveEntityAction(
           siteUrl,
           ownerManages: ownerPath,
           postJobOpen: ownerPath && postJobInviteOpen(),
+          // Ticket 359: Share Your Page, only when the submitter is the owner.
+          shareListingId: ownerPath ? listingId : null,
         }),
       })
     })()

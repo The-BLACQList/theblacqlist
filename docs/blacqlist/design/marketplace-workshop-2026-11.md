@@ -1,8 +1,8 @@
-# Shop workshop, rounds 1 and 2
+# Shop workshop, rounds 1 to 7
 
 **Audience:** the founder and whoever builds Shop next.
-**Last updated:** 2026-11-13 (one-cart amendment)
-**Canvas:** https://claude.ai/artifact/9ypmE6xcUjGU8miaVxWJBk (Version 21, private to the founder until shared)
+**Last updated:** 2026-12-11 (round 7 picks: Shop home and storefront)
+**Canvas:** https://claude.ai/artifact/9ypmE6xcUjGU8miaVxWJBk (Version 46, private to the founder until shared)
 
 The founder's brief, 2026-11-07: Shop should be as easy and as wide as Amazon. Cue matches a shopping list to Black-owned options. Shoppers see the Black-owned brands on the shelves of the stores they already use. The goal is to be "your first shop for easy black owned shopping."
 
@@ -64,6 +64,32 @@ How E plays out by product type:
 |---|---|---|---|
 | Seller item (a Growth or Premium storefront product) | From [$34.00] · Add to my list · See where to buy | **Online** | The seller's shop · price · **Buy** opens their site · Future · Add to cart |
 | Directory item (a brand we don't sell for) | Price range from the brand · Add to my list · See where to buy | **Your stores**, or Online if the shopper hasn't picked stores | The nearest picked store that carries it |
+
+## Rounds 3 to 7
+
+**Round 3, one cart.** `[Decision — founder, 2026-11-18]`, relayed by Ops.
+- Picks: R3-1 buy box **B**, R3-2 cart **B**, R3-5 seller onboarding **A**.
+- Condition: each follows the label decisions (DR-004 indicators, Title Case, the brand rules). Flag conflicts rather than pick.
+- R3-3, R3-4 and R3-6 to R3-8 were single boards, for comments.
+
+**Rounds 4 to 6, storefront and Shop home.** `[Decision — founder, 2026-12-11]`
+- Round 4 asked for a better storefront with the ease of a big-store brand page and one product tile everywhere (R4-2).
+- Round 5 blended S1 B with R4-1. The founder meant the blend for the Shop home only, and liked the R5-2 storefront.
+- Round 6 drew three homes (R6-1 A, B, C) and three storefronts (R6-2 A, B, C). Feedback: R6-1 A's look, but no empty space under the list; B uses the screen better; lean list first. R6-2 A is loved, but the open list panel must not grey out the store, and the shopper should see what on their list this store sells.
+
+**Round 7 picks.** `[Decision — founder, 2026-12-11]` "B for the home, storefront looks right".
+
+| Screen | Picked | What it is |
+|---|---|---|
+| Shop home | **R7-1 B · List band, then featured** | Replaces S1 B's layout for ticket 215. A full-width Shop My List card opens the page: Cue mark, "Shop My List", "What's on Your List?" with the list box, the Shop My List button, Try chips and the Cue AI note on the left; Your Saved Lists, See Your Lists and Chat With Cue Instead on the right. Then the dark featured band, full width ("This Week in the Shop", "Black-Owned, Starting With Dinner"). Then full-width rows, 5 across: Best Sellers in Grocery & Pantry, Shops to Know, At Stores Near You. On a phone the list card opens the page, with no bottom bar |
+| Storefront | **R7-2 · R6-2 A kept, store never greyed** | The R5-2 Shop frame with the store home under the store tabs. A new **On Your List and Here** row sits under the tabs: the matching item with "You asked for: …", price and Add to Cart, a "1 of 5" count, and on the right "3 More Found at Other Shops" with chips, unmatched items ("Cue keeps looking") and Open Your List. The same item carries the On Your List mark in Best Sellers. Opening the list docks the panel beside the store, with no overlay: the store narrows to 3 across, stays in full color and stays usable. On a phone the row sits under the tabs and the bottom list bar stays |
+
+Not picked: R7-1 A (list and featured side by side). The R6 and earlier home and storefront options stay on the canvas for the record.
+
+What it changes:
+- **Ticket 215** builds R7-1 B instead of S1 B's search-first layout with a side tray. Its amendment line says so.
+- **The storefront** has no ticket yet. R7-2 is the design for it when the page tickets (215 to 219) are written up for build.
+- The "On Your List and Here" row reads the working list from 215 and the matches from 218. Unmatched items are still not stored (Q3).
 
 ## Questions settled
 
@@ -129,6 +155,28 @@ All of these are drawn on the States board.
   - affiliate links stay out until legal review (Q7).
 - **What stays the same:** storefronts are still Growth-only (ticket 105), and products on pages below Growth stay hidden.
 
+## Shopify
+
+**Founder, 2026-12-11:** "I like the import option… We want to make this task as easy as possible". Owners bring their products in with a one-time import, ticket [360](../tickets/360-bring-your-shopify-products.md). We don't use Shopify Collective.
+
+**Why not Collective.** From Shopify's Collective developer guides and retailer help pages, read 11 Dec:
+- Collective shares a supplier's products into another **Shopify store**, the retailer. Nothing else can receive them.
+- The retailer needs an active plan and **Shopify Payments**. Orders must go through **Shopify checkout** for inventory protection and supplier orders.
+- The supplier's cost price is debited from the retailer's Shopify Payments balance. The retailer is the seller of record and handles returns with the supplier.
+- No digital or gift card products. Prices sync from the supplier; retailer changes are reverted. Invitations and price lists have no API.
+
+So using it would mean The BLACQList runs its own Shopify store as the reseller, with a second checkout beside ours. That breaks the 2026-11-13 picks: one cart, Stripe Connect, the 8% fee and the owner as seller. It would also need the CPA and attorney.
+
+**Why not a Shopify app for live sync.** Public apps that act as sales channels must send buyers to Shopify checkout (App Store requirement 5.7.14). Live stock and price sync stays out until that's checked again.
+
+**What we do instead.** The owner pastes their store link (we read the public `products.json`) or uploads the Products → Export CSV. Products arrive as drafts in the 222 editor, go through the same photo check and 223 review, and sell through our one cart. 221 adds the `source` and `external_id` columns now so re-imports update instead of duplicating.
+
+**Fixes to the proposal pasted on 11 Dec**, for anyone reading it later:
+- "Verified Black-owned business" breaks the copy rule; we never say "verified".
+- Its 20% retailer margin is Collective's model, not ours; our fee is 8%.
+- Its revenue table is illustrative, not a forecast.
+- Collective has no digital products; we sell them.
+
 ## Later, not in these tickets
 
 - ~~Cart, checkout, orders and payouts (release item 38).~~ Moved into scope 2026-11-13, as tickets 220 to 229.
@@ -150,5 +198,6 @@ Tickets 210 to 229 in [../tickets/](../tickets/). Workshop tickets 183 to 192 we
 6. 225 and 226, cart and checkout.
 7. 227 and 228, fulfilment and after-sale.
 8. 212 to 214, directory claims, stockists and my stores.
-9. 215 to 219, the pages and Cue.
-10. 229, the rehearsal and go-live gate.
+9. 360, Bring Your Shopify Products. Needs 221 to 223; lands before the pages so sellers can arrive with full stores. Added 2026-12-11.
+10. 215 to 219, the pages and Cue.
+11. 229, the rehearsal and go-live gate.

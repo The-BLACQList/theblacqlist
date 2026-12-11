@@ -27,6 +27,20 @@ export function profileCaption({
   return `Look what I found on The BLACQList 👀 ${name}${what ? `, ${what}` : ''}.`
 }
 
+/**
+ * The owner's own post (ticket 359): "Check out my business on The BLACQList 🖤
+ * Mama's Kitchen, Restaurant in Atlanta. Come see us." The owner can edit it in
+ * the sheet before sharing. No "verified" (ticket 288) and no "Black-owned"
+ * (ticket 332; Ally pages exist, and the label is the owner's to claim).
+ */
+export function ownerCaption({ businessName, categoryName, cityName }: ProfileCaptionInput): string {
+  const name = businessName.trim()
+  const what = [categoryName?.trim(), cityName?.trim() ? `in ${cityName.trim()}` : null]
+    .filter(Boolean)
+    .join(' ')
+  return `Check out my business on The BLACQList 🖤 ${name}${what ? `, ${what}` : ''}. Come see us.`
+}
+
 export type SupportStage = 'supported' | 'verified'
 
 export interface SupportCaptionInput {
