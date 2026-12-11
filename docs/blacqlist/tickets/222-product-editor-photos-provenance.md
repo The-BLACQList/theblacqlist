@@ -1,8 +1,8 @@
 # Ticket 222: Product editor, photo uploads with an AI provenance check and attestation
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Ready
+**Phase:** V1.5 · **Priority:** P1 · **Status:** PR open into `staging/shop` (not main), 2026-12-11; migration `20261223000000` applied to staging only
 **Depends on:** 221
-**Gates:** no migration beyond 221. Behind `FEATURE_CART` for the seller dashboard entry point. A new dependency for C2PA parsing, if one is used, needs its licence noted in the PR.
+**Gates:** planned with no migration beyond 221, but 355 needed one: `20261223000000_product_editor.sql` (slots, held photos, per-photo real tick, `looks_different`, `made_with_ai`, the media-ready check), staging only, GATE-DATA for prod. Behind `FEATURE_CART` for the seller dashboard entry point. A new dependency for C2PA parsing, if one is used, needs its licence noted in the PR.
 **Decision record:** founder, 2026-11-13, pick 4. "Physical products cannot be represented with AI generated images." The rule is uploads only, no pasted URLs, an attestation, a provenance check, review of the first products, then spot checks.
 **Ticket 300 (2026-12-01):** `lib/media/provenance.ts` now exists, built for gallery photos. It is a plain byte reader (no sharp, so it also runs in the browser before compression) returning `{ aiMade, signal, detail }`. Reuse it for the `product` role instead of writing a second one; the fixtures are built in `tests/media-provenance.test.ts`.
 **Ticket 355 (founder, 2026-12-10):** a real Main photo + 1 more real photo, then up to 6 Styled images (lifestyle, in use, infographics). AI-edited files in a real slot get "Move It to Styled Images?" instead of a 422; only fully AI-made files are refused. Where this ticket and 355 differ, **355 wins**.
@@ -67,3 +67,13 @@ Out:
 - **E2E:** a seller creates a physical product with 2 sizes and stock, uploads a clean photo with the attestation, and the product shows as "In review".
 - **Publish gate (355):** a product with only a Main photo, or with a variant that looks different and has no real photo, can't publish.
 - **E2E (355):** an AI-edited file in the Main slot → Move to Styled → it shows as Styled; the same file with No → held, not public.
+
+## Build Notes (2026-12-11)
+
+- **Where:** `/dashboard/products/new` saves a draft, then `/dashboard/products/[id]/edit` has Photos, Download Files (digital), and the form with Send for Review, Save Draft and Archive. Both wait for `FEATURE_CART`. The old `ProductForm` is gone.
+- **The check catches tagged images, not every AI image.** It reads C2PA, IPTC and EXIF/XMP marks. A file with no marks passes, and review and spot checks (223) catch the rest. The photo policy says the same (product-photo-policy.md, "What the check does and does not do").
+- **No new dependency.** `lib/media/provenance.ts` reads the bytes itself, so there is no C2PA library to license.
+- **Photo order** uses Move Up and Move Down buttons rather than drag, with Main kept first.
+- **Review fields** are never read from the form. The zod schemas are `.strict()`, and `review_status` is written only from the review decision. A render test checks every field the editor sends is one the schema knows. It caught a stray radio name that would have refused every save.
+- **Digital files** upload straight from the browser to private storage through a one-time signed URL (200 MB is past what a Server Action takes), then the server checks the type, size and hash before the file counts.
+- **Checks:** unit tests in `tests/product-editor.test.ts`, migration tests in `tests/migrations/product-editor.test.ts`, and `e2e/product-editor.spec.ts` for both e2e flows above (passed locally against staging; CI doesn't run it).

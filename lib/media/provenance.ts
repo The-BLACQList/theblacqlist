@@ -1,4 +1,9 @@
-import { AI_DIGITAL_SOURCE_TYPES, matchGenerator } from '@/lib/media/aiGenerators'
+import {
+  AI_DIGITAL_SOURCE_TYPES,
+  findGenerator,
+  sourceTypeKind,
+  type AiKind,
+} from '@/lib/media/aiGenerators'
 
 // =============================================================================
 // Was this image made by AI? (ticket 300; spec from ticket 222)
@@ -27,15 +32,32 @@ import { AI_DIGITAL_SOURCE_TYPES, matchGenerator } from '@/lib/media/aiGenerator
 //
 // No metadata means unknown, and unknown is allowed. This is a nudge, never
 // proof: anyone can strip metadata, which is why photos can also be reported.
+//
+// Ticket 355: an AI result carries a `kind`. `generated` is made from scratch
+// (trainedAlgorithmicMedia, or a from-scratch generator); `edited` is a real
+// capture an AI tool changed (compositeWithTrainedAlgorithmicMedia, or a tool
+// that also edits photos). The composite term is checked first, so a
+// Photoshop Generative Fill file reads as edited.
 // =============================================================================
 
 export type ProvenanceSignal = 'digital_source_type' | 'xmp_tool' | 'exif_software' | 'png_text'
 
 export type Provenance =
-  | { aiMade: true; signal: ProvenanceSignal; detail: string }
+  | { aiMade: true; signal: ProvenanceSignal; detail: string; kind: AiKind }
   | { aiMade: false; signal: null; detail: null }
 
 const UNKNOWN: Provenance = { aiMade: false, signal: null, detail: null }
+
+/** What product_images.provenance stores (ticket 222). */
+export type ProvenanceVerdict = 'clean' | 'ai_tagged' | 'unknown'
+
+export interface ProvenanceRecord {
+  verdict: ProvenanceVerdict
+  kind: AiKind | null
+  signal: ProvenanceSignal | null
+  detail: string | null
+  checked_at: string
+}
 
 /** Largest text chunk or XMP packet we decode. Real ones are a few KB. */
 const MAX_TEXT = 256 * 1024
@@ -43,31 +65,45 @@ const MAX_TEXT = 256 * 1024
 export function checkProvenance(bytes: Uint8Array): Provenance {
   for (const term of AI_DIGITAL_SOURCE_TYPES) {
     if (indexOfAscii(bytes, term) !== -1) {
-      return { aiMade: true, signal: 'digital_source_type', detail: term }
+      return { aiMade: true, signal: 'digital_source_type', detail: term, kind: sourceTypeKind(term) }
     }
   }
 
   const xmp = readXmp(bytes)
   if (xmp) {
     for (const tool of xmpTools(xmp)) {
-      const name = matchGenerator(tool)
-      if (name) return { aiMade: true, signal: 'xmp_tool', detail: name }
+      const g = findGenerator(tool)
+      if (g) return { aiMade: true, signal: 'xmp_tool', detail: g.name, kind: g.kind }
     }
   }
 
   const container = readContainer(bytes)
 
   if (container.tiff) {
-    const name = matchGenerator(readIfd0Ascii(container.tiff, 0x0131))
-    if (name) return { aiMade: true, signal: 'exif_software', detail: name }
+    const g = findGenerator(readIfd0Ascii(container.tiff, 0x0131))
+    if (g) return { aiMade: true, signal: 'exif_software', detail: g.name, kind: g.kind }
   }
 
   for (const { keyword, text } of container.pngText) {
-    const name = pngTextGenerator(keyword, text)
-    if (name) return { aiMade: true, signal: 'png_text', detail: name }
+    const g = pngTextGenerator(keyword, text)
+    if (g) return { aiMade: true, signal: 'png_text', detail: g.name, kind: g.kind }
   }
 
   return UNKNOWN
+}
+
+/**
+ * The stored verdict (ticket 222). `clean`: no AI marker and the camera's own
+ * EXIF Make or Model is there. `unknown`: no marker and no camera tags, the
+ * normal case for a photo that was shared or saved again. `ai_tagged`: a marker.
+ */
+export function provenanceRecord(bytes: Uint8Array, now: Date = new Date()): ProvenanceRecord {
+  const p = checkProvenance(bytes)
+  const checked_at = now.toISOString()
+  if (p.aiMade) return { verdict: 'ai_tagged', kind: p.kind, signal: p.signal, detail: p.detail, checked_at }
+  const tiff = readContainer(bytes).tiff
+  const camera = tiff ? readIfd0Ascii(tiff, 0x010f) || readIfd0Ascii(tiff, 0x0110) : null
+  return { verdict: camera ? 'clean' : 'unknown', kind: null, signal: null, detail: null, checked_at }
 }
 
 // ─── Byte helpers ─────────────────────────────────────────────────────────────
@@ -248,15 +284,17 @@ export function readIfd0Ascii(tiff: Uint8Array, tag: number): string | null {
 
 // ─── PNG text ─────────────────────────────────────────────────────────────────
 
-function pngTextGenerator(keyword: string, text: string): string | null {
+const STABLE_DIFFUSION = { name: 'Stable Diffusion', kind: 'generated' } as const
+
+function pngTextGenerator(keyword: string, text: string): { name: string; kind: AiKind } | null {
   const key = keyword.toLowerCase()
-  if (key === 'software' || key === 'creator tool') return matchGenerator(text)
+  if (key === 'software' || key === 'creator tool') return findGenerator(text)
   // AUTOMATIC1111 and its forks write the whole generation setup here.
   if (key === 'parameters' && /\bSteps:\s*\d+/.test(text) && /\bSampler:/.test(text)) {
-    return 'Stable Diffusion'
+    return STABLE_DIFFUSION
   }
   // ComfyUI saves its node graph as JSON.
-  if ((key === 'prompt' || key === 'workflow') && text.includes('"class_type"')) return 'Stable Diffusion'
-  if (key === 'workflow' && text.includes('"nodes"') && text.includes('"links"')) return 'Stable Diffusion'
+  if ((key === 'prompt' || key === 'workflow') && text.includes('"class_type"')) return STABLE_DIFFUSION
+  if (key === 'workflow' && text.includes('"nodes"') && text.includes('"links"')) return STABLE_DIFFUSION
   return null
 }

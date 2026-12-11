@@ -3,21 +3,27 @@ import Link from 'next/link'
 import { Plus, Package, ExternalLink, EyeOff } from 'lucide-react'
 
 import { requireOwner } from '@/lib/dashboard/guard'
+import { isFeatureEnabled } from '@/lib/env'
 import { createClient } from '@/lib/supabase/server'
 import { CreatedBanner } from '@/components/marketplace/CreatedBanner'
 import { HiddenContentNotice } from '@/components/dashboard/HiddenContentNotice'
 import { sellsPublicly } from '@/lib/marketplace/visibility'
 import { growthIsOpen } from '@/lib/marketplace/entitlements'
 import { STOREFRONT_HIDDEN_FOOTNOTE } from '@/lib/stripe/downgrade'
+import { STAGE_LABELS, productStage, type ProductStage } from '@/lib/marketplace/productReview'
 
 export const metadata: Metadata = { title: 'Products | Dashboard' }
 
 interface Props {
-  searchParams: Promise<{ created?: string }>
+  searchParams: Promise<{ created?: string; archived?: string }>
 }
 
-const STATUS_STYLES: Record<string, string> = {
-  active: 'bg-green-100 text-green-700',
+// Ticket 222: what the seller sees is the stage (status plus review), not
+// the raw status column.
+const STAGE_STYLES: Record<ProductStage, string> = {
+  live: 'bg-green-100 text-green-700',
+  in_review: 'bg-pale-lavender text-charcoal',
+  not_approved: 'bg-red-50 text-red-700',
   draft: 'bg-charcoal/10 text-charcoal-soft',
   archived: 'bg-amber-100 text-amber-700',
 }
@@ -25,7 +31,9 @@ const STATUS_STYLES: Record<string, string> = {
 export default async function DashboardProductsPage({ searchParams }: Props) {
   const owner = await requireOwner()
   const supabase = await createClient()
-  const { created } = await searchParams
+  const { created, archived } = await searchParams
+  // Ticket 222: the editor writes the cart catalog, so adding and editing wait for the cart.
+  const editorOpen = isFeatureEnabled('cart')
 
   // Fetch owner's listing IDs
   const { data: listings } = await supabase
@@ -46,7 +54,7 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
     listingIds.length > 0
       ? await supabase
           .from('marketplace_products')
-          .select('id, name, global_slug, status, price_cents, price_display_text, listing_id')
+          .select('id, name, global_slug, status, review_status, price_cents, price_display_text, listing_id')
           .in('listing_id', listingIds)
           .order('created_at', { ascending: false })
       : { data: [] }
@@ -54,6 +62,7 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
   const products = (rows ?? []).map((p) => ({
     ...p,
     listing_name: listingNameById[p.listing_id] ?? '—',
+    stage: productStage(p.status, p.review_status),
     hidden: p.status === 'active' && hiddenListingIds.has(p.listing_id),
   }))
 
@@ -72,6 +81,11 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
   return (
     <div className="max-w-4xl space-y-6">
       <CreatedBanner status={created} kind="product" />
+      {archived === '1' && (
+        <p role="status" className="rounded-lg bg-pale-lavender/60 px-4 py-3 font-body text-sm text-brand-black">
+          Product Archived. It is hidden from the Shop and nothing was deleted.
+        </p>
+      )}
       <HiddenContentNotice
         counts={hiddenCount > 0 ? [{ kind: 'products', hidden: hiddenCount, limit: 0 }] : []}
         footnote={STOREFRONT_HIDDEN_FOOTNOTE}
@@ -85,6 +99,7 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
             Manage your marketplace products.
           </p>
         </div>
+        {editorOpen && (
         <Link
           href="/dashboard/products/new"
           className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold transition-colors min-h-[44px]"
@@ -92,6 +107,7 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
           <Plus className="size-4 shrink-0" aria-hidden="true" />
           Add Product
         </Link>
+        )}
       </div>
 
       {products.length === 0 ? (
@@ -101,6 +117,7 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
           <p className="font-body text-sm text-charcoal-soft mt-2 max-w-xs mx-auto">
             Add your first product to start selling in the marketplace.
           </p>
+          {editorOpen && (
           <Link
             href="/dashboard/products/new"
             className="inline-flex items-center gap-2 h-10 px-5 mt-5 rounded-full bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold transition-colors min-h-[44px]"
@@ -108,6 +125,7 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
             <Plus className="size-4 shrink-0" aria-hidden="true" />
             Add Your First Product
           </Link>
+          )}
         </div>
       ) : (
         <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden">
@@ -147,9 +165,10 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
                   </td>
                   <td className="px-5 py-4">
                     <span
-                      className={`inline-flex px-2 py-0.5 rounded-full font-subhead text-xs font-semibold ${STATUS_STYLES[p.status] ?? 'bg-charcoal/10 text-charcoal-soft'}`}
+                      className={`inline-flex px-2 py-0.5 rounded-full font-subhead text-xs font-semibold ${STAGE_STYLES[p.stage]}`}
+                      data-product-stage={p.stage}
                     >
-                      {p.status}
+                      {STAGE_LABELS[p.stage]}
                     </span>
                     {p.hidden && (
                       <span className="ml-1.5 inline-flex items-center gap-1 rounded-full bg-pale-lavender px-2 py-0.5 font-subhead text-xs font-semibold text-charcoal">
@@ -160,7 +179,7 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
                   </td>
                   <td className="px-5 py-4">
                     <div className="flex items-center justify-end gap-2">
-                      {p.status === 'active' && !p.hidden && p.global_slug && (
+                      {p.stage === 'live' && !p.hidden && p.global_slug && (
                         <Link
                           href={`/marketplace/products/${p.global_slug}`}
                           target="_blank"
@@ -171,12 +190,14 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
                           <ExternalLink className="size-4" aria-hidden="true" />
                         </Link>
                       )}
+                      {editorOpen && (
                       <Link
                         href={`/dashboard/products/${p.id}/edit`}
                         className="inline-flex items-center h-8 px-3 rounded-lg bg-charcoal/10 text-brand-black font-subhead font-semibold text-xs hover:bg-charcoal/20 transition-colors"
                       >
                         Edit
                       </Link>
+                      )}
                     </div>
                   </td>
                 </tr>
