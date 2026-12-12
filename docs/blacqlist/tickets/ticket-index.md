@@ -205,8 +205,8 @@
 | [210](210-shop-label-and-hero.md) | Call it Shop, and fix the Marketplace hero line | V1.5 | P1 | none | Merged #510 into `staging/shop` | Shop workshop Q8 A; copy only; was workshop 183 |
 | [211](211-brand-directory.md) | Brand directory, departments and price ranges | V1.5 | P1 | none | Merged #511 into `staging/shop` | Shop workshop Q1 C, Q2 B; migration at GATE-DATA; counsel on the source rule |
 | [212](212-brand-claim-attest.md) | A brand claims its directory entry and attests | V1.5 | P2 | 211 | Merged #528 `f7556450` (+ #529) into `staging/shop`, 2026-12-11 | Shop workshop Q1 C; attest text needs counsel; new `directory_brand_claims` table (staging) |
-| [213](213-stores-and-stockists.md) | Stores and stockists, added by the brand and reviewed | V1.5 | P1 | 211 | Built, PR into `staging/shop` | Shop workshop Q4 A; `stores` + `stockists` (staging); retailer naming needs counsel |
-| [214](214-my-stores.md) | My stores, a one-time sheet and a header chip | V1.5 | P1 | 213 | Ready | Shop workshop S4 B, Q9 C; migration; Privacy pass |
+| [213](213-stores-and-stockists.md) | Stores and stockists, added by the brand and reviewed | V1.5 | P1 | 211 | Merged #530 `37cbc37a` into `staging/shop`, 2026-12-11 | Shop workshop Q4 A; `stores` + `stockists` (staging); retailer naming needs counsel |
+| [214](214-my-stores.md) | My stores, a one-time sheet and a header chip | V1.5 | P1 | 213 | Built, PR into `staging/shop` | Shop workshop S4 B, Q9 C; `shopper_stores` + `us_zips` (staging); Privacy pass before go-live |
 | [215](215-shop-home.md) | The Shop home, search first with a list tray | V1.5 | P1 | 210, 211 | Ready | Shop workshop S1 B; amended 2026-11-13 for the cart |
 | [216](216-department-pages.md) | Department pages, sidebar filters with chips on a phone | V1.5 | P1 | 211 | Ready | Shop workshop S6 A; purchasable items only |
 | [217](217-product-page.md) | The product page, the shop is the first row, with a buy box | V1.5 | P1 | 211, 213, 214, 215, 221, 225 | Ready | Shop workshop S3 E; amended 2026-11-13: buy box, no outbound Buy, sold-out page |

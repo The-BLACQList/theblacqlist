@@ -5384,6 +5384,40 @@ export type Database = {
           },
         ]
       }
+      shopper_stores: {
+        Row: {
+          created_at: string
+          profile_id: string
+          store_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          profile_id: string
+          store_id: string
+        }
+        Update: {
+          created_at?: string
+          profile_id?: string
+          store_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopper_stores_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shopper_stores_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       spend_events: {
         Row: {
           aggregate_opt_out: boolean
@@ -6105,6 +6139,25 @@ export type Database = {
         }
         Relationships: []
       }
+      us_zips: {
+        Row: {
+          lat: number
+          lng: number
+          zip: string
+        }
+        ComputedFields: never
+        Insert: {
+          lat: number
+          lng: number
+          zip: string
+        }
+        Update: {
+          lat?: number
+          lng?: number
+          zip?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -6696,6 +6749,10 @@ export type Database = {
           p_marketplace_product_id: string
         }
         Returns: boolean
+      }
+      stores_near_zip: {
+        Args: { p_limit?: number; p_miles?: number; p_zip: string }
+        Returns: Json
       }
       suggest_us_places: {
         Args: {

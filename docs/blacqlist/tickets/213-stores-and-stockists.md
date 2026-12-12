@@ -1,6 +1,6 @@
 # Ticket 213: Stores and stockists, added by the brand and reviewed
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, PR into `staging/shop` (not main), 2026-12-11
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #530 `37cbc37a` into `staging/shop`, 2026-12-11
 **Depends on:** 211. Brand self-service needs 212. Until then, the founder adds stockists for unclaimed brands.
 **Gates:** a migration (GATE-DATA), staging first with a down plan. `[Needs professional review]` Counsel should confirm how we name real retailers on stockist rows. There are no retailer APIs and no scraping.
 **Decision record:**

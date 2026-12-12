@@ -22,6 +22,8 @@ import {
   type CollectiveBusiness,
 } from '@/components/account/CollectivePanel'
 import { isCovered } from '@/lib/features/covered'
+import { isFeatureEnabled } from '@/lib/env'
+import { MyStoresAccountSection } from '@/components/marketplace/myStores/MyStoresAccountSection'
 
 export const metadata: Metadata = { title: 'My Account' }
 
@@ -500,6 +502,9 @@ export default async function AccountOverviewPage() {
           </ul>
         </section>
       </div>
+
+      {/* My Stores (ticket 214), with the Shop */}
+      {isFeatureEnabled('marketplaceOpen') && <MyStoresAccountSection />}
 
       {/* 7. Claim prompt, or the owner's page */}
       {ownedRes.error ? (

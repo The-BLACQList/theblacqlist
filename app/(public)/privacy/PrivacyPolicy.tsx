@@ -20,12 +20,17 @@ interface PrivacyPolicyProps {
    * Adds the Shop cart line, so the page names the cart once there is one.
    */
   shopCart?: boolean
+  /**
+   * The Shop is open (ticket 214, FEATURE_MARKETPLACE_OPEN). Adds the My
+   * Stores line. [Needs Privacy agent review before the Shop goes live.]
+   */
+  shopStores?: boolean
 }
 
 // [Needs professional review] Everything inside an `isNext` block is the
 // October 2026 update from docs/blacqlist/legal/ai-and-site-import-policy-update-2026-10.md.
 // Counsel reviews it before the notice email goes out.
-export function PrivacyPolicy({ version, notice, meaningSearch = false, shopCart = false }: PrivacyPolicyProps) {
+export function PrivacyPolicy({ version, notice, meaningSearch = false, shopCart = false, shopStores = false }: PrivacyPolicyProps) {
   const isNext = version === 'next'
   return (
     <>
@@ -104,6 +109,10 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, shopCart
               {/* Ticket 225. Shown while the Shop is selling. */}
               {shopCart && (
                 <li>Your Shop cart: which items you add and how many. When you are signed in, your cart is kept with your account and is deleted when you delete your account. When you are signed out, your cart is kept in your browser&apos;s local storage on your device, and it joins your account cart when you sign in</li>
+              )}
+              {/* Ticket 214. Shown while the Shop is open. */}
+              {shopStores && (
+                <li>Your stores in the Shop, if you pick them: which stores you shop at. When you are signed in, they are kept with your account and are deleted when you delete your account. When you are signed out, they are kept in your browser&apos;s local storage on your device, and they join your account when you sign in. To find stores near you, you can type a ZIP code. The list of ZIP codes is our own, so the ZIP code goes to us and no one else, and we don&apos;t save it</li>
               )}
               <li>Communications you send to us through email or support channels</li>
             </ul>

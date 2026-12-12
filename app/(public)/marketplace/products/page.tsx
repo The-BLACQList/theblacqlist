@@ -9,6 +9,8 @@ import {
   type PurchasableNonNull,
 } from '@/lib/marketplace/purchasable'
 import { ProductCard } from '@/components/marketplace/ProductCard'
+import { MyStoresPrompt } from '@/components/marketplace/myStores/MyStoresPrompt'
+import { isFeatureEnabled } from '@/lib/env'
 
 export const metadata: Metadata = {
   title: 'Products | Shop',
@@ -74,6 +76,8 @@ export default async function MarketplaceProductsPage() {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8">
+        {/* Ticket 214: ask for the shopper's stores before the first results. */}
+        {isFeatureEnabled('marketplaceOpen') && <MyStoresPrompt />}
         {products.length === 0 ? (
           <div className="rounded-xl border border-charcoal/10 bg-white py-20 text-center">
             <Package className="size-12 text-charcoal/20 mx-auto mb-4" aria-hidden="true" />
