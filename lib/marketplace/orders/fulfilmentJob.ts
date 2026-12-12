@@ -20,6 +20,7 @@ import { sellerContact } from '@/lib/marketplace/reviewDecisions'
 import { stripe } from '@/lib/stripe/client'
 import type { Database } from '@/lib/supabase/types'
 
+import { runCaseEscalation } from './cases'
 import { LIVE_ORDER, emailDelayNotice, emailSellerLate, emailShipReminder, refundPart, safely } from './parts'
 
 // Ticket 227: the job behind app/api/cron/marketplace-transfers (every 15
@@ -37,6 +38,14 @@ import { LIVE_ORDER, emailDelayNotice, emailSellerLate, emailShipReminder, refun
 //      Each email is claimed first (a timestamp set only while null) and
 //      un-claimed if the send fails, so it goes once and is retried.
 //   3. Delivered: shipped parts 14 days on.
+//   4. Cases (228): a case the seller has not answered in 3 business days
+//      goes to the admin queue.
+//
+// Ticket 228 also changes the transfers: a part with an open case, or on an
+// order with an open card dispute, waits; the seller's owed refunds come off
+// the transfer first (apply_seller_offset); and the paid mark goes through
+// mark_part_transferred, which keeps the refunds ledger right when a refund
+// landed while Stripe was paying.
 
 type Service = SupabaseClient<Database>
 
@@ -50,6 +59,7 @@ export interface FulfilmentJobResult {
   delayNotices: number
   autoCanceled: number
   delivered: number
+  casesEscalated: number
   failed: number
 }
 
@@ -98,19 +108,30 @@ export async function runTransfers(service: Service, now: Date, r: FulfilmentJob
   if (rows.length === 0) return
 
   const listingIds = [...new Set(rows.map((p) => p.listing_id))]
-  const [{ data: statuses }, { data: accounts }] = await Promise.all([
+  const partIds = rows.map((p) => p.id)
+  const orderIds = [...new Set(rows.map((p) => p.order_id))]
+  const [{ data: statuses }, { data: accounts }, { data: cases }, { data: disputes }] = await Promise.all([
     service.from('seller_status').select('listing_id, transfers_frozen_at').in('listing_id', listingIds),
     service
       .from('seller_accounts')
       .select('listing_id, stripe_account_id, payouts_ready_at, deauthorized_at')
       .in('listing_id', listingIds),
+    service
+      .from('order_cases')
+      .select('seller_order_id')
+      .in('seller_order_id', partIds)
+      .in('status', ['open', 'seller_responded']),
+    service.from('order_disputes').select('order_id').in('order_id', orderIds).is('closed_at', null),
   ])
   const frozen = new Set((statuses ?? []).filter((s) => s.transfers_frozen_at).map((s) => s.listing_id))
+  // A case freezes its own part; a card dispute freezes the whole order.
+  const caseOpen = new Set((cases ?? []).map((c) => c.seller_order_id))
+  const disputed = new Set((disputes ?? []).map((d) => d.order_id))
   const accountBy = new Map((accounts ?? []).map((a) => [a.listing_id, a]))
   const chargeBy = new Map<string, string>()
 
   for (const p of rows) {
-    if (frozen.has(p.listing_id)) {
+    if (frozen.has(p.listing_id) || caseOpen.has(p.id) || disputed.has(p.order_id)) {
       r.transferSkipped++
       continue
     }
@@ -129,60 +150,65 @@ export async function runTransfers(service: Service, now: Date, r: FulfilmentJob
     }
 
     try {
+      // The seller's owed refunds come off first (once per part).
+      const { data: toSend, error: offErr } = await service.rpc('apply_seller_offset', { p_seller_order_id: p.id })
+      if (offErr) throw new Error(`offset failed (${offErr.code})`)
+      const amount = typeof toSend === 'number' ? toSend : p.transfer_amount_cents
+
       let transferId: string | null = null
-      if (p.transfer_amount_cents > 0) {
-        const earlier = await stripe.transfers.list({ transfer_group: p.orders.transfer_group, limit: 100 })
-        const match = earlier.data.find((t) => t.metadata?.seller_order_id === p.id && !t.reversed)
-        if (match) {
-          transferId = match.id
-        } else {
-          const pi = p.orders.stripe_payment_intent_id
-          if (!pi) throw new Error('order has no payment intent')
-          let charge = chargeBy.get(pi)
-          if (!charge) {
-            const intent = await stripe.paymentIntents.retrieve(pi)
-            const latest = intent.latest_charge
-            charge = typeof latest === 'string' ? latest : latest?.id
-            if (!charge) throw new Error('payment has no charge')
-            chargeBy.set(pi, charge)
-          }
-          const transfer = await stripe.transfers.create(
-            {
-              amount: p.transfer_amount_cents,
-              currency: 'usd',
-              destination: account.stripe_account_id,
-              transfer_group: p.orders.transfer_group,
-              source_transaction: charge,
-              metadata: { seller_order_id: p.id, order_id: p.order_id, public_ref: p.orders.public_ref },
-            },
-            // Per attempt: Stripe replays a saved error for 24 hours under one
-            // key. The list above is what stops a second transfer.
-            { idempotencyKey: `transfer:${p.id}:${p.transfer_attempts}` }
-          )
-          transferId = transfer.id
+      let sent = 0
+      // Stripe is asked even at 0: an earlier attempt may have paid before an
+      // offset or a refund cut the amount.
+      const earlier =
+        amount > 0 || p.transfer_amount_cents > 0
+          ? await stripe.transfers.list({ transfer_group: p.orders.transfer_group, limit: 100 })
+          : { data: [] }
+      const match = earlier.data.find((t) => t.metadata?.seller_order_id === p.id && !t.reversed)
+      if (match) {
+        transferId = match.id
+        sent = match.amount
+      } else if (amount > 0) {
+        const pi = p.orders.stripe_payment_intent_id
+        if (!pi) throw new Error('order has no payment intent')
+        let charge = chargeBy.get(pi)
+        if (!charge) {
+          const intent = await stripe.paymentIntents.retrieve(pi)
+          const latest = intent.latest_charge
+          charge = typeof latest === 'string' ? latest : latest?.id
+          if (!charge) throw new Error('payment has no charge')
+          chargeBy.set(pi, charge)
         }
+        const transfer = await stripe.transfers.create(
+          {
+            amount,
+            currency: 'usd',
+            destination: account.stripe_account_id,
+            transfer_group: p.orders.transfer_group,
+            source_transaction: charge,
+            metadata: { seller_order_id: p.id, order_id: p.order_id, public_ref: p.orders.public_ref },
+          },
+          // Per attempt: Stripe replays a saved error for 24 hours under one
+          // key. The list above is what stops a second transfer.
+          { idempotencyKey: `transfer:${p.id}:${p.transfer_attempts}` }
+        )
+        transferId = transfer.id
+        sent = transfer.amount
       }
 
-      const { data: moved, error: upErr } = await service
-        .from('seller_orders')
-        .update({
-          transfer_status: 'paid',
-          transfer_id: transferId,
-          transferred_at: now.toISOString(),
-          transfer_error: null,
-          transfer_retry_at: null,
-        })
-        .eq('id', p.id)
-        .in('transfer_status', ['eligible', 'held'])
-        .select('id')
+      const { data: mark, error: upErr } = await service.rpc('mark_part_transferred', {
+        p_seller_order_id: p.id,
+        p_transfer_id: transferId ?? '',
+        p_sent_cents: sent,
+        p_at: now.toISOString(),
+      })
       if (upErr) throw new Error(`paid update failed (${upErr.code})`)
       await service.from('order_events').insert({
         order_id: p.order_id,
         seller_order_id: p.id,
         kind: 'transferred',
-        detail: { transfer_id: transferId, amount_cents: p.transfer_amount_cents },
+        detail: { transfer_id: transferId, amount_cents: sent },
       })
-      if (!moved || moved.length === 0) {
+      if (mark !== 'paid') {
         // Frozen or canceled while Stripe was paying: a person sorts it out.
         console.error(`[transfers] ${p.id} paid at Stripe (${transferId}) but its row had moved on`)
         r.failed++
@@ -357,12 +383,14 @@ export async function runFulfilmentJob(service: Service, now: Date): Promise<Ful
     delayNotices: 0,
     autoCanceled: 0,
     delivered: 0,
+    casesEscalated: 0,
     failed: 0,
   }
   // Each sweep stands alone: one failing doesn't stop the others.
   for (const [name, sweep] of [
     ['clock', runClock],
     ['delivered', runDelivered],
+    ['cases', runCaseEscalation],
     ['transfers', runTransfers],
   ] as const) {
     try {

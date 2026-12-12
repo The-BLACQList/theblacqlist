@@ -97,7 +97,7 @@ export async function handleAccountUpdated(service: Service, account: Stripe.Acc
     .from('seller_accounts')
     .update({
       ...patch,
-      requirements: patch.requirements as unknown as Json,
+      requirements: patch.requirements as unknown as NonNullable<Json>,
       ...(firstReady ? { payouts_ready_at: now.toISOString() } : {}),
     })
     .eq('stripe_account_id', account.id)

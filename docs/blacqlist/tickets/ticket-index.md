@@ -219,8 +219,8 @@
 | [224](224-seller-payments-onboarding.md) | Seller payments onboarding: Stripe Connect, seller agreement, INFORM | V1.5 | P1 | 221 | Merged into `staging/shop` #519 | Test mode; Connect application GATE-SPEND |
 | [225](225-cart.md) | The cart: one cart, many shops | V1.5 | P1 | 221 | Merged into `staging/shop` #520 | Founder 2026-11-13 pick 2; new `FEATURE_CART`, closed by default |
 | [226](226-checkout-orders-split.md) | Checkout, stock reservation, sales tax and the order split | V1.5 | P1 | 221, 224, 225 | Merged into `staging/shop` #521 | 8% fee; Stripe Tax; migration at GATE-DATA |
-| [227](227-seller-fulfilment-transfers.md) | Seller orders, shipping, Mail Order Rule clock and transfers | V1.5 | P1 | 224, 226 | PR open into `staging/shop` | Vendors ship; transfers on ship with tracking; migration staging only |
-| [228](228-buyer-orders-refunds-disputes-downloads.md) | Buyer orders, digital downloads, refunds, cases and disputes | V1.5 | P1 | 226, 227 | Ready | BLACQList refunds first, recovers from the shop |
+| [227](227-seller-fulfilment-transfers.md) | Seller orders, shipping, Mail Order Rule clock and transfers | V1.5 | P1 | 224, 226 | Merged into `staging/shop` #522 | Vendors ship; transfers on ship with tracking; migration staging only |
+| [228](228-buyer-orders-refunds-disputes-downloads.md) | Buyer orders, digital downloads, refunds, cases and disputes | V1.5 | P1 | 226, 227 | PR #523 open into `staging/shop` | BLACQList refunds first, recovers from the shop |
 | [229](229-marketplace-staging-rehearsal-go-live.md) | Staging rehearsal and the marketplace go-live gate | V1.5 | P1 | 210 to 228 | Blocked | No real money until CPA + attorney sign off |
 | [230](230-onboarding-city-typeahead.md) | Type any US city in onboarding | V1.5 | P2 | — | In review | Founder 2026-11-15; our own Census list, Use My Location; migration at GATE-DATA |
 | [231](231-listing-chapters.md) | Chapters layout on real business pages | V1.5 | P2 | 204 | In review | Founder 2026-11-18; Storefront first, thin pages keep today's page, flag off in production |

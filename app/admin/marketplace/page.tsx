@@ -62,6 +62,12 @@ export default async function AdminMarketplacePage() {
         >
           Shop Orders →
         </Link>
+        <Link
+          href="/admin/marketplace/cases"
+          className="mt-2 ml-4 inline-block font-subhead text-sm font-semibold text-amber hover:text-light-gold"
+        >
+          Cases and Disputes →
+        </Link>
       </div>
 
       {/* Product review queue (ticket 223) */}

@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 
 import { getAdminSession, writeAuditLog } from '@/lib/admin/guard'
+import { emailDigitalReady, grantDownloads } from '@/lib/marketplace/orders/downloads'
 import { refundPart } from '@/lib/marketplace/orders/parts'
 import { createServiceClient } from '@/lib/supabase/server'
 
@@ -46,6 +47,14 @@ export async function orderHoldAction(_prev: AdminOrderState, fd: FormData): Pro
   if (!before) return { ok: false, error: 'Order not found.' }
   const { data: parts, error } = await service.rpc('set_order_hold', { p_order_id: orderId, p_hold: hold, p_reason: reason })
   if (error) return { ok: false, error: 'Something went wrong. Please try again.' }
+  // Released from a hold made at payment: the downloads email was waiting (228).
+  if (!hold && before.needs_review) {
+    const { data: order } = await service.from('orders').select('id, public_ref, email').eq('id', orderId).maybeSingle()
+    if (order) {
+      await grantDownloads(service, order, { email: false })
+      await emailDigitalReady(service, order)
+    }
+  }
   await writeAuditLog({
     adminUserId: admin.user.id,
     action: hold ? 'shop_order_hold' : 'shop_order_release',

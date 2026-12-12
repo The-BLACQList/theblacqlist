@@ -8,6 +8,7 @@ import {
   handleSubscriptionDeleted,
   handleSubscriptionUpsert,
 } from '@/lib/services/billing/webhookHandlers'
+import { handleDisputeEvent } from '@/lib/marketplace/orders/disputes'
 import { handleOrderCheckoutExpired } from '@/lib/marketplace/orders/webhook'
 import type { Json } from '@/lib/supabase/types'
 
@@ -93,6 +94,14 @@ export async function POST(request: Request) {
         // Shop orders (ticket 226): free the stock holds, cancel the pending
         // order. Anything without purpose 'order' is ignored.
         await handleOrderCheckoutExpired(supabase, event.data.object as Stripe.Checkout.Session)
+        break
+      case 'charge.dispute.created':
+      case 'charge.dispute.updated':
+      case 'charge.dispute.closed':
+        // Shop orders (ticket 228): track the dispute, freeze the order's
+        // payouts while it is open, and recover a lost one from the sellers.
+        // Disputes on anything that is not a Shop order are ignored.
+        await handleDisputeEvent(supabase, event.data.object as Stripe.Dispute)
         break
       case 'invoice.payment_failed':
         await handlePaymentFailed(supabase, event.data.object as Stripe.Invoice)

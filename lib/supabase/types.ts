@@ -1177,6 +1177,71 @@ export type Database = {
           },
         ]
       }
+      download_grants: {
+        Row: {
+          created_at: string
+          download_count: number
+          files: NonNullable<Json>
+          first_download_at: string | null
+          id: string
+          last_download_at: string | null
+          max_downloads: number
+          order_id: string
+          order_item_id: string
+          seller_order_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          download_count?: number
+          files?: NonNullable<Json>
+          first_download_at?: string | null
+          id?: string
+          last_download_at?: string | null
+          max_downloads?: number
+          order_id: string
+          order_item_id: string
+          seller_order_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          download_count?: number
+          files?: NonNullable<Json>
+          first_download_at?: string | null
+          id?: string
+          last_download_at?: string | null
+          max_downloads?: number
+          order_id?: string
+          order_item_id?: string
+          seller_order_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "download_grants_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "download_grants_order_item_id_fkey"
+            columns: ["order_item_id"]
+            isOneToOne: true
+            referencedRelation: "order_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "download_grants_seller_order_id_fkey"
+            columns: ["seller_order_id"]
+            isOneToOne: false
+            referencedRelation: "seller_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       editorial_articles: {
         Row: {
           author_name: string
@@ -3417,6 +3482,205 @@ export type Database = {
         }
         Relationships: []
       }
+      order_cases: {
+        Row: {
+          buyer_note: string
+          buyer_photos: string[]
+          created_at: string
+          decided_by: string | null
+          decision_note: string | null
+          escalated_at: string | null
+          id: string
+          kind: string
+          order_id: string
+          refund_id: string | null
+          resolved_at: string | null
+          respond_by: string
+          responded_at: string | null
+          seller_note: string | null
+          seller_order_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_note: string
+          buyer_photos?: string[]
+          created_at?: string
+          decided_by?: string | null
+          decision_note?: string | null
+          escalated_at?: string | null
+          id?: string
+          kind: string
+          order_id: string
+          refund_id?: string | null
+          resolved_at?: string | null
+          respond_by: string
+          responded_at?: string | null
+          seller_note?: string | null
+          seller_order_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          buyer_note?: string
+          buyer_photos?: string[]
+          created_at?: string
+          decided_by?: string | null
+          decision_note?: string | null
+          escalated_at?: string | null
+          id?: string
+          kind?: string
+          order_id?: string
+          refund_id?: string | null
+          resolved_at?: string | null
+          respond_by?: string
+          responded_at?: string | null
+          seller_note?: string | null
+          seller_order_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_cases_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_cases_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_cases_refund_id_fkey"
+            columns: ["refund_id"]
+            isOneToOne: false
+            referencedRelation: "refunds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_cases_seller_order_id_fkey"
+            columns: ["seller_order_id"]
+            isOneToOne: false
+            referencedRelation: "seller_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_dispute_notes: {
+        Row: {
+          created_at: string
+          dispute_id: string
+          id: string
+          listing_id: string
+          note: string
+          photos: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          dispute_id: string
+          id?: string
+          listing_id: string
+          note: string
+          photos?: string[]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          dispute_id?: string
+          id?: string
+          listing_id?: string
+          note?: string
+          photos?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_dispute_notes_dispute_id_fkey"
+            columns: ["dispute_id"]
+            isOneToOne: false
+            referencedRelation: "order_disputes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "order_dispute_notes_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      order_disputes: {
+        Row: {
+          amount_cents: number
+          charge_id: string | null
+          closed_at: string | null
+          evidence_due_by: string | null
+          evidence_submitted_at: string | null
+          fee_cents: number
+          id: string
+          opened_at: string
+          order_id: string
+          outcome: string | null
+          reason: string | null
+          recovered_at: string | null
+          status: string
+          stripe_dispute_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          charge_id?: string | null
+          closed_at?: string | null
+          evidence_due_by?: string | null
+          evidence_submitted_at?: string | null
+          fee_cents?: number
+          id?: string
+          opened_at?: string
+          order_id: string
+          outcome?: string | null
+          reason?: string | null
+          recovered_at?: string | null
+          status: string
+          stripe_dispute_id: string
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          charge_id?: string | null
+          closed_at?: string | null
+          evidence_due_by?: string | null
+          evidence_submitted_at?: string | null
+          fee_cents?: number
+          id?: string
+          opened_at?: string
+          order_id?: string
+          outcome?: string | null
+          reason?: string | null
+          recovered_at?: string | null
+          status?: string
+          stripe_dispute_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "order_disputes_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_events: {
         Row: {
           created_at: string
@@ -3980,6 +4244,13 @@ export type Database = {
             referencedRelation: "marketplace_products"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "product_proof_requests_product_id_fkey"
+            columns: ["product_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_purchasable_products"
+            referencedColumns: ["id"]
+          },
         ]
       }
       product_variants: {
@@ -4264,6 +4535,110 @@ export type Database = {
             columns: ["listing_id"]
             isOneToOne: false
             referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      refunds: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          created_by: string | null
+          dispute_fee_cents: number
+          error: string | null
+          finished_at: string | null
+          goods_cents: number
+          id: string
+          items: NonNullable<Json>
+          order_id: string
+          owed_cents: number
+          reason: string | null
+          recovered_cents: number
+          recovered_from_seller: boolean | null
+          reduced_cents: number
+          request_key: string
+          reversed_cents: number
+          seller_order_id: string
+          seller_pays: boolean
+          source: string
+          status: string
+          stripe_refund_id: string | null
+          tax_cents: number
+          transfer_reversal_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          created_by?: string | null
+          dispute_fee_cents?: number
+          error?: string | null
+          finished_at?: string | null
+          goods_cents: number
+          id?: string
+          items?: NonNullable<Json>
+          order_id: string
+          owed_cents?: number
+          reason?: string | null
+          recovered_cents?: number
+          recovered_from_seller?: never
+          reduced_cents?: number
+          request_key: string
+          reversed_cents?: number
+          seller_order_id: string
+          seller_pays?: boolean
+          source: string
+          status?: string
+          stripe_refund_id?: string | null
+          tax_cents?: number
+          transfer_reversal_id?: string | null
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          created_by?: string | null
+          dispute_fee_cents?: number
+          error?: string | null
+          finished_at?: string | null
+          goods_cents?: number
+          id?: string
+          items?: NonNullable<Json>
+          order_id?: string
+          owed_cents?: number
+          reason?: string | null
+          recovered_cents?: number
+          recovered_from_seller?: never
+          reduced_cents?: number
+          request_key?: string
+          reversed_cents?: number
+          seller_order_id?: string
+          seller_pays?: boolean
+          source?: string
+          status?: string
+          stripe_refund_id?: string | null
+          tax_cents?: number
+          transfer_reversal_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "refunds_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "refunds_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "refunds_seller_order_id_fkey"
+            columns: ["seller_order_id"]
+            isOneToOne: false
+            referencedRelation: "seller_orders"
             referencedColumns: ["id"]
           },
         ]
@@ -4584,7 +4959,7 @@ export type Database = {
           listing_id: string
           payouts_enabled: boolean
           payouts_ready_at: string | null
-          requirements: Json
+          requirements: NonNullable<Json>
           return_policy: string | null
           revenue_12m_cents: number
           sales_12m_count: number
@@ -4613,7 +4988,7 @@ export type Database = {
           listing_id: string
           payouts_enabled?: boolean
           payouts_ready_at?: string | null
-          requirements?: Json
+          requirements?: NonNullable<Json>
           return_policy?: string | null
           revenue_12m_cents?: number
           sales_12m_count?: number
@@ -4641,7 +5016,7 @@ export type Database = {
           listing_id?: string
           payouts_enabled?: boolean
           payouts_ready_at?: string | null
-          requirements?: Json
+          requirements?: NonNullable<Json>
           return_policy?: string | null
           revenue_12m_cents?: number
           sales_12m_count?: number
@@ -4672,6 +5047,8 @@ export type Database = {
           id: string
           items_cents: number
           listing_id: string
+          offset_applied_at: string | null
+          offset_cents: number
           order_id: string
           refund_id: string | null
           refunded_cents: number
@@ -4707,6 +5084,8 @@ export type Database = {
           id?: string
           items_cents: number
           listing_id: string
+          offset_applied_at?: string | null
+          offset_cents?: number
           order_id: string
           refund_id?: string | null
           refunded_cents?: number
@@ -4741,6 +5120,8 @@ export type Database = {
           id?: string
           items_cents?: number
           listing_id?: string
+          offset_applied_at?: string | null
+          offset_cents?: number
           order_id?: string
           refund_id?: string | null
           refunded_cents?: number
@@ -5708,6 +6089,10 @@ export type Database = {
         Args: { target_date?: string }
         Returns: Json
       }
+      apply_seller_offset: {
+        Args: { p_seller_order_id: string }
+        Returns: number
+      }
       auto_grant_certified: { Args: Record<PropertyKey, never>; Returns: Json }
       award_weekly_featured: {
         Args: {
@@ -5721,6 +6106,21 @@ export type Database = {
           listing_id: string
           score: number
         }[]
+      }
+      begin_refund: {
+        Args: {
+          p_created_by: string
+          p_dispute_fee: number
+          p_goods_cents: number
+          p_items: Json
+          p_reason: string
+          p_request_key: string
+          p_seller_order_id: string
+          p_seller_pays: boolean
+          p_source: string
+          p_tax_cents: number
+        }
+        Returns: string
       }
       build_listing_search_vector: {
         Args: {
@@ -5784,7 +6184,20 @@ export type Database = {
           facet_kind: string
         }[]
       }
+      fail_refund: {
+        Args: { p_error: string; p_refund_id: string }
+        Returns: boolean
+      }
       find_auth_user_id_by_email: { Args: { p_email: string }; Returns: string }
+      finish_refund: {
+        Args: {
+          p_refund_id: string
+          p_reversal_id: string
+          p_reversed_cents: number
+          p_stripe_refund_id: string
+        }
+        Returns: Json
+      }
       get_top_listings_by_views: {
         Args: { days_back?: number; limit_n?: number }
         Returns: {
@@ -5802,6 +6215,7 @@ export type Database = {
           search_count: number
         }[]
       }
+      grant_downloads: { Args: { p_order_id: string }; Returns: number }
       has_role: { Args: { p_role: string }; Returns: boolean }
       haversine_miles: {
         Args: { lat1: number; lat2: number; lng1: number; lng2: number }
@@ -5835,6 +6249,15 @@ export type Database = {
         Args: { p_order_id: string; p_payload: Json }
         Returns: boolean
       }
+      mark_part_transferred: {
+        Args: {
+          p_at: string
+          p_seller_order_id: string
+          p_sent_cents: number
+          p_transfer_id: string
+        }
+        Returns: string
+      }
       marketplace_product_is_purchasable: {
         Args: { p_product_id: string }
         Returns: boolean
@@ -5860,6 +6283,16 @@ export type Database = {
           name: string
           state_code: string
         }[]
+      }
+      open_order_case: {
+        Args: {
+          p_kind: string
+          p_note: string
+          p_photos: string[]
+          p_respond_by: string
+          p_seller_order_id: string
+        }
+        Returns: string
       }
       owned_listing_video_count: {
         Args: { p_listing_id: string }
@@ -5910,6 +6343,7 @@ export type Database = {
         Args: { p_expires: string; p_lines: Json; p_session: string }
         Returns: number
       }
+      reset_download_grant: { Args: { p_grant_id: string }; Returns: boolean }
       review_author_names: {
         Args: { p_listing_id: string }
         Returns: {
@@ -5971,11 +6405,32 @@ export type Database = {
       search_query_name_key: { Args: { p_q: string }; Returns: string }
       search_unaccent: { Args: { "": string }; Returns: string }
       search_web_tsquery: { Args: { p_q: string }; Returns: unknown }
+      seller_add_strike: {
+        Args: { p_listing_id: string; p_reason: string }
+        Returns: {
+          strikes: number
+          suspended_now: boolean
+        }[]
+      }
+      seller_clear_strikes: {
+        Args: { p_listing_id: string }
+        Returns: {
+          strikes: number
+          was_suspended: boolean
+        }[]
+      }
       seller_order_ship_to: {
         Args: { p_seller_order_id: string }
         Returns: {
           shipping_address: Json
           shipping_name: string
+        }[]
+      }
+      seller_record_approval: {
+        Args: { p_listing_id: string }
+        Returns: {
+          approved_count: number
+          trust: string
         }[]
       }
       set_order_hold: {
@@ -6033,6 +6488,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      use_download: { Args: { p_grant_id: string }; Returns: number }
     }
     Enums: {
       [_ in never]: never

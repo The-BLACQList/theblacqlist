@@ -1,6 +1,6 @@
 # Ticket 228: Buyer orders, digital downloads, refunds, cases and disputes
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Ready
+**Phase:** V1.5 · **Priority:** P1 · **Status:** PR #523 open into `staging/shop` (not main), 2026-12-11; migration `20261229000000` applied to staging only
 **Depends on:** 226, 227
 **Gates:**
 - A migration (GATE-DATA) for `download_grants`, `order_cases` and `refunds`, staging first.

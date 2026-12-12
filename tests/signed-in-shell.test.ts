@@ -130,6 +130,13 @@ describe('buildShellGroups', () => {
     expect(allItems(groups).map((i) => i.label)).not.toContain('Messages')
   })
 
+  it('shows Orders under You only while the Shop is selling (ticket 228)', () => {
+    const selling = buildShellGroups({ isOwner: false, isAdmin: false, pageId: null, counts, flags: { ...flags, sell: true } })
+    expect(labels(selling, 'you')).toContain('Orders')
+    const parked = buildShellGroups({ isOwner: false, isAdmin: false, pageId: null, counts, flags })
+    expect(labels(parked, 'you')).not.toContain('Orders')
+  })
+
   it('shows Admin to admins only', () => {
     const admin = buildShellGroups({ isOwner: false, isAdmin: true, pageId: null, counts, flags })
     expect(labels(admin, 'account')).toEqual(['Settings', 'Admin'])
