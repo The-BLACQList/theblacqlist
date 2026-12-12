@@ -217,6 +217,7 @@ export function SellerRefundEmail({
   publicRef,
   amountCents,
   owedCents,
+  canceled = false,
   siteUrl = SITE,
 }: {
   shopName: string
@@ -224,6 +225,8 @@ export function SellerRefundEmail({
   amountCents: number
   /** Taken from a future payout (fees-and-payouts §7). */
   owedCents: number
+  /** The refund closed a part that had not shipped (a lost card dispute). */
+  canceled?: boolean
   siteUrl?: string
 }) {
   return (
@@ -241,6 +244,7 @@ export function SellerRefundEmail({
           the Fees and Payouts terms.
         </P>
       ) : null}
+      {canceled ? <P>This order is canceled, so please don&apos;t ship it.</P> : null}
     </ShopSellerLayout>
   )
 }

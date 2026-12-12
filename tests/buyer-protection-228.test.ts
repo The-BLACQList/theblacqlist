@@ -662,7 +662,20 @@ describe('handleDisputeEvent', () => {
     { id: PART_B, listing_id: 'LB', items_cents: 1000, shipping_cents: 0, tax_cents: 100, refunded_cents: 0 },
   ]
 
-  function disputeWorld(w: { order?: unknown; orderById?: unknown; inserted?: boolean; outcome?: string | null; closedAt?: string | null; recoveredAt?: string | null } = {}) {
+  function disputeWorld(w: {
+    order?: unknown
+    orderById?: unknown
+    inserted?: boolean
+    outcome?: string | null
+    closedAt?: string | null
+    recoveredAt?: string | null
+    /** fulfillment_status per part (F1); none means shipped. */
+    status?: Record<string, string>
+    /** refunded_cents per part once the dispute's refund is recorded. */
+    refundedAfter?: Record<string, number>
+    cancel?: { data?: unknown; error?: { code?: string } }
+  } = {}) {
+    const rows = partRows.map((p) => ({ ...p, fulfillment_status: w.status?.[p.id] ?? 'shipped', refund_id: null }))
     return fakeService({
       answer: (q) => {
         if (q.table === 'orders' && 'orderById' in w && eqOf(q, 'id') !== undefined) return { data: w.orderById }
@@ -685,12 +698,15 @@ describe('handleDisputeEvent', () => {
             },
           }
         }
+        if (q.table === 'seller_orders' && q.single === 'maybe' && q.cols === 'refunded_cents') {
+          return { data: { refunded_cents: w.refundedAfter?.[eqOf(q, 'id') as string] ?? 0 } }
+        }
         if (q.table === 'seller_orders' && q.single === 'maybe') {
           const id = eqOf(q, 'id')
-          const p = partRows.find((r) => r.id === id)!
+          const p = rows.find((r) => r.id === id)!
           return { data: { ...basePart, ...p } }
         }
-        if (q.table === 'seller_orders') return { data: partRows }
+        if (q.table === 'seller_orders') return { data: rows }
         if (q.table === 'order_items') return { data: [] }
         if (q.table === 'refunds' && eqOf(q, 'request_key') !== undefined) return { data: null }
         if (q.table === 'refunds' && eqOf(q, 'seller_order_id') !== undefined) return { data: [] }
@@ -702,6 +718,7 @@ describe('handleDisputeEvent', () => {
       rpc: (name, args) => {
         if (name === 'begin_refund') return { data: args.p_seller_order_id }
         if (name === 'finish_refund') return { data: { changed: true, owed_cents: 0 } }
+        if (name === 'cancel_seller_order') return w.cancel ?? { data: true }
         return undefined
       },
     })
@@ -781,6 +798,53 @@ describe('handleDisputeEvent', () => {
     const marks = f.queries.filter((q) => q.table === 'order_disputes' && q.op === 'update').map((q) => Object.keys(q.values as object))
     expect(marks).toContainEqual(['recovered_at'])
     expect(marks).toContainEqual(['closed_at'])
+  })
+
+  // Rehearsal finding F1 (229): the part stayed to_ship with Mark Shipped live.
+  it('cancels a part the lost dispute refunded in full that has not shipped, and tells that shop not to ship', async () => {
+    const f = disputeWorld({
+      inserted: false,
+      outcome: 'lost',
+      status: { [PART]: 'to_ship' },
+      refundedAfter: { [PART]: 4400, [PART_B]: 1100 },
+    })
+    await handleDisputeEvent(f.client as never, dispute({ status: 'lost' }))
+    const cancels = f.rpcs.filter((r) => r.name === 'cancel_seller_order')
+    expect(cancels).toEqual([
+      {
+        name: 'cancel_seller_order',
+        args: { p_seller_order_id: PART, p_reason: 'dispute_lost', p_refund_id: '', p_refunded_cents: 4400 },
+      },
+    ])
+    const emails = h.sendEmail.mock.calls.map((c) => c[0] as unknown as { to: string; react: unknown })
+    expect(emails.map((e) => [e.to, JSON.stringify(e.react).includes('This order is canceled')])).toEqual([
+      ['owner-LA@example.com', true],
+      ['owner-LB@example.com', false],
+    ])
+  })
+
+  it('leaves an unshipped part open when the dispute took back only some of it', async () => {
+    const f = disputeWorld({
+      inserted: false,
+      outcome: 'lost',
+      status: { [PART]: 'to_ship', [PART_B]: 'to_ship' },
+      refundedAfter: { [PART]: 2200, [PART_B]: 550 },
+    })
+    await handleDisputeEvent(f.client as never, dispute({ status: 'lost', amount: 2750 }))
+    expect(f.rpcs.filter((r) => r.name === 'cancel_seller_order')).toEqual([])
+  })
+
+  it('throws when the cancel fails, so Stripe retries before recovered_at is set', async () => {
+    const f = disputeWorld({
+      inserted: false,
+      outcome: 'lost',
+      status: { [PART]: 'to_ship' },
+      refundedAfter: { [PART]: 4400 },
+      cancel: { error: { code: '57014' } },
+    })
+    await expect(handleDisputeEvent(f.client as never, dispute({ status: 'lost' }))).rejects.toThrow(`cancel of ${PART} failed`)
+    const marks = f.queries.filter((q) => q.table === 'order_disputes' && q.op === 'update').map((q) => Object.keys(q.values as object))
+    expect(marks).not.toContainEqual(['recovered_at'])
   })
 
   it('does not recover twice once recovered_at is set', async () => {

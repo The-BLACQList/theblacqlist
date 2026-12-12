@@ -31,7 +31,9 @@ import { safely } from './notify'
 //     but closed_at, so the payouts go out on the next run. Lost: the bank
 //     already took the money, so each part gets a refunds row with no Stripe
 //     refund (source 'dispute'); the seller repays the goods and a share of
-//     the dispute fee, from the transfer or a future payout.
+//     the dispute fee, from the transfer or a future payout. A part the
+//     dispute refunded in full that has not shipped is canceled (reason
+//     dispute_lost), so the seller's ship forms close and the stock comes back.
 //   * The admin sends the evidence from /admin/marketplace/cases
 //     (submitDisputeEvidence), with the sellers' notes.
 
@@ -253,7 +255,7 @@ async function recoverLostDispute(
 ): Promise<void> {
   const { data: parts } = await service
     .from('seller_orders')
-    .select('id, listing_id, items_cents, shipping_cents, tax_cents, refunded_cents')
+    .select('id, listing_id, items_cents, shipping_cents, tax_cents, refunded_cents, fulfillment_status, refund_id')
     .eq('order_id', order.id)
   const left: PartLeft[] = (parts ?? []).map((p) => ({
     id: p.id,
@@ -279,9 +281,12 @@ async function recoverLostDispute(
       if (r.code === 'nothing_left') continue
       throw new Error(`dispute ${stripeDisputeId} recovery on ${share.partId} failed: ${r.code}`)
     }
-    if (!r.changed) continue
     const part = parts?.find((p) => p.id === share.partId)
     if (!part) continue
+    // Before the email, and on a retry too, so a part left open by a failed
+    // run still closes.
+    const canceled = await cancelIfUnshipped(service, part, stripeDisputeId)
+    if (!r.changed) continue
     const contact = await sellerContact(service, part.listing_id).catch(() => ({ email: null, shopName: 'A Shop' }))
     if (!contact.email) continue
     await safely('dispute lost email (seller)', () =>
@@ -293,6 +298,7 @@ async function recoverLostDispute(
           publicRef: order.public_ref,
           amountCents: r.amountCents,
           owedCents: r.owedCents,
+          canceled,
           siteUrl: getAppUrl(),
         }),
       })
@@ -305,6 +311,44 @@ async function recoverLostDispute(
     .eq('id', row.id)
     .is('recovered_at', null)
   if (error) throw new Error(`order_disputes recovered_at failed (${error.code})`)
+}
+
+/**
+ * A part still waiting to ship that the lost dispute refunded in full: the
+ * bank took the money back, so the order is off. cancel_seller_order closes
+ * it (the ship forms go), puts the stock back and does nothing a second time.
+ * A part refunded in part stays open: the shopper kept the rest. Returns true
+ * when this call canceled it. Throws on a failed write so Stripe retries.
+ */
+async function cancelIfUnshipped(
+  service: Service,
+  part: {
+    id: string
+    items_cents: number
+    shipping_cents: number
+    tax_cents: number
+    fulfillment_status: string
+    refund_id: string | null
+  },
+  stripeDisputeId: string
+): Promise<boolean> {
+  if (part.fulfillment_status !== 'to_ship') return false
+  const { data: after, error } = await service
+    .from('seller_orders')
+    .select('refunded_cents')
+    .eq('id', part.id)
+    .maybeSingle()
+  if (error || !after) throw new Error(`dispute ${stripeDisputeId}: re-read of ${part.id} failed (${error?.code})`)
+  if (after.refunded_cents < part.items_cents + part.shipping_cents + part.tax_cents) return false
+
+  const { data: changed, error: rpcErr } = await service.rpc('cancel_seller_order', {
+    p_seller_order_id: part.id,
+    p_reason: 'dispute_lost',
+    p_refund_id: part.refund_id ?? '',
+    p_refunded_cents: after.refunded_cents,
+  })
+  if (rpcErr) throw new Error(`dispute ${stripeDisputeId}: cancel of ${part.id} failed (${rpcErr.code})`)
+  return changed === true
 }
 
 // ─── Seller notes and the admin's evidence ──────────────────────────────────
