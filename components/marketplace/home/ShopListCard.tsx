@@ -8,12 +8,14 @@
 // Shop My List, the Try chips and Chat with Cue Instead show with
 // FEATURE_AI_ASSISTANT on (218). Shop My List saves the box first, then opens
 // /marketplace/list, which checks the list. With the flag off the card is the
-// working list alone, with no Cue mark and no AI note. Your Saved Lists joins
-// the right side with 219.
+// working list alone, with no Cue mark and no AI note. The right side holds
+// Reorder a Saved List (219) for a signed-in shopper with saved lists, then
+// Chat with Cue Instead.
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
+import { SavedListsShortcut } from '@/components/marketplace/home/SavedListsShortcut'
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
 import { setAssistantOpen } from '@/lib/assistant/store'
 import {
@@ -174,6 +176,7 @@ export function ShopListCard({ cueReady }: { cueReady: boolean }) {
 
       {cueReady && (
         <div className="mt-5 flex flex-col gap-2 border-t border-charcoal/10 pt-4 lg:mt-0 lg:border-l lg:border-t-0 lg:pl-7 lg:pt-0">
+          <SavedListsShortcut />
           <button
             type="button"
             onClick={() => setAssistantOpen(true)}

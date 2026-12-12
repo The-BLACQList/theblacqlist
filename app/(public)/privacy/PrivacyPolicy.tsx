@@ -25,12 +25,17 @@ interface PrivacyPolicyProps {
    * Stores line. [Needs Privacy agent review before the Shop goes live.]
    */
   shopStores?: boolean
+  /**
+   * The Shop is open (ticket 219, FEATURE_MARKETPLACE_OPEN). Adds the Saved
+   * Lists line. [Needs Privacy agent review before the Shop goes live.]
+   */
+  shopLists?: boolean
 }
 
 // [Needs professional review] Everything inside an `isNext` block is the
 // October 2026 update from docs/blacqlist/legal/ai-and-site-import-policy-update-2026-10.md.
 // Counsel reviews it before the notice email goes out.
-export function PrivacyPolicy({ version, notice, meaningSearch = false, shopCart = false, shopStores = false }: PrivacyPolicyProps) {
+export function PrivacyPolicy({ version, notice, meaningSearch = false, shopCart = false, shopStores = false, shopLists = false }: PrivacyPolicyProps) {
   const isNext = version === 'next'
   return (
     <>
@@ -113,6 +118,10 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, shopCart
               {/* Ticket 214. Shown while the Shop is open. */}
               {shopStores && (
                 <li>Your stores in the Shop, if you pick them: which stores you shop at. When you are signed in, they are kept with your account and are deleted when you delete your account. When you are signed out, they are kept in your browser&apos;s local storage on your device, and they join your account when you sign in. To find stores near you, you can type a ZIP code. The list of ZIP codes is our own, so the ZIP code goes to us and no one else, and we don&apos;t save it</li>
+              )}
+              {/* Ticket 219. Shown while the Shop is open. */}
+              {shopLists && (
+                <li>Your saved shopping lists, if you save one from Shop My List: the name you give it, the lines you typed, the items you picked, the day you set for a weekly list and when you last shopped it. They are kept with your account, only you can see them, and they are deleted when you delete the list or delete your account</li>
               )}
               <li>Communications you send to us through email or support channels</li>
             </ul>

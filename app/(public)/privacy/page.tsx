@@ -23,6 +23,7 @@ export default function PrivacyPage() {
       meaningSearch={isFeatureEnabled('semanticSearch')}
       shopCart={isShopSelling()}
       shopStores={isFeatureEnabled('marketplaceOpen')}
+      shopLists={isFeatureEnabled('marketplaceOpen')}
       notice={
         inEffect ? undefined : (
           <PolicyUpdateBanner kind="coming" docName="Privacy Policy" href="/privacy/upcoming" />
