@@ -1,6 +1,6 @@
 # Ticket 215: The Shop home, search first with a list tray
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, PR into `staging/shop` (not main), 2026-12-11
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #532 `86f6047f` into `staging/shop` (not main), 2026-12-12
 **Depends on:** 210, 211. The "Shop my list" button needs 218, and until then it's hidden.
 **Gates:** no migration. Behind `FEATURE_MARKETPLACE_OPEN`.
 **Amended 2026-11-13 (one cart):**

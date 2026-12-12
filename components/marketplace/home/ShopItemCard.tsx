@@ -11,9 +11,10 @@ import { Package } from 'lucide-react'
 import { resolveRemoteImage } from '@/lib/listings/coverImage'
 import { departmentLabel, howLine, madeByLine, productHref, type ShopItem } from '@/lib/marketplace/shopItem'
 
-export function ShopItemCard({ item }: { item: ShopItem }) {
+/** `showDepartment` is off on a department page (216), where every card shares one. */
+export function ShopItemCard({ item, showDepartment = true }: { item: ShopItem; showDepartment?: boolean }) {
   const image = resolveRemoteImage(item.imageUrl)
-  const dept = departmentLabel(item.department)
+  const dept = showDepartment ? departmentLabel(item.department) : null
   return (
     <article
       data-shop-card={item.kind}
@@ -40,7 +41,7 @@ export function ShopItemCard({ item }: { item: ShopItem }) {
           {dept}
         </p>
       )}
-      <h3 className="font-body text-sm font-medium leading-snug text-brand-black">
+      <h3 className={`${dept ? '' : 'mt-1 '}font-body text-sm font-medium leading-snug text-brand-black`}>
         <Link
           href={productHref(item.slug)}
           className="line-clamp-2 after:absolute after:inset-0 after:rounded-2xl hover:text-amber focus-visible:outline-none"

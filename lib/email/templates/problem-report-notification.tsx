@@ -16,6 +16,8 @@ import {
 // shell as claim-admin-notification.tsx.
 
 interface ProblemReportNotificationEmailProps {
+  /** Ticket 216: a Suggest a Brand row shares the inbox and this email. */
+  kind?: 'problem' | 'brand_suggestion'
   pagePath: string
   body: string
   role: string | null
@@ -31,6 +33,7 @@ const ROLE_LABELS: Record<string, string> = {
 }
 
 export function ProblemReportNotificationEmail({
+  kind = 'problem',
   pagePath,
   body: message,
   role,
@@ -38,11 +41,13 @@ export function ProblemReportNotificationEmail({
   adminUrl = 'https://theblacqlist.com/admin/feedback',
 }: ProblemReportNotificationEmailProps) {
   const roleLabel = role ? (ROLE_LABELS[role] ?? role) : 'Not Set'
+  const suggestion = kind === 'brand_suggestion'
+  const preview = suggestion ? `New brand suggestion from ${pagePath}` : `New problem report on ${pagePath}`
 
   return (
     <Html lang="en">
       <Head />
-      <Preview>New problem report on {pagePath}</Preview>
+      <Preview>{preview}</Preview>
       <Body style={bodyStyle}>
         <Container style={container}>
           <Section style={header}>
@@ -51,8 +56,10 @@ export function ProblemReportNotificationEmail({
           </Section>
 
           <Section style={content}>
-            <Text style={eyebrow}>New Problem Report</Text>
-            <Text style={heading}>Someone reported a problem on {pagePath}.</Text>
+            <Text style={eyebrow}>{suggestion ? 'New Brand Suggestion' : 'New Problem Report'}</Text>
+            <Text style={heading}>
+              {suggestion ? `Someone suggested a brand on ${pagePath}.` : `Someone reported a problem on ${pagePath}.`}
+            </Text>
 
             <Text style={quote}>{message}</Text>
 
