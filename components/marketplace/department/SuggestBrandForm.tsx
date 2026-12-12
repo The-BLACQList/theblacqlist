@@ -1,7 +1,8 @@
 'use client'
 
 // Ticket 216: Suggest a Brand, from an empty department page. Brand name, a
-// link and an optional note. The row lands in problem_reports, the inbox
+// link and an optional note. From Shop My List (218) the department isn't
+// known, so the form asks for it. The row lands in problem_reports, the inbox
 // /admin/feedback reads (lib/actions/marketplace/suggestBrand.ts).
 
 import { useActionState, useState } from 'react'
@@ -20,7 +21,7 @@ import {
 } from '@/components/ui/dialog'
 import { suggestBrandAction } from '@/lib/actions/marketplace/suggestBrand'
 import { BRAND_LINK_MAX, BRAND_NAME_MAX, BRAND_NOTE_MAX } from '@/lib/marketplace/brandSuggestion'
-import type { ProductDepartment } from '@/lib/marketplace/departments'
+import { DEPARTMENT_LABELS, PRODUCT_DEPARTMENTS, type ProductDepartment } from '@/lib/marketplace/departments'
 
 import { SUGGEST_COPY } from './copy'
 
@@ -66,7 +67,13 @@ function describedBy(id: string, hint: boolean, error: boolean): string | undefi
   return ids.length ? ids.join(' ') : undefined
 }
 
-function SuggestForm({ department, departmentLabel }: { department: ProductDepartment; departmentLabel: string }) {
+function SuggestForm({
+  department,
+  departmentLabel,
+}: {
+  department: ProductDepartment | null
+  departmentLabel: string | null
+}) {
   const [state, formAction, isPending] = useActionState(suggestBrandAction, null)
 
   if (state?.ok) {
@@ -89,15 +96,40 @@ function SuggestForm({ department, departmentLabel }: { department: ProductDepar
 
   return (
     <form action={formAction} className="relative space-y-4 px-5 py-4" noValidate data-testid="suggest-brand-form">
-      <input type="hidden" name="department" value={department} />
+      {department && <input type="hidden" name="department" value={department} />}
       <HoneypotField />
-      <p className="font-body text-sm text-charcoal-soft">{SUGGEST_COPY.intro(departmentLabel)}</p>
+      <p className="font-body text-sm text-charcoal-soft">
+        {departmentLabel ? SUGGEST_COPY.intro(departmentLabel) : SUGGEST_COPY.introShop}
+      </p>
 
       {error && (
         <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3">
           <AlertCircle className="mt-0.5 size-4 flex-shrink-0 text-red-500" aria-hidden="true" />
           <p className="font-body text-sm text-red-700">{error}</p>
         </div>
+      )}
+
+      {!department && (
+        <Field id="suggest-brand-department" label={SUGGEST_COPY.department} error={fieldErrors?.department}>
+          <select
+            id="suggest-brand-department"
+            name="department"
+            required
+            defaultValue=""
+            aria-invalid={fieldErrors?.department ? true : undefined}
+            aria-describedby={describedBy('suggest-brand-department', false, !!fieldErrors?.department)}
+            className={`${inputCls} h-11`}
+          >
+            <option value="" disabled>
+              {SUGGEST_COPY.pickDepartment}
+            </option>
+            {PRODUCT_DEPARTMENTS.map((d) => (
+              <option key={d} value={d}>
+                {DEPARTMENT_LABELS[d]}
+              </option>
+            ))}
+          </select>
+        </Field>
       )}
 
       <Field id="suggest-brand-name" label={SUGGEST_COPY.name} error={fieldErrors?.brand_name}>
@@ -160,8 +192,8 @@ export function SuggestBrandButton({
   department,
   departmentLabel,
 }: {
-  department: ProductDepartment
-  departmentLabel: string
+  department: ProductDepartment | null
+  departmentLabel: string | null
 }) {
   const [open, setOpen] = useState(false)
   return (
@@ -175,7 +207,9 @@ export function SuggestBrandButton({
       <DialogContent>
         <DialogHeader className="border-b border-charcoal/10 px-5 py-4 pr-12">
           <DialogTitle>{SUGGEST_COPY.title}</DialogTitle>
-          <DialogDescription className="sr-only">{SUGGEST_COPY.intro(departmentLabel)}</DialogDescription>
+          <DialogDescription className="sr-only">
+            {departmentLabel ? SUGGEST_COPY.intro(departmentLabel) : SUGGEST_COPY.introShop}
+          </DialogDescription>
         </DialogHeader>
         {/* Remounts on each open, so a sent form starts fresh next time. */}
         {open && <SuggestForm department={department} departmentLabel={departmentLabel} />}

@@ -18,15 +18,26 @@ import Anthropic, { APIError, APIUserAbortError } from '@anthropic-ai/sdk'
 
 import type { AssistantAction, AssistantCard } from '@/lib/ai/assistant-limits'
 import { SUGGEST_BUSINESS } from '@/lib/search/basicAnswer'
+import { DEPARTMENT_LABELS } from '@/lib/marketplace/departments'
 import type { RelatedStats } from '@/lib/search/hybrid'
 
-import { checkReply, cleanReply, lastFullSentence, SWAP_WITH_CARDS, type CueName } from './guard'
+import {
+  checkReply,
+  claimsPurchase,
+  cleanReply,
+  lastFullSentence,
+  namesUnknownProduct,
+  SWAP_NO_CARDS,
+  SWAP_WITH_CARDS,
+  type CueName,
+} from './guard'
 import { CUE_INPUT_CHAR_CAP, CUE_MAX_CALLS, CUE_MAX_TOKENS, CUE_MAX_TOOLS_PER_CALL } from './limits'
 import { CueCallError, runToolLoop, type CueModelCall, type CueStop, type CueUsage } from './loop'
 import type { CueEvent } from './stream'
 import {
   CUE_LOOKUP_TOOLS,
   CUE_MAX_CARDS,
+  CUE_SHOP_TOOLS,
   CUE_TOOLS,
   runCueTool,
   statusFor,
@@ -116,7 +127,7 @@ export async function runCue(args: {
     model: args.model,
     system: args.system,
     messages: args.messages,
-    tools: CUE_TOOLS,
+    tools: ctx.shop ? CUE_SHOP_TOOLS : CUE_TOOLS,
     lookupTools: CUE_LOOKUP_TOOLS,
     runTool: (name, input) => runCueTool(name, input, ctx),
     statusFor: (name, input) => statusFor(name, input, ctx),
@@ -163,17 +174,45 @@ function finish(args: {
     ...ctx.categories.map((c) => c.name),
     ...ctx.cities.map((c) => c.name),
   ]
+  // Shop products (218): every product and brand in the catalog is a name to
+  // check, and the ones search_products returned this message are allowed.
+  const returned = [...ctx.state.products.values()]
+  const productNames: CueName[] = (ctx.state.catalog ?? []).flatMap((c) => [
+    { id: `p:${c.product.id}`, name: c.product.name },
+    { id: `b:${c.product.brand.toLowerCase()}`, name: c.product.brand },
+  ])
+  for (const p of returned) {
+    allowedIds.add(`p:${p.id}`)
+    allowedIds.add(`b:${p.brand.toLowerCase()}`)
+    skipNames.push(p.name, p.brand)
+  }
   let swapped = false
   if (text) {
     const checked = checkReply({
       text,
       hasCards: cards.length > 0,
-      names: args.names,
+      names: [...args.names, ...productNames],
       allowedIds,
       skipNames,
     })
     text = checked.text
     swapped = checked.swapped
+  }
+  const swapLine = cards.length > 0 ? SWAP_WITH_CARDS : SWAP_NO_CARDS
+  if (text && !swapped && claimsPurchase(text)) {
+    text = swapLine
+    swapped = true
+  }
+  if (text && !swapped && ctx.shop && ctx.state.catalog) {
+    const allowed = [
+      ...skipNames,
+      ...[...ctx.state.seen.values()].map((e) => e.name),
+      ...Object.values(DEPARTMENT_LABELS),
+    ]
+    if (namesUnknownProduct({ text, allowed })) {
+      text = swapLine
+      swapped = true
+    }
   }
   if (!text && cards.length > 0) text = SWAP_WITH_CARDS
 

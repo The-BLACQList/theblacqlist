@@ -42,6 +42,11 @@ import { CATEGORY_KEYWORDS } from '@/lib/search/categoryKeywords'
 import { wantsRelated, type RelatedStats } from '@/lib/search/hybrid'
 import { intentWords, isGenericObject, queryWords } from '@/lib/search/understand'
 import type { DiscoveryEntity, WeeklyHours } from '@/types'
+import { DEPARTMENT_LABELS, PRODUCT_DEPARTMENTS, isProductDepartment } from '@/lib/marketplace/departments'
+import { productHref, sellerPrice, storeRangeLine } from '@/lib/marketplace/shopItem'
+
+import { CUE_LIST_MAX_LINES } from './limits'
+import { searchCatalog, type CatalogItem, type ListProduct, type MatchContext } from './shopList'
 
 // ─── Limits ──────────────────────────────────────────────────────────────────
 
@@ -173,11 +178,62 @@ const showParse = z
   })
   .strict()
 
+/**
+ * search_products (ticket 218): Shop items for some words. The shopper's
+ * stores and point come from the server, never from the model.
+ */
+export const searchProductsInput = z
+  .object({
+    words: z
+      .array(z.string().trim().min(1).max(40))
+      .min(1)
+      .max(8)
+      .describe('What the shopper wants, as short product words or phrases, with synonyms. Never brand names you were not given, never identity words.'),
+    department: z.enum(PRODUCT_DEPARTMENTS).optional().describe('One Shop department, when one clearly fits.'),
+    how: z
+      .enum(['ships', 'stores', 'near'])
+      .optional()
+      .describe('Only items that ship, that are at the shopper\'s stores, or that are near them. Leave out for all.'),
+  })
+  .strict()
+
+/**
+ * match_list (ticket 218): Cue reads the shopper's list once and hands back
+ * search phrases for each line. The server matches them; the model never
+ * sees a product. Only the list check offers it, and forces it.
+ */
+export const matchListInput = z
+  .object({
+    lines: z
+      .array(
+        z
+          .object({
+            i: z.number().int().min(0).max(CUE_LIST_MAX_LINES - 1).describe('The line number given.'),
+            words: z
+              .array(z.string().trim().min(1).max(40))
+              .min(1)
+              .max(4)
+              .describe('The item as one to four short product phrases, most likely first, with a common synonym. No amounts or sizes.'),
+            vague: z
+              .boolean()
+              .optional()
+              .describe('True when the line names a kind of thing with many different products, like "bread" or "snacks".'),
+          })
+          .strict()
+      )
+      .min(1)
+      .max(CUE_LIST_MAX_LINES),
+  })
+  .strict()
+
+export type MatchListInput = z.infer<typeof matchListInput>
+
 const SCHEMAS = {
   search_listings: searchInput,
   find_place: findPlaceInput,
   get_listing: getListingInput,
   show_businesses: showParse,
+  search_products: searchProductsInput,
   page_action: pageActionInput,
 } as const
 
@@ -200,6 +256,7 @@ export const CUE_LOOKUP_TOOLS: ReadonlySet<string> = new Set([
   'search_listings',
   'find_place',
   'get_listing',
+  'search_products',
 ])
 
 export const CUE_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
@@ -240,6 +297,32 @@ export const CUE_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
   },
 ])
 
+const SEARCH_PRODUCTS_TOOL: Anthropic.Tool = {
+  name: 'search_products',
+  description:
+    'Search the Shop for products. Returns up to 8 items with their brand and how the shopper can get each one: at their stores, shipped to them, or near them. Name only items and brands it returned. To show items as cards, pass their ids to show_businesses.',
+  input_schema: jsonSchema(searchProductsInput),
+  eager_input_streaming: true,
+}
+
+/**
+ * The chat's tools on Shop pages (ticket 218): the same list with
+ * search_products before page_action, so the cache mark stays last.
+ */
+export const CUE_SHOP_TOOLS: readonly Anthropic.Tool[] = Object.freeze([
+  ...CUE_TOOLS.slice(0, -1),
+  SEARCH_PRODUCTS_TOOL,
+  CUE_TOOLS.at(-1)!,
+])
+
+/** The list check's one tool, forced (ticket 218). */
+export const MATCH_LIST_TOOL: Anthropic.Tool = {
+  name: 'match_list',
+  description:
+    'Check the shopper\'s list against the Shop. Give every line, by its number, as search phrases. Up to 30 lines.',
+  input_schema: jsonSchema(matchListInput),
+}
+
 // ─── Context ─────────────────────────────────────────────────────────────────
 
 /** One business's page details, public fields only. */
@@ -279,6 +362,12 @@ export interface CueTurnState {
   shown: string[]
   /** Page action codes to offer. */
   actionCodes: string[]
+  /** Products search_products returned this turn, by id (ticket 218). */
+  products: Map<string, ListProduct>
+  /** Product cards to show, in order. */
+  shownProducts: string[]
+  /** The Shop catalog, once a product search read it this turn. For the name check. */
+  catalog: readonly CatalogItem[] | null
   /** Searches run this turn, for the status line and the audit count. */
   searches: number
   /** Results that matched the words this turn, close matches not counted. */
@@ -301,6 +390,9 @@ export function newTurnState(): CueTurnState {
     seen: new Map(),
     shown: [],
     actionCodes: [],
+    products: new Map(),
+    shownProducts: [],
+    catalog: null,
     searches: 0,
     found: 0,
     related: new Set(),
@@ -324,6 +416,11 @@ export interface CueToolContext {
   priorIds: ReadonlySet<string>
   state: CueTurnState
   deps: CueToolDeps
+  /**
+   * Set on Shop pages (ticket 218): the catalog search_products reads, and
+   * the shopper's stores and point. Absent elsewhere, and the tool says so.
+   */
+  shop?: { match: MatchContext; catalog: () => Promise<readonly CatalogItem[]> }
 }
 
 export interface CueToolResult {
@@ -779,7 +876,12 @@ async function showBusinesses(
   input: z.output<typeof showParse>,
   ctx: CueToolContext
 ): Promise<CueToolResult> {
-  const ids = [...new Set(input.ids)]
+  const all = [...new Set(input.ids)]
+  // Product ids from search_products this turn become product cards (218).
+  const products = all.filter((id) => ctx.state.products.has(id)).slice(0, CUE_MAX_CARDS)
+  if (products.length > 0) ctx.state.shownProducts = products
+  const ids = all.filter((id) => !ctx.state.products.has(id))
+  if (ids.length === 0 && products.length > 0) return ok({ showing: products.length })
   const unknown = ids.filter((id) => !knownId(id, ctx))
   const toLoad = ids.filter((id) => !ctx.state.seen.has(id) && ctx.priorIds.has(id))
   if (toLoad.length > 0) {
@@ -791,7 +893,7 @@ async function showBusinesses(
   }
   ctx.state.shown = shown
   const ignored = ids.filter((id) => !shown.includes(id) || unknown.includes(id))
-  return ok({ showing: shown.length, ...(ignored.length > 0 ? { ignored } : {}) })
+  return ok({ showing: shown.length + products.length, ...(ignored.length > 0 ? { ignored } : {}) })
 }
 
 function pageAction(input: z.infer<typeof pageActionInput>, ctx: CueToolContext): CueToolResult {
@@ -801,6 +903,61 @@ function pageAction(input: z.infer<typeof pageActionInput>, ctx: CueToolContext)
   ctx.state.actionCodes = valid
   const ignored = codes.filter((c) => !valid.includes(c))
   return ok({ offered: valid, ...(ignored.length > 0 ? { ignored } : {}) })
+}
+
+// ─── Shop products (ticket 218) ──────────────────────────────────────────────
+
+/** How the shopper can get an item, in words for the model. Public facts only. */
+export function productWays(p: ListProduct): string[] {
+  const ways: string[] = []
+  for (const t of p.tags) {
+    if (t.kind === 'in_your_stores') ways.push('At one of your stores (the brand reports its stock)')
+    else if (t.kind === 'ships') {
+      ways.push(p.how === 'download' ? `Instant download, ${sellerPrice(p.priceCents ?? 0)}` : `Ships to you, from ${sellerPrice(p.priceCents ?? 0)}`)
+    } else ways.push(`Pickup at the shop, ${t.miles} mi away`)
+  }
+  if (p.kind === 'directory' && p.lowCents !== null && p.highCents !== null) {
+    ways.push(storeRangeLine(p.lowCents, p.highCents))
+  }
+  if (ways.length === 0) ways.push('See where to buy on the product page')
+  return [...new Set(ways)]
+}
+
+async function searchProducts(
+  input: z.infer<typeof searchProductsInput>,
+  ctx: CueToolContext
+): Promise<CueToolResult> {
+  if (!ctx.shop) return fail('Products can only be searched on Shop pages.')
+  const catalog = await ctx.shop.catalog()
+  ctx.state.catalog = catalog
+  ctx.state.searches += 1
+  const words = input.words.map((w) => sanitizeForPrompt(w, 40)).filter(Boolean)
+  const results = searchCatalog({ words, department: input.department, how: input.how }, catalog, ctx.shop.match)
+  ctx.state.found += results.length
+  for (const p of results) ctx.state.products.set(p.id, p)
+  return ok({
+    results: results.map((p) => ({
+      id: p.id,
+      name: p.name,
+      brand: p.brand,
+      department: isProductDepartment(p.department) ? DEPARTMENT_LABELS[p.department] : null,
+      ways: productWays(p),
+    })),
+  })
+}
+
+/** A product as a chat card. The brand sits where a listing's category does. */
+export function productCard(p: ListProduct): AssistantCard {
+  return {
+    id: p.id,
+    name: p.name,
+    href: productHref(p.slug),
+    categoryName: p.brand,
+    cityLabel: productWays(p)[0] ?? null,
+    rating: null,
+    reviewCount: 0,
+    imageSrc: p.imageUrl,
+  }
 }
 
 // ─── Dispatch ────────────────────────────────────────────────────────────────
@@ -834,6 +991,8 @@ export async function runCueTool(
       return getListing(parsed.data as z.infer<typeof getListingInput>, ctx)
     case 'show_businesses':
       return showBusinesses(parsed.data as z.output<typeof showParse>, ctx)
+    case 'search_products':
+      return searchProducts(parsed.data as z.infer<typeof searchProductsInput>, ctx)
     case 'page_action':
       return pageAction(parsed.data as z.infer<typeof pageActionInput>, ctx)
   }
@@ -848,6 +1007,13 @@ export function turnOutput(ctx: CueToolContext): {
     .map((id) => ctx.state.seen.get(id))
     .filter((e): e is DiscoveryEntity => !!e)
     .map((e) => (ctx.state.related.has(e.id) ? { ...toCard(e), related: true } : toCard(e)))
+    .concat(
+      ctx.state.shownProducts
+        .map((id) => ctx.state.products.get(id))
+        .filter((p): p is ListProduct => !!p)
+        .map(productCard)
+    )
+    .slice(0, CUE_MAX_CARDS)
   const actions = ctx.state.actionCodes
     .map((code) => ctx.page.actions[code])
     .filter((a): a is AssistantAction => !!a)
@@ -876,6 +1042,8 @@ export function statusFor(name: string, rawInput: unknown, ctx: CueToolContext):
       return 'Checking which cities we cover'
     case 'get_listing':
       return 'Reading the business page'
+    case 'search_products':
+      return 'Searching the Shop'
     default:
       return 'Putting it together'
   }
