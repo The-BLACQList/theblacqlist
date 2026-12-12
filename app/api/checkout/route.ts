@@ -1,10 +1,13 @@
-// POST /api/checkout (ticket 226): the signed-in cart becomes a pending
-// order and a hosted Stripe Checkout Session (lib/marketplace/orders/checkout.ts).
+// POST /api/checkout (ticket 226): the cart becomes a pending order and a
+// hosted Stripe Checkout Session (lib/marketplace/orders/checkout.ts).
+// Signed out, it is a guest checkout while ORDER_LINK_SECRET is set
+// (guestLink.ts), with a tighter per-IP limit; otherwise 401 as before.
 //
 //   200 { data: { url, publicRef } }  send the browser to url (Stripe's page)
 //   409 { error, code, data: { view } } CART_CHANGED or SOLD_OUT: show view
 //   400 validation, EMPTY_CART, DIGITAL_CONSENT_REQUIRED, TOO_MANY_LINES
-//   401 signed out, 404 while the Shop is not selling, 429, 503
+//   401 signed out with guest checkout closed, 404 while the Shop is not
+//   selling, 429, 503
 //
 // Card details never touch this route: PCI SAQ A, hosted Checkout only.
 
@@ -14,9 +17,15 @@ import { z } from 'zod'
 import { cartJson, invalid, openCartRequest, readJson } from '@/lib/marketplace/cart/api'
 import { MAX_CART_LINES, MAX_LINE_QUANTITY } from '@/lib/marketplace/cart/constants'
 import { startCheckout } from '@/lib/marketplace/orders/checkout'
+import { guestCheckoutOpen } from '@/lib/marketplace/orders/guestLink'
+import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit'
 import { createServiceClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
+
+/** Guest checkouts per IP in GUEST_WINDOW_SECONDS: each one holds stock. */
+const GUEST_LIMIT = 10
+const GUEST_WINDOW_SECONDS = 600
 
 const bodySchema = z.object({
   lines: z
@@ -40,7 +49,18 @@ const MESSAGES = {
 export async function POST(req: Request): Promise<NextResponse> {
   const ctx = await openCartRequest(req.headers)
   if (ctx instanceof NextResponse) return ctx
-  if (!ctx.userId || !ctx.email) return cartJson(401, 'Sign in to check out.', 'AUTH_REQUIRED')
+  const guest = !ctx.userId
+  if (guest && !guestCheckoutOpen()) return cartJson(401, 'Sign in to check out.', 'AUTH_REQUIRED')
+  if (!guest && !ctx.email) return cartJson(401, 'Sign in to check out.', 'AUTH_REQUIRED')
+  if (guest) {
+    const allowed = await checkRateLimit({
+      bucket: 'checkout',
+      identifier: `guest-order:${getClientIp(req.headers)}`,
+      limit: GUEST_LIMIT,
+      windowSeconds: GUEST_WINDOW_SECONDS,
+    })
+    if (!allowed) return cartJson(429, 'Too many requests.', 'RATE_LIMITED')
+  }
 
   const parsed = bodySchema.safeParse(await readJson(req))
   if (!parsed.success) return invalid(parsed.error)

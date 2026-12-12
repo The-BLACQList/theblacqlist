@@ -37,6 +37,7 @@ In:
   - [ ] 5 vendor conversations are held, and the first sellers are onboarded in live mode with approved products.
   - [ ] The legal pages are published (GATE-PUBLISH), and the privacy addendum is live.
   - [ ] The live webhook endpoints are registered, and the secrets are set by the founder.
+  - [ ] `ORDER_LINK_SECRET` is set in Production (32+ random characters, founder). Without it guest checkout stays closed; rotating it later breaks links already emailed.
   - [ ] The rehearsal report is clean.
   - [ ] A rollback is written: setting `FEATURE_CART=false` hides every purchasable item and the cart. Orders already paid still ship, and refunds still work from admin.
 - **Go-live** comes on the founder's word: the flags are set in Production, followed by a 30-minute watch. The first real order is watched end to end.

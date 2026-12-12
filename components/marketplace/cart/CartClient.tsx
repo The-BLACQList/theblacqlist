@@ -13,6 +13,7 @@ import { CartBoard, type CartActions, type CheckoutControls } from './CartBoard'
 // localStorage and /api/cart/quote prices it after each change.
 // Ticket 226: Check Out posts the lines the shopper sees to /api/checkout
 // and sends the browser to Stripe's hosted page. A 409 shows the fresh cart.
+// Signed out, that is a guest checkout when the page says it is open.
 
 const EMPTY: CartView = {
   shops: [],
@@ -35,7 +36,16 @@ async function call<T>(url: string, method: string, body?: unknown): Promise<T> 
   return json.data
 }
 
-export function CartClient({ signedIn, initialView }: { signedIn: boolean; initialView: CartView | null }) {
+export function CartClient({
+  signedIn,
+  guestCheckout = false,
+  initialView,
+}: {
+  signedIn: boolean
+  /** Signed out, Check Out works as a guest (guest checkout is open). */
+  guestCheckout?: boolean
+  initialView: CartView | null
+}) {
   const [view, setView] = useState<CartView | null>(initialView)
   const [notices, setNotices] = useState<string[]>(initialView?.notices ?? [])
   const [busy, setBusy] = useState(false)
@@ -157,6 +167,8 @@ export function CartClient({ signedIn, initialView }: { signedIn: boolean; initi
       if (res.status === 409 && json?.data?.view) {
         show(json.data.view)
         announceCartCount(json.data.view.itemCount)
+        // A guest's cart is in this browser: keep it in step with the fresh one.
+        if (!signedIn) await quote(readLocalCart()).catch(() => undefined)
       }
       setError(json?.error ?? 'We could not start checkout. Please try again.')
       setStarting(false)
@@ -164,7 +176,7 @@ export function CartClient({ signedIn, initialView }: { signedIn: boolean; initi
       setError('We could not start checkout. Please try again.')
       setStarting(false)
     }
-  }, [digital, show, starting, terms])
+  }, [digital, quote, show, signedIn, starting, terms])
 
   // Back from Stripe with the browser's Back button: the page comes out of
   // the back-forward cache with the button still saying it is opening.
@@ -176,7 +188,7 @@ export function CartClient({ signedIn, initialView }: { signedIn: boolean; initi
     return () => window.removeEventListener('pageshow', onShow)
   }, [])
 
-  const checkout: CheckoutControls = { signedIn, terms, digital, setTerms, setDigital, onCheckOut, starting }
+  const checkout: CheckoutControls = { signedIn, guestCheckout, terms, digital, setTerms, setDigital, onCheckOut, starting }
 
   if (!view) {
     return (

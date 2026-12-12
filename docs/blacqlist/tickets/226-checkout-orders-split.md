@@ -141,6 +141,15 @@ Out:
   - admin: "Order {ref} Is Held for Review".
   - Previews are on `/admin/email-preview`.
 - **Order page:** `/orders/{BQ-XXXXXXXX}`, signed in, read through RLS. While the webhook is on its way, it shows "Finishing Your Payment" and refreshes itself. Stripe's cancel returns to `/cart`.
+- **Guest checkout (follow-up, 2026-12-11, needed by 229 step 1):**
+  - Signed out, Check Out works when `ORDER_LINK_SECRET` (32+ characters) is set. Unset, it still says "Sign In to Check Out".
+  - The browser's cart is priced fresh (`quoteLines`). The order has no `profile_id` and an empty `email` until Stripe's page collects one; the webhook fills it in.
+  - Every link to a guest order carries `?t=`, an HMAC of its `public_ref` (`lib/marketplace/orders/guestLink.ts`): Stripe's return, the receipt and every later email. The order page, downloads and the buyer buttons accept it in place of a sign-in.
+  - The token opens guest orders only. A signed-in shopper's order still needs their sign-in, so a forwarded email opens nothing.
+  - The order page sends no referrer, so the token never reaches a carrier's site. Back from Stripe, the browser's cart keeps only its saved-for-later lines.
+  - Guest checkouts are limited to 10 per IP per 10 minutes, since each one holds stock.
+  - Not done: attaching guest orders to an account made later with the same email.
+  - Tests: `tests/guest-link-226.test.ts`, `tests/checkout-route-guest-226.test.ts`, plus guest cases in `checkout-226` and `buyer-protection-228`.
 - **Not done yet (Stripe test account):**
   - Stripe Tax has no head office set, so session create is expected to fail until the founder adds one.
   - There is no webhook endpoint for staging yet (completed + expired).

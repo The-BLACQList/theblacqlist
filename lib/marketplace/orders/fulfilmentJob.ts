@@ -268,7 +268,7 @@ interface ClockRow {
   revised_ship_by: string | null
   reminder_sent_at: string | null
   delay_notice_sent_at: string | null
-  orders: { public_ref: string; email: string; status: string }
+  orders: { public_ref: string; email: string; profile_id: string | null; status: string }
 }
 
 type ClaimColumn = 'reminder_sent_at' | 'delay_notice_sent_at'
@@ -300,7 +300,7 @@ export async function runClock(service: Service, now: Date, r: FulfilmentJobResu
   const { data, error } = await service
     .from('seller_orders')
     .select(
-      'id, listing_id, ship_by, revised_ship_by, reminder_sent_at, delay_notice_sent_at, orders!inner(public_ref, email, status)'
+      'id, listing_id, ship_by, revised_ship_by, reminder_sent_at, delay_notice_sent_at, orders!inner(public_ref, email, profile_id, status)'
     )
     .eq('fulfillment_status', 'to_ship')
     .not('ship_by', 'is', null)

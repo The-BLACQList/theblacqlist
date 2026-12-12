@@ -9,12 +9,12 @@ import {
   digitalReadySubject,
   downloadLimitSubject,
 } from '@/lib/email/templates/shop-buyer-protection'
-import { getAppUrl } from '@/lib/env'
 import { PRODUCT_FILE_BUCKET } from '@/lib/marketplace/digitalFileTypes'
 import { refundSellerOrder, refundedSoFar } from '@/lib/marketplace/refunds'
 import type { Database } from '@/lib/supabase/types'
 
-import { DIGITAL_RELEASE_DAYS, orderPath } from './constants'
+import { DIGITAL_RELEASE_DAYS } from './constants'
+import { buyerMayAct, buyerOrderUrl } from './guestLink'
 import { safely } from './notify'
 import { emailRefund } from './refundEmails'
 
@@ -55,7 +55,7 @@ export function grantFiles(files: unknown): GrantFile[] {
 /** Make the grants (safe to run twice) and, when new ones were made, email the shopper. */
 export async function grantDownloads(
   service: Service,
-  order: { id: string; public_ref: string; email: string },
+  order: { id: string; public_ref: string; email: string; profile_id: string | null },
   opts: { email: boolean }
 ): Promise<number> {
   const { data: made, error } = await service.rpc('grant_downloads', { p_order_id: order.id })
@@ -67,7 +67,10 @@ export async function grantDownloads(
   return made ?? 0
 }
 
-export async function emailDigitalReady(service: Service, order: { id: string; public_ref: string; email: string }) {
+export async function emailDigitalReady(
+  service: Service,
+  order: { id: string; public_ref: string; email: string; profile_id: string | null }
+) {
   const { data: lines } = await service
     .from('order_items')
     .select('title')
@@ -82,7 +85,7 @@ export async function emailDigitalReady(service: Service, order: { id: string; p
         publicRef: order.public_ref,
         files: lines.map((l) => l.title),
         maxDownloads: 5,
-        orderUrl: `${getAppUrl()}${orderPath(order.public_ref)}`,
+        orderUrl: buyerOrderUrl(order),
       }),
     })
   )
@@ -98,19 +101,19 @@ const NOT_FOUND = { ok: false, status: 404, message: 'Not found.' } as const
 
 /**
  * One download of one file on an order line. `userId` is the signed-in
- * shopper; anyone else gets the same 404 as a wrong ref, so refs can't be
- * probed.
+ * shopper, or `guestToken` the link token of a guest order; anyone else gets
+ * the same 404 as a wrong ref, so refs can't be probed.
  */
 export async function downloadFile(
   service: Service,
-  args: { ref: string; orderItemId: string; fileId: string | null; userId: string }
+  args: { ref: string; orderItemId: string; fileId: string | null; userId: string | null; guestToken?: string | null }
 ): Promise<DownloadResult> {
   const { data: order } = await service
     .from('orders')
     .select('id, public_ref, email, profile_id, status, needs_review')
     .eq('public_ref', args.ref)
     .maybeSingle()
-  if (!order || order.profile_id !== args.userId) return NOT_FOUND
+  if (!order || !buyerMayAct(order, args.userId, args.guestToken)) return NOT_FOUND
 
   const { data: grant } = await service
     .from('download_grants')
@@ -161,7 +164,7 @@ export async function downloadFile(
         react: DownloadLimitEmail({
           publicRef: order.public_ref,
           item: line?.title ?? 'your item',
-          orderUrl: `${getAppUrl()}${orderPath(order.public_ref)}`,
+          orderUrl: buyerOrderUrl(order),
         }),
       })
     )
@@ -211,7 +214,7 @@ export function selfRefundable(
 
 export async function refundDigital(
   service: Service,
-  args: { partId: string; userId: string; now: Date }
+  args: { partId: string; userId: string | null; guestToken?: string | null; now: Date }
 ): Promise<{ ok: true; refundCents: number } | { ok: false; error: string }> {
   const { data: part } = await service
     .from('seller_orders')
@@ -221,7 +224,7 @@ export async function refundDigital(
   const order = part?.orders as unknown as
     | { id: string; public_ref: string; email: string; profile_id: string | null; paid_at: string | null; status: string }
     | undefined
-  if (!part || !order || order.profile_id !== args.userId) return { ok: false, error: 'Order not found.' }
+  if (!part || !order || !buyerMayAct(order, args.userId, args.guestToken)) return { ok: false, error: 'Order not found.' }
 
   const [{ data: lines }, { data: grants }, { data: rows }] = await Promise.all([
     service.from('order_items').select('id, quantity').eq('seller_order_id', part.id).eq('product_kind', 'digital'),

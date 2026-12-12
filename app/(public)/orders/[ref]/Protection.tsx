@@ -60,6 +60,7 @@ export function PartProtection({
   refunds,
   cases,
   now,
+  guestToken,
 }: {
   publicRef: string
   partId: string
@@ -71,6 +72,8 @@ export function PartProtection({
   refunds: RefundRow[]
   cases: CaseRowView[]
   now: Date
+  /** A guest order's link token, for the downloads and the buttons. */
+  guestToken?: string
 }) {
   const done = refunds.filter((r) => r.status === 'succeeded')
   const units = refundedSoFar(refunds.filter((r) => r.status !== 'failed')).units
@@ -113,7 +116,7 @@ export function PartProtection({
                     <span className="text-charcoal-soft">Reached the download limit. Contact us and we&apos;ll reset it.</span>
                   ) : (
                     <a
-                      href={`/api/orders/${publicRef}/download/${g.order_item_id}?file=${f.id}`}
+                      href={`/api/orders/${publicRef}/download/${g.order_item_id}?file=${f.id}${guestToken ? `&t=${guestToken}` : ''}`}
                       className="font-subhead text-sm font-semibold text-amber hover:underline"
                       data-testid="download-link"
                     >
@@ -129,7 +132,7 @@ export function PartProtection({
               <p className="font-body text-xs text-charcoal-soft">
                 Changed your mind? Items you haven&apos;t downloaded can be refunded within 3 days of your order.
               </p>
-              <RefundDigitalForm partId={partId} />
+              <RefundDigitalForm partId={partId} guestToken={guestToken} />
             </div>
           )}
         </div>
@@ -168,10 +171,10 @@ export function PartProtection({
             <p className="font-body text-sm text-charcoal">Our team is looking at this. We&apos;ll email you our decision.</p>
           ) : (
             (openCase.status === 'seller_responded' || new Date(openCase.respond_by) <= now) && (
-              <EscalateCaseForm caseId={openCase.id} />
+              <EscalateCaseForm caseId={openCase.id} guestToken={guestToken} />
             )
           )}
-          <WithdrawCaseForm caseId={openCase.id} />
+          <WithdrawCaseForm caseId={openCase.id} guestToken={guestToken} />
         </div>
       )}
 
@@ -190,7 +193,7 @@ export function PartProtection({
           </summary>
           <div className="mt-3 space-y-3">
             {hint && !hint.ok && <p className="font-body text-sm text-charcoal">{hint.error}</p>}
-            {allowed.length > 0 && <OpenCaseForm partId={partId} kinds={allowed} />}
+            {allowed.length > 0 && <OpenCaseForm partId={partId} kinds={allowed} guestToken={guestToken} />}
           </div>
         </details>
       )}

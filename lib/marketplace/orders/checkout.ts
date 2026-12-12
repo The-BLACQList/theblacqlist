@@ -7,7 +7,7 @@ import type Stripe from 'stripe'
 
 import { getAppUrl } from '@/lib/env'
 import { splitOrder } from '@/lib/marketplace/fees'
-import { getCartForUser } from '@/lib/marketplace/cart/getCart'
+import { getCartForUser, quoteLines } from '@/lib/marketplace/cart/getCart'
 import type { CartLine, CartView } from '@/lib/marketplace/cart/types'
 import { stripe } from '@/lib/stripe/client'
 import type { Database } from '@/lib/supabase/types'
@@ -22,9 +22,10 @@ import {
   orderPath,
   taxCodeFor,
 } from './constants'
+import { guestToken, GUEST_TOKEN_PARAM } from './guestLink'
 import { newPublicRef } from './publicRef'
 
-// Ticket 226. Check Out: the signed-in cart becomes a pending order and a
+// Ticket 226. Check Out: the cart becomes a pending order and a
 // Stripe Checkout Session, and its stock is held while the shopper pays.
 //
 //   1. Re-read the cart (225 normalizes it). Anything different from what
@@ -37,6 +38,11 @@ import { newPublicRef } from './publicRef'
 //      session, cancel the order, answer 409 with the fresh cart.
 //
 // The webhook (webhook.ts) finishes the order once Stripe says it is paid.
+//
+// Guest checkout (no userId): the cart is the lines the browser sent,
+// priced fresh with quoteLines, the order has no profile_id and an empty
+// email until Stripe's page collects one (the webhook fills it in), and
+// Stripe sends the shopper back with the order's link token (guestLink.ts).
 
 type Service = SupabaseClient<Database>
 
@@ -123,7 +129,7 @@ interface PendingOrder {
 
 async function insertPendingOrder(
   service: Service,
-  args: { userId: string; email: string; view: CartView; digital: boolean }
+  args: { userId: string | null; email: string | null; view: CartView; digital: boolean }
 ): Promise<PendingOrder> {
   const { view } = args
   const variantIds = view.shops.flatMap((s) => s.lines.map((l) => l.variantId))
@@ -154,7 +160,8 @@ async function insertPendingOrder(
       id,
       public_ref: publicRef,
       profile_id: args.userId,
-      email: args.email,
+      // A guest's email arrives with checkout.session.completed.
+      email: args.email ?? '',
       transfer_group: id,
       items_cents: view.subtotalCents,
       shipping_cents: view.shippingCents,
@@ -217,7 +224,8 @@ async function insertPendingOrder(
 function sessionParams(args: {
   order: PendingOrder
   view: CartView
-  email: string
+  /** Null for a guest: Stripe's page asks for it. */
+  email: string | null
   digital: boolean
   physical: boolean
   expiresAt: number
@@ -286,10 +294,10 @@ function sessionParams(args: {
     // (consent_collection would need a Terms URL in the Stripe Dashboard and
     // can't carry the digital wording). Stripe's page repeats the digital line.
     ...(args.digital ? { custom_text: { submit: { message: DIGITAL_CONSENT_TEXT } } } : {}),
-    customer_email: args.email,
+    ...(args.email ? { customer_email: args.email } : {}),
     client_reference_id: order.id,
     expires_at: args.expiresAt,
-    success_url: `${baseUrl}${orderPath(order.publicRef)}?placed=1`,
+    success_url: `${baseUrl}${orderPath(order.publicRef)}?placed=1${args.email ? '' : `&${GUEST_TOKEN_PARAM}=${guestToken(order.publicRef)}`}`,
     cancel_url: `${baseUrl}/cart?canceled=1`,
     metadata,
     payment_intent_data: {
@@ -303,15 +311,23 @@ function sessionParams(args: {
 export async function startCheckout(args: {
   supabase: SupabaseClient<Database>
   service: Service
-  userId: string
-  email: string
+  /** Null for guest checkout (the caller checked guestCheckoutOpen). */
+  userId: string | null
+  email: string | null
   request: CheckoutRequest
 }): Promise<CheckoutResult> {
-  const { supabase, service, userId, email, request } = args
+  const { supabase, service, request } = args
+  const userId = args.userId
+  const email = userId ? args.email : null
+  // A guest's cart is what their browser sent, priced fresh.
+  const readCart = async () =>
+    userId
+      ? getCartForUser(supabase, userId)
+      : (await quoteLines(request.lines.map((l) => ({ ...l, savedForLater: false })))).view
 
-  await abandonEarlierSessions(service, userId)
+  if (userId) await abandonEarlierSessions(service, userId)
 
-  const view = await getCartForUser(supabase, userId)
+  const view = await readCart()
   if (view.notices.length > 0 || !sameLines(view, request.lines) || view.totalCents !== request.totalCents) {
     return { ok: false, status: 409, code: 'CART_CHANGED', view }
   }
@@ -362,7 +378,7 @@ export async function startCheckout(args: {
     await abandonSession(service, session.id)
     if (holdErr.message === 'insufficient_stock') {
       // The fresh cart lowers or drops the lines that just sold, with notices.
-      return { ok: false, status: 409, code: 'SOLD_OUT', view: await getCartForUser(supabase, userId) }
+      return { ok: false, status: 409, code: 'SOLD_OUT', view: await readCart() }
     }
     console.error('[checkout] reserve_stock failed:', holdErr.code)
     return { ok: false, status: 503, code: 'CHECKOUT_FAILED' }

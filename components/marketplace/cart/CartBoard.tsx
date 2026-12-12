@@ -23,6 +23,8 @@ export interface CartActions {
 /** Check Out (ticket 226): the consent boxes and the call to /api/checkout. */
 export interface CheckoutControls {
   signedIn: boolean
+  /** Signed out shoppers may pay as guests (ORDER_LINK_SECRET is set). */
+  guestCheckout: boolean
   terms: boolean
   digital: boolean
   setTerms: (v: boolean) => void
@@ -34,6 +36,8 @@ export interface CheckoutControls {
 
 const hasDigital = (view: CartView) => view.shops.some((s) => s.lines.some((l) => l.productKind === 'digital'))
 const consentReady = (view: CartView, c: CheckoutControls) => c.terms && (!hasDigital(view) || c.digital)
+const canPay = (c: CheckoutControls) => c.signedIn || c.guestCheckout
+const SIGN_IN_HREF = `/sign-in?next=${encodeURIComponent('/cart')}`
 
 const focusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber focus-visible:ring-offset-2 focus-visible:ring-offset-white'
@@ -241,9 +245,9 @@ function CheckOutButton({
       </button>
     )
   }
-  if (!checkout.signedIn) {
+  if (!canPay(checkout)) {
     return (
-      <Link href={`/sign-in?next=${encodeURIComponent('/cart')}`} className={`${cls} hover:bg-brand-black/90`}>
+      <Link href={SIGN_IN_HREF} className={`${cls} hover:bg-brand-black/90`}>
         Sign In to Check Out
       </Link>
     )
@@ -265,7 +269,7 @@ function CheckOutButton({
 }
 
 function Consent({ view, checkout }: { view: CartView; checkout: CheckoutControls }) {
-  if (!CHECKOUT_PATH || !checkout.signedIn) return null
+  if (!CHECKOUT_PATH || !canPay(checkout)) return null
   const box = 'mt-0.5 size-4 shrink-0 rounded border-hairline accent-brand-black'
   return (
     <fieldset id="checkout-consent" className="space-y-3 font-body text-sm text-charcoal">
@@ -343,6 +347,14 @@ function Summary({ view, checkout, busy }: { view: CartView; checkout: CheckoutC
       </dl>
       <Consent view={view} checkout={checkout} />
       <CheckOutButton view={view} checkout={checkout} busy={busy} />
+      {CHECKOUT_PATH && !checkout.signedIn && checkout.guestCheckout && (
+        <p className="font-body text-xs text-charcoal-soft" data-testid="guest-checkout-note">
+          No Account Needed. Have One?{' '}
+          <Link href={SIGN_IN_HREF} className="font-semibold text-amber hover:underline">
+            Sign In
+          </Link>
+        </p>
+      )}
       {!CHECKOUT_PATH && (
         <p id="checkout-soon" className="font-body text-xs text-charcoal-soft">
           Checkout opens soon. Your cart is saved until then.
@@ -421,7 +433,7 @@ export function CartBoard({
 
       {!empty && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-hairline bg-white px-4 py-3 lg:hidden">
-          {CHECKOUT_PATH && checkout.signedIn && !consentReady(view, checkout) && (
+          {CHECKOUT_PATH && canPay(checkout) && !consentReady(view, checkout) && (
             <a href="#checkout-consent" className="mb-2 block text-center font-body text-xs text-charcoal-soft underline">
               Tick the Boxes in Your Summary to Check Out
             </a>
