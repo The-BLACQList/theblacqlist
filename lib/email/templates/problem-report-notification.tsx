@@ -16,8 +16,8 @@ import {
 // shell as claim-admin-notification.tsx.
 
 interface ProblemReportNotificationEmailProps {
-  /** Ticket 216: a Suggest a Brand row shares the inbox and this email. */
-  kind?: 'problem' | 'brand_suggestion'
+  /** Tickets 216 and 217: Suggest a Brand and Suggest a Store rows share the inbox and this email. */
+  kind?: 'problem' | 'brand_suggestion' | 'store_suggestion'
   pagePath: string
   body: string
   role: string | null
@@ -41,8 +41,9 @@ export function ProblemReportNotificationEmail({
   adminUrl = 'https://theblacqlist.com/admin/feedback',
 }: ProblemReportNotificationEmailProps) {
   const roleLabel = role ? (ROLE_LABELS[role] ?? role) : 'Not Set'
-  const suggestion = kind === 'brand_suggestion'
-  const preview = suggestion ? `New brand suggestion from ${pagePath}` : `New problem report on ${pagePath}`
+  const suggestion = kind === 'brand_suggestion' || kind === 'store_suggestion'
+  const noun = kind === 'store_suggestion' ? 'store' : 'brand'
+  const preview = suggestion ? `New ${noun} suggestion from ${pagePath}` : `New problem report on ${pagePath}`
 
   return (
     <Html lang="en">
@@ -56,9 +57,9 @@ export function ProblemReportNotificationEmail({
           </Section>
 
           <Section style={content}>
-            <Text style={eyebrow}>{suggestion ? 'New Brand Suggestion' : 'New Problem Report'}</Text>
+            <Text style={eyebrow}>{!suggestion ? 'New Problem Report' : noun === 'store' ? 'New Store Suggestion' : 'New Brand Suggestion'}</Text>
             <Text style={heading}>
-              {suggestion ? `Someone suggested a brand on ${pagePath}.` : `Someone reported a problem on ${pagePath}.`}
+              {suggestion ? `Someone suggested a ${noun} on ${pagePath}.` : `Someone reported a problem on ${pagePath}.`}
             </Text>
 
             <Text style={quote}>{message}</Text>

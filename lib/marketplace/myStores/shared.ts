@@ -9,6 +9,9 @@ export interface MyStore {
   address: string | null
   city: string | null
   state: string | null
+  /** The store's point, when known (ticket 217: distances on the product page). */
+  lat?: number | null
+  lng?: number | null
   /** Miles from the ZIP's centre; only on "Stores Near {zip}" rows. */
   distanceMi?: number
 }

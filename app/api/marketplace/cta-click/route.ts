@@ -17,7 +17,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     )
   }
 
-  const { entity_type, entity_id, cta_type, listing_id, destination_url } = body as Record<
+  const { entity_type, entity_id, cta_type, listing_id, destination_url, store_id } = body as Record<
     string,
     unknown
   >
@@ -34,7 +34,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       { status: 400 }
     )
   }
-  if (!listing_id || typeof listing_id !== 'string') {
+  // A directory product (ticket 217) has no listing: its Online rows and Meet
+  // the Maker link count with the product alone, plus the store for Online.
+  const needsListing = entity_type !== 'product'
+  if (needsListing ? !listing_id || typeof listing_id !== 'string' : listing_id != null && typeof listing_id !== 'string') {
     return NextResponse.json(
       { error: 'listing_id is required.', code: 'VALIDATION_ERROR' },
       { status: 400 }
@@ -49,6 +52,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       { error: 'destination_url must be a valid https URL.', code: 'VALIDATION_ERROR' },
       { status: 400 }
     )
+  }
+  if (store_id != null && typeof store_id !== 'string') {
+    return NextResponse.json({ error: 'Invalid store_id.', code: 'VALIDATION_ERROR' }, { status: 400 })
   }
   if (cta_type && typeof cta_type !== 'string') {
     return NextResponse.json(
@@ -82,8 +88,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     user_id: userId,
     properties: {
       cta_type: (cta_type as string | null | undefined) ?? 'visit-website',
-      listing_id,
+      listing_id: (listing_id as string | null | undefined) ?? null,
       destination_url,
+      ...(typeof store_id === 'string' ? { store_id } : {}),
     },
   })
 

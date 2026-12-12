@@ -71,3 +71,45 @@ export function brandSuggestionBody(s: { brand_name: string; link: string; note:
 export function departmentPath(department: ProductDepartment): string {
   return `/marketplace/d/${department}`
 }
+
+// ─── Suggest a Store (ticket 217) ────────────────────────────────────────────
+// From a product page with no stores reported. Same inbox, page_path is the
+// product page, body starts "Store suggestion".
+
+export const STORE_NAME_MAX = 120
+export const STORE_WHERE_MAX = 200
+
+/** The first line of every store suggestion's body. */
+export const STORE_SUGGESTION_PREFIX = 'Store suggestion'
+
+export const storeSuggestionSchema = z.object({
+  product_slug: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9][a-z0-9-]{0,199}$/, 'Please reload the page and try again.'),
+  store_name: z
+    .string()
+    .trim()
+    .min(2, 'Add the store’s name.')
+    .max(STORE_NAME_MAX, `Keep the name under ${STORE_NAME_MAX} characters.`),
+  where: z
+    .string()
+    .trim()
+    .min(2, 'Add the street or the city.')
+    .max(STORE_WHERE_MAX, `Keep it under ${STORE_WHERE_MAX} characters.`),
+  note: z
+    .string()
+    .trim()
+    .max(BRAND_NOTE_MAX, `Keep the note under ${BRAND_NOTE_MAX} characters.`)
+    .optional()
+    .transform((v) => (v ? v : null)),
+})
+
+export type StoreSuggestion = z.infer<typeof storeSuggestionSchema>
+
+/** The problem_reports body for a store suggestion. */
+export function storeSuggestionBody(s: { product_name: string; store_name: string; where: string; note: string | null }): string {
+  const lines = [STORE_SUGGESTION_PREFIX, `Product: ${s.product_name}`, `Store: ${s.store_name}`, `Where: ${s.where}`]
+  if (s.note) lines.push(`Note: ${s.note}`)
+  return lines.join('\n').slice(0, PROBLEM_REPORT_MAX)
+}

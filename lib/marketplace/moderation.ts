@@ -41,6 +41,9 @@ export const LISTING_REPORT_REASONS = [
   { value: 'not_allowed', label: 'Not Allowed in the Shop' },
   { value: 'counterfeit', label: 'Looks Counterfeit or Copied' },
   { value: 'misleading', label: 'Misleading Price or Details' },
+  // Ticket 217 (amended 2026-11-13): two more a shopper can pick on the page.
+  { value: 'ai_photo', label: 'Photo Looks AI-Made' },
+  { value: 'suspicious_seller', label: 'Suspicious Seller' },
   { value: 'other', label: 'Something Else' },
 ] as const
 

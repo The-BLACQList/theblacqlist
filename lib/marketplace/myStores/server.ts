@@ -16,9 +16,19 @@ import { NEAR_LIMIT, NEAR_MILES, cleanIds, type MyStore } from './shared'
 
 type Db = SupabaseClient<Database>
 
-const STORE_COLUMNS = 'id, name, banner, address, city, state' as const
+const STORE_COLUMNS = 'id, name, banner, address, city, state, lat, lng' as const
 
-type StoreRow = { id: string; name: string; banner: string | null; address: string | null; city: string | null; state: string | null }
+type StoreRow = {
+  id: string
+  name: string
+  banner: string | null
+  address: string | null
+  city: string | null
+  state: string | null
+  /** stores_near_zip returns no point; the table reads do. */
+  lat?: number | null
+  lng?: number | null
+}
 
 const toStore = (r: StoreRow): MyStore => ({
   id: r.id,
@@ -27,6 +37,7 @@ const toStore = (r: StoreRow): MyStore => ({
   address: r.address,
   city: r.city,
   state: r.state,
+  ...(r.lat !== undefined ? { lat: r.lat, lng: r.lng ?? null } : {}),
 })
 
 const nearSchema = z.object({

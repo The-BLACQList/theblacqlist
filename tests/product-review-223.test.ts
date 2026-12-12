@@ -198,8 +198,9 @@ describe('review on send', () => {
 })
 
 describe('moderation rules', () => {
-  it('has the 5 shopper reasons, Doesn’t Match the Item first', () => {
-    expect(LISTING_REPORT_REASONS).toHaveLength(5)
+  it('has the 7 shopper reasons, Doesn’t Match the Item first', () => {
+    // 5 from 223, plus Photo Looks AI-Made and Suspicious Seller from 217.
+    expect(LISTING_REPORT_REASONS).toHaveLength(7)
     expect(LISTING_REPORT_REASONS[0].label).toBe('Doesn’t Match the Item')
   })
 
