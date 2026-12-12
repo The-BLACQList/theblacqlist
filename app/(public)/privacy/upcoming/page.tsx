@@ -23,6 +23,7 @@ export default function UpcomingPrivacyPage() {
       version="next"
       meaningSearch={isFeatureEnabled('semanticSearch')}
       shopCart={isShopSelling()}
+      shopStores={isFeatureEnabled('marketplaceOpen')}
       notice={<PolicyUpdateBanner kind="preview" docName="Privacy Policy" href="/privacy" />}
     />
   )

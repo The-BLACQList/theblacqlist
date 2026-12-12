@@ -62,6 +62,9 @@ export type RateLimitBucket =
   // and per IP overall.
   | 'stockist_report'
   | 'stockist_report_ip'
+  // My Stores (ticket 214): "Stores Near {zip}", and reading or saving picks.
+  | 'stores_near'
+  | 'my_stores'
 
 const DEFAULT_WINDOW_SECONDS = 60
 
