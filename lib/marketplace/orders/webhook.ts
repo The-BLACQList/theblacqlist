@@ -60,6 +60,9 @@ function addressLines(a: Address): string[] {
   )
 }
 
+/** Waits between reads of a charge whose balance transaction is not there yet (8 s at most). */
+export const CHARGE_READ_WAITS_MS = [1000, 2000, 5000]
+
 export async function handleOrderCheckoutCompleted(
   service: Service,
   session: Stripe.Checkout.Session,
@@ -82,17 +85,29 @@ export async function handleOrderCheckoutCompleted(
   if (session.payment_status !== 'paid') return
 
   // ── 1. Stripe reads ────────────────────────────────────────────────────────
-  const full = await stripe.checkout.sessions.retrieve(session.id, {
-    expand: ['payment_intent.latest_charge.balance_transaction'],
-  })
+  // The charge's balance transaction is often not there yet when this event
+  // lands (3 of 4 test orders on 2026-12-11). Stripe's retry can be minutes
+  // to hours away, with the order showing pending, so read again a few times
+  // first. Still missing: throw, and Stripe retries.
+  let full: Stripe.Checkout.Session
+  let pi: Stripe.PaymentIntent | null = null
+  let charge: Stripe.Charge | null = null
+  let bt: Stripe.BalanceTransaction | null = null
+  for (let attempt = 0; ; attempt++) {
+    full = await stripe.checkout.sessions.retrieve(session.id, {
+      expand: ['payment_intent.latest_charge.balance_transaction'],
+    })
+    pi = expanded<Stripe.PaymentIntent>(full.payment_intent)
+    charge = expanded<Stripe.Charge>(pi?.latest_charge)
+    bt = expanded<Stripe.BalanceTransaction>(charge?.balance_transaction)
+    if ((pi && charge && bt) || attempt >= CHARGE_READ_WAITS_MS.length) break
+    await new Promise((resolve) => setTimeout(resolve, CHARGE_READ_WAITS_MS[attempt]))
+  }
+  if (!pi || !charge || !bt) throw new Error(`order ${orderId}: charge or balance transaction not ready`)
   const lineItems = await stripe.checkout.sessions.listLineItems(session.id, {
     limit: 100,
     expand: ['data.price.product'],
   })
-  const pi = expanded<Stripe.PaymentIntent>(full.payment_intent)
-  const charge = expanded<Stripe.Charge>(pi?.latest_charge)
-  const bt = expanded<Stripe.BalanceTransaction>(charge?.balance_transaction)
-  if (!pi || !charge || !bt) throw new Error(`order ${orderId}: charge or balance transaction not ready`)
 
   const [{ data: parts, error: partsErr }, { data: items, error: itemsErr }] = await Promise.all([
     service.from('seller_orders').select('id, listing_id, items_cents, shipping_cents').eq('order_id', orderId),

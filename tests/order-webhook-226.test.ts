@@ -254,10 +254,35 @@ describe('handleOrderCheckoutCompleted', () => {
     const other = { ...event, id: 'cs_other' } as Stripe.Checkout.Session
     await expect(handleOrderCheckoutCompleted(db().client as never, other, 'evt_7')).rejects.toThrow('session mismatch')
 
-    h.retrieve.mockResolvedValue({ ...fullSession(), payment_intent: 'pi_1' })
-    const fake = db()
-    await expect(handleOrderCheckoutCompleted(fake.client as never, event, 'evt_8')).rejects.toThrow('not ready')
-    expect(fake.rpcs).toHaveLength(0)
+    vi.useFakeTimers()
+    try {
+      h.retrieve.mockClear()
+      h.retrieve.mockResolvedValue({ ...fullSession(), payment_intent: 'pi_1' })
+      const fake = db()
+      const run = expect(handleOrderCheckoutCompleted(fake.client as never, event, 'evt_8')).rejects.toThrow('not ready')
+      await vi.advanceTimersByTimeAsync(8000)
+      await run
+      expect(h.retrieve).toHaveBeenCalledTimes(4)
+      expect(fake.rpcs).toHaveLength(0)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('reads the charge again when its balance transaction lands a moment late', async () => {
+    vi.useFakeTimers()
+    try {
+      h.retrieve.mockClear()
+      h.retrieve.mockResolvedValueOnce({ ...fullSession(), payment_intent: 'pi_1' }).mockResolvedValue(fullSession())
+      const fake = db()
+      const run = handleOrderCheckoutCompleted(fake.client as never, event, 'evt_9')
+      await vi.advanceTimersByTimeAsync(1000)
+      await run
+      expect(h.retrieve).toHaveBeenCalledTimes(2)
+      expect(fake.rpcs.filter((r) => r.name === 'mark_order_paid')).toHaveLength(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('an email failure never undoes the order', async () => {
