@@ -149,7 +149,7 @@ export function DepartmentBrowser({ department, departmentLabel, items, initialF
         <p className="font-body text-sm text-charcoal-soft" data-testid="department-count-line">
           {countLine(items)}
         </p>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           <FilterSheet {...groupProps} active={active} results={shown.length} />
           <label htmlFor="department-sort" className="font-subhead text-sm font-semibold text-brand-black">
             {FILTER_COPY.sortLabel}
@@ -158,7 +158,7 @@ export function DepartmentBrowser({ department, departmentLabel, items, initialF
             id="department-sort"
             value={filters.sort}
             onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value as SortKey }))}
-            className={`h-11 rounded-full border border-charcoal/20 bg-white pl-3 pr-8 font-body text-sm text-brand-black ${focusRing}`}
+            className={`h-11 min-w-0 flex-1 rounded-full border border-charcoal/20 bg-white pl-3 pr-8 font-body text-sm text-brand-black sm:flex-none ${focusRing}`}
           >
             {SORT_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
