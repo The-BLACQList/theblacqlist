@@ -15,7 +15,12 @@ import { createServiceClient } from '@/lib/supabase/server'
  * ship-by date, and marks shipped parts delivered after 14 days. The job is
  * lib/marketplace/orders/fulfilmentJob.ts; this file is auth and plumbing.
  *
- * Off while the cart is off: there are no orders then.
+ * The cart flag does not gate it: turning the cart off (a rollback) stops new
+ * orders, but sellers already owed still get paid, late parts still cancel
+ * and refund, and shipped parts still close. With the cart off it runs only
+ * when an order part is still open, so a database without the Shop tables
+ * (production before go-live) is left alone. SHOP_PAYOUTS_PAUSED=true pauses
+ * just the transfers; see payoutsPaused().
  * =============================================================================
  */
 
@@ -27,12 +32,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   if (refused) return refused
 
   const now = new Date()
-  if (!isFeatureEnabled('cart')) {
-    return NextResponse.json({ ranAt: now.toISOString(), skipped: 'cart feature flag is off' })
+  const service = createServiceClient()
+  if (!isFeatureEnabled('cart') && !(await hasOpenParts(service))) {
+    return NextResponse.json({ ranAt: now.toISOString(), skipped: 'cart feature flag is off and no order is open' })
   }
 
   try {
-    const summary = await runFulfilmentJob(createServiceClient(), now)
+    const summary = await runFulfilmentJob(service, now)
     return NextResponse.json({ ranAt: now.toISOString(), ...summary }, { status: summary.failed > 0 ? 500 : 200 })
   } catch (err) {
     console.error('[cron/marketplace-transfers] run failed:', err)
@@ -41,4 +47,16 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       { status: 500 }
     )
   }
+}
+
+// An order part that still needs the job: not yet paid out, or not yet
+// closed. A read error (no Shop tables yet) counts as none.
+async function hasOpenParts(service: ReturnType<typeof createServiceClient>): Promise<boolean> {
+  const { data, error } = await service
+    .from('seller_orders')
+    .select('id')
+    .or('transfer_status.in.(held,eligible),fulfillment_status.in.(to_ship,shipped)')
+    .limit(1)
+  if (error) return false
+  return (data ?? []).length > 0
 }

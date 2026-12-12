@@ -173,6 +173,41 @@ const ERRORS = {
   failed: 'Something went wrong. Please try again.',
 } as const
 
+const dollars = (cents: number) => `$${(cents / 100).toFixed(2)}`
+
+/**
+ * False only when Stripe answered and refused (a card or request error):
+ * then no refund exists. A dropped connection, a 5xx or anything unknown
+ * may have refunded.
+ */
+export function refundMayHaveHappened(err: unknown): boolean {
+  const e = err as { type?: string; statusCode?: number } | null
+  if (!e || typeof e !== 'object') return true
+  if (e.type === 'StripeConnectionError' || e.type === 'StripeAPIError') return true
+  if (typeof e.statusCode === 'number') return e.statusCode >= 500
+  return !(
+    e.type === 'StripeCardError' ||
+    e.type === 'StripeInvalidRequestError' ||
+    e.type === 'StripeIdempotencyError' ||
+    e.type === 'StripeAuthenticationError' ||
+    e.type === 'StripePermissionError' ||
+    e.type === 'StripeRateLimitError'
+  )
+}
+
+/** A live Stripe refund made for this refunds row, by metadata; null if none or Stripe can't say. */
+async function findRefund(paymentIntent: string, rowId: string): Promise<string | null> {
+  try {
+    const list = await stripe.refunds.list({ payment_intent: paymentIntent, limit: 100 })
+    const match = list.data.find(
+      (r) => r.metadata?.refund_row_id === rowId && r.status !== 'failed' && r.status !== 'canceled'
+    )
+    return match?.id ?? null
+  } catch {
+    return null
+  }
+}
+
 /**
  * Refund (part of) one shop's part of an order. Safe to call twice with the
  * same requestKey: the second call returns the first refund.
@@ -305,9 +340,40 @@ export async function refundSellerOrder(service: Service, req: RefundRequest): P
     } catch (err) {
       const message = (err instanceof Error ? err.message : String(err)).slice(0, 300)
       console.error(`[refund] Stripe refund for ${part.id} failed: ${message}`)
-      await service.rpc('fail_refund', { p_refund_id: row.id, p_error: message })
-      return { ok: false, code: 'stripe', error: ERRORS.stripe }
+      if (!refundMayHaveHappened(err)) {
+        // Stripe said no (card, request): nothing moved, the row reopens.
+        await service.rpc('fail_refund', { p_refund_id: row.id, p_error: message })
+        return { ok: false, code: 'stripe', error: ERRORS.stripe }
+      }
+      // A timeout or a Stripe outage: the refund may have gone through.
+      // Failing the row would give the next try a new idempotency key and
+      // refund twice, so look again; if Stripe can't say, the row stays
+      // pending (the same key finishes it, any other key is refused while
+      // it is open) and a person is told.
+      const found = await findRefund(order.stripe_payment_intent_id!, row.id)
+      if (!found) {
+        await alertAdmins(
+          order.public_ref,
+          `A refund of ${dollars(row.amount_cents)} on part ${part.id} got no clear answer from Stripe: ${message}. ` +
+            `The refund row ${row.id} stays pending. Check the payment in Stripe before refunding again.`,
+          order.id
+        )
+        return { ok: false, code: 'stripe', error: ERRORS.stripe }
+      }
+      stripeRefundId = found
     }
+  }
+
+  // The transfer may have gone out while Stripe was refunding: read it again
+  // so the seller's share is reversed rather than left owed.
+  const { data: fresh } = await service
+    .from('seller_orders')
+    .select('transfer_status, transfer_id')
+    .eq('id', part.id)
+    .maybeSingle()
+  if (fresh) {
+    part.transfer_status = fresh.transfer_status
+    part.transfer_id = fresh.transfer_id
   }
 
   // 2. The seller's share, when the transfer already went out.

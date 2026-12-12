@@ -250,9 +250,17 @@ describe('handleOrderCheckoutCompleted', () => {
     expect(fake.rpcs.filter((r) => r.name === 'mark_order_paid')).toHaveLength(1)
   })
 
-  it('throws, so Stripe retries, when the session is not the order’s or the charge is not ready', async () => {
+  it('tells a person, and stops Stripe retrying, when the paid session is not the order’s (sweep)', async () => {
     const other = { ...event, id: 'cs_other' } as Stripe.Checkout.Session
-    await expect(handleOrderCheckoutCompleted(db().client as never, other, 'evt_7')).rejects.toThrow('session mismatch')
+    const fake = db()
+    await expect(handleOrderCheckoutCompleted(fake.client as never, other, 'evt_7')).resolves.toBeUndefined()
+    expect(fake.rpcs).toHaveLength(0)
+    expect(h.sendEmail).toHaveBeenCalledTimes(1)
+    expect(h.sendEmail.mock.calls[0]![0].to).toEqual(['ops@example.com'])
+    expect(JSON.stringify(h.sendEmail.mock.calls[0]![0])).toContain('cs_other')
+  })
+
+  it('throws, so Stripe retries, when the charge is not ready', async () => {
 
     vi.useFakeTimers()
     try {

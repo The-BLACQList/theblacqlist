@@ -224,13 +224,22 @@ function transferRow(over: Record<string, unknown> = {}, order: Record<string, u
 
 function transferDb(
   rows: unknown[],
-  opts: { frozen?: boolean; ready?: boolean; moved?: boolean; caseOpen?: boolean; disputed?: boolean; offset?: number } = {}
+  opts: {
+    frozen?: boolean
+    ready?: boolean
+    moved?: boolean
+    mark?: 'paid' | 'moved' | 'paid_late'
+    restricted?: boolean
+    caseOpen?: boolean
+    disputed?: boolean
+    offset?: number
+  } = {}
 ) {
   return fakeService({
     rpc: (name) => {
       // The seller's owed refunds come off first (228).
       if (name === 'apply_seller_offset') return { data: Math.max(1734 - (opts.offset ?? 0), 0) }
-      if (name === 'mark_part_transferred') return { data: opts.moved === false ? 'moved' : 'paid' }
+      if (name === 'mark_part_transferred') return { data: opts.mark ?? (opts.moved === false ? 'moved' : 'paid') }
       return undefined
     },
     answer: (q) => {
@@ -248,6 +257,8 @@ function transferDb(
               stripe_account_id: 'acct_1',
               payouts_ready_at: opts.ready === false ? null : '2026-12-01T00:00:00Z',
               deauthorized_at: null,
+              payouts_enabled: !opts.restricted,
+              disabled_reason: opts.restricted ? 'requirements.past_due' : null,
             },
           ],
         }
@@ -368,12 +379,36 @@ describe('transfers', () => {
     expect(r.transferred).toBe(1)
   })
 
-  it('counts a part that moved on while Stripe paid as failed, for a person (228)', async () => {
-    const db = transferDb([transferRow()], { moved: false })
+  it('skips a part that was already paid elsewhere, with no second event (sweep H1)', async () => {
+    const db = transferDb([transferRow()], { mark: 'moved' })
     const r = result()
     await runTransfers(db.client as never, NOW, r)
     expect(r.transferred).toBe(0)
-    expect(r.failed).toBe(1)
+    expect(r.transferSkipped).toBe(1)
+    expect(db.queries.find((q) => q.table === 'order_events')).toBeUndefined()
+  })
+
+  it('records a payout that landed after a cancel or hold and tells a person (sweep H1)', async () => {
+    const db = transferDb([transferRow()], { mark: 'paid_late' })
+    const r = result()
+    await runTransfers(db.client as never, NOW, r)
+    expect(r.transferred).toBe(1)
+    expect(h.sendEmail).toHaveBeenCalledTimes(1)
+    const mail = h.sendEmail.mock.calls[0]![0] as { to: string[]; subject: string; html?: string; text?: string }
+    expect(mail.to).toEqual(['ops@example.com'])
+    expect(JSON.stringify(mail)).toContain('tr_1')
+    expect(JSON.stringify(mail)).toContain('$17.34')
+  })
+
+  it('pays nothing to a seller Stripe has paused (sweep M1)', async () => {
+    const db = transferDb([transferRow()], { restricted: true })
+    const r = result()
+    await runTransfers(db.client as never, NOW, r)
+    expect(h.transfersCreate).not.toHaveBeenCalled()
+    expect(r.transferSkipped).toBe(1)
+    expect(updatesOf(db.queries, 'seller_orders')).toEqual([
+      expect.objectContaining({ transfer_error: 'seller payouts are paused by Stripe' }),
+    ])
   })
 
   it('backs off a failure and emails the admins on the 3rd', async () => {

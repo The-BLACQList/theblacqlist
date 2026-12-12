@@ -251,11 +251,35 @@ describe('refundSellerOrder', () => {
   })
 
   it('marks the row failed when Stripe refuses, and keeps the books unchanged', async () => {
-    h.refundsCreate.mockRejectedValue(new Error('card_declined'))
+    h.refundsCreate.mockRejectedValue(Object.assign(new Error('card_declined'), { type: 'StripeCardError', statusCode: 402 }))
     const f = refundWorld()
     const r = await refundSellerOrder(f.client as never, { partId: PART, scope: { kind: 'full' }, source: 'seller' })
     expect(r).toMatchObject({ ok: false, code: 'stripe' })
     expect(f.rpcs.map((x) => x.name)).toEqual(['begin_refund', 'fail_refund'])
+  })
+
+  it('finishes with the refund Stripe made when the call timed out (sweep M3)', async () => {
+    h.refundsCreate.mockRejectedValue(Object.assign(new Error('timeout'), { type: 'StripeConnectionError' }))
+    // Nothing before the call, then the refund that went through anyway.
+    h.refundsList
+      .mockResolvedValueOnce({ data: [] })
+      .mockResolvedValueOnce({ data: [{ id: 're_late', status: 'pending', metadata: { refund_row_id: REFUND_ROW } }] })
+    const f = refundWorld()
+    const r = await refundSellerOrder(f.client as never, { partId: PART, scope: { kind: 'full' }, source: 'seller' })
+    expect(r).toMatchObject({ ok: true, stripeRefundId: 're_late' })
+    expect(h.refundsCreate).toHaveBeenCalledTimes(1)
+    expect(f.rpcs.map((x) => x.name)).toEqual(['begin_refund', 'finish_refund'])
+    expect(f.rpcs[1]!.args).toMatchObject({ p_stripe_refund_id: 're_late' })
+  })
+
+  it('keeps the row pending and tells a person when Stripe cannot say (sweep M3)', async () => {
+    h.refundsCreate.mockRejectedValue(Object.assign(new Error('Stripe 503'), { type: 'StripeAPIError', statusCode: 503 }))
+    const f = refundWorld()
+    const r = await refundSellerOrder(f.client as never, { partId: PART, scope: { kind: 'full' }, source: 'seller' })
+    expect(r).toMatchObject({ ok: false, code: 'stripe' })
+    expect(f.rpcs.map((x) => x.name)).toEqual(['begin_refund'])
+    expect(h.sendEmail).toHaveBeenCalledTimes(1)
+    expect(h.sendEmail.mock.calls[0]![0].to).toEqual(['ops@example.com'])
   })
 
   it('moves no card money for a lost dispute', async () => {

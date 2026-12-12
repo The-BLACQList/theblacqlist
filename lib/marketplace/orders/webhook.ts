@@ -24,6 +24,7 @@ import { addBusinessDays, formatShipBy } from './businessDays'
 import { DIGITAL_RELEASE_DAYS } from './constants'
 import { emailDigitalReady, grantDownloads } from './downloads'
 import { buyerOrderUrl } from './guestLink'
+import { alertAdmins } from './notify'
 
 // Ticket 226. Stripe says a Checkout Session for an order is done.
 //
@@ -78,8 +79,19 @@ export async function handleOrderCheckoutCompleted(
     .eq('id', orderId)
     .maybeSingle()
   if (orderErr) throw new Error(`order ${orderId}: read failed`)
-  if (!order) throw new Error(`order ${orderId} not found for session ${session.id}`)
-  if (order.stripe_checkout_session_id !== session.id) throw new Error(`order ${orderId}: session mismatch`)
+  // A paid session with no matching order won't fix itself: retrying for
+  // Stripe's 3 days only delays the person who has to sort it out.
+  if (!order || order.stripe_checkout_session_id !== session.id) {
+    const ref = session.metadata?.public_ref ?? session.id
+    console.error(`[order] paid session ${session.id} has no matching order ${orderId}`)
+    await alertAdmins(
+      ref,
+      `Stripe says checkout ${session.id} was paid, but order ${orderId} ${order ? 'belongs to another checkout' : 'is not in the database'}. ` +
+        `The shopper paid and has no order: refund them in Stripe or rebuild the order by hand.`,
+      order?.id ?? orderId
+    )
+    return
+  }
   // Already paid (or later): a redelivery. Nothing to do.
   if (order.status !== 'pending' && order.status !== 'canceled') return
   // Card only (checkout.ts), so a completed session is paid. Guard anyway.

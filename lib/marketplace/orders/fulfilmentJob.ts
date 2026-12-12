@@ -21,7 +21,7 @@ import { stripe } from '@/lib/stripe/client'
 import type { Database } from '@/lib/supabase/types'
 
 import { runCaseEscalation } from './cases'
-import { LIVE_ORDER, emailDelayNotice, emailSellerLate, emailShipReminder, refundPart, safely } from './parts'
+import { LIVE_ORDER, alertAdmins, emailDelayNotice, emailSellerLate, emailShipReminder, refundPart, safely } from './parts'
 
 // Ticket 227: the job behind app/api/cron/marketplace-transfers (every 15
 // minutes). Four sweeps, each safe to run twice:
@@ -114,7 +114,7 @@ export async function runTransfers(service: Service, now: Date, r: FulfilmentJob
     service.from('seller_status').select('listing_id, transfers_frozen_at').in('listing_id', listingIds),
     service
       .from('seller_accounts')
-      .select('listing_id, stripe_account_id, payouts_ready_at, deauthorized_at')
+      .select('listing_id, stripe_account_id, payouts_ready_at, payouts_enabled, disabled_reason, deauthorized_at')
       .in('listing_id', listingIds),
     service
       .from('order_cases')
@@ -136,13 +136,16 @@ export async function runTransfers(service: Service, now: Date, r: FulfilmentJob
       continue
     }
     const account = accountBy.get(p.listing_id)
-    if (!account?.stripe_account_id || !account.payouts_ready_at || account.deauthorized_at) {
+    // payouts_ready_at is set once, the first time Stripe said yes; Stripe can
+    // restrict the account later, so its live flags are checked too.
+    const restricted = !!account && (!account.payouts_enabled || !!account.disabled_reason)
+    if (!account?.stripe_account_id || !account.payouts_ready_at || account.deauthorized_at || restricted) {
       // Not a failure: the seller has to finish Stripe. Look again in an hour.
       r.transferSkipped++
       await service
         .from('seller_orders')
         .update({
-          transfer_error: 'seller payouts are not set up',
+          transfer_error: restricted ? 'seller payouts are paused by Stripe' : 'seller payouts are not set up',
           transfer_retry_at: new Date(now.getTime() + 3_600_000).toISOString(),
         })
         .eq('id', p.id)
@@ -202,18 +205,31 @@ export async function runTransfers(service: Service, now: Date, r: FulfilmentJob
         p_at: now.toISOString(),
       })
       if (upErr) throw new Error(`paid update failed (${upErr.code})`)
+      if (mark === 'moved') {
+        // Nothing went out and the part moved on (canceled, frozen, or paid
+        // by an earlier run): nothing to record.
+        if (sent > 0) console.error(`[transfers] ${p.id} sent ${transferId} but the part was already paid`)
+        r.transferSkipped++
+        continue
+      }
       await service.from('order_events').insert({
         order_id: p.order_id,
         seller_order_id: p.id,
         kind: 'transferred',
         detail: { transfer_id: transferId, amount_cents: sent },
       })
-      if (mark !== 'paid') {
-        // Frozen or canceled while Stripe was paying: a person sorts it out.
-        console.error(`[transfers] ${p.id} paid at Stripe (${transferId}) but its row had moved on`)
-        r.failed++
-      } else {
-        r.transferred++
+      r.transferred++
+      if (mark === 'paid_late') {
+        // A refund canceled the part, or an admin froze it, while Stripe was
+        // paying. The row is now paid and what the refund had cut is owed
+        // back from the seller's next payouts; a person checks it.
+        await alertAdmins(
+          p.orders.public_ref,
+          `Stripe paid the shop ${usd(sent)} in transfer ${transferId} after this part was canceled or put on hold. ` +
+            `The part is now marked paid and any refunded amount is owed back from the shop's next payouts. ` +
+            `Check the order's paid_late event, and reverse the transfer in Stripe if the shop should not keep it.`,
+          p.order_id
+        )
       }
     } catch (err) {
       r.transferFailed++
@@ -374,6 +390,58 @@ export async function runDelivered(service: Service, now: Date, r: FulfilmentJob
   r.delivered += rows.length
 }
 
+// ─── 5. Old seller debts ─────────────────────────────────────────────────────
+
+const OWED_ALERT_DAYS = 30
+const OWED_ALERT_MAX = 10
+
+/**
+ * Owed refunds come back only from the same shop's later payouts, so a shop
+ * that stops selling never repays. Once a day, in the 9:00 ET run, admins
+ * hear about debts open 30 days or more: one alert per order, oldest first.
+ */
+export async function runOwedAgeing(service: Service, now: Date): Promise<void> {
+  if (easternNow(now).hour !== 9 || now.getUTCMinutes() >= 15) return
+  const before = new Date(now.getTime() - OWED_ALERT_DAYS * 86_400_000).toISOString()
+  const { data, error } = await service
+    .from('refunds')
+    .select('id, order_id, owed_cents, recovered_cents, finished_at, orders!inner(public_ref)')
+    .eq('status', 'succeeded')
+    .gt('owed_cents', 0)
+    .lte('finished_at', before)
+    .order('finished_at')
+    .limit(200)
+  if (error) throw new Error(`owed read failed: ${error.message}`)
+  const byOrder = new Map<string, { ref: string; cents: number }>()
+  for (const d of data ?? []) {
+    const open = d.owed_cents - d.recovered_cents
+    if (open <= 0) continue
+    const ref = (d.orders as unknown as { public_ref: string }).public_ref
+    const cur = byOrder.get(d.order_id) ?? { ref, cents: 0 }
+    cur.cents += open
+    byOrder.set(d.order_id, cur)
+  }
+  for (const [orderId, { ref, cents }] of [...byOrder].slice(0, OWED_ALERT_MAX)) {
+    await alertAdmins(
+      ref,
+      `The shop on this order has owed ${usd(cents)} from a refund for ${OWED_ALERT_DAYS} days or more, ` +
+        `and no payout has covered it. Ask the shop to repay, or decide to write it off.`,
+      orderId
+    )
+  }
+}
+
+const usd = (cents: number) => '$' + (cents / 100).toFixed(2)
+
+/**
+ * SHOP_PAYOUTS_PAUSED=true stops the transfer sweep only (an incident switch
+ * for payouts). The clock, delivered and case sweeps keep running, so late
+ * parts still cancel and refund the shopper.
+ */
+export function payoutsPaused(): boolean {
+  return /^(1|true|yes|on)$/i.test((process.env.SHOP_PAYOUTS_PAUSED ?? '').trim())
+}
+
 export async function runFulfilmentJob(service: Service, now: Date): Promise<FulfilmentJobResult> {
   const r: FulfilmentJobResult = {
     transferred: 0,
@@ -386,13 +454,19 @@ export async function runFulfilmentJob(service: Service, now: Date): Promise<Ful
     casesEscalated: 0,
     failed: 0,
   }
-  // Each sweep stands alone: one failing doesn't stop the others.
-  for (const [name, sweep] of [
+  const sweeps = [
     ['clock', runClock],
     ['delivered', runDelivered],
     ['cases', runCaseEscalation],
     ['transfers', runTransfers],
-  ] as const) {
+    ['owed', runOwedAgeing],
+  ] as const
+  // Each sweep stands alone: one failing doesn't stop the others.
+  for (const [name, sweep] of sweeps) {
+    if (name === 'transfers' && payoutsPaused()) {
+      console.warn('[fulfilment] transfers paused by SHOP_PAYOUTS_PAUSED')
+      continue
+    }
     try {
       await sweep(service, now, r)
     } catch (err) {

@@ -253,11 +253,16 @@ async function recoverLostDispute(
   row: { id: string; amount_cents: number; fee_cents: number },
   stripeDisputeId: string
 ): Promise<void> {
-  const { data: parts } = await service
+  const { data: parts, error: partsErr } = await service
     .from('seller_orders')
     .select('id, listing_id, items_cents, shipping_cents, tax_cents, refunded_cents, fulfillment_status, refund_id')
     .eq('order_id', order.id)
-  const left: PartLeft[] = (parts ?? []).map((p) => ({
+  // A failed read must not look like "no parts": recovered_at would be set
+  // with nothing taken back, and the retry would never come.
+  if (partsErr || !parts || parts.length === 0) {
+    throw new Error(`dispute ${stripeDisputeId}: parts read for ${order.public_ref} failed (${partsErr?.code ?? 'none found'})`)
+  }
+  const left: PartLeft[] = parts.map((p) => ({
     id: p.id,
     goodsCents: p.items_cents + p.shipping_cents,
     taxCents: p.tax_cents,
@@ -281,7 +286,7 @@ async function recoverLostDispute(
       if (r.code === 'nothing_left') continue
       throw new Error(`dispute ${stripeDisputeId} recovery on ${share.partId} failed: ${r.code}`)
     }
-    const part = parts?.find((p) => p.id === share.partId)
+    const part = parts.find((p) => p.id === share.partId)
     if (!part) continue
     // Before the email, and on a retry too, so a part left open by a failed
     // run still closes.
@@ -464,9 +469,14 @@ export async function submitDisputeEvidence(
     return { ok: false, error: 'Stripe did not take the evidence. Please try again.' }
   }
 
-  await service
+  const { error: markErr } = await service
     .from('order_disputes')
     .update({ evidence_submitted_at: new Date().toISOString() })
     .eq('id', dispute.id)
+  if (markErr) {
+    // Stripe has the evidence; a second try replays the same idempotency key.
+    console.error(`[dispute] evidence for ${dispute.id} sent but not recorded (${markErr.code})`)
+    return { ok: false, error: 'The evidence went to Stripe but was not saved here. Please try again.' }
+  }
   return { ok: true }
 }
