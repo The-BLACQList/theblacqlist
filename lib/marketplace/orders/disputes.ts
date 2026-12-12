@@ -108,15 +108,37 @@ function proportional(weights: number[], amount: number): number[] {
 
 // ─── Webhook ─────────────────────────────────────────────────────────────────
 
+/**
+ * The Shop order a disputed payment belongs to, or null when it is not one.
+ * A dispute can arrive before checkout.session.completed has saved the
+ * payment id on the order (Stripe's 0259 test card, fast fraud). The payment's
+ * metadata, set by our checkout, names the order then.
+ */
+async function disputedOrder(service: Service, paymentIntent: string, disputeId: string) {
+  const { data: byPayment, error } = await service
+    .from('orders')
+    .select('id, public_ref, status')
+    .eq('stripe_payment_intent_id', paymentIntent)
+    .maybeSingle()
+  if (error) throw new Error(`orders read failed for dispute ${disputeId} (${error.code})`)
+  if (byPayment) return byPayment
+
+  const { metadata } = await stripe.paymentIntents.retrieve(paymentIntent)
+  if (metadata?.purpose !== 'order' || !metadata.order_id) return null
+  const { data: byId, error: idErr } = await service
+    .from('orders')
+    .select('id, public_ref, status')
+    .eq('id', metadata.order_id)
+    .maybeSingle()
+  if (idErr || !byId) throw new Error(`order ${metadata.order_id} not found for dispute ${disputeId}`)
+  return byId
+}
+
 /** charge.dispute.created / updated / closed. Throws on a write failure so Stripe retries. */
 export async function handleDisputeEvent(service: Service, dispute: Stripe.Dispute): Promise<void> {
   const paymentIntent = idOf(dispute.payment_intent)
   if (!paymentIntent) return
-  const { data: order } = await service
-    .from('orders')
-    .select('id, public_ref')
-    .eq('stripe_payment_intent_id', paymentIntent)
-    .maybeSingle()
+  const order = await disputedOrder(service, paymentIntent, dispute.id)
   // Not a Shop order (a plan subscription, a job posting): not ours to track.
   if (!order) return
 
@@ -156,6 +178,9 @@ export async function handleDisputeEvent(service: Service, dispute: Stripe.Dispu
   if ((inserted ?? []).length > 0) await emailDisputeOpened(service, order, row)
 
   if (!closed) return
+  // Settling needs the paid order (parts, transfers). Stripe sends this again
+  // after checkout.session.completed has recorded the payment.
+  if (order.status === 'pending') throw new Error(`order ${order.id}: dispute closed before the payment was recorded`)
   if (row.outcome === 'lost' && !row.recovered_at) await recoverLostDispute(service, order, row, dispute.id)
   if (!row.closed_at) {
     const { error } = await service
