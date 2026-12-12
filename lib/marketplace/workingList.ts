@@ -6,7 +6,6 @@
 // Nothing here leaves the browser. Every storage call is wrapped: private
 // windows and full storage throw, and the list then lives for this page only.
 
-import { useSyncExternalStore } from 'react'
 
 export const WORKING_LIST_KEY = 'bq_working_list_v1'
 export const WORKING_LIST_MAX_LINES = 30
@@ -144,7 +143,8 @@ export function clearWorkingList(): void {
   writeWorkingList([])
 }
 
-function subscribe(l: () => void): () => void {
+/** For useWorkingList (lib/marketplace/useWorkingList.ts) and other tabs. */
+export function subscribeWorkingList(l: () => void): () => void {
   listeners.add(l)
   // Another tab changed it.
   const onStorage = (e: StorageEvent) => {
@@ -159,9 +159,9 @@ function subscribe(l: () => void): () => void {
   }
 }
 
-/** The working list in React. Empty on the server and on the first paint. */
-export function useWorkingList(): readonly string[] {
-  return useSyncExternalStore(subscribe, readWorkingList, () => EMPTY)
+/** The server snapshot: always empty. */
+export function emptyWorkingList(): readonly string[] {
+  return EMPTY
 }
 
 /** Tests only. */

@@ -19,9 +19,9 @@ import {
   QUICK_STARTS,
   WORKING_LIST_MAX_LINES,
   clearWorkingList,
-  useWorkingList,
   writeWorkingList,
 } from '@/lib/marketplace/workingList'
+import { useWorkingList } from '@/lib/marketplace/useWorkingList'
 import { cn } from '@/lib/utils'
 
 export const CUE_AI_NOTE = 'Cue uses AI to answer from our listings and can get things wrong.'
