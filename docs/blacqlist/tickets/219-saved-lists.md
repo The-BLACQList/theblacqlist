@@ -1,6 +1,6 @@
 # Ticket 219: Saved lists and "Shop this list again"
 
-**Phase:** V1.5 · **Priority:** P2 · **Status:** Ready
+**Phase:** V1.5 · **Priority:** P2 · **Status:** Built 2026-12-12, PR into `staging/shop` (not main)
 **Depends on:** 218
 **Amended 2026-11-13 (one cart):**
 - **Add list to cart** sits beside Shop this list again, for lines whose chosen item is a seller item. It needs 225.
@@ -51,3 +51,58 @@ Out:
 - The "Since" line is right on fixture data: one new stockist and one closed store.
 - Deleting the account removes the shopper's lists, and the deletion E2E still passes.
 - The delete confirm traps focus and returns it to the list.
+
+## Built (2026-12-12)
+
+Behind `FEATURE_MARKETPLACE_OPEN`: with it off, `/account/lists` and every list route answer 404, and the Saved Lists account link is hidden.
+
+**Migration** `supabase/migrations/20270102000000_shopping_lists.sql` (GATE-DATA). Applied to **staging only**. The prod run waits for go-live.
+- **Table** `shopping_lists`: name 1–60 characters, `items` holding 1–30 lines (text plus the chosen item's kind, id and variant: ids only), the Weekly label and day, `last_shopped_at` and `last_snapshot`.
+- **CHECKs:** the weekly label and day are written NULL-safe, so a day can't be set without the label or the other way round.
+- **Owner only:** RLS read, insert, update and delete. Anon gets nothing.
+- **Account deletion:** `profile_id` cascades, with no trigger. `updated_at` is set by the app.
+- **DOWN:** `DROP TABLE IF EXISTS shopping_lists;`
+
+**Save This List** sits on Shop My List's results.
+- **Signed in:** name the list, then save it.
+- **Shopping a saved list again:** the button becomes Update Saved List, which keeps the name and replaces the lines and picks. The saved picks are pre-chosen on the results.
+- **Signed out:** the drawn prompt appears, with Create Free Account, Sign In and Not Now.
+  - The list waits in this browser's localStorage for 24 hours. Sign-in returns to `/account/lists?save=pending`, which saves it once.
+  - The list page isn't re-run, so no extra Cue check is spent.
+
+**`/account/lists`** shows a list of lists, every one given the same weight.
+- **Each list shows:** its name, the item count, "Last shopped {date}" and "Weekly · {day}".
+- **The Since line** is worked out from the Shop catalog alone, with no Cue call (`lib/marketplace/savedLists/since.ts`).
+  - Each line is matched as typed, using Shop My List's scoring. A snapshot of the matches and their stores is taken at save time and again at each shop-again.
+  - The new options count new matches plus new stores. "Stores no longer listed" counts snapshot stores that are gone. "Not available right now" counts chosen seller items that can't be bought.
+- **Shop This List Again** marks the list shopped, loads it into the working list and opens Shop My List. That check counts against 218's daily limit.
+- **Add List to Cart** appears when the cart is open and the list has seller lines.
+  - It adds the picked variant, or the first in stock.
+  - Unpurchasable lines are skipped and counted, never added.
+- **Edit** covers the name and Repeat (No Repeat, or Weekly on a day).
+  - It's a label only; reminders stay GATE-COMMS.
+- **Delete** opens a Radix confirm that traps focus.
+  - Keep List returns focus to Delete.
+  - After a delete, focus goes to the page heading.
+
+**The 215 card:** the right column shows Your Saved Lists, then Reorder a Saved List.
+- It appears for a signed-in shopper with saved lists only.
+- It lists up to 3 lists, with a See Your Lists link.
+- The lists are read in the browser, because the Shop home is cached.
+
+**API:** `/api/marketplace/lists` (GET, POST), `/[id]` (PATCH, DELETE), `/[id]/shop` (POST) and `/[id]/cart` (GET).
+- 401 signed out, and a rate limit of 120 per 10 minutes per account.
+- 50 lists per shopper, with 409 at the cap.
+- Every query is filtered to the owner as well as RLS, so another shopper's list answers 404.
+
+**Privacy:** a Saved Lists line is shown in the policy while the Shop is open. It is marked [Needs Privacy agent review before the Shop goes live].
+
+**Tests:**
+- `tests/saved-lists-219.test.ts` (26): the input checks, the Since fixture (one new stockist and one closed store gives 1 new option and 1 store no longer listed), the cart skip rule, rows to items, the sign-in hand-off, the copy rules and the routes.
+- `tests/migrations/shopping-lists.test.ts` (6): RLS (other shopper, anon), the CHECKs, CASCADE with no trigger, and the re-run and DOWN.
+
+**Go-live:**
+- run the migration on prod;
+- the Privacy agent pass;
+- the account deletion E2E on a Preview with a saved list.
+

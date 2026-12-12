@@ -70,6 +70,8 @@ export type RateLimitBucket =
   | 'my_stores'
   // Shop My List (ticket 218): list checks per visitor per day.
   | 'cue_list'
+  // Saved Lists (ticket 219): reading, saving, changing and shopping lists.
+  | 'saved_lists'
 
 const DEFAULT_WINDOW_SECONDS = 60
 

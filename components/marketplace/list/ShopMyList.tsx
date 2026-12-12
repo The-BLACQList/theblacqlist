@@ -10,6 +10,9 @@
 //     shopper's taps, through the same /api/cart/items as the product page.
 //   * The list stays on this device whatever happens: a limit, the kill
 //     switch or an error only change what this page says.
+//   * Save This List (219) sits under the summary once the check is done.
+//     Shopping a saved list again picks its saved items where the check
+//     offers them, and the button becomes Update Saved List.
 
 import Image from 'next/image'
 import Link from 'next/link'
@@ -37,6 +40,8 @@ import { isOpenNow } from '@/lib/listings/openStatus'
 import { CART_PATH } from '@/lib/marketplace/cart/constants'
 import { announceCartCount, readLocalCart, setLocalLine } from '@/lib/marketplace/cart/localCart'
 import { askForMyStores, openMyStoresSheet, useMyStores } from '@/lib/marketplace/myStores/client'
+import { itemsFromRows, savedPick, savedVariantPicks } from '@/lib/marketplace/savedLists/fromRows'
+import { activeFor, readActiveList } from '@/lib/marketplace/savedLists/shared'
 import { distanceLabel, type MyStore } from '@/lib/marketplace/myStores/shared'
 import { rangeText, shortDate } from '@/lib/marketplace/productPageShared'
 import { productHref, sellerPrice } from '@/lib/marketplace/shopItem'
@@ -45,6 +50,7 @@ import { useWorkingList } from '@/lib/marketplace/useWorkingList'
 import { cn } from '@/lib/utils'
 
 import { GROUP_COPY, ITEM_COPY, LIST_COPY, LIST_STATES, OPEN_COPY } from './copy'
+import { SaveListPanel } from './SaveListPanel'
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber'
 const linkCls = cn('rounded-sm font-body text-sm font-semibold text-amber hover:text-brand-black', focusRing)
@@ -187,9 +193,16 @@ export function ShopMyList() {
       setPicks({})
       setSkipped(new Set())
       setRemoved(new Set())
+      // A saved list shopped again (219): its picks, where the check offers them.
+      const saved = activeFor(readActiveList(), list)
+      setVariantPicks((v) => ({ ...v, ...savedVariantPicks(saved) }))
       void runCheck(list, stores, ctrl.signal, {
         start: (n) => setTotal(n),
-        row: (row) => setRows((r) => [...r, row]),
+        row: (row) => {
+          setRows((r) => [...r, row])
+          const pickIndex = savedPick(row, saved)
+          if (pickIndex !== undefined) setPicks((p) => ({ ...p, [row.index]: pickIndex }))
+        },
       }).then((outcome) => {
         if (ctrl.signal.aborted) return
         if (outcome === 'done') setPhase('done')
@@ -235,6 +248,11 @@ export function ShopMyList() {
     [rows, picks, removed, storeIds]
   )
   const checking = phase === 'checking'
+  const saveItems = useMemo(
+    () => (phase === 'done' ? itemsFromRows(rows, picks, removed, variantPicks) : []),
+    [phase, rows, picks, removed, variantPicks]
+  )
+  const activeList = useMemo(() => (mounted && phase === 'done' ? activeFor(readActiveList(), checked) : null), [mounted, phase, checked])
 
   if (!mounted) return <div className="min-h-[60vh]" aria-hidden="true" />
 
@@ -273,6 +291,9 @@ export function ShopMyList() {
           <p className="font-body text-base text-brand-black" data-testid="list-summary">
             {summaryLine(grouped)}
           </p>
+        )}
+        {phase === 'done' && myStores.status === 'ready' && (
+          <SaveListPanel items={saveItems} signedIn={myStores.signedIn} active={activeList} />
         )}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-body text-sm text-charcoal-soft">
           {storeNames && <span>{LIST_COPY.myStores(storeNames)}</span>}

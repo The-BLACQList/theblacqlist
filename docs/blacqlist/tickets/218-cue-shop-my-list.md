@@ -1,6 +1,6 @@
 # Ticket 218: Cue shops a list, with results grouped by where you buy
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built 2026-12-12, PR into `staging/shop` (not main)
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #537 `f3a9ef70` into `staging/shop` 2026-12-12 (not main)
 **Depends on:** 169 (Cue chat), 211, 213, 214, 215
 **Gates:** no migration. Behind `FEATURE_MARKETPLACE_OPEN` and `FEATURE_AI_ASSISTANT`.
 **Amended 2026-11-13 (one cart):**

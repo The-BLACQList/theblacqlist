@@ -5418,6 +5418,60 @@ export type Database = {
           },
         ]
       }
+      shopping_lists: {
+        Row: {
+          created_at: string
+          id: string
+          items: Json
+          last_shopped_at: string | null
+          last_snapshot: Json | null
+          name: string
+          profile_id: string
+          repeat_day: number | null
+          repeat_label: string | null
+          source: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          items: Json
+          last_shopped_at?: string | null
+          last_snapshot?: Json | null
+          name: string
+          profile_id: string
+          repeat_day?: number | null
+          repeat_label?: string | null
+          source?: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          items?: Json
+          last_shopped_at?: string | null
+          last_snapshot?: Json | null
+          name?: string
+          profile_id?: string
+          repeat_day?: number | null
+          repeat_label?: string | null
+          source?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopping_lists_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       spend_events: {
         Row: {
           aggregate_opt_out: boolean
