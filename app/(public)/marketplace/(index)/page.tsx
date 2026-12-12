@@ -12,6 +12,17 @@ import {
 import { getPlanAvailability, isTierOpen } from '@/lib/stripe/availability'
 import { ProductCard } from '@/components/marketplace/ProductCard'
 import { ServiceCard } from '@/components/marketplace/ServiceCard'
+import { AT_STORES_ROW, SHOPS_ROW } from '@/components/marketplace/home/copy'
+import { FeaturedBand } from '@/components/marketplace/home/FeaturedBand'
+import { ShopItemCard } from '@/components/marketplace/home/ShopItemCard'
+import { ShopListCard } from '@/components/marketplace/home/ShopListCard'
+import { ShopRow } from '@/components/marketplace/home/ShopRow'
+import { ShopTileCard } from '@/components/marketplace/home/ShopTileCard'
+import { isFeatureEnabled } from '@/lib/env'
+import { DEPARTMENT_LABELS } from '@/lib/marketplace/departments'
+import { FEATURED_DEPARTMENT, loadShopHome } from '@/lib/marketplace/shopHome'
+import { departmentHref } from '@/lib/marketplace/shopItem'
+import { LIST_MATCHING_READY } from '@/lib/marketplace/workingList'
 
 export const metadata: Metadata = {
   title: 'Shop',
@@ -22,6 +33,66 @@ export const metadata: Metadata = {
 export const revalidate = 3600
 
 export default async function MarketplacePage() {
+  if (!isFeatureEnabled('marketplaceOpen')) return <LegacyShopPage />
+  return <ShopHomePage />
+}
+
+/**
+ * Ticket 215: the Shop home, R7-1 B "list first" (founder 2026-12-11). The
+ * list card, then the dark band with the h1, then full-width rows five across.
+ * No side tray, and no bottom bar on a phone. A read that fails throws to
+ * (index)/error.tsx; an empty row isn't drawn.
+ */
+async function ShopHomePage() {
+  const home = await loadShopHome(DEPARTMENT_LABELS[FEATURED_DEPARTMENT])
+  // Shop My List and the Try chips need list matching (218).
+  const cueReady = isFeatureEnabled('aiAssistant') && LIST_MATCHING_READY
+
+  return (
+    <div className="min-h-screen bg-cream">
+      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 md:gap-12 md:px-6 md:py-8 lg:px-8">
+        <ShopListCard cueReady={cueReady} />
+        <FeaturedBand />
+        <ShopRow
+          id="shop-row-featured"
+          title={home.featured.title}
+          moreHref={departmentHref(home.featured.department)}
+          count={home.featured.items.length}
+        >
+          {home.featured.items.map((item) => (
+            <ShopItemCard key={item.id} item={item} />
+          ))}
+        </ShopRow>
+        <ShopRow
+          id="shop-row-shops"
+          title={SHOPS_ROW.title}
+          moreHref="/vendors"
+          moreLabel={SHOPS_ROW.more}
+          count={home.shops.length}
+          columns="shops"
+        >
+          {home.shops.map((shop) => (
+            <ShopTileCard key={shop.id} shop={shop} />
+          ))}
+        </ShopRow>
+        <ShopRow
+          id="shop-row-stores"
+          title={AT_STORES_ROW.title}
+          note={AT_STORES_ROW.note}
+          moreHref="/marketplace/products"
+          count={home.atStores.length}
+        >
+          {home.atStores.map((item) => (
+            <ShopItemCard key={item.id} item={item} />
+          ))}
+        </ShopRow>
+      </div>
+    </div>
+  )
+}
+
+/** The Shop page before 215, kept while FEATURE_MARKETPLACE_OPEN is off. */
+async function LegacyShopPage() {
   const serviceClient = createServiceClient()
 
   // Ticket 221: only products that can be bought now, and none until the cart

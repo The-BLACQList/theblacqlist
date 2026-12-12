@@ -1,6 +1,6 @@
 # Ticket 214: My stores, a one-time sheet and a header chip
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, PR into `staging/shop` (not main), 2026-12-11
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #531 `f8806abe` into `staging/shop`, 2026-12-11
 **Depends on:** 213
 **Gates:** a migration (GATE-DATA) for signed-in picks. A Privacy agent pass, and a line in the privacy policy, before it ships: picked stores say roughly where someone lives. Behind `FEATURE_MARKETPLACE_OPEN`.
 **Decision record:** S4 B (founder, 2026-11-08), a one-time sheet then a header chip. Q9 C, no cap on stores. Q5 A, sign-in only to save a list, so store picks work signed out.

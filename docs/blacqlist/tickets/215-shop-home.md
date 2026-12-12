@@ -1,6 +1,6 @@
 # Ticket 215: The Shop home, search first with a list tray
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Ready
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, PR into `staging/shop` (not main), 2026-12-11
 **Depends on:** 210, 211. The "Shop my list" button needs 218, and until then it's hidden.
 **Gates:** no migration. Behind `FEATURE_MARKETPLACE_OPEN`.
 **Amended 2026-11-13 (one cart):**
@@ -45,6 +45,34 @@ In, as drawn on S1-B:
 Out:
 - Matching the list, which is 218. Until 218 merges, **Shop my list** and the quick starts are hidden behind `FEATURE_AI_ASSISTANT`, and the tray shows the working list only.
 - Personalized rails.
+
+## Built (2026-12-11)
+
+As R7-1 B, list first, behind `FEATURE_MARKETPLACE_OPEN`. With the flag off, `/marketplace` keeps the page from before 215 and the plain loader.
+
+- **The page,** `app/(public)/marketplace/(index)/page.tsx`, top to bottom:
+  - **the list card** (`components/marketplace/home/ShopListCard.tsx`): "Your List" with "What's on Your List?", a textarea that saves to the working list 400 ms after typing stops and on blur, "N of 30 lines saved on this device", and Clear List;
+  - **the dark featured band** (`FeaturedBand.tsx`), which holds the page's h1: "This Week in the Shop", "Black-Owned, Starting with Dinner", the body line, then Shop Grocery & Pantry and See New Arrivals. The board's photo slot is left out until there's a real photo;
+  - **three rows, 5 across** on a computer, 4 on a tablet, 2 on a phone (the fifth card waits for the computer width): Best Sellers in Grocery & Pantry, Shops to Know (3 storefront cards, See More Shops to `/vendors`), and At Stores Near You with its note.
+  - No side tray, no bottom bar on a phone.
+- **The department bar** (`DepartmentBar.tsx`) sits in the Shop layout beside the My Stores chip, so it shows on every Shop page. It scrolls sideways with no scrollbar, and the department in the path gets `aria-current="page"`. Services go to `/marketplace/services`, the rest to `/marketplace/d/{department}` (216).
+- **Cards** (`ShopItemCard.tsx`, words in `lib/marketplace/shopItem.ts`): a cutout image, the department chip, the name, "Made by {brand} · {city}" and one line in tabular figures: "Ships to you · $9.00", "Pickup at the shop · $9.00", "Instant download · $9.00", "$6 to $8 at stores" ("About $8 at stores" when both ends match) or "Near you · 0.8 mi". No badge, no Add to Cart: the whole card opens `/marketplace/products/{slug}`.
+- **Rows** (`lib/marketplace/shopHome.ts`, service client, one `Promise.all`):
+  - featured: grocery seller items from the purchasable view, most units sold in paid or partly refunded orders first. Until something in the department has sold, the row is "New in Grocery & Pantry", newest first, so the title never claims sales we don't have. Empty until the cart is on;
+  - Shops to Know: the storefronts with the most items in the purchasable view;
+  - At Stores Near You: the newest 5 listed directory items from listed brands.
+- **The working list** (`lib/marketplace/workingList.ts`): localStorage key `bq_working_list_v1`, up to 30 lines of up to 120 characters. Typing or pasting splits on new lines, commas and semicolons, strips bullets and checkboxes, and drops repeats. `addToWorkingList` is ready for "Add to my list" on the product page (217). Other tabs follow through the `storage` event. If the device won't store it, the list stays for the page.
+- **States:** a skeleton in the home's own shape (`loading.tsx`); an empty row isn't drawn; a failed read throws to `(index)/error.tsx`, "We Couldn't Load This Just Now" with Try Again (Next 16 `retry`, so it refetches). A cached page stays up while it revalidates.
+- **Focus:** every control has an amber outline; cards ring the whole card when the stretched link has focus. The My Stores chip moved from a gold ring to the same amber outline.
+
+Changes from the Scope:
+- **No Shop search box.** It isn't in R7-1 B's In list, and the site header keeps its own search. Tab order is header, department bar, list card, band, rows.
+- **Cue parts wait for 218.** Shop My List, the Try chips, the Cue mark, the AI note and Chat with Cue Instead are built but need `FEATURE_AI_ASSISTANT` and `LIST_MATCHING_READY`, which is false until 218 flips it. Your Saved Lists joins the card with 219.
+- **Directory cards 404 until 217.** The product page serves purchasable seller items only for now; 217 adds directory items at the same URL.
+- **"With" is lower case** in "Starting with Dinner" and "Chat with Cue Instead", as the sitewide Title Case guard requires.
+- **"Pickup at the shop"** replaces "Pickup only", since the copy rules rule out "only".
+
+Tests: `tests/shop-home-215.test.ts` (29).
 
 ## Checks
 
