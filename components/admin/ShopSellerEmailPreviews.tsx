@@ -31,10 +31,13 @@ import {
 } from '@/lib/email/templates/shop-seller'
 import {
   OrderHeldEmail,
+  OrderAlertEmail,
   OrderPlacedEmail,
   SellerNewOrderEmail,
   newOrderSubject,
   orderHeldSubject,
+  orderAlertSubject,
+  caseReadySubject,
   orderPlacedSubject,
 } from '@/lib/email/templates/shop-order'
 import {
@@ -219,6 +222,31 @@ export const SHOP_SELLER_PREVIEWS: { key: string; subject: string; email: ReactE
     key: 'order-held',
     subject: orderHeldSubject(REF),
     email: <OrderHeldEmail publicRef={REF} reason="subtotal 7200 vs order 7271" orderId="00000000-0000-4000-8000-000000000226" />,
+  },
+  // Ticket 228: admin alerts that are not a held order.
+  {
+    key: 'order-alert',
+    subject: orderAlertSubject(REF),
+    email: (
+      <OrderAlertEmail
+        kind="general"
+        publicRef={REF}
+        reason="Refunded a part that shipped at the same time."
+        orderId="00000000-0000-4000-8000-000000000228"
+      />
+    ),
+  },
+  {
+    key: 'case-ready',
+    subject: caseReadySubject(REF),
+    email: (
+      <OrderAlertEmail
+        kind="case"
+        publicRef={REF}
+        reason="The shop did not answer a not received request in time."
+        orderId="00000000-0000-4000-8000-000000000228"
+      />
+    ),
   },
   // Ticket 227: shipping, the ship-by clock, cancels and payouts.
   {

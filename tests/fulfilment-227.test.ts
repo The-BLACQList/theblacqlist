@@ -68,7 +68,7 @@ import {
   subtractBusinessDays,
   trackingUrl,
 } from '@/lib/marketplace/fulfilment'
-import { orderHeldSubject } from '@/lib/email/templates/shop-order'
+import { orderAlertSubject } from '@/lib/email/templates/shop-order'
 import { runClock, runDelivered, runTransfers, type FulfilmentJobResult } from '@/lib/marketplace/orders/fulfilmentJob'
 import {
   cancelForRefundAction,
@@ -558,7 +558,7 @@ describe('the ship-by clock job', () => {
     expect(r.failed).toBe(1)
     expect(cancelCalls(db.rpcs).map((c) => c.name)).toEqual(['cancel_seller_order', 'set_order_hold'])
     // Only the admin alert: no "canceled" emails for a part that shipped.
-    expect(subjects()).toEqual([orderHeldSubject('BQ-7K3M9QX2')])
+    expect(subjects()).toEqual([orderAlertSubject('BQ-7K3M9QX2')])
     expect(h.sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: ['ops@example.com'] }))
   })
 

@@ -51,6 +51,7 @@ vi.mock('@/lib/supabase/server', () => ({
 
 import { refundAmounts, refundedSoFar, refundSellerOrder, type LineMoney, type PartMoney } from '@/lib/marketplace/refunds'
 import { caseWindow, respondBy, runCaseEscalation, type CaseTiming } from '@/lib/marketplace/orders/cases'
+import { caseReadySubject } from '@/lib/email/templates/shop-order'
 import { DOWNLOAD_LIMIT_TEXT, downloadFile, grantFiles, selfRefundable } from '@/lib/marketplace/orders/downloads'
 import { DEFAULT_DISPUTE_FEE_CENTS, disputeFee, handleDisputeEvent, splitDispute } from '@/lib/marketplace/orders/disputes'
 import { GET as downloadRoute } from '@/app/api/orders/[ref]/download/[item]/route'
@@ -404,6 +405,7 @@ describe('runCaseEscalation', () => {
     const r = { casesEscalated: 0, failed: 0 }
     await runCaseEscalation(f.client as never, new Date('2026-12-10T12:00:00Z'), r)
     expect(r).toEqual({ casesEscalated: 1, failed: 0 })
+    expect(h.sendEmail.mock.calls[0]![0].subject).toBe(caseReadySubject(REF))
     const queued = f.queries.filter((q) => q.table === 'moderation_queue')
     expect(queued).toHaveLength(1)
     expect(queued[0]!.rows).toMatchObject({ queue_type: 'order_case', entity_id: 'c1', priority: 2 })
