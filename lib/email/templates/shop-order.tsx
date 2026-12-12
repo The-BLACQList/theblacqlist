@@ -166,6 +166,45 @@ export function OrderHeldEmail({ publicRef, reason, orderId }: { publicRef: stri
   )
 }
 
+// Ticket 228. Admin alerts that are not a held order: a refund that needs a
+// hand, or a help request the shop did not answer in time.
+
+export type AdminAlertKind = 'case' | 'general'
+
+export const orderAlertSubject = (publicRef: string) => `Order ${publicRef} Needs a Look`
+export const caseReadySubject = (publicRef: string) => `A Help Request on Order ${publicRef} Is Ready to Decide`
+
+export function OrderAlertEmail({
+  publicRef,
+  reason,
+  orderId,
+  kind,
+}: {
+  publicRef: string
+  reason: string
+  orderId: string
+  kind: AdminAlertKind
+}) {
+  const isCase = kind === 'case'
+  return (
+    <ShopSellerLayout
+      preview={isCase ? `A help request on order ${publicRef} is ready to decide` : `Order ${publicRef} needs a look: ${reason}`}
+      eyebrow="Admin Alert"
+      heading={isCase ? `Help Request on Order ${publicRef}` : `Order ${publicRef} Needs a Look`}
+      buttonLabel={isCase ? 'Open Shop Cases' : 'Open the Admin'}
+      buttonUrl={isCase ? `${SITE}/admin/marketplace/cases` : `${SITE}/admin`}
+    >
+      <P>
+        {isCase
+          ? 'The shopper asked for help and the shop did not answer in time. It is waiting for a decision in Shop Cases.'
+          : 'Something on this order needs a person to check it.'}
+      </P>
+      <Box label="Reason">{reason}</Box>
+      <Box label="Order Id">{orderId}</Box>
+    </ShopSellerLayout>
+  )
+}
+
 const shopBox: React.CSSProperties = {
   border: '1px solid #ECEAE6',
   borderRadius: '6px',

@@ -415,6 +415,12 @@ export async function escalateCase(service: Service, c: CaseRow, now: Date, why:
   await service
     .from('order_events')
     .insert({ order_id: c.order_id, seller_order_id: c.seller_order_id, kind: 'case_escalated', detail: { case_id: c.id, why } })
+  const part = await partInfo(service, c.seller_order_id)
+  if (part) {
+    const what = `${c.kind.replace(/_/g, ' ')} request`
+    const reason = why === 'buyer' ? `The shopper sent a ${what} to our team.` : `The shop did not answer a ${what} in time.`
+    await alertAdmins(part.order.public_ref, reason, c.order_id, 'case')
+  }
   return true
 }
 
@@ -497,13 +503,7 @@ export async function runCaseEscalation(
   if (error) throw new Error(`case read failed: ${error.message}`)
   for (const c of (data ?? []) as CaseRow[]) {
     try {
-      if (await escalateCase(service, c, now, 'no_answer')) {
-        r.casesEscalated++
-        const part = await partInfo(service, c.seller_order_id)
-        if (part) {
-          await alertAdmins(part.order.public_ref, `The shop did not answer a ${c.kind.replace(/_/g, ' ')} request in time.`, c.order_id)
-        }
-      }
+      if (await escalateCase(service, c, now, 'no_answer')) r.casesEscalated++
     } catch (err) {
       r.failed++
       console.error(`[case] escalation ${c.id} failed:`, err instanceof Error ? err.message : err)
