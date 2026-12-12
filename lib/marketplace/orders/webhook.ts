@@ -22,6 +22,7 @@ import type { Database, Json } from '@/lib/supabase/types'
 
 import { addBusinessDays, formatShipBy } from './businessDays'
 import { DIGITAL_RELEASE_DAYS, orderPath } from './constants'
+import { emailDigitalReady, grantDownloads } from './downloads'
 
 // Ticket 226. Stripe says a Checkout Session for an order is done.
 //
@@ -240,6 +241,9 @@ export async function handleOrderCheckoutCompleted(
     } as unknown as Json,
   })
   if (paidErr) throw new Error(`order ${orderId}: mark_order_paid failed (${paidErr.code})`)
+  // Download grants (228). Safe to run twice, so a redelivery after a crash
+  // here still makes them.
+  const grantsMade = await grantDownloads(service, { id: orderId, public_ref: order.public_ref, email }, { email: false })
   if (!changed) return
 
   // ── 4. After: cart, emails, alert ──────────────────────────────────────────
@@ -281,6 +285,9 @@ export async function handleOrderCheckoutCompleted(
       }),
     })
   )
+
+  // Held orders get their downloads email when the hold is released.
+  if (grantsMade > 0 && !held) await emailDigitalReady(service, { id: orderId, public_ref: order.public_ref, email })
 
   for (const [n, p] of parts.entries()) {
     const contact = names.get(p.id)!

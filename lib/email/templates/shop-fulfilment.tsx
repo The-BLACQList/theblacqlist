@@ -11,7 +11,7 @@ const SITE = 'https://theblacqlist.com'
 
 const money = (cents: number) => (cents / 100).toLocaleString('en-US', { style: 'currency', currency: 'USD' })
 
-export type CancelReason = 'auto_late' | 'buyer_delay' | 'admin'
+export type CancelReason = 'auto_late' | 'buyer_delay' | 'admin' | 'buyer_request'
 
 // ─── Shopper ─────────────────────────────────────────────────────────────────
 
@@ -90,6 +90,7 @@ const shopperReason: Record<CancelReason, string> = {
   auto_late: "It hadn't shipped within 7 days of the ship-by date, so we canceled it.",
   buyer_delay: 'You canceled it after the shop ran late.',
   admin: 'Our team canceled it.',
+  buyer_request: 'The shop agreed to your request to cancel.',
 }
 
 export function PartCanceledEmail({
@@ -200,6 +201,7 @@ const sellerReason: Record<CancelReason, string> = {
   auto_late: "It hadn't shipped within 7 days of the ship-by date.",
   buyer_delay: 'The shopper canceled it after the delay notice.',
   admin: 'Our team canceled it.',
+  buyer_request: "You agreed to the shopper's request to cancel.",
 }
 
 export function SellerPartCanceledEmail({

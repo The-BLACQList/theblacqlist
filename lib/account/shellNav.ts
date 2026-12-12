@@ -219,6 +219,8 @@ export function buildShellGroups(input: ShellNavInput): RailGroup[] {
         { href: '/account', label: 'Overview', exact: true },
         ...(isOwner ? [] : messages('/account/messages')),
         { href: '/account/saved', label: 'Saved', count: counts.saved },
+        // Ticket 228: Shop orders, while the Shop is selling.
+        ...(flags.shop && flags.sell ? [{ href: '/account/orders', label: 'Orders' }] : []),
         { href: '/account/reviews', label: 'Reviews', count: counts.reviews },
         {
           href: '/account/claims',

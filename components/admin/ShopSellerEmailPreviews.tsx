@@ -53,6 +53,24 @@ import {
   shipReminderSubject,
   transferFailedSubject,
 } from '@/lib/email/templates/shop-fulfilment'
+import {
+  CaseDecidedEmail,
+  CaseOpenedEmail,
+  CaseReplyEmail,
+  DigitalReadyEmail,
+  DisputeOpenedEmail,
+  DownloadLimitEmail,
+  RefundedEmail,
+  SellerRefundEmail,
+  caseDecidedSubject,
+  caseOpenedSubject,
+  caseReplySubject,
+  digitalReadySubject,
+  disputeOpenedSubject,
+  downloadLimitSubject,
+  refundedSubject,
+  sellerRefundSubject,
+} from '@/lib/email/templates/shop-buyer-protection'
 
 // Tickets 223 and 224: the Shop seller emails, rendered with sample words so the
 // founder can read them before a real seller gets one. Nothing is sent here.
@@ -255,6 +273,77 @@ export const SHOP_SELLER_PREVIEWS: { key: string; subject: string; email: ReactE
         attempts={3}
         error="The destination account can't receive transfers yet."
         sellerOrderId="00000000-0000-4000-8000-000000000227"
+      />
+    ),
+  },
+  // Ticket 228: downloads, refunds, requests for help, card disputes.
+  {
+    key: 'digital-ready',
+    subject: digitalReadySubject(REF),
+    email: <DigitalReadyEmail publicRef={REF} files={['Natural Hair Care Guide (PDF)']} maxDownloads={5} orderUrl={ORDER_URL} />,
+  },
+  {
+    key: 'download-limit',
+    subject: downloadLimitSubject(REF),
+    email: <DownloadLimitEmail publicRef={REF} item="Natural Hair Care Guide (PDF)" orderUrl={ORDER_URL} />,
+  },
+  {
+    key: 'refunded',
+    subject: refundedSubject(SHOP),
+    email: <RefundedEmail shopName={SHOP} publicRef={REF} amountCents={1834} full={false} orderUrl={ORDER_URL} />,
+  },
+  {
+    key: 'seller-refund',
+    subject: sellerRefundSubject(REF),
+    email: <SellerRefundEmail shopName={SHOP} publicRef={REF} amountCents={1834} owedCents={1700} />,
+  },
+  {
+    key: 'case-opened',
+    subject: caseOpenedSubject(REF),
+    email: (
+      <CaseOpenedEmail
+        shopName={SHOP}
+        publicRef={REF}
+        kind="not_as_described"
+        buyerNote="The jar arrived cracked and the cream had leaked into the box."
+        respondBy="Tuesday, December 16"
+      />
+    ),
+  },
+  {
+    key: 'case-reply',
+    subject: caseReplySubject(REF),
+    email: (
+      <CaseReplyEmail
+        shopName={SHOP}
+        publicRef={REF}
+        sellerNote="So sorry about that. We can send a new jar this week, or refund you. Which would you like?"
+        orderUrl={ORDER_URL}
+      />
+    ),
+  },
+  {
+    key: 'case-decided',
+    subject: caseDecidedSubject(REF),
+    email: (
+      <CaseDecidedEmail
+        publicRef={REF}
+        refundCents={1834}
+        note="The photos show the jar arrived broken, so we refunded the item."
+        buttonUrl={ORDER_URL}
+      />
+    ),
+  },
+  {
+    key: 'dispute-opened',
+    subject: disputeOpenedSubject(REF),
+    email: (
+      <DisputeOpenedEmail
+        shopName={SHOP}
+        publicRef={REF}
+        reason="product_not_received"
+        dueBy="Tuesday, December 23"
+        buttonUrl="https://theblacqlist.com/dashboard/orders"
       />
     ),
   },

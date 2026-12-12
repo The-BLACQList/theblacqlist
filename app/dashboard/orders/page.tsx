@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
@@ -13,16 +15,23 @@ import {
   addCalendarDays,
   trackingUrl,
 } from '@/lib/marketplace/fulfilment'
+import { casePhotoUrls } from '@/lib/marketplace/orders/casePhotos'
 import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { MarkShippedForm, RevisedShipByForm } from '@/components/marketplace/orders/PartForms'
+import { SellerRefundForm } from '@/components/marketplace/orders/ProtectionForms'
+import type { CaseKind } from '@/lib/email/templates/shop-buyer-protection'
+
+import { CasesPanel, type SellerCase, type SellerDispute } from './Cases'
 
 // =============================================================================
 // Shop Orders (ticket 227, board R3-7)
 // =============================================================================
 // A seller's parts of Shop orders, in three tabs: To Ship (with the ship-by
 // countdown, the ship-to address, Mark Shipped and Set a New Ship Date),
-// Shipped (tracking and payout state), and Cases (ticket 228).
+// Shipped (tracking and payout state), and Cases (ticket 228: the shopper's
+// requests for help and card disputes). Ticket 228 also adds Refund on a
+// shipped part, what was refunded and owed back, and the payout hold line.
 //
 // The owner check runs on the session client (the pages are the user's own).
 // The parts are read with the service role for the order reference and date,
@@ -68,8 +77,43 @@ interface PartRow {
   tracking_number: string | null
   shipped_at: string | null
   refunded_cents: number
+  tax_cents: number
+  order_id: string
   orders: { public_ref: string; paid_at: string | null }
 }
+
+interface CaseQueryRow {
+  id: string
+  seller_order_id: string
+  kind: CaseKind
+  status: string
+  buyer_note: string
+  buyer_photos: string[]
+  seller_note: string | null
+  respond_by: string
+  escalated_at: string | null
+  seller_orders: {
+    items_cents: number
+    shipping_cents: number
+    tax_cents: number
+    refunded_cents: number
+    orders: { public_ref: string }
+  }
+}
+
+interface DisputeQueryRow {
+  id: string
+  order_id: string
+  amount_cents: number
+  reason: string | null
+  evidence_due_by: string | null
+  evidence_submitted_at: string | null
+  orders: { public_ref: string; seller_orders: { listing_id: string }[] }
+}
+
+/** What is left to refund on a part, tax included. */
+const leftOf = (p: { items_cents: number; shipping_cents: number; tax_cents: number; refunded_cents: number }) =>
+  Math.max(0, p.items_cents + p.shipping_cents + p.tax_cents - p.refunded_cents)
 
 interface ItemRow {
   id: string
@@ -117,7 +161,7 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
 
   const service = createServiceClient()
   const cols =
-    'id, listing_id, items_cents, shipping_cents, fee_cents, stripe_fee_share_cents, transfer_amount_cents, transfer_status, fulfillment_status, ship_by, revised_ship_by, release_after, transferred_at, carrier, tracking_number, shipped_at, refunded_cents, orders!inner(public_ref, paid_at, status)'
+    'id, listing_id, items_cents, shipping_cents, fee_cents, stripe_fee_share_cents, transfer_amount_cents, transfer_status, fulfillment_status, ship_by, revised_ship_by, release_after, transferred_at, carrier, tracking_number, shipped_at, refunded_cents, tax_cents, order_id, orders!inner(public_ref, paid_at, status)'
   const base = () =>
     service
       .from('seller_orders')
@@ -135,13 +179,88 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
   const shown = tab === 'to_ship' ? toShip : tab === 'shipped' ? ((doneRes.data ?? []) as unknown as PartRow[]) : []
 
   const ids = shown.map((p) => p.id)
-  const { data: itemRows } = ids.length
-    ? await supabase
-        .from('order_items')
-        .select('id, seller_order_id, title, variant_label, quantity, unit_price_cents, product_kind')
-        .in('seller_order_id', ids)
-    : { data: [] }
+  const [{ data: itemRows }, { data: caseRows }, { data: disputeRows }, { data: owedRows }] = await Promise.all([
+    ids.length
+      ? supabase
+          .from('order_items')
+          .select('id, seller_order_id, title, variant_label, quantity, unit_price_cents, product_kind')
+          .in('seller_order_id', ids)
+      : Promise.resolve({ data: [] }),
+    // Ticket 228: open requests for help on this page's orders.
+    service
+      .from('order_cases')
+      .select(
+        'id, seller_order_id, kind, status, buyer_note, buyer_photos, seller_note, respond_by, escalated_at, seller_orders!inner(listing_id, items_cents, shipping_cents, tax_cents, refunded_cents, orders(public_ref))'
+      )
+      .eq('seller_orders.listing_id', chosen.id)
+      .in('status', ['open', 'seller_responded'])
+      .order('respond_by', { ascending: true })
+      .limit(100),
+    // Open card disputes are few; keep the ones on an order with this page in it.
+    service
+      .from('order_disputes')
+      .select('id, order_id, amount_cents, reason, evidence_due_by, evidence_submitted_at, orders(public_ref, seller_orders(listing_id))')
+      .is('closed_at', null)
+      .limit(200),
+    ids.length
+      ? service
+          .from('refunds')
+          .select('seller_order_id, owed_cents, recovered_cents')
+          .in('seller_order_id', ids)
+          .eq('status', 'succeeded')
+          .gt('owed_cents', 0)
+      : Promise.resolve({ data: [] }),
+  ])
   const items = (itemRows ?? []) as ItemRow[]
+  const openCases = (caseRows ?? []) as unknown as CaseQueryRow[]
+  const openDisputes = ((disputeRows ?? []) as unknown as DisputeQueryRow[]).filter((d) =>
+    d.orders?.seller_orders.some((so) => so.listing_id === chosen.id)
+  )
+  const owedBack = new Map<string, number>()
+  for (const r of (owedRows ?? []) as { seller_order_id: string; owed_cents: number; recovered_cents: number }[]) {
+    owedBack.set(r.seller_order_id, (owedBack.get(r.seller_order_id) ?? 0) + r.owed_cents - r.recovered_cents)
+  }
+  const casePartIds = new Set(openCases.map((c) => c.seller_order_id))
+  const disputedOrders = new Set(openDisputes.map((d) => d.order_id))
+
+  let sellerCases: SellerCase[] = []
+  let sellerDisputes: SellerDispute[] = []
+  if (tab === 'cases') {
+    sellerCases = await Promise.all(
+      openCases.map(async (c) => ({
+        id: c.id,
+        kind: c.kind,
+        status: c.status,
+        buyer_note: c.buyer_note,
+        seller_note: c.seller_note,
+        respond_by: c.respond_by,
+        escalated_at: c.escalated_at,
+        photoUrls: await casePhotoUrls(service, c.buyer_photos),
+        publicRef: c.seller_orders.orders.public_ref,
+        leftCents: leftOf(c.seller_orders),
+      }))
+    )
+    const { data: notes } = openDisputes.length
+      ? await service
+          .from('order_dispute_notes')
+          .select('dispute_id, note')
+          .eq('listing_id', chosen.id)
+          .in(
+            'dispute_id',
+            openDisputes.map((d) => d.id)
+          )
+      : { data: [] }
+    sellerDisputes = openDisputes.map((d) => ({
+      id: d.id,
+      publicRef: d.orders.public_ref,
+      amountCents: d.amount_cents,
+      reason: d.reason,
+      evidenceDueBy: d.evidence_due_by,
+      submitted: !!d.evidence_submitted_at,
+      note: (notes ?? []).find((n) => n.dispute_id === d.id)?.note ?? null,
+    }))
+  }
+  const caseCount = openCases.length + openDisputes.filter((d) => !d.evidence_submitted_at).length
 
   const shipTo = new Map<string, { name: string; lines: string[] }>()
   if (tab === 'to_ship') {
@@ -203,18 +322,16 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
             {t.key === 'to_ship' && toShip.length > 0 && (
               <span className="ml-2 rounded-full bg-amber-gold px-2 py-0.5 text-xs text-brand-black">{toShip.length}</span>
             )}
+            {t.key === 'cases' && caseCount > 0 && (
+              <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800" data-testid="cases-count">
+                {caseCount}
+              </span>
+            )}
           </Link>
         ))}
       </nav>
 
-      {tab === 'cases' && (
-        <div className={CARD} data-testid="orders-cases-empty">
-          <p className="font-subhead text-base font-bold text-brand-black">No Open Cases</p>
-          <p className="mt-1 font-body text-sm text-charcoal-soft">
-            When a shopper reports a problem with an order, it shows here for you to answer.
-          </p>
-        </div>
-      )}
+      {tab === 'cases' && <CasesPanel listingId={chosen.id} cases={sellerCases} disputes={sellerDisputes} />}
 
       {tab !== 'cases' && shown.length === 0 && (
         <div className={CARD} data-testid="orders-empty">
@@ -286,12 +403,31 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
                 <Money label={FEE_LABEL} cents={-p.fee_cents} />
                 <Money label="Card Processing" cents={-p.stripe_fee_share_cents} />
                 <Money label="Your Payout" cents={p.transfer_amount_cents} strong />
+                {p.refunded_cents > 0 && <Money label="Refunded to the Shopper" cents={p.refunded_cents} />}
+                {(owedBack.get(p.id) ?? 0) > 0 && (
+                  <p className="font-body text-xs text-charcoal" data-testid="order-owed">
+                    Owed Back: {formatCartCents(owedBack.get(p.id) ?? 0)}, taken from your next payout.
+                  </p>
+                )}
                 <p className="pt-1 font-subhead text-xs font-semibold text-charcoal" data-testid="order-payout-state">
-                  {payoutLabel(p, now)}
+                  {casePartIds.has(p.id) || disputedOrders.has(p.order_id)
+                    ? `On Hold: Open ${casePartIds.has(p.id) ? 'Request' : 'Card Dispute'}`
+                    : payoutLabel(p, now)}
                 </p>
               </dl>
 
               {p.tracking_number && <Tracking carrier={p.carrier} tracking={p.tracking_number} />}
+
+              {['shipped', 'delivered', 'digital_ready'].includes(p.fulfillment_status) && leftOf(p) > 0 && (
+                <details className="mt-4 border-t border-charcoal/10 pt-4" data-testid="seller-refund">
+                  <summary className="cursor-pointer font-subhead text-sm font-semibold text-brand-black">
+                    Refund the Shopper
+                  </summary>
+                  <div className="mt-3">
+                    <SellerRefundForm partId={p.id} leftCents={leftOf(p)} requestKey={randomUUID()} />
+                  </div>
+                </details>
+              )}
 
               {p.fulfillment_status === 'to_ship' && (
                 <div className="mt-4 space-y-4 border-t border-charcoal/10 pt-4">

@@ -27,6 +27,7 @@ const QUEUE_TYPE_LABELS: Record<string, string> = {
   correction: 'Correction',
   review: 'Review',
   flagged_listing: 'Flagged listing',
+  order_case: 'Order Case',
 }
 
 export default async function AdminOverviewPage() {
@@ -145,7 +146,9 @@ export default async function AdminOverviewPage() {
                         ? `/admin/claims/${item.entity_id}`
                         : item.queue_type === 'verification'
                           ? `/admin/verification/${item.entity_id}`
-                          : `/admin/reports`
+                          : item.queue_type === 'order_case'
+                            ? `/admin/marketplace/cases#case-${item.entity_id}`
+                            : `/admin/reports`
 
                   return (
                     <tr key={item.id} className="hover:bg-[#f9f9fb] transition-colors">

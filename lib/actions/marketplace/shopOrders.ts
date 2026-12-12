@@ -14,55 +14,14 @@ import { easternDate } from '@/lib/marketplace/orders/businessDays'
 import { orderPath } from '@/lib/marketplace/orders/constants'
 import { emailDelayNotice, emailShipped, refundPart } from '@/lib/marketplace/orders/parts'
 import { NEW_SELLER_HOLD_DAYS, isCarrier, normalizeTracking, revisedDateProblem } from '@/lib/marketplace/fulfilment'
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { ownedPart } from '@/lib/marketplace/orders/owned'
+import { createServiceClient } from '@/lib/supabase/server'
 
 export type ShopOrderState = { ok: true; message: string } | { error: string } | null
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const NOT_FOUND = 'Order not found.'
 const SOMETHING_WRONG = 'Something went wrong. Please try again.'
 const str = (fd: FormData, k: string) => fd.get(k)?.toString().trim() ?? ''
-
-interface OwnedPart {
-  id: string
-  listing_id: string
-  ship_by: string | null
-  revised_ship_by: string | null
-  fulfillment_status: string
-  order: { id: string; public_ref: string; email: string; profile_id: string | null }
-}
-
-/** The part, when the signed-in user owns its page ('seller') or its order ('buyer'). */
-async function ownedPart(partId: string, as: 'seller' | 'buyer'): Promise<OwnedPart | null> {
-  if (!UUID.test(partId)) return null
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) return null
-  const service = createServiceClient()
-  const { data: part } = await service
-    .from('seller_orders')
-    .select('id, listing_id, ship_by, revised_ship_by, fulfillment_status, orders!inner(id, public_ref, email, profile_id)')
-    .eq('id', partId)
-    .maybeSingle()
-  if (!part) return null
-  const order = part.orders as unknown as OwnedPart['order']
-  if (as === 'buyer') {
-    if (order.profile_id !== user.id) return null
-  } else {
-    // The owner check runs on the session client, under RLS.
-    const { data: listing } = await supabase
-      .from('listings')
-      .select('id')
-      .eq('id', part.listing_id)
-      .eq('owner_user_id', user.id)
-      .is('deleted_at', null)
-      .maybeSingle()
-    if (!listing) return null
-  }
-  return { ...part, order }
-}
 
 function refreshSeller() {
   revalidatePath('/dashboard/orders')

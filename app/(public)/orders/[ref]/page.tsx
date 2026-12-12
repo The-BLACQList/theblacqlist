@@ -12,12 +12,13 @@ import { createClient } from '@/lib/supabase/server'
 import { CancelForRefundForm, MarkDeliveredForm } from '@/components/marketplace/orders/PartForms'
 
 import { PendingRefresh } from './PendingRefresh'
+import { PartProtection, type CaseRowView } from './Protection'
 
 // Ticket 226. The order page (board R3-3, step 2): where Stripe sends the
 // shopper after paying, and the link in the receipt email. Read with the
 // shopper's own client, so RLS shows an order to its buyer and no one else.
-// Downloads for digital items arrive with ticket 228. Ticket 227 adds
-// tracking, the late notice with Cancel for a Full Refund, and Mark Delivered.
+// Ticket 227 adds tracking, the late notice with Cancel for a Full Refund,
+// and Mark Delivered. Ticket 228 adds downloads, refunds and Ask for Help.
 
 export const metadata: Metadata = {
   title: 'Your Order',
@@ -47,7 +48,7 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
 
   const { data: order } = await supabase
     .from('orders')
-    .select('id, public_ref, email, status, items_cents, shipping_cents, tax_cents, total_cents, created_at')
+    .select('id, public_ref, email, status, items_cents, shipping_cents, tax_cents, total_cents, created_at, paid_at')
     .eq('public_ref', ref)
     .maybeSingle()
   if (!order) notFound()
@@ -56,7 +57,7 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
     supabase
       .from('seller_orders')
       .select(
-          'id, listing_id, shipping_cents, fulfillment_status, ship_by, revised_ship_by, delay_notice_sent_at, carrier, tracking_number, refunded_cents, listings(name, slug)'
+          'id, listing_id, shipping_cents, fulfillment_status, ship_by, revised_ship_by, delay_notice_sent_at, carrier, tracking_number, refunded_cents, shipped_at, delivered_at, listings(name, slug)'
         )
       .eq('order_id', order.id)
       .order('created_at', { ascending: true }),
@@ -66,6 +67,26 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
       .eq('order_id', order.id)
       .order('created_at', { ascending: true }),
   ])
+
+  // Ticket 228: downloads, refunds and requests for help, read under RLS.
+  const [{ data: grants }, { data: refunds }, { data: cases }] = await Promise.all([
+    supabase
+      .from('download_grants')
+      .select('id, seller_order_id, order_item_id, files, download_count, max_downloads, first_download_at')
+      .eq('order_id', order.id),
+    supabase
+      .from('refunds')
+      .select('id, seller_order_id, amount_cents, goods_cents, tax_cents, items, status, created_at')
+      .eq('order_id', order.id)
+      .order('created_at', { ascending: true }),
+    supabase
+      .from('order_cases')
+      .select('id, seller_order_id, kind, status, buyer_note, seller_note, respond_by, escalated_at, decision_note, buyer_photos, created_at')
+      .eq('order_id', order.id)
+      .order('created_at', { ascending: false }),
+  ])
+  const live = order.status === 'paid' || order.status === 'partially_refunded'
+  const now = new Date()
 
   const pending = order.status === 'pending'
   const canceled = order.status === 'canceled'
@@ -150,8 +171,27 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
                     Refunded {formatCartCents(part.refunded_cents)} to your card, including shipping and tax.
                   </p>
                 )}
-                {!pending && part.fulfillment_status === 'digital_ready' && (
-                  <p className="mt-3 font-body text-xs text-charcoal-soft">Your digital items are ready.</p>
+                {!pending && !canceled && (
+                  <PartProtection
+                    publicRef={order.public_ref}
+                    partId={part.id}
+                    timing={{
+                      fulfillment_status: part.fulfillment_status,
+                      shipped_at: part.shipped_at,
+                      delivered_at: part.delivered_at,
+                      paid_at: order.paid_at,
+                    }}
+                    live={live}
+                    digitalLines={partItems.filter((i) => i.product_kind === 'digital')}
+                    grants={(grants ?? []).filter((g) => g.seller_order_id === part.id)}
+                    refunds={
+                      part.fulfillment_status === 'canceled'
+                        ? []
+                        : (refunds ?? []).filter((r) => r.seller_order_id === part.id)
+                    }
+                    cases={(cases ?? []).filter((c) => c.seller_order_id === part.id) as CaseRowView[]}
+                    now={now}
+                  />
                 )}
               </section>
             )

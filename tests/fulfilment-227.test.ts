@@ -88,6 +88,7 @@ const result = (): FulfilmentJobResult => ({
   delayNotices: 0,
   autoCanceled: 0,
   delivered: 0,
+  casesEscalated: 0,
   failed: 0,
 })
 
@@ -100,7 +101,7 @@ beforeEach(() => {
   h.user = null
   h.owns = []
   h.transfersList.mockResolvedValue({ data: [] })
-  h.transfersCreate.mockResolvedValue({ id: 'tr_1' })
+  h.transfersCreate.mockImplementation(async (args: { amount: number }) => ({ id: 'tr_1', amount: args.amount }))
   h.piRetrieve.mockResolvedValue({ id: 'pi_1', latest_charge: 'ch_1' })
   h.refundsList.mockResolvedValue({ data: [] })
   h.refundsCreate.mockResolvedValue({ id: 're_1' })
@@ -221,11 +222,22 @@ function transferRow(over: Record<string, unknown> = {}, order: Record<string, u
   }
 }
 
-function transferDb(rows: unknown[], opts: { frozen?: boolean; ready?: boolean; moved?: boolean } = {}) {
+function transferDb(
+  rows: unknown[],
+  opts: { frozen?: boolean; ready?: boolean; moved?: boolean; caseOpen?: boolean; disputed?: boolean; offset?: number } = {}
+) {
   return fakeService({
+    rpc: (name) => {
+      // The seller's owed refunds come off first (228).
+      if (name === 'apply_seller_offset') return { data: Math.max(1734 - (opts.offset ?? 0), 0) }
+      if (name === 'mark_part_transferred') return { data: opts.moved === false ? 'moved' : 'paid' }
+      return undefined
+    },
     answer: (q) => {
       if (q.table === 'seller_orders' && q.op === 'select') return { data: rows }
       if (q.table === 'seller_orders' && q.op === 'update') return { data: opts.moved === false ? [] : [{ id: PART }] }
+      if (q.table === 'order_cases') return { data: opts.caseOpen ? [{ seller_order_id: PART }] : [] }
+      if (q.table === 'order_disputes') return { data: opts.disputed ? [{ order_id: ORDER_ID }] : [] }
       if (q.table === 'seller_status')
         return { data: [{ listing_id: LISTING, transfers_frozen_at: opts.frozen ? NOW.toISOString() : null }] }
       if (q.table === 'seller_accounts')
@@ -262,22 +274,28 @@ describe('transfers', () => {
       }),
       { idempotencyKey: `transfer:${PART}:0` }
     )
-    expect(updatesOf(db.queries, 'seller_orders')).toEqual([
-      expect.objectContaining({ transfer_status: 'paid', transfer_id: 'tr_1' }),
-    ])
+    expect(db.rpcs.map((c) => c.name)).toEqual(['apply_seller_offset', 'mark_part_transferred'])
+    expect(db.rpcs[1]?.args).toEqual({
+      p_seller_order_id: PART,
+      p_transfer_id: 'tr_1',
+      p_sent_cents: 1734,
+      p_at: NOW.toISOString(),
+    })
     expect(db.queries.find((q) => q.table === 'order_events')?.rows).toEqual(
       expect.objectContaining({ kind: 'transferred', seller_order_id: PART })
     )
   })
 
   it('never pays twice: an earlier transfer at Stripe is reused', async () => {
-    h.transfersList.mockResolvedValue({ data: [{ id: 'tr_old', reversed: false, metadata: { seller_order_id: PART } }] })
+    h.transfersList.mockResolvedValue({
+      data: [{ id: 'tr_old', amount: 1734, reversed: false, metadata: { seller_order_id: PART } }],
+    })
     const db = transferDb([transferRow()])
     const r = result()
     await runTransfers(db.client as never, NOW, r)
     expect(h.transfersCreate).not.toHaveBeenCalled()
     expect(r.transferred).toBe(1)
-    expect(updatesOf(db.queries, 'seller_orders')).toEqual([expect.objectContaining({ transfer_id: 'tr_old' })])
+    expect(db.rpcs[1]?.args).toMatchObject({ p_transfer_id: 'tr_old', p_sent_cents: 1734 })
   })
 
   it('only reads parts past their release time (new sellers wait 7 days)', async () => {
@@ -311,6 +329,51 @@ describe('transfers', () => {
     const r = result()
     await runTransfers(db.client as never, NOW, r)
     expect(r.transferred).toBe(1)
+  })
+
+  it('waits while the part has an open case or the order a card dispute (228)', async () => {
+    const withCase = transferDb([transferRow()], { caseOpen: true })
+    const rc = result()
+    await runTransfers(withCase.client as never, NOW, rc)
+    const disputed = transferDb([transferRow()], { disputed: true })
+    const rd = result()
+    await runTransfers(disputed.client as never, NOW, rd)
+    expect(h.transfersCreate).not.toHaveBeenCalled()
+    expect(rc.transferSkipped).toBe(1)
+    expect(rd.transferSkipped).toBe(1)
+    const caseRead = withCase.queries.find((q) => q.table === 'order_cases')!
+    expect(caseRead.filters).toContainEqual(['in', 'status', ['open', 'seller_responded']])
+    const disputeRead = disputed.queries.find((q) => q.table === 'order_disputes')!
+    expect(disputeRead.filters).toContainEqual(['is', 'closed_at', null])
+  })
+
+  it('takes what the seller owes off the transfer first (228)', async () => {
+    const db = transferDb([transferRow()], { offset: 646 })
+    const r = result()
+    await runTransfers(db.client as never, NOW, r)
+    expect(h.transfersCreate).toHaveBeenCalledWith(expect.objectContaining({ amount: 1088 }), expect.anything())
+    expect(db.rpcs[1]?.args).toMatchObject({ p_sent_cents: 1088 })
+    expect(r.transferred).toBe(1)
+  })
+
+  it('marks a part paid with no transfer when the debt takes all of it (228)', async () => {
+    const db = transferDb([transferRow()], { offset: 5000 })
+    const r = result()
+    await runTransfers(db.client as never, NOW, r)
+    expect(h.transfersCreate).not.toHaveBeenCalled()
+    expect(db.rpcs[1]).toEqual({
+      name: 'mark_part_transferred',
+      args: { p_seller_order_id: PART, p_transfer_id: '', p_sent_cents: 0, p_at: NOW.toISOString() },
+    })
+    expect(r.transferred).toBe(1)
+  })
+
+  it('counts a part that moved on while Stripe paid as failed, for a person (228)', async () => {
+    const db = transferDb([transferRow()], { moved: false })
+    const r = result()
+    await runTransfers(db.client as never, NOW, r)
+    expect(r.transferred).toBe(0)
+    expect(r.failed).toBe(1)
   })
 
   it('backs off a failure and emails the admins on the 3rd', async () => {
@@ -357,24 +420,55 @@ const REFUND_PART = {
   stripe_fee_share_cents: 186,
   fulfillment_status: 'to_ship',
   transfer_status: 'held',
+  transfer_id: null,
   refund_id: null,
 }
 
+/** The refunds row begin_refund reserves (ticket 228's one refund path). */
+const REFUND_ROW = {
+  id: 'rf_1',
+  status: 'pending',
+  amount_cents: 5974,
+  goods_cents: 5595,
+  tax_cents: 379,
+  owed_cents: 0,
+  stripe_refund_id: null,
+  seller_pays: true,
+  finished_at: null,
+}
+
 function clockDb(rows: unknown[], opts: { claimed?: boolean; cancelReturns?: boolean } = {}) {
+  let refunded = 0
   return fakeService({
     answer: (q) => {
-      if (q.table === 'seller_orders' && q.op === 'select' && q.single) return { data: REFUND_PART }
+      if (q.table === 'seller_orders' && q.op === 'select' && q.single) {
+        return { data: { ...REFUND_PART, refunded_cents: refunded } }
+      }
       if (q.table === 'seller_orders' && q.op === 'select') return { data: rows }
       if (q.table === 'seller_orders' && q.op === 'update') return { data: opts.claimed === false ? [] : [{ id: PART }] }
       if (q.table === 'orders')
         return {
           data: { id: ORDER_ID, public_ref: 'BQ-7K3M9QX2', email: 'shopper@example.com', status: 'paid', stripe_payment_intent_id: 'pi_1' },
         }
+      if (q.table === 'order_items') return { data: [] }
+      if (q.table === 'refunds' && q.filters.some((f) => f[1] === 'id')) return { data: REFUND_ROW }
+      if (q.table === 'refunds' && q.single) return { data: null }
+      if (q.table === 'refunds') return { data: [] }
       return undefined
     },
-    rpc: (name) => (name === 'cancel_seller_order' ? { data: opts.cancelReturns ?? true } : { data: 1 }),
+    rpc: (name) => {
+      if (name === 'cancel_seller_order') return { data: opts.cancelReturns ?? true }
+      if (name === 'begin_refund') return { data: 'rf_1' }
+      if (name === 'finish_refund') {
+        refunded = 5974
+        return { data: { changed: true, reduced_cents: 4961, owed_cents: 634 } }
+      }
+      return { data: 1 }
+    },
   })
 }
+
+const cancelCalls = <T extends { name: string }>(rpcs: T[]) => rpcs.filter((c) => !['begin_refund', 'finish_refund'].includes(c.name))
 
 // Wednesday 16 Dec: 16:00 ET is 21:00Z, 17:00 ET is 22:00Z.
 const at = (iso: string) => new Date(iso)
@@ -433,9 +527,11 @@ describe('the ship-by clock job', () => {
     expect(h.refundsCreate).toHaveBeenCalledTimes(1)
     expect(h.refundsCreate).toHaveBeenCalledWith(
       expect.objectContaining({ payment_intent: 'pi_1', amount: 4800 + 795 + 379 }),
-      { idempotencyKey: `refund:${PART}` }
+      { idempotencyKey: 'refund:rf_1:first' }
     )
-    expect(db.rpcs).toEqual([
+    expect(db.rpcs.map((c) => c.name)).toEqual(['begin_refund', 'finish_refund', 'cancel_seller_order'])
+    expect(db.rpcs[0]?.args).toMatchObject({ p_request_key: `cancel:${PART}`, p_source: 'auto_late', p_goods_cents: 5595, p_tax_cents: 379 })
+    expect(cancelCalls(db.rpcs)).toEqual([
       {
         name: 'cancel_seller_order',
         args: { p_seller_order_id: PART, p_reason: 'auto_late', p_refund_id: 're_1', p_refunded_cents: 5974 },
@@ -448,11 +544,11 @@ describe('the ship-by clock job', () => {
   })
 
   it('reuses an earlier refund at Stripe instead of refunding twice', async () => {
-    h.refundsList.mockResolvedValue({ data: [{ id: 're_old', status: 'succeeded', metadata: { seller_order_id: PART } }] })
+    h.refundsList.mockResolvedValue({ data: [{ id: 're_old', status: 'succeeded', metadata: { refund_row_id: 'rf_1' } }] })
     const db = clockDb([clockRow({ delay_notice_sent_at: 'x' })])
     await runClock(db.client as never, at('2026-12-24T14:00:00Z'), result())
     expect(h.refundsCreate).not.toHaveBeenCalled()
-    expect(db.rpcs[0]?.args.p_refund_id).toBe('re_old')
+    expect(cancelCalls(db.rpcs)[0]?.args.p_refund_id).toBe('re_old')
   })
 
   it('holds the order when the part shipped while it was refunded', async () => {
@@ -460,7 +556,7 @@ describe('the ship-by clock job', () => {
     const r = result()
     await runClock(db.client as never, at('2026-12-24T14:00:00Z'), r)
     expect(r.failed).toBe(1)
-    expect(db.rpcs.map((c) => c.name)).toEqual(['cancel_seller_order', 'set_order_hold'])
+    expect(cancelCalls(db.rpcs).map((c) => c.name)).toEqual(['cancel_seller_order', 'set_order_hold'])
     // Only the admin alert: no "canceled" emails for a part that shipped.
     expect(subjects()).toEqual([orderHeldSubject('BQ-7K3M9QX2')])
     expect(h.sendEmail).toHaveBeenCalledWith(expect.objectContaining({ to: ['ops@example.com'] }))
