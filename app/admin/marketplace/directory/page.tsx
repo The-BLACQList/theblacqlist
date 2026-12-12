@@ -28,12 +28,20 @@ export default async function BrandDirectoryPage() {
               Black-owned brands we point to but don’t sell for. Each needs a source before it’s Listed.
             </p>
           </div>
-          <Link
-            href="/admin/marketplace/directory/new"
-            className="inline-flex h-10 items-center rounded-lg bg-brand-black px-4 font-subhead text-sm font-semibold text-white hover:bg-charcoal"
-          >
-            Add Brand
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/admin/marketplace/directory/claims"
+              className="font-subhead text-sm font-semibold text-amber hover:text-light-gold"
+            >
+              Brand Claims →
+            </Link>
+            <Link
+              href="/admin/marketplace/directory/new"
+              className="inline-flex h-10 items-center rounded-lg bg-brand-black px-4 font-subhead text-sm font-semibold text-white hover:bg-charcoal"
+            >
+              Add Brand
+            </Link>
+          </div>
         </div>
       </div>
 

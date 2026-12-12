@@ -8,6 +8,7 @@ import { aiQuota, canAccess } from '@/lib/stripe/features'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { GetListedEmptyState } from '@/components/dashboard/GetListedEmptyState'
 import { PostJobCard } from '@/components/dashboard/PostJobCard'
+import { YourBrandCard } from '@/components/dashboard/YourBrandCard'
 import { jobQuotaFor } from '@/lib/stripe/jobPostings'
 import { postJobQuotaLine } from '@/lib/listings/jobEntryPoints'
 import { loadOpenClaims, resolvePostingReadiness } from '@/lib/jobs/postingReadiness'
@@ -81,6 +82,7 @@ export default async function DashboardPage({
       <div className="max-w-3xl space-y-6">
         <h1 className="font-headline text-2xl text-brand-black">My Business</h1>
         <FreeMonthNotice />
+        <YourBrandCard userId={owner.user.id} />
         <PostJobCard readiness={postingReadiness} quotaLine={postJobLine} />
         <GetListedEmptyState />
       </div>
@@ -209,6 +211,8 @@ export default async function DashboardPage({
       {showAi && <WriteWithAi listingId={listing.id} listingName={listing.name} quota={quota} />}
 
       <PostJobCard readiness={postingReadiness} quotaLine={postJobLine} />
+
+      <YourBrandCard userId={owner.user.id} />
 
       {ownerPlan && <PlanStrip plan={ownerPlan} />}
 

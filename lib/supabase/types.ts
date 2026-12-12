@@ -1011,10 +1011,82 @@ export type Database = {
           },
         ]
       }
+      directory_brand_claims: {
+        Row: {
+          attest_version: string
+          attested_at: string
+          brand_id: string
+          claimant_id: string
+          contact_email: string
+          created_at: string
+          decline_reason: string | null
+          id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          role_at_brand: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attest_version: string
+          attested_at?: string
+          brand_id: string
+          claimant_id: string
+          contact_email: string
+          created_at?: string
+          decline_reason?: string | null
+          id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          role_at_brand: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attest_version?: string
+          attested_at?: string
+          brand_id?: string
+          claimant_id?: string
+          contact_email?: string
+          created_at?: string
+          decline_reason?: string | null
+          id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          role_at_brand?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "directory_brand_claims_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "directory_brands"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "directory_brand_claims_claimant_id_fkey"
+            columns: ["claimant_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "directory_brand_claims_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       directory_brands: {
         Row: {
           attest_version: string | null
           attested_at: string | null
+          brand_updated_at: string | null
           city: string | null
           claimed_by: string | null
           created_at: string
@@ -1036,6 +1108,7 @@ export type Database = {
         Insert: {
           attest_version?: string | null
           attested_at?: string | null
+          brand_updated_at?: string | null
           city?: string | null
           claimed_by?: string | null
           created_at?: string
@@ -1056,6 +1129,7 @@ export type Database = {
         Update: {
           attest_version?: string | null
           attested_at?: string | null
+          brand_updated_at?: string | null
           city?: string | null
           claimed_by?: string | null
           created_at?: string
@@ -6106,6 +6180,10 @@ export type Database = {
           listing_id: string
           score: number
         }[]
+      }
+      approve_directory_brand_claim: {
+        Args: { p_admin_id: string; p_claim_id: string }
+        Returns: string
       }
       begin_refund: {
         Args: {
