@@ -83,4 +83,4 @@ No migration. Behind `FEATURE_MARKETPLACE_OPEN`: with it off, `/marketplace/d/*`
   - Filters reach the URL, survive a reload and a shared link; unknown values give the unfiltered page.
   - Option counts equal the grid. `/d/nope` is a 404 and `/d/services` redirects.
   - At 375px six chips scroll on their own while the page stays put. The Suggest dialog opens; nothing was sent.
-  - Follow-up: **Filters (n)** wrapped onto two lines beside Sort on a phone; it now stays on one line.
+  - Follow-ups #534 and #535: **Filters (n)** wrapped onto two lines beside Sort on a phone. It now stays on one line, and on a phone the Sort box takes the rest of the row and shrinks, so the page never scrolls sideways.
