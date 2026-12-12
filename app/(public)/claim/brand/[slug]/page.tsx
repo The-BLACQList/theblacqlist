@@ -33,9 +33,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="min-h-screen bg-pale-lavender pt-16 pb-16 px-4">
+    <div className="min-h-screen bg-pale-lavender pt-16 pb-16 px-4">
       <div className="max-w-[640px] mx-auto">{children}</div>
-    </main>
+    </div>
   )
 }
 
