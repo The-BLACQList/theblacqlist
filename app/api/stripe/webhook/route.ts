@@ -9,6 +9,7 @@ import {
   handleSubscriptionUpsert,
 } from '@/lib/services/billing/webhookHandlers'
 import { handleDisputeEvent } from '@/lib/marketplace/orders/disputes'
+import { handleRefundEvent } from '@/lib/marketplace/orders/refundEvents'
 import { handleOrderCheckoutExpired } from '@/lib/marketplace/orders/webhook'
 import type { Json } from '@/lib/supabase/types'
 
@@ -102,6 +103,14 @@ export async function POST(request: Request) {
         // payouts while it is open, and recover a lost one from the sellers.
         // Disputes on anything that is not a Shop order are ignored.
         await handleDisputeEvent(supabase, event.data.object as Stripe.Dispute)
+        break
+      case 'refund.created':
+      case 'refund.updated':
+      case 'refund.failed':
+      case 'charge.refund.updated':
+        // Shop orders (sweep M2): a refund of ours that failed at the bank,
+        // or one made in the Stripe Dashboard that the books don't know.
+        await handleRefundEvent(supabase, event.type, event.data.object as Stripe.Refund)
         break
       case 'invoice.payment_failed':
         await handlePaymentFailed(supabase, event.data.object as Stripe.Invoice)

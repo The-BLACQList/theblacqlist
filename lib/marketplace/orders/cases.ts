@@ -277,11 +277,26 @@ export async function refundCase(
   let refundRowId: string | null = null
   let owed = 0
   if (c.kind === 'cancel_request') {
-    const r = await refundPart(service, c.seller_order_id, 'buyer_request')
-    if (!r.ok) return r
-    refundCents = r.refundCents
-    const { data: row } = await service.from('refunds').select('id').eq('request_key', `cancel:${c.seller_order_id}`).maybeSingle()
-    refundRowId = row?.id ?? null
+    // A retry after the part was canceled but the case didn't close: the
+    // cancel's refund is already there, so only the case is left to settle.
+    const [{ data: done }, { data: partNow }] = await Promise.all([
+      service
+        .from('refunds')
+        .select('id, amount_cents, status')
+        .eq('request_key', `cancel:${c.seller_order_id}`)
+        .maybeSingle(),
+      service.from('seller_orders').select('fulfillment_status').eq('id', c.seller_order_id).maybeSingle(),
+    ])
+    if (done?.status === 'succeeded' && partNow?.fulfillment_status === 'canceled') {
+      refundCents = done.amount_cents
+      refundRowId = done.id
+    } else {
+      const r = await refundPart(service, c.seller_order_id, 'buyer_request')
+      if (!r.ok) return r
+      refundCents = r.refundCents
+      const { data: row } = await service.from('refunds').select('id').eq('request_key', `cancel:${c.seller_order_id}`).maybeSingle()
+      refundRowId = row?.id ?? null
+    }
   } else {
     const r = await refundSellerOrder(service, {
       partId: c.seller_order_id,
@@ -298,7 +313,7 @@ export async function refundCase(
     owed = r.owedCents
   }
 
-  await service
+  const { error: caseErr } = await service
     .from('order_cases')
     .update({
       status: 'resolved_refund',
@@ -309,6 +324,12 @@ export async function refundCase(
     })
     .eq('id', c.id)
     .in('status', OPEN)
+  if (caseErr) {
+    // The refund stands (its key makes a second try a no-op); the case stays
+    // open and keeps the part's payout held until the retry closes it.
+    console.error(`[case] ${c.id} refunded but not closed (${caseErr.code})`)
+    return { ok: false, error: 'The refund went through but the request did not close. Please try again.' }
+  }
   await closeQueueItem(service, c.id, 'resolved')
 
   // A cancel already sent the canceled emails.

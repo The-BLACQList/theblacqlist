@@ -55,6 +55,8 @@ export function fakeService(opts: {
         in: filter('in'),
         is: filter('is'),
         lt: filter('lt'),
+        gt: filter('gt'),
+        contains: filter('contains'),
         lte: filter('lte'),
         gte: filter('gte'),
         neq: filter('neq'),

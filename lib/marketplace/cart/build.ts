@@ -46,6 +46,27 @@ export interface Normalized {
 }
 
 /**
+ * One line per variant (per cart or saved-for-later). A guest cart lives in
+ * the browser, so two lines for one variant can come back; each would pass
+ * the stock cap alone, and checkout keys its items by variant.
+ */
+function mergeDuplicates(lines: StoredLine[]): StoredLine[] {
+  const at = new Map<string, number>()
+  const out: StoredLine[] = []
+  for (const line of lines) {
+    const key = `${line.variantId}:${line.savedForLater ? 1 : 0}`
+    const i = at.get(key)
+    if (i === undefined) {
+      at.set(key, out.length)
+      out.push(line)
+    } else {
+      out[i] = { ...out[i]!, quantity: out[i]!.quantity + line.quantity }
+    }
+  }
+  return out
+}
+
+/**
  * Drops lines that can't be bought and lowers lines above stock, each with
  * one notice. Saved lines stay put: one that can't be bought shows as
  * unavailable there, and one above stock is lowered without a notice. A line
@@ -53,7 +74,7 @@ export interface Normalized {
  */
 export function normalizeLines(lines: StoredLine[], catalog: CartCatalog): Normalized {
   const out: Normalized = { lines: [], removed: [], lowered: [], notices: [] }
-  for (const line of lines) {
+  for (const line of mergeDuplicates(lines)) {
     const v = catalog.variants.get(line.variantId)
     const reason = unsellableReason(v)
     if (!v || (reason && !line.savedForLater)) {

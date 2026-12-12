@@ -170,6 +170,12 @@ describe('unsellableReason and lineCap', () => {
 })
 
 describe('normalizeLines', () => {
+  it('two lines for one variant become one, still capped at stock (sweep)', () => {
+    const out = normalizeLines([line(id(1), 2), line(id(3), 1), line(id(1), 2), line(id(1), 1, true)], CATALOG)
+    expect(out.lines).toEqual([line(id(1), 3), line(id(3), 1), line(id(1), 1, true)])
+    expect(out.lowered).toEqual([{ variantId: id(1), quantity: 3 }])
+  })
+
   it('a variant set to 0 is dropped on the next read, with a notice', () => {
     const cat = catalog([{ ...V1, available: 0 }, V2, V3])
     const out = normalizeLines([line(id(1), 2), line(id(3), 1)], cat)
