@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 
 import { CartClient } from '@/components/marketplace/cart/CartClient'
 import { getCartForUser } from '@/lib/marketplace/cart/getCart'
+import { guestCheckoutOpen } from '@/lib/marketplace/orders/guestLink'
 import { isShopSelling } from '@/lib/marketplace/purchasable'
 import { createClient } from '@/lib/supabase/server'
 
@@ -29,7 +30,7 @@ export default async function CartPage() {
   return (
     <div className="min-h-screen bg-off-white">
       <div className="mx-auto max-w-6xl px-4 py-8 md:px-6 lg:px-8">
-        <CartClient signedIn={!!user} initialView={initialView} />
+        <CartClient signedIn={!!user} guestCheckout={guestCheckoutOpen()} initialView={initialView} />
       </div>
     </div>
   )

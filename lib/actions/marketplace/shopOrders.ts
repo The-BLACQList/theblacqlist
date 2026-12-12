@@ -14,6 +14,7 @@ import { easternDate } from '@/lib/marketplace/orders/businessDays'
 import { orderPath } from '@/lib/marketplace/orders/constants'
 import { emailDelayNotice, emailShipped, refundPart } from '@/lib/marketplace/orders/parts'
 import { NEW_SELLER_HOLD_DAYS, isCarrier, normalizeTracking, revisedDateProblem } from '@/lib/marketplace/fulfilment'
+import { GUEST_TOKEN_FIELD } from '@/lib/marketplace/orders/guestLink'
 import { ownedPart } from '@/lib/marketplace/orders/owned'
 import { createServiceClient } from '@/lib/supabase/server'
 
@@ -103,7 +104,7 @@ export async function setRevisedShipByAction(_prev: unknown, fd: FormData): Prom
 
 /** "Cancel for a Full Refund", offered once the delay notice has gone out. */
 export async function cancelForRefundAction(_prev: unknown, fd: FormData): Promise<ShopOrderState> {
-  const part = await ownedPart(str(fd, 'seller_order_id'), 'buyer')
+  const part = await ownedPart(str(fd, 'seller_order_id'), 'buyer', str(fd, GUEST_TOKEN_FIELD))
   if (!part) return { error: NOT_FOUND }
   const service = createServiceClient()
   const { data: row } = await service
@@ -121,7 +122,7 @@ export async function cancelForRefundAction(_prev: unknown, fd: FormData): Promi
 }
 
 export async function markDeliveredAction(_prev: unknown, fd: FormData): Promise<ShopOrderState> {
-  const part = await ownedPart(str(fd, 'seller_order_id'), 'buyer')
+  const part = await ownedPart(str(fd, 'seller_order_id'), 'buyer', str(fd, GUEST_TOKEN_FIELD))
   if (!part) return { error: NOT_FOUND }
   const service = createServiceClient()
   const { data } = await service

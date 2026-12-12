@@ -10,12 +10,13 @@ import { fakeService, type FakeQuery } from './helpers/fakeService'
 
 const h = vi.hoisted(() => ({
   getCartForUser: vi.fn(),
+  quoteLines: vi.fn(),
   create: vi.fn(),
   expire: vi.fn(),
   retrieve: vi.fn(),
 }))
 
-vi.mock('@/lib/marketplace/cart/getCart', () => ({ getCartForUser: h.getCartForUser }))
+vi.mock('@/lib/marketplace/cart/getCart', () => ({ getCartForUser: h.getCartForUser, quoteLines: h.quoteLines }))
 vi.mock('@/lib/stripe/client', () => ({
   stripe: { checkout: { sessions: { create: h.create, expire: h.expire, retrieve: h.retrieve } } },
 }))
@@ -23,6 +24,7 @@ vi.mock('@/lib/stripe/client', () => ({
 import type { CartLine, CartShop, CartView } from '@/lib/marketplace/cart/types'
 import { DIGITAL_CONSENT_TEXT, TAX_CODE_DIGITAL, TAX_CODE_PHYSICAL, TAX_CODE_SHIPPING, TERMS_VERSION } from '@/lib/marketplace/orders/constants'
 import { abandonSession, startCheckout, type CheckoutRequest } from '@/lib/marketplace/orders/checkout'
+import { guestToken } from '@/lib/marketplace/orders/guestLink'
 import { PUBLIC_REF_PATTERN } from '@/lib/marketplace/orders/publicRef'
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -312,6 +314,68 @@ describe('startCheckout: failures', () => {
     expect(h.expire).toHaveBeenCalledWith('cs_test_old')
     expect(fake.rpcs[0]).toEqual({ name: 'cancel_pending_order', args: { p_session: 'cs_test_old' } })
     expect(fake.rpcs[1]!.name).toBe('reserve_stock')
+  })
+})
+
+describe('startCheckout: guest checkout', () => {
+  beforeEach(() => {
+    process.env.ORDER_LINK_SECRET = 'test-secret-that-is-long-enough-0123456789'
+    h.quoteLines.mockResolvedValue({ view: CART, lines: [] })
+  })
+
+  const guest = (fake: ReturnType<typeof db>, request: CheckoutRequest = requestFor(CART)) =>
+    startCheckout({ supabase, service: fake.client as never, userId: null, email: null, request })
+
+  it('prices the lines the browser sent, never a saved cart', async () => {
+    const fake = db()
+    const res = await guest(fake)
+    expect(res.ok).toBe(true)
+    expect(h.getCartForUser).not.toHaveBeenCalled()
+    expect(h.quoteLines).toHaveBeenCalledWith(
+      requestFor(CART).lines.map((l) => ({ ...l, savedForLater: false }))
+    )
+  })
+
+  it('writes an order with no profile and no email yet, and lets Stripe ask for the email', async () => {
+    const fake = db()
+    const res = await guest(fake)
+    if (!res.ok) throw new Error('expected ok')
+    const order = fake.queries.find((q) => q.table === 'orders' && q.op === 'insert')!.rows as Record<string, unknown>
+    expect(order).toMatchObject({ profile_id: null, email: '' })
+    const params = h.create.mock.calls[0]![0] as Record<string, unknown>
+    expect(params).not.toHaveProperty('customer_email')
+    expect(params.success_url).toBe(
+      `https://staging.example.com/orders/${res.publicRef}?placed=1&t=${guestToken(res.publicRef)}`
+    )
+  })
+
+  it('touches no earlier sessions (a guest has none we can find)', async () => {
+    const fake = db({ earlier: ['cs_test_old'] })
+    await guest(fake)
+    expect(h.expire).not.toHaveBeenCalled()
+    expect(fake.queries.some((q) => q.table === 'orders' && q.op === 'select')).toBe(false)
+  })
+
+  it('answers CART_CHANGED when the fresh price differs from what the browser showed', async () => {
+    const fake = db()
+    expect(await guest(fake, requestFor(CART, { totalCents: 1 }))).toMatchObject({ code: 'CART_CHANGED', view: CART })
+    expect(fake.queries.some((q) => q.op === 'insert')).toBe(false)
+  })
+
+  it('SOLD_OUT re-prices the same lines for the fresh cart', async () => {
+    const fresh = view([shop(100, [line(1, 'physical', 2500, 1)], 600)], ['Only 1 of Product 1 is left.'])
+    h.quoteLines.mockResolvedValueOnce({ view: CART, lines: [] }).mockResolvedValueOnce({ view: fresh, lines: [] })
+    const res = await guest(db({ reserveError: { code: 'P0001', message: 'insufficient_stock' } }))
+    expect(res).toEqual({ ok: false, status: 409, code: 'SOLD_OUT', view: fresh })
+    expect(h.quoteLines).toHaveBeenCalledTimes(2)
+  })
+
+  it('a signed-in checkout still sends its email and a plain return link', async () => {
+    const res = await run(db())
+    if (!res.ok) throw new Error('expected ok')
+    const params = h.create.mock.calls[0]![0] as Record<string, unknown>
+    expect(params.customer_email).toBe('shopper@example.com')
+    expect(params.success_url).toBe(`https://staging.example.com/orders/${res.publicRef}?placed=1`)
   })
 })
 

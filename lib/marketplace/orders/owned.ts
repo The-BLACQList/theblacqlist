@@ -2,10 +2,14 @@ import 'server-only'
 
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 
+import { buyerMayAct } from './guestLink'
+
 // Tickets 227/228. Who may press a button on one part of an order: the
 // seller who owns the page the part belongs to, or the shopper who owns the
 // order. Checked with the signed-in user; the writes then use the service
 // role. Not a 'use server' file, so none of this is callable from a browser.
+// Guest checkout: a guest order's shopper is the holder of its link token
+// (guestLink.ts), passed in by the order page's forms.
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -15,7 +19,8 @@ export interface OwnedPart {
   ship_by: string | null
   revised_ship_by: string | null
   fulfillment_status: string
-  userId: string
+  /** Null for a guest who opened the order with its link token. */
+  userId: string | null
   order: { id: string; public_ref: string; email: string; profile_id: string | null }
 }
 
@@ -40,11 +45,14 @@ export async function ownsListing(listingId: string, userId: string): Promise<bo
   return !!listing
 }
 
-/** The part, when the signed-in user owns its page ('seller') or its order ('buyer'). */
-export async function ownedPart(partId: string, as: 'seller' | 'buyer'): Promise<OwnedPart | null> {
+/**
+ * The part, when the signed-in user owns its page ('seller') or its order
+ * ('buyer'). A guest order's shopper passes the link token instead.
+ */
+export async function ownedPart(partId: string, as: 'seller' | 'buyer', guestToken?: string | null): Promise<OwnedPart | null> {
   if (!UUID.test(partId)) return null
   const userId = await signedInUserId()
-  if (!userId) return null
+  if (!userId && !(as === 'buyer' && guestToken)) return null
   const service = createServiceClient()
   const { data: part } = await service
     .from('seller_orders')
@@ -54,8 +62,8 @@ export async function ownedPart(partId: string, as: 'seller' | 'buyer'): Promise
   if (!part) return null
   const order = part.orders as unknown as OwnedPart['order']
   if (as === 'buyer') {
-    if (order.profile_id !== userId) return null
-  } else if (!(await ownsListing(part.listing_id, userId))) {
+    if (!buyerMayAct(order, userId, guestToken)) return null
+  } else if (!userId || !(await ownsListing(part.listing_id, userId))) {
     return null
   }
   return {

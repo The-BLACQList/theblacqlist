@@ -7,7 +7,8 @@
 //   Seller (/dashboard/orders): Answer, Refund (on a case or on its own),
 //   and a note for the bank on a card dispute.
 //
-// Who may press each is checked with the signed-in user (owned.ts); the
+// Who may press each is checked with the signed-in user (owned.ts), or for a
+// guest order the link token the order page puts in each form; the
 // writes go through the service role and the SECURITY DEFINER functions,
 // which check the state rules again.
 
@@ -19,6 +20,7 @@ import { answerCase, escalateCase, isCaseKind, loadCase, openCase, refundCase, w
 import { orderPath } from '@/lib/marketplace/orders/constants'
 import { saveDisputeNote } from '@/lib/marketplace/orders/disputes'
 import { refundDigital } from '@/lib/marketplace/orders/downloads'
+import { GUEST_TOKEN_FIELD } from '@/lib/marketplace/orders/guestLink'
 import { UUID, ownedPart, ownsListing, signedInUserId } from '@/lib/marketplace/orders/owned'
 import { emailRefund } from '@/lib/marketplace/orders/refundEmails'
 import { createServiceClient } from '@/lib/supabase/server'
@@ -50,12 +52,12 @@ function scopeFrom(fd: FormData): RefundScope | { error: string } {
 }
 
 /** The case and its part, when the signed-in user is its shopper or its seller. */
-async function ownedCase(caseId: string, as: 'seller' | 'buyer') {
+async function ownedCase(caseId: string, as: 'seller' | 'buyer', guestToken?: string) {
   if (!UUID.test(caseId)) return null
   const service = createServiceClient()
   const c = await loadCase(service, caseId)
   if (!c) return null
-  const part = await ownedPart(c.seller_order_id, as)
+  const part = await ownedPart(c.seller_order_id, as, guestToken)
   if (!part) return null
   return { c, part, service }
 }
@@ -63,7 +65,7 @@ async function ownedCase(caseId: string, as: 'seller' | 'buyer') {
 // ─── Shopper ─────────────────────────────────────────────────────────────────
 
 export async function openCaseAction(_prev: unknown, fd: FormData): Promise<ProtectionState> {
-  const part = await ownedPart(str(fd, 'seller_order_id'), 'buyer')
+  const part = await ownedPart(str(fd, 'seller_order_id'), 'buyer', str(fd, GUEST_TOKEN_FIELD))
   if (!part) return { error: NOT_FOUND }
   const kind = str(fd, 'kind')
   if (!isCaseKind(kind)) return { error: 'Pick What Went Wrong.' }
@@ -94,7 +96,7 @@ export async function openCaseAction(_prev: unknown, fd: FormData): Promise<Prot
 }
 
 export async function withdrawCaseAction(_prev: unknown, fd: FormData): Promise<ProtectionState> {
-  const owned = await ownedCase(str(fd, 'case_id'), 'buyer')
+  const owned = await ownedCase(str(fd, 'case_id'), 'buyer', str(fd, GUEST_TOKEN_FIELD))
   if (!owned) return { error: NOT_FOUND }
   const res = await withdrawCase(owned.service, owned.c, new Date())
   if (!res.ok) return { error: res.error }
@@ -104,7 +106,7 @@ export async function withdrawCaseAction(_prev: unknown, fd: FormData): Promise<
 
 /** After the shop answered: hand it to our team. */
 export async function escalateCaseAction(_prev: unknown, fd: FormData): Promise<ProtectionState> {
-  const owned = await ownedCase(str(fd, 'case_id'), 'buyer')
+  const owned = await ownedCase(str(fd, 'case_id'), 'buyer', str(fd, GUEST_TOKEN_FIELD))
   if (!owned) return { error: NOT_FOUND }
   const { c } = owned
   if (c.escalated_at) return { ok: true, message: 'Our Team Already Has This.' }
@@ -120,11 +122,12 @@ export async function escalateCaseAction(_prev: unknown, fd: FormData): Promise<
 /** A digital item, before its first download and within 3 days. */
 export async function refundDigitalAction(_prev: unknown, fd: FormData): Promise<ProtectionState> {
   const userId = await signedInUserId()
+  const guestToken = str(fd, GUEST_TOKEN_FIELD)
   const partId = str(fd, 'seller_order_id')
-  if (!userId || !UUID.test(partId)) return { error: NOT_FOUND }
+  if ((!userId && !guestToken) || !UUID.test(partId)) return { error: NOT_FOUND }
   const service = createServiceClient()
-  const res = await refundDigital(service, { partId, userId, now: new Date() })
-  const part = await ownedPart(partId, 'buyer')
+  const res = await refundDigital(service, { partId, userId, guestToken, now: new Date() })
+  const part = await ownedPart(partId, 'buyer', guestToken)
   if (part) refresh(part.order.public_ref)
   if (!res.ok) return { error: res.error }
   return { ok: true, message: 'Refunded. It Shows on Your Statement in 5 to 10 Business Days.' }
@@ -143,7 +146,8 @@ export async function answerCaseAction(_prev: unknown, fd: FormData): Promise<Pr
 
 export async function refundCaseAction(_prev: unknown, fd: FormData): Promise<ProtectionState> {
   const owned = await ownedCase(str(fd, 'case_id'), 'seller')
-  if (!owned) return { error: NOT_FOUND }
+  // A seller is always signed in; userId is null only for a guest shopper.
+  if (!owned?.part.userId) return { error: NOT_FOUND }
   const scope = scopeFrom(fd)
   if ('error' in scope) return scope
   const res = await refundCase(owned.service, owned.c, { by: 'seller', scope, createdBy: owned.part.userId })

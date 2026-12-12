@@ -49,7 +49,7 @@ export async function orderHoldAction(_prev: AdminOrderState, fd: FormData): Pro
   if (error) return { ok: false, error: 'Something went wrong. Please try again.' }
   // Released from a hold made at payment: the downloads email was waiting (228).
   if (!hold && before.needs_review) {
-    const { data: order } = await service.from('orders').select('id, public_ref, email').eq('id', orderId).maybeSingle()
+    const { data: order } = await service.from('orders').select('id, public_ref, email, profile_id').eq('id', orderId).maybeSingle()
     if (order) {
       await grantDownloads(service, order, { email: false })
       await emailDigitalReady(service, order)

@@ -89,11 +89,11 @@ export async function adminRefundAction(_prev: AdminCaseState, fd: FormData): Pr
   const service = createServiceClient()
   const { data: part } = await service
     .from('seller_orders')
-    .select('id, listing_id, refunded_cents, orders!inner(public_ref, email)')
+    .select('id, listing_id, refunded_cents, orders!inner(public_ref, email, profile_id)')
     .eq('id', partId)
     .maybeSingle()
   if (!part) return { ok: false, error: 'Order not found.' }
-  const order = part.orders as unknown as { public_ref: string; email: string }
+  const order = part.orders as unknown as { public_ref: string; email: string; profile_id: string | null }
 
   const r = await refundSellerOrder(service, {
     partId,

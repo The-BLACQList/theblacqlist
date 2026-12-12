@@ -13,7 +13,7 @@ import { getAppUrl } from '@/lib/env'
 import { sellerContact } from '@/lib/marketplace/reviewDecisions'
 import type { Database } from '@/lib/supabase/types'
 
-import { orderPath } from './constants'
+import { buyerOrderUrl } from './guestLink'
 import { safely } from './notify'
 
 // Ticket 228. The two emails a plain refund sends (a seller's refund, a
@@ -28,7 +28,7 @@ export async function emailRefund(
   args: {
     partId: string
     listingId: string
-    order: { public_ref: string; email: string }
+    order: { public_ref: string; email: string; profile_id: string | null }
     amountCents: number
     owedCents: number
   }
@@ -49,7 +49,7 @@ export async function emailRefund(
         publicRef: args.order.public_ref,
         amountCents: args.amountCents,
         full,
-        orderUrl: `${getAppUrl()}${orderPath(args.order.public_ref)}`,
+        orderUrl: buyerOrderUrl(args.order),
       }),
     })
   )

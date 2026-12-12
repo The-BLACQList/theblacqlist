@@ -5,24 +5,30 @@ import type { Metadata } from 'next'
 import { formatCartCents } from '@/lib/marketplace/cart/build'
 import { formatShipBy } from '@/lib/marketplace/orders/businessDays'
 import { orderPath } from '@/lib/marketplace/orders/constants'
+import { GUEST_TOKEN_PARAM, guestMayOpen } from '@/lib/marketplace/orders/guestLink'
 import { PUBLIC_REF_PATTERN } from '@/lib/marketplace/orders/publicRef'
 import { isShopSelling } from '@/lib/marketplace/purchasable'
 import { autoCancelDate, carrierLabel, trackingUrl } from '@/lib/marketplace/fulfilment'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { CancelForRefundForm, MarkDeliveredForm } from '@/components/marketplace/orders/PartForms'
 
+import { ClearGuestCart } from './ClearGuestCart'
 import { PendingRefresh } from './PendingRefresh'
 import { PartProtection, type CaseRowView } from './Protection'
 
 // Ticket 226. The order page (board R3-3, step 2): where Stripe sends the
 // shopper after paying, and the link in the receipt email. Read with the
 // shopper's own client, so RLS shows an order to its buyer and no one else.
+// A guest order (no profile_id, guest checkout) opens with the ?t= link
+// token instead (guestLink.ts) and is read with the service role. No
+// referrer leaves this page, so the token never reaches a carrier's site.
 // Ticket 227 adds tracking, the late notice with Cancel for a Full Refund,
 // and Mark Delivered. Ticket 228 adds downloads, refunds and Ask for Help.
 
 export const metadata: Metadata = {
   title: 'Your Order',
   robots: { index: false, follow: false },
+  referrer: 'no-referrer',
 }
 
 export const dynamic = 'force-dynamic'
@@ -35,16 +41,33 @@ const CHIP: Record<string, { label: string; cls: string }> = {
   canceled: { label: 'Canceled', cls: 'bg-hairline text-charcoal' },
 }
 
-export default async function OrderPage({ params }: { params: Promise<{ ref: string }> }) {
+export default async function OrderPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ ref: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
   if (!isShopSelling()) notFound()
-  const { ref } = await params
+  const [{ ref }, query] = await Promise.all([params, searchParams])
   if (!PUBLIC_REF_PATTERN.test(ref)) notFound()
 
-  const supabase = await createClient()
+  const own = await createClient()
   const {
     data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) redirect(`/sign-in?next=${encodeURIComponent(orderPath(ref))}`)
+  } = await own.auth.getUser()
+
+  // A guest order with a good token reads with the service role; anything
+  // else is the shopper's own order under RLS, behind a sign-in.
+  const token = typeof query[GUEST_TOKEN_PARAM] === 'string' ? query[GUEST_TOKEN_PARAM] : null
+  let guestToken: string | undefined
+  if (token) {
+    const service = createServiceClient()
+    const { data: head } = await service.from('orders').select('public_ref, profile_id').eq('public_ref', ref).maybeSingle()
+    if (head && guestMayOpen(head, token)) guestToken = token
+  }
+  if (!guestToken && !user) redirect(`/sign-in?next=${encodeURIComponent(orderPath(ref))}`)
+  const supabase = guestToken ? createServiceClient() : own
 
   const { data: order } = await supabase
     .from('orders')
@@ -98,6 +121,7 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
     <div className="min-h-screen bg-off-white">
       <div className="mx-auto max-w-3xl px-4 py-8 md:px-6 lg:px-8">
         {pending && <PendingRefresh />}
+        {guestToken && query.placed === '1' && !canceled && <ClearGuestCart />}
         <p className="font-subhead text-xs font-bold uppercase tracking-[0.12em] text-charcoal-soft">Order {order.public_ref}</p>
         <h1 className="mt-1 font-headline text-3xl text-brand-black">
           {pending ? 'Finishing Your Payment' : canceled ? 'This Order Was Canceled' : 'Thanks for Your Order'}
@@ -155,7 +179,7 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
                       You can wait, or cancel this part for a full refund. If it hasn&apos;t shipped by{' '}
                       {formatShipBy(autoCancelDate(part.ship_by))}, we&apos;ll cancel it and refund you.
                     </p>
-                    <CancelForRefundForm partId={part.id} />
+                    <CancelForRefundForm partId={part.id} guestToken={guestToken} />
                   </div>
                 )}
                 {(part.fulfillment_status === 'shipped' || part.fulfillment_status === 'delivered') && part.tracking_number && (
@@ -163,7 +187,7 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
                 )}
                 {part.fulfillment_status === 'shipped' && (
                   <div className="mt-3">
-                    <MarkDeliveredForm partId={part.id} />
+                    <MarkDeliveredForm partId={part.id} guestToken={guestToken} />
                   </div>
                 )}
                 {part.fulfillment_status === 'canceled' && part.refunded_cents > 0 && (
@@ -191,6 +215,7 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
                     }
                     cases={(cases ?? []).filter((c) => c.seller_order_id === part.id) as CaseRowView[]}
                     now={now}
+                    guestToken={guestToken}
                   />
                 )}
               </section>

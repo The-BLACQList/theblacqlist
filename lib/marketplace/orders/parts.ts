@@ -25,7 +25,7 @@ import { refundSellerOrder } from '@/lib/marketplace/refunds'
 import type { Database } from '@/lib/supabase/types'
 
 import { formatShipBy } from './businessDays'
-import { orderPath } from './constants'
+import { buyerOrderUrl } from './guestLink'
 import { alertAdmins, safely } from './notify'
 
 // Ticket 227. One seller's part of an order: refunding it, and the emails
@@ -61,7 +61,7 @@ export async function refundPart(service: Service, partId: string, reason: Cance
 
   const { data: order } = await service
     .from('orders')
-    .select('id, public_ref, email, status, stripe_payment_intent_id')
+    .select('id, public_ref, email, profile_id, status, stripe_payment_intent_id')
     .eq('id', part.order_id)
     .maybeSingle()
   if (!order?.stripe_payment_intent_id || !(LIVE_ORDER as readonly string[]).includes(order.status)) {
@@ -104,7 +104,7 @@ export async function refundPart(service: Service, partId: string, reason: Cance
     return { ok: false, error: 'This order changed while we were refunding it. Our team will look.' }
   }
 
-  const orderUrl = `${getAppUrl()}${orderPath(order.public_ref)}`
+  const orderUrl = buyerOrderUrl(order)
   const contact = await sellerContact(service, part.listing_id).catch(() => ({ email: null, shopName: 'A Shop' }))
   await safely('canceled email (shopper)', () =>
     sendEmail({
@@ -141,7 +141,7 @@ export async function refundPart(service: Service, partId: string, reason: Cance
 
 interface PartRef {
   listing_id: string
-  order: { public_ref: string; email: string }
+  order: { public_ref: string; email: string; profile_id: string | null }
 }
 
 /** "Your order from X has shipped", with the carrier's tracking link. */
@@ -157,7 +157,7 @@ export async function emailShipped(service: Service, p: PartRef, carrier: string
         carrier: carrierLabel(carrier),
         trackingNumber: tracking,
         trackingUrl: trackingUrl(carrier, tracking),
-        orderUrl: `${getAppUrl()}${orderPath(p.order.public_ref)}`,
+        orderUrl: buyerOrderUrl(p.order),
       }),
     })
   )
@@ -180,7 +180,7 @@ export async function emailDelayNotice(
       shopName,
       revisedDate: revisedShipBy ? formatShipBy(revisedShipBy) : null,
       autoCancelDate: formatShipBy(autoCancelDate(p.ship_by)),
-      orderUrl: `${getAppUrl()}${orderPath(p.order.public_ref)}`,
+      orderUrl: buyerOrderUrl(p.order),
     }),
   })
 }

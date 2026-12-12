@@ -55,6 +55,7 @@ import { caseReadySubject } from '@/lib/email/templates/shop-order'
 import { DOWNLOAD_LIMIT_TEXT, downloadFile, grantFiles, selfRefundable } from '@/lib/marketplace/orders/downloads'
 import { DEFAULT_DISPUTE_FEE_CENTS, disputeFee, handleDisputeEvent, splitDispute } from '@/lib/marketplace/orders/disputes'
 import { GET as downloadRoute } from '@/app/api/orders/[ref]/download/[item]/route'
+import { guestToken } from '@/lib/marketplace/orders/guestLink'
 
 const PART = '22222222-2222-4222-8222-222222222222'
 const PART_B = '44444444-4444-4444-8444-444444444444'
@@ -583,6 +584,21 @@ describe('the download route', () => {
     expect(res.status).toBe(302)
     expect(res.headers.get('location')).toBe('https://files.example.com/signed')
     expect(res.headers.get('cache-control')).toBe('no-store')
+  })
+
+  it('lets a guest order download with its link token, and nothing else', async () => {
+    process.env.ORDER_LINK_SECRET = 'test-secret-that-is-long-enough-0123456789'
+    const order = { id: ORDER_ID, public_ref: REF, email: 'b@example.com', profile_id: null, status: 'paid', needs_review: false }
+    h.service = downloadWorld({ order }).client
+    const res = await call(REF, ITEM, `?file=${FILE}&t=${guestToken(REF)}`)
+    expect(res.status).toBe(302)
+    expect(res.headers.get('location')).toBe('https://files.example.com/signed')
+    // A wrong token is the same 404 as a wrong order, not a sign-in.
+    expect((await call(REF, ITEM, `?t=${'x'.repeat(32)}`)).status).toBe(404)
+    // A signed-in shopper's order never opens with a token.
+    h.service = downloadWorld().client
+    expect((await call(REF, ITEM, `?t=${guestToken(REF)}`)).status).toBe(404)
+    delete process.env.ORDER_LINK_SECRET
   })
 
   it('shows the reason when a download is closed', async () => {

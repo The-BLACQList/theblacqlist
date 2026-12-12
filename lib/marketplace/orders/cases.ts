@@ -22,7 +22,7 @@ import { sellerContact } from '@/lib/marketplace/reviewDecisions'
 import type { Database } from '@/lib/supabase/types'
 
 import { addBusinessDays, easternDate, formatShipBy } from './businessDays'
-import { orderPath } from './constants'
+import { buyerOrderUrl } from './guestLink'
 import { alertAdmins, safely } from './notify'
 import { refundPart } from './parts'
 
@@ -158,20 +158,20 @@ export async function loadCase(service: Service, caseId: string): Promise<CaseRo
 interface PartInfo {
   id: string
   listing_id: string
-  order: { id: string; public_ref: string; email: string }
+  order: { id: string; public_ref: string; email: string; profile_id: string | null }
 }
 
 async function partInfo(service: Service, partId: string): Promise<PartInfo | null> {
   const { data } = await service
     .from('seller_orders')
-    .select('id, listing_id, orders!inner(id, public_ref, email)')
+    .select('id, listing_id, orders!inner(id, public_ref, email, profile_id)')
     .eq('id', partId)
     .maybeSingle()
   if (!data) return null
   return { id: data.id, listing_id: data.listing_id, order: data.orders as unknown as PartInfo['order'] }
 }
 
-const orderUrl = (ref: string) => `${getAppUrl()}${orderPath(ref)}`
+const orderUrl = (order: PartInfo['order']) => buyerOrderUrl(order)
 
 // ─── Open ────────────────────────────────────────────────────────────────────
 
@@ -255,7 +255,7 @@ export async function answerCase(service: Service, c: CaseRow, note: string, now
       sendEmail({
         to: part.order.email,
         subject: caseReplySubject(part.order.public_ref),
-        react: CaseReplyEmail({ shopName, publicRef: part.order.public_ref, sellerNote: text, orderUrl: orderUrl(part.order.public_ref) }),
+        react: CaseReplyEmail({ shopName, publicRef: part.order.public_ref, sellerNote: text, orderUrl: orderUrl(part.order) }),
       })
     )
   }
@@ -340,12 +340,12 @@ async function emailRefundOutcome(
         ? {
             to: part.order.email,
             subject: refundedSubject(contact.shopName),
-            react: RefundedEmail({ shopName: contact.shopName, publicRef: ref, amountCents: refundCents, full, orderUrl: orderUrl(ref) }),
+            react: RefundedEmail({ shopName: contact.shopName, publicRef: ref, amountCents: refundCents, full, orderUrl: orderUrl(part.order) }),
           }
         : {
             to: part.order.email,
             subject: caseDecidedSubject(ref),
-            react: CaseDecidedEmail({ publicRef: ref, refundCents, note, buttonUrl: orderUrl(ref) }),
+            react: CaseDecidedEmail({ publicRef: ref, refundCents, note, buttonUrl: orderUrl(part.order) }),
           }
     )
   )
@@ -453,7 +453,7 @@ export async function decideNoRefund(service: Service, c: CaseRow, adminId: stri
       sendEmail({
         to: part.order.email,
         subject: caseDecidedSubject(ref),
-        react: CaseDecidedEmail({ publicRef: ref, refundCents: 0, note: text, buttonUrl: orderUrl(ref) }),
+        react: CaseDecidedEmail({ publicRef: ref, refundCents: 0, note: text, buttonUrl: orderUrl(part.order) }),
       })
     )
     const contact = await sellerContact(service, part.listing_id).catch(() => ({ email: null, shopName: 'A Shop' }))

@@ -34,9 +34,12 @@ function PartForm({
   confirm,
   children,
   testId,
+  guestToken,
 }: {
   action: Action
   partId: string
+  /** A guest order's link token (guestLink.ts). */
+  guestToken?: string
   submit: string
   quiet?: boolean
   /** Asked before sending, for the buttons that can't be undone. */
@@ -55,6 +58,7 @@ function PartForm({
       data-testid={testId}
     >
       <input type="hidden" name="seller_order_id" value={partId} />
+      {guestToken && <input type="hidden" name="guest_token" value={guestToken} />}
       {children}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={pending || (!!state && 'ok' in state)} className={quiet ? QUIET : BUTTON}>
@@ -125,11 +129,12 @@ export function RevisedShipByForm({ partId, min, max }: { partId: string; min: s
   )
 }
 
-export function CancelForRefundForm({ partId }: { partId: string }) {
+export function CancelForRefundForm({ partId, guestToken }: { partId: string; guestToken?: string }) {
   return (
     <PartForm
       action={cancelForRefundAction}
       partId={partId}
+      guestToken={guestToken}
       submit="Cancel for a Full Refund"
       confirm="Cancel this part of your order? We refund its items, shipping and tax to your card."
       testId="cancel-refund-form"
@@ -137,6 +142,15 @@ export function CancelForRefundForm({ partId }: { partId: string }) {
   )
 }
 
-export function MarkDeliveredForm({ partId }: { partId: string }) {
-  return <PartForm action={markDeliveredAction} partId={partId} submit="Mark Delivered" quiet testId="mark-delivered-form" />
+export function MarkDeliveredForm({ partId, guestToken }: { partId: string; guestToken?: string }) {
+  return (
+    <PartForm
+      action={markDeliveredAction}
+      partId={partId}
+      guestToken={guestToken}
+      submit="Mark Delivered"
+      quiet
+      testId="mark-delivered-form"
+    />
+  )
 }

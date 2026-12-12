@@ -163,9 +163,21 @@ export function RefundFields({ leftCents }: { leftCents: number }) {
 
 // ─── Shopper ─────────────────────────────────────────────────────────────────
 
-export function OpenCaseForm({ partId, kinds }: { partId: string; kinds: { kind: string; label: string }[] }) {
+/** A guest order's link token rides along as a hidden field (guestLink.ts). */
+const withGuest = (hidden: Record<string, string>, guestToken?: string) =>
+  guestToken ? { ...hidden, guest_token: guestToken } : hidden
+
+export function OpenCaseForm({
+  partId,
+  kinds,
+  guestToken,
+}: {
+  partId: string
+  kinds: { kind: string; label: string }[]
+  guestToken?: string
+}) {
   return (
-    <ActionForm action={openCaseAction} hidden={{ seller_order_id: partId }} submit="Send to the Shop" testId="open-case-form" photos>
+    <ActionForm action={openCaseAction} hidden={withGuest({ seller_order_id: partId }, guestToken)} submit="Send to the Shop" testId="open-case-form" photos>
       <label className={LABEL}>
         What Went Wrong
         <select name="kind" required className={`${INPUT} mt-1 h-11`} defaultValue={kinds[0]?.kind}>
@@ -185,11 +197,11 @@ export function OpenCaseForm({ partId, kinds }: { partId: string; kinds: { kind:
   )
 }
 
-export function WithdrawCaseForm({ caseId }: { caseId: string }) {
+export function WithdrawCaseForm({ caseId, guestToken }: { caseId: string; guestToken?: string }) {
   return (
     <ActionForm
       action={withdrawCaseAction}
-      hidden={{ case_id: caseId }}
+      hidden={withGuest({ case_id: caseId }, guestToken)}
       submit="Close My Request"
       quiet
       confirm="Close this request? You can open a new one later if it is still in time."
@@ -198,22 +210,22 @@ export function WithdrawCaseForm({ caseId }: { caseId: string }) {
   )
 }
 
-export function EscalateCaseForm({ caseId }: { caseId: string }) {
+export function EscalateCaseForm({ caseId, guestToken }: { caseId: string; guestToken?: string }) {
   return (
     <ActionForm
       action={escalateCaseAction}
-      hidden={{ case_id: caseId }}
+      hidden={withGuest({ case_id: caseId }, guestToken)}
       submit="Ask The BLACQList to Decide"
       testId="escalate-case-form"
     />
   )
 }
 
-export function RefundDigitalForm({ partId }: { partId: string }) {
+export function RefundDigitalForm({ partId, guestToken }: { partId: string; guestToken?: string }) {
   return (
     <ActionForm
       action={refundDigitalAction}
-      hidden={{ seller_order_id: partId }}
+      hidden={withGuest({ seller_order_id: partId }, guestToken)}
       submit="Refund Items Not Downloaded"
       quiet
       confirm="Refund the digital items you have not downloaded? Their downloads close."
