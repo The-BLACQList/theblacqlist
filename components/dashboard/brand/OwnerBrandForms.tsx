@@ -109,7 +109,7 @@ export function OwnerProductForm({
   const e = errs(state)
   const id = (f: string) => `${f}-${product.id}`
   return (
-    <form action={action} className="space-y-4 rounded-xl border border-charcoal/10 bg-white p-5">
+    <form action={action} className="space-y-4">
       <input type="hidden" name="brand_id" value={brandId} />
       <input type="hidden" name="product_id" value={product.id} />
       <h3 className="font-subhead text-base font-semibold text-brand-black">{product.name}</h3>

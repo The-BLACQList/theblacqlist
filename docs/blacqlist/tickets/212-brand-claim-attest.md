@@ -1,6 +1,6 @@
 # Ticket 212: A brand claims its directory entry and attests
 
-**Phase:** V1.5 · **Priority:** P2 · **Status:** Built, PR into `staging/shop` (not main), 2026-12-11
+**Phase:** V1.5 · **Priority:** P2 · **Status:** Merged #528 `f7556450` (+ #529 `c665072d`) into `staging/shop` (not main), 2026-12-11
 **Depends on:** 211
 **Gates:** one small migration after all (a claims table, see Built), staging first under GATE-DATA. The attest wording follows the #248 Terms §4 pattern. `[Needs professional review]` Counsel should approve the attest text before it goes live.
 **Decision record:** 2026-11-08, Q1 C. The brand attests in order to claim its entry.

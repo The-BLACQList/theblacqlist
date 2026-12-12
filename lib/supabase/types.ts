@@ -5630,6 +5630,153 @@ export type Database = {
           },
         ]
       }
+      stockists: {
+        Row: {
+          brand_updated_at: string | null
+          created_at: string
+          directory_product_id: string | null
+          id: string
+          marketplace_product_id: string | null
+          reported_missing_at: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          source: string
+          status: string
+          store_id: string
+          submitted_by: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          brand_updated_at?: string | null
+          created_at?: string
+          directory_product_id?: string | null
+          id?: string
+          marketplace_product_id?: string | null
+          reported_missing_at?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source: string
+          status?: string
+          store_id: string
+          submitted_by?: string | null
+          updated_at?: string
+        }
+        Update: {
+          brand_updated_at?: string | null
+          created_at?: string
+          directory_product_id?: string | null
+          id?: string
+          marketplace_product_id?: string | null
+          reported_missing_at?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          source?: string
+          status?: string
+          store_id?: string
+          submitted_by?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stockists_directory_product_id_fkey"
+            columns: ["directory_product_id"]
+            isOneToOne: false
+            referencedRelation: "directory_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stockists_marketplace_product_id_fkey"
+            columns: ["marketplace_product_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_products"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stockists_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stores: {
+        Row: {
+          address: string | null
+          banner: string | null
+          city: string | null
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          lat: number | null
+          lng: number | null
+          match_key: string | null
+          name: string
+          state: string | null
+          status: string
+          updated_at: string
+          updated_by: string | null
+          url: string | null
+          zip: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          banner?: string | null
+          city?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          lat?: number | null
+          lng?: number | null
+          match_key?: string | null
+          name: string
+          state?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          url?: string | null
+          zip?: string | null
+        }
+        Update: {
+          address?: string | null
+          banner?: string | null
+          city?: string | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          lat?: number | null
+          lng?: number | null
+          match_key?: string | null
+          name?: string
+          state?: string | null
+          status?: string
+          updated_at?: string
+          updated_by?: string | null
+          url?: string | null
+          zip?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stores_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stores_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       stripe_events_processed: {
         Row: {
           event_type: string
@@ -6542,6 +6689,13 @@ export type Database = {
           impressions: number
           placement_id: string
         }[]
+      }
+      stockist_product_owned: {
+        Args: {
+          p_directory_product_id: string
+          p_marketplace_product_id: string
+        }
+        Returns: boolean
       }
       suggest_us_places: {
         Args: {

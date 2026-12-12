@@ -58,6 +58,10 @@ export type RateLimitBucket =
   | 'listing_report'
   // The Shop cart (ticket 225): add, change, quote and merge.
   | 'cart'
+  // "Tell us it's not there" on a stockist row (ticket 213): per IP per row,
+  // and per IP overall.
+  | 'stockist_report'
+  | 'stockist_report_ip'
 
 const DEFAULT_WINDOW_SECONDS = 60
 
