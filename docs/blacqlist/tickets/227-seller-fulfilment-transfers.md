@@ -1,6 +1,6 @@
 # Ticket 227: Seller orders, shipping, the Mail Order Rule clock and transfers
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** PR open into `staging/shop` (not main), 2026-12-11; migration `20261228000000` applied to staging only
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged into `staging/shop` #522 (`27c7c7ab`), 2026-12-11; migration `20261228000000` applied to staging only
 **Depends on:** 224, 226
 **Gates:**
 - No new table beyond 226. A cron entry in `vercel.ts`.
