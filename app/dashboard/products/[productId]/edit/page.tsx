@@ -12,6 +12,7 @@ import { ProductEditor, type EditorProduct } from '@/components/marketplace/edit
 import type { EditorOption, EditorVariant } from '@/components/marketplace/editor/VariantsEditor'
 import { ProductPhotos, type EditorPhoto } from '@/components/marketplace/editor/ProductPhotos'
 import { ProductFilesPanel } from '@/components/marketplace/editor/ProductFilesPanel'
+import { WhereToBuy } from '@/components/marketplace/stockists/WhereToBuy'
 import { updateProductAction } from '@/lib/actions/marketplace/updateProduct'
 import { variantLabel } from '@/lib/marketplace/productSchema'
 import { STAGE_LABELS, productStage } from '@/lib/marketplace/productReview'
@@ -233,6 +234,13 @@ export default async function EditProductPage({ params, searchParams }: Props) {
           shippingProfiles={profiles ?? []}
         />
       </div>
+
+      {/* Ticket 213: stores that carry it. A download has no shelf. */}
+      {kind === 'physical' && (
+        <div className="rounded-xl border border-charcoal/10 bg-white p-6">
+          <WhereToBuy product={{ kind: 'marketplace', id: product.id }} returnPath={`/dashboard/products/${product.id}/edit`} />
+        </div>
+      )}
     </div>
   )
 }

@@ -204,8 +204,8 @@
 | [205](205-title-case.md) | Title Case across the site | V1.5 | P1 | — | Done | Founder 2026-11-14; PR #333 merged 2026-11-15 (6b3434b); migration applied staging and prod |
 | [210](210-shop-label-and-hero.md) | Call it Shop, and fix the Marketplace hero line | V1.5 | P1 | none | Merged #510 into `staging/shop` | Shop workshop Q8 A; copy only; was workshop 183 |
 | [211](211-brand-directory.md) | Brand directory, departments and price ranges | V1.5 | P1 | none | Merged #511 into `staging/shop` | Shop workshop Q1 C, Q2 B; migration at GATE-DATA; counsel on the source rule |
-| [212](212-brand-claim-attest.md) | A brand claims its directory entry and attests | V1.5 | P2 | 211 | Built, PR into `staging/shop` | Shop workshop Q1 C; attest text needs counsel; new `directory_brand_claims` table (staging) |
-| [213](213-stores-and-stockists.md) | Stores and stockists, added by the brand and reviewed | V1.5 | P1 | 211 | Ready | Shop workshop Q4 A; migration at GATE-DATA |
+| [212](212-brand-claim-attest.md) | A brand claims its directory entry and attests | V1.5 | P2 | 211 | Merged #528 `f7556450` (+ #529) into `staging/shop`, 2026-12-11 | Shop workshop Q1 C; attest text needs counsel; new `directory_brand_claims` table (staging) |
+| [213](213-stores-and-stockists.md) | Stores and stockists, added by the brand and reviewed | V1.5 | P1 | 211 | Built, PR into `staging/shop` | Shop workshop Q4 A; `stores` + `stockists` (staging); retailer naming needs counsel |
 | [214](214-my-stores.md) | My stores, a one-time sheet and a header chip | V1.5 | P1 | 213 | Ready | Shop workshop S4 B, Q9 C; migration; Privacy pass |
 | [215](215-shop-home.md) | The Shop home, search first with a list tray | V1.5 | P1 | 210, 211 | Ready | Shop workshop S1 B; amended 2026-11-13 for the cart |
 | [216](216-department-pages.md) | Department pages, sidebar filters with chips on a phone | V1.5 | P1 | 211 | Ready | Shop workshop S6 A; purchasable items only |

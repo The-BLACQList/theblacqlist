@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
 
 import { OwnerBrandForm, OwnerProductForm } from '@/components/dashboard/brand/OwnerBrandForms'
+import { WhereToBuy } from '@/components/marketplace/stockists/WhereToBuy'
 import { getOwnerSession } from '@/lib/dashboard/guard'
 import { isFeatureEnabled } from '@/lib/env'
 import { ownedBrand } from '@/lib/marketplace/brandClaims'
@@ -51,7 +52,7 @@ export default async function YourBrandPage({ params }: { params: Promise<{ bran
       </section>
 
       <section className="space-y-4">
-        <h2 className="font-subhead text-lg font-semibold text-brand-black">Products and Prices</h2>
+        <h2 className="font-subhead text-lg font-semibold text-brand-black">Products, Prices and Stores</h2>
         {(products ?? []).length === 0 ? (
           <p className="font-body text-sm text-charcoal-soft">
             No products on this brand yet. To add one,{' '}
@@ -61,7 +62,18 @@ export default async function YourBrandPage({ params }: { params: Promise<{ bran
             .
           </p>
         ) : (
-          (products ?? []).map((p) => <OwnerProductForm key={p.id} brandId={brand.id} product={p} />)
+          (products ?? []).map((p) => (
+            <div key={p.id} className="space-y-5 rounded-xl border border-charcoal/10 bg-white p-5">
+              <OwnerProductForm brandId={brand.id} product={p} />
+              <div className="border-t border-charcoal/10 pt-4">
+                <WhereToBuy
+                  product={{ kind: 'directory', id: p.id }}
+                  returnPath={`/dashboard/brand/${brand.id}`}
+                  compact
+                />
+              </div>
+            </div>
+          ))
         )}
       </section>
     </div>

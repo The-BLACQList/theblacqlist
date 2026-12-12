@@ -36,6 +36,12 @@ export default async function BrandDirectoryPage() {
               Brand Claims →
             </Link>
             <Link
+              href="/admin/marketplace/stockists"
+              className="font-subhead text-sm font-semibold text-amber hover:text-light-gold"
+            >
+              Stockists →
+            </Link>
+            <Link
               href="/admin/marketplace/directory/new"
               className="inline-flex h-10 items-center rounded-lg bg-brand-black px-4 font-subhead text-sm font-semibold text-white hover:bg-charcoal"
             >

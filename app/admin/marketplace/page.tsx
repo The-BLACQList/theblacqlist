@@ -63,6 +63,12 @@ export default async function AdminMarketplacePage() {
           Brand Claims →
         </Link>
         <Link
+          href="/admin/marketplace/stockists"
+          className="mt-2 ml-4 inline-block font-subhead text-sm font-semibold text-amber hover:text-light-gold"
+        >
+          Stockists →
+        </Link>
+        <Link
           href="/admin/marketplace/orders"
           className="mt-2 ml-4 inline-block font-subhead text-sm font-semibold text-amber hover:text-light-gold"
         >

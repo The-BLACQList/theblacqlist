@@ -1,6 +1,6 @@
 # Ticket 213: Stores and stockists, added by the brand and reviewed
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Ready
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, PR into `staging/shop` (not main), 2026-12-11
 **Depends on:** 211. Brand self-service needs 212. Until then, the founder adds stockists for unclaimed brands.
 **Gates:** a migration (GATE-DATA), staging first with a down plan. `[Needs professional review]` Counsel should confirm how we name real retailers on stockist rows. There are no retailer APIs and no scraping.
 **Decision record:**
@@ -48,6 +48,26 @@ Out:
 - Any public page. Those are 217 and 218.
 - "Ask {store} to carry it", which is 217 and stores nothing.
 - Emails to brands about reports. That's GATE-COMMS, and the founder follows up by hand for now.
+
+## Built (2026-12-11)
+
+- **Migration** `20261231000000_stores_stockists.sql`, staging only. The down block is in the file's header.
+  - `stores.match_key` is a generated column: the address lower-cased, dots and apostrophes dropped, other marks to one space, plus the 5-digit zip (online: `url|` plus the url without scheme, `www.` or trailing slash). It has a unique index, so "725 PONCE de Leon Ave. N.E., 30306-1234" finds the store saved as "725 Ponce de Leon Ave NE, 30306". `storeMatchKey()` in code mirrors it and a migration test pins the two together.
+  - `stockists`: the one-product CHECK, a unique index on store plus product, and a CHECK that an approved row has a date.
+  - `stockist_product_owned()`: the seller product's listing is theirs (not deleted), or they hold the directory brand (212).
+  - RLS: anyone reads approved rows on a product they can see. Owners read, add (pending, source owner, nothing reviewed) and remove rows on their own products. No update policy: review, Still There and shopper reports go through server code with the service role, after its checks.
+- **Owner panel "Where to Buy"** on `/dashboard/products/[id]/edit` (physical products) and under each product on `/dashboard/brand/[brandId]` (212's page, heading now "Products, Prices and Stores").
+  - Add a Store: In a Store (name, chain, address, city, state, ZIP) or Online (web address). New rows say "Waiting for Review".
+  - **Changing** a row means Remove and add again, so the new row is pending.
+  - **Still There** on a showing row moves its date to today and clears a shopper report. This is "the brand updates the row" from the Checks.
+- **Admin** `/admin/marketplace/stockists`, linked from the admin Shop page and Brand Directory.
+  - The queue shows reported rows that are showing first, then new rows. Approve sets `brand_updated_at` to the day the brand sent it, not the review day. Decline (or Take Down, on a reported row). Both are audit-logged.
+  - No one approves a row they sent as an owner. Founder-added rows start pending too, and the founder may approve them.
+  - Add a Store: any directory or Shop product.
+- **"Tell us it's not there"** `POST /api/marketplace/stockists/[id]/report`, behind `marketplaceOpen`. One report per IP per row per hour, and 20 per IP per hour, then `429` with `Retry-After`. It writes only `reported_missing_at`, and only on an approved row the caller can see that isn't already reported. No public page calls it yet (217).
+- **Freshness** `stockistFreshness()`: reported wins, else stale after 90 days. Labels "Not Updated in 3 Months" and "A Shopper Said It’s Not There".
+- **Tests:** `tests/migrations/stores-stockists.test.ts` (6, real Postgres) and `tests/stockists-213.test.ts` (31), including 10 rapid reports from one IP: one write, then 429.
+- `[Needs professional review]` Counsel should still confirm how real retailers are named on rows (store names and chains as the brand enters them) before 217 shows them.
 
 ## Checks
 
