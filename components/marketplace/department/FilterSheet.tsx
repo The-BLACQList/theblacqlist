@@ -34,7 +34,7 @@ export function FilterSheet({
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger
         data-testid="department-filters-button"
-        className={`inline-flex min-h-[44px] items-center gap-2 rounded-full border border-charcoal/20 bg-white px-4 font-subhead text-sm font-semibold text-brand-black hover:border-amber lg:hidden ${focusRing}`}
+        className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border border-charcoal/20 bg-white px-4 font-subhead text-sm font-semibold text-brand-black hover:border-amber lg:hidden ${focusRing}`}
       >
         <SlidersHorizontal className="size-4" aria-hidden="true" />
         {filtersButtonLabel(active)}

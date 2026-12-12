@@ -1,6 +1,6 @@
 # Ticket 216: Department pages, sidebar filters with chips on a phone
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, PR into `staging/shop` (not main), 2026-12-12
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #533 `56967d40` into `staging/shop` (not main), 2026-12-12
 **Depends on:** 211. The "In your stores" filter needs 213 and 214, and stays hidden until both merge.
 **Gates:** no migration. Behind `FEATURE_MARKETPLACE_OPEN`.
 **Amended 2026-11-13 (one cart):**
@@ -79,3 +79,8 @@ No migration. Behind `FEATURE_MARKETPLACE_OPEN`: with it off, `/marketplace/d/*`
   - support@ gets one email, "New Brand Suggestion: {department}".
 - **Tests** `tests/department-pages-216.test.ts`: URL round trip for each combination, unknown values, counts equal the grid on fixtures, price overlap, Near You distance, sort, the suggest action against doubles, the route gating, the server/client split and the copy rules.
 
+- **Preview check** (2026-12-12, `staging/shop` after #533): 32/32 at 375px and 1280px.
+  - Filters reach the URL, survive a reload and a shared link; unknown values give the unfiltered page.
+  - Option counts equal the grid. `/d/nope` is a 404 and `/d/services` redirects.
+  - At 375px six chips scroll on their own while the page stays put. The Suggest dialog opens; nothing was sent.
+  - Follow-up: **Filters (n)** wrapped onto two lines beside Sort on a phone; it now stays on one line.
