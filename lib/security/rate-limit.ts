@@ -64,6 +64,7 @@ export type RateLimitBucket =
   | 'stockist_report_ip'
   // Suggest a Brand on an empty Shop department (ticket 216): signed in or out.
   | 'brand_suggestion'
+  | 'store_suggestion'
   // My Stores (ticket 214): "Stores Near {zip}", and reading or saving picks.
   | 'stores_near'
   | 'my_stores'

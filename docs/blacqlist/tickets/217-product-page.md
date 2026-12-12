@@ -1,6 +1,6 @@
 # Ticket 217: The product page, the shop is the first row
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Ready
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Built 2026-12-12, PR into `staging/shop` (not main)
 **Depends on:** 211, 213, 214, 215 (for the working list); for seller items 221 (variants, stock, purchasable view) and 225 (cart)
 **Gates:** no migration. Behind `FEATURE_MARKETPLACE_OPEN`. Outbound links keep the existing CTA click count and add no affiliate parameters (Q7 A).
 **Decision record:**
@@ -95,3 +95,36 @@ Out:
 - The tabs work with the keyboard: arrow keys move between tabs, and Enter or Space selects.
 - The map is lazy-loaded and doesn't block LCP. With reduced motion on, it doesn't fly to pins.
 - No "Black-owned" badge, no em dashes and no parentheses in the page's strings.
+
+## Built (2026-12-12)
+
+No migration. Behind `FEATURE_MARKETPLACE_OPEN`: with it off, `/marketplace/products/*` is a 404. Built to the 2026-11-13 amendment, so the Checks above that mention an outbound **Buy** apply to directory Online rows only.
+
+- **Route** `app/(public)/marketplace/products/[slug]/page.tsx`, one route for both kinds of item (211 slugs). `error.tsx` beside it shows Try Again.
+- **Data** `lib/marketplace/productPage.ts` (server only), one read per page view:
+  - **Seller first**, and only while the cart is on (`isShopSelling()`). An approved item outside the purchasable view, or with every variant sold out, is the **unavailable** page: a 200 with `noindex, follow`, "This Item Is No Longer Available", Visit {shop}, Browse the Shop and **More from {shop}** (up to 6, from the purchasable view). Never a 404.
+  - Then **directory**: a listed row of a listed brand, with physical stockists and https Online stores.
+- **Seller item:**
+  - Gallery: a physical item never shows a Main or Real photo the 222 check marked AI-made (`generated` or `edited`). Styled photos stay.
+  - **Buy box** (R3-1): tabular price; pickers with sold-out values disabled and "· Sold Out"; a stepper capped at stock and the 20 per line cap, with "{n} left"; **Add to Cart** with an inline note and **View Cart**; **Buy Now** adds, then opens `/cart`, because checkout needs the consent ticks there.
+  - Lines: "Sold and shipped by {shop}", or "Sold by {shop}" for a digital item with "Digital download · {format}" and no shipping line; "Ships in {n} to {m} business days" with the shipping price or "Free shipping over"; "Pickup at {shop}"; "Returns: {policy}" as plain text, since there is no policy page.
+  - Meet the Maker opens `/vendors/{slug}`. No outbound Buy anywhere.
+  - Report This Listing (223, 7 reasons now: "Photo Looks AI-Made" and "Suspicious Seller" added) and the INFORM block (224) under the buy box.
+  - The view event (241) is sent for seller items only, as before.
+- **Directory item:**
+  - Hero: image, department chip, H1 with name and size, "Made by {brand} · {city} · Meet the Maker", the range with "Price range from the brand. Stores set their own prices.", **Add to My List** (toast "Added to your list"), **See Where to Buy** and the 212 claim link.
+  - Meet the Maker opens the brand's https site in a new tab, counted as `cta_type: 'meet-maker'`.
+  - Phone: image beside the title at 112px; Add to My List moves to a bar fixed at the bottom.
+- **Where to Buy** tabs: Your Stores, Other Stores Near You (Nearby on a phone) and Online, with arrow keys, Home and End.
+  - Default tab: a seller item opens on Online, where its own shop is the row with **Buy Here** (to the buy box). A pickup-only seller item opens on Nearby, and Online says "This one is pickup at the shop. See Nearby." A directory item opens on Your Stores when stores are picked, else Online.
+  - Your Stores counts listed picks only. Picks that don't carry it show dashed with "Not on {brand}'s stockist list yet." and **Ask {store} to Carry It** (share sheet or copy; nothing stored).
+  - Nearby: other stockists within 25 miles of the shopper (Use My Location) or of the nearest picked store, nearest first, plus the shop for pickup.
+  - Store rows: Directions and **Tell Us It's Not There** (213 report endpoint). Stale or reported rows in amber.
+  - Online rows: "Price on their site" and **Open**, counted with the product and store (`cta-click` no longer needs a `listing_id` for a product). No added parameters.
+  - States: "No stores have been reported for this one yet." with **Suggest a Store**; **Pick Your Stores** (214 sheet); the Later note at the bottom.
+  - **Suggest a Store** goes to the `problem_reports` inbox like 216's Suggest a Brand: body starts "Store suggestion", the product name is read from the database, honeypot + Turnstile + 5 per 10 minutes (bucket `store_suggestion`), one email to support@ "New Store Suggestion: {product}".
+- **Map** (1024px and up only): MapLibre, lazy, picked stores filled, others hollow, fitted once with no flying. No map on a phone.
+- **My Stores** reads now include each store's point, so Nearby can measure from a pick.
+- **Copy:** `components/marketplace/product/copy.ts`, Title Case labels, no em dashes, no parentheses, no "Black-owned".
+- **Tests** `tests/product-page-217.test.ts`: tabs and keys, store rows and distances, pickers and fallbacks, price and shipping lines, the gallery AI rule, the list line, the click count without a listing, Suggest a Store, the route gating and the copy rules.
+- **Removed:** the old `components/marketplace/cart/AddToCart.tsx`. The buy box took its place, including the guest cart in the browser.

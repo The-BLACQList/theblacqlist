@@ -282,15 +282,21 @@ test.describe('vendor storefront', () => {
     await expect(page.getByText(`E2E Fixture Product ${RUN_ID}`)).toBeVisible()
   })
 
-  test('a sold-out product is hidden, on the storefront and at its own address (221)', async ({
+  test('a sold-out product is hidden on the storefront, and its own address says it is gone (221, 217)', async ({
     page,
   }) => {
     await page.goto(`/vendors/${SELLER_SLUG}`)
     await expect(page.getByText(`E2E Fixture Product ${RUN_ID}`)).toBeVisible()
     await expect(page.getByText(`E2E Sold Out Product ${RUN_ID}`)).toHaveCount(0)
 
+    // Ticket 217: never a 404 for a seller item that can't be bought now. A 200
+    // with noindex, "This Item Is No Longer Available" and More from the shop.
     const response = await page.goto(`/marketplace/products/e2e-sold-out-${RUN_ID}`)
-    expect(response?.status(), 'a sold-out product page is not found').toBe(404)
+    expect(response?.status(), 'a sold-out product page is a 200, not a 404').toBe(200)
+    await expect(page.getByTestId('product-unavailable')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'This Item Is No Longer Available' })).toBeVisible()
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
+    await expect(page.getByTestId('buy-box')).toHaveCount(0)
   })
 
   test('a non-vendor listing with nothing to sell is not a storefront — 404 (4.4a)', async ({
