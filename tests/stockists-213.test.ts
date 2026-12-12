@@ -86,6 +86,13 @@ function fakeDb(tables: Record<string, Row[]>, opts: { uniqueStockists?: boolean
   return { db: { from } as any, writes, tables }
 }
 
+/** The first row, or a failed test. */
+function first<T>(rows: T[] | undefined): T {
+  const r = rows?.[0]
+  if (r === undefined) throw new Error('expected a row')
+  return r
+}
+
 // ─── Route mocks (the report endpoint) ────────────────────────────────────────
 const hits = new Map<string, number>()
 const shared: { viewer: ReturnType<typeof fakeDb> | null; service: ReturnType<typeof fakeDb> | null } = {
@@ -257,7 +264,7 @@ describe('owner adds a store', () => {
     const w = world()
     const r1 = await addOwnerStockist({ userDb: w.db, service: w.db, userId: ANA, product: { kind: 'marketplace', id: MP }, store: KROGER, geocode: noGeocode })
     expect(r1).toEqual({ ok: true })
-    const row = w.tables.stockists[0]
+    const row = first(w.tables.stockists)
     expect(row).toMatchObject({ marketplace_product_id: MP, directory_product_id: null, status: 'pending', source: 'owner', submitted_by: ANA })
     expect(w.tables.stores).toHaveLength(1)
   })
@@ -265,7 +272,7 @@ describe('owner adds a store', () => {
     const w = world()
     const r = await addOwnerStockist({ userDb: w.db, service: w.db, userId: BEN, product: { kind: 'directory', id: DP }, store: KROGER, geocode: noGeocode })
     expect(r).toEqual({ ok: true })
-    expect(w.tables.stockists[0]).toMatchObject({ directory_product_id: DP, marketplace_product_id: null })
+    expect(first(w.tables.stockists)).toMatchObject({ directory_product_id: DP, marketplace_product_id: null })
   })
   it("another owner's product is refused before anything is written", async () => {
     const w = world()
@@ -284,7 +291,7 @@ describe('owner adds a store', () => {
       addOwnerStockist({ userDb: w.db, service: w.db, userId: ANA, product: { kind: 'marketplace', id: MP }, store, geocode: noGeocode })
     // The fake's stores table has no generated column; give it one.
     expect(await add(KROGER)).toEqual({ ok: true })
-    w.tables.stores[0].match_key = storeMatchKey(KROGER as never)
+    first(w.tables.stores).match_key = storeMatchKey(KROGER as never)
     const r = await add({ ...KROGER, address: '725 PONCE DE LEON AVE. N.E.', zip: '30306-0001' })
     expect(r).toMatchObject({ ok: false, code: 'ALREADY_LISTED' })
     expect(w.tables.stores).toHaveLength(1)
@@ -303,7 +310,7 @@ describe('owner adds a store', () => {
   it('geocodes a new physical store', async () => {
     const w = world()
     await addOwnerStockist({ userDb: w.db, service: w.db, userId: ANA, product: { kind: 'marketplace', id: MP }, store: KROGER, geocode: async () => ({ lat: 33.77, lng: -84.36 }) })
-    expect(w.tables.stores[0]).toMatchObject({ lat: 33.77, lng: -84.36 })
+    expect(first(w.tables.stores)).toMatchObject({ lat: 33.77, lng: -84.36 })
   })
 })
 
@@ -312,7 +319,7 @@ describe('owner keeps it current', () => {
     const w = world({ stockists: [approvedRow({ reported_missing_at: '2026-12-10T10:00:00.000Z' })] })
     const before = Date.now()
     expect(await markStillThere(w.db, ANA, STOCKIST)).toEqual({ ok: true })
-    const row = w.tables.stockists[0]
+    const row = first(w.tables.stockists)
     expect(row.reported_missing_at).toBeNull()
     expect(new Date(row.brand_updated_at as string).getTime()).toBeGreaterThanOrEqual(before)
     expect(stockistFreshness(row as never)).toBe('current')
@@ -337,7 +344,7 @@ describe('founder review', () => {
   it('approve dates the row with the day the brand reported it', async () => {
     const w = world({ stockists: [approvedRow({ status: 'pending', brand_updated_at: null, created_at: '2026-12-02T14:00:00.000Z' })] })
     expect(await approveStockist(w.db, STOCKIST, ADMIN)).toEqual({ ok: true })
-    expect(w.tables.stockists[0]).toMatchObject({
+    expect(first(w.tables.stockists)).toMatchObject({
       status: 'approved',
       reviewed_by: ADMIN,
       brand_updated_at: '2026-12-02T14:00:00.000Z',
@@ -354,15 +361,15 @@ describe('founder review', () => {
   it('decline takes down a reported, showing row', async () => {
     const w = world({ stockists: [approvedRow({ reported_missing_at: '2026-12-10T10:00:00.000Z' })] })
     expect(await declineStockist(w.db, STOCKIST, ADMIN)).toEqual({ ok: true })
-    expect(w.tables.stockists[0].status).toBe('declined')
+    expect(first(w.tables.stockists).status).toBe('declined')
   })
   it('founder-added rows start pending with source admin', async () => {
     const w = world()
     const r = await addAdminStockist({ service: w.db, adminId: ADMIN, product: { kind: 'directory', id: DP }, store: KROGER, geocode: noGeocode })
     expect(r).toEqual({ ok: true })
-    expect(w.tables.stockists[0]).toMatchObject({ status: 'pending', source: 'admin', submitted_by: ADMIN })
+    expect(first(w.tables.stockists)).toMatchObject({ status: 'pending', source: 'admin', submitted_by: ADMIN })
     // Founder-added rows are not owner rows, so the founder may approve them.
-    expect(await approveStockist(w.db, w.tables.stockists[0].id as string, ADMIN)).toEqual({ ok: true })
+    expect(await approveStockist(w.db, first(w.tables.stockists).id as string, ADMIN)).toEqual({ ok: true })
   })
 })
 
@@ -373,8 +380,8 @@ describe('shopper report', () => {
     expect(await reportStockistMissing(w.db, w.db, STOCKIST)).toEqual({ ok: true, wrote: true })
     expect(await reportStockistMissing(w.db, w.db, STOCKIST)).toEqual({ ok: true, wrote: false })
     expect(w.writes).toHaveLength(1)
-    expect(Object.keys(w.writes[0].values ?? {})).toEqual(['reported_missing_at'])
-    expect(stockistFreshness(w.tables.stockists[0] as never)).toBe('reported')
+    expect(Object.keys(first(w.writes).values ?? {})).toEqual(['reported_missing_at'])
+    expect(stockistFreshness(first(w.tables.stockists) as never)).toBe('reported')
   })
   it('a row the viewer cannot see is NOT_FOUND', async () => {
     const service = world({ stockists: [approvedRow({ status: 'pending', brand_updated_at: null })] })
