@@ -22,6 +22,7 @@ const h = vi.hoisted(() => ({
   transfersRetrieve: vi.fn(),
   listReversals: vi.fn(),
   createReversal: vi.fn(),
+  paymentIntentsRetrieve: vi.fn(async (_id: string) => ({ metadata: {} as Record<string, string> })),
   sendEmail: vi.fn(async (_m: { to: string | string[]; subject: string }) => ({ ok: true })),
   admins: vi.fn(() => ['ops@example.com']),
   sellerContact: vi.fn(async (_s: unknown, listingId: string) => ({
@@ -36,6 +37,7 @@ vi.mock('@/lib/stripe/client', () => ({
   stripe: {
     refunds: { list: h.refundsList, create: h.refundsCreate },
     transfers: { retrieve: h.transfersRetrieve, listReversals: h.listReversals, createReversal: h.createReversal },
+    paymentIntents: { retrieve: h.paymentIntentsRetrieve },
   },
 }))
 vi.mock('@/lib/email/resend', () => ({ sendEmail: h.sendEmail }))
@@ -642,9 +644,10 @@ describe('handleDisputeEvent', () => {
     { id: PART_B, listing_id: 'LB', items_cents: 1000, shipping_cents: 0, tax_cents: 100, refunded_cents: 0 },
   ]
 
-  function disputeWorld(w: { order?: unknown; inserted?: boolean; outcome?: string | null; closedAt?: string | null; recoveredAt?: string | null } = {}) {
+  function disputeWorld(w: { order?: unknown; orderById?: unknown; inserted?: boolean; outcome?: string | null; closedAt?: string | null; recoveredAt?: string | null } = {}) {
     return fakeService({
       answer: (q) => {
+        if (q.table === 'orders' && 'orderById' in w && eqOf(q, 'id') !== undefined) return { data: w.orderById }
         if (q.table === 'orders') {
           return { data: w.order === undefined ? { ...baseOrder, stripe_payment_intent_id: 'pi_1' } : w.order }
         }
@@ -690,7 +693,33 @@ describe('handleDisputeEvent', () => {
     const f = disputeWorld({ order: null })
     await handleDisputeEvent(f.client as never, dispute())
     expect(f.queries.map((q) => q.table)).toEqual(['orders'])
+    expect(h.paymentIntentsRetrieve).toHaveBeenCalledWith('pi_1')
     expect(h.sendEmail).not.toHaveBeenCalled()
+  })
+
+  it('finds the order from the payment when the dispute lands before checkout.session.completed', async () => {
+    h.paymentIntentsRetrieve.mockResolvedValueOnce({ metadata: { purpose: 'order', order_id: ORDER_ID } })
+    const f = disputeWorld({ order: null, orderById: { id: ORDER_ID, public_ref: REF, status: 'pending' } })
+    await handleDisputeEvent(f.client as never, dispute())
+    const byId = f.queries.find((q) => q.table === 'orders' && eqOf(q, 'id') !== undefined)!
+    expect(eqOf(byId, 'id')).toBe(ORDER_ID)
+    const upsert = f.queries.find((q) => q.op === 'upsert')!
+    expect(upsert.rows).toMatchObject({ stripe_dispute_id: 'dp_1', order_id: ORDER_ID })
+    expect(h.sendEmail).toHaveBeenCalledTimes(3)
+  })
+
+  it('throws when an early dispute names an order that is not there, so Stripe retries', async () => {
+    h.paymentIntentsRetrieve.mockResolvedValueOnce({ metadata: { purpose: 'order', order_id: ORDER_ID } })
+    const f = disputeWorld({ order: null, orderById: null })
+    await expect(handleDisputeEvent(f.client as never, dispute())).rejects.toThrow(`order ${ORDER_ID} not found`)
+    expect(f.queries.some((q) => q.table === 'order_disputes')).toBe(false)
+  })
+
+  it('waits for the payment to be recorded before settling a dispute that closed early', async () => {
+    h.paymentIntentsRetrieve.mockResolvedValueOnce({ metadata: { purpose: 'order', order_id: ORDER_ID } })
+    const f = disputeWorld({ order: null, orderById: { id: ORDER_ID, public_ref: REF, status: 'pending' }, inserted: false, outcome: 'lost' })
+    await expect(handleDisputeEvent(f.client as never, dispute({ status: 'lost' }))).rejects.toThrow('before the payment was recorded')
+    expect(f.rpcs).toEqual([])
   })
 
   it('emails each shop and the admins when it makes the row, and not on a repeat', async () => {
