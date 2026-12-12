@@ -12,11 +12,11 @@ export const WORKING_LIST_MAX_LINES = 30
 export const WORKING_LIST_MAX_LINE_LENGTH = 120
 
 /**
- * List matching (218) isn't built yet. Until it merges, the Shop My List
- * button and the Try chips stay hidden even with FEATURE_AI_ASSISTANT on, and
- * the card shows the working list only. 218 flips this.
+ * List matching (218) is built: with FEATURE_AI_ASSISTANT on, the card shows
+ * Shop My List (→ /marketplace/list), the Try chips and Chat with Cue
+ * Instead. With the flag off the card is the working list alone.
  */
-export const LIST_MATCHING_READY = false
+export const LIST_MATCHING_READY = true
 
 /** The Try chips: each one prefills the list box. */
 export const QUICK_STARTS: ReadonlyArray<{ label: string; lines: readonly string[] }> = [

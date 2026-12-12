@@ -68,6 +68,8 @@ export type RateLimitBucket =
   // My Stores (ticket 214): "Stores Near {zip}", and reading or saving picks.
   | 'stores_near'
   | 'my_stores'
+  // Shop My List (ticket 218): list checks per visitor per day.
+  | 'cue_list'
 
 const DEFAULT_WINDOW_SECONDS = 60
 

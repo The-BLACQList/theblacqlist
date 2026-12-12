@@ -190,3 +190,86 @@ export function checkReply(args: {
   }
   return { text: args.text, swapped: false }
 }
+
+// ─── Shop replies (ticket 218) ───────────────────────────────────────────────
+
+/** Words that open a sentence without being part of a name after them. */
+const OPENERS: ReadonlySet<string> = new Set([
+  'also', 'and', 'at', 'both', 'but', 'check', 'for', 'from', 'get', 'grab', 'here', 'here’s', "here's",
+  'if', 'in', 'it', 'or', 'our', 'pick', 'see', 'sure', 'that', 'the', 'then', 'there', 'these',
+  'they', 'this', 'those', 'try', 'we', 'when', 'with', 'yes', 'you', 'your',
+])
+
+/** Names any Shop reply may use: the site, the page parts and the groups. */
+export const SHOP_REPLY_NAMES: readonly string[] = [
+  'The BLACQList',
+  'Shop My List',
+  'My Stores',
+  'Pick Your Stores',
+  'In Your Stores',
+  'Near You',
+  'Still Open',
+  'Add These',
+  'Suggest a Brand',
+]
+
+function norm(text: string): string {
+  return ` ${text
+    .toLowerCase()
+    .replace(/[’]/g, "'")
+    .replace(/[^\p{L}\p{N}'&]+/gu, ' ')
+    .trim()} `
+}
+
+/**
+ * True when a Shop reply names a product or brand no tool returned this
+ * message (ticket 218): a run of two or more capitalized words that isn't
+ * inside a name it may use. "Try the Golden Crust sourdough" swaps when no
+ * tool returned Golden Crust. A run that opens a sentence is read without a
+ * first word like "Try" or "Here's". Single capitalized words pass: cities,
+ * days and sentence starts are too common to judge alone.
+ */
+export function namesUnknownProduct(args: { text: string; allowed: readonly string[] }): boolean {
+  const allowed = [...args.allowed, ...SHOP_REPLY_NAMES].map(norm)
+  const inside = (words: readonly string[]) => {
+    if (words.length < 2) return true
+    const phrase = norm(words.join(' '))
+    return allowed.some((a) => a.includes(phrase))
+  }
+
+  const tokens = [...args.text.matchAll(/[\p{L}\p{N}][\p{L}\p{N}'’&-]*/gu)]
+  let run: Array<{ word: string; index: number }> = []
+  const check = (): boolean => {
+    if (run.length >= 2) {
+      const words = run.map((t) => t.word)
+      const opens = startsSentence(args.text, run[0]!.index)
+      const ok = opens && OPENERS.has(words[0]!.toLowerCase()) ? inside(words.slice(1)) : inside(words)
+      if (!ok) return true
+    }
+    run = []
+    return false
+  }
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i]!
+    const word = t[0]
+    const capital = /^\p{Lu}/u.test(word) && word !== 'I'
+    const prev = tokens[i - 1]
+    const joined =
+      run.length > 0 && prev && /^\s*&?\s*$/.test(args.text.slice(prev.index! + prev[0].length, t.index))
+    if (capital && (run.length === 0 || joined)) {
+      run.push({ word, index: t.index! })
+      continue
+    }
+    if (check()) return true
+    if (capital) run.push({ word, index: t.index! })
+  }
+  return check()
+}
+
+const PURCHASE_CLAIM =
+  /\b(?:I|I've|I’ve|I have|I just|we|we've|we’ve)\s+(?:just\s+)?(?:bought|purchased|ordered|checked out|paid for|added\s+(?:it|them|this|these|that|those|\w+)?\s*(?:to|in|into)\s+(?:your\s+)?cart)\b/i
+
+/** True when a reply says Cue bought something or filled the cart. It never does (218). */
+export function claimsPurchase(text: string): boolean {
+  return PURCHASE_CLAIM.test(text)
+}

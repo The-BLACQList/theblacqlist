@@ -29,6 +29,10 @@
  * logs `search_answer_served` with the mode, the reason and how many strict
  * matches there were, never the words.
  *
+ * On Shop pages (/marketplace, FEATURE_MARKETPLACE_OPEN, ticket 218) Cue also
+ * gets search_products, which reads lib/ai/cue/shopData.ts. It never buys
+ * anything and never fills the cart.
+ *
  * Nothing the visitor typed is stored or logged. The audit row keeps the
  * agent, the model, token counts and an outcome code only: `completed` when
  * the visitor got a reply (with a note such as `cap` or `swapped` when it was
@@ -42,6 +46,8 @@ import { anthropicCueCall, runCue, searchModel, type CueRunResult } from '@/lib/
 import { SERVER_ONLY_EVENTS } from '@/lib/analytics/constants'
 import { cueAskSchema, CUE_MESSAGE_MAX, CUE_TURN_MAX_CHARS } from '@/lib/ai/cue/ask'
 import { cueDeps, listingNames, loadLists, loadPage } from '@/lib/ai/cue/data'
+import { loadShopCatalog } from '@/lib/ai/cue/shopData'
+import type { CatalogItem } from '@/lib/ai/cue/shopList'
 import { createMockCueCall } from '@/lib/ai/cue/mock'
 import { buildCueMessages, cleanTurnText, cueSystem, CUE_PROMPT_VERSION } from '@/lib/ai/cue/prompt'
 import { CUE_CONTENT_TYPE, encodeCueEvent, type CueEvent } from '@/lib/ai/cue/stream'
@@ -203,6 +209,11 @@ function sameSiteJson(request: Request): boolean {
   }
 }
 
+/** Shop pages, where the chat may also search products (ticket 218). */
+function shopPath(path: string | null | undefined): boolean {
+  return !!path && (path === '/marketplace' || path.startsWith('/marketplace/'))
+}
+
 /** The audit outcome: failed when the visitor got no reply. */
 function outcome(result: CueRunResult, replied: boolean): { failed: boolean; code: string | null } {
   if (!replied) return { failed: true, code: result.stop }
@@ -315,7 +326,17 @@ export async function POST(request: Request): Promise<Response> {
       state: newTurnState(),
       deps: cueDeps,
     }
-    const system = cueSystem(cueLists.categories, cueLists.cities)
+    // Shop pages (ticket 218): the chat can also search products. The
+    // catalog is read once, on the first search, and only if one runs.
+    const onShop = isFeatureEnabled('marketplaceOpen') && shopPath(pagePath)
+    if (onShop) {
+      let catalog: Promise<CatalogItem[]> | null = null
+      ctx.shop = {
+        match: { storeIds: new Set(), point: near },
+        catalog: () => (catalog ??= loadShopCatalog(supabase)),
+      }
+    }
+    const system = cueSystem(cueLists.categories, cueLists.cities, onShop)
     const messages = buildCueMessages({
       history: earlier,
       message: words,

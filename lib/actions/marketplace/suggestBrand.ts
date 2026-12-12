@@ -22,7 +22,7 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 
 export type SuggestBrandState =
   | { ok: true }
-  | { ok: false; error?: string; fieldErrors?: Partial<Record<'brand_name' | 'link' | 'note', string>> }
+  | { ok: false; error?: string; fieldErrors?: Partial<Record<'department' | 'brand_name' | 'link' | 'note', string>> }
   | null
 
 const RATE_LIMIT = 5
@@ -60,7 +60,7 @@ export async function suggestBrandAction(_prev: SuggestBrandState, formData: For
     const fieldErrors: NonNullable<Extract<SuggestBrandState, { ok: false }>['fieldErrors']> = {}
     for (const issue of parsed.error.issues) {
       const key = issue.path[0]
-      if ((key === 'brand_name' || key === 'link' || key === 'note') && !fieldErrors[key]) {
+      if ((key === 'department' || key === 'brand_name' || key === 'link' || key === 'note') && !fieldErrors[key]) {
         fieldErrors[key] = issue.message
       }
     }

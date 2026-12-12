@@ -75,12 +75,24 @@ function cityLines(cities: readonly AssistCity[]): string {
 }
 
 /** The system prompt. The cache mark on the lists caches rules and lists together. */
+/**
+ * Shop pages only (ticket 218): the chat may also search products. Cue never
+ * buys or fills the cart, and names only items and brands a tool returned.
+ */
+export const CUE_SHOP_RULES = `On Shop pages you can also call search_products.
+- Use it for products: groceries, beauty, clothing, home goods. Use search_listings for businesses and services.
+- Name only products and brands search_products returned in this message, exactly as written. Never invent a product or a brand.
+- Say how the shopper can get each one, from its ways: at their stores, shipped to them, or near them.
+- You never buy anything and never add anything to the cart. The shopper adds items with Add to Cart on the page. Never say you bought, ordered or added anything.
+- For a whole list, point them to Shop My List on the Shop home.`
+
 export function cueSystem(
   categories: readonly AssistantCategory[],
-  cities: readonly AssistCity[]
+  cities: readonly AssistCity[],
+  shop = false
 ): Anthropic.TextBlockParam[] {
   return [
-    { type: 'text', text: CUE_RULES },
+    { type: 'text', text: shop ? `${CUE_RULES}\n\n${CUE_SHOP_RULES}` : CUE_RULES },
     {
       type: 'text',
       text: `Categories (slug: name):\n${categoryLines(categories)}\n\nCovered cities (slug: name):\n${cityLines(cities)}`,
@@ -202,4 +214,25 @@ export function withCacheMark(messages: readonly Anthropic.MessageParam[]): Anth
     }
   }
   return out
+}
+
+// ─── Shop My List (ticket 218) ───────────────────────────────────────────────
+
+/** The list check's prompt version, kept on its audit row. */
+export const CUE_LIST_PROMPT_VERSION = 'cue-list-218-v1'
+
+export const CUE_LIST_RULES = `You read a shopper's list for The BLACQList Shop. Call match_list once with every line, by its number.
+- For each line give one to four short product phrases, most likely first, with a common synonym ("bbq sauce", "barbecue sauce"). Drop amounts, sizes and counts ("2 lb", "a dozen").
+- Set vague to true when the line names a broad kind of thing with many different products, like "bread", "snacks" or "something for dinner".
+- Use only words about the item. Never add a brand the shopper didn't write, and never identity words.
+- A line that isn't something to buy still gets its own words.`
+
+export function cueListSystem(): Anthropic.TextBlockParam[] {
+  return [{ type: 'text', text: CUE_LIST_RULES, cache_control: { type: 'ephemeral' } }]
+}
+
+/** The list as numbered lines, inside a fence the rules point to. */
+export function cueListMessage(lines: readonly string[]): Anthropic.MessageParam {
+  const body = lines.map((l, i) => `${i}: ${l}`).join('\n')
+  return { role: 'user', content: [{ type: 'text', text: `<list>\n${body}\n</list>` }] }
 }

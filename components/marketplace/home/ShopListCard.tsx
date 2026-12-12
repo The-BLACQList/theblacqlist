@@ -5,11 +5,13 @@
 // device as the working list (lib/marketplace/workingList.ts), so it survives
 // a reload and items added on a product page (217) show up here.
 //
-// Shop My List, the Try chips and Chat with Cue Instead need list matching
-// (218). Until it merges they stay hidden, even with FEATURE_AI_ASSISTANT on,
-// and the card is the working list alone, with no Cue mark and no AI note.
-// Your Saved Lists joins the right side with 219.
+// Shop My List, the Try chips and Chat with Cue Instead show with
+// FEATURE_AI_ASSISTANT on (218). Shop My List saves the box first, then opens
+// /marketplace/list, which checks the list. With the flag off the card is the
+// working list alone, with no Cue mark and no AI note. Your Saved Lists joins
+// the right side with 219.
 
+import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
@@ -38,6 +40,7 @@ const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-
 
 export function ShopListCard({ cueReady }: { cueReady: boolean }) {
   const lines = useWorkingList()
+  const router = useRouter()
   // null until the shopper types: until then the box shows the stored list.
   const [text, setText] = useState<string | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -137,6 +140,11 @@ export function ShopListCard({ cueReady }: { cueReady: boolean }) {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
+                data-testid="shop-my-list"
+                onClick={() => {
+                  flush()
+                  router.push('/marketplace/list')
+                }}
                 className={cn(
                   'inline-flex min-h-[52px] w-full items-center justify-center rounded-xl bg-amber px-7 font-body text-base font-semibold text-white hover:bg-brand-black sm:w-auto',
                   focusRing

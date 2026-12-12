@@ -315,8 +315,8 @@ describe('the Shop home is behind FEATURE_MARKETPLACE_OPEN', () => {
     expect(page).not.toMatch(/aside|bottom-0|fixed/)
   })
 
-  it('keeps Cue parts hidden until list matching (218)', () => {
-    expect(LIST_MATCHING_READY).toBe(false)
+  it('shows Cue parts once list matching is built (218), still behind the AI flag', () => {
+    expect(LIST_MATCHING_READY).toBe(true)
     expect(code('app/(public)/marketplace/(index)/page.tsx')).toContain(
       "isFeatureEnabled('aiAssistant') && LIST_MATCHING_READY"
     )

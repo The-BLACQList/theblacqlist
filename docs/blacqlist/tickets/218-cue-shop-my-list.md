@@ -1,6 +1,6 @@
 # Ticket 218: Cue shops a list, with results grouped by where you buy
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Ready
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Built 2026-12-12, PR into `staging/shop` (not main)
 **Depends on:** 169 (Cue chat), 211, 213, 214, 215
 **Gates:** no migration. Behind `FEATURE_MARKETPLACE_OPEN` and `FEATURE_AI_ASSISTANT`.
 **Amended 2026-11-13 (one cart):**
@@ -61,3 +61,30 @@ Out:
 - The 11th list check in a day shows the limit state, and the working list is unchanged.
 - The kill switch or ceiling falls back to department browsing, with the list kept.
 - Reduced motion: the loading bars stay still. Screen reader: "{k} of {n} checked" is in a polite live region.
+
+## Built (2026-12-12)
+
+No migration. Behind `FEATURE_MARKETPLACE_OPEN` and `FEATURE_AI_ASSISTANT`: with either off, `/marketplace/list` is a 404 and the list check answers `off`.
+
+- **Page** `app/(public)/marketplace/list/page.tsx` (noindex) with `components/marketplace/list/ShopMyList.tsx`. Shop My List on the Shop home card (215) now opens it; `LIST_MATCHING_READY` is true, and the Cue parts still need the AI flag.
+  - Loading: "Cue is checking your list, one item at a time.", "{k} of {n} checked" in a polite live region, loading bars `motion-safe` only.
+  - Header: the summary line, My Stores: {names}, Edit List. No stores: the 214 sheet opens once before the first check. Check My List Again shows when the stores change after a check.
+  - Groups In Your Stores (a block per store, Directions, the stock note, "Reported by the brand · updated {date}", price range, Swap), Ships to You ("{n} shops · one cart, one payment", Add to Cart with an inline variant pick, Add These to Cart, subtotal, View Cart), Near You (shop, distance, hours, "See price in shop"), Still Open. Each group is a `<details>`, so it collapses on phones.
+  - Still Open rows: "Which kind of X?" with options and Skip This One; "We have it, just not at your stores or near you yet." with See Where to Buy; no match: "We don't have this one yet." / "Cue shows items from our listings." with Suggest a Brand and Remove from List.
+  - Fallbacks keep the list on screen with Browse by Department: `limited` (the ticket's limit text), `off`, `error` (with Try Again).
+- **Route** `POST /api/cue/list` streams NDJSON (`start`, one `row` per line, `done`, or one `fallback`). Order: same-site JSON, input (1 to 30 lines, 120 characters, up to 20 store ids), both flags and the kill switch, the daily limit, then for paid calls the monthly ceiling and the visitor share exactly as `/api/cue`.
+- **One model call, then our matching.** `lib/ai/cue/listAgent.ts` makes one call forced to `match_list`, which turns each line into up to 4 search phrases and a "vague" flag. The model never sees or names a product. Matching (`lib/ai/cue/shopList.ts`) runs on an in-memory catalog read per check (`lib/ai/cue/shopData.ts`): seller items from the purchasable view with in-stock variants via the cart catalog, listed directory items, approved stockists at active stores. No search index, no migration. The mock provider, a failed call or a bad tool input matches the lines as typed (audit code `raw`).
+- **Chat on Shop pages** (`/marketplace…`) also gets `search_products`, with Shop rules in the system prompt: name only returned items, never buy or add to the cart, point to Shop My List. The guard swaps a reply that claims a purchase or names a product or brand no tool returned.
+- **Daily limit:** bucket `cue_list`, 10 a day per account when signed in, else per IP. `CUE_LIST_CHECKS_PER_DAY` (1 to 100) changes it. A higher member limit stays a TODO until the membership exists.
+- **Nothing on the list is stored.** The audit row (`ai_generation_requests`, agent `assistant`, `prompt_version` `cue-list-218-v1`) holds the model, token counts and an outcome code only, and counts toward the visitor budget. No gap logging (Q3 B), no console calls in the route.
+
+**Decisions and differences from the ticket text:**
+- The summary counts items, not store stops, so it always adds up to the lines shown: "1 at your stores · 2 ship to you · 1 nearby · 2 still open".
+- A fourth row kind, `not_here`: the item is in the catalog but at no picked store, does not ship and is not near.
+- Near You's point is the first picked active store with a location, looked up on the server. No stores, no Near You.
+- A one-word line where two or more items fit equally well asks "Which kind of X?", so raw lines (no vague flag) still ask.
+- Suggest a Brand from a no-match row asks for a department (the 216 form, department optional now). The list line itself is never sent.
+- Chat `search_products` has no picked stores; it uses the chat's shared position for Near You.
+
+**Tests:** `tests/cue-shop-list-218.test.ts` (40): matcher rows, grouping adding up to 5, the guard (Golden Crust swaps, returned names pass, purchase claims), the daily limit, raw fallback, the route's 5 rows, `limited`, `off` for kill switch, flags and ceiling, no list text in the audit writes, copy rules.
+

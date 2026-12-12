@@ -43,6 +43,9 @@ export const NO_STORES = {
 export const SUGGEST_COPY = {
   title: 'Suggest a Brand',
   intro: (dept: string) => `Tell us about a Black-owned brand that belongs in ${dept}.`,
+  introShop: 'Tell us about a Black-owned brand that belongs in the Shop.',
+  department: 'Department',
+  pickDepartment: 'Pick a Department',
   name: 'Brand Name',
   link: 'Link to the Brand',
   linkHint: 'Their website, shop or social page.',

@@ -1,6 +1,6 @@
 # Ticket 217: The product page, the shop is the first row
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built 2026-12-12, PR into `staging/shop` (not main)
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #536 `c190807a` into `staging/shop` 2026-12-12 (not main)
 **Depends on:** 211, 213, 214, 215 (for the working list); for seller items 221 (variants, stock, purchasable view) and 225 (cart)
 **Gates:** no migration. Behind `FEATURE_MARKETPLACE_OPEN`. Outbound links keep the existing CTA click count and add no affiliate parameters (Q7 A).
 **Decision record:**
