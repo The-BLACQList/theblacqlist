@@ -11,11 +11,13 @@ interface CookiePolicyProps {
   notice?: ReactNode
   /** The Shop is selling (ticket 225): local storage also keeps a signed-out cart. */
   shopCart?: boolean
+  /** The Shop is open (FEATURE_MARKETPLACE_OPEN): My List, saved lists and My Stores use this device's storage. */
+  shopOpen?: boolean
 }
 
 // [Needs professional review] The `isNext` block is the October 2026 update
 // from docs/blacqlist/legal/ai-and-site-import-policy-update-2026-10.md.
-export function CookiePolicy({ version, notice, shopCart = false }: CookiePolicyProps) {
+export function CookiePolicy({ version, notice, shopCart = false, shopOpen = false }: CookiePolicyProps) {
   const isNext = version === 'next'
   return (
     <>
@@ -113,6 +115,56 @@ export function CookiePolicy({ version, notice, shopCart = false }: CookiePolicy
                   </li>
                 </ul>
               </div>
+
+              {/* Shop sweep. Names each Shop item kept on your device. [Needs Privacy agent
+                  review before the Shop goes live.] */}
+              {(shopOpen || shopCart) && (
+                <div>
+                  <h3 className="font-subhead font-semibold text-brand-black mb-2">
+                    Shop Storage on Your Device
+                  </h3>
+                  <p>
+                    The Shop keeps a few things in your browser&apos;s storage on your device, not
+                    in cookies. They are never sent to anyone for advertising, and you can remove
+                    them by clearing your browser&apos;s site data.
+                  </p>
+                  <ul className="list-disc list-inside space-y-1 pl-2 mt-2 text-sm">
+                    {shopCart && (
+                      <li>
+                        <strong>blacqlist.cart.v1</strong>: your Shop cart while you are signed
+                        out, which items and how many. It joins your account cart when you sign in
+                      </li>
+                    )}
+                    {shopOpen && (
+                      <>
+                        <li>
+                          <strong>bq_working_list_v1</strong>: the lines you type on your Shop My
+                          List, up to 30. It stays on this device until you clear the list
+                        </li>
+                        <li>
+                          <strong>bq_saved_list_pending_v1</strong>: a list you asked to save
+                          before signing in, so we can save it to your account once you do. Removed
+                          once it is saved, or after a day
+                        </li>
+                        <li>
+                          <strong>bq_saved_list_active_v1</strong>: the saved list you are shopping
+                          again, so you can update it. Kept for this tab and cleared when you
+                          close it
+                        </li>
+                        <li>
+                          <strong>blacqlist.myStores.v1</strong>: the stores you picked while
+                          signed out, kept as store numbers and nothing else. They join your
+                          account when you sign in
+                        </li>
+                        <li>
+                          <strong>blacqlist.myStores.notNow.v1</strong>: notes that you tapped Not
+                          Now on picking your stores, so we don&apos;t ask again on this device
+                        </li>
+                      </>
+                    )}
+                  </ul>
+                </div>
+              )}
 
               <div>
                 <h3 className="font-subhead font-semibold text-brand-black mb-2">

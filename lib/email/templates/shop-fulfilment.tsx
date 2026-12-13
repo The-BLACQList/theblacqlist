@@ -232,7 +232,7 @@ export function SellerPartCanceledEmail({
       </P>
       {owedCents > 0 && (
         <P>
-          The BLACQList fee and card processing on this order ({money(owedCents)}) are not refunded on cancellations, as
+          The BLACQList fee and card processing on this order, {money(owedCents)}, are not refunded on cancellations, as
           set out in the Fees and Payouts terms. We take it from a future payout.
         </P>
       )}

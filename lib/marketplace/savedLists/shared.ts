@@ -262,6 +262,30 @@ export function takePendingSave(now = Date.now()): PendingSave | null {
   }
 }
 
+/**
+ * Shop sweep. takePendingSave only runs on /account/lists, so a save the
+ * shopper never signed in for stayed on the device. Shop My List calls this
+ * on load: a save older than a day, with no time on it, or unreadable is
+ * removed. A fresh one is left for sign-in.
+ */
+export function dropStalePendingSave(now = Date.now()): void {
+  const store = storage('local')
+  if (!store) return
+  try {
+    const raw = store.getItem(PENDING_SAVE_KEY)
+    if (!raw) return
+    let at: unknown
+    try {
+      at = (JSON.parse(raw) as { at?: unknown } | null)?.at
+    } catch {
+      at = undefined
+    }
+    if (typeof at !== 'number' || now - at > PENDING_MAX_AGE_MS) store.removeItem(PENDING_SAVE_KEY)
+  } catch {
+    // Storage blocked: nothing to clear.
+  }
+}
+
 export function writeActiveList(list: ActiveList): void {
   try {
     storage('session')?.setItem(ACTIVE_LIST_KEY, JSON.stringify(list))

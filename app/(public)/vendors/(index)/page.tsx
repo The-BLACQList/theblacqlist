@@ -187,9 +187,9 @@ export default async function VendorsIndexPage() {
           // to opt out of caching on the error path first.
           <div className="rounded-xl border border-charcoal/10 bg-white py-16 text-center">
             <AlertTriangle className="size-12 text-charcoal/20 mx-auto mb-4" aria-hidden="true" />
-            <p className="font-headline text-lg text-brand-black">Couldn&apos;t load storefronts</p>
+            <p className="font-headline text-lg text-brand-black">Couldn&apos;t Load Storefronts</p>
             <p className="font-body text-sm text-charcoal-soft mt-2 max-w-sm mx-auto">
-              Something went wrong on our end — this isn&apos;t an empty marketplace. Check back
+              Something went wrong on our end. The Shop isn&apos;t empty, so check back
               shortly.
             </p>
             <Link
@@ -202,9 +202,9 @@ export default async function VendorsIndexPage() {
         ) : storefronts.length === 0 ? (
           <div className="rounded-xl border border-charcoal/10 bg-white py-16 text-center">
             <Store className="size-12 text-charcoal/20 mx-auto mb-4" aria-hidden="true" />
-            <p className="font-headline text-lg text-brand-black">No storefronts yet</p>
+            <p className="font-headline text-lg text-brand-black">No Storefronts Yet</p>
             <p className="font-body text-sm text-charcoal-soft mt-2 max-w-sm mx-auto">
-              Businesses are still setting up their shops. Check back soon — or open yours and be
+              Businesses are still setting up their shops. Check back soon, or open yours and be
               among the first.
             </p>
             <Link

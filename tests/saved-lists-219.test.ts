@@ -40,6 +40,7 @@ import {
   SAVE_COPY,
   activeFor,
   createListSchema,
+  dropStalePendingSave,
   readItems,
   readSnapshot,
   sinceLine,
@@ -294,6 +295,22 @@ describe('a save waiting on sign-in', () => {
     expect(ls.has(PENDING_SAVE_KEY)).toBe(false)
     ls.set(PENDING_SAVE_KEY, '{nope')
     expect(takePendingSave()).toBeNull()
+  })
+
+  it('clears a save older than a day without waiting for sign-in, and keeps a fresh one', () => {
+    const DAY = 24 * 60 * 60 * 1000
+    writePendingSave({ name: 'My List', items: [line('eggs')] }, 0)
+    dropStalePendingSave(DAY - 1)
+    expect(ls.has(PENDING_SAVE_KEY)).toBe(true)
+    dropStalePendingSave(DAY + 1)
+    expect(ls.has(PENDING_SAVE_KEY)).toBe(false)
+    // No time on it, or unreadable: stale.
+    ls.set(PENDING_SAVE_KEY, JSON.stringify({ v: 1, name: 'My List', items: [] }))
+    dropStalePendingSave(1)
+    expect(ls.has(PENDING_SAVE_KEY)).toBe(false)
+    ls.set(PENDING_SAVE_KEY, '{nope')
+    dropStalePendingSave(1)
+    expect(ls.has(PENDING_SAVE_KEY)).toBe(false)
   })
 })
 
