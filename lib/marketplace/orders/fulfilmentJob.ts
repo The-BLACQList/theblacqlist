@@ -17,6 +17,7 @@ import {
   reminderDue,
 } from '@/lib/marketplace/fulfilment'
 import { sellerContact } from '@/lib/marketplace/reviewDecisions'
+import { agreementCurrent } from '@/lib/marketplace/sellerSetup'
 import { stripe } from '@/lib/stripe/client'
 import type { Database } from '@/lib/supabase/types'
 
@@ -114,7 +115,9 @@ export async function runTransfers(service: Service, now: Date, r: FulfilmentJob
     service.from('seller_status').select('listing_id, transfers_frozen_at').in('listing_id', listingIds),
     service
       .from('seller_accounts')
-      .select('listing_id, stripe_account_id, payouts_ready_at, payouts_enabled, disabled_reason, deauthorized_at')
+      .select(
+        'listing_id, stripe_account_id, payouts_ready_at, payouts_enabled, disabled_reason, deauthorized_at, agreement_version, agreement_accepted_at'
+      )
       .in('listing_id', listingIds),
     service
       .from('order_cases')
@@ -146,6 +149,21 @@ export async function runTransfers(service: Service, now: Date, r: FulfilmentJob
         .from('seller_orders')
         .update({
           transfer_error: restricted ? 'seller payouts are paused by Stripe' : 'seller payouts are not set up',
+          transfer_retry_at: new Date(now.getTime() + 3_600_000).toISOString(),
+        })
+        .eq('id', p.id)
+      continue
+    }
+
+    if (!agreementCurrent(account)) {
+      // Founder 2026-12-12: a seller who has not accepted the current Seller
+      // Agreement is not paid until they do. The part keeps its place; the
+      // dashboard asks them to accept. Look again in an hour.
+      r.transferSkipped++
+      await service
+        .from('seller_orders')
+        .update({
+          transfer_error: 'seller has not accepted the current Seller Agreement',
           transfer_retry_at: new Date(now.getTime() + 3_600_000).toISOString(),
         })
         .eq('id', p.id)

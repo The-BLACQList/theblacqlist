@@ -69,6 +69,7 @@ import {
   trackingUrl,
 } from '@/lib/marketplace/fulfilment'
 import { orderAlertSubject } from '@/lib/email/templates/shop-order'
+import { SELLER_AGREEMENT_VERSION } from '@/lib/marketplace/sellerAgreementText'
 import { runClock, runDelivered, runTransfers, type FulfilmentJobResult } from '@/lib/marketplace/orders/fulfilmentJob'
 import {
   cancelForRefundAction,
@@ -230,6 +231,7 @@ function transferDb(
     moved?: boolean
     mark?: 'paid' | 'moved' | 'paid_late'
     restricted?: boolean
+    agreement?: string | null
     caseOpen?: boolean
     disputed?: boolean
     offset?: number
@@ -259,6 +261,8 @@ function transferDb(
               deauthorized_at: null,
               payouts_enabled: !opts.restricted,
               disabled_reason: opts.restricted ? 'requirements.past_due' : null,
+              agreement_version: opts.agreement === undefined ? SELLER_AGREEMENT_VERSION : opts.agreement,
+              agreement_accepted_at: opts.agreement === null ? null : '2026-12-01T00:00:00Z',
             },
           ],
         }
@@ -409,6 +413,25 @@ describe('transfers', () => {
     expect(updatesOf(db.queries, 'seller_orders')).toEqual([
       expect.objectContaining({ transfer_error: 'seller payouts are paused by Stripe' }),
     ])
+  })
+
+  it('holds payouts until the seller accepts the current Seller Agreement (founder 2026-12-12)', async () => {
+    for (const agreement of ['draft-2000-01-01', null]) {
+      const db = transferDb([transferRow()], { agreement })
+      const r = result()
+      await runTransfers(db.client as never, NOW, r)
+      expect(r.transferSkipped).toBe(1)
+      expect(r.transferred).toBe(0)
+      expect(db.rpcs).toEqual([])
+      expect(updatesOf(db.queries, 'seller_orders')).toEqual([
+        expect.objectContaining({
+          transfer_error: 'seller has not accepted the current Seller Agreement',
+          transfer_retry_at: new Date(NOW.getTime() + 3_600_000).toISOString(),
+        }),
+      ])
+    }
+    expect(h.transfersCreate).not.toHaveBeenCalled()
+    expect(h.transfersList).not.toHaveBeenCalled()
   })
 
   it('backs off a failure and emails the admins on the 3rd', async () => {
