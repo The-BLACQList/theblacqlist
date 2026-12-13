@@ -18,6 +18,7 @@ import {
   PENDING_RETURN_PATH,
   SAVE_COPY,
   SAVED_LIST_NAME_MAX,
+  dropStalePendingSave,
   writePendingSave,
   type ActiveList,
   type SavedListItem,
@@ -78,6 +79,9 @@ export function SaveListPanel({
   const promptRef = useRef<HTMLDivElement>(null)
   const openerRef = useRef<HTMLButtonElement>(null)
   const inputId = useId()
+
+  // A save left over from a sign-in that never happened goes after a day.
+  useEffect(() => dropStalePendingSave(), [])
 
   useEffect(() => {
     if (mode === 'naming') inputRef.current?.select()

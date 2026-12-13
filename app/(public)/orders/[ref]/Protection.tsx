@@ -120,7 +120,7 @@ export function PartProtection({
                       className="font-subhead text-sm font-semibold text-amber hover:underline"
                       data-testid="download-link"
                     >
-                      Download ({g.download_count} of {g.max_downloads} Used)
+                      Download · {g.download_count} of {g.max_downloads} Used
                     </a>
                   )}
                 </li>
@@ -180,7 +180,7 @@ export function PartProtection({
 
       {lastClosed && (
         <p className="font-body text-xs text-charcoal-soft" data-testid="order-case-closed">
-          Your request ({CASE_KIND_LABEL[lastClosed.kind]}) is closed
+          {CASE_KIND_LABEL[lastClosed.kind]}: your request is closed
           {lastClosed.status === 'resolved_refund' ? ' with a refund' : ''}.
           {lastClosed.decision_note ? ` ${lastClosed.decision_note}` : ''}
         </p>

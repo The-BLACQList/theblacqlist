@@ -4,6 +4,7 @@ import { PolicyUpdateBanner } from '@/components/legal/PolicyUpdateBanner'
 import { isPolicyUpdateInEffect } from '@/lib/legal/policyUpdate'
 import { CookiePolicy } from '../CookiePolicy'
 import { isShopSelling } from '@/lib/marketplace/purchasable'
+import { isFeatureEnabled } from '@/lib/env'
 
 export const metadata: Metadata = {
   title: 'Updated Cookie Policy',
@@ -20,6 +21,7 @@ export default function UpcomingCookiesPage() {
   return (
     <CookiePolicy
       shopCart={isShopSelling()}
+      shopOpen={isFeatureEnabled('marketplaceOpen')}
       version="next"
       notice={<PolicyUpdateBanner kind="preview" docName="Cookie Policy" href="/cookies" />}
     />

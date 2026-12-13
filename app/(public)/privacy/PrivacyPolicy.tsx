@@ -297,8 +297,12 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, shopCart
                   place name on OpenStreetMap to find our nearest city. We keep that lookup for up to
                   a week so we don&apos;t ask twice. It holds only the place name, not who asked. Your conversation stays in
                   your browser tab and clears when you close the tab or tap Clear chat. We don&apos;t
-                  save what you type or what Cue writes back, and we don&apos;t link it to you or your
-                  account. We only keep a record that the guide or Cue was used (when, whether it
+                  keep what you type or what Cue writes back, and we don&apos;t link it to you or your
+                  account{/* Shop sweep. Shop My List can save what you typed to a list. */}
+                  {shopLists
+                    ? ', unless you save it to a shopping list in the Shop. A saved list is kept with your account, as described above'
+                    : ''}
+                  . We only keep a record that the guide or Cue was used (when, whether it
                   worked, and how much AI it used). If you tap Near me or ask for something near you,
                   your browser rounds your location to about a city block before sending it, and we
                   use it only to find and sort results near you. If you send another message right
