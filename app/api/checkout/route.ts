@@ -5,11 +5,18 @@
 //
 //   200 { data: { url, publicRef } }  send the browser to url (Stripe's page)
 //   409 { error, code, data: { view } } CART_CHANGED or SOLD_OUT: show view
-//   400 validation, EMPTY_CART, DIGITAL_CONSENT_REQUIRED, TOO_MANY_LINES
+//   400 validation, EMPTY_CART, DIGITAL_CONSENT_REQUIRED, TOO_MANY_LINES,
+//       GUEST_LINE_CAP, TURNSTILE_FAILED
 //   401 signed out with guest checkout closed, 404 while the Shop is not
 //   selling, 429, 503
 //
 // Card details never touch this route: PCI SAQ A, hosted Checkout only.
+//
+// Shop sweep M6. Each checkout holds stock for about 46 minutes, and a guest
+// has no account to stop. A guest now passes Turnstile (when it is set up),
+// starts 5 checkouts per IP in 45 minutes (so about 5 holds open at once),
+// and buys up to GUEST_MAX_LINE_QUANTITY of each item. Stripe needs a
+// session to run 30 minutes or more, so the hold itself can't be shorter.
 
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
@@ -19,13 +26,16 @@ import { MAX_CART_LINES, MAX_LINE_QUANTITY } from '@/lib/marketplace/cart/consta
 import { startCheckout } from '@/lib/marketplace/orders/checkout'
 import { guestCheckoutOpen } from '@/lib/marketplace/orders/guestLink'
 import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit'
+import { TURNSTILE_ERROR, verifyTurnstileToken } from '@/lib/security/turnstile'
 import { createServiceClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
 /** Guest checkouts per IP in GUEST_WINDOW_SECONDS: each one holds stock. */
-const GUEST_LIMIT = 10
-const GUEST_WINDOW_SECONDS = 600
+const GUEST_LIMIT = 5
+const GUEST_WINDOW_SECONDS = 45 * 60
+/** A guest buys up to this many of each item; signed in, MAX_LINE_QUANTITY. */
+export const GUEST_MAX_LINE_QUANTITY = 5
 
 const bodySchema = z.object({
   lines: z
@@ -35,6 +45,7 @@ const bodySchema = z.object({
   totalCents: z.number().int().min(0),
   consentTerms: z.literal(true),
   consentDigital: z.boolean().optional(),
+  turnstileToken: z.string().max(4096).optional(),
 })
 
 const MESSAGES = {
@@ -44,6 +55,7 @@ const MESSAGES = {
   DIGITAL_CONSENT_REQUIRED: 'Please tick the digital items box to continue.',
   TOO_MANY_LINES: 'Your cart has too many items for one checkout.',
   CHECKOUT_FAILED: 'We could not start checkout. Please try again.',
+  GUEST_LINE_CAP: `As a guest you can buy up to ${GUEST_MAX_LINE_QUANTITY} of each item. Sign in to buy more.`,
 } as const
 
 export async function POST(req: Request): Promise<NextResponse> {
@@ -52,18 +64,27 @@ export async function POST(req: Request): Promise<NextResponse> {
   const guest = !ctx.userId
   if (guest && !guestCheckoutOpen()) return cartJson(401, 'Sign in to check out.', 'AUTH_REQUIRED')
   if (!guest && !ctx.email) return cartJson(401, 'Sign in to check out.', 'AUTH_REQUIRED')
+  const parsed = bodySchema.safeParse(await readJson(req))
+  if (!parsed.success) return invalid(parsed.error)
+
+  const { turnstileToken, ...request } = parsed.data
+
   if (guest) {
+    if (request.lines.some((l) => l.quantity > GUEST_MAX_LINE_QUANTITY)) {
+      return cartJson(400, MESSAGES.GUEST_LINE_CAP, 'GUEST_LINE_CAP')
+    }
+    const ip = getClientIp(req.headers)
+    if (!(await verifyTurnstileToken(turnstileToken, ip))) {
+      return cartJson(400, TURNSTILE_ERROR, 'TURNSTILE_FAILED')
+    }
     const allowed = await checkRateLimit({
       bucket: 'checkout',
-      identifier: `guest-order:${getClientIp(req.headers)}`,
+      identifier: `guest-order:${ip}`,
       limit: GUEST_LIMIT,
       windowSeconds: GUEST_WINDOW_SECONDS,
     })
-    if (!allowed) return cartJson(429, 'Too many requests.', 'RATE_LIMITED')
+    if (!allowed) return cartJson(429, 'Too many checkouts from here. Please wait a while and try again.', 'RATE_LIMITED')
   }
-
-  const parsed = bodySchema.safeParse(await readJson(req))
-  if (!parsed.success) return invalid(parsed.error)
 
   try {
     const result = await startCheckout({
@@ -71,7 +92,7 @@ export async function POST(req: Request): Promise<NextResponse> {
       service: createServiceClient(),
       userId: ctx.userId,
       email: ctx.email,
-      request: parsed.data,
+      request,
     })
     if (result.ok) {
       return NextResponse.json({ data: { url: result.url, publicRef: result.publicRef } }, { headers: { 'Cache-Control': 'no-store' } })

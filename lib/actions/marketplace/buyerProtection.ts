@@ -202,6 +202,16 @@ export async function disputeNoteAction(_prev: unknown, fd: FormData): Promise<P
   const service = createServiceClient()
   const { data: dispute } = await service.from('order_disputes').select('order_id').eq('id', disputeId).maybeSingle()
   if (!dispute) return { error: 'Dispute not found.' }
+  // Shop sweep: the listing must have a part on the disputed order before any
+  // photo is stored, so a seller can't upload into another shop's case.
+  const { data: part, error: partErr } = await service
+    .from('seller_orders')
+    .select('id')
+    .eq('order_id', dispute.order_id)
+    .eq('listing_id', listingId)
+    .limit(1)
+    .maybeSingle()
+  if (partErr || !part) return { error: 'Dispute not found.' }
   const stored = await storeCasePhotos(service, dispute.order_id, photoFiles(fd))
   if (!stored.ok) return { error: stored.error }
   const res = await saveDisputeNote(service, { disputeId, listingId, note: str(fd, 'note'), photos: stored.paths })

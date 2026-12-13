@@ -62,7 +62,7 @@ Out:
   - `seller_record_approval`, `seller_add_strike` and `seller_clear_strikes`: counting and pausing in one statement each, so two admins can't double count. Service role only; anon and signed-in users can't call them.
   - The review guard now refuses a direct write to `hidden_at` or `review_status` from a seller.
 - **Where:** `/admin/marketplace/review` has two tabs, To Review (new sellers, spot checks, held photos, Proof Photos sent back, reports) and Waiting on Seller, with a Sellers with Strikes list below. Counts show on `/admin/marketplace`. Sellers see Proof Photo requests and a "Your Shop Is Paused" notice on `/dashboard/products`.
-- **Reports:** 10 per hour per person or IP, one open report per person per product, and 3 open reports hide the product until an admin dismisses them or approves a Proof Photo.
+- **Reports:** 10 per hour per person or IP, one open report per person per product, and 3 open reports hide the product until an admin dismisses them or approves a Proof Photo. Shop sweep M7: only reports from accounts at least 7 days old count towards the 3; others still go in the queue.
 - **Proof Photos:** the daily `cron/expiry` run sends the day 5 reminder, hides the product after day 7 with the day 8 notice (no strike), and deletes the photo 90 days after the case closes. It runs only when `FEATURE_CART` is on.
 - **Result message:** a decision refreshes the queue, so the answered card leaves the page. The result shows in a line at the top of the page instead.
 - **Not in this PR:** Report This Listing in the cart waits for the cart page (225). The product page has it now.

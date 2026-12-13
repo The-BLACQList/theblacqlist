@@ -38,7 +38,9 @@ export function guestToken(publicRef: string): string {
 }
 
 export function guestTokenValid(publicRef: string, token: string | null | undefined): boolean {
-  if (!token || token.length !== TOKEN_LENGTH) return false
+  // base64url only: a multibyte token has a different byte length and
+  // timingSafeEqual would throw (a 500) instead of saying no.
+  if (!token || token.length !== TOKEN_LENGTH || !/^[A-Za-z0-9_-]+$/.test(token)) return false
   const want = guestToken(publicRef)
   if (!want) return false
   return timingSafeEqual(Buffer.from(token), Buffer.from(want))

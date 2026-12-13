@@ -66,6 +66,13 @@ describe('guestTokenValid and guestMayOpen', () => {
     expect(guestTokenValid(REF, '')).toBe(false)
   })
 
+  it('says no to a 32-character token with multibyte characters, without throwing', () => {
+    // Shop sweep: these used to reach timingSafeEqual with a longer buffer (a 500).
+    expect(guestTokenValid(REF, 'é'.repeat(32))).toBe(false)
+    expect(guestTokenValid(REF, `${guestToken(REF).slice(0, 31)}✓`)).toBe(false)
+    expect(guestTokenValid(REF, '+'.repeat(32))).toBe(false)
+  })
+
   it('opens a guest order only, never a signed-in shopper order', () => {
     const t = guestToken(REF)
     expect(guestMayOpen(guestOrder, t)).toBe(true)

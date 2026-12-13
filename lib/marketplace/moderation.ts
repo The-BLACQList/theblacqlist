@@ -4,7 +4,9 @@
 // Founder 2026-11-13 (pick 4): a person looks at each new seller's first 3
 // products, then spot checks about 1 in 10 (lib/marketplace/productReview.ts
 // decides what lands in the queue). Shoppers can report a product; 3 open
-// reports hide it until someone looks. A reject with a strike, or an upheld
+// reports hide it until someone looks. Shop sweep M7: only reports from
+// accounts at least 7 days old count towards the hide, so three throwaway
+// IPs can't take a rival off sale. Every report still lands in the queue. A reject with a strike, or an upheld
 // report, adds a strike, and 3 strikes suspend the seller.
 //
 // Founder 2026-12-10 (355): on a report or a spot check the admin can ask for
@@ -21,6 +23,7 @@ export const LISTING_REPORT_QUEUE_TYPE = 'listing_report' as const
 export const PRODUCT_REVIEW_QUEUE_TYPE = 'product_review' as const
 
 export const REPORTS_TO_HIDE = 3
+export const REPORTER_MIN_ACCOUNT_DAYS = 7
 export const STRIKES_TO_SUSPEND = 3
 export const PROOF_DAYS = 7
 export const PROOF_REMINDER_DAY = 5
@@ -60,6 +63,33 @@ export function listingReportReasonLabel(value: unknown): string {
 /** True when this many open reports, from different people, hide a product. */
 export function reportsHide(openReporters: number): boolean {
   return openReporters >= REPORTS_TO_HIDE
+}
+
+/**
+ * Shop sweep M7. Does this reporter's report count towards hiding? Only a
+ * signed-in account at least REPORTER_MIN_ACCOUNT_DAYS old. A missing or
+ * unreadable account date does not count.
+ */
+export function reportCountsToHide(accountCreatedAt: string | null | undefined, now: Date): boolean {
+  if (!accountCreatedAt) return false
+  const created = new Date(accountCreatedAt).getTime()
+  if (!Number.isFinite(created)) return false
+  return now.getTime() - created >= REPORTER_MIN_ACCOUNT_DAYS * DAY_MS
+}
+
+/**
+ * The distinct reporter keys on open reports whose report counts. Rows from
+ * before M7 have no `counts`: a signed-in one counts, as it did then.
+ */
+export function countingReporterKeys(details: unknown[]): Set<string> {
+  const keys = new Set<string>()
+  for (const d of details) {
+    const row = d as { reporter_key?: unknown; counts?: unknown; signed_in?: unknown } | null
+    if (typeof row?.reporter_key !== 'string' || !row.reporter_key) continue
+    const counts = typeof row.counts === 'boolean' ? row.counts : row.signed_in === true
+    if (counts) keys.add(row.reporter_key)
+  }
+  return keys
 }
 
 // ─── Rejecting ───────────────────────────────────────────────────────────────

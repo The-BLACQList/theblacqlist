@@ -14,6 +14,8 @@ import { CartBoard, type CartActions, type CheckoutControls } from './CartBoard'
 // Ticket 226: Check Out posts the lines the shopper sees to /api/checkout
 // and sends the browser to Stripe's hosted page. A 409 shows the fresh cart.
 // Signed out, that is a guest checkout when the page says it is open.
+// Shop sweep M6: a guest passes the Turnstile check first. A token is
+// single-use, so each settled attempt resets the widget for the next one.
 
 const EMPTY: CartView = {
   shops: [],
@@ -54,6 +56,9 @@ export function CartClient({
   const [terms, setTerms] = useState(false)
   const [digital, setDigital] = useState(false)
   const [starting, setStarting] = useState(false)
+  const [guestToken, setGuestToken] = useState<string | null>(null)
+  const [guestResetKey, setGuestResetKey] = useState(0)
+  const isGuest = !signedIn && guestCheckout
 
   const show = useCallback((next: CartView) => {
     viewRef.current = next
@@ -153,6 +158,7 @@ export function CartClient({
           totalCents: current.totalCents,
           consentTerms: terms,
           consentDigital: digital,
+          ...(isGuest && guestToken ? { turnstileToken: guestToken } : {}),
         }),
       })
       const json = (await res.json().catch(() => null)) as {
@@ -172,11 +178,19 @@ export function CartClient({
       }
       setError(json?.error ?? 'We could not start checkout. Please try again.')
       setStarting(false)
+      resetGuestCheck()
     } catch {
       setError('We could not start checkout. Please try again.')
       setStarting(false)
+      resetGuestCheck()
     }
-  }, [digital, quote, show, signedIn, starting, terms])
+
+    function resetGuestCheck() {
+      if (!isGuest) return
+      setGuestToken(null)
+      setGuestResetKey((k) => k + 1)
+    }
+  }, [digital, guestToken, isGuest, quote, show, signedIn, starting, terms])
 
   // Back from Stripe with the browser's Back button: the page comes out of
   // the back-forward cache with the button still saying it is opening.
@@ -188,7 +202,17 @@ export function CartClient({
     return () => window.removeEventListener('pageshow', onShow)
   }, [])
 
-  const checkout: CheckoutControls = { signedIn, guestCheckout, terms, digital, setTerms, setDigital, onCheckOut, starting }
+  const checkout: CheckoutControls = {
+    signedIn,
+    guestCheckout,
+    terms,
+    digital,
+    setTerms,
+    setDigital,
+    onCheckOut,
+    starting,
+    guestCheck: isGuest ? { token: guestToken, onToken: setGuestToken, resetKey: guestResetKey } : null,
+  }
 
   if (!view) {
     return (

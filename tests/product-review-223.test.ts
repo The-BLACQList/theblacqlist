@@ -18,6 +18,8 @@ import {
   planProofSweep,
   proofDueAt,
   reportsHide,
+  reportCountsToHide,
+  countingReporterKeys,
   reviewItemKind,
   staysLiveWhileWaiting,
   type ProofRow,
@@ -82,7 +84,7 @@ function fakeDb(respond: Responder, rpcRespond: (fn: string, args: unknown) => {
 }
 
 const h = vi.hoisted(() => ({
-  user: null as { id: string } | null,
+  user: null as { id: string; created_at?: string } | null,
   userClient: null as unknown,
   serviceClient: null as unknown,
   rateOk: true,
@@ -207,6 +209,14 @@ describe('moderation rules', () => {
   it('hides at 3 different reporters', () => {
     expect(reportsHide(2)).toBe(false)
     expect(reportsHide(3)).toBe(true)
+    const now = new Date('2026-12-12T12:00:00Z')
+    expect(reportCountsToHide('2026-12-05T12:00:00Z', now)).toBe(true)
+    expect(reportCountsToHide('2026-12-06T12:00:00Z', now)).toBe(false)
+    expect(reportCountsToHide(null, now)).toBe(false)
+    expect(reportCountsToHide('not a date', now)).toBe(false)
+    expect(
+      [...countingReporterKeys([{ reporter_key: 'a', counts: true }, { reporter_key: 'b', signed_in: true }, { reporter_key: 'c', signed_in: false }, { reporter_key: 'd', counts: false, signed_in: true }, null])]
+    ).toEqual(['a', 'b'])
   })
 
   it('reads the queue kind and what each allows', () => {
@@ -266,15 +276,18 @@ describe('planProofSweep', () => {
 // ── Report This Listing ──────────────────────────────────────────────────────
 
 describe('reportListingAction', () => {
-  function setup(opts: { visible?: boolean; openKeys?: string[] } = {}) {
+  const OLD = new Date(Date.now() - 30 * 86_400_000).toISOString()
+  const NEW = new Date(Date.now() - 2 * 86_400_000).toISOString()
+  function setup(opts: { visible?: boolean; openKeys?: string[]; openDetails?: Record<string, unknown>[] } = {}) {
     const { visible = true, openKeys = [] } = opts
+    const openDetails = opts.openDetails ?? openKeys.map((k) => ({ reporter_key: k, counts: true }))
     const user = fakeDb(() => ({ data: null, error: null }))
     const service = fakeDb((q) => {
       if (q.table === 'marketplace_products_purchasable') {
         return { data: visible ? { id: PRODUCT, global_slug: 'shea-cream' } : null, error: null }
       }
       if (q.table === 'moderation_queue' && !q.ops.some((o) => o[0] === 'insert')) {
-        return { data: openKeys.map((k, i) => ({ id: `q${i}`, details: { reporter_key: k } })), error: null }
+        return { data: openDetails.map((details, i) => ({ id: `q${i}`, details })), error: null }
       }
       return { data: null, error: null }
     })
@@ -296,7 +309,7 @@ describe('reportListingAction', () => {
         queue_type: 'listing_report',
         status: 'pending',
         submitted_by: null,
-        details: { reason: 'doesnt_match', note: 'Got a different color', reporter_key: 'hash:ip:203.0.113.9', signed_in: false },
+        details: { reason: 'doesnt_match', note: 'Got a different color', reporter_key: 'hash:ip:203.0.113.9', signed_in: false, counts: false },
       }),
     ])
     expect(service.updates('marketplace_products')).toEqual([])
@@ -318,13 +331,43 @@ describe('reportListingAction', () => {
   })
 
   it('hides the product at the 3rd different reporter', async () => {
-    h.user = { id: 'u3' }
-    const { service } = setup({ openKeys: ['hash:user:u1', 'hash:user:u2'] })
+    h.user = { id: 'u3', created_at: OLD }
+    const { service, inserts } = setup({ openKeys: ['hash:user:u1', 'hash:user:u2'] })
     expect(await reportListingAction(input)).toEqual({ ok: true })
+    expect((inserts()[0] as { details: unknown }).details).toMatchObject({ signed_in: true, counts: true })
     expect(service.updates('marketplace_products')).toEqual([
       { hidden_at: expect.any(String), hidden_reason: 'reports' },
     ])
     expect(h.revalidatePath).toHaveBeenCalledWith('/marketplace/products/shea-cream')
+  })
+
+  // Shop sweep M7: three throwaway IPs or new accounts can't hide a product.
+  it('queues but never hides on a signed-out 3rd report', async () => {
+    const { service, inserts } = setup({ openKeys: ['hash:user:u1', 'hash:user:u2'] })
+    expect(await reportListingAction(input)).toEqual({ ok: true })
+    expect(inserts()).toHaveLength(1)
+    expect(service.updates('marketplace_products')).toEqual([])
+  })
+
+  it('does not count an account younger than 7 days', async () => {
+    h.user = { id: 'u3', created_at: NEW }
+    const { service, inserts } = setup({ openKeys: ['hash:user:u1', 'hash:user:u2'] })
+    expect(await reportListingAction(input)).toEqual({ ok: true })
+    expect((inserts()[0] as { details: unknown }).details).toMatchObject({ signed_in: true, counts: false })
+    expect(service.updates('marketplace_products')).toEqual([])
+  })
+
+  it('leaves open reports that do not count out of the 3', async () => {
+    h.user = { id: 'u3', created_at: OLD }
+    const { service } = setup({
+      openDetails: [
+        { reporter_key: 'hash:ip:a', signed_in: false, counts: false },
+        { reporter_key: 'hash:ip:b', signed_in: false },
+        { reporter_key: 'hash:user:u1', signed_in: true },
+      ],
+    })
+    expect(await reportListingAction(input)).toEqual({ ok: true })
+    expect(service.updates('marketplace_products')).toEqual([])
   })
 
   it('refuses a product shoppers cannot see, a bad reason, or a closed Shop', async () => {

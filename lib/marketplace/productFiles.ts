@@ -149,7 +149,18 @@ export async function deleteProductFile(args: {
   }
   const { error } = await service.from('product_files').delete().eq('id', file.id)
   if (error) return { ok: false, error: 'Could not remove the file. Please try again.', status: 500 }
-  await service.storage.from(PRODUCT_FILE_BUCKET).remove([file.storage_path])
+  // Shop sweep M11. A paid order's download grant keeps its own copy of the
+  // file's storage path, so a shopper who bought it can still download it.
+  // Removing the row hides it from new buyers; the stored file stays while
+  // any grant names it, or when that can't be read.
+  const { data: grants, error: grantErr } = await service
+    .from('download_grants')
+    .select('id')
+    .contains('files', [{ id: file.id }])
+    .limit(1)
+  if (!grantErr && (grants ?? []).length === 0) {
+    await service.storage.from(PRODUCT_FILE_BUCKET).remove([file.storage_path])
+  }
   return { ok: true, productId: file.product_id }
 }
 
