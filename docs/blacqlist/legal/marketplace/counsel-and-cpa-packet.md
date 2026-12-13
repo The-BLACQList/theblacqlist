@@ -3,7 +3,7 @@
 > **Disclaimer:** This output is informational and does not constitute legal advice. Requirements vary by jurisdiction, business type, and product specifics. Consult a licensed attorney for guidance applicable to your situation before relying on any of the following.
 
 **Status:** Draft. [Needs professional review]. Not live.
-**Last updated:** 2026-11-13
+**Last updated:** 2026-12-12 (Shop sweep questions A20 to A22, C4 and C10)
 **Audience:** the attorney and CPA BLACQList engages for Shop. Neither is engaged yet. The founder sends this with the folder.
 **Depends on:** every file in `docs/blacqlist/legal/marketplace/`, the live Terms of Service and Privacy Policy, `legal-pages-and-discrimination-risk-review.md`, `ownership-label-pivot-decision-2026-07-07.md`.
 
@@ -44,6 +44,9 @@ Case and statute references in the drafts are from the drafter's general knowled
 | A17 | **Restricted items.** Cottage food sold across state lines, MoCRA for small sellers, CPSIA certificates and eFiling, supplement claims | `prohibited-and-restricted-items.md` §2 |
 | A18 | **Notice of changes.** Terms §15 and Privacy §10 promise 14 days' email notice to registered users. Is the Shop launch a material change needing that email, and how are guest shoppers covered? | `buyer-terms.md` Part 3; `privacy-policy-marketplace-addendum.md` §3 |
 | A19 | **Liability caps.** Terms §11 caps liability at the greater of $100 or what the user paid BLACQList in 12 months. Shoppers now pay BLACQList the full order. Approve the seller cap in Seller Agreement 22.3 and the shopper change | `seller-agreement.md` 22.3; `buyer-terms.md` Part 3 |
+| A20 | **Shop policies that sellers can't open.** Seller Agreement 1.3 brings in the policies "listed under Depends on above". The page sellers see starts at section 1, so it shows no such list and links nothing. Should each policy be published at its own URL and linked by name in 1.3? Is incorporation by filename enforceable as it stands? | `seller-agreement.md` 1.3; `app/dashboard/sell/page.tsx` |
+| A21 | **Re-acceptance.** Sellers accept one exact version. When the final text replaces `draft-2026-11-13`, the setup step shows the agreement again, but a seller who already sells keeps selling until they re-accept. Should payouts or new listings pause until they accept, or does a change-of-terms clause with notice cover it? | `seller-agreement.md` change clause; `lib/marketplace/sellerSetup.ts` |
+| A22 | **Seller debts after a seller leaves.** When a refund or lost dispute comes after the transfer, the amount is recorded as owed and taken from that seller's later payouts. Nothing else collects it. If the seller stops selling, BLACQList carries the loss. Is the Seller Agreement's recovery clause enough to invoice and pursue it, and should it allow a reserve or a debit of the connected account? | `seller-agreement.md` recovery sections; `fees-and-payouts.md` §7 |
 
 ## Questions for the CPA
 
@@ -52,12 +55,13 @@ Case and statute references in the drafts are from the drafter's general knowled
 | C1 | **Fee base.** 8% of items plus shipping, excluding tax, as the founder chose, or items only? Any tax effect of charging the fee on shipping? | `fees-and-payouts.md` §2 |
 | C2 | **Marketplace facilitator registration.** In which states and when must BLACQList register? How do thresholds count marketplace sales? What must sellers do in states where BLACQList is not yet registered? | `seller-agreement.md` 9; `fees-and-payouts.md` |
 | C3 | **Digital goods taxability by state,** and the product tax codes sellers should pick in Stripe Tax | `digital-products-policy.md` §7 |
-| C4 | **Processing fee on the tax part.** Should sellers share Stripe's fee on the tax portion of the charge, or should BLACQList bear it? | `fees-and-payouts.md` §3 |
+| C4 | **Processing fee on the tax part.** Should sellers share Stripe's fee on the tax portion of the charge, or should BLACQList bear it? **As built (sweep, 2026-12-12):** each seller's share of Stripe's fee is pro rata on items + shipping + tax (`lib/marketplace/fees.ts`, `splitOrder`), so sellers do bear it on tax BLACQList collects. Either confirm and say so in `fees-and-payouts.md` §3, or ask us to drop tax from the base | `fees-and-payouts.md` §3; `lib/marketplace/fees.ts` |
 | C5 | **1099-K.** Who is the filer of record under separate charges and transfers, BLACQList or Stripe? What are the federal and state thresholds for 2026? | `seller-agreement.md` 9.3; `fees-and-payouts.md` §1 |
 | C6 | **Revenue and held funds.** Gross or net reporting? How to account for money held before transfer, the rounding remainder, and negative balances BLACQList absorbs | `fees-and-payouts.md` §5 to §7 |
 | C7 | **Refunds.** Tax treatment of refunded shipping and partial refunds, and reclaiming tax already remitted | `returns-refunds-buyer-protection.md` §5; `fees-and-payouts.md` §7 |
 | C8 | **Retention.** How long to keep order, payment and tax records. The draft assumes 7 years | `privacy-policy-marketplace-addendum.md` §2 |
 | C9 | **Fee taxability.** Is BLACQList's own 8% fee taxable in any state? | `fees-and-payouts.md` §8 |
+| C10 | **Owed balances.** Amounts owed by sellers after a late refund or lost dispute sit as a receivable until a later payout covers it. A daily alert flags any older than 30 days. How should BLACQList book them, and when to write one off? | `fees-and-payouts.md` §7 |
 
 ## Conflicts found with live pages and earlier docs
 
@@ -75,3 +79,5 @@ Case and statute references in the drafts are from the drafter's general knowled
 | Privacy §7 | 30-day deletion on account deletion needs a carve-out for order and tax records |
 | `marketplace-workshop-2026-11.md` | Pick S3 E has a seller "Buy" button that opens the seller's site, and says "The shopper buys on the shop's own site" and the cart is a "Future" flag until release item 38. The 2026-11-13 founder decision is checkout on BLACQList only, with no link-out for products. The workshop and tickets 210 to 219 need updating to match |
 | Marketplace hero | "Products and services from verified Black-owned businesses." Already flagged for ticket 210. Must change before Shop sells anything |
+| Storefront "Verified" badge | A "Verified" badge shows on business pages today, from main. The Shop copy rule bans "verified", and next to a Buy button it can read as BLACQList vouching for the seller. Founder to decide before Shop opens: keep, rename, or hide on Shop surfaces |
+| Seller Agreement 1.3 | Refers to policies "listed under Depends on above", which the in-product text does not show. See A20 |

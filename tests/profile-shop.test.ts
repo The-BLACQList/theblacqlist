@@ -39,6 +39,7 @@ const h = vi.hoisted(() => {
 
 vi.mock('@/lib/supabase/server', () => ({ createServiceClient: h.createServiceClient }))
 vi.mock('@/lib/env', () => ({
+  APP_ENV: 'development',
   isFeatureEnabled: (f: string) =>
     (f === 'marketplaceOpen' && h.state.flagOn) || (f === 'cart' && h.state.cartOn),
 }))
