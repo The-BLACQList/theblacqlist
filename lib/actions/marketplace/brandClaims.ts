@@ -113,6 +113,8 @@ function ownerState(result: OwnerSaveResult): BrandClaimState {
 export async function saveOwnedBrandAction(_prev: BrandClaimState, formData: FormData): Promise<BrandClaimState> {
   const userId = await signedInUserId()
   if (!userId) return { ok: false, error: 'Sign in to edit your brand.' }
+  const cantPost = await assertCanPost(userId)
+  if (cantPost) return { ok: false, error: cantPost }
   const brandId = formData.get('brand_id')?.toString() ?? ''
   const result = await saveOwnedBrand(createServiceClient(), userId, brandId, {
     description: formData.get('description')?.toString() ?? '',
@@ -128,6 +130,8 @@ export async function saveOwnedBrandAction(_prev: BrandClaimState, formData: For
 export async function saveOwnedProductAction(_prev: BrandClaimState, formData: FormData): Promise<BrandClaimState> {
   const userId = await signedInUserId()
   if (!userId) return { ok: false, error: 'Sign in to edit your brand.' }
+  const cantPost = await assertCanPost(userId)
+  if (cantPost) return { ok: false, error: cantPost }
   const productId = formData.get('product_id')?.toString() ?? ''
   const result = await saveOwnedProduct(createServiceClient(), userId, productId, {
     description: formData.get('description')?.toString() ?? '',

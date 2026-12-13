@@ -37,7 +37,7 @@ import {
   variantLabel,
   type ProductSaveInput,
 } from '@/lib/marketplace/productSchema'
-import { restrictedCategoryFor } from '@/lib/marketplace/restricted'
+import { restrictedCategoryFor, restrictedWordFlags } from '@/lib/marketplace/restricted'
 
 type Service = ReturnType<typeof createServiceClient>
 
@@ -94,11 +94,17 @@ export async function saveProduct(
     review_status: string
     restricted_category: string | null
     restricted_attested_at: string | null
+    department: string | null
+    product_type: string | null
+    name: string | null
+    description: string | null
   } | null = null
   if (mode === 'update') {
     const { data } = await service
       .from('marketplace_products')
-      .select('id, listing_id, global_slug, status, review_status, restricted_category, restricted_attested_at')
+      .select(
+        'id, listing_id, global_slug, status, review_status, restricted_category, restricted_attested_at, department, product_type, name, description'
+      )
       .eq('id', input.product_id!)
       .maybeSingle()
     if (!data || data.listing_id !== listing.id) return { error: 'Product not found.' }
@@ -198,7 +204,19 @@ export async function saveProduct(
   } else {
     problems = await sendProblems(service, productId, input, shippingProfileId, restricted)
     if (problems.length === 0) {
-      const outcome = await decideReview(service, listing.id, productId, reviewStatus as ReviewStatus, restricted, random)
+      // Shop sweep H3 + M9: what changed since the last save. On a live
+      // product only flag words that weren't there before count: a person
+      // already approved the old text.
+      const words = restrictedWordFlags(input.name, input.description)
+      const wordsBefore = new Set(current ? restrictedWordFlags(current.name, current.description) : [])
+      const change = {
+        categoryChanged: Boolean(
+          current && (current.department !== input.department || current.product_type !== (input.product_type ?? null))
+        ),
+        restrictedChanged: (current?.restricted_category ?? null) !== restricted,
+        flags: reviewStatus === 'approved' ? words.filter((w) => !wordsBefore.has(w)) : words,
+      }
+      const outcome = await decideReview(service, listing.id, productId, reviewStatus as ReviewStatus, restricted, random, change)
       status = 'active'
       reviewStatus = outcome.reviewStatus
       const { error } = await service
@@ -252,6 +270,8 @@ export function revalidateProduct(productId: string, globalSlug: string): void {
   revalidatePath(`/dashboard/products/${productId}/edit`)
   revalidatePath(`/marketplace/products/${globalSlug}`)
   revalidatePath('/marketplace/products')
+  // Shop sweep: the Shop home and department pages show it too.
+  revalidatePath('/marketplace', 'layout')
 }
 
 // ─── Pieces ─────────────────────────────────────────────────────────────────
@@ -374,7 +394,8 @@ async function decideReview(
   productId: string,
   current: ReviewStatus,
   restricted: string | null,
-  random: () => number
+  random: () => number,
+  change: { categoryChanged: boolean; restrictedChanged: boolean; flags: string[] }
 ) {
   const [{ data: seller }, { data: queued }, restrictedBefore] = await Promise.all([
     service.from('seller_status').select('trust').eq('listing_id', listingId).maybeSingle(),
@@ -405,5 +426,6 @@ async function decideReview(
     restrictedApprovedBefore: restrictedBefore,
     alreadyQueued: (queued ?? []).length > 0,
     random,
+    ...change,
   })
 }

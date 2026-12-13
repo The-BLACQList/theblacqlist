@@ -9,7 +9,6 @@ import { resolveRemoteImage } from '@/lib/listings/coverImage'
 
 import { lineCap, unsellableReason } from './build'
 import type { CartCatalog, CatalogShop, CatalogVariant } from './types'
-import type { ShippingProfileRate } from './shipping'
 
 // Ticket 225. What the cart needs to know about its variants, read with the
 // service role: stock and open reservations are not public, and a line for
@@ -38,62 +37,70 @@ function must<T>(res: { data: T | null; error: unknown }, what: string): T {
   return (res.data ?? []) as T
 }
 
+// Shop sweep M12: an .in() list goes in the URL. Cue reads the catalog for
+// hundreds of variants at once, and past a few hundred uuids the request is
+// too long for the API. Each list is read in chunks of IN_CHUNK.
+export const IN_CHUNK = 150
+
+async function readIn<T>(
+  ids: readonly string[],
+  what: string,
+  read: (chunk: string[]) => PromiseLike<{ data: T[] | null; error: unknown }>
+): Promise<T[]> {
+  const chunks: string[][] = []
+  for (let i = 0; i < ids.length; i += IN_CHUNK) chunks.push(ids.slice(i, i + IN_CHUNK))
+  const parts = await Promise.all(chunks.map(async (chunk) => must(await read(chunk), what)))
+  return parts.flat()
+}
+
 export async function loadCartCatalog(service: Service, variantIds: string[]): Promise<CartCatalog> {
   const ids = [...new Set(variantIds)]
   const empty: CartCatalog = { variants: new Map(), shops: new Map(), profiles: new Map() }
   if (ids.length === 0) return empty
 
-  const variants = must(
-    await service
+  const variants = await readIn(ids, 'variants', (chunk) =>
+    service
       .from('product_variants')
       .select('id, product_id, option1_name, option1_value, option2_name, option2_value, price_cents, stock_mode, quantity, is_active')
-      .in('id', ids),
-    'variants'
+      .in('id', chunk)
   )
   if (variants.length === 0) return empty
 
   const productIds = [...new Set(variants.map((v) => v.product_id))]
   const [products, purchasable, reservations] = await Promise.all([
-    service
-      .from('marketplace_products')
-      .select('id, listing_id, name, global_slug, cover_image_url, product_kind, shipping_profile_id')
-      .in('id', productIds)
-      .then((r) => must(r, 'products')),
-    service
-      .from(PURCHASABLE_PRODUCTS_VIEW)
-      .select('id')
-      .in('id', productIds)
-      .then((r) => must(r, 'purchasable')),
-    service
-      .from('stock_reservations')
-      .select('variant_id, quantity')
-      .in('variant_id', ids)
-      .is('committed_at', null)
-      .is('released_at', null)
-      .gt('expires_at', new Date().toISOString())
-      .then((r) => must(r, 'reservations')),
+    readIn(productIds, 'products', (chunk) =>
+      service
+        .from('marketplace_products')
+        .select('id, listing_id, name, global_slug, cover_image_url, product_kind, shipping_profile_id')
+        .in('id', chunk)
+    ),
+    readIn(productIds, 'purchasable', (chunk) => service.from(PURCHASABLE_PRODUCTS_VIEW).select('id').in('id', chunk)),
+    readIn(ids, 'reservations', (chunk) =>
+      service
+        .from('stock_reservations')
+        .select('variant_id, quantity')
+        .in('variant_id', chunk)
+        .is('committed_at', null)
+        .is('released_at', null)
+        .gt('expires_at', new Date().toISOString())
+    ),
   ])
 
   const listingIds = [...new Set(products.map((p) => p.listing_id))]
   const profileIds = [...new Set(products.map((p) => p.shipping_profile_id).filter((id): id is string => !!id))]
   const [listings, sellers, profiles] = await Promise.all([
-    service
-      .from('listings')
-      .select('id, name, slug, cities(name, states(code))')
-      .in('id', listingIds)
-      .then((r) => must(r, 'listings')),
-    service
-      .from('seller_accounts')
-      .select('listing_id, return_policy')
-      .in('listing_id', listingIds)
-      .then((r) => must(r, 'sellers')),
-    profileIds.length
-      ? service
-          .from('shipping_profiles')
-          .select('id, base_cents, additional_item_cents, free_over_cents, processing_days_min, processing_days_max')
-          .in('id', profileIds)
-          .then((r) => must(r, 'shipping profiles'))
-      : Promise.resolve([] as ShippingProfileRate[]),
+    readIn(listingIds, 'listings', (chunk) =>
+      service.from('listings').select('id, name, slug, cities(name, states(code))').in('id', chunk)
+    ),
+    readIn(listingIds, 'sellers', (chunk) =>
+      service.from('seller_accounts').select('listing_id, return_policy').in('listing_id', chunk)
+    ),
+    readIn(profileIds, 'shipping profiles', (chunk) =>
+      service
+        .from('shipping_profiles')
+        .select('id, base_cents, additional_item_cents, free_over_cents, processing_days_min, processing_days_max')
+        .in('id', chunk)
+    ),
   ])
 
   const sellable = new Set((purchasable as { id: string | null }[]).map((p) => p.id))

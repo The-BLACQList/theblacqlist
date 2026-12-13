@@ -9,6 +9,9 @@ import type { SellerDisclosure } from '@/lib/marketplace/inform'
 import { createServiceClient } from '@/lib/supabase/server'
 
 import { isProductDepartment, type ProductDepartment } from './departments'
+import { galleryRows } from './productCover'
+
+export { galleryRows }
 import type { BuyVariant, PageOnlineStore, PagePlace, PageStockist } from './productPageShared'
 import { isShopSelling, PURCHASABLE_PRODUCTS_VIEW, type PurchasableNonNull } from './purchasable'
 import { sellerHow, type ShopItem } from './shopItem'
@@ -193,28 +196,6 @@ async function loadMoreFromShop(db: Service, shop: ShopRef, exceptId: string): P
 
 // ─── Seller items ────────────────────────────────────────────────────────────
 
-const SLOT_ORDER: Record<string, number> = { main: 0, real: 1, styled: 2 }
-
-/**
- * The gallery: photos the review left showing, Main first, then Real, then
- * Styled, each in the owner's order. On a physical item a Main or Real photo
- * the check tagged as AI-made or AI-edited never shows (ticket 355: an AI
- * scene may be Styled, the item itself never).
- */
-export function galleryRows<T extends { kind: string; position: number; review_status: string; provenance: unknown }>(
-  rows: readonly T[],
-  productKind: 'physical' | 'digital'
-): T[] {
-  return rows
-    .filter((r) => r.review_status === 'ok')
-    .filter((r) => {
-      if (productKind !== 'physical' || r.kind === 'styled') return true
-      const ai = (r.provenance as { kind?: unknown } | null)?.kind
-      return ai !== 'generated' && ai !== 'edited'
-    })
-    .sort((a, b) => (SLOT_ORDER[a.kind] ?? 3) - (SLOT_ORDER[b.kind] ?? 3) || a.position - b.position)
-}
-
 async function loadSellerPage(db: Service, base: SellerBase): Promise<SellerPage> {
   const productKind = base.product_kind === 'digital' ? 'digital' : 'physical'
   const pickupOffered = base.shipping_options === 'pickup' || base.shipping_options === 'both'
@@ -347,7 +328,7 @@ async function loadSeller(db: Service, slug: string): Promise<SellerPage | Unava
   const { data: product, error } = await db
     .from('marketplace_products')
     .select(
-      'id, listing_id, name, global_slug, description, department, cover_image_url, product_kind, shipping_options, shipping_profile_id, return_policy_note, approved_at, listings!inner(id, name, slug, cities!listings_city_id_fkey(name))'
+      'id, listing_id, name, global_slug, description, department, cover_image_url, product_kind, shipping_options, shipping_profile_id, return_policy_note, approved_at, status, review_status, hidden_at, listings!inner(id, name, slug, status, deleted_at, cities!listings_city_id_fkey(name))'
     )
     .eq('global_slug', slug)
     .maybeSingle()
@@ -359,6 +340,11 @@ async function loadSeller(db: Service, slug: string): Promise<SellerPage | Unava
   if (viewError) throw new ProductLoadError('purchasable')
 
   if (!open) {
+    // Shop sweep M10: "unavailable" is for an item that is sold out or a shop
+    // that paused checkout. A product taken down, or a shop deleted,
+    // unpublished or suspended, is not found: its name, shop and More From
+    // row stay off the site.
+    if (await takenDown(db, product)) return null
     return {
       kind: 'unavailable',
       id: product.id,
@@ -375,6 +361,22 @@ async function loadSeller(db: Service, slug: string): Promise<SellerPage | Unava
     return { kind: 'unavailable', id: page.id, slug: page.slug, name: page.name, shop, more: await loadMoreFromShop(db, shop, page.id) }
   }
   return page
+}
+
+/** The product or its shop was taken off the site, not just paused. */
+async function takenDown(
+  db: Service,
+  product: { listing_id: string; status: string; review_status: string; hidden_at: string | null; listings: unknown }
+): Promise<boolean> {
+  const listing = product.listings as { status?: string | null; deleted_at?: string | null } | null
+  if (product.status !== 'active' || product.review_status !== 'approved' || product.hidden_at) return true
+  if (!listing || listing.deleted_at || listing.status !== 'published') return true
+  const [{ data: status, error: statusError }, { data: account, error: accountError }] = await Promise.all([
+    db.from('seller_status').select('suspended_at').eq('listing_id', product.listing_id).maybeSingle(),
+    db.from('seller_accounts').select('inform_status').eq('listing_id', product.listing_id).maybeSingle(),
+  ])
+  if (statusError || accountError) throw new ProductLoadError('purchasable')
+  return Boolean(status?.suspended_at) || account?.inform_status === 'suspended'
 }
 
 // ─── Directory items ─────────────────────────────────────────────────────────

@@ -19,13 +19,17 @@ const BY_DEPARTMENT: Partial<Record<ProductDepartment, RestrictedCategory>> = {
   produce_meat_seafood: 'food',
   beauty_hair: 'cosmetics',
   kids_baby: 'childrens',
+  // Shop sweep M9: the department is restricted, Personal Care as cosmetics.
+  // Fitness gear (a yoga mat) is not a supplement, so it stays open; protein
+  // and pre-workout are caught by the flag words below.
+  health_wellness: 'supplements',
 }
 
 /** Types that set or clear the category inside their department. */
 const BY_TYPE: Partial<Record<ProductDepartment, Record<string, RestrictedCategory | null>>> = {
   beauty_hair: { 'Tools & Accessories': null },
   clothing_shoes: { Kids: 'childrens' },
-  health_wellness: { 'Vitamins & Supplements': 'supplements', 'Herbal & Tea': 'food' },
+  health_wellness: { 'Vitamins & Supplements': 'supplements', 'Herbal & Tea': 'food', 'Personal Care': 'cosmetics', Fitness: null },
 }
 
 export function restrictedCategoryFor(
@@ -73,3 +77,29 @@ export const RESTRICTED_CONDITIONS: Record<RestrictedCategory, readonly string[]
 }
 
 export const RESTRICTED_CONFIRM_LABEL = 'I Meet These Conditions'
+
+// ─── Words that send a product to a person (shop sweep M9) ───────────────────
+// prohibited-and-restricted-items.md bans weapons, drugs, tobacco and vapes,
+// and restricts alcohol and supplements. A seller can put a CBD tincture under
+// Home & Kitchen. These words in the name or description put the product in
+// the review queue whatever its department. A hit is a reason to look, not a
+// refusal: "butter knife" and "wine-scented candle" are fine.
+
+const FLAG_WORDS: readonly [label: string, pattern: RegExp][] = [
+  ['cbd', /\bcbd\b/i],
+  ['thc', /\bthc\b|\bdelta[- ]?[89]\b/i],
+  ['kratom', /\bkratom\b/i],
+  ['supplement', /\bsupplements?\b|\bprotein powders?\b|\bpre-?workout\b|\bcreatine\b/i],
+  ['vape', /\bvap(e|es|ing|or|ors)\b|\be-?liquids?\b|\bnicotine\b/i],
+  ['alcohol', /\balcoholic\b|\bliquor\b|\bwhiske?y\b|\bvodka\b|\btequila\b|\brum\b/i],
+  ['knife', /\bknife\b|\bknives\b|\bswitchblades?\b/i],
+  ['firearm', /\bfirearms?\b|\bhandguns?\b|\bshotguns?\b|\bpistols?\b|\brifles?\b/i],
+  ['ammo', /\bammo\b|\bammunition\b/i],
+]
+
+/** The flag words found in a product's name and description, deduplicated. */
+export function restrictedWordFlags(...texts: readonly (string | null | undefined)[]): string[] {
+  const text = texts.filter(Boolean).join('\n')
+  if (!text) return []
+  return FLAG_WORDS.filter(([, pattern]) => pattern.test(text)).map(([label]) => label)
+}

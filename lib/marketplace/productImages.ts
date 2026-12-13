@@ -40,6 +40,7 @@ import {
 } from '@/lib/marketplace/photoPolicy'
 
 import type { Json } from '@/lib/supabase/types'
+import { syncProductCover } from '@/lib/marketplace/productCover'
 
 type Service = ReturnType<typeof createServiceClient>
 
@@ -58,13 +59,14 @@ export interface OwnedProduct {
   id: string
   listing_id: string
   product_kind: 'physical' | 'digital'
+  review_status?: string
 }
 
 /** The product, if the caller owns the page it is on and the page isn't deleted. */
 export async function ownedProduct(service: Service, userId: string, productId: string): Promise<OwnedProduct | null> {
   const { data } = await service
     .from('marketplace_products')
-    .select('id, listing_id, product_kind, listings!inner(owner_user_id, deleted_at)')
+    .select('id, listing_id, product_kind, review_status, listings!inner(owner_user_id, deleted_at)')
     .eq('id', productId)
     .maybeSingle()
   const listing = data?.listings as { owner_user_id: string | null; deleted_at: string | null } | null | undefined
@@ -73,6 +75,7 @@ export async function ownedProduct(service: Service, userId: string, productId: 
     id: data.id,
     listing_id: data.listing_id,
     product_kind: data.product_kind === 'digital' ? 'digital' : 'physical',
+    review_status: data.review_status,
   }
 }
 
@@ -204,12 +207,34 @@ export async function storeProductImage(args: {
     return { ok: false, error: 'Upload failed. Please try again.', code: 'SERVER_ERROR', status: 500 }
   }
 
+  await syncProductCover(service, product.id)
+
   if (decision.reviewStatus === 'held') {
     await queueProductReview(service, {
       productId: product.id,
       userId: args.userId,
       details: { reason: 'held_photo', image_id: row.id, ai_kind: aiKind, signal: record.signal },
     })
+  } else if (product.review_status === 'approved') {
+    // Shop sweep H3: a new photo on a live product shows at once, and a
+    // person looks afterwards. One open card per product, however many
+    // photos the seller adds.
+    const { data: open } = await service
+      .from('moderation_queue')
+      .select('id')
+      .eq('entity_id', product.id)
+      .eq('queue_type', 'product_review')
+      .eq('status', 'pending')
+      .eq('details->>reason', 'new_photo')
+      .limit(1)
+    if (!open?.length) {
+      await queueProductReview(service, {
+        productId: product.id,
+        userId: args.userId,
+        priority: 0,
+        details: { reason: 'new_photo', image_id: row.id },
+      })
+    }
   }
 
   return {

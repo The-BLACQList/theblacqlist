@@ -480,7 +480,10 @@ describe('productReviewAction', () => {
 
 describe('held photos (355)', () => {
   function heldDb() {
-    return fakeDb((q, kind) => {
+    return fakeDb(heldRespond)
+  }
+  function heldRespond(q: Query, kind: 'single' | 'list'): { data: unknown; error: unknown } {
+    {
       if (q.table === 'moderation_queue' && kind === 'single') {
         return {
           data: { id: QUEUE, queue_type: 'product_review', entity_id: PRODUCT, status: 'pending', details: { reason: 'held_photo', image_id: 'img-1' } },
@@ -494,7 +497,7 @@ describe('held photos (355)', () => {
         return { data: { id: PRODUCT, name: 'Shea Cream', listing_id: LISTING, global_slug: 'shea-cream', status: 'active', review_status: 'approved', hidden_reason: null }, error: null }
       }
       return { data: null, error: null }
-    })
+    }
   }
 
   it('Approve puts the photo in the gallery as real, with no strike', async () => {
@@ -503,6 +506,20 @@ describe('held photos (355)', () => {
     expect(db.updates('product_images')).toEqual([{ review_status: 'ok' }])
     expect(db.rpcs).toEqual([])
     expect(h.revalidatePath).toHaveBeenCalledWith('/marketplace/products/shea-cream')
+  })
+
+  it('Approve makes the photo the cover when it is the first one showing (shop sweep H2)', async () => {
+    const db = fakeDb((q, kind) => {
+      if (q.table === 'product_images' && kind === 'list') {
+        return { data: [{ kind: 'real', position: 0, storage_path: 'p/img-1.jpg', review_status: 'ok', provenance: null }], error: null }
+      }
+      return heldRespond(q, kind)
+    })
+    await decideHeldPhoto(db.client as never, 'admin-1', QUEUE, 'approve')
+    const cover = db.updates('marketplace_products').find((u) => u && typeof u === 'object' && 'cover_image_url' in u) as
+      | { cover_image_url: string }
+      | undefined
+    expect(cover?.cover_image_url).toMatch(/\/storage\/v1\/object\/public\/listing-media\/p\/img-1\.jpg$/)
   })
 
   it('Move to Styled and Remove', async () => {

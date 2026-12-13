@@ -153,6 +153,11 @@ export type ReviewItemKind =
   | 'new_seller'
   | 'first_restricted'
   | 'edited_after_approval'
+  | 'category_changed'
+  | 'restricted_after_approval'
+  | 'flagged_after_approval'
+  | 'flagged_words'
+  | 'new_photo'
   | 'spot_check'
   | 'held_photo'
   | 'proof_uploaded'
@@ -165,6 +170,11 @@ export function reviewItemKind(queueType: string, details: unknown): ReviewItemK
   switch (reason) {
     case 'first_restricted':
     case 'edited_after_approval':
+    case 'category_changed':
+    case 'restricted_after_approval':
+    case 'flagged_after_approval':
+    case 'flagged_words':
+    case 'new_photo':
     case 'spot_check':
     case 'held_photo':
     case 'proof_uploaded':
@@ -178,6 +188,11 @@ export const REVIEW_KIND_LABELS: Record<ReviewItemKind, string> = {
   new_seller: 'New Seller',
   first_restricted: 'First Restricted Item',
   edited_after_approval: 'Edited After Approval',
+  category_changed: 'Category Changed',
+  restricted_after_approval: 'Moved Into a Restricted Category',
+  flagged_after_approval: 'Flag Words After Approval',
+  flagged_words: 'Flag Words',
+  new_photo: 'New Photo on a Live Item',
   spot_check: 'Spot Check',
   held_photo: 'Held Photo',
   proof_uploaded: 'Proof Photo',
@@ -186,7 +201,15 @@ export const REVIEW_KIND_LABELS: Record<ReviewItemKind, string> = {
 
 /** Kinds where the product stays live while it waits. */
 export function staysLiveWhileWaiting(kind: ReviewItemKind): boolean {
-  return kind === 'spot_check' || kind === 'edited_after_approval' || kind === 'listing_report'
+  return (
+    kind === 'spot_check' ||
+    kind === 'edited_after_approval' ||
+    kind === 'category_changed' ||
+    kind === 'restricted_after_approval' ||
+    kind === 'flagged_after_approval' ||
+    kind === 'new_photo' ||
+    kind === 'listing_report'
+  )
 }
 
 /** Kinds where the admin may ask for a Proof Photo (355: a report or a spot check). */

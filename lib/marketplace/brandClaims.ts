@@ -225,7 +225,9 @@ const optionalUrl = z
       .string()
       .trim()
       .max(2000)
-      .refine((v) => /^https?:\/\/\S+\.\S+/.test(v), 'Enter a full link that starts with https://'),
+      // Shop sweep: https only. The brand page drops an http link, so taking
+      // one here saved a link that never showed.
+      .refine((v) => /^https:\/\/\S+\.\S+/i.test(v), 'Enter a full link that starts with https://'),
     z.literal(''),
     z.null(),
   ])

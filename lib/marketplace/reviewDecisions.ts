@@ -50,6 +50,7 @@ import {
   type ReviewItemKind,
 } from '@/lib/marketplace/moderation'
 import { PRODUCT_IMAGE_BUCKET } from '@/lib/marketplace/productImages'
+import { syncProductCover } from '@/lib/marketplace/productCover'
 import type { createServiceClient } from '@/lib/supabase/server'
 
 export type Service = ReturnType<typeof createServiceClient>
@@ -129,6 +130,8 @@ function refresh(product: Pick<ProductRow, 'global_slug'>) {
   revalidatePath('/dashboard/products')
   revalidatePath(`/marketplace/products/${product.global_slug}`)
   revalidatePath('/marketplace/products')
+  // Shop sweep: a hide or reject leaves the Shop home and departments too.
+  revalidatePath('/marketplace', 'layout')
 }
 
 /** Closes open queue items for a product. Returns how many. */
@@ -365,6 +368,7 @@ export async function decideHeldPhoto(
   const { error } = await service.from('product_images').update(update).eq('id', image.id)
   if (error) return { ok: false, error: FAILED }
   if (choice === 'remove') await service.storage.from(PRODUCT_IMAGE_BUCKET).remove([image.storage_path])
+  await syncProductCover(service, image.product_id)
 
   await resolveItem(service, queueId)
   await writeAuditLog({

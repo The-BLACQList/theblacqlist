@@ -64,6 +64,7 @@ export function fakeService(opts: {
         order: () => b,
         limit: () => b,
         range: () => b,
+        overrideTypes: () => b,
         not: (col: string, _op: string, value: unknown) => filter('not')(col, value),
         maybeSingle() {
           q.single = 'maybe'
