@@ -65,21 +65,22 @@ export async function handleRefundEvent(service: Service, type: string, refund: 
     }
     if (row.status !== 'succeeded') return
 
-    // Once per Stripe refund, whichever failure event lands first.
-    const { data: seen } = await service
-      .from('order_events')
-      .select('id')
-      .eq('order_id', row.order_id)
-      .eq('kind', 'refund_failed')
-      .contains('detail', { stripe_refund_id: refund.id })
-      .limit(1)
-    if (seen && seen.length > 0) return
-
+    // Once per Stripe refund, whichever failure event lands first. Stripe
+    // sends refund.failed and charge.refund.updated together, so a read
+    // then write let both through. Only this handler writes error on a
+    // finished row, so setting it while still empty is the claim: the
+    // second event's update matches no row and stops here.
     const reason = refund.failure_reason ?? refund.status ?? 'failed'
-    await service
+    const { data: claimed, error: claimErr } = await service
       .from('refunds')
       .update({ error: `Stripe refund ${refund.status} after it was recorded: ${reason}`.slice(0, 300) })
       .eq('id', row.id)
+      .eq('status', 'succeeded')
+      .is('error', null)
+      .select('id')
+    if (claimErr) throw new Error(`refund ${refund.id}: row ${row.id} update failed (${claimErr.code})`)
+    if (!claimed || claimed.length === 0) return
+
     await service.from('order_events').insert({
       order_id: row.order_id,
       seller_order_id: row.seller_order_id,
