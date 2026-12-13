@@ -11,6 +11,8 @@
 // Each row is its own try, so one bad row doesn't stop the rest.
 // =============================================================================
 
+import { revalidatePath } from 'next/cache'
+
 import { sendEmail } from '@/lib/email/resend'
 import {
   PROOF_HIDDEN_SUBJECT,
@@ -112,6 +114,16 @@ export async function sweepProofRequests(service: Service, now: Date): Promise<P
     } catch (err) {
       result.failed++
       console.error('[cron/expiry] proof overdue failed:', id, err)
+    }
+  }
+
+  if (result.hidden > 0) {
+    // Shop sweep: the hidden items leave the Shop home and departments now,
+    // not at the next hourly rebuild. Outside a request this can throw.
+    try {
+      revalidatePath('/marketplace', 'layout')
+    } catch (err) {
+      console.error('[cron/expiry] revalidate failed:', err)
     }
   }
 

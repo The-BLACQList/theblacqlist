@@ -27,6 +27,16 @@ export interface ReviewInput {
   restrictedApprovedBefore: boolean
   /** A product queued and still waiting doesn't get a second queue item. */
   alreadyQueued: boolean
+  /**
+   * Shop sweep H3. The department, product type or restricted category is
+   * different from the last save. Optional: a first send has nothing to
+   * compare with.
+   */
+  categoryChanged?: boolean
+  /** The product moved into a restricted category it was not in before. */
+  restrictedChanged?: boolean
+  /** Flag words (restricted.ts) in the name or description that are new. */
+  flags?: readonly string[]
   /** Injected so tests can pick the spot check. */
   random: () => number
 }
@@ -41,26 +51,46 @@ export interface ReviewOutcome {
 
 export function reviewOnSend(input: ReviewInput): ReviewOutcome {
   const { trust, current, restricted, restrictedApprovedBefore, alreadyQueued, random } = input
+  const flags = input.flags ?? []
+  const flagDetail: { [key: string]: string } = flags.length ? { flags: flags.join(',') } : {}
 
-  // Already approved: it stays live. A new seller's edit is looked at again
-  // afterwards, so an approved product can't quietly become something else.
+  // Already approved: it stays live and a person looks afterwards (shop sweep
+  // H3, founder default: edits are not taken offline). A new seller's edit is
+  // always looked at. A trusted seller's is when it changes what the product
+  // is: a new department or type, a move into a restricted category, or new
+  // flag words.
   if (current === 'approved') {
-    if (trust === 'new' && !alreadyQueued) {
-      return { reviewStatus: 'approved', approveNow: false, queue: { priority: 0, details: { reason: 'edited_after_approval' } } }
+    if (alreadyQueued) return { reviewStatus: 'approved', approveNow: false, queue: null }
+    const enteredRestricted = restricted && Boolean(input.restrictedChanged)
+    const reason =
+      enteredRestricted ? 'restricted_after_approval'
+      : flags.length ? 'flagged_after_approval'
+      : input.categoryChanged ? 'category_changed'
+      : trust === 'new' ? 'edited_after_approval'
+      : null
+    if (!reason) return { reviewStatus: 'approved', approveNow: false, queue: null }
+    return {
+      reviewStatus: 'approved',
+      approveNow: false,
+      queue: { priority: enteredRestricted || flags.length ? 1 : 0, details: { reason, ...flagDetail } },
     }
-    return { reviewStatus: 'approved', approveNow: false, queue: null }
   }
 
   const firstRestricted = restricted && !restrictedApprovedBefore
-  if (trust === 'new' || firstRestricted) {
+  const flagged = flags.length > 0
+  if (trust === 'new' || firstRestricted || flagged) {
     return {
       reviewStatus: 'pending',
       approveNow: false,
       queue: alreadyQueued
         ? null
         : {
-            priority: firstRestricted ? 1 : 0,
-            details: { reason: trust === 'new' ? 'new_seller' : 'first_restricted', resubmitted: current === 'rejected' },
+            priority: firstRestricted || flagged ? 1 : 0,
+            details: {
+              reason: trust === 'new' ? 'new_seller' : firstRestricted ? 'first_restricted' : 'flagged_words',
+              resubmitted: current === 'rejected',
+              ...flagDetail,
+            },
           },
     }
   }

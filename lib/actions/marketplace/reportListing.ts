@@ -118,6 +118,7 @@ export async function reportListingAction(input: {
       .is('hidden_at', null)
     if (product.global_slug) revalidatePath(`/marketplace/products/${product.global_slug}`)
     revalidatePath('/marketplace/products')
+    revalidatePath('/marketplace', 'layout')
   }
   return { ok: true }
 }

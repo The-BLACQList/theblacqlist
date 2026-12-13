@@ -16,6 +16,7 @@
 
 import { createServiceClient } from '@/lib/supabase/server'
 import { ownedProduct, PRODUCT_IMAGE_BUCKET } from '@/lib/marketplace/productImages'
+import { syncProductCover } from '@/lib/marketplace/productCover'
 import {
   AI_REJECTED_ERROR,
   REAL_CONFIRM_ERROR,
@@ -133,8 +134,12 @@ export async function saveProductPhotos(args: {
   const ordered = [...updates.filter((u) => u.kind !== 'main'), ...updates.filter((u) => u.kind === 'main')]
   for (const u of ordered) {
     const { error } = await service.from('product_images').update(u.row).eq('id', u.id).eq('product_id', product.id)
-    if (error) return { ok: false, error: 'Could not save your photos. Please try again.' }
+    if (error) {
+      await syncProductCover(service, product.id)
+      return { ok: false, error: 'Could not save your photos. Please try again.' }
+    }
   }
+  await syncProductCover(service, product.id)
   return { ok: true }
 }
 
@@ -153,6 +158,7 @@ export async function deleteProductPhoto(args: {
   }
   const { error } = await service.from('product_images').delete().eq('id', photo.id)
   if (error) return { ok: false, error: 'Could not remove the photo. Please try again.' }
+  await syncProductCover(service, photo.product_id)
   await service.storage.from(PRODUCT_IMAGE_BUCKET).remove([photo.storage_path])
   return { ok: true, productId: photo.product_id }
 }

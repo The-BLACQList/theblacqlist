@@ -290,6 +290,8 @@ describe('restrictedCategoryFor', () => {
     ['clothing_shoes', 'Women', null],
     ['health_wellness', 'Vitamins & Supplements', 'supplements'],
     ['health_wellness', 'Fitness', null],
+    ['health_wellness', 'Personal Care', 'cosmetics'],
+    ['health_wellness', null, 'supplements'],
     ['home_kitchen', 'Candles & Home Fragrance', null],
   ] as const)('%s / %s → %s', (department, type, expected) => {
     expect(restrictedCategoryFor(department, type)).toBe(expected)
