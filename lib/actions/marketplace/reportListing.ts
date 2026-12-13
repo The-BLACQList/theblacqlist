@@ -6,7 +6,9 @@ import { headers } from 'next/headers'
 import {
   LISTING_REPORT_QUEUE_TYPE,
   REPORT_NOTE_MAX,
+  countingReporterKeys,
   isListingReportReason,
+  reportCountsToHide,
   reportsHide,
 } from '@/lib/marketplace/moderation'
 import { PURCHASABLE_PRODUCTS_VIEW, isShopSelling } from '@/lib/marketplace/purchasable'
@@ -25,6 +27,11 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 // reporting twice counts once. When 3 different reporters have open reports on
 // a product, it is hidden (hidden_reason 'reports') until an admin looks:
 // Dismiss Reports brings it back, Uphold Report takes it down with a strike.
+//
+// Shop sweep M7: only reporters signed in to an account at least 7 days old
+// count towards those 3 (details.counts). A signed-out or brand-new report
+// still goes in the queue for a person to read; it just can't hide the
+// product on its own.
 // =============================================================================
 
 export type ReportListingResult = { ok: true } | { ok: false; error: string }
@@ -85,6 +92,7 @@ export async function reportListingAction(input: {
   )
   // One open report per person per product: a second tap says thanks again.
   if (reporters.has(reporterKey)) return { ok: true }
+  const counts = Boolean(user) && reportCountsToHide(user?.created_at, new Date())
 
   const { error } = await service.from('moderation_queue').insert({
     entity_id: productId,
@@ -92,13 +100,15 @@ export async function reportListingAction(input: {
     queue_type: LISTING_REPORT_QUEUE_TYPE,
     status: 'pending',
     priority: 1,
-    details: { reason: input.reason, note, reporter_key: reporterKey, signed_in: Boolean(user) },
+    details: { reason: input.reason, note, reporter_key: reporterKey, signed_in: Boolean(user), counts },
     submitted_by: user?.id ?? null,
   })
   if (error) return { ok: false, error: 'We could not send your report. Please try again.' }
 
-  reporters.add(reporterKey)
-  if (reportsHide(reporters.size)) {
+  if (!counts) return { ok: true }
+  const counting = countingReporterKeys(openRows.map((r) => r.details))
+  counting.add(reporterKey)
+  if (reportsHide(counting.size)) {
     // Only hides a product that isn't hidden already (the pair CHECK keeps
     // hidden_at and hidden_reason together).
     await service

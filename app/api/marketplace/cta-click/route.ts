@@ -1,8 +1,34 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { trackServerEvent } from '@/lib/analytics/server'
+import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit'
+
+// Shop sweep: 30 clicks per IP a minute, on its own counter in the
+// analytics_event bucket, so a script can't flood analytics_events with
+// made-up clicks. The destination must parse as an https URL of a sane length.
+const RATE_LIMIT = 30
+const MAX_URL_LENGTH = 2048
+
+function isHttpsUrl(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length > MAX_URL_LENGTH) return false
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' && url.hostname.length > 0
+  } catch {
+    return false
+  }
+}
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
+  const allowed = await checkRateLimit({
+    bucket: 'analytics_event',
+    identifier: `cta:${getClientIp(req.headers)}`,
+    limit: RATE_LIMIT,
+  })
+  if (!allowed) {
+    return NextResponse.json({ error: 'Too many requests.', code: 'RATE_LIMITED' }, { status: 429 })
+  }
+
   let body: unknown
   try {
     body = await req.json()
@@ -43,11 +69,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       { status: 400 }
     )
   }
-  if (
-    !destination_url ||
-    typeof destination_url !== 'string' ||
-    !destination_url.startsWith('https://')
-  ) {
+  if (!isHttpsUrl(destination_url)) {
     return NextResponse.json(
       { error: 'destination_url must be a valid https URL.', code: 'VALIDATION_ERROR' },
       { status: 400 }

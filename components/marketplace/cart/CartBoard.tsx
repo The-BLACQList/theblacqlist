@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Minus, Package, Plus } from 'lucide-react'
 
+import { TurnstileWidget } from '@/components/security/TurnstileWidget'
 import { formatCartCents } from '@/lib/marketplace/cart/build'
 import { CHECKOUT_PATH } from '@/lib/marketplace/cart/constants'
 import { DIGITAL_CONSENT_TEXT } from '@/lib/marketplace/orders/constants'
@@ -32,7 +33,21 @@ export interface CheckoutControls {
   onCheckOut: () => void
   /** True while /api/checkout runs or the browser is leaving for Stripe. */
   starting: boolean
+  /** Guests only (shop sweep M6): the Turnstile check before Check Out. */
+  guestCheck: GuestCheck | null
 }
+
+export interface GuestCheck {
+  token: string | null
+  onToken: (token: string | null) => void
+  /** Bumped after each attempt: a token is single-use. */
+  resetKey: number
+}
+
+// The widget renders nothing without a site key, so the check only holds the
+// button when Turnstile is on for this deployment.
+const GUEST_CHECK_ON = Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY)
+const guestCheckReady = (c: CheckoutControls) => !c.guestCheck || !GUEST_CHECK_ON || Boolean(c.guestCheck.token)
 
 const hasDigital = (view: CartView) => view.shops.some((s) => s.lines.some((l) => l.productKind === 'digital'))
 const consentReady = (view: CartView, c: CheckoutControls) => c.terms && (!hasDigital(view) || c.digital)
@@ -253,7 +268,7 @@ function CheckOutButton({
     )
   }
   // The Pay step stays off until the boxes are ticked (digital-products-policy §5).
-  const ready = consentReady(view, checkout)
+  const ready = consentReady(view, checkout) && guestCheckReady(checkout)
   const off = !ready || busy || checkout.starting
   return (
     <button
@@ -346,6 +361,13 @@ function Summary({ view, checkout, busy }: { view: CartView; checkout: CheckoutC
         </div>
       </dl>
       <Consent view={view} checkout={checkout} />
+      {CHECKOUT_PATH && checkout.guestCheck && (
+        <TurnstileWidget
+          onToken={checkout.guestCheck.onToken}
+          resetKey={checkout.guestCheck.resetKey}
+          className="flex justify-center"
+        />
+      )}
       <CheckOutButton view={view} checkout={checkout} busy={busy} />
       {CHECKOUT_PATH && !checkout.signedIn && checkout.guestCheckout && (
         <p className="font-body text-xs text-charcoal-soft" data-testid="guest-checkout-note">
