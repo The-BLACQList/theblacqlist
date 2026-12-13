@@ -35,6 +35,7 @@ import {
   parseShippingProfileForm,
   setupSteps,
   statusCard,
+  agreementOutdated,
   type SellerAccountRow,
   type SetupFacts,
 } from '@/lib/marketplace/sellerSetup'
@@ -271,6 +272,11 @@ describe('setup steps and status card', () => {
 
   it('asks again when the agreement version changes', () => {
     expect(states(facts(account({ agreement_version: 'draft-2000-01-01', agreement_accepted_at: NOW.toISOString() })))[0]).toBe('next')
+    const old = facts(account({ agreement_version: 'draft-2000-01-01', agreement_accepted_at: NOW.toISOString() }))
+    expect(statusCard(old, setupSteps(old))).toEqual({ kind: 'agreement_update' })
+    expect(agreementOutdated(old.account)).toBe(true)
+    expect(agreementOutdated(null)).toBe(false)
+    expect(agreementOutdated(facts(null).account)).toBe(false)
   })
 
   it('waits on Stripe once details are in, and says what is missing', () => {

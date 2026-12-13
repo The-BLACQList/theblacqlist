@@ -64,8 +64,19 @@ export interface SetupStep {
   state: StepState
 }
 
-export function agreementCurrent(account: SellerAccountRow | null): boolean {
+type AgreementFields = Pick<SellerAccountRow, 'agreement_version' | 'agreement_accepted_at'>
+
+export function agreementCurrent(account: AgreementFields | null | undefined): boolean {
   return account?.agreement_version === SELLER_AGREEMENT_VERSION && account.agreement_accepted_at !== null
+}
+
+/**
+ * The seller accepted an earlier version and not this one. Founder
+ * 2026-12-12: payouts wait until they accept the current text (the transfer
+ * job checks agreementCurrent); sales carry on and the money is held.
+ */
+export function agreementOutdated(account: AgreementFields | null | undefined): boolean {
+  return Boolean(account?.agreement_accepted_at) && !agreementCurrent(account)
 }
 
 export function payoutsReady(account: SellerAccountRow | null): boolean {
@@ -103,6 +114,7 @@ export type StatusCard =
   | { kind: 'payouts_paused'; needs: string[] }
   | { kind: 'payouts_checking' }
   | { kind: 'disconnected' }
+  | { kind: 'agreement_update' }
   | { kind: 'inform_needed'; status: InformStatus; dueAt: Date | null }
   | { kind: 'in_review'; approved: number }
   | { kind: 'selling' }
@@ -115,6 +127,7 @@ export type StatusCard =
 export function statusCard(f: SetupFacts, steps: SetupStep[]): StatusCard {
   const a = f.account
   if (a?.deauthorized_at) return { kind: 'disconnected' }
+  if (agreementOutdated(a)) return { kind: 'agreement_update' }
   if (a?.stripe_account_id && a.details_submitted && !(a.charges_enabled && a.payouts_enabled)) {
     const needs = requirementLabels(outstanding(storedRequirements(a.requirements)))
     return needs.length > 0 ? { kind: 'payouts_paused', needs } : { kind: 'payouts_checking' }

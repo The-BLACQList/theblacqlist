@@ -117,6 +117,19 @@ function StatusBanner({ card }: { card: NonNullable<StatusCard> }) {
           </div>
         </div>
       )
+    case 'agreement_update':
+      return (
+        <div role="status" className={`${base} bg-amber-50 text-brand-black`} data-sell-status="agreement_update">
+          <AlertTriangle className="mt-0.5 size-5 shrink-0 text-amber-700" aria-hidden="true" />
+          <div>
+            <p className="font-subhead font-bold">Accept the Updated Seller Agreement to Get Paid</p>
+            <p className="mt-1">
+              We updated the Seller Agreement. Your products stay in the Shop, and your payouts wait until you accept
+              the new version below.
+            </p>
+          </div>
+        </div>
+      )
     case 'inform_needed':
       return (
         <div role="status" className={`${base} bg-amber-50 text-brand-black`} data-sell-status="inform_needed">
