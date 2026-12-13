@@ -65,7 +65,7 @@ function refund(over: Partial<Stripe.Refund> = {}): Stripe.Refund {
   } as Stripe.Refund
 }
 
-function refundDb(w: { row?: Record<string, unknown> | null; seen?: boolean; order?: boolean } = {}) {
+function refundDb(w: { row?: Record<string, unknown> | null; claimed?: boolean; order?: boolean } = {}) {
   return fakeService({
     answer: (q) => {
       if (q.table === 'refunds' && q.op === 'select')
@@ -75,7 +75,8 @@ function refundDb(w: { row?: Record<string, unknown> | null; seen?: boolean; ord
               ? { id: ROW, order_id: ORDER_ID, seller_order_id: PART, status: 'succeeded', amount_cents: 3780, error: null }
               : w.row,
         }
-      if (q.table === 'order_events' && q.op === 'select') return { data: w.seen ? [{ id: 'e1' }] : [] }
+      // The claim on a finished row: an empty update means another event got there first.
+      if (q.table === 'refunds' && q.op === 'update') return { data: w.claimed === false ? [] : [{ id: ROW }] }
       if (q.table === 'orders') return { data: w.order === false ? null : { id: ORDER_ID, public_ref: REF } }
       return undefined
     },
@@ -109,16 +110,19 @@ describe('handleRefundEvent', () => {
     expect(update.values).toMatchObject({ error: expect.stringContaining('lost_or_stolen_card') })
     const event = db.queries.find((q) => q.table === 'order_events' && q.op === 'insert')!
     expect(event.rows).toMatchObject({ kind: 'refund_failed', detail: { stripe_refund_id: 're_1', amount_cents: 3780 } })
-    const seenRead = db.queries.find((q) => q.table === 'order_events' && q.op === 'select')!
-    expect(seenRead.filters).toContainEqual(['contains', 'detail', { stripe_refund_id: 're_1' }])
+    // Claimed only while the finished row has no error yet.
+    expect(update.filters).toContainEqual(['is', 'error', null])
+    expect(update.filters).toContainEqual(['eq', 'status', 'succeeded'])
     expect(h.sendEmail).toHaveBeenCalledTimes(1)
     expect(mailText()).toContain('$37.80')
 
-    // The second failure event for the same refund (charge.refund.updated).
+    // The second failure event for the same refund (charge.refund.updated),
+    // landing at the same moment: its claim matches no row, so no second
+    // event and no second alert.
     vi.clearAllMocks()
-    const again = refundDb({ seen: true })
+    const again = refundDb({ claimed: false })
     await handleRefundEvent(again.client as never, 'charge.refund.updated', refund({ status: 'failed' }))
-    expect(again.queries.filter((q) => q.op !== 'select')).toEqual([])
+    expect(again.queries.filter((q) => q.table === 'order_events')).toEqual([])
     expect(h.sendEmail).not.toHaveBeenCalled()
   })
 
