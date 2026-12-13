@@ -1,4 +1,5 @@
-import { isFeatureEnabled } from '@/lib/env'
+import { APP_ENV, isFeatureEnabled, type AppEnv } from '@/lib/env'
+import { SELLER_AGREEMENT_VERSION } from '@/lib/marketplace/sellerAgreementText'
 
 // Ticket 221. The one place public pages get Shop products from.
 //
@@ -18,9 +19,20 @@ import { isFeatureEnabled } from '@/lib/env'
 
 export const PURCHASABLE_PRODUCTS_VIEW = 'marketplace_purchasable_products' as const
 
+/**
+ * Shop sweep, L2. The Seller Agreement is still a draft that counsel has not
+ * signed off (docs/blacqlist/legal/marketplace/README.md, go-live rule). While
+ * its version starts with `draft-`, production can't sell and can't take a
+ * seller through setup, whatever the flags say. Previews keep working, so the
+ * Shop stays testable on staging.
+ */
+export function draftTermsBlockSelling(version: string = SELLER_AGREEMENT_VERSION, env: AppEnv = APP_ENV): boolean {
+  return env === 'production' && version.startsWith('draft-')
+}
+
 /** True when public pages may show Shop products. */
 export function isShopSelling(): boolean {
-  return isFeatureEnabled('cart') && isFeatureEnabled('marketplaceOpen')
+  return isFeatureEnabled('cart') && isFeatureEnabled('marketplaceOpen') && !draftTermsBlockSelling()
 }
 
 /**

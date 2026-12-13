@@ -3,7 +3,7 @@
 > **Disclaimer:** This output is informational and does not constitute legal advice. Requirements vary by jurisdiction, business type, and product specifics. Consult a licensed attorney for guidance applicable to your situation before relying on any of the following.
 
 **Status:** Draft. [Needs professional review]. Not live.
-**Last updated:** 2026-11-13
+**Last updated:** 2026-12-12 (Shop sweep additions in section 6)
 **Audience:** counsel, the founder, and whoever edits `app/(public)/privacy/PrivacyPolicy.tsx` when Shop checkout is ready.
 **Depends on:** the live Privacy Policy (`app/(public)/privacy/PrivacyPolicy.tsx`, sections 1 to 11), `seller-agreement.md` (section 20), `buyer-terms.md`, `inform-act-compliance.md`, `product-photo-policy.md`, `digital-products-policy.md`. Jurisdiction scope as pinned in `privacy-terms-compliance-review.md`: US-focused, CCPA/CPRA for California, GDPR not in scope.
 
@@ -76,3 +76,20 @@ Seller Agreement section 20: use shopper data only for fulfilment, service and l
 | PP5 | Photo GPS data must be stripped before publishing | Medium. Build |
 | PP6 | Guest shopper notice of policy changes | Low. Consult attorney |
 | PP7 | State privacy laws beyond California, such as Virginia, Colorado, Texas, apply by threshold. Shop adds purchase data, which raises the stakes | Medium. Consult attorney |
+
+## 6. Shop sweep additions, 2026-12-12
+
+The Shop sweep (PRs #541 to #544 into `staging/shop`) found data the section 2 draft does not cover yet. Each row is built and running on staging. Before Shop opens, add the wording below to the `#shop` section, or confirm we can leave it out.
+
+| Data or practice | What the build does | Proposed wording or note |
+|---|---|---|
+| Guest order link | A guest gets a private link by email to see their order, open a case and download files. The link does not expire | "If you check out as a guest, we email you a private link to your order. Anyone with the link can see the order, so keep the email safe." `[Founder decision 2026-12-12]` no expiry, because refunds go back to the original card only |
+| Seller sees the ship-to for a limited time | The seller sees the shopper's name and address while there is something to ship, and for 30 days after it ships or is delivered. A canceled part shows nothing | Supports "What the seller gets". Add: "Once an order is delivered, canceled or 30 days past shipping, the seller can no longer see your address in Shop." Sellers may still keep their own copy for tax, under Seller Agreement section 20 |
+| Case photos | Shoppers and sellers upload photos to a buyer case or dispute. These are stored privately and shown through short-lived links | Add "photos you send in a case" to the "When you buy" list and to the retention table. `[Assumption]` keep them for 3 years, matching case records |
+| Digital files after a seller deletes them | A file stays in storage while any paid order can still download it, so buyers keep what they paid for | No privacy wording needed. Mention it in `digital-products-policy.md` as a seller term |
+| Saved Lists | A signed-in shopper can save a Cue shopping list. The words they typed to build it are saved with the list until they delete it | PR #543 added to the live Cue line: "unless you save it to a shopping list in the Shop. A saved list is kept with your account", shown only while the Shop is open. Counsel to approve |
+| On-device storage | The cart, the working Cue list, a pending saved list, the active saved list and My Stores ZIP choices sit in the browser's local storage. A pending save is cleared after 24 hours | PR #543 added a "Shop Storage on Your Device" section to the Cookie Policy, shown only while the Shop is open. Counsel to approve |
+| Turnstile at guest checkout | A guest passes a Cloudflare Turnstile check before checkout holds stock | Cloudflare Turnstile is already in Privacy §6. Widen its purpose to name guest checkout |
+| Reports from visitors | Anyone can report a product. The reporter is kept only as a salted hash of their account or IP, to count distinct reporters and rate limit | Matches the "Reports" row in section 1. No change |
+
+**Privacy agent review.** The two live-page sections PR #543 added, the Cue line and the Cookie Policy section, need a review by the Privacy agent before go-live. They show only while the Shop is open, so they aren't visible in production yet.

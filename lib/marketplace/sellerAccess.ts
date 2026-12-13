@@ -6,6 +6,7 @@
 
 import { SHOP_CLOSED_MESSAGE } from '@/lib/constants/marketplace'
 import { isFeatureEnabled } from '@/lib/env'
+import { draftTermsBlockSelling } from '@/lib/marketplace/purchasable'
 import { sellsPublicly } from '@/lib/marketplace/visibility'
 import { createClient } from '@/lib/supabase/server'
 
@@ -30,9 +31,12 @@ export function decideSellerAccess(listing: { tier: string | null } | null): { o
   return { ok: true }
 }
 
-/** The Shop and the cart both have to be on before anything here runs. */
+/**
+ * The Shop and the cart both have to be on before anything here runs, and in
+ * production the Seller Agreement has to be final (draftTermsBlockSelling).
+ */
 export function sellingOpen(): boolean {
-  return isFeatureEnabled('marketplaceOpen') && isFeatureEnabled('cart')
+  return isFeatureEnabled('marketplaceOpen') && isFeatureEnabled('cart') && !draftTermsBlockSelling()
 }
 
 export async function sellerListing(listingId: string): Promise<SellerAccess> {

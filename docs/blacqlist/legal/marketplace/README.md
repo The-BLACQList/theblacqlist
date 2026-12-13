@@ -15,6 +15,8 @@
 
 No attorney or CPA is engaged yet.
 
+**The code enforces part of this.** Since the Shop sweep (2026-12-12), production can't sell or take a seller through setup while `SELLER_AGREEMENT_VERSION` starts with `draft-`, whatever the feature flags say (`draftTermsBlockSelling` in `lib/marketplace/purchasable.ts`). To open the Shop, counsel's final text goes into `seller-agreement.md` with a version that has no `draft-` prefix, then `scripts/marketplace/gen-seller-agreement.ts` regenerates `lib/marketplace/sellerAgreementText.ts`. Previews are not blocked, so staging stays testable.
+
 ## The set
 
 | File | What it is | Main reader |
