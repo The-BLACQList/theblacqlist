@@ -12,12 +12,13 @@
 //      first bytes) before writing the product_files row with the service role.
 //      Anything that doesn't match is deleted.
 //
-// scan_status starts as not_scanned. A virus scan is a later ticket; a file
-// marked flagged stops the product from being bought.
+// scan_status starts as not_scanned, and attaching sends the file to the
+// scanner (lib/marketplace/fileScan.ts). Buyers get it once it is clean.
 // =============================================================================
 
 import { createServiceClient } from '@/lib/supabase/server'
 import { ownedProduct } from '@/lib/marketplace/productImages'
+import { requestScan } from '@/lib/marketplace/fileScan'
 
 type Service = ReturnType<typeof createServiceClient>
 
@@ -131,6 +132,10 @@ export async function attachProductFile(args: {
     .select('id')
     .single()
   if (error || !row) return refuse('Upload failed. Please try again.')
+  // Best effort: a file that can't be sent now is sent by the cron's sweep.
+  await requestScan(service, { id: row.id, product_id: product.id, filename, storage_path: args.path, scan_attempts: 0 }).catch(
+    (err: unknown) => console.error(`[file-scan] ${row.id} request threw:`, err instanceof Error ? err.message : err)
+  )
   return { ok: true, file: { id: row.id, filename, bytes: size } }
 }
 

@@ -213,7 +213,7 @@ async function loadSellerPage(db: Service, base: SellerBase): Promise<SellerPage
       .eq('product_id', base.id)
       .eq('review_status', 'ok'),
     productKind === 'digital'
-      ? db.from('product_files').select('filename').eq('product_id', base.id)
+      ? db.from('product_files').select('filename').eq('product_id', base.id).eq('scan_status', 'clean')
       : Promise.resolve({ data: [] as { filename: string }[], error: null }),
     db.from('seller_accounts').select('return_policy').eq('listing_id', base.listing_id).maybeSingle(),
     base.shipping_profile_id && productKind === 'physical'

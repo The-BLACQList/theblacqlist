@@ -3,7 +3,8 @@
 // Ticket 222: the file a buyer downloads, for a digital product. The browser
 // uploads straight to private storage through a one-time signed URL (files run
 // to 200 MB, past what a Server Action takes), then the server checks what
-// landed before it counts. See lib/marketplace/productFiles.ts.
+// landed before it counts. See lib/marketplace/productFiles.ts. Each file is
+// then scanned (lib/marketplace/fileScan.ts); buyers get it once it is clean.
 
 import { useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -29,6 +30,7 @@ export interface EditorFile {
   id: string
   filename: string
   bytes: number
+  scan_status?: string
 }
 
 function size(bytes: number): string {
@@ -48,6 +50,8 @@ export function ProductFilesPanel({ productId, files }: { productId: string; fil
   const [error, setError] = useState<string | null>(null)
   const busy = step !== null
   const full = files.length >= PRODUCT_FILES_MAX
+  const checking = files.some((f) => f.scan_status === 'not_scanned')
+  const failed = files.some((f) => f.scan_status === 'flagged')
 
   async function upload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -112,6 +116,16 @@ export function ProductFilesPanel({ productId, files }: { productId: string; fil
             <li key={f.id} className="flex items-center gap-3 px-3 py-2" data-product-file="">
               <FileDown className="size-4 shrink-0 text-charcoal-soft" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate font-body text-sm text-brand-black">{f.filename}</span>
+              {f.scan_status === 'not_scanned' && (
+                <span className="font-body text-xs text-charcoal-soft" data-scan="checking">
+                  Checking
+                </span>
+              )}
+              {f.scan_status === 'flagged' && (
+                <span className="font-body text-xs font-semibold text-red-700" data-scan="failed">
+                  Failed Safety Check
+                </span>
+              )}
               <span className="font-body text-xs text-charcoal-faint">{size(f.bytes)}</span>
               <button
                 type="button"
@@ -125,6 +139,17 @@ export function ProductFilesPanel({ productId, files }: { productId: string; fil
             </li>
           ))}
         </ul>
+      )}
+
+      {checking && (
+        <p className="font-body text-xs text-charcoal-faint">
+          We scan each file for viruses before buyers can get it. This takes a few minutes. Refresh the page to see the result.
+        </p>
+      )}
+      {failed && (
+        <p className="font-body text-xs text-red-700">
+          A file did not pass our safety check, so buyers won&apos;t get it. Remove it and upload a clean copy.
+        </p>
       )}
 
       {full ? (
