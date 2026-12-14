@@ -144,8 +144,9 @@ export const SEED = `
   -- A second, cheaper variant on the sellable product, sold out.
   INSERT INTO product_variants (product_id, option1_name, option1_value, price_cents, quantity, position)
   SELECT id, 'Size', 'S', 1500, 0, 1 FROM marketplace_products WHERE name = 'sellable';
-  INSERT INTO product_files (product_id, storage_path, filename, mime, bytes, sha256)
-  SELECT id, 'x/book.pdf', 'book.pdf', 'application/pdf', 10, repeat('a', 64)
+  -- Scanned clean: since the file scan (20270106) a digital product needs one.
+  INSERT INTO product_files (product_id, storage_path, filename, mime, bytes, sha256, scan_status)
+  SELECT id, 'x/book.pdf', 'book.pdf', 'application/pdf', 10, repeat('a', 64), 'clean'
   FROM marketplace_products WHERE name = 'digital';
 `
 

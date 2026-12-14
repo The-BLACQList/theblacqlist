@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { refuseUnauthorizedCron } from '@/lib/cron/auth'
 import { isFeatureEnabled } from '@/lib/env'
+import { runFileScans, type FileScanSummary } from '@/lib/marketplace/fileScan'
 import { runFulfilmentJob } from '@/lib/marketplace/orders/fulfilmentJob'
 import { createServiceClient } from '@/lib/supabase/server'
 
@@ -21,6 +22,10 @@ import { createServiceClient } from '@/lib/supabase/server'
  * when an order part is still open, so a database without the Shop tables
  * (production before go-live) is left alone. SHOP_PAYOUTS_PAUSED=true pauses
  * just the transfers; see payoutsPaused().
+ *
+ * It also runs the digital file scan sweep (lib/marketplace/fileScan.ts),
+ * whatever the cart flag, while SCANII_KEY and SCANII_SECRET are set. A
+ * sweep that fails is logged and doesn't stop the rest.
  * =============================================================================
  */
 
@@ -33,13 +38,17 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const now = new Date()
   const service = createServiceClient()
+  const fileScans: FileScanSummary | { error: string } = await runFileScans(service, now).catch((err: unknown) => {
+    console.error('[cron/marketplace-transfers] file scans failed:', err)
+    return { error: err instanceof Error ? err.message : 'unknown error' }
+  })
   if (!isFeatureEnabled('cart') && !(await hasOpenParts(service))) {
-    return NextResponse.json({ ranAt: now.toISOString(), skipped: 'cart feature flag is off and no order is open' })
+    return NextResponse.json({ ranAt: now.toISOString(), fileScans, skipped: 'cart feature flag is off and no order is open' })
   }
 
   try {
     const summary = await runFulfilmentJob(service, now)
-    return NextResponse.json({ ranAt: now.toISOString(), ...summary }, { status: summary.failed > 0 ? 500 : 200 })
+    return NextResponse.json({ ranAt: now.toISOString(), fileScans, ...summary }, { status: summary.failed > 0 ? 500 : 200 })
   } catch (err) {
     console.error('[cron/marketplace-transfers] run failed:', err)
     return NextResponse.json(

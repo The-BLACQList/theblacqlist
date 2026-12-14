@@ -34,6 +34,7 @@ type Service = SupabaseClient<Database>
 
 export const DOWNLOAD_URL_SECONDS = 15 * 60
 export const DOWNLOAD_LIMIT_TEXT = "Reached the download limit. Contact us and we'll reset it."
+export const FILE_HELD_TEXT = "This file isn't available right now. Ask for help from your order page."
 
 export interface GrantFile {
   id: string
@@ -138,6 +139,19 @@ export async function downloadFile(
   if (grant.download_count >= grant.max_downloads) {
     return { ok: false, status: 429, message: DOWNLOAD_LIMIT_TEXT }
   }
+  // A grant lists clean files (20270106), but a file can be flagged later, and
+  // grants from before the scan can list one not checked yet. A removed
+  // file's row is gone and its grant copy still opens (M11).
+  const { data: scan, error: scanErr } = await service
+    .from('product_files')
+    .select('scan_status')
+    .eq('id', file.id)
+    .maybeSingle()
+  if (scanErr) {
+    console.error(`[downloads] scan read for grant ${grant.id} failed (${scanErr.code})`)
+    return { ok: false, status: 500, message: 'Something went wrong. Please try again.' }
+  }
+  if (scan && scan.scan_status !== 'clean') return { ok: false, status: 409, message: FILE_HELD_TEXT }
 
   const { data: count, error } = await service.rpc('use_download', { p_grant_id: grant.id })
   if (error) {

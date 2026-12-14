@@ -4125,7 +4125,13 @@ export type Database = {
           id: string
           mime: string
           product_id: string
+          scan_attempts: number
+          scan_error: string | null
+          scan_findings: string[] | null
+          scan_id: string | null
+          scan_requested_at: string | null
           scan_status: string
+          scanned_at: string | null
           sha256: string
           storage_path: string
         }
@@ -4137,7 +4143,13 @@ export type Database = {
           id?: string
           mime: string
           product_id: string
+          scan_attempts?: number
+          scan_error?: string | null
+          scan_findings?: string[] | null
+          scan_id?: string | null
+          scan_requested_at?: string | null
           scan_status?: string
+          scanned_at?: string | null
           sha256: string
           storage_path: string
         }
@@ -4148,7 +4160,13 @@ export type Database = {
           id?: string
           mime?: string
           product_id?: string
+          scan_attempts?: number
+          scan_error?: string | null
+          scan_findings?: string[] | null
+          scan_id?: string | null
+          scan_requested_at?: string | null
           scan_status?: string
+          scanned_at?: string | null
           sha256?: string
           storage_path?: string
         }

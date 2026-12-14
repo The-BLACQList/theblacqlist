@@ -205,6 +205,49 @@ export function OrderAlertEmail({
   )
 }
 
+// Digital file scan (20270106). A seller's download file that did not pass
+// the scan, or that the scanner could not check after 5 tries.
+
+export type FileCheckAlertKind = 'flagged' | 'stuck'
+
+export const fileCheckAlertSubject = (kind: FileCheckAlertKind) =>
+  kind === 'flagged' ? 'A Download File Did Not Pass the Safety Check' : 'A Download File Could Not Be Checked'
+
+export function FileCheckAlertEmail({
+  kind,
+  filename,
+  fileId,
+  productId,
+  reason,
+}: {
+  kind: FileCheckAlertKind
+  filename: string
+  fileId: string
+  productId: string
+  reason: string
+}) {
+  const flagged = kind === 'flagged'
+  return (
+    <ShopSellerLayout
+      preview={flagged ? `${filename} did not pass the safety check` : `${filename} could not be checked`}
+      eyebrow="Admin Alert"
+      heading={flagged ? 'A File Did Not Pass the Safety Check' : 'A File Could Not Be Checked'}
+      buttonLabel="Open the Admin"
+      buttonUrl={`${SITE}/admin`}
+    >
+      <P>
+        {flagged
+          ? 'The scanner found something in a seller download file. Buyers no longer get it, and past buyers can no longer download it. The seller sees it marked in their editor.'
+          : 'The scanner gave no answer after 5 tries. Until a person looks, buyers do not get this file.'}
+      </P>
+      <Box label="File">{filename}</Box>
+      <Box label="Reason">{reason}</Box>
+      <Box label="File Id">{fileId}</Box>
+      <Box label="Product Id">{productId}</Box>
+    </ShopSellerLayout>
+  )
+}
+
 const shopBox: React.CSSProperties = {
   border: '1px solid #ECEAE6',
   borderRadius: '6px',

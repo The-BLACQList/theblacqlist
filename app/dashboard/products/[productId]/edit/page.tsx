@@ -103,7 +103,7 @@ export default async function EditProductPage({ params, searchParams }: Props) {
       .order('position', { ascending: true }),
     supabase
       .from('product_files')
-      .select('id, filename, bytes')
+      .select('id, filename, bytes, scan_status')
       .eq('product_id', product.id)
       .order('created_at', { ascending: true }),
     supabase

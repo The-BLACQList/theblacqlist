@@ -52,7 +52,7 @@ vi.mock('@/lib/supabase/server', () => ({
 import { refundAmounts, refundedSoFar, refundSellerOrder, type LineMoney, type PartMoney } from '@/lib/marketplace/refunds'
 import { caseWindow, respondBy, runCaseEscalation, type CaseTiming } from '@/lib/marketplace/orders/cases'
 import { caseReadySubject } from '@/lib/email/templates/shop-order'
-import { DOWNLOAD_LIMIT_TEXT, downloadFile, grantFiles, selfRefundable } from '@/lib/marketplace/orders/downloads'
+import { DOWNLOAD_LIMIT_TEXT, FILE_HELD_TEXT, downloadFile, grantFiles, selfRefundable } from '@/lib/marketplace/orders/downloads'
 import { DEFAULT_DISPUTE_FEE_CENTS, disputeFee, handleDisputeEvent, splitDispute } from '@/lib/marketplace/orders/disputes'
 import { GET as downloadRoute } from '@/app/api/orders/[ref]/download/[item]/route'
 import { guestToken } from '@/lib/marketplace/orders/guestLink'
@@ -479,6 +479,8 @@ interface DownloadWorld {
   part?: Record<string, unknown>
   refunds?: Record<string, unknown>[]
   use?: { data?: unknown; error?: { code?: string; message?: string } }
+  /** The product_files row; null is a removed file. */
+  file?: { scan_status: string } | null
 }
 
 function downloadWorld(w: DownloadWorld = {}) {
@@ -516,6 +518,7 @@ function downloadWorld(w: DownloadWorld = {}) {
       }
       if (q.table === 'refunds') return { data: w.refunds ?? [] }
       if (q.table === 'order_items') return { data: { quantity: 1, title: 'Beat Pack' } }
+      if (q.table === 'product_files') return { data: w.file === undefined ? { scan_status: 'clean' } : w.file }
       return undefined
     },
     rpc: (name) => (name === 'use_download' ? (w.use ?? { data: 1 }) : undefined),
@@ -540,6 +543,15 @@ describe('downloadFile', () => {
     expect((await downloadFile(w.client as never, args)).ok).toBe(true)
     expect(h.sendEmail).toHaveBeenCalledTimes(1)
     expect(h.sendEmail.mock.calls[0]![0].to).toBe('b@example.com')
+  })
+
+  it('refuses a file flagged or not yet scanned, and opens a removed one', async () => {
+    for (const scan_status of ['flagged', 'not_scanned']) {
+      const w = downloadWorld({ file: { scan_status } })
+      expect(await downloadFile(w.client as never, args)).toEqual({ ok: false, status: 409, message: FILE_HELD_TEXT })
+      expect(w.rpcs).toEqual([])
+    }
+    expect((await downloadFile(downloadWorld({ file: null }).client as never, args)).ok).toBe(true)
   })
 
   it('gives anyone but the buyer the same 404 as a wrong order', async () => {

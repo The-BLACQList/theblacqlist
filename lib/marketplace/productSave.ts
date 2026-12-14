@@ -376,13 +376,12 @@ async function sendProblems(
     )
     if (!shippingProfileId) problems.push('Choose a shipping profile.')
   } else {
-    const { data: files } = await service
-      .from('product_files')
-      .select('id')
-      .eq('product_id', productId)
-      .neq('scan_status', 'flagged')
-      .limit(1)
-    if (!files?.length) problems.push('Add the file buyers will download.')
+    // A file still being scanned doesn't hold the send: buyers get it once it
+    // is clean (20270106). A flagged one has to go.
+    const { data: files } = await service.from('product_files').select('scan_status').eq('product_id', productId)
+    const list = files ?? []
+    if (!list.some((f) => f.scan_status !== 'flagged')) problems.push('Add the file buyers will download.')
+    if (list.some((f) => f.scan_status === 'flagged')) problems.push('Remove the file that did not pass our safety check.')
   }
   if (restricted && !input.restricted_attest) problems.push('Confirm you meet the conditions for this category.')
   return problems
