@@ -17,9 +17,11 @@
 import { useRef, useState, useTransition } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { ArrowDown, ArrowUp, Loader2, Trash2, Upload } from 'lucide-react'
+import { ArrowDown, ArrowUp, Camera, ImagePlus, Loader2, Trash2, Upload, X } from 'lucide-react'
 
 import { compressImage } from '@/components/dashboard/MediaGrid'
+import { OptionalTag, RequiredTag } from '@/components/forms/Field'
+import { cn } from '@/lib/utils'
 import { FindACreative, type CreativeArea } from '@/components/dashboard/FindACreative'
 import { QualityWarning } from '@/components/dashboard/QualityWarning'
 import { deleteProductPhotoAction, saveProductPhotosAction } from '@/lib/actions/marketplace/productMedia'
@@ -343,6 +345,8 @@ export function ProductPhotos({
 
 type Ask = null | 'move_to_styled' | 'soft'
 
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+
 function PhotoUpload({
   productId,
   physical,
@@ -361,6 +365,8 @@ function PhotoUpload({
   onUploaded: () => void
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
+  const cameraRef = useRef<HTMLInputElement>(null)
+  const [dragging, setDragging] = useState(false)
   const [slot, setSlot] = useState<ProductPhotoSlot>(defaultSlot)
   const [confirmed, setConfirmed] = useState(false)
   const [variantId, setVariantId] = useState('')
@@ -383,14 +389,19 @@ function PhotoUpload({
     setQuality(null)
     setAsk(null)
     if (inputRef.current) inputRef.current.value = ''
+    if (cameraRef.current) cameraRef.current.value = ''
   }
 
-  async function pick(e: React.ChangeEvent<HTMLInputElement>) {
-    const picked = e.target.files?.[0]
+  async function pick(picked: File | undefined) {
     setError(null)
     setShowCreative(false)
     setAsk(null)
     if (!picked) return reset()
+    if (!PHOTO_TYPES.includes(picked.type)) {
+      reset()
+      setError('Use a JPEG, PNG or WebP photo.')
+      return
+    }
 
     const size = await readImageSize(picked)
     const q = size ? photoQuality(size.width, size.height, 'gallery') : null
@@ -466,8 +477,10 @@ function PhotoUpload({
     }
   }
 
+  const needsTick = realSlot && Boolean(file) && !confirmed
+
   return (
-    <div className="space-y-3 rounded-lg border border-dashed border-charcoal/20 p-4" data-photo-upload="">
+    <div className="space-y-4 rounded-xl border border-charcoal/10 bg-white p-4" data-photo-upload="">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <label htmlFor="photo-slot" className="block font-subhead text-xs font-semibold text-brand-black">
@@ -493,6 +506,7 @@ function PhotoUpload({
           <div className="space-y-1">
             <label htmlFor="photo-variant" className="block font-subhead text-xs font-semibold text-brand-black">
               Variant
+              <OptionalTag />
             </label>
             <select id="photo-variant" value={variantId} onChange={(e) => setVariantId(e.target.value)} className={inputCls}>
               <option value="">Any Variant</option>
@@ -504,49 +518,141 @@ function PhotoUpload({
             </select>
           </div>
         )}
-        <div className="space-y-1 sm:col-span-2">
-          <label htmlFor="photo-alt" className="block font-subhead text-xs font-semibold text-brand-black">
-            Alt Text
-          </label>
-          <input
-            id="photo-alt"
-            value={alt}
-            maxLength={200}
-            onChange={(e) => setAlt(e.target.value)}
-            placeholder="What the photo shows"
-            className={inputCls}
-          />
-        </div>
       </div>
 
-      {realSlot && (
-        <label className="flex items-start gap-2">
-          <input
-            type="checkbox"
-            className="mt-0.5 size-4 accent-amber-gold"
-            checked={confirmed}
-            onChange={(e) => setConfirmed(e.target.checked)}
-          />
-          <span className="font-body text-xs text-charcoal">{REAL_PHOTO_CONFIRM_LABEL}</span>
-        </label>
-      )}
-
-      <div className="flex flex-wrap items-center gap-3">
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={(e) => void pick(e)}
-          className="font-body text-sm"
-          aria-label="Choose a Photo"
-        />
-        {preview && (
-          <span className="relative inline-block size-14 overflow-hidden rounded-md bg-[#f5f5f7]">
+      {/* Always mounted, so Choose Another can open the picker right after a reset. */}
+      <input
+        ref={inputRef}
+        id="photo-file"
+        type="file"
+        accept={PHOTO_TYPES.join(',')}
+        onChange={(e) => void pick(e.target.files?.[0])}
+        className="peer sr-only"
+        aria-label="Choose a Photo"
+      />
+      <input
+        ref={cameraRef}
+        id="photo-camera"
+        type="file"
+        accept={PHOTO_TYPES.join(',')}
+        capture="environment"
+        onChange={(e) => void pick(e.target.files?.[0])}
+        className="sr-only"
+        aria-label="Take a Photo"
+      />
+      {preview ? (
+        <div className="flex flex-col items-center gap-3 rounded-xl border-2 border-amber-gold/60 bg-amber-gold/5 p-4 sm:flex-row sm:items-start">
+          <span className="relative block size-40 shrink-0 overflow-hidden rounded-lg bg-[#f5f5f7]">
             {/* eslint-disable-next-line @next/next/no-img-element -- a local blob preview */}
             <img src={preview} alt="" className="size-full object-cover" />
           </span>
-        )}
+          <div className="space-y-2 text-center sm:text-left">
+            <p className="font-subhead text-sm font-semibold text-brand-black">Photo Ready to Upload</p>
+            <p className="font-body text-xs text-charcoal-soft">{file?.name}</p>
+            <button
+              type="button"
+              onClick={reset}
+              disabled={busy}
+              className="inline-flex h-9 items-center gap-1.5 rounded-full border border-charcoal/20 bg-white px-4 font-subhead text-sm font-semibold text-brand-black hover:bg-charcoal/5 disabled:opacity-50"
+            >
+              <X className="size-4" aria-hidden="true" />
+              Remove
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div
+          onDragOver={(e) => {
+            e.preventDefault()
+            setDragging(true)
+          }}
+          onDragLeave={() => setDragging(false)}
+          onDrop={(e) => {
+            e.preventDefault()
+            setDragging(false)
+            void pick(e.dataTransfer.files?.[0])
+          }}
+          className={cn(
+            'flex flex-col items-center gap-3 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors',
+            'peer-focus-visible:border-brand-black',
+            dragging ? 'border-amber-gold bg-amber-gold/10' : 'border-charcoal/25 bg-[#fafafa]'
+          )}
+        >
+          <ImagePlus className="size-10 text-amber" aria-hidden="true" />
+          <div className="flex flex-wrap justify-center gap-2">
+            <label
+              htmlFor="photo-file"
+              className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full bg-amber-gold px-6 font-subhead text-sm font-bold text-brand-black hover:bg-light-gold"
+            >
+              <Upload className="size-4" aria-hidden="true" />
+              Choose a Photo
+            </label>
+            <label
+              htmlFor="photo-camera"
+              className="hidden min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-charcoal/20 bg-white px-5 font-subhead text-sm font-semibold text-brand-black pointer-coarse:inline-flex"
+            >
+              <Camera className="size-4" aria-hidden="true" />
+              Take a Photo
+            </label>
+          </div>
+          <p className="font-body text-xs text-charcoal-soft">Or drag it here. JPEG, PNG or WebP.</p>
+        </div>
+      )}
+
+      <div className="space-y-1">
+        <label htmlFor="photo-alt" className="block font-subhead text-xs font-semibold text-brand-black">
+          Alt Text
+          <OptionalTag />
+        </label>
+        <input
+          id="photo-alt"
+          value={alt}
+          maxLength={200}
+          onChange={(e) => setAlt(e.target.value)}
+          placeholder="What the photo shows"
+          className={inputCls}
+        />
       </div>
+
+      {realSlot && (
+        <div className="space-y-1">
+          <label
+            className={cn(
+              'flex items-start gap-2 rounded-lg p-2',
+              needsTick ? 'bg-amber-gold/15 ring-1 ring-amber-gold' : ''
+            )}
+          >
+            <input
+              type="checkbox"
+              className="mt-0.5 size-4 accent-amber-gold"
+              checked={confirmed}
+              aria-describedby={needsTick ? 'photo-tick-note' : undefined}
+              onChange={(e) => setConfirmed(e.target.checked)}
+            />
+            <span className="font-body text-xs text-charcoal">
+              {REAL_PHOTO_CONFIRM_LABEL}
+              <RequiredTag />
+            </span>
+          </label>
+          {needsTick && (
+            <p id="photo-tick-note" className="pl-2 font-body text-xs font-semibold text-amber">
+              Tick this box, then upload.
+            </p>
+          )}
+        </div>
+      )}
+
+      {ask === null && (
+        <button
+          type="button"
+          onClick={() => void upload()}
+          disabled={busy || !file}
+          className="inline-flex h-11 min-h-[44px] items-center gap-2 rounded-full bg-brand-black px-6 font-subhead text-sm font-bold text-white hover:bg-charcoal disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Upload className="size-4" aria-hidden="true" />}
+          Upload Photo
+        </button>
+      )}
 
       {ask === 'soft' && quality && (
         <QualityWarning
@@ -603,18 +709,6 @@ function PhotoUpload({
             </button>
           </div>
         </div>
-      )}
-
-      {file && ask === null && (
-        <button
-          type="button"
-          onClick={() => void upload()}
-          disabled={busy}
-          className="inline-flex h-10 items-center gap-2 rounded-full bg-brand-black px-5 font-subhead text-sm font-bold text-white hover:bg-charcoal disabled:opacity-60"
-        >
-          {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Upload className="size-4" aria-hidden="true" />}
-          Upload Photo
-        </button>
       )}
 
       {error && (

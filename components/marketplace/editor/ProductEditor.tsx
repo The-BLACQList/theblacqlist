@@ -9,7 +9,7 @@
 // (ProductPhotos, ProductFilesPanel) because they save as soon as they upload.
 // =============================================================================
 
-import { useActionState, useEffect, useState, useTransition } from 'react'
+import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 
@@ -22,6 +22,7 @@ import {
   RESTRICTED_TITLES,
   restrictedCategoryFor,
 } from '@/lib/marketplace/restricted'
+import { OptionalTag, RequiredNote, RequiredTag } from '@/components/forms/Field'
 import { DepartmentTypeFields } from '@/components/marketplace/DepartmentTypeFields'
 import { VariantsEditor, type EditorOption, type EditorVariant } from './VariantsEditor'
 
@@ -136,11 +137,13 @@ export function ProductEditor({
       <input type="hidden" name="product_kind" value={kind} />
 
       <SaveMessage state={state} />
+      <RequiredNote />
 
       {isNew && (
         <div className="space-y-1">
           <label htmlFor="listing_id" className={labelCls}>
             Page
+            <RequiredTag />
           </label>
           <select
             id="listing_id"
@@ -151,6 +154,9 @@ export function ProductEditor({
               const first = shippingProfiles.find((p) => p.listing_id === e.target.value)
               setProfile(first?.id ?? 'new')
             }}
+            aria-required="true"
+            aria-invalid={fieldErrors.listing_id ? true : undefined}
+            aria-describedby={fieldErrors.listing_id ? 'listing-error' : undefined}
             className={inputCls}
           >
             <option value="">Choose a page</option>
@@ -203,6 +209,7 @@ export function ProductEditor({
         <div className="space-y-1">
           <label htmlFor="name" className={labelCls}>
             Product Name
+            <RequiredTag />
           </label>
           <input
             id="name"
@@ -210,6 +217,9 @@ export function ProductEditor({
             maxLength={200}
             defaultValue={product?.name ?? ''}
             placeholder="Handmade Candle Set"
+            aria-required="true"
+            aria-invalid={fieldErrors.name ? true : undefined}
+            aria-describedby={fieldErrors.name ? 'name-error' : undefined}
             className={inputCls}
           />
           <FieldError id="name-error" text={fieldErrors.name} />
@@ -217,6 +227,7 @@ export function ProductEditor({
         <div className="space-y-1">
           <label htmlFor="description" className={labelCls}>
             Description
+            <OptionalTag />
           </label>
           <textarea
             id="description"
@@ -241,6 +252,7 @@ export function ProductEditor({
         <div className="space-y-1">
           <label htmlFor="tags" className={labelCls}>
             Tags
+            <OptionalTag />
           </label>
           <input
             id="tags"
@@ -264,13 +276,16 @@ export function ProductEditor({
       <div className="space-y-1 max-w-xs">
         <label htmlFor="compare_at_price" className={labelCls}>
           Compare-At Price $
+          <OptionalTag />
         </label>
         <input
           id="compare_at_price"
           name="compare_at_price"
           inputMode="decimal"
           defaultValue={product?.compare_at_price ?? ''}
-          placeholder="Optional"
+          placeholder="0.00"
+          aria-invalid={fieldErrors.compare_at_price ? true : undefined}
+          aria-describedby={fieldErrors.compare_at_price ? 'compare-error' : undefined}
           className={inputCls}
         />
         <p className="font-body text-xs text-charcoal-faint">A higher original price, shown crossed out.</p>
@@ -283,12 +298,16 @@ export function ProductEditor({
           <div className="space-y-1">
             <label htmlFor="shipping_profile_id" className={labelCls}>
               Shipping Profile
+              <RequiredTag />
             </label>
             <select
               id="shipping_profile_id"
               name="shipping_profile_id"
               value={profile}
               onChange={(e) => setProfile(e.target.value)}
+              aria-required="true"
+              aria-invalid={fieldErrors.shipping_profile_id ? true : undefined}
+              aria-describedby={fieldErrors.shipping_profile_id ? 'profile-error' : undefined}
               className={inputCls}
             >
               {pageProfiles.map((p) => (
@@ -305,13 +324,24 @@ export function ProductEditor({
               <div className="space-y-1 sm:col-span-2">
                 <label htmlFor="new_profile_name" className={labelCls}>
                   Profile Name
+                  <RequiredTag />
                 </label>
-                <input id="new_profile_name" name="new_profile_name" maxLength={80} placeholder="Standard Shipping" className={inputCls} />
+                <input
+                  id="new_profile_name"
+                  name="new_profile_name"
+                  maxLength={80}
+                  placeholder="Standard Shipping"
+                  aria-required="true"
+                  aria-invalid={fieldErrors.new_profile_name ? true : undefined}
+                  aria-describedby={fieldErrors.new_profile_name ? 'new-profile-name-error' : undefined}
+                  className={inputCls}
+                />
                 <FieldError id="new-profile-name-error" text={fieldErrors.new_profile_name} />
               </div>
               <div className="space-y-1">
                 <label htmlFor="new_profile_base" className={labelCls}>
                   First Item $
+                  <OptionalTag />
                 </label>
                 <input id="new_profile_base" name="new_profile_base" inputMode="decimal" placeholder="6.00" className={inputCls} />
                 <FieldError id="new-profile-base-error" text={fieldErrors.new_profile_base} />
@@ -319,6 +349,7 @@ export function ProductEditor({
               <div className="space-y-1">
                 <label htmlFor="new_profile_additional" className={labelCls}>
                   Each Extra Item $
+                  <OptionalTag />
                 </label>
                 <input
                   id="new_profile_additional"
@@ -379,6 +410,7 @@ export function ProductEditor({
         <div className="space-y-1">
           <label htmlFor="return_policy_note" className={labelCls}>
             Return Note
+            <OptionalTag />
           </label>
           <input
             id="return_policy_note"
@@ -409,7 +441,10 @@ export function ProductEditor({
               key={restricted}
               className="size-4 accent-amber-gold"
             />
-            <span className="font-subhead text-sm font-semibold text-brand-black">{RESTRICTED_CONFIRM_LABEL}</span>
+            <span className="font-subhead text-sm font-semibold text-brand-black">
+              {RESTRICTED_CONFIRM_LABEL}
+              <RequiredTag />
+            </span>
           </label>
         </fieldset>
       )}
@@ -497,7 +532,24 @@ function SubmitButton({
 }
 
 function SaveMessage({ state }: { state: ProductActionState }) {
+  // The buttons sit at the bottom of a long form and this message at the top,
+  // so bring it into view (and focus) each time a save comes back.
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!state || !el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    el.focus({ preventScroll: true })
+  }, [state])
   if (!state) return null
+  return (
+    <div ref={ref} tabIndex={-1} className="scroll-mt-24 outline-none">
+      <SaveMessageBody state={state} />
+    </div>
+  )
+}
+
+function SaveMessageBody({ state }: { state: NonNullable<ProductActionState> }) {
   if ('error' in state) {
     return (
       <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3">

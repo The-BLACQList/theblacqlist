@@ -77,7 +77,7 @@ export function ProofUploadCard({
             required
             aria-label="Proof Photo"
             onChange={(e) => setTooBig((e.target.files?.[0]?.size ?? 0) > PROOF_MAX_BYTES)}
-            className="font-body text-sm text-charcoal file:mr-3 file:h-9 file:rounded-full file:border-0 file:bg-charcoal/10 file:px-4 file:font-subhead file:text-xs file:font-semibold"
+            className="font-body text-sm text-charcoal file:mr-3 file:min-h-[44px] file:cursor-pointer file:rounded-full file:border-0 file:bg-amber-gold file:px-5 file:font-subhead file:text-sm file:font-bold file:text-brand-black hover:file:bg-light-gold"
           />
           <button
             type="submit"

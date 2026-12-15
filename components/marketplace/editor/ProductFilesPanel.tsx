@@ -157,7 +157,8 @@ export function ProductFilesPanel({ productId, files }: { productId: string; fil
           {PRODUCT_FILES_MAX} files added. Remove one to add another.
         </p>
       ) : (
-        <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-charcoal/20 px-4 py-2 font-subhead text-sm font-semibold text-brand-black hover:bg-charcoal/5 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60">
+        <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-charcoal/25 bg-[#fafafa] px-4 py-6 text-center">
+        <label className="inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full bg-amber-gold px-6 font-subhead text-sm font-bold text-brand-black hover:bg-light-gold has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-brand-black/40">
           {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Upload className="size-4" aria-hidden="true" />}
           {step ?? 'Add a File'}
           <input
@@ -169,6 +170,7 @@ export function ProductFilesPanel({ productId, files }: { productId: string; fil
             className="sr-only"
           />
         </label>
+        </div>
       )}
 
       {error && (
