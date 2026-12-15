@@ -57,6 +57,13 @@ export interface SavedListSummary {
   since: SinceCounts | null
   /** Lines whose chosen item is a seller item, purchasable or not. */
   sellerLines: number
+  /** Remind Me (ticket 364): a reorder email on the repeat day. */
+  remind: boolean
+  /**
+   * Ticket 364: new options since the shopper last opened this page. null
+   * with the habits flag off, the catalog unread, or nothing to compare with.
+   */
+  newSinceSeen: number | null
 }
 
 /** A list as the 215 card and the save button see it. */
@@ -96,8 +103,16 @@ export const updateListSchema = z
     name: listNameSchema.optional(),
     repeatDay: repeatDaySchema.optional(),
     items: listItemsSchema.optional(),
+    /** Ticket 364, habits flag on only. Needs a repeat day. */
+    remind: z.boolean().optional(),
+    /** The browser's zone, saved with Remind Me so the email comes in their morning. */
+    timezone: z.string().max(64).optional(),
   })
-  .refine((u) => u.name !== undefined || u.repeatDay !== undefined || u.items !== undefined, 'nothing to change')
+  .refine(
+    (u) => u.name !== undefined || u.repeatDay !== undefined || u.items !== undefined || u.remind !== undefined,
+    'nothing to change'
+  )
+  .refine((u) => !(u.remind === true && u.repeatDay === null), 'Remind Me needs a repeat day')
 
 /** A stored items value, read defensively: rows that don't fit are dropped. */
 export function readItems(value: unknown): SavedListItem[] {
@@ -170,6 +185,14 @@ export const LISTS_COPY = {
   noRepeat: 'No Repeat',
   weeklyOn: (day: number) => `Weekly on ${DAY_NAMES[day] ?? ''}`,
   repeatNote: 'A label to help you plan. We don’t send reminders yet.',
+  // Ticket 364, with the habits flag on.
+  repeatNoteRemind: 'Pick a day, then turn on Remind Me for an email that morning.',
+  remindLabel: 'Remind Me',
+  remindHint: (day: number) => `An email on ${DAY_NAMES[day] ?? ''} morning to shop this list again.`,
+  reminderOn: 'Reminder On',
+  remindEmailFailed: 'Saved. The reminder email didn’t turn on: turn on Reorder Reminders in Notifications.',
+  newSinceTitle: 'New Since You Last Looked',
+  newSinceItem: (name: string, n: number) => `${name}: ${plural(n, 'new option', 'new options')}`,
   saveChanges: 'Save Changes',
   cancel: 'Cancel',
   delete: 'Delete',

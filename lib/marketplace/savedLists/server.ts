@@ -11,6 +11,7 @@ import {
   readItems,
   readSnapshot,
   SAVED_LISTS_MAX,
+  type ListSnapshot,
   type SavedListBrief,
   type SavedListItem,
   type SavedListSummary,
@@ -36,11 +37,11 @@ export class SavedListsError extends Error {
   }
 }
 
-const COLUMNS = 'id, name, items, repeat_day, last_shopped_at, last_snapshot'
+const COLUMNS = 'id, name, items, repeat_day, last_shopped_at, last_snapshot, remind, seen_snapshot'
 
 type Row = Pick<
   Database['public']['Tables']['shopping_lists']['Row'],
-  'id' | 'name' | 'items' | 'repeat_day' | 'last_shopped_at' | 'last_snapshot'
+  'id' | 'name' | 'items' | 'repeat_day' | 'last_shopped_at' | 'last_snapshot' | 'remind' | 'seen_snapshot'
 >
 
 /** The catalog, or null when it can't be read: the lists still show, without a Since line. */
@@ -52,7 +53,21 @@ export async function catalogOrNull(): Promise<CatalogItem[] | null> {
   }
 }
 
-export function summarize(row: Row, catalog: readonly CatalogItem[] | null): SavedListSummary {
+/**
+ * Ticket 364: new options since the shopper last opened Your Saved Lists, or
+ * since they last shopped it when they haven't opened it since. null when
+ * there is nothing to compare with.
+ */
+export function newSinceSeen(row: Row, items: readonly SavedListItem[], catalog: readonly CatalogItem[]): number | null {
+  const seen = readSnapshot(row.seen_snapshot) ?? readSnapshot(row.last_snapshot)
+  return seen ? sinceCounts(seen, items, catalog).newOptions : null
+}
+
+export function summarize(
+  row: Row,
+  catalog: readonly CatalogItem[] | null,
+  { habits = false }: { habits?: boolean } = {}
+): SavedListSummary {
   const items = readItems(row.items)
   const snapshot = readSnapshot(row.last_snapshot)
   const gone = catalog ? notAvailableLines(items, catalog) : items.map(() => false)
@@ -65,7 +80,34 @@ export function summarize(row: Row, catalog: readonly CatalogItem[] | null): Sav
     lastShoppedAt: row.last_shopped_at,
     since: catalog && snapshot && row.last_shopped_at ? sinceCounts(snapshot, items, catalog) : null,
     sellerLines: items.filter((i) => i.chosen_kind === 'seller').length,
+    remind: row.remind === true,
+    newSinceSeen: habits && catalog ? newSinceSeen(row, items, catalog) : null,
   }
+}
+
+const sameSnapshot = (a: ListSnapshot | null, b: ListSnapshot) =>
+  a !== null && a.items.join() === b.items.join() && a.stores.join() === b.stores.join()
+
+/**
+ * Ticket 364: the shopper has now seen what each list matches today, so the
+ * next visit counts from here. Only lists whose matches changed are written.
+ * A failed write is quiet: the strip shows again next time, nothing worse.
+ */
+async function markSeen(db: Db, userId: string, list: readonly Row[], catalog: readonly CatalogItem[]): Promise<void> {
+  const now = new Date().toISOString()
+  await Promise.allSettled(
+    list.flatMap((row) => {
+      const today = snapshotOf(readItems(row.items), catalog)
+      if (sameSnapshot(readSnapshot(row.seen_snapshot), today)) return []
+      return [
+        db
+          .from('shopping_lists')
+          .update({ seen_snapshot: today as unknown as Json, seen_at: now })
+          .eq('id', row.id)
+          .eq('profile_id', userId),
+      ]
+    })
+  )
 }
 
 async function rows(db: Db, userId: string): Promise<Row[]> {
@@ -91,10 +133,20 @@ async function one(db: Db, userId: string, id: string): Promise<Row> {
   return data
 }
 
-/** The account page: every list with its Since line. One catalog read, no Cue call. */
-export async function getSavedLists(db: Db, userId: string): Promise<SavedListSummary[]> {
+/**
+ * The account page: every list with its Since line. One catalog read, no Cue
+ * call. With the habits flag on (ticket 364) each list also counts what is new
+ * since the last visit, and this visit becomes the new mark.
+ */
+export async function getSavedLists(
+  db: Db,
+  userId: string,
+  { habits = false }: { habits?: boolean } = {}
+): Promise<SavedListSummary[]> {
   const [list, catalog] = await Promise.all([rows(db, userId), catalogOrNull()])
-  return list.map((r) => summarize(r, catalog))
+  const out = list.map((r) => summarize(r, catalog, { habits }))
+  if (habits && catalog) await markSeen(db, userId, list, catalog)
+  return out
 }
 
 /** The 215 card: names and counts only. */
@@ -102,10 +154,14 @@ export async function getSavedListBriefs(db: Db, userId: string): Promise<SavedL
   return (await rows(db, userId)).map((r) => ({ id: r.id, name: r.name, itemCount: readItems(r.items).length }))
 }
 
+/** Shopping a list counts as looking at it too (ticket 364). */
 function shopped(items: readonly SavedListItem[], catalog: readonly CatalogItem[] | null) {
+  const now = new Date().toISOString()
+  const snapshot = catalog ? (snapshotOf(items, catalog) as unknown as Json) : null
   return {
-    last_shopped_at: new Date().toISOString(),
-    last_snapshot: catalog ? (snapshotOf(items, catalog) as unknown as Json) : null,
+    last_shopped_at: now,
+    last_snapshot: snapshot,
+    ...(snapshot ? { seen_snapshot: snapshot, seen_at: now } : {}),
   }
 }
 
@@ -145,7 +201,7 @@ export async function updateSavedList(
   db: Db,
   userId: string,
   id: string,
-  patch: { name?: string; repeatDay?: number | null; items?: SavedListItem[] }
+  patch: { name?: string; repeatDay?: number | null; items?: SavedListItem[]; remind?: boolean }
 ): Promise<SavedListBrief> {
   const change: Database['public']['Tables']['shopping_lists']['Update'] = { updated_at: new Date().toISOString() }
   if (patch.name !== undefined) change.name = patch.name
@@ -153,6 +209,9 @@ export async function updateSavedList(
     change.repeat_day = patch.repeatDay
     change.repeat_label = patch.repeatDay === null ? null : 'weekly'
   }
+  if (patch.remind !== undefined) change.remind = patch.remind
+  // No day, no reminder (ticket 364; the shopping_lists_remind CHECK holds it).
+  if (patch.repeatDay === null) change.remind = false
   if (patch.items !== undefined) {
     change.items = patch.items as unknown as Json
     Object.assign(change, shopped(patch.items, await catalogOrNull()))

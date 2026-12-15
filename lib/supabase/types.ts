@@ -5523,11 +5523,15 @@ export type Database = {
           id: string
           items: Json
           last_shopped_at: string | null
+          alert_snapshot: Json | null
           last_snapshot: Json | null
           name: string
           profile_id: string
+          remind: boolean
           repeat_day: number | null
           repeat_label: string | null
+          seen_at: string | null
+          seen_snapshot: Json | null
           source: string
           status: string
           updated_at: string
@@ -5538,11 +5542,15 @@ export type Database = {
           id?: string
           items: Json
           last_shopped_at?: string | null
+          alert_snapshot?: Json | null
           last_snapshot?: Json | null
           name: string
           profile_id: string
+          remind?: boolean
           repeat_day?: number | null
           repeat_label?: string | null
+          seen_at?: string | null
+          seen_snapshot?: Json | null
           source?: string
           status?: string
           updated_at?: string
@@ -5552,11 +5560,15 @@ export type Database = {
           id?: string
           items?: Json
           last_shopped_at?: string | null
+          alert_snapshot?: Json | null
           last_snapshot?: Json | null
           name?: string
           profile_id?: string
+          remind?: boolean
           repeat_day?: number | null
           repeat_label?: string | null
+          seen_at?: string | null
+          seen_snapshot?: Json | null
           source?: string
           status?: string
           updated_at?: string
@@ -5772,6 +5784,30 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+        }
+        Relationships: []
+      }
+      stock_events: {
+        Row: {
+          created_at: string
+          id: string
+          processed_at: string | null
+          product_id: string
+          variant_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          processed_at?: string | null
+          product_id: string
+          variant_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          processed_at?: string | null
+          product_id?: string
+          variant_id?: string
         }
         Relationships: []
       }
