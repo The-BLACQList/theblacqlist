@@ -9,6 +9,8 @@ import { useMemo, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 
 import { OPTIONS_MAX, OPTION_VALUES_MAX, variantLabel } from '@/lib/marketplace/productSchema'
+import { OptionalTag, RequiredTag } from '@/components/forms/Field'
+import { cn } from '@/lib/utils'
 
 export interface EditorOption {
   name: string
@@ -193,8 +195,12 @@ export function VariantsEditor({
           <thead className="bg-[#f5f5f7] font-subhead text-xs text-charcoal-soft">
             <tr>
               <th className="px-2 py-2 font-semibold">Variant</th>
-              <th className="px-2 py-2 font-semibold">Price $</th>
-              <th className="px-2 py-2 font-semibold">SKU</th>
+              <th className="px-2 py-2 font-semibold">
+                Price $<RequiredTag />
+              </th>
+              <th className="px-2 py-2 font-semibold">
+                SKU<OptionalTag />
+              </th>
               <th className="px-2 py-2 font-semibold">Stock</th>
               <th className="px-2 py-2 font-semibold">Active</th>
               {productKind === 'physical' && usable.length > 0 && (
@@ -210,21 +216,24 @@ export function VariantsEditor({
                 <tr key={keyOf(v.option1_value, v.option2_value)} className="border-t border-charcoal/10 align-top">
                   <td className="px-2 py-2 text-brand-black">
                     {label}
-                    {error && (
-                      <p role="alert" className="mt-1 text-xs text-red-600">
-                        {error}
-                      </p>
-                    )}
                   </td>
-                  <td className="px-2 py-2 w-28">
+                  <td className="px-2 py-2 w-32">
                     <input
                       aria-label={`Price for ${label}`}
-                      className={inputCls}
+                      aria-required="true"
+                      aria-invalid={error ? true : undefined}
+                      aria-describedby={error ? `variant-${i}-error` : undefined}
+                      className={cn(inputCls, error && 'border-red-400')}
                       inputMode="decimal"
                       value={v.price}
                       placeholder="0.00"
                       onChange={(e) => updateRow(i, { price: e.target.value })}
                     />
+                    {error && (
+                      <p id={`variant-${i}-error`} role="alert" className="mt-1 text-xs text-red-600">
+                        {error}
+                      </p>
+                    )}
                   </td>
                   <td className="px-2 py-2 w-32">
                     <input
@@ -301,6 +310,7 @@ export function VariantsEditor({
         <div className="space-y-1 max-w-xs">
           <label htmlFor="low_stock_threshold" className="block font-subhead text-sm font-semibold text-brand-black">
             Low Stock Alert
+            <OptionalTag />
           </label>
           <input
             id="low_stock_threshold"

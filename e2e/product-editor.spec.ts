@@ -135,7 +135,7 @@ test.describe('product editor', () => {
     await page.goto('/dashboard/products/new')
     expect(page.url(), 'the cart flag must be on for the editor').toContain('/dashboard/products/new')
 
-    await page.getByLabel('Page', { exact: true }).selectOption(listingId)
+    await page.getByRole('combobox', { name: 'Page', exact: true }).selectOption(listingId)
     await page.getByLabel('A Physical Product').check()
     await page.getByLabel('Product Name').fill(`E2E Candle ${RUN_ID}`)
     await page.getByLabel('Description').fill('Hand poured soy candle in a glass jar.')

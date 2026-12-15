@@ -132,6 +132,6 @@ test.describe('sellers first: seller setup open, Shop closed', () => {
 
     await page.goto('/dashboard/products/new')
     expect(page.url(), 'seller setup must open the editor').toContain('/dashboard/products/new')
-    await expect(page.getByLabel('Page', { exact: true })).toBeVisible()
+    await expect(page.getByRole('combobox', { name: 'Page', exact: true })).toBeVisible()
   })
 })

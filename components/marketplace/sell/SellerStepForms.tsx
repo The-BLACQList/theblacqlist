@@ -12,6 +12,7 @@ import {
   startPayoutsAction,
   type SellerStepState,
 } from '@/lib/actions/marketplace/sellerOnboarding'
+import { OptionalTag, RequiredNote, RequiredTag } from '@/components/forms/Field'
 import { RETURN_POLICIES, RETURN_POLICY_LABELS, type ReturnPolicy } from '@/lib/marketplace/sellerSetup'
 
 // Ticket 224: the forms inside the steps on /dashboard/sell. Each posts to its
@@ -74,7 +75,10 @@ export function AgreementForm({ listingId, version }: { listingId: string; versi
       <input type="hidden" name="version" value={version} />
       <label className="flex items-start gap-2 font-body text-sm text-charcoal">
         <input type="checkbox" name="agree" required className="mt-0.5 size-4 accent-amber-gold" />
-        I agree to the Seller Agreement and the Shop policies.
+        <span>
+          I agree to the Seller Agreement and the Shop policies.
+          <RequiredTag />
+        </span>
       </label>
     </StepForm>
   )
@@ -98,29 +102,30 @@ export function SeePayoutsForm({ listingId }: { listingId: string }) {
 export function ShippingProfileForm({ listingId }: { listingId: string }) {
   return (
     <StepForm action={saveShippingProfileAction} listingId={listingId} submit="Save Shipping" testId="sell-shipping-form">
+      <RequiredNote />
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="sm:col-span-2">
-          <span className={LABEL}>Profile Name</span>
+          <span className={LABEL}>Profile Name<RequiredTag /></span>
           <input name="name" required maxLength={80} defaultValue="Standard Shipping" className={INPUT} />
         </label>
         <label>
-          <span className={LABEL}>First Item ($)</span>
+          <span className={LABEL}>First Item ($)<OptionalTag /></span>
           <input name="base" inputMode="decimal" placeholder="0 for free" className={INPUT} />
         </label>
         <label>
-          <span className={LABEL}>Each Extra Item ($)</span>
+          <span className={LABEL}>Each Extra Item ($)<OptionalTag /></span>
           <input name="additional" inputMode="decimal" placeholder="0" className={INPUT} />
         </label>
         <label>
-          <span className={LABEL}>Ships In, at Least (Days)</span>
+          <span className={LABEL}>Ships In, at Least (Days)<OptionalTag /></span>
           <input name="days_min" type="number" min={1} max={10} defaultValue={1} className={INPUT} />
         </label>
         <label>
-          <span className={LABEL}>Ships In, at Most (Days)</span>
+          <span className={LABEL}>Ships In, at Most (Days)<OptionalTag /></span>
           <input name="days_max" type="number" min={1} max={10} defaultValue={3} className={INPUT} />
         </label>
       </div>
-      <p className="font-body text-xs text-charcoal-soft">You ship your own orders. You can add more profiles when you add a product.</p>
+      <p className="font-body text-xs text-charcoal-soft">Leave a cost blank to ship it free. You ship your own orders, and you can add more profiles when you add a product.</p>
     </StepForm>
   )
 }
@@ -129,7 +134,9 @@ export function ReturnPolicyForm({ listingId, current }: { listingId: string; cu
   return (
     <StepForm action={saveReturnPolicyAction} listingId={listingId} submit="Save Return Policy" testId="sell-returns-form">
       <fieldset className="flex flex-wrap gap-3">
-        <legend className="sr-only">Return Policy</legend>
+        <legend className="mb-1 w-full font-subhead text-xs font-semibold text-charcoal">
+          Pick One<RequiredTag />
+        </legend>
         {RETURN_POLICIES.map((p) => (
           <label
             key={p}
@@ -163,12 +170,16 @@ export interface InformInitial {
 export function InformDetailsForm({ listingId, initial }: { listingId: string; initial: InformInitial }) {
   const field = (name: keyof InformInitial, label: string, extra: Record<string, unknown> = {}) => (
     <label>
-      <span className={LABEL}>{label}</span>
+      <span className={LABEL}>
+        {label}
+        {extra.required ? <RequiredTag /> : <OptionalTag />}
+      </span>
       <input name={name} defaultValue={initial[name] as string} className={INPUT} {...extra} />
     </label>
   )
   return (
     <StepForm action={saveInformDetailsAction} listingId={listingId} submit="Save Seller Details" testId="sell-inform-form">
+      <RequiredNote />
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">{field('legal_name', 'Legal Name or Business Name', { required: true, maxLength: 200 })}</div>
         <div className="sm:col-span-2">{field('line1', 'Street Address', { required: true, autoComplete: 'address-line1' })}</div>

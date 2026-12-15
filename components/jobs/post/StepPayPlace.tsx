@@ -98,7 +98,7 @@ export function StepPayPlace({ values, errors, set, business }: Props) {
       <Field
         id="closesAt"
         label="Applications Close"
-        optionalNote="(optional)"
+        optional
         hint={`Up to ${MAX_CLOSE_DAYS} days from today. If you leave this blank we close it 30 days after it goes live.`}
         error={errors.closesAt}
       >

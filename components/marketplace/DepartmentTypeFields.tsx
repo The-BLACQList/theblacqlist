@@ -5,6 +5,8 @@
 
 import { useState } from 'react'
 
+import { RequiredTag } from '@/components/forms/Field'
+
 import {
   DEPARTMENT_LABELS,
   DEPARTMENT_TYPES,
@@ -35,10 +37,8 @@ export function DepartmentTypeFields({
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div className="space-y-1">
         <label htmlFor="department" className="block font-subhead text-sm font-semibold text-brand-black">
-          Department{' '}
-          <span aria-hidden="true" className="text-red-500">
-            *
-          </span>
+          Department
+          <RequiredTag />
         </label>
         <select
           id="department"
@@ -68,10 +68,8 @@ export function DepartmentTypeFields({
       </div>
       <div className="space-y-1">
         <label htmlFor="product_type" className="block font-subhead text-sm font-semibold text-brand-black">
-          Type{' '}
-          <span aria-hidden="true" className="text-red-500">
-            *
-          </span>
+          Type
+          <RequiredTag />
         </label>
         <select
           id="product_type"
