@@ -43,6 +43,8 @@ export interface ShellFlags {
   sell?: boolean
   /** The Collective isn't open yet (ticket 122): one row with a Soon pill. */
   collectiveSoon: boolean
+  /** habits: Notifications shows under Account (ticket 361). */
+  habits?: boolean
 }
 
 export interface ShellNavInput {
@@ -242,6 +244,7 @@ export function buildShellGroups(input: ShellNavInput): RailGroup[] {
       label: 'Account',
       items: [
         { href: '/account/settings', label: 'Settings' },
+        ...(flags.habits ? [{ href: '/account/notifications', label: 'Notifications' }] : []),
         // Gates the link only; /admin still guards itself.
         ...(isAdmin ? [{ href: '/admin', label: 'Admin' }] : []),
       ],

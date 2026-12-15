@@ -188,6 +188,8 @@ Set in Preview now for the `staging/shop` rehearsal, and in Production on Shop l
 | `FEATURE_CART`                   | Production + Preview | No          | Closed everywhere by default. `true` on the `staging/shop` Preview; `true` in Production at go-live. |
 | `FEATURE_MARKETPLACE_OPEN`       | Production + Preview | No          | Shows the Shop pages. `true` in Production at go-live, with `FEATURE_CART`. |
 | `TURNSTILE_SECRET_KEY` + `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Production + Preview | Secret: **Yes** | Guest checkout abuse check. Real keys in Production before go-live. |
+| `FEATURE_HABITS`                 | Production + Preview | No          | Habit features (ticket 361 on): Notifications page, Weekly Edit card, habit emails. Closed by default. `true` in Production at go-live, only after the founder OKs the email copy in `/admin/email-preview`. `false` stops every habit email. |
+| `EMAIL_PREFS_SECRET`             | Production + Preview | **Yes**     | 32+ random characters. Signs one-click unsubscribe links. Unset or short: no habit email is sent. Rotating breaks links already sent. |
 
 **Platform webhook events to add at go-live** (existing `/api/stripe/webhook` endpoint, live mode): `checkout.session.expired`, `charge.dispute.*`, `refund.created`, `refund.updated`, `refund.failed`, `charge.refund.updated`.
 

@@ -74,6 +74,9 @@ const COMING_SOON_ALLOWED_PATHS = [
   // Community Guidelines (ticket 299): the Terms link to it, and the restrict
   // and ban emails (ticket 303) will too.
   '/guidelines',
+  // Habit email unsubscribe (ticket 361): the link in every habit email must
+  // work signed out, gate up or not. It opens nothing without a valid token.
+  '/email/unsubscribe',
 ]
 
 export async function proxy(request: NextRequest) {
