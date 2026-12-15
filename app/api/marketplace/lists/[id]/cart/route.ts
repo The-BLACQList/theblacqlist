@@ -10,6 +10,7 @@ import { z } from 'zod'
 
 import { badRequest, fromError, openSavedListsRequest } from '@/lib/marketplace/savedLists/api'
 import { savedListCart } from '@/lib/marketplace/savedLists/server'
+import { trackListUse } from '@/lib/analytics/habits'
 
 export const dynamic = 'force-dynamic'
 
@@ -21,7 +22,9 @@ export async function GET(_req: Request, { params }: Params): Promise<NextRespon
   const id = z.string().uuid().safeParse((await params).id)
   if (!id.success) return badRequest()
   try {
-    return NextResponse.json({ data: await savedListCart(ctx.supabase, ctx.userId, id.data) })
+    const data = await savedListCart(ctx.supabase, ctx.userId, id.data)
+    trackListUse(ctx.userId, id.data, 'cart')
+    return NextResponse.json({ data })
   } catch (err) {
     return fromError(err)
   }

@@ -378,7 +378,8 @@ describe('withFailedSources', () => {
   it.each([
     ['claims', ['claims_submitted', 'claims_approved', 'claim_to_starter_pct']],
     ['saves', ['saves_net']],
-    ['save_toggled events', ['saves_gross']],
+    ['save_toggled events', ['saves_gross', 'wmau']],
+    ['messages', ['wmau']],
   ] as const)('touches only its own columns when %s fails', (source, columns) => {
     const lost = knownColumns(rows).filter((c) => !knownColumns(after(source)).includes(c))
     expect(columns).toEqual(expect.arrayContaining(lost))

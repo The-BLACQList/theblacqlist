@@ -25,8 +25,12 @@ export function habitFooter(userId: string, pref: NotifyPref): HabitFooter | nul
   }
 }
 
-/** A link in a habit email, tagged so B6 can count the opens. */
+/**
+ * A link in a habit email. It goes through /api/email/go, which counts the
+ * open (ticket 369, B6) and lands on the page with its utm tags.
+ */
 export function habitLink(path: string, kind: SendKind): string {
   const sep = path.includes('?') ? '&' : '?'
-  return `${getAppUrl()}${path}${sep}utm_source=email&utm_medium=habit&utm_campaign=${kind}`
+  const to = `${path}${sep}utm_source=email&utm_medium=habit&utm_campaign=${kind}`
+  return `${getAppUrl()}/api/email/go?to=${encodeURIComponent(to)}&k=${kind}`
 }

@@ -28,6 +28,8 @@
 import { z } from 'zod'
 
 import { ASSISTANT_AGENT, GUIDE_AGENT } from '@/lib/ai/agents'
+import { SERVER_ONLY_EVENTS } from '@/lib/analytics/constants'
+import { trackServerEvent } from '@/lib/analytics/server'
 import { visitorCallsUsed } from '@/lib/ai/assistant'
 import { anthropicCueCall } from '@/lib/ai/cue/agent'
 import { listChecksPerDay, CUE_LIST_MAX_LINES } from '@/lib/ai/cue/limits'
@@ -201,6 +203,8 @@ export async function POST(request: Request): Promise<Response> {
       .single()
     if (rowError || !row) return fallback('error')
     requestId = row.id
+    // Ticket 369: a habit measure. No list text, no store.
+    trackServerEvent({ event_name: SERVER_ONLY_EVENTS.SHOP_MY_LIST_USED, user_id: userId })
   } catch {
     // A database outage or a redaction failure. Deliberately drops the error:
     // it could carry a line of the list.
