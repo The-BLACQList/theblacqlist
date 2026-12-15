@@ -15,6 +15,7 @@ import { describe, it, expect } from 'vitest'
 import {
   SOON_FEATURES,
   SOON_FEATURE_KEYS,
+  earlyOpenFlag,
   isSoonFeature,
   matchSoonFeature,
 } from '@/lib/features/opening-soon'
@@ -68,6 +69,44 @@ describe('matchSoonFeature', () => {
     '/soon/collective',
   ])('leaves %s alone', (path) => {
     expect(matchSoonFeature(path)).toBeNull()
+  })
+})
+
+// Sellers first (founder 2026-12-15): FEATURE_SELLER_SETUP lifts the Shop
+// cover from the seller tools only. Without this the proxy showed owners
+// "The Shop isn't open yet." on /dashboard/products while seller setup was on.
+describe('earlyOpenFlag', () => {
+  it.each([
+    '/dashboard/products',
+    '/dashboard/products/new',
+    '/dashboard/products/abc/edit',
+    '/dashboard/sell',
+    '/dashboard/orders',
+    '/packing-slip/abc',
+  ])('opens %s with seller setup', (path) => {
+    expect(matchSoonFeature(path)).toEqual({ feature: 'marketplace', kind: 'page' })
+    expect(earlyOpenFlag(path, 'marketplace')).toBe('sellerSetup')
+  })
+
+  it.each(['/marketplace', '/marketplace/products', '/vendors/x', '/dashboard/services', '/dashboard/services/new'])(
+    'keeps %s covered until the Shop opens',
+    (path) => {
+      expect(earlyOpenFlag(path, 'marketplace')).toBeNull()
+    }
+  )
+
+  it('opens early only pages the feature covers', () => {
+    for (const key of SOON_FEATURE_KEYS) {
+      for (const path of SOON_FEATURES[key].opensEarly?.pages ?? []) {
+        expect(SOON_FEATURES[key].pages, path).toContain(path)
+      }
+    }
+  })
+
+  it('is read by the proxy before it rewrites to the cover', () => {
+    const proxy = readFileSync(resolve(__dirname, '../proxy.ts'), 'utf8')
+    expect(proxy).toMatch(/const early = covered && earlyOpenFlag\(pathname, covered\.feature\)/)
+    expect(proxy).toMatch(/!\(early && isFeatureEnabled\(early\)\)/)
   })
 })
 

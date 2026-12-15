@@ -8,7 +8,7 @@ import {
   firstTouchFrom,
 } from '@/lib/analytics/first-touch'
 import { isFeatureEnabled } from '@/lib/env'
-import { SOON_FEATURES, isSoonFeature, matchSoonFeature } from '@/lib/features/opening-soon'
+import { SOON_FEATURES, earlyOpenFlag, isSoonFeature, matchSoonFeature } from '@/lib/features/opening-soon'
 import { canonicalDiscoverQuery, canonicalTabQuery } from '@/lib/listings/discover-params'
 
 // Route prefixes that require a valid session.
@@ -190,7 +190,8 @@ export async function proxy(request: NextRequest) {
   // It lives here rather than in the pages because several of them are static or
   // ISR, and a flag read during prerendering is frozen at build (lib/env.ts).
   const covered = matchSoonFeature(pathname)
-  if (covered && !isFeatureEnabled(SOON_FEATURES[covered.feature].flag)) {
+  const early = covered && earlyOpenFlag(pathname, covered.feature)
+  if (covered && !isFeatureEnabled(SOON_FEATURES[covered.feature].flag) && !(early && isFeatureEnabled(early))) {
     if (covered.kind === 'api') {
       return NextResponse.json(
         { error: `${SOON_FEATURES[covered.feature].name} isn't open yet.`, code: 'FEATURE_NOT_OPEN' },
