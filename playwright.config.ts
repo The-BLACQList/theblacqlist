@@ -30,9 +30,12 @@ if (!process.env.PLAYWRIGHT_USE_REAL_TURNSTILE) {
 // gets the covered state. Same caveat as above: a reused dev server keeps its own.
 // FEATURE_CART is not a cover but the Shop shows no products without it
 // (lib/marketplace/purchasable.ts, ticket 221), so it opens with the Shop.
+// FEATURE_HABITS opens the Notifications page for e2e/habits.spec.ts; no
+// email is sent, since the specs never call the notify cron.
 for (const name of [
   'FEATURE_CART',
   'FEATURE_COLLECTIVE_OPEN',
+  'FEATURE_HABITS',
   'FEATURE_JOBS_OPEN',
   'FEATURE_MARKETPLACE_OPEN',
 ]) {

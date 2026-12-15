@@ -105,7 +105,14 @@ jobs:
       #   seller-onboarding  — Sell in the Shop steps and the Starter upgrade
       #                        card (224). Its Stripe test skips here: CI has
       #                        no Stripe test key.
-      # playwright.config.ts turns FEATURE_CART and FEATURE_MARKETPLACE_OPEN on.
+      #   habits             — the Notifications page Weekly Edit switch, one-
+      #                        click unsubscribe refusing a forged token, and
+      #                        habit links landing on-site only (361, 369). It
+      #                        puts the e2e owner's prefs row back after. The
+      #                        real-token test skips: CI has no
+      #                        EMAIL_PREFS_SECRET. No email is sent.
+      # playwright.config.ts turns FEATURE_CART, FEATURE_MARKETPLACE_OPEN and
+      # FEATURE_HABITS on.
       # Still excluded on purpose: discovery-pages, owner-dashboard,
       # claim-workflow, account-surfaces, cross-browser, and the a11y/contrast
       # specs all assert on rendering against a dev server. Widen further only
@@ -123,6 +130,7 @@ jobs:
           e2e/product-editor.spec.ts
           e2e/product-review.spec.ts
           e2e/seller-onboarding.spec.ts
+          e2e/habits.spec.ts
         env:
           # Same STAGING project the build job uses. The spec creates and then
           # deletes its own throwaway listing, so it never depends on — or
