@@ -28,6 +28,7 @@ import {
   toCsv,
   withFailedSources,
   type ClaimRow,
+  type ActivityRow,
   type SaveEventRow,
   type SaveRow,
   type SignupRow,
@@ -115,7 +116,11 @@ async function main(): Promise<void> {
   }
   const weeks = completeWeeks(now, Number(arg('weeks')) || 8, from)
 
-  const [users, plans, subs, claims, saves, saveEvents, tours, invites, roles] = await Promise.all([
+  // WMAU only needs the weeks in the report.
+  const since = (weeks[0] ?? now).toISOString()
+
+  const [users, plans, subs, claims, saves, saveEvents, tours, invites, roles, receipts, sent, listUse] =
+    await Promise.all([
     readUsers(),
     readAll<{ id: string } & Pick<PricedRow, 'plan_key' | 'price_monthly' | 'price_yearly'>>(
       'plans',
@@ -171,6 +176,31 @@ async function main(): Promise<void> {
         .order('id')
         .range(a, b)
     ),
+    readAll<ActivityRow>('receipts', (a, b) =>
+      supabase
+        .from('receipt_uploads')
+        .select('user_id, created_at')
+        .gte('created_at', since)
+        .order('id')
+        .range(a, b)
+    ),
+    readAll<{ sender_user_id: string | null; created_at: string }>('messages', (a, b) =>
+      supabase
+        .from('messages')
+        .select('sender_user_id, created_at')
+        .gte('created_at', since)
+        .order('id')
+        .range(a, b)
+    ),
+    readAll<ActivityRow>('list use events', (a, b) =>
+      supabase
+        .from('analytics_events')
+        .select('user_id, created_at')
+        .in('event_name', ['saved_list_used', 'shop_my_list_used'])
+        .gte('created_at', since)
+        .order('id')
+        .range(a, b)
+    ),
   ])
 
   const excluded = excludedUserIds({ tours, invites, roles, users })
@@ -205,7 +235,19 @@ async function main(): Promise<void> {
   }))
 
   const built = buildWeeklyKpis(
-    { subscriptions, claims, signups, saves, saveEvents: events, excludedUserIds: excluded },
+    {
+      subscriptions,
+      claims,
+      signups,
+      saves,
+      saveEvents: events,
+      activity: [
+        ...receipts,
+        ...sent.map((m) => ({ user_id: m.sender_user_id, created_at: m.created_at })),
+        ...listUse,
+      ],
+      excludedUserIds: excluded,
+    },
     { weeks, now }
   )
   const rows = withFailedSources(built, failed)
