@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getOwnerSession } from '@/lib/dashboard/guard'
 import { isFeatureEnabled } from '@/lib/env'
-import { aiQuota, canAccess } from '@/lib/stripe/features'
+import { activePostLimit, aiQuota, canAccess } from '@/lib/stripe/features'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { GetListedEmptyState } from '@/components/dashboard/GetListedEmptyState'
 import { PostJobCard } from '@/components/dashboard/PostJobCard'
@@ -20,6 +20,7 @@ import { getUnreadMessageCount } from '@/lib/messaging/loaders'
 import { countReceiptsToVerify } from '@/lib/dashboard/receiptsToVerify'
 import { getWritingAllowance } from '@/lib/ai/allowance'
 import { needsYouItems, pageChecklist } from '@/lib/dashboard/home'
+import { oneThingToday } from '@/lib/dashboard/oneThing'
 import { countReviewsToAnswer, hasOwnerShared, loadHomeSnapshot } from '@/lib/dashboard/homeData'
 import { BusinessHeader } from '@/components/dashboard/home/BusinessHeader'
 import { NeedsYou } from '@/components/dashboard/home/NeedsYou'
@@ -150,6 +151,27 @@ export default async function DashboardPage({
     seoTitle: !!listing.meta_title,
   })
 
+  // Ticket 367: One Thing Today, with the habits flag. A post is suggested
+  // only when the plan can run one and none is live or scheduled.
+  const habitsOn = isFeatureEnabled('habits')
+  const limit = activePostLimit(listing.tier)
+  const canPost = isFeatureEnabled('happeningNow') && (limit === null || limit > 0)
+  let hasActivePost = false
+  if (habitsOn && canPost) {
+    const { data: active, error: postsError } = await supabase
+      .from('listing_posts')
+      .select('id')
+      .eq('listing_id', listing.id)
+      .eq('status', 'active')
+      .gt('ends_at', new Date().toISOString())
+      .limit(1)
+    // A failed read suggests nothing about posts rather than the wrong thing.
+    hasActivePost = postsError ? true : (active?.length ?? 0) > 0
+  }
+  const oneThing = habitsOn
+    ? oneThingToday({ pageId: listing.id, checklist, canPost, hasActivePost, now: new Date() })
+    : null
+
   // Ticket 359: once the page is complete and live, invite the owner to share
   // it. The card goes after a share from the dashboard or a Not Now.
   const live = listing.status === 'published'
@@ -183,7 +205,7 @@ export default async function DashboardPage({
 
       <FreeMonthNotice />
 
-      <NeedsYou items={needs} />
+      <NeedsYou items={needs} oneThing={oneThing} />
 
       {snapshot ? (
         <Snapshot snapshot={snapshot} insightsHref={`/dashboard/pages/${listing.id}/analytics`} />
