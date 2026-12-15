@@ -5,6 +5,9 @@ import type { Metadata } from 'next'
 
 import { createClient } from '@/lib/supabase/server'
 import { buildEntityUrl } from '@/lib/listings/url'
+import { isFeatureEnabled } from '@/lib/env'
+import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
+import { homeCityFirst, recommendCategoryIds, type CategoryRow } from '@/lib/account/recommend'
 
 export const metadata: Metadata = { title: 'Recommended for You | Account' }
 
@@ -24,7 +27,7 @@ export default async function RecommendedPage() {
     .is('listings.deleted_at', null)
 
   const savedIds = (saves ?? []).map((s) => s.listing_id).filter(Boolean)
-  const categoryIds = [
+  const savedCategoryIds = [
     ...new Set(
       (saves ?? [])
         .map((s) => (s.listings as { category_id: string } | null)?.category_id)
@@ -32,8 +35,32 @@ export default async function RecommendedPage() {
     ),
   ]
 
+  // Ticket 362 (habits): the interests picked at sign-up and the home city
+  // count too. Flag off, it is saved categories only, as before.
+  const useHabits = isFeatureEnabled('habits')
+  const interests = useHabits
+    ? readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], 10).map((i) => i.slug)
+    : []
+  let homeCityId: string | null = null
+  let categoryIds = savedCategoryIds
+  if (useHabits) {
+    const [profileRead, categoriesRead] = await Promise.all([
+      supabase.from('profiles').select('city_id').eq('id', user.id).maybeSingle(),
+      interests.length > 0
+        ? supabase.from('categories').select('id, slug, parent_id').eq('is_active', true)
+        : Promise.resolve({ data: [] as CategoryRow[], error: null }),
+    ])
+    homeCityId = profileRead.error ? null : (profileRead.data?.city_id ?? null)
+    categoryIds = recommendCategoryIds(
+      savedCategoryIds,
+      interests,
+      categoriesRead.error ? [] : ((categoriesRead.data ?? []) as CategoryRow[])
+    )
+  }
+
   type ListingRow = {
     id: string
+    city_id: string | null
     name: string
     slug: string
     tagline: string | null
@@ -49,7 +76,7 @@ export default async function RecommendedPage() {
       .from('listings')
       .select(
         `
-        id, name, slug, tagline, entity_type, trust_tier,
+        id, city_id, name, slug, tagline, entity_type, trust_tier,
         cities!listings_city_id_fkey(name, slug, states!cities_state_id_fkey(code)),
         listing_details_business(website_url)
       `
@@ -58,17 +85,25 @@ export default async function RecommendedPage() {
       .eq('status', 'published')
       .is('deleted_at', null)
       .order('save_count', { ascending: false })
-      .limit(12)
+      .limit(homeCityId ? 36 : 12)
 
     if (savedIds.length > 0) {
       query = query.not('id', 'in', `(${savedIds.join(',')})`)
     }
 
     const { data } = await query
-    recommendations = (data ?? []) as unknown as ListingRow[]
+    recommendations = homeCityFirst((data ?? []) as unknown as ListingRow[], homeCityId, 12)
   }
 
-  const hasSaves = savedIds.length > 0
+  // With interests picked, a member with no saves still gets suggestions.
+  const hasSaves = savedIds.length > 0 || interests.length > 0
+  const subtitle = !hasSaves
+    ? 'Based on businesses you save.'
+    : recommendations.length === 0
+      ? 'No new recommendations right now. Check back later.'
+      : interests.length > 0
+        ? `${recommendations.length} businesses picked from your interests and saves${homeCityId ? ', near you first' : ''}`
+        : `${recommendations.length} businesses you might like`
 
   return (
     <main>
@@ -76,11 +111,7 @@ export default async function RecommendedPage() {
 
         <h1 className="font-headline text-3xl text-brand-black mb-2">Recommended for You</h1>
         <p className="font-subhead text-sm text-charcoal-soft mb-8">
-          {!hasSaves
-            ? 'Based on businesses you save.'
-            : recommendations.length === 0
-              ? 'No new recommendations right now. Check back later.'
-              : `${recommendations.length} businesses you might like`}
+          {subtitle}
         </p>
 
         {!hasSaves ? (
