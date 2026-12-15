@@ -3556,6 +3556,87 @@ export type Database = {
         }
         Relationships: []
       }
+      notification_prefs: {
+        Row: {
+          back_in_stock: boolean
+          business_replied: boolean
+          created_at: string
+          list_alerts: boolean
+          owner_weekly: boolean
+          reorder: boolean
+          timezone: string | null
+          updated_at: string
+          user_id: string
+          weekly_edit: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          back_in_stock?: boolean
+          business_replied?: boolean
+          created_at?: string
+          list_alerts?: boolean
+          owner_weekly?: boolean
+          reorder?: boolean
+          timezone?: string | null
+          updated_at?: string
+          user_id: string
+          weekly_edit?: boolean
+        }
+        Update: {
+          back_in_stock?: boolean
+          business_replied?: boolean
+          created_at?: string
+          list_alerts?: boolean
+          owner_weekly?: boolean
+          reorder?: boolean
+          timezone?: string | null
+          updated_at?: string
+          user_id?: string
+          weekly_edit?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_prefs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_sends: {
+        Row: {
+          id: number
+          kind: string
+          ref: string
+          sent_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: never
+          kind: string
+          ref: string
+          sent_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: never
+          kind?: string
+          ref?: string
+          sent_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_sends_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       order_cases: {
         Row: {
           buyer_note: string

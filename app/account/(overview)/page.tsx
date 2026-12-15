@@ -24,6 +24,8 @@ import {
 import { isCovered } from '@/lib/features/covered'
 import { isFeatureEnabled } from '@/lib/env'
 import { MyStoresAccountSection } from '@/components/marketplace/myStores/MyStoresAccountSection'
+import { WeeklyEditCard } from '@/components/account/WeeklyEditCard'
+import { showWeeklyEditOffer } from '@/lib/notify/offer'
 
 export const metadata: Metadata = { title: 'My Account' }
 
@@ -268,6 +270,8 @@ export default async function AccountOverviewPage() {
     },
   ]
   const stats = collectiveSoon ? allStats.slice(0, 2) : allStats
+  // Ticket 361: the calm Weekly Edit offer, under the greeting.
+  const offerEdit = await showWeeklyEditOffer(supabase, user.id)
 
   return (
     <main className="max-w-[960px] flex flex-col gap-12">
@@ -351,6 +355,8 @@ export default async function AccountOverviewPage() {
           ))}
         </dl>
       </section>
+
+      {offerEdit && <WeeklyEditCard />}
 
       {/* 4. Your place in The Collective */}
       {collectiveSoon ? (
