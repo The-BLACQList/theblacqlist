@@ -170,8 +170,9 @@ test.describe('cart', () => {
 
     // 1. Signed out: add 2 candles.
     await page.goto(`/marketplace/products/${CANDLE_SLUG}`)
-    const box = page.getByTestId('add-to-cart')
-    await box.getByRole('button', { name: 'Increase quantity' }).click()
+    // The 217 buy box (BuyBox.tsx, BUY_COPY) replaced the first cart box.
+    const box = page.getByTestId('buy-box')
+    await box.getByRole('button', { name: 'Increase Quantity' }).click()
     await box.getByRole('button', { name: 'Add to Cart' }).click()
     await expect(box.getByRole('status')).toContainText('Added to your cart.')
     await expect(visibleCart(page)).toHaveAttribute('aria-label', 'Cart, 2 items')

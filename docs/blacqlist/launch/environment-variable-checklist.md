@@ -174,6 +174,25 @@ These variables are not needed for the MVP launch. The subscription/payment flow
 
 ---
 
+## Group F2 — Shop / Marketplace (Set at Shop Go-Live)
+
+Set in Preview now for the `staging/shop` rehearsal, and in Production on Shop launch day, per the launch-day runbook. Rollback: see `rollback-plan.md`, Shop section.
+
+| Variable                         | Scope                | Server only | Value notes |
+| -------------------------------- | -------------------- | ----------- | ----------- |
+| `STRIPE_CONNECT_WEBHOOK_SECRET`  | Production + Preview | **Yes**     | Signing secret of the Connect endpoint `/api/stripe/connect-webhook` ("Events on connected accounts": `account.updated`, `account.application.deauthorized`, `payout.failed`). Separate from `STRIPE_WEBHOOK_SECRET`. |
+| `ORDER_LINK_SECRET`              | Production + Preview | **Yes**     | 32+ random characters. Signs guest order links. Unset or short: guest checkout closed. Rotating breaks links already sent. |
+| `SCANII_KEY` / `SCANII_SECRET`   | Production + Preview | **Yes**     | From the Scanii console. Unset: no file is scanned and no digital product can be bought. |
+| `SCANII_ENDPOINT`                | Production + Preview | **Yes**     | Optional. Defaults to `https://api-us1.scanii.com`. |
+| `SHOP_PAYOUTS_PAUSED`            | Production           | **Yes**     | Incident switch only. `true` stops seller payouts; orders and refunds keep running. Leave unset. |
+| `FEATURE_CART`                   | Production + Preview | No          | Closed everywhere by default. `true` on the `staging/shop` Preview; `true` in Production at go-live. |
+| `FEATURE_MARKETPLACE_OPEN`       | Production + Preview | No          | Shows the Shop pages. `true` in Production at go-live, with `FEATURE_CART`. |
+| `TURNSTILE_SECRET_KEY` + `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Production + Preview | Secret: **Yes** | Guest checkout abuse check. Real keys in Production before go-live. |
+
+**Platform webhook events to add at go-live** (existing `/api/stripe/webhook` endpoint, live mode): `checkout.session.expired`, `charge.dispute.*`, `refund.created`, `refund.updated`, `refund.failed`, `charge.refund.updated`.
+
+---
+
 ## Group G — Anthropic AI (Not Required at MVP — Set at V2)
 
 | Variable                          | When to set                                                            |
@@ -225,5 +244,6 @@ Quick reference for which variables are required in each environment at MVP laun
 | `RESEND_FROM_EMAIL`             | Optional                   | `noreply@send.theblacqlist.com`   | `noreply@send.theblacqlist.com` |
 | `NEXT_PUBLIC_SENTRY_DSN`        | Not set                    | Staging DSN                       | Production DSN             |
 | Stripe variables                | Optional                   | Test mode keys                    | Live mode keys (V1)        |
+| Shop (Group F2)                 | Not set                    | Test-mode values, flags `true`    | Set on Shop launch day     |
 | Anthropic (key + ceiling)       | Not set (mock)             | Set when testing real calls       | After the notice date only |
 | Algolia                         | Not set                    | Not set                           | Not set until V2           |

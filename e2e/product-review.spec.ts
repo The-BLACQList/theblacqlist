@@ -240,6 +240,8 @@ test.describe('product review', () => {
     await loginAsAdmin(page)
     await page.goto('/admin/email-preview')
     await expect(page.getByRole('heading', { name: 'Shop Seller Emails' })).toBeVisible()
-    await expect(page.locator('[data-shop-email]')).toHaveCount(13)
+    // 13 at ticket 223; 226–228 and the sweep added the order, refund and
+    // case emails. One <details> per preview in ShopSellerEmailPreviews.tsx.
+    await expect(page.locator('[data-shop-email]')).toHaveCount(33)
   })
 })
