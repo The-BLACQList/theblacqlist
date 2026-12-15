@@ -38,6 +38,11 @@ export const config: VercelConfig = {
     // days. Off while FEATURE_CART is off. See
     // lib/marketplace/orders/fulfilmentJob.ts.
     { path: '/api/cron/marketplace-transfers', schedule: '*/15 * * * *' },
+    // Every hour at :20: the habit emails (ticket 365). Reorder reminders,
+    // back in stock, new on your lists, new posts from saved businesses, each
+    // to members who turned it on, in their local hours. Off while
+    // FEATURE_HABITS is off. See lib/notify/notifyJob.tsx.
+    { path: '/api/cron/notify', schedule: '20 * * * *' },
   ],
 }
 
