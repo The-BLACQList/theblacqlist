@@ -85,7 +85,7 @@ import {
 import { listingImageLimit, storeListingImage, type ListingImageRole } from '@/lib/media/storeListingImage'
 import { parseAiHint, storeProductImage } from '@/lib/marketplace/productImages'
 import { isPhotoSlot } from '@/lib/marketplace/photoPolicy'
-import { isFeatureEnabled } from '@/lib/env'
+import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { SHOP_CLOSED_MESSAGE } from '@/lib/constants/marketplace'
 import {
   matchesDeclaredType,
@@ -222,7 +222,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   const slot = formData.get('slot')?.toString() ?? ''
   if (mediaRole === 'product') {
-    if (!isFeatureEnabled('marketplaceOpen') || !isFeatureEnabled('cart')) {
+    if (!sellingOpen()) {
       return bad(SHOP_CLOSED_MESSAGE, 'SHOP_CLOSED', 403)
     }
     if (!isPhotoSlot(slot)) return bad('Choose Main, Real or Styled.', 'VALIDATION_ERROR', 400)

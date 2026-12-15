@@ -87,6 +87,7 @@ export type FeatureFlag =
   | 'postingSubmissions'
   | 'receiptRead'
   | 'semanticSearch'
+  | 'sellerSetup'
   | 'siteImport'
   | 'siteTour'
   | 'testerTour'
@@ -228,6 +229,14 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // production also waits for the Privacy Policy line that names Voyage
   // (GATE-PUBLISH) and the 20261206000000 migration (GATE-DATA).
   semanticSearch: 'FEATURE_SEMANTIC_SEARCH',
+  // Sellers first (founder 2026-12-15): opens seller setup before the Shop
+  // sells. On, an owner can sign the Seller Agreement, connect payouts, add
+  // products and send them for review while FEATURE_CART and
+  // FEATURE_MARKETPLACE_OPEN stay off, so shoppers see and buy nothing yet
+  // (lib/marketplace/sellerAccess.ts sellingOpen). Production still needs the
+  // final Seller Agreement (draftTermsBlockSelling). Closed on EVERY deployment
+  // by default (see CLOSED_BY_DEFAULT).
+  sellerSetup: 'FEATURE_SELLER_SETUP',
   // Gates the chapters layout on real business pages (ticket 231). Closed by
   // default on every deployment, so existing listing e2e keeps testing today's
   // page. On a Preview or in local dev, `?layout=chapters` opts one request in
@@ -282,6 +291,7 @@ const CLOSED_BY_DEFAULT: ReadonlySet<FeatureFlag> = new Set<FeatureFlag>([
   'ownerReceiptReview',
   'receiptRead',
   'semanticSearch',
+  'sellerSetup',
   'siteTour',
 ])
 

@@ -39,8 +39,10 @@ export interface ShellFlags {
   bookings: boolean
   /** marketplaceOpen: Products and Services show under the page tools (ticket 308). */
   shop: boolean
-  /** marketplaceOpen and cart: Sell in the Shop shows under the page tools (ticket 224). */
+  /** marketplaceOpen and cart: the shopper's Orders shows (ticket 228). */
   sell?: boolean
+  /** sellingOpen(): Products, Sell in the Shop and Shop Orders show under the page tools (ticket 224, sellers first). */
+  sellerTools?: boolean
   /** The Collective isn't open yet (ticket 122): one row with a Soon pill. */
   collectiveSoon: boolean
   /** habits: Notifications shows under Account (ticket 361). */
@@ -126,13 +128,10 @@ export function pageToolGroups(
       items: [
         // Ticket 308: the Shop is parked until after launch, so its tools
         // show only while FEATURE_MARKETPLACE_OPEN is on.
-        ...(flags.shop
-          ? [
-              { href: '/dashboard/products', label: 'Products' },
-              { href: '/dashboard/services', label: 'Services' },
-            ]
-          : []),
-        ...(flags.shop && flags.sell
+        // Sellers first: Products also shows while only seller setup is open.
+        ...(flags.shop || flags.sellerTools ? [{ href: '/dashboard/products', label: 'Products' }] : []),
+        ...(flags.shop ? [{ href: '/dashboard/services', label: 'Services' }] : []),
+        ...(flags.sellerTools
           ? [
               { href: '/dashboard/sell', label: 'Sell in the Shop' },
               // Ticket 227: the seller's orders to ship, shipped, and cases.

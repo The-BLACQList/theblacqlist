@@ -5,7 +5,7 @@
 // review. lib/marketplace/productSave.ts does the work for both actions.
 
 import { SHOP_CLOSED_MESSAGE } from '@/lib/constants/marketplace'
-import { isFeatureEnabled } from '@/lib/env'
+import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { saveProduct, type ProductActionState } from '@/lib/marketplace/productSave'
 
 export type CreateProductState = ProductActionState
@@ -14,6 +14,6 @@ export async function createProductAction(_prev: unknown, formData: FormData): P
   // Ticket 308: the Shop is parked until after launch. Server Action ids are
   // callable without the page, so the switch is checked here too, before any
   // table is touched.
-  if (!isFeatureEnabled('marketplaceOpen')) return { error: SHOP_CLOSED_MESSAGE }
+  if (!sellingOpen()) return { error: SHOP_CLOSED_MESSAGE }
   return saveProduct(formData, 'create')
 }

@@ -137,6 +137,23 @@ describe('buildShellGroups', () => {
     expect(labels(parked, 'you')).not.toContain('Orders')
   })
 
+  it('shows the seller tools once seller setup opens, before the Shop (sellers first)', () => {
+    const early = buildShellGroups({
+      isOwner: true,
+      isAdmin: false,
+      pageId: 'p1',
+      counts,
+      flags: { ...flags, shop: false, sellerTools: true },
+    })
+    const all = allItems(early).map((i) => i.label)
+    expect(all).toEqual(expect.arrayContaining(['Products', 'Sell in the Shop', 'Shop Orders']))
+    expect(all).not.toContain('Services')
+    expect(all).not.toContain('Saved Lists')
+    expect(labels(early, 'you')).not.toContain('Orders')
+    const closed = buildShellGroups({ isOwner: true, isAdmin: false, pageId: 'p1', counts, flags: { ...flags, shop: false } })
+    expect(allItems(closed).map((i) => i.label)).not.toContain('Sell in the Shop')
+  })
+
   it('shows Admin to admins only', () => {
     const admin = buildShellGroups({ isOwner: false, isAdmin: true, pageId: null, counts, flags })
     expect(labels(admin, 'account')).toEqual(['Settings', 'Admin'])

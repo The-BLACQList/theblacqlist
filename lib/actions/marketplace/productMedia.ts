@@ -6,7 +6,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { SHOP_CLOSED_MESSAGE } from '@/lib/constants/marketplace'
-import { isFeatureEnabled } from '@/lib/env'
+import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { photoListSchema } from '@/lib/marketplace/productSchema'
 import { deleteProductPhoto, saveProductPhotos } from '@/lib/marketplace/productPhotos'
 import { attachProductFile, deleteProductFile, startProductFileUpload } from '@/lib/marketplace/productFiles'
@@ -15,7 +15,7 @@ import { revalidatePath } from 'next/cache'
 type Result<T = object> = ({ success: true } & T) | { error: string }
 
 async function signedInUser(): Promise<{ id: string } | { error: string }> {
-  if (!isFeatureEnabled('marketplaceOpen') || !isFeatureEnabled('cart')) return { error: SHOP_CLOSED_MESSAGE }
+  if (!sellingOpen()) return { error: SHOP_CLOSED_MESSAGE }
   const supabase = await createClient()
   const {
     data: { user },

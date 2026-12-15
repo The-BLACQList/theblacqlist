@@ -19,7 +19,7 @@
 - [ ] Insurance is bound.
 - [ ] Scanii: the account is made and the keys are in Preview. The live check has passed (Section 6).
 - [ ] The habit email copy is OK'd in `/admin/email-preview` (GATE-COMMS).
-- [ ] **The seller window is decided** (see Section 7).
+- [x] **The seller window is decided:** Sellers first (founder, 2026-12-15). See Sections 4a and 7.
 
 **Software:**
 - [ ] The final `SELLER_AGREEMENT_VERSION` PR is merged into `staging/shop`. While the version starts with `draft-`, Production can't sell or onboard sellers (`draftTermsBlockSelling()`).
@@ -93,9 +93,28 @@
 
 Redeploy Production after saving these. **Software:** checks that each one is set, without reading its value (`vercel env ls production`).
 
+## 4a. Open Seller Setup (Founder Go 2b, Some Days Before Go 3)
+
+Sellers first: sellers set up and get products approved while shoppers still see no Shop.
+Go 1, Go 2 and Section 4 can run on this day. Go 3 follows once the first products are approved.
+
+**Before:** Section 4 is done. The Connect webhook is needed for payouts to show as connected, and the Scanii keys are needed for digital files.
+
+1. **Founder:** "open seller setup". Set `FEATURE_SELLER_SETUP=true` in Production, then redeploy.
+   - Leave `FEATURE_CART` and `FEATURE_MARKETPLACE_OPEN` unset.
+   - Production also needs the final `SELLER_AGREEMENT_VERSION`. While it starts with `draft-`, seller setup stays shut even with the switch on.
+2. **Software, read-only:**
+   - `/marketplace` and `/cart` still give 404;
+   - the logs stay clean for 30 minutes.
+3. **Founder:** a Growth owner signs in and sees Products, Sell in the Shop and Shop Orders in the page tools. They sign the agreement, connect payouts and send a product for review.
+4. **Founder:** approves the first products in `/admin`. They stay out of sight until Go 3.
+5. **Software:** notes each seller and approved product in the ops log. Go 3 is ready when the founder is happy with the first sellers.
+
+**What sellers see:** the Shop pages aren't open, so the live product link is hidden. Shop Orders stays empty until Go 3.
+
 ## 5. Launch Day: Open (Founder Go 3)
 
-1. **Founder:** "open the Shop". Set `FEATURE_CART=true` and `FEATURE_MARKETPLACE_OPEN=true`, then redeploy.
+1. **Founder:** "open the Shop". Set `FEATURE_CART=true` and `FEATURE_MARKETPLACE_OPEN=true`, then redeploy. Leave `FEATURE_SELLER_SETUP=true`.
 2. **Software, read-only:**
    - `/marketplace` gives 200;
    - a product page and `/cart` load;
@@ -119,21 +138,15 @@ Once the keys are in Preview:
 
 Until this passes, no digital product can be bought.
 
-## 7. Open Decision: When Sellers Can Set Up
+## 7. Decided: Sellers First (Founder, 2026-12-15)
 
-On every deployment, selling and buying use the same 2 flags:
-- `sellingOpen()` in `lib/marketplace/sellerAccess.ts`;
-- `isShopSelling()` in `lib/marketplace/purchasable.ts`.
+Sellers can set up before shoppers can buy. A separate switch, `FEATURE_SELLER_SETUP`, opens the seller side on its own:
+- `sellingOpen()` in `lib/marketplace/sellerAccess.ts` is on when seller setup is on, **or** when the cart and the Shop pages are both on. The final Seller Agreement is needed either way.
+- `isShopSelling()` in `lib/marketplace/purchasable.ts` is unchanged: the cart **and** the Shop pages. So shoppers still see and buy nothing.
+- **Covered by seller setup:** the Seller Agreement, payouts, Shop Orders, the product editor, uploads, media, proof photos and sending for review.
+- **Still needs the Shop pages:** services, public product pages, Saved Lists, My Stores and the cart.
 
-So Production can't let sellers onboard and list products **before** shoppers can buy.
-
-- **As built:** the Shop opens with the brand directory, and the first sellers onboard on launch day.
-  - New products go through review before anyone sees them.
-  - Shoppers find no product to buy until the first one is approved.
-- **Sellers first:** a small change would add a separate "selling open" switch. Sellers could then onboard, and have products approved, for some days before the cart opens.
-  - It would ship to `staging/shop` with its own e2e check before launch.
-
-The founder picks one before launch day. The plan's "first sellers onboarded live with approved products" needs **Sellers first**.
+How it runs on the day: Section 4a.
 
 ## 8. If Something Goes Wrong
 
@@ -143,5 +156,6 @@ The founder picks one before launch day. The plan's "first sellers onboarded liv
 | The merged code errors | The founder rolls back to the last-known-good from Section 3. The migrations stay; the old code runs on them. |
 | Checkout, pricing or legal problem | `FEATURE_CART=false` |
 | Payout problem | `SHOP_PAYOUTS_PAUSED=true` |
+| Seller setup problem before Go 3 | `FEATURE_SELLER_SETUP=false` |
 | Habit emails misfiring | `FEATURE_HABITS=false`. The one-click unsubscribe keeps working. |
 | A Shop migration is faulty in use | `rollback-plan.md`, Scenario B, with the founder. Don't drop Shop tables: paid orders and the money ledger live there. |

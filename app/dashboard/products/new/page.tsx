@@ -5,7 +5,7 @@ import { ArrowLeft } from 'lucide-react'
 
 import { requireOwner } from '@/lib/dashboard/guard'
 import { createClient } from '@/lib/supabase/server'
-import { isFeatureEnabled } from '@/lib/env'
+import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { ProductEditor } from '@/components/marketplace/editor/ProductEditor'
 import { NoListingsNotice } from '@/components/dashboard/NoListingsNotice'
 import { AllowanceNotice } from '@/components/marketplace/AllowanceNotice'
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: 'New Product | Dashboard' }
 
 export default async function NewProductPage() {
   // Ticket 222: the editor writes the cart catalog, so it waits for the cart.
-  if (!isFeatureEnabled('cart')) redirect('/dashboard/products')
+  if (!sellingOpen()) redirect('/dashboard/products')
 
   const owner = await requireOwner()
   const supabase = await createClient()

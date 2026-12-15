@@ -22,7 +22,7 @@ const h = vi.hoisted(() => ({
   createServiceClient: vi.fn(),
 }))
 
-vi.mock('@/lib/env', () => ({ isFeatureEnabled: (f: string) => h.flags[f] ?? false }))
+vi.mock('@/lib/env', () => ({ APP_ENV: 'preview', isFeatureEnabled: (f: string) => h.flags[f] ?? false }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: h.createClient,
   createServiceClient: h.createServiceClient,
@@ -201,7 +201,8 @@ describe('owner Shop tools follow the switch (ticket 308)', () => {
 
   it('reads the switch where the menu and Home are built', () => {
     expect(read('lib/account/shellData.ts')).toMatch(/shop: isFeatureEnabled\('marketplaceOpen'\)/)
-    expect(read('app/dashboard/page.tsx')).toMatch(/shop=\{isFeatureEnabled\('marketplaceOpen'\)\}/)
+    // Sellers first (2026-12-15): Home also shows the Shop tools while only seller setup is open.
+    expect(read('app/dashboard/page.tsx')).toMatch(/shop=\{isFeatureEnabled\('marketplaceOpen'\) \|\| sellingOpen\(\)\}/)
   })
 })
 
@@ -229,6 +230,8 @@ describe('product and service actions follow the switch (ticket 308)', () => {
 
   it.each(actions)('%s runs as before while open', async (_name, run) => {
     h.flags.marketplaceOpen = true
+    // Products also need the cart since sellers first (sellingOpen); services don't.
+    h.flags.cart = true
     const result = await run()
     expect(result).not.toEqual({ error: SHOP_CLOSED_MESSAGE })
     // Signed out, so it stops at the sign-in check, which means it got past the switch.

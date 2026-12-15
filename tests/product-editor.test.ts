@@ -17,7 +17,7 @@ const h = vi.hoisted(() => ({
   createServiceClient: vi.fn(),
 }))
 
-vi.mock('@/lib/env', () => ({ isFeatureEnabled: (f: string) => h.flags[f] ?? false }))
+vi.mock('@/lib/env', () => ({ APP_ENV: 'preview', isFeatureEnabled: (f: string) => h.flags[f] ?? false }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: h.createClient,
   createServiceClient: h.createServiceClient,

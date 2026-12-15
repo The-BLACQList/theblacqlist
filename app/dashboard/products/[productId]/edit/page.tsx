@@ -5,7 +5,7 @@ import { ArrowLeft } from 'lucide-react'
 
 import { requireOwner } from '@/lib/dashboard/guard'
 import { createClient } from '@/lib/supabase/server'
-import { isFeatureEnabled } from '@/lib/env'
+import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { resolveMediaPath } from '@/lib/listings/coverImage'
 import { toCreativeNear } from '@/components/dashboard/FindACreative'
 import { ProductEditor, type EditorProduct } from '@/components/marketplace/editor/ProductEditor'
@@ -57,7 +57,7 @@ function optionsFrom(
 }
 
 export default async function EditProductPage({ params, searchParams }: Props) {
-  if (!isFeatureEnabled('cart')) redirect('/dashboard/products')
+  if (!sellingOpen()) redirect('/dashboard/products')
 
   const { productId } = await params
   const { created } = await searchParams
