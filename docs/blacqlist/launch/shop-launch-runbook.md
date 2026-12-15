@@ -70,7 +70,7 @@
 2. **Software:**
    - checks that `/api/health` and the main flows give 200 through `vercel curl`;
    - reads the logs for 10 minutes, looking for 0 errors;
-   - checks that `/marketplace` and `/cart` give 404.
+   - checks that `/cart` gives 404 and `/marketplace` shows the "The Shop Is Opening Soon" cover. The cover answers 200 by design (ticket 122).
 3. **Software:** records the new deployment id as last-known-good with its fallback: the deployment from Section 1.
 
 ## 4. Launch Day: Stripe and Settings (Founder, in the Dashboards)
@@ -104,7 +104,8 @@ Go 1, Go 2 and Section 4 can run on this day. Go 3 follows once the first produc
    - Leave `FEATURE_CART` and `FEATURE_MARKETPLACE_OPEN` unset.
    - Production also needs the final `SELLER_AGREEMENT_VERSION`. While it starts with `draft-`, seller setup stays shut even with the switch on.
 2. **Software, read-only:**
-   - `/marketplace` and `/cart` still give 404;
+   - `/cart` still gives 404 and `/marketplace` still shows the Opening Soon cover;
+   - a Growth owner's `/dashboard/products` shows the products page, not the cover;
    - the logs stay clean for 30 minutes.
 3. **Founder:** a Growth owner signs in and sees Products, Sell in the Shop and Shop Orders in the page tools. They sign the agreement, connect payouts and send a product for review.
 4. **Founder:** approves the first products in `/admin`. They stay out of sight until Go 3.
@@ -144,6 +145,8 @@ Sellers can set up before shoppers can buy. A separate switch, `FEATURE_SELLER_S
 - `sellingOpen()` in `lib/marketplace/sellerAccess.ts` is on when seller setup is on, **or** when the cart and the Shop pages are both on. The final Seller Agreement is needed either way.
 - `isShopSelling()` in `lib/marketplace/purchasable.ts` is unchanged: the cart **and** the Shop pages. So shoppers still see and buy nothing.
 - **Covered by seller setup:** the Seller Agreement, payouts, Shop Orders, the product editor, uploads, media, proof photos and sending for review.
+- **The Opening Soon cover** (`proxy.ts`, ticket 308) lifts from `/dashboard/products`, `/dashboard/sell`, `/dashboard/orders` and `/packing-slip` while seller setup is on (`opensEarly` in `lib/features/opening-soon.ts`). `/dashboard/services` stays covered.
+- **e2e:** `e2e/seller-setup-only.spec.ts`, run by hand against a server in that mode.
 - **Still needs the Shop pages:** services, public product pages, Saved Lists, My Stores and the cart.
 
 How it runs on the day: Section 4a.

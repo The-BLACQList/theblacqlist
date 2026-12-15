@@ -24,6 +24,11 @@ export interface SoonFeatureConfig {
   pages: string[]
   /** Public data APIs that answer 403 while covered. */
   apis: string[]
+  /**
+   * Covered pages that open ahead of the feature when their own flag is on.
+   * The pages still check for themselves (they answer closed or 404).
+   */
+  opensEarly?: { flag: FeatureFlag; pages: string[] }
   /** `launch_subscribers.source` for the cover's waitlist. Must be in subscribeLaunch's allowlist. */
   source: string
   /** One plain line under the heading. */
@@ -43,6 +48,14 @@ export const SOON_FEATURES: Record<SoonFeature, SoonFeatureConfig> = {
     // nobody adds items that could never show.
     pages: ['/marketplace', '/vendors', '/dashboard/products', '/dashboard/services', '/dashboard/sell', '/dashboard/orders', '/packing-slip'],
     apis: [],
+    // Sellers first (founder 2026-12-15): FEATURE_SELLER_SETUP opens the seller
+    // tools before the Shop. Each page still gates on sellingOpen(), which also
+    // keeps them shut while the Seller Agreement is a draft in production.
+    // Services stay covered until the Shop opens.
+    opensEarly: {
+      flag: 'sellerSetup',
+      pages: ['/dashboard/products', '/dashboard/sell', '/dashboard/orders', '/packing-slip'],
+    },
     source: 'soon-marketplace',
     blurb: 'Shop products and book services from Black-owned businesses, all in one place.',
     points: [
@@ -105,6 +118,15 @@ const JOB_ENTITY_PATH = /^\/[^/]+\/job(\/|$)/
 export interface CoveredMatch {
   feature: SoonFeature
   kind: 'page' | 'api'
+}
+
+/**
+ * The flag that opens this covered path ahead of its feature, if any. The
+ * caller checks the flag.
+ */
+export function earlyOpenFlag(pathname: string, feature: SoonFeature): FeatureFlag | null {
+  const early = SOON_FEATURES[feature].opensEarly
+  return early && early.pages.some((p) => matches(pathname, p)) ? early.flag : null
 }
 
 /**

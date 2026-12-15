@@ -49,9 +49,10 @@ test.describe('Shop with FEATURE_CART off', () => {
     }
     // Add List to Cart only answers variant ids; the browser then adds each
     // through POST /api/cart/items, which is closed above. It is a Saved Lists
-    // route, so signed out it asks for a sign-in like the rest of them.
+    // route, so signed out it asks for a sign-in like the rest of them, or
+    // answers 404 when the Shop pages are closed too (sellers first).
     const list = await request.get(`/api/marketplace/lists/${NIL}/cart`, { maxRedirects: 0 })
-    expect(list.status()).toBe(401)
+    expect([401, 404]).toContain(list.status())
   })
 
   test('a buyable product shows no Add to Cart', async ({ page }) => {
