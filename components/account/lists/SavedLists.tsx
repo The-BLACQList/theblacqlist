@@ -13,11 +13,16 @@
 //     focus goes to the page heading.
 //   * A save that waited on sign-in (Save This List while signed out) is
 //     saved here, once.
+//   * Ticket 364, habits flag on: New Since You Last Looked above the lists,
+//     and Remind Me in Edit (a reorder email on the repeat day). Turning it
+//     on also turns on Reorder Reminders on the Notifications page.
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useId, useRef, useState } from 'react'
-import { ListChecks } from 'lucide-react'
+import { ListChecks, Sparkles } from 'lucide-react'
+
+import { browserTimezone } from '@/app/account/notifications/NotificationSwitches'
 
 import { EmptyState } from '@/components/ui/empty-state'
 import {
@@ -80,10 +85,12 @@ export function SavedLists({
   initial,
   cueReady,
   cartReady,
+  habitsOn = false,
 }: {
   initial: SavedListSummary[] | null
   cueReady: boolean
   cartReady: boolean
+  habitsOn?: boolean
 }) {
   const router = useRouter()
   const [lists, setLists] = useState(initial)
@@ -150,13 +157,39 @@ export function SavedLists({
   const onChanged = (id: string, patch: Partial<SavedListSummary>) =>
     setLists((ls) => (ls ?? []).map((l) => (l.id === id ? { ...l, ...patch } : l)))
 
+  const fresh = habitsOn ? lists.filter((l) => (l.newSinceSeen ?? 0) > 0) : []
+
   return (
     <>
       {status}
+      {fresh.length > 0 && (
+        <section
+          aria-labelledby="new-since-heading"
+          className="mb-4 rounded-2xl bg-amber/10 p-4 ring-1 ring-amber/30"
+          data-testid="new-since-strip"
+        >
+          <h2 id="new-since-heading" className="flex items-center gap-2 font-subhead text-base font-semibold text-brand-black">
+            <Sparkles className="size-4 text-amber-700" aria-hidden="true" />
+            {LISTS_COPY.newSinceTitle}
+          </h2>
+          <ul className="mt-1 flex flex-col gap-0.5 font-body text-sm text-brand-black">
+            {fresh.map((l) => (
+              <li key={l.id}>{LISTS_COPY.newSinceItem(l.name, l.newSinceSeen ?? 0)}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       <ul className="grid gap-4" data-testid="saved-lists">
         {lists.map((list) => (
           <li key={list.id}>
-            <ListCard list={list} cueReady={cueReady} cartReady={cartReady} onDeleted={onDeleted} onChanged={onChanged} />
+            <ListCard
+              list={list}
+              cueReady={cueReady}
+              cartReady={cartReady}
+              habitsOn={habitsOn}
+              onDeleted={onDeleted}
+              onChanged={onChanged}
+            />
           </li>
         ))}
       </ul>
@@ -168,12 +201,14 @@ function ListCard({
   list,
   cueReady,
   cartReady,
+  habitsOn,
   onDeleted,
   onChanged,
 }: {
   list: SavedListSummary
   cueReady: boolean
   cartReady: boolean
+  habitsOn: boolean
   onDeleted: (list: SavedListSummary) => void
   onChanged: (id: string, patch: Partial<SavedListSummary>) => void
 }) {
@@ -188,6 +223,7 @@ function ListCard({
     LISTS_COPY.itemCount(list.lines.length),
     lastShopped ? LISTS_COPY.lastShopped(lastShopped) : null,
     list.repeatDay !== null ? LISTS_COPY.weekly(list.repeatDay) : null,
+    habitsOn && list.remind && list.repeatDay !== null ? LISTS_COPY.reminderOn : null,
   ].filter(Boolean)
 
   const shopAgain = async () => {
@@ -276,7 +312,7 @@ function ListCard({
             {busy === 'cart' ? LISTS_COPY.adding : LISTS_COPY.addToCart}
           </button>
         )}
-        <EditList list={list} onChanged={onChanged} />
+        <EditList list={list} habitsOn={habitsOn} onChanged={onChanged} />
         <DeleteList list={list} onDeleted={onDeleted} />
       </div>
 
@@ -299,21 +335,32 @@ function ListCard({
   )
 }
 
-function EditList({ list, onChanged }: { list: SavedListSummary; onChanged: (id: string, patch: Partial<SavedListSummary>) => void }) {
+function EditList({
+  list,
+  habitsOn,
+  onChanged,
+}: {
+  list: SavedListSummary
+  habitsOn: boolean
+  onChanged: (id: string, patch: Partial<SavedListSummary>) => void
+}) {
   const [open, setOpen] = useState(false)
   const [name, setName] = useState(list.name)
   const [day, setDay] = useState<string>(list.repeatDay === null ? '' : String(list.repeatDay))
+  const [remind, setRemind] = useState(list.remind)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const nameId = useId()
   const repeatId = useId()
   const noteId = useId()
+  const remindId = useId()
 
   const reset = (next: boolean) => {
     setOpen(next)
     if (next) {
       setName(list.name)
       setDay(list.repeatDay === null ? '' : String(list.repeatDay))
+      setRemind(list.remind)
       setError(null)
     }
   }
@@ -322,10 +369,15 @@ function EditList({ list, onChanged }: { list: SavedListSummary; onChanged: (id:
     setSaving(true)
     setError(null)
     const repeatDay = day === '' ? null : Number(day)
-    const r = await call<{ list: { name: string } }>('PATCH', `/api/marketplace/lists/${list.id}`, { name: name.trim(), repeatDay })
+    const nextRemind = habitsOn && repeatDay !== null && remind
+    const body = habitsOn
+      ? { name: name.trim(), repeatDay, remind: nextRemind, timezone: browserTimezone() }
+      : { name: name.trim(), repeatDay }
+    const r = await call<{ list: { name: string }; remindEmail?: false }>('PATCH', `/api/marketplace/lists/${list.id}`, body)
     setSaving(false)
     if (!r.ok) return setError(r.message)
-    onChanged(list.id, { name: r.data.list.name, repeatDay })
+    onChanged(list.id, { name: r.data.list.name, repeatDay, remind: nextRemind })
+    if (r.data.remindEmail === false) return setError(LISTS_COPY.remindEmailFailed)
     setOpen(false)
   }
 
@@ -379,9 +431,31 @@ function EditList({ list, onChanged }: { list: SavedListSummary; onChanged: (id:
               ))}
             </select>
             <p id={noteId} className="font-body text-xs text-charcoal-soft">
-              {LISTS_COPY.repeatNote}
+              {habitsOn ? LISTS_COPY.repeatNoteRemind : LISTS_COPY.repeatNote}
             </p>
           </div>
+          {habitsOn && day !== '' && (
+            <div className="flex items-start gap-3">
+              <input
+                id={remindId}
+                type="checkbox"
+                role="switch"
+                checked={remind}
+                onChange={(e) => setRemind(e.target.checked)}
+                aria-describedby={`${remindId}-hint`}
+                className="mt-0.5 size-5 shrink-0 accent-amber-gold"
+                data-testid="remind-me"
+              />
+              <div className="min-w-0">
+                <label htmlFor={remindId} className="font-body text-sm font-semibold text-brand-black">
+                  {LISTS_COPY.remindLabel}
+                </label>
+                <p id={`${remindId}-hint`} className="font-body text-xs text-charcoal-soft">
+                  {LISTS_COPY.remindHint(Number(day))}
+                </p>
+              </div>
+            </div>
+          )}
           {error && (
             <p role="alert" className="font-body text-sm text-red-700">
               {error}

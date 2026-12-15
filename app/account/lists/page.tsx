@@ -33,9 +33,12 @@ export default async function SavedListsPage({
     redirect(`/sign-in?next=${encodeURIComponent(pending ? PENDING_RETURN_PATH : LISTS_PATH)}`)
   }
 
+  // Ticket 364: with the habits flag on, each list also counts what's new
+  // since the last visit, and this visit becomes the new mark.
+  const habitsOn = isFeatureEnabled('habits')
   let lists: SavedListSummary[] | null
   try {
-    lists = await getSavedLists(supabase, user.id)
+    lists = await getSavedLists(supabase, user.id, { habits: habitsOn })
   } catch {
     lists = null
   }
@@ -46,7 +49,7 @@ export default async function SavedListsPage({
         {LISTS_COPY.title}
       </h1>
       <p className="mb-6 font-body text-sm text-charcoal">{LISTS_COPY.intro}</p>
-      <SavedLists initial={lists} cueReady={isFeatureEnabled('aiAssistant')} cartReady={isShopSelling()} />
+      <SavedLists initial={lists} cueReady={isFeatureEnabled('aiAssistant')} cartReady={isShopSelling()} habitsOn={habitsOn} />
     </div>
   )
 }
