@@ -32,6 +32,7 @@ export async function sendEmail({
   subject,
   react,
   replyTo,
+  headers,
 }: {
   /** One address, or several for the admin notifications. */
   to: string | string[]
@@ -43,6 +44,11 @@ export async function sendEmail({
    * plan, 2026-11-19). Booking requests pass the requester's address instead.
    */
   replyTo?: string
+  /**
+   * Extra mail headers. The habit emails (ticket 361) pass List-Unsubscribe
+   * and List-Unsubscribe-Post from lib/notify/token.ts.
+   */
+  headers?: Record<string, string>
 }): Promise<void> {
   if (!process.env.RESEND_API_KEY) {
     console.log(`[email:dev] To: ${to} | Subject: ${subject}`)
@@ -70,6 +76,7 @@ export async function sendEmail({
       subject,
       react,
       replyTo: replyTo ?? SUPPORT_EMAIL,
+      ...(headers ? { headers } : {}),
     })
     if (error) {
       console.error('[email] Send rejected:', subject, '→', to, error)

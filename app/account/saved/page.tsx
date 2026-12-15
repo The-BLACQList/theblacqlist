@@ -13,6 +13,8 @@ import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/int
 import { ListRail, type RailList } from './ListRail'
 import { ListPicker } from './ListPicker'
 import { SavedLoadError } from './SavedLoadError'
+import { WeeklyEditCard } from '@/components/account/WeeklyEditCard'
+import { showWeeklyEditOffer } from '@/lib/notify/offer'
 
 interface SavedPageProps {
   searchParams: Promise<{ list?: string }>
@@ -138,6 +140,8 @@ export default async function SavedListingsPage({ searchParams }: SavedPageProps
   const interests = readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY])
 
   const pickerLists = rawLists.map((l) => ({ id: l.id, name: l.name }))
+  // Ticket 361: the calm Weekly Edit offer, on the empty page only.
+  const offerEdit = listings.length === 0 && (await showWeeklyEditOffer(supabase, user.id))
 
   return (
     <main>
@@ -181,6 +185,7 @@ export default async function SavedListingsPage({ searchParams }: SavedPageProps
                 </ul>
               </section>
             )}
+            {offerEdit && <WeeklyEditCard className="mx-auto mt-4 max-w-lg" />}
           </>
         ) : visible.length === 0 ? (
           <EmptyState

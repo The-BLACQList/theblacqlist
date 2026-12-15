@@ -174,6 +174,18 @@ These variables are not needed for the MVP launch. The subscription/payment flow
 
 ---
 
+## Group F1 — Habit Emails (Ticket 378)
+
+Closed by default. Set in Production only after the founder OKs the habit email copy in `/admin/email-preview`.
+
+| Variable                | Scope                | Server only | Value notes |
+| ----------------------- | -------------------- | ----------- | ----------- |
+| `FEATURE_HABITS`        | Production + Preview | No          | Habit features: Notifications page, Weekly Edit card, habit emails. Closed by default. `false` stops every habit email. |
+| `EMAIL_PREFS_SECRET`    | Production + Preview | **Yes**     | 32+ random characters. Signs one-click unsubscribe links. Unset or short: no habit email is sent. Rotating breaks links already sent. |
+| `SENDER_POSTAL_ADDRESS` | Production + Preview | **Yes**     | Postal address in every habit email footer. Unset: no habit email is sent. |
+
+---
+
 ## Group G — Anthropic AI (Not Required at MVP — Set at V2)
 
 | Variable                          | When to set                                                            |

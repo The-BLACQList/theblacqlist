@@ -72,6 +72,7 @@ export type FeatureFlag =
   | 'collectiveOpen'
   | 'coupons'
   | 'earnedFeatured'
+  | 'habits'
   | 'happeningNow'
   | 'jobsOpen'
   | 'listingChapters'
@@ -132,6 +133,14 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // production) lets it be reviewed on Previews; production also needs the
   // 20261117000000 migration (GATE-DATA) first.
   coupons: 'FEATURE_COUPONS',
+  // The habit features (ticket 361 on, Shop launch plan 2026-12-15): the
+  // Notifications page, the opt-in cards, and every habit email and alert
+  // (Weekly Edit, owner weekly note, saved-list alerts, A Business Replied,
+  // reorder reminders). Off, none of it shows and nothing sends; the one-click
+  // unsubscribe link keeps working either way. Closed on EVERY deployment by
+  // default (see CLOSED_BY_DEFAULT): it emails real members (GATE-COMMS), so
+  // it opens only after the founder's copy OK in /admin/email-preview.
+  habits: 'FEATURE_HABITS',
   jobsOpen: 'FEATURE_JOBS_OPEN',
   marketplaceOpen: 'FEATURE_MARKETPLACE_OPEN',
   // Gates the weekly Featured job (app/api/cron/featured). Off, the cron does
@@ -257,6 +266,7 @@ const CLOSED_BY_DEFAULT: ReadonlySet<FeatureFlag> = new Set<FeatureFlag>([
   'aiOnboarding',
   'bookingRequests',
   'collectiveOpen',
+  'habits',
   'jobsOpen',
   'listingChapters',
   'marketplaceOpen',
