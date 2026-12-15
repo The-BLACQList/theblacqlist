@@ -4,6 +4,7 @@ import { Plus, Package, ExternalLink, EyeOff } from 'lucide-react'
 
 import { requireOwner } from '@/lib/dashboard/guard'
 import { isFeatureEnabled } from '@/lib/env'
+import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { CreatedBanner } from '@/components/marketplace/CreatedBanner'
 import { HiddenContentNotice } from '@/components/dashboard/HiddenContentNotice'
@@ -36,8 +37,11 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
   const owner = await requireOwner()
   const supabase = await createClient()
   const { created, archived } = await searchParams
-  // Ticket 222: the editor writes the cart catalog, so adding and editing wait for the cart.
-  const editorOpen = isFeatureEnabled('cart')
+  // Ticket 222: the editor writes the cart catalog, so adding and editing wait
+  // for selling to open: with the Shop, or before it with FEATURE_SELLER_SETUP.
+  const editorOpen = sellingOpen()
+  // A live product's public page exists only once the Shop is open.
+  const shopOpen = isFeatureEnabled('marketplaceOpen')
 
   // Fetch owner's listing IDs
   const { data: listings } = await supabase
@@ -218,7 +222,7 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
                   </td>
                   <td className="px-5 py-4">
                     <div className="flex items-center justify-end gap-2">
-                      {p.stage === 'live' && !p.hidden && p.global_slug && (
+                      {shopOpen && p.stage === 'live' && !p.hidden && p.global_slug && (
                         <Link
                           href={`/marketplace/products/${p.global_slug}`}
                           target="_blank"

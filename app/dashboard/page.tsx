@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getOwnerSession } from '@/lib/dashboard/guard'
 import { isFeatureEnabled } from '@/lib/env'
+import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { activePostLimit, aiQuota, canAccess } from '@/lib/stripe/features'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { GetListedEmptyState } from '@/components/dashboard/GetListedEmptyState'
@@ -226,7 +227,7 @@ export default async function DashboardPage({
       <QuickActions
         pageId={listing.id}
         posts={isFeatureEnabled('happeningNow')}
-        shop={isFeatureEnabled('marketplaceOpen')}
+        shop={isFeatureEnabled('marketplaceOpen') || sellingOpen()}
         share={shareProps && { ...shareProps, autoOpen: sharePage?.id === listing.id }}
       />
 

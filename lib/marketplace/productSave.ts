@@ -21,7 +21,7 @@ import { revalidatePath } from 'next/cache'
 
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { SHOP_CLOSED_MESSAGE } from '@/lib/constants/marketplace'
-import { isFeatureEnabled } from '@/lib/env'
+import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { trackServerEvent } from '@/lib/analytics/server'
 import { assertCanAddMarketplaceItem } from '@/lib/marketplace/entitlements'
 import { uniqueGlobalSlug } from '@/lib/marketplace/globalSlug'
@@ -67,7 +67,7 @@ export async function saveProduct(
   } = await supabase.auth.getUser()
   if (!user) return { error: 'You must be signed in to save a product.' }
   // The editor needs the cart: variants, stock and checkout come with it.
-  if (!isFeatureEnabled('cart')) return { error: SHOP_CLOSED_MESSAGE }
+  if (!sellingOpen()) return { error: SHOP_CLOSED_MESSAGE }
 
   const parsed = productSaveSchema.safeParse(formDataObject(formData))
   if (!parsed.success) return { error: FIX_BELOW, fieldErrors: productFieldErrors(parsed.error) }

@@ -5,7 +5,7 @@
 import { revalidatePath } from 'next/cache'
 
 import { SHOP_CLOSED_MESSAGE } from '@/lib/constants/marketplace'
-import { isFeatureEnabled } from '@/lib/env'
+import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { uploadProofPhoto } from '@/lib/marketplace/proofPhotos'
 import { createClient } from '@/lib/supabase/server'
 
@@ -14,7 +14,7 @@ export type ProofPhotoState = { ok: true } | { ok: false; error: string } | null
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export async function uploadProofPhotoAction(_prev: ProofPhotoState, formData: FormData): Promise<ProofPhotoState> {
-  if (!isFeatureEnabled('cart')) return { ok: false, error: SHOP_CLOSED_MESSAGE }
+  if (!sellingOpen()) return { ok: false, error: SHOP_CLOSED_MESSAGE }
   const supabase = await createClient()
   const {
     data: { user },

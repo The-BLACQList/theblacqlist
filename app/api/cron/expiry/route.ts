@@ -114,9 +114,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
 
   // Shop Proof Photos (ticket 223 + 355): day 5 reminder, hidden after day 7,
-  // deleted 90 days after the case closes. Gated with the cart, like the rest
-  // of the Shop: product_proof_requests only exists where 223 is applied.
-  if (isFeatureEnabled('cart')) {
+  // deleted 90 days after the case closes. Runs once sellers can list (the
+  // cart, or FEATURE_SELLER_SETUP before it): product_proof_requests only
+  // exists where 223 is applied.
+  if (isFeatureEnabled('cart') || isFeatureEnabled('sellerSetup')) {
     try {
       const proofs = await sweepProofRequests(supabase, now)
       results.proofPhotos = proofs

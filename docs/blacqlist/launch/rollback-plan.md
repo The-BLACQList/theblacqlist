@@ -304,7 +304,8 @@ Every Shop switch is an environment variable in Vercel Production. Change it, th
 
 | Problem | Switch | What stops | What keeps working |
 | ------- | ------ | ---------- | ------------------ |
-| Checkout or cart errors, a pricing or legal problem | `FEATURE_CART=false` | Nothing can be bought: `lib/marketplace/purchasable.ts` returns no products, the buy boxes and cart close, sellers can't add or edit products. | Orders already paid still ship. Refunds still run from `/admin`. Stripe webhooks still land. The `marketplace-transfers` cron keeps paying sellers for orders already open. |
+| Checkout or cart errors, a pricing or legal problem | `FEATURE_CART=false` | Nothing can be bought: `lib/marketplace/purchasable.ts` returns no products, the buy boxes and cart close, sellers can't add or edit products unless `FEATURE_SELLER_SETUP` is still on. | Orders already paid still ship. Refunds still run from `/admin`. Stripe webhooks still land. The `marketplace-transfers` cron keeps paying sellers for orders already open. |
+| Stop seller setup, product edits and onboarding | `FEATURE_SELLER_SETUP=false` (and `FEATURE_CART=false` if the Shop is open) | Sellers can't sign the agreement, connect payouts or add or edit products. The seller tools leave the menu. | Products already approved stay as they are. Admin review, webhooks and the file-scan sweep keep running. |
 | Hide the Shop pages entirely | `FEATURE_MARKETPLACE_OPEN=false` (with `FEATURE_CART=false`) | The Shop pages, Saved Lists and My Stores APIs answer 404. | Same as above. |
 | Wrong payout, a seller dispute, a Stripe Connect incident | `SHOP_PAYOUTS_PAUSED=true` | The seller payout sweep only. Transfers wait and retry once it is cleared. | Checkout, orders, refunds, the file-scan sweep. |
 | Habit emails misfiring | `FEATURE_HABITS=false` | Every habit email and alert (the hourly notify cron does nothing). | The rest of the site. |

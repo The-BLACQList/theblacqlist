@@ -7,6 +7,7 @@ import { getAdminRole } from '@/lib/admin/guard'
 import { countReceiptsToVerify } from '@/lib/dashboard/receiptsToVerify'
 import { isCovered } from '@/lib/features/covered'
 import { isFeatureEnabled } from '@/lib/env'
+import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { getUnreadMessageCount } from '@/lib/messaging/loaders'
 import {
   PAGE_COOKIE,
@@ -106,6 +107,7 @@ export async function loadShellData(supabase: Client, user: User): Promise<Shell
       bookings: isFeatureEnabled('bookingRequests'),
       shop: isFeatureEnabled('marketplaceOpen'),
       sell: isFeatureEnabled('marketplaceOpen') && isFeatureEnabled('cart'),
+      sellerTools: sellingOpen(),
       collectiveSoon: isCovered('collective'),
       habits: isFeatureEnabled('habits'),
     },

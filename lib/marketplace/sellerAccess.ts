@@ -31,12 +31,32 @@ export function decideSellerAccess(listing: { tier: string | null } | null): { o
   return { ok: true }
 }
 
+/** The decision on its own, for the tests. */
+export function decideSellingOpen(f: {
+  sellerSetup: boolean
+  marketplaceOpen: boolean
+  cart: boolean
+  draftTermsBlock: boolean
+}): boolean {
+  if (f.draftTermsBlock) return false
+  return f.sellerSetup || (f.marketplaceOpen && f.cart)
+}
+
 /**
- * The Shop and the cart both have to be on before anything here runs, and in
- * production the Seller Agreement has to be final (draftTermsBlockSelling).
+ * Seller setup is open: the Seller Agreement, payouts, the product editor and
+ * Shop Orders. It opens with the Shop (FEATURE_MARKETPLACE_OPEN and
+ * FEATURE_CART), or before it with FEATURE_SELLER_SETUP, so the first sellers
+ * can have products approved before anyone can buy (founder 2026-12-15,
+ * "sellers first"). Buying still waits for isShopSelling(). In production the
+ * Seller Agreement has to be final either way (draftTermsBlockSelling).
  */
 export function sellingOpen(): boolean {
-  return isFeatureEnabled('marketplaceOpen') && isFeatureEnabled('cart') && !draftTermsBlockSelling()
+  return decideSellingOpen({
+    sellerSetup: isFeatureEnabled('sellerSetup'),
+    marketplaceOpen: isFeatureEnabled('marketplaceOpen'),
+    cart: isFeatureEnabled('cart'),
+    draftTermsBlock: draftTermsBlockSelling(),
+  })
 }
 
 export async function sellerListing(listingId: string): Promise<SellerAccess> {

@@ -23,6 +23,7 @@ import {
 } from '@/components/account/CollectivePanel'
 import { isCovered } from '@/lib/features/covered'
 import { isFeatureEnabled } from '@/lib/env'
+import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { MyStoresAccountSection } from '@/components/marketplace/myStores/MyStoresAccountSection'
 import { WeeklyEditCard } from '@/components/account/WeeklyEditCard'
 import { showWeeklyEditOffer } from '@/lib/notify/offer'
@@ -280,7 +281,7 @@ export default async function AccountOverviewPage() {
   const resume = habitsOn
     ? await loadResume(supabase, user.id, {
         shop: shopOpen,
-        sell: shopOpen && isFeatureEnabled('cart'),
+        sell: sellingOpen(),
         ownedListingIds: ownedPages.map((p) => p.id),
       })
     : []
