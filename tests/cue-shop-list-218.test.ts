@@ -388,6 +388,7 @@ const h = vi.hoisted(() => ({
   inserts: [] as Array<Record<string, unknown>>,
   updates: [] as Array<Record<string, unknown>>,
   writes: [] as string[],
+  tracked: [] as unknown[],
   call: null as unknown,
 }))
 
@@ -413,6 +414,12 @@ vi.mock('@/lib/ai/spend', async (importOriginal) => ({
   withinMonthlyCeiling: async () => h.withinCeiling,
   monthlyCeilingUsd: () => 10,
   countAgentAttemptsThisMonth: async () => 0,
+}))
+// Ticket 369: the Shop My List habit event. after() needs a request scope.
+vi.mock('@/lib/analytics/server', () => ({
+  trackServerEvent: (input: unknown) => {
+    h.tracked.push(input)
+  },
 }))
 vi.mock('@/lib/ai/cue/agent', () => ({
   anthropicCueCall: () => h.call,
@@ -485,6 +492,7 @@ describe('POST /api/cue/list', () => {
     h.inserts = []
     h.updates = []
     h.writes = []
+    h.tracked = []
     h.call = null
   })
 
@@ -510,6 +518,8 @@ describe('POST /api/cue/list', () => {
     ])
     const written = h.writes.join(' ').toLowerCase()
     for (const word of ['sauce', 'mug', 'scorecard', 'bread', 'zebra', 'polish']) expect(written).not.toContain(word)
+    // The habit event carries no list text and no store.
+    expect(h.tracked).toEqual([{ event_name: 'shop_my_list_used', user_id: null }])
   })
 
   it('limits per account when signed in, else per IP, 10 a day', async () => {
