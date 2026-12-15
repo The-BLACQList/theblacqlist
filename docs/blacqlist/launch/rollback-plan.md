@@ -300,14 +300,14 @@ If the claim flow is causing problems:
 
 ### Pause the Shop (marketplace)
 
-Every Shop switch is an environment variable in Vercel Production. Change it, then redeploy so every function picks it up. No code change and no migration rollback is needed: the 17 Shop migrations are additive and stay in place.
+Every Shop switch is an environment variable in Vercel Production. Change it, then redeploy so every function picks it up. No code change and no migration rollback is needed: the 19 Shop and habit migrations only add, and they stay in place.
 
 | Problem | Switch | What stops | What keeps working |
 | ------- | ------ | ---------- | ------------------ |
 | Checkout or cart errors, a pricing or legal problem | `FEATURE_CART=false` | Nothing can be bought: `lib/marketplace/purchasable.ts` returns no products, the buy boxes and cart close, sellers can't add or edit products. | Orders already paid still ship. Refunds still run from `/admin`. Stripe webhooks still land. The `marketplace-transfers` cron keeps paying sellers for orders already open. |
 | Hide the Shop pages entirely | `FEATURE_MARKETPLACE_OPEN=false` (with `FEATURE_CART=false`) | The Shop pages, Saved Lists and My Stores APIs answer 404. | Same as above. |
 | Wrong payout, a seller dispute, a Stripe Connect incident | `SHOP_PAYOUTS_PAUSED=true` | The seller payout sweep only. Transfers wait and retry once it is cleared. | Checkout, orders, refunds, the file-scan sweep. |
-| Habit emails misfiring (flag lands with the habit features) | `FEATURE_HABITS=false` | Every habit email and alert (the hourly notify cron does nothing). | The rest of the site. |
+| Habit emails misfiring | `FEATURE_HABITS=false` | Every habit email and alert (the hourly notify cron does nothing). | The rest of the site. |
 
 **Do not** roll back the Shop migrations to pause the Shop. Paid orders, refunds and the money ledger live in those tables. If a Shop migration itself is faulty, follow Scenario B with the founder.
 
