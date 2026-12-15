@@ -176,7 +176,7 @@ These variables are not needed for the MVP launch. The subscription/payment flow
 
 ## Group F2 — Shop / Marketplace (Set at Shop Go-Live)
 
-Set in Preview now for the `staging/shop` rehearsal, and in Production on Shop launch day, per the launch-day runbook. Rollback: see `rollback-plan.md`, Shop section.
+Set in Preview now for the `staging/shop` rehearsal, and in Production on Shop launch day, per the launch-day runbook ([shop-launch-runbook.md](shop-launch-runbook.md)). Rollback: see `rollback-plan.md`, Shop section.
 
 | Variable                         | Scope                | Server only | Value notes |
 | -------------------------------- | -------------------- | ----------- | ----------- |
