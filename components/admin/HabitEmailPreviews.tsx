@@ -14,6 +14,12 @@ import {
   reorderSubject,
   type HabitFooter,
 } from '@/lib/email/templates/habit-alerts'
+import {
+  OwnerWeeklyEmail,
+  WEEKLY_EDIT_SUBJECT,
+  WeeklyEditEmail,
+  ownerWeeklySubject,
+} from '@/lib/email/templates/habit-weekly'
 import { PREF_COPY, type NotifyPref } from '@/lib/notify/kinds'
 
 // Ticket 365: the habit emails with sample words, for the founder's GATE-COMMS
@@ -84,6 +90,53 @@ export const HABIT_PREVIEWS: { key: string; subject: string; email: ReactElement
         businessName="Sweet Auburn Bakery"
         buttonUrl={`${SITE}/account/messages`}
         footer={footer('business_replied')}
+      />
+    ),
+  },
+  {
+    key: 'weekly-edit',
+    subject: WEEKLY_EDIT_SUBJECT,
+    email: (
+      <WeeklyEditEmail
+        data={{
+          newSince: [
+            { listName: 'Pantry', count: 3 },
+            { listName: 'Self Care', count: 1 },
+          ],
+          newSinceUrl: `${SITE}/account/lists`,
+          weekend: [
+            { name: 'Sweet Auburn Holiday Market', when: 'Sat, Dec 19, 10:00 AM', href: `${SITE}/atlanta-ga/event/holiday-market` },
+            { name: 'Jazz on the Westside', when: 'Sun, Dec 20, 6:00 PM', href: `${SITE}/atlanta-ga/event/jazz-westside` },
+          ],
+          cityName: 'Atlanta',
+          business: { name: 'Golden Hour Goods', href: `${SITE}/atlanta-ga/business/golden-hour-goods` },
+          footprint: { amount: '$214', businesses: 5, url: `${SITE}/account/spending` },
+          collective: { month: 'November', amount: '$3,480', receipts: 41, businesses: 17, url: `${SITE}/flow-map` },
+        }}
+        buttonUrl={SITE}
+        footer={footer('weekly_edit')}
+      />
+    ),
+  },
+  {
+    key: 'owner-weekly',
+    subject: ownerWeeklySubject('Sweet Auburn Bakery'),
+    email: (
+      <OwnerWeeklyEmail
+        data={{
+          pageName: 'Sweet Auburn Bakery',
+          stats: { views: 128, saves: 9 },
+          waiting: [
+            { label: 'Answer Messages', detail: '2 messages waiting for a reply.', href: `${SITE}/dashboard/messages` },
+          ],
+          oneThing: {
+            label: 'Post an Update',
+            detail: 'Share a special, an event or something new. It stays on your page for up to 30 days.',
+            href: `${SITE}/dashboard/posts`,
+          },
+        }}
+        buttonUrl={`${SITE}/dashboard`}
+        footer={footer('owner_weekly')}
       />
     ),
   },
