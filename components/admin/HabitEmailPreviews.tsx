@@ -3,10 +3,12 @@ import { render } from '@react-email/components'
 
 import {
   BackInStockEmail,
+  BusinessRepliedEmail,
   NewMatchEmail,
   NewPostEmail,
   ReorderEmail,
   backInStockSubject,
+  businessRepliedSubject,
   newMatchSubject,
   newPostSubject,
   reorderSubject,
@@ -71,6 +73,17 @@ export const HABIT_PREVIEWS: { key: string; subject: string; email: ReactElement
         postBody="Order by Friday noon for Saturday pickup."
         buttonUrl={`${SITE}/atlanta/business/sweet-auburn-bakery`}
         footer={footer('list_alerts')}
+      />
+    ),
+  },
+  {
+    key: 'business-replied',
+    subject: businessRepliedSubject('Sweet Auburn Bakery'),
+    email: (
+      <BusinessRepliedEmail
+        businessName="Sweet Auburn Bakery"
+        buttonUrl={`${SITE}/account/messages`}
+        footer={footer('business_replied')}
       />
     ),
   },

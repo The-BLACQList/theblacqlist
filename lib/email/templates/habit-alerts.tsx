@@ -227,6 +227,35 @@ export function ReorderEmail({
   )
 }
 
+// ─── A Business Replied ─────────────────────────────────────────────────────
+
+export const businessRepliedSubject = (businessName: string) => `${businessName} Replied to Your Message`
+
+export function BusinessRepliedEmail({
+  businessName,
+  buttonUrl,
+  footer,
+}: {
+  businessName: string
+  buttonUrl: string
+  footer: HabitFooter
+}) {
+  // The message itself stays on the site: a chat can hold an address or an
+  // order detail, and an inbox is not the place for it.
+  return (
+    <HabitLayout
+      preview={`${businessName} answered you on The BLACQList.`}
+      eyebrow="A Business Replied"
+      heading={`${businessName} Replied`}
+      buttonLabel="Read the Reply"
+      buttonUrl={buttonUrl}
+      footer={footer}
+    >
+      <P>{businessName} answered your message. Sign in to read it and reply.</P>
+    </HabitLayout>
+  )
+}
+
 // ─── Styles ─────────────────────────────────────────────────────────────────
 
 const body: React.CSSProperties = {
