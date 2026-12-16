@@ -187,3 +187,33 @@ export function sellerItem(r: SellerCardRow, shop: { name: string; city: string 
     createdAt: r.created_at ?? null,
   }
 }
+
+/** A directory_products row with its brand, as the Shop card reads it. */
+export interface DirectoryCardRow {
+  id: string
+  name: string
+  global_slug: string
+  department: string | null
+  image_path: string | null
+  price_low_cents: number
+  price_high_cents: number
+  created_at: string | null
+  directory_brands: unknown
+}
+
+/** Track 3c: one directory item as a Shop card. The image path is resolved by the caller. */
+export function directoryItem(r: DirectoryCardRow, imageUrl: string | null): ShopItem {
+  const brand = r.directory_brands as { name: string; city: string | null } | null
+  return {
+    kind: 'directory',
+    id: r.id,
+    slug: r.global_slug,
+    name: r.name,
+    department: isProductDepartment(r.department) ? r.department : null,
+    imageUrl,
+    brand: brand?.name ?? '',
+    city: brand?.city ?? null,
+    how: { kind: 'stores', lowCents: r.price_low_cents, highCents: r.price_high_cents },
+    createdAt: r.created_at,
+  }
+}

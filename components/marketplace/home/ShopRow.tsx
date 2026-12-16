@@ -18,7 +18,8 @@ export function ShopRow({
   id: string
   title: string
   note?: string
-  moreHref: string
+  /** Leave out for a row with nowhere further to go. */
+  moreHref?: string
   moreLabel?: string
   count: number
   children: ReactNode
@@ -34,13 +35,15 @@ export function ShopRow({
           </h2>
           {note && <p className="mt-1 font-body text-sm text-charcoal-soft">{note}</p>}
         </div>
-        <Link
-          href={moreHref}
-          aria-label={`${moreLabel}: ${title}`}
-          className="inline-flex min-h-[44px] shrink-0 items-center rounded-md px-1 font-body text-sm font-semibold text-amber hover:text-brand-black focus-visible:outline-2 focus-visible:outline-amber"
-        >
-          {moreLabel}
-        </Link>
+        {moreHref && (
+          <Link
+            href={moreHref}
+            aria-label={`${moreLabel}: ${title}`}
+            className="inline-flex min-h-[44px] shrink-0 items-center rounded-md px-1 font-body text-sm font-semibold text-amber hover:text-brand-black focus-visible:outline-2 focus-visible:outline-amber"
+          >
+            {moreLabel}
+          </Link>
+        )}
       </div>
       <div
         className={

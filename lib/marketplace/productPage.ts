@@ -14,7 +14,7 @@ import { galleryRows } from './productCover'
 export { galleryRows }
 import type { BuyVariant, PageOnlineStore, PagePlace, PageStockist } from './productPageShared'
 import { isShopSelling, PURCHASABLE_PRODUCTS_VIEW, type PurchasableNonNull } from './purchasable'
-import { sellerItem, type ShopItem } from './shopItem'
+import { directoryItem, sellerItem, type ShopItem } from './shopItem'
 import { vacationNote } from './shopSettings'
 
 // =============================================================================
@@ -51,6 +51,8 @@ type Service = ReturnType<typeof createServiceClient>
 const STOCKIST_LIMIT = 300
 /** More from {shop}. */
 export const MORE_FROM_SHOP = 6
+/** Track 3c: You May Also Like. */
+export const ALSO_LIKE = 5
 
 export interface GalleryImage {
   image: ResolvedRemoteImage
@@ -85,6 +87,9 @@ export interface SellerPage {
   disclosure: SellerDisclosure | null
   stockists: PageStockist[]
   pickup: PagePlace | null
+  /** Track 3c: More From This Shop and You May Also Like. */
+  more: ShopItem[]
+  alsoLike: ShopItem[]
 }
 
 export interface UnavailablePage {
@@ -112,6 +117,9 @@ export interface DirectoryPage {
   brand: { name: string; slug: string; city: string | null; state: string | null; claimed: boolean; websiteUrl: string | null }
   stockists: PageStockist[]
   online: PageOnlineStore[]
+  /** Track 3c: More From This Brand and You May Also Like. */
+  more: ShopItem[]
+  alsoLike: ShopItem[]
 }
 
 export type ProductPageData = SellerPage | UnavailablePage | DirectoryPage
@@ -187,13 +195,82 @@ async function loadMoreFromShop(db: Service, shop: ShopRef, exceptId: string): P
   return (data ?? []).map((r) => sellerItem(r, shop))
 }
 
+const DIRECTORY_CARD_SELECT =
+  'id, name, global_slug, department, image_path, price_low_cents, price_high_cents, created_at, directory_brands!inner(name, city, status, slug)'
+
+/** Up to six listed items from one directory brand, newest first. */
+async function loadMoreFromBrand(db: Service, brandSlug: string, exceptId: string): Promise<ShopItem[]> {
+  const { data, error } = await db
+    .from('directory_products')
+    .select(DIRECTORY_CARD_SELECT)
+    .eq('status', 'listed')
+    .eq('directory_brands.status', 'listed')
+    .eq('directory_brands.slug', brandSlug)
+    .neq('id', exceptId)
+    .order('created_at', { ascending: false })
+    .limit(MORE_FROM_SHOP)
+  if (error) throw new ProductLoadError('more from brand')
+  return (data ?? []).map((r) => directoryItem(r, resolveMediaPath(r.image_path)))
+}
+
+/**
+ * Track 3c: You May Also Like. Items in the same department from other shops
+ * and brands: seller items first, then directory items, newest first. Nothing
+ * from the shop or brand already shown in More From.
+ */
+async function loadAlsoLike(
+  db: Service,
+  department: ProductDepartment | null,
+  except: { id: string; listingId?: string; brandSlug?: string }
+): Promise<ShopItem[]> {
+  if (!department) return []
+  const sellerRead = async (): Promise<ShopItem[]> => {
+    if (!isShopSelling()) return []
+    let q = db
+      .from(PURCHASABLE_PRODUCTS_VIEW)
+      .select(
+        'id, name, global_slug, department, cover_image_url, min_price_cents, compare_at_price_cents, shipping_options, product_kind, created_at, listing_id, listings!inner(name, cities!listings_city_id_fkey(name))'
+      )
+      .eq('department', department)
+      .neq('id', except.id)
+    if (except.listingId) q = q.neq('listing_id', except.listingId)
+    const { data, error } = await q.order('created_at', { ascending: false }).limit(ALSO_LIKE).overrideTypes<Array<PurchasableNonNull>>()
+    if (error) throw new ProductLoadError('also like')
+    return (data ?? []).map((r) => {
+      const l = r.listings as unknown as { name: string; cities: { name: string } | null } | null
+      return sellerItem(r, { name: l?.name ?? '', city: l?.cities?.name ?? null })
+    })
+  }
+  const directoryRead = async (): Promise<ShopItem[]> => {
+    let q = db
+      .from('directory_products')
+      .select(DIRECTORY_CARD_SELECT)
+      .eq('status', 'listed')
+      .eq('directory_brands.status', 'listed')
+      .eq('department', department)
+      .neq('id', except.id)
+    if (except.brandSlug) q = q.neq('directory_brands.slug', except.brandSlug)
+    const { data, error } = await q.order('created_at', { ascending: false }).limit(ALSO_LIKE)
+    if (error) throw new ProductLoadError('also like directory')
+    return (data ?? []).map((r) => directoryItem(r, resolveMediaPath(r.image_path)))
+  }
+  try {
+    const [seller, directory] = await Promise.all([sellerRead(), directoryRead()])
+    return [...seller, ...directory].slice(0, ALSO_LIKE)
+  } catch (err) {
+    // A row to browse on, never a reason to lose the product page.
+    console.error('[productPage] also like failed', err instanceof Error ? err.message : err)
+    return []
+  }
+}
+
 // ─── Seller items ────────────────────────────────────────────────────────────
 
 async function loadSellerPage(db: Service, base: SellerBase): Promise<SellerPage> {
   const productKind = base.product_kind === 'digital' ? 'digital' : 'physical'
   const pickupOffered = base.shipping_options === 'pickup' || base.shipping_options === 'both'
 
-  const [variantsRes, imagesRes, filesRes, sellerRes, profileRes, disclosureRes, stocked, pickupRes] = await Promise.all([
+  const [variantsRes, imagesRes, filesRes, sellerRes, profileRes, disclosureRes, stocked, pickupRes, more, alsoLike] = await Promise.all([
     db
       .from('product_variants')
       .select('id, option1_name, option1_value, option2_name, option2_value')
@@ -225,6 +302,8 @@ async function loadSellerPage(db: Service, base: SellerBase): Promise<SellerPage
           .eq('listing_id', base.listing_id)
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
+    loadMoreFromShop(db, base.shop, base.id),
+    loadAlsoLike(db, isProductDepartment(base.department) ? base.department : null, { id: base.id, listingId: base.listing_id }),
   ])
   if (variantsRes.error) throw new ProductLoadError('variants')
   if (imagesRes.error) throw new ProductLoadError('images')
@@ -300,6 +379,8 @@ async function loadSellerPage(db: Service, base: SellerBase): Promise<SellerPage
     disclosure: (disclosureRes.data ?? null) as unknown as SellerDisclosure | null,
     stockists: stocked.physical,
     pickup,
+    more,
+    alsoLike,
   }
 }
 
@@ -404,7 +485,12 @@ async function loadDirectory(db: Service, slug: string): Promise<DirectoryPage |
   if (!p) return null
   const brand = p.directory_brands as unknown as BrandJoin
   if (!brand) return null
-  const stocked = await loadStockists(db, 'directory_product_id', p.id, true)
+  const department = isProductDepartment(p.department) ? p.department : null
+  const [stocked, more, alsoLike] = await Promise.all([
+    loadStockists(db, 'directory_product_id', p.id, true),
+    loadMoreFromBrand(db, brand.slug, p.id),
+    loadAlsoLike(db, department, { id: p.id, brandSlug: brand.slug }),
+  ])
   return {
     kind: 'directory',
     id: p.id,
@@ -412,7 +498,7 @@ async function loadDirectory(db: Service, slug: string): Promise<DirectoryPage |
     name: p.name,
     sizeText: p.size_text,
     description: p.description,
-    department: isProductDepartment(p.department) ? p.department : null,
+    department,
     image: resolveRemoteImage(resolveMediaPath(p.image_path)),
     lowCents: p.price_low_cents,
     highCents: p.price_high_cents,
@@ -426,6 +512,8 @@ async function loadDirectory(db: Service, slug: string): Promise<DirectoryPage |
     },
     stockists: stocked.physical,
     online: stocked.online,
+    more,
+    alsoLike,
   }
 }
 

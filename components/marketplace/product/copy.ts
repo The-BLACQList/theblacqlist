@@ -12,6 +12,25 @@ export const HERO_COPY = {
   full: 'Your list is full. Take one off to add this.',
   gallery: 'Product Photos',
   showPhoto: (n: number, of: number) => `Show Photo ${n} of ${of}`,
+  // Track 3c: swipe, counter and the full-size view.
+  photoCount: (n: number, of: number) => `${n} / ${of}`,
+  openPhoto: (n: number, of: number) => `Open Photo ${n} of ${of} Full Size`,
+  viewer: 'Photo Viewer',
+  close: 'Close',
+  previous: 'Previous Photo',
+  next: 'Next Photo',
+} as const
+
+// Track 3c (founder pick "mix of b and c", 2026-12-15): the rows under the
+// product and the breadcrumb.
+export const PAGE_COPY = {
+  crumbs: 'Breadcrumb',
+  shop: 'Shop',
+  moreFromShop: (shop: string) => `More From ${shop}`,
+  visitShop: 'Visit the Shop',
+  alsoLike: 'You May Also Like',
+  seeDepartment: 'See More',
+  about: 'About This Item',
 } as const
 
 export const BUY_COPY = {
