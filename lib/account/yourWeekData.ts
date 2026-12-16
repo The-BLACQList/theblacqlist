@@ -1,0 +1,229 @@
+import 'server-only'
+
+import { homeCityFor } from '@/lib/account/homePlace'
+import { recommendCategoryIds, type CategoryRow } from '@/lib/account/recommend'
+import {
+  composeWeek,
+  eventWhen,
+  freshSince,
+  weekWindow,
+  type WeekCard,
+  type WeekInput,
+  type YourWeek,
+} from '@/lib/account/yourWeek'
+import { isFeatureEnabled } from '@/lib/env'
+import { lastFullWeekStart } from '@/lib/featured/buckets'
+import { resolveMediaPath } from '@/lib/listings/coverImage'
+import { dealsAllowed, isLiveDeal, type DealStatus } from '@/lib/listings/deals'
+import { loadHappeningNowFeed } from '@/lib/listings/happeningNowFeed'
+import { buildEntityUrl } from '@/lib/listings/url'
+import type { createClient } from '@/lib/supabase/server'
+
+// Ticket 381 (My Account H4): the reads for This Week Near You. Each read
+// fails quiet: a missing rung beats a broken account page. The page uses the
+// member's own session; every table read here is public (published listings,
+// live posts and deals, last week's Featured) or their own (saves, prefs).
+
+type Client = Awaited<ReturnType<typeof createClient>>
+
+const READ = 12
+
+interface ListingJoin {
+  id: string
+  name: string
+  slug: string
+  entity_type: string
+  tier?: string | null
+  cover_image_path: string | null
+  category_id: string | null
+  city_id: string | null
+  categories: { name: string } | null
+  cities: { slug: string } | null
+}
+
+const LISTING_COLS =
+  'id, name, slug, entity_type, tier, cover_image_path, category_id, city_id, status, deleted_at, categories(name), cities!listings_city_id_fkey(slug)'
+
+function card(
+  kind: WeekCard['kind'],
+  id: string,
+  l: ListingJoin,
+  fields: { title?: string; byline?: string | null; imageSrc?: string | null; sortAt: number }
+): WeekCard {
+  return {
+    key: `${kind}:${id}`,
+    kind,
+    title: fields.title ?? l.name,
+    byline: fields.byline === undefined ? (l.categories?.name ?? null) : fields.byline,
+    href: buildEntityUrl(l.entity_type, l.cities?.slug, l.slug),
+    imageSrc: fields.imageSrc === undefined ? resolveMediaPath(l.cover_image_path) : fields.imageSrc,
+    listingId: l.id,
+    listingName: l.name,
+    categoryId: l.category_id,
+    categoryName: l.categories?.name ?? null,
+    sortAt: fields.sortAt,
+  }
+}
+
+async function readEvents(supabase: Client, cityId: string, from: string, until: string, tz: string | null) {
+  const { data, error } = await supabase
+    .from('listing_details_event')
+    .select(`starts_at, listings!inner(${LISTING_COLS})`)
+    .gte('starts_at', from)
+    .lt('starts_at', until)
+    .eq('listings.city_id', cityId)
+    .eq('listings.status', 'published')
+    .is('listings.deleted_at', null)
+    .order('starts_at')
+    .limit(READ)
+  if (error) return []
+  return ((data ?? []) as unknown as { starts_at: string; listings: ListingJoin | null }[]).flatMap((e) =>
+    e.listings
+      ? [card('event', e.listings.id, e.listings, { byline: eventWhen(e.starts_at, tz), sortAt: Date.parse(e.starts_at) })]
+      : []
+  )
+}
+
+async function readPosts(cityId: string): Promise<WeekCard[]> {
+  // The Happening Now strip's own read: the plan limits and the flag apply.
+  const strip = await loadHappeningNowFeed({ cityId })
+  return strip.map((s) => ({
+    key: `post:${s.post.id}`,
+    kind: 'post' as const,
+    title: s.post.headline,
+    byline: s.listing.name,
+    href: s.listing.href,
+    imageSrc: s.post.imageUrl ?? s.listing.logoUrl,
+    listingId: s.listing.id,
+    listingName: s.listing.name,
+    categoryId: null,
+    categoryName: null,
+    sortAt: Date.parse(s.post.endsAt),
+  }))
+}
+
+async function readDeals(supabase: Client, cityId: string, now: Date): Promise<WeekCard[]> {
+  if (!isFeatureEnabled('coupons')) return []
+  const nowIso = now.toISOString()
+  const { data, error } = await supabase
+    .from('listing_deals')
+    .select(`id, title, starts_at, ends_at, status, listings!inner(${LISTING_COLS})`)
+    .eq('status', 'active')
+    .lte('starts_at', nowIso)
+    .or(`ends_at.is.null,ends_at.gt."${nowIso}"`)
+    .eq('listings.city_id', cityId)
+    .eq('listings.status', 'published')
+    .is('listings.deleted_at', null)
+    .not('listings.entity_type', 'in', '(job,event)')
+    .limit(READ)
+  if (error) return []
+  const rows = (data ?? []) as unknown as {
+    id: string
+    title: string
+    starts_at: string
+    ends_at: string | null
+    status: DealStatus
+    listings: ListingJoin | null
+  }[]
+  return rows.flatMap((d) =>
+    d.listings && dealsAllowed(d.listings.tier) && isLiveDeal(d, now)
+      ? [
+          card('deal', d.id, d.listings, {
+            title: d.title,
+            byline: d.listings.name,
+            sortAt: d.ends_at ? Date.parse(d.ends_at) : Number.MAX_SAFE_INTEGER,
+          }),
+        ]
+      : []
+  )
+}
+
+async function readFresh(supabase: Client, cityId: string, now: Date): Promise<WeekCard[]> {
+  const { data, error } = await supabase
+    .from('listings')
+    .select(`${LISTING_COLS}, published_at`)
+    .eq('city_id', cityId)
+    .eq('status', 'published')
+    .is('deleted_at', null)
+    .not('entity_type', 'in', '(job,event)')
+    .gte('published_at', freshSince(now))
+    .order('published_at', { ascending: false })
+    .limit(READ)
+  if (error) return []
+  return ((data ?? []) as unknown as (ListingJoin & { published_at: string | null })[]).map((l) =>
+    card('new', l.id, l, { sortAt: -Date.parse(l.published_at ?? '') || 0 })
+  )
+}
+
+async function readFeatured(supabase: Client, now: Date): Promise<WeekInput['featured']> {
+  const { data, error } = await supabase
+    .from('featured_awards')
+    .select(`score, listings!inner(${LISTING_COLS})`)
+    .eq('week_start', lastFullWeekStart(now))
+    .eq('listings.status', 'published')
+    .is('listings.deleted_at', null)
+    .not('listings.entity_type', 'in', '(job,event)')
+    .order('score', { ascending: false })
+    .limit(30)
+  if (error) return []
+  return ((data ?? []) as unknown as { score: number | null; listings: ListingJoin | null }[]).flatMap((a, i) =>
+    a.listings ? [{ ...card('featured', a.listings.id, a.listings, { sortAt: i }), cityId: a.listings.city_id }] : []
+  )
+}
+
+async function readSavedIds(supabase: Client, userId: string): Promise<Set<string>> {
+  const { data, error } = await supabase.from('saves').select('listing_id').eq('user_id', userId).limit(1000)
+  if (error) return new Set()
+  return new Set((data ?? []).map((s) => s.listing_id).filter((id): id is string => !!id))
+}
+
+async function readTimezone(supabase: Client, userId: string): Promise<string | null> {
+  const { data } = await supabase.from('notification_prefs').select('timezone').eq('user_id', userId).maybeSingle()
+  return data?.timezone ?? null
+}
+
+async function readInterestCategories(supabase: Client, interests: string[]): Promise<Set<string>> {
+  if (interests.length === 0) return new Set()
+  const { data, error } = await supabase.from('categories').select('id, slug, parent_id').eq('is_active', true)
+  if (error) return new Set()
+  return new Set(recommendCategoryIds([], interests, (data ?? []) as CategoryRow[]))
+}
+
+const soft = <T,>(p: Promise<T>, empty: T): Promise<T> => p.catch(() => empty)
+
+/** This Week Near You for one member. Never throws. */
+export async function loadYourWeek(
+  supabase: Client,
+  userId: string,
+  opts: { interests: string[]; now?: Date }
+): Promise<YourWeek> {
+  const now = opts.now ?? new Date()
+  const [home, tz] = await Promise.all([
+    soft(homeCityFor(supabase, userId), { hasPlace: false, city: null }),
+    soft(readTimezone(supabase, userId), null),
+  ])
+  const window = weekWindow(now, tz)
+  const cityId = home.city?.id ?? null
+  const [events, posts, deals, fresh, featured, savedIds, interestCategoryIds] = await Promise.all([
+    cityId ? soft(readEvents(supabase, cityId, window.from, window.until, tz), []) : [],
+    cityId ? soft(readPosts(cityId), []) : [],
+    cityId ? soft(readDeals(supabase, cityId, now), []) : [],
+    cityId ? soft(readFresh(supabase, cityId, now), []) : [],
+    soft(readFeatured(supabase, now), []),
+    soft(readSavedIds(supabase, userId), new Set<string>()),
+    soft(readInterestCategories(supabase, opts.interests), new Set<string>()),
+  ])
+  return composeWeek({
+    userId,
+    city: home.city,
+    hasPlace: home.hasPlace,
+    window,
+    events,
+    posts,
+    deals,
+    fresh,
+    featured,
+    savedIds,
+    interestCategoryIds,
+  })
+}
