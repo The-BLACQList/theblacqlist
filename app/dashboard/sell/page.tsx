@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { AlertTriangle, Check, Clock, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, Check, ChevronDown, Clock, ShieldCheck } from 'lucide-react'
 
 import { requireOwner } from '@/lib/dashboard/guard'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
@@ -38,6 +38,11 @@ import {
 // Five steps with Done chips, a progress line, one status card above them,
 // and How Selling Works at the side. Stripe holds the bank and tax details;
 // this page never sees them.
+//
+// Seller walk, 2026-12-15 (redesign B): only the step to do now is open. Done
+// steps fold to one line with a check, and steps for later fold too, so the
+// page reads as a short list. Each one still opens with a tap, so a seller can
+// set up shipping and returns while Stripe checks their details.
 // =============================================================================
 
 export const metadata: Metadata = { title: 'Sell in the Shop | Dashboard' }
@@ -78,6 +83,26 @@ function StepChip({ step }: { step: SetupStep }) {
         Next
       </span>
     )
+  return null
+}
+
+/** The one line a folded step shows beside its title. */
+function stepSummary(step: SetupStep, f: { acceptedAt: string | null; profiles: number; products: number; returns: string | null }) {
+  if (step.state === 'done') {
+    switch (step.key) {
+      case 'agreement':
+        return f.acceptedAt ? `Accepted ${formatNoticeDate(new Date(f.acceptedAt))}` : 'Accepted'
+      case 'payouts':
+        return 'Weekly, on Mondays'
+      case 'shipping':
+        return `${f.profiles} ${f.profiles === 1 ? 'Profile' : 'Profiles'} Saved`
+      case 'returns':
+        return f.returns
+      case 'product':
+        return `${f.products} Added`
+    }
+  }
+  if (step.state === 'todo' && step.key === 'payouts') return 'After the Seller Agreement'
   return null
 }
 
@@ -316,7 +341,7 @@ export default async function SellPage({ searchParams }: Props) {
           </Link>
         ) : (
           <Link
-            href="/dashboard/products/new"
+            href={`/dashboard/products/new?listing=${id}`}
             className="inline-flex min-h-[44px] items-center rounded-full bg-amber-gold px-5 font-subhead text-sm font-bold text-brand-black hover:bg-light-gold"
           >
             Add Your First Product
@@ -343,22 +368,60 @@ export default async function SellPage({ searchParams }: Props) {
 
       <div className="grid gap-5 lg:grid-cols-[1fr_280px]">
         <ol className="space-y-4">
-          {steps.map((step, i) => (
-            <li key={step.key} className={CARD} data-sell-step={step.key} data-sell-state={step.state}>
-              <div className="mb-3 flex items-center justify-between gap-3">
-                <h2 className="font-subhead text-base font-bold text-brand-black">
-                  {i + 1}. {STEP_TITLES[step.key]}
-                  {step.key === 'returns' && returnPolicy && (
-                    <span className="ml-2 font-body text-sm font-normal text-charcoal-soft">
-                      {RETURN_POLICY_LABELS[returnPolicy]}
+          {steps.map((step, i) => {
+            const open = step.state === 'next' || step.state === 'waiting'
+            const summary = stepSummary(step, {
+              acceptedAt: a?.agreement_accepted_at ?? null,
+              profiles: facts.shippingProfiles,
+              products: facts.products,
+              returns: returnPolicy ? RETURN_POLICY_LABELS[returnPolicy] : null,
+            })
+            return (
+              <li
+                key={step.key}
+                className={`rounded-xl border bg-white ${open ? 'border-amber-gold/60 shadow-sm' : 'border-charcoal/10'}`}
+                data-sell-step={step.key}
+                data-sell-state={step.state}
+              >
+                {/* Keyed by state, so a step the seller opened folds again once it is done. */}
+                <details key={step.state} open={open} className="group">
+                  <summary
+                    className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 rounded-xl px-5 py-3 hover:bg-charcoal/[0.03] [&::-webkit-details-marker]:hidden"
+                    data-testid={`sell-step-toggle-${step.key}`}
+                  >
+                    <span className="flex min-w-0 items-center gap-3">
+                      {step.state === 'done' ? (
+                        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-green-700 text-white">
+                          <Check className="size-3.5" aria-hidden="true" />
+                        </span>
+                      ) : (
+                        <span
+                          className={`grid size-6 shrink-0 place-items-center rounded-full font-subhead text-xs font-bold ${
+                            open ? 'bg-amber-gold text-brand-black' : 'border-2 border-charcoal/20 text-charcoal-soft'
+                          }`}
+                          aria-hidden="true"
+                        >
+                          {i + 1}
+                        </span>
+                      )}
+                      <span className="min-w-0">
+                        <h2 className="font-subhead text-base font-bold text-brand-black">
+                          <span className="sr-only">{i + 1}. </span>
+                          {STEP_TITLES[step.key]}
+                        </h2>
+                        {summary && <span className="block truncate font-body text-sm text-charcoal-soft">{summary}</span>}
+                      </span>
                     </span>
-                  )}
-                </h2>
-                <StepChip step={step} />
-              </div>
-              {stepBody(step)}
-            </li>
-          ))}
+                    <span className="flex shrink-0 items-center gap-2">
+                      <StepChip step={step} />
+                      <ChevronDown className="size-4 text-charcoal-soft transition-transform group-open:rotate-180" aria-hidden="true" />
+                    </span>
+                  </summary>
+                  <div className="px-5 pb-5 pt-1">{stepBody(step)}</div>
+                </details>
+              </li>
+            )
+          })}
           {showInform && (
             <li className={CARD} data-sell-step="inform" data-inform-status={informStatus}>
               <div className="mb-3 flex items-center justify-between gap-3">
