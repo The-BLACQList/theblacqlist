@@ -29,11 +29,20 @@ interface Props {
   accountLinks?: NavLink[]
   /** The Collective isn't open yet (ticket 122). Its link stays, with a "Soon" pill. */
   collectiveSoon: boolean
+  /** The main links from PublicHeader (mainNavLinks): Shop is in them while it is open. */
+  navLinks?: NavLink[]
   /** The site tour is on (ticket 280); the date this account first saw it. */
   tour?: { seenAt: string | null } | null
 }
 
-export function MobileNav({ isSignedIn, isAdmin, accountLinks = [], collectiveSoon, tour = null }: Props) {
+export function MobileNav({
+  isSignedIn,
+  isAdmin,
+  accountLinks = [],
+  collectiveSoon,
+  navLinks = MAIN_NAV_LINKS,
+  tour = null,
+}: Props) {
   const [isOpen, setIsOpen] = useState(false)
   const pathname = usePathname()
   const prevPathname = useRef(pathname)
@@ -89,7 +98,7 @@ export function MobileNav({ isSignedIn, isAdmin, accountLinks = [], collectiveSo
           {/* Nav links */}
           <nav aria-label="Mobile navigation">
             <ul className="flex flex-col gap-1">
-              {MAIN_NAV_LINKS.map((link) => (
+              {navLinks.map((link) => (
                 <li key={link.href}>
                   <Link
                     href={link.href}

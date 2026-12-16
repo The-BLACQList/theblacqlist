@@ -547,9 +547,9 @@ describe('the route', () => {
     expect(browser).toContain('deptQuery(f)')
   })
 
-  it('hides the department chip on its own page', () => {
-    expect(code('components/marketplace/home/ShopItemCard.tsx')).toContain('showDepartment ? departmentLabel(item.department) : null')
-    expect(code('components/marketplace/department/DepartmentBrowser.tsx')).toContain('showDepartment={false}')
+  it('shows no department chip on a card (Track 3: one card everywhere)', () => {
+    expect(code('components/marketplace/home/ShopItemCard.tsx')).not.toContain('departmentLabel')
+    expect(code('components/marketplace/department/DepartmentBrowser.tsx')).not.toContain('showDepartment')
   })
 
   it('lets the phone chip row scroll on its own, with no scrollbar', () => {

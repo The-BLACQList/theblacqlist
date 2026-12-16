@@ -7,7 +7,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import type { DeptItem } from './departmentFilters'
 import { isProductDepartment, type ProductDepartment } from './departments'
 import { isShopSelling, PURCHASABLE_PRODUCTS_VIEW, type PurchasableNonNull } from './purchasable'
-import { sellerHow } from './shopItem'
+import { sellerHow, sellerItem } from './shopItem'
 
 // =============================================================================
 // Ticket 216: everything one department page shows, read once. The filters,
@@ -109,7 +109,7 @@ async function loadSellerItems(db: Service, department: ProductDepartment): Prom
   const { data, error } = await db
     .from(PURCHASABLE_PRODUCTS_VIEW)
     .select(
-      'id, name, global_slug, department, product_type, cover_image_url, min_price_cents, shipping_options, product_kind, created_at, listing_id, listings!inner(name, slug, cities!listings_city_id_fkey(name))'
+      'id, name, global_slug, department, product_type, cover_image_url, min_price_cents, compare_at_price_cents, shipping_options, product_kind, created_at, listing_id, listings!inner(name, slug, cities!listings_city_id_fkey(name))'
     )
     .eq('department', department)
     .order('created_at', { ascending: false })
@@ -137,17 +137,7 @@ async function loadSellerItems(db: Service, department: ProductDepartment): Prom
     const s = stocked.get(r.id)
     const pickup = r.shipping_options === 'pickup' || r.shipping_options === 'both' ? shops.get(r.listing_id) : undefined
     return {
-      item: {
-        kind: 'seller',
-        id: r.id,
-        slug: r.global_slug,
-        name: r.name,
-        department: isProductDepartment(r.department) ? r.department : null,
-        imageUrl: r.cover_image_url,
-        brand: listing?.name ?? '',
-        city: listing?.cities?.name ?? null,
-        how,
-      },
+      item: sellerItem(r, { name: listing?.name ?? '', city: listing?.cities?.name ?? null }),
       type: r.product_type,
       createdAt: r.created_at,
       lowCents: r.min_price_cents,
@@ -196,6 +186,7 @@ async function loadDirectoryItems(db: Service, department: ProductDepartment): P
         brand: brand?.name ?? '',
         city: brand?.city ?? null,
         how: { kind: 'stores', lowCents: r.price_low_cents, highCents: r.price_high_cents },
+        createdAt: r.created_at,
       },
       type: r.product_type,
       createdAt: r.created_at,

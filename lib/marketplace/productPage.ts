@@ -14,7 +14,7 @@ import { galleryRows } from './productCover'
 export { galleryRows }
 import type { BuyVariant, PageOnlineStore, PagePlace, PageStockist } from './productPageShared'
 import { isShopSelling, PURCHASABLE_PRODUCTS_VIEW, type PurchasableNonNull } from './purchasable'
-import { sellerHow, type ShopItem } from './shopItem'
+import { sellerItem, type ShopItem } from './shopItem'
 import { vacationNote } from './shopSettings'
 
 // =============================================================================
@@ -177,24 +177,14 @@ function shopRef(listingId: string, l: ListingJoin): ShopRef {
 async function loadMoreFromShop(db: Service, shop: ShopRef, exceptId: string): Promise<ShopItem[]> {
   const { data, error } = await db
     .from(PURCHASABLE_PRODUCTS_VIEW)
-    .select('id, name, global_slug, department, cover_image_url, min_price_cents, shipping_options, product_kind')
+    .select('id, name, global_slug, department, cover_image_url, min_price_cents, compare_at_price_cents, shipping_options, product_kind, created_at')
     .eq('listing_id', shop.listingId)
     .neq('id', exceptId)
     .order('created_at', { ascending: false })
     .limit(MORE_FROM_SHOP)
     .overrideTypes<Array<PurchasableNonNull>>()
   if (error) throw new ProductLoadError('more from shop')
-  return (data ?? []).map((r) => ({
-    kind: 'seller',
-    id: r.id,
-    slug: r.global_slug,
-    name: r.name,
-    department: isProductDepartment(r.department) ? r.department : null,
-    imageUrl: r.cover_image_url,
-    brand: shop.name,
-    city: shop.city,
-    how: sellerHow(r),
-  }))
+  return (data ?? []).map((r) => sellerItem(r, shop))
 }
 
 // ─── Seller items ────────────────────────────────────────────────────────────

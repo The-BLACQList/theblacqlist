@@ -5,7 +5,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 
 import { isProductDepartment, type ProductDepartment } from './departments'
 import { isShopSelling, PURCHASABLE_PRODUCTS_VIEW, type PurchasableNonNull } from './purchasable'
-import { sellerHow, type ShopItem } from './shopItem'
+import { sellerItem, type ShopItem } from './shopItem'
 
 // =============================================================================
 // Ticket 215: the Shop home's rows (R7-1 B, founder 2026-12-11).
@@ -101,7 +101,7 @@ async function loadFeatured(db: Service, label: string): Promise<ShopHome['featu
   const { data, error } = await db
     .from(PURCHASABLE_PRODUCTS_VIEW)
     .select(
-      'id, name, global_slug, department, cover_image_url, min_price_cents, shipping_options, product_kind, created_at, listing_id, listings!inner(name, slug, cities!listings_city_id_fkey(name))'
+      'id, name, global_slug, department, cover_image_url, min_price_cents, compare_at_price_cents, shipping_options, product_kind, created_at, listing_id, listings!inner(name, slug, cities!listings_city_id_fkey(name))'
     )
     .eq('department', FEATURED_DEPARTMENT)
     .order('created_at', { ascending: false })
@@ -123,26 +123,14 @@ async function loadFeatured(db: Service, label: string): Promise<ShopHome['featu
 
   const items = rows.map((r) => {
     const listing = r.listings as unknown as ListingRef
-    const item: ShopItem & { createdAt: string } = {
-      kind: 'seller',
-      id: r.id,
-      slug: r.global_slug,
-      name: r.name,
-      department: isProductDepartment(r.department) ? r.department : null,
-      imageUrl: r.cover_image_url,
-      brand: listing?.name ?? '',
-      city: listing?.cities?.name ?? null,
-      how: sellerHow(r),
-      createdAt: r.created_at,
-    }
-    return item
+    return { ...sellerItem(r, { name: listing?.name ?? '', city: listing?.cities?.name ?? null }), createdAt: r.created_at }
   })
 
   const ranked = rankFeatured(items, unitsSold(soldRows ?? []), label)
   return {
     title: ranked.title,
     department: FEATURED_DEPARTMENT,
-    items: ranked.items.map(({ createdAt: _c, ...item }) => item),
+    items: ranked.items,
   }
 }
 
@@ -185,7 +173,7 @@ async function loadAtStores(db: Service): Promise<ShopItem[]> {
   const { data, error } = await db
     .from('directory_products')
     .select(
-      'id, name, global_slug, department, image_path, price_low_cents, price_high_cents, directory_brands!inner(name, city, status)'
+      'id, name, global_slug, department, image_path, price_low_cents, price_high_cents, created_at, directory_brands!inner(name, city, status)'
     )
     .eq('status', 'listed')
     .eq('directory_brands.status', 'listed')
@@ -205,6 +193,7 @@ async function loadAtStores(db: Service): Promise<ShopItem[]> {
       brand: brand.name,
       city: brand.city,
       how: { kind: 'stores', lowCents: r.price_low_cents, highCents: r.price_high_cents },
+      createdAt: r.created_at,
     }
   })
 }
