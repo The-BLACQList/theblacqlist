@@ -7,6 +7,7 @@ import { getAdminRole } from '@/lib/admin/guard'
 import { countReceiptsToVerify } from '@/lib/dashboard/receiptsToVerify'
 import { isCovered } from '@/lib/features/covered'
 import { isFeatureEnabled } from '@/lib/env'
+import { countOrdersToShip } from '@/lib/marketplace/orders/toShip'
 import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { getUnreadMessageCount } from '@/lib/messaging/loaders'
 import {
@@ -77,13 +78,12 @@ export async function loadShellData(supabase: Client, user: User): Promise<Shell
   // owner's tools (same rule the dashboard layout had).
   const isOwner = pages.length > 0 || Boolean(owned.error)
 
-  const receiptsToVerify =
-    ownerReceipts && pages.length > 0
-      ? await countReceiptsToVerify(
-          user.id,
-          pages.map((p) => p.id)
-        )
-      : 0
+  const sellerTools = sellingOpen()
+  const pageIds = pages.map((p) => p.id)
+  const [receiptsToVerify, ordersToShip] = await Promise.all([
+    ownerReceipts && pages.length > 0 ? countReceiptsToVerify(user.id, pageIds) : Promise.resolve(0),
+    sellerTools && pages.length > 0 ? countOrdersToShip(pageIds) : Promise.resolve(undefined),
+  ])
 
   return {
     displayName,
@@ -100,6 +100,7 @@ export async function loadShellData(supabase: Client, user: User): Promise<Shell
       receipts: receipts.count ?? 0,
       messagesUnread,
       receiptsToVerify,
+      ordersToShip,
     },
     flags: {
       ownerReceipts,
@@ -107,7 +108,7 @@ export async function loadShellData(supabase: Client, user: User): Promise<Shell
       bookings: isFeatureEnabled('bookingRequests'),
       shop: isFeatureEnabled('marketplaceOpen'),
       sell: isFeatureEnabled('marketplaceOpen') && isFeatureEnabled('cart'),
-      sellerTools: sellingOpen(),
+      sellerTools,
       collectiveSoon: isCovered('collective'),
       habits: isFeatureEnabled('habits'),
     },

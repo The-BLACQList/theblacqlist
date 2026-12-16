@@ -11,8 +11,9 @@ import { FIXTURE_OWNED_ID } from './helpers/fixtures'
  *
  *   1. /marketplace shows the Opening Soon cover; /cart, the cart API and
  *      checkout answer 404.
- *   2. A Growth owner sees Products, Sell in the Shop and Shop Orders, but not
- *      Services, and no live product link (the public page would 404).
+ *   2. A Growth owner sees Your Shop (Shop Home, Products, Orders, Shop
+ *      Setup), but not Services, and no live product link (the public page
+ *      would 404). Shop Home shows its tiles and the setup card.
  *   3. The owner signs the Seller Agreement and opens the product editor.
  *
  * Runs only against a server started in that mode. playwright.config.ts keeps
@@ -113,11 +114,26 @@ test.describe('sellers first: seller setup open, Shop closed', () => {
     await loginAsOwner(page)
     await page.goto('/dashboard/products')
     expect(page.url(), 'the products page must not redirect').toContain('/dashboard/products')
-    for (const href of ['/dashboard/products', '/dashboard/sell', '/dashboard/orders']) {
+    for (const href of ['/dashboard/shop', '/dashboard/products', '/dashboard/sell', '/dashboard/orders']) {
       await expect(page.locator(`a[href="${href}"]`).first(), href).toBeAttached()
     }
     await expect(page.locator('a[href="/dashboard/services"]')).toHaveCount(0)
     await expect(page.getByLabel('View public product page')).toHaveCount(0)
+  })
+
+  test('Shop Home shows the tiles and what is left to set up', async ({ page }) => {
+    await loginAsOwner(page)
+    await page.goto(`/dashboard/shop?listing=${listingId}`)
+    await expect(page.getByRole('heading', { name: 'Shop Home', level: 1 })).toBeVisible()
+    await expect(page.getByTestId('shop-tile-to-ship')).toContainText('Orders to Ship')
+    await expect(page.getByTestId('shop-tile-sales')).toContainText('Sales This Week')
+    await expect(page.getByTestId('shop-tile-payouts')).toHaveAttribute('data-payout-state', 'not_set_up')
+    await expect(page.getByTestId('shop-setup-card')).toContainText('0 of 5 Done')
+    await expect(page.getByTestId('shop-attention')).toContainText('Nothing Needs You Right Now')
+    // The storefront waits for the Shop to open.
+    await expect(page.getByTestId('shop-view-storefront')).toHaveCount(0)
+    await page.getByRole('link', { name: 'Continue Setup' }).click()
+    await expect(page).toHaveURL(new RegExp(`/dashboard/sell\\?listing=${listingId}`))
   })
 
   test('the owner signs the Seller Agreement and opens the product editor', async ({ page }) => {

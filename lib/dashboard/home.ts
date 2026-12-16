@@ -10,6 +10,8 @@ export interface NeedsYouInput {
   messagesUnread?: number
   /** Receipts waiting for this owner. Undefined when the feature is off. */
   receiptsToVerify?: number
+  /** Paid Shop orders on this page waiting to ship. Undefined while selling is closed. */
+  ordersToShip?: number
   /** Published reviews on this page with no reply yet. */
   reviewsToAnswer: number
   /** The page's public address, for review replies (owners reply on the page). */
@@ -19,7 +21,7 @@ export interface NeedsYouInput {
 }
 
 export interface NeedsYouItem {
-  key: 'review' | 'messages' | 'receipts' | 'reviews'
+  key: 'review' | 'orders' | 'messages' | 'receipts' | 'reviews'
   label: string
   detail: string
   href: string
@@ -37,6 +39,16 @@ export function needsYouItems(input: NeedsYouInput): NeedsYouItem[] {
       label: 'Your Page Is in Review',
       detail: 'Our team checks every new page. You can keep editing while you wait.',
       href: `/dashboard/pages/${input.pageId}/edit`,
+    })
+  }
+  // Shop round 2: a shopper is waiting on the parcel, so it comes first.
+  if (input.ordersToShip && input.ordersToShip > 0) {
+    items.push({
+      key: 'orders',
+      label: 'Ship Orders',
+      detail: `${plural(input.ordersToShip, 'Shop order is', 'Shop orders are')} waiting to ship.`,
+      href: '/dashboard/orders',
+      count: input.ordersToShip,
     })
   }
   if (input.messagesUnread && input.messagesUnread > 0) {
