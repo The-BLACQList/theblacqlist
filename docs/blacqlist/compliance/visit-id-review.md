@@ -2,7 +2,7 @@
 
 > **Disclaimer:** This output is informational and does not constitute legal advice. Requirements vary by jurisdiction, business type, and product specifics. Consult a licensed attorney for guidance applicable to your situation before relying on any of the following.
 
-_Reviewed: 2026-12-16 · Reviewer: Privacy agent · Audience: the founder, and counsel if needed · Status: **Draft. Needs the founder's sign-off before the ticket 373 PR merges.**_
+_Reviewed: 2026-12-16 · Reviewer: Privacy agent · Audience: the founder, and counsel if needed · Status: **Signed off by the founder 2026-12-16 ("ok").**_
 
 Jurisdictions assumed: the United States (California users in scope under CCPA/CPRA), with EU visitors possible because the site is not geo-blocked. Same scope as the ticket 142 review (`search-zero-result-log-review.md`).
 
@@ -60,6 +60,6 @@ Friction review D6 (founder yes, 2026-12-16). Today we can't see where signed-ou
 
 ## Sign-Off
 
-- [ ] Founder: OK the design above and the Cookie Policy text (F1).
+- [x] Founder: OK the design above and the Cookie Policy text (F1). 2026-12-16.
 - [ ] After merge: apply `20261221000000_page_visit_retention.sql` to staging, then prod, and confirm the cron job (F5).
 - [ ] Counsel, when engaged: F1 notice question and F4.

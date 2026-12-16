@@ -9,7 +9,7 @@ This is D6 from the friction review of 2026-12-15 (`docs/blacqlist/product/frict
 - We can't see where signed-out visitors drop off. The listing `page_view` has no visit id.
 - The health canary's "no sign-ups" rule counts visit ids on `page_view`, so it always counted 0 and could never fire.
 
-Privacy review: `docs/blacqlist/compliance/visit-id-review.md`. It needs the founder's sign-off before merge.
+Privacy review: `docs/blacqlist/compliance/visit-id-review.md`. Signed off by the founder 2026-12-16.
 
 ## What Changes
 
