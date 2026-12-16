@@ -61,5 +61,5 @@ Friction review D6 (founder yes, 2026-12-16). Today we can't see where signed-ou
 ## Sign-Off
 
 - [x] Founder: OK the design above and the Cookie Policy text (F1). 2026-12-16.
-- [ ] After merge: apply `20261221000000_page_visit_retention.sql` to staging, then prod, and confirm the cron job (F5).
+- [x] After merge: apply `20261221000000_page_visit_retention.sql` to staging, then prod, and confirm the cron job (F5). Done 2026-12-16; F5 verified on both.
 - [ ] Counsel, when engaged: F1 notice question and F4.

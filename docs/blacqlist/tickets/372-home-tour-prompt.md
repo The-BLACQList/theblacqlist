@@ -1,6 +1,6 @@
 # Ticket 372: Home Page Gets the Small Tour Prompt
 
-**Status:** Open PR. Code only, no migration.
+**Status:** Merged #579 `d6ab6016`. Code only, no migration.
 
 ## Why
 

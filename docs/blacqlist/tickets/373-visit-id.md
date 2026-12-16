@@ -1,6 +1,6 @@
 # Ticket 373: Anonymous Visit Id on Page Visits
 
-**Status:** Open PR. Code, one migration (retention job only), Cookie Policy text.
+**Status:** Merged #578 `a5b2804a`. Migration applied staging then prod 2026-12-16; `purge-page-visits` checked in `cron.job` on both. Code, one migration (retention job only), Cookie Policy text.
 
 ## Why
 
@@ -26,7 +26,7 @@ Not changed: `page_view` and every owner count (dashboard, nightly rollup, insig
 ## Founder Steps
 
 1. Sign off the privacy review (design + Cookie Policy text).
-2. After merge: apply the migration to staging, then prod; confirm `purge-page-visits` in `cron.job`.
+2. ~~After merge: apply the migration to staging, then prod; confirm `purge-page-visits` in `cron.job`.~~ Done 2026-12-16 (SQL file, same MD5 on both; not in the migration ledger, like the earlier drifted ones).
 
 ## Check
 
