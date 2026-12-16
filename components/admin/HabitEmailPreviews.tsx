@@ -140,6 +140,42 @@ export const HABIT_PREVIEWS: { key: string; subject: string; email: ReactElement
       />
     ),
   },
+  {
+    // Shop round 2, 2c: the same note for a page that sells.
+    key: 'owner-weekly-shop',
+    subject: ownerWeeklySubject('Sweet Auburn Bakery'),
+    email: (
+      <OwnerWeeklyEmail
+        data={{
+          pageName: 'Sweet Auburn Bakery',
+          stats: { views: 128, saves: 9 },
+          shop: {
+            toShip: 2,
+            firstShip: 'Ship by Tomorrow',
+            sales: { orders: 5, total: '$142.50' },
+            low: [
+              { name: 'Sweet Potato Pie Spice', left: 2, href: `${SITE}/dashboard/products` },
+              { name: 'Peach Cobbler Jam', left: 4, href: `${SITE}/dashboard/products` },
+            ],
+            moreLow: 0,
+            soldOut: [{ name: 'Pound Cake Gift Tin', href: `${SITE}/dashboard/products` }],
+            moreSoldOut: 0,
+            ordersHref: `${SITE}/dashboard/orders`,
+            lowHref: `${SITE}/dashboard/products?tab=low_stock`,
+            soldOutHref: `${SITE}/dashboard/products?tab=sold_out`,
+          },
+          waiting: [],
+          oneThing: {
+            label: 'Post an Update',
+            detail: 'Share a special, an event or something new. It stays on your page for up to 30 days.',
+            href: `${SITE}/dashboard/posts`,
+          },
+        }}
+        buttonUrl={`${SITE}/dashboard`}
+        footer={footer('owner_weekly')}
+      />
+    ),
+  },
 ]
 
 export async function HabitEmailPreviews() {

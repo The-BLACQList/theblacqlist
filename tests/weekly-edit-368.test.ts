@@ -289,7 +289,7 @@ describe('the owner weekly note', () => {
 describe('the copy', () => {
   const BANNED = [/verified/i, /confirmed/i, /\ball\b/i, /\bevery\b/i, /\bonly\b/i, /100%/, /—/, /[()]/]
 
-  it.each(['weekly-edit', 'owner-weekly'])('%s has none of the banned words', async (key) => {
+  it.each(['weekly-edit', 'owner-weekly', 'owner-weekly-shop'])('%s has none of the banned words', async (key) => {
     const p = HABIT_PREVIEWS.find((x) => x.key === key)!
     expect(p).toBeTruthy()
     const text = await render(p.email, { plainText: true })
