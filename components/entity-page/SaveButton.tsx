@@ -5,6 +5,12 @@ import { usePathname, useRouter } from 'next/navigation'
 import { Bookmark } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { SavedToast, showsSavedToast } from '@/components/ui/saved-toast'
+import {
+  announceSavedChange,
+  claimPendingSave,
+  onSavedChange,
+  signInForSave,
+} from '@/lib/saves/pendingSave'
 
 /** How long the failure ring and its message stay up before clearing. */
 const FAILURE_MS = 4000
@@ -105,7 +111,7 @@ export function SaveButton({
     failTimer.current = setTimeout(() => setFailed(false), FAILURE_MS)
   }
 
-  function toggle() {
+  function toggle({ resumed = false }: { resumed?: boolean } = {}) {
     if (isPending) return
     const next = !saved
     setSaved(next) // optimistic update
@@ -121,15 +127,21 @@ export function SaveButton({
             body: JSON.stringify({ listing_id: listingId }),
           })
           if (!res.ok) {
-            // Redirect to sign-in if unauthenticated
+            // Signed out: sign in, then come back and finish this Save. A
+            // resumed Save that is still signed out stops quietly, never loops.
             if (res.status === 401) {
-              const currentUrl = window.location.pathname + window.location.search
-              window.location.href = `/sign-in?next=${encodeURIComponent(currentUrl)}&action=save&listing_id=${listingId}`
+              if (resumed) {
+                setSaved(false)
+                setMessage('')
+                return
+              }
+              window.location.href = signInForSave(listingId)
               return
             }
             rollback(next)
             return
           }
+          announceSavedChange(listingId, true)
           if (showsSavedToast(pathname)) setToast(true)
         } else {
           setToast(false)
@@ -138,6 +150,7 @@ export function SaveButton({
             rollback(next)
             return
           }
+          announceSavedChange(listingId, false)
         }
         // Only after the server actually accepted the change — a rolled-back
         // toggle must not refresh, or the stale server state would overwrite
@@ -148,6 +161,20 @@ export function SaveButton({
       }
     })
   }
+
+  // Ticket 370: keep every Save button for this listing in step, and finish a
+  // Save that sign-in interrupted (lib/saves/pendingSave.ts).
+  useEffect(() => onSavedChange(listingId, setSaved), [listingId])
+  useEffect(() => {
+    // After mount, and claimed inside the timer: a dev double-mount clears the
+    // first timer before it runs, so the one-shot claim is never wasted.
+    const timer = setTimeout(() => {
+      if (claimPendingSave(listingId) && !initialSaved) toggle({ resumed: true })
+    }, 0)
+    return () => clearTimeout(timer)
+    // Mount only: the claim is one-shot by design.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // Polite live region announces the save/unsave outcome to screen readers
   // (matches SaveIconButton). The button's aria-label is unaffected.
@@ -167,7 +194,7 @@ export function SaveButton({
       <>
         <button
           type="button"
-          onClick={toggle}
+          onClick={() => toggle()}
           disabled={isPending}
           // Product anchor — see the note on the pill variant below.
           data-tour="save-listing"
@@ -188,7 +215,7 @@ export function SaveButton({
       <>
         <button
           type="button"
-          onClick={toggle}
+          onClick={() => toggle()}
           disabled={isPending}
           // `data-tour` is a PRODUCT ANCHOR, not a test hook: the Tester Tour
           // rail spotlights this control by that name. It is deliberately not
@@ -220,7 +247,7 @@ export function SaveButton({
     <>
       <button
         type="button"
-        onClick={toggle}
+        onClick={() => toggle()}
         disabled={isPending}
         // Product anchor — see the note on the pill variant above.
         data-tour="save-listing"

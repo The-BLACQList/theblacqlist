@@ -10,6 +10,8 @@ import { signUpAction } from '@/lib/actions/auth/signUp'
 import { PASSWORD_MIN_LENGTH } from '@/lib/auth/password-policy'
 import { PasswordChecklist } from '@/components/security/PasswordChecklist'
 import { TurnstileWidget } from '@/components/security/TurnstileWidget'
+import { ResendConfirmation } from '@/components/auth/ResendConfirmation'
+import { nextImpliesOwner } from '@/lib/services/auth/signupResume'
 import { cn } from '@/lib/utils'
 
 // [Decision — founder, 2026-10-15: two choices, not six. Every non-supporter
@@ -54,7 +56,11 @@ function SignUpContent() {
 
   const [state, action] = useActionState(signUpAction, null)
   const [showPassword, setShowPassword] = useState(false)
-  const [selectedRole, setSelectedRole] = useState<RoleValue>('supporter')
+  // Ticket 370: someone sent here from a claim, add-business or dashboard page
+  // is here for their business.
+  const [selectedRole, setSelectedRole] = useState<RoleValue>(() =>
+    nextImpliesOwner(next) ? 'owner' : 'supporter'
+  )
   // CONTROLLED on purpose (debt ⑰). React 19 resets an uncontrolled
   // <form action={…}> once the action resolves, so an uncontrolled sign-up
   // form throws away the name and email every time the server rejects the
@@ -92,8 +98,12 @@ function SignUpContent() {
           .
         </p>
         <p className="font-subhead text-sm text-charcoal-soft mt-2">
-          Didn&apos;t receive it? Check your spam folder.
+          Didn&apos;t receive it? Check your spam folder, or send it again.
         </p>
+        <ResendConfirmation
+          initialEmail={'email' in state ? state.email : ''}
+          className="mt-6"
+        />
         <p className="font-subhead text-xs text-charcoal-faint mt-6">
           Already verified?{' '}
           <Link

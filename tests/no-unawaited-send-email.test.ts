@@ -35,7 +35,8 @@ describe('email sends', () => {
   })
 
   it.each([
-    'lib/actions/auth/signUp.ts',
+    // Ticket 370: the welcome email moved here from signUp.ts.
+    'lib/actions/account/setOnboardingRole.ts',
     'lib/actions/claims/createClaim.ts',
     'lib/actions/owner/submitVerificationRequest.ts',
   ])('%s sends its email in after()', (file) => {

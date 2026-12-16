@@ -97,6 +97,6 @@ describe('OnboardingFlow falls back to the saved role', () => {
 
   it('still routes owners to the listing path', () => {
     expect(flowSrc).toMatch(/isOwner\s*=\s*roleParam === 'owner'/)
-    expect(flowSrc).toContain("handleFinalSubmit('/add-business')")
+    expect(flowSrc).toContain("handleFinalSubmit(ownerDestination('/add-business'))")
   })
 })

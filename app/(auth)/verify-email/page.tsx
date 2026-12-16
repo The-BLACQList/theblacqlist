@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { Mail } from 'lucide-react'
 
+import { ResendConfirmation } from '@/components/auth/ResendConfirmation'
+
 interface VerifyEmailPageProps {
   searchParams: Promise<{ email?: string }>
 }
@@ -31,6 +33,8 @@ export default async function VerifyEmailPage({ searchParams }: VerifyEmailPageP
         <br />
         Didn&apos;t receive it? Check your spam folder.
       </p>
+
+      <ResendConfirmation initialEmail={email ?? ''} className="mt-6" />
 
       <div className="mt-8 flex flex-col gap-3">
         <Link

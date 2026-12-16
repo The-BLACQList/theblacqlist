@@ -166,6 +166,11 @@ export function EntityReviewsSection({ entity, userId, isOwner, hasReviewed }: P
   const canReview = !!userId && !isOwner && !hasReviewed
   const hasReviews = entity.reviews && entity.reviews.length > 0
   const replyHelp = isOwner ? reviewReplyHelp(entity.tier) : null
+  // Ticket 370: sign-in comes back with the review form open
+  // (ReviewFormDisclosure opens on #write-review).
+  const signInToReview = `/sign-in?next=${encodeURIComponent(
+    `${buildEntityUrl(entity.entity_type, entity.city?.slug, entity.slug)}#write-review`
+  )}`
 
   // [Decision — founder, 2026-10-15: a signed-out visitor on a listing with no
   // reviews used to see nothing. Give them a reason to sign in.] Signed-in
@@ -173,7 +178,6 @@ export function EntityReviewsSection({ entity, userId, isOwner, hasReviewed }: P
   // nothing, as before.
   if (!hasReviews && !canReview) {
     if (userId) return null
-    const returnTo = buildEntityUrl(entity.entity_type, entity.city?.slug, entity.slug)
     return (
       <section aria-labelledby="reviews-heading" className="bg-white py-12 md:py-16">
         <div className="max-w-7xl mx-auto w-full px-4 md:px-6 lg:px-8">
@@ -184,7 +188,7 @@ export function EntityReviewsSection({ entity, userId, isOwner, hasReviewed }: P
             No reviews yet. Been here?
           </h2>
           <Link
-            href={`/sign-in?next=${encodeURIComponent(returnTo)}`}
+            href={signInToReview}
             className="inline-flex min-h-11 items-center font-subhead text-sm font-semibold text-brand-black underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-black/40"
           >
             Sign In to Write the First One
@@ -286,6 +290,17 @@ export function EntityReviewsSection({ entity, userId, isOwner, hasReviewed }: P
               hasReviews={hasReviews}
             />
           </div>
+        )}
+
+        {/* Ticket 370: signed-out visitors used to lose the way to review once
+            a listing had reviews. */}
+        {!userId && hasReviews && (
+          <Link
+            href={signInToReview}
+            className="inline-flex min-h-11 items-center font-subhead text-sm font-semibold text-brand-black underline underline-offset-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-black/40"
+          >
+            Sign In to Write a Review
+          </Link>
         )}
       </div>
     </section>

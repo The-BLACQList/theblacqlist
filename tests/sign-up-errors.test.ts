@@ -205,7 +205,9 @@ describe('signUpAction', () => {
     expect(h.events).toHaveLength(0)
   })
 
-  it('succeeds and sends the welcome email for a genuinely new account', async () => {
+  // Ticket 370: the welcome email waits for onboarding (setOnboardingRole.ts),
+  // so sign-up itself sends nothing.
+  it('succeeds without a welcome email for a genuinely new account', async () => {
     h.signUpResult = {
       data: { user: { identities: [{ id: 'identity-1' }] }, session: null },
       error: null,
@@ -218,7 +220,7 @@ describe('signUpAction', () => {
     delete process.env.COMING_SOON_MODE
 
     expect(state).toEqual({ success: true, email: 'someone@example.test' })
-    expect(h.emailsSent).toHaveLength(1)
+    expect(h.emailsSent).toHaveLength(0)
     // The event carries no email and no user id.
     expect(h.events).toEqual([
       {

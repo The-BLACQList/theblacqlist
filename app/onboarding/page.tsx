@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 
 import { normalizeOnboardingRole } from '@/lib/auth/onboardingRole'
 import { createClient } from '@/lib/supabase/server'
+import { savedSignupNext } from '@/lib/services/auth/signupResume'
 import { OnboardingFlow } from './_components/OnboardingFlow'
 
 export default async function OnboardingPage() {
@@ -18,7 +19,7 @@ export default async function OnboardingPage() {
 
   return (
     <Suspense>
-      <OnboardingFlow savedRole={savedRole} />
+      <OnboardingFlow savedRole={savedRole} savedNext={savedSignupNext(user)} />
     </Suspense>
   )
 }
