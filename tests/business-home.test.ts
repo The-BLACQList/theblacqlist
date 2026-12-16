@@ -6,6 +6,7 @@ import {
   formatCount,
   needsYouItems,
   pageChecklist,
+  descriptionDone,
   sparkPoints,
   statusLabel,
 } from '@/lib/dashboard/home'
@@ -42,6 +43,12 @@ describe('needsYouItems', () => {
     expect(items[3]!.detail).toBe('2 customers are waiting for you to confirm a purchase.')
   })
 
+  it('tells a Free owner that replying comes with Starter (ticket 371)', () => {
+    const [item] = needsYouItems({ ...base, reviewsToAnswer: 2, canReply: false })
+    expect(item!.label).toBe('Read New Reviews')
+    expect(item!.detail).toBe('2 reviews have no reply yet. Replying comes with Starter.')
+  })
+
   it('skips review replies when the page has no public address', () => {
     expect(needsYouItems({ ...base, reviewsToAnswer: 2, publicUrl: null })).toEqual([])
   })
@@ -71,11 +78,32 @@ describe('pageChecklist', () => {
       description: true,
       contact: false,
       cta: true,
-      seoTitle: true,
     })
     expect(items[0]!.label).toBe('Add a Cover Photo')
-    expect(items.filter((i) => i.done)).toHaveLength(4)
+    expect(items.filter((i) => i.done)).toHaveLength(3)
     expect(items.find((i) => !i.done)!.key).toBe('cover')
+  })
+
+  it('has no search title step and points each step at its edit section (374)', () => {
+    const items = pageChecklist({
+      cover: true,
+      tagline: true,
+      description: false,
+      contact: true,
+      cta: true,
+    })
+    expect(items.map((i) => i.label)).not.toContain('Set a Search Title')
+    expect(items).toHaveLength(5)
+    expect(items.find((i) => !i.done)).toMatchObject({ key: 'description', anchor: '#about' })
+    expect(items.find((i) => i.key === 'cover')!.anchor).toBe('#photos')
+    expect(items.find((i) => i.key === 'cta')!.anchor).toBe('#main-button')
+  })
+
+  it('counts the About as done at 100+ characters, like the editor (374)', () => {
+    expect(descriptionDone('Short.')).toBe(false)
+    expect(descriptionDone(null)).toBe(false)
+    expect(descriptionDone('x'.repeat(100))).toBe(true)
+    expect(descriptionDone(`  ${'x'.repeat(99)}  `)).toBe(false)
   })
 })
 

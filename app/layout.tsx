@@ -12,6 +12,7 @@ import { ReportProblemMount } from '@/components/feedback/ReportProblemMount'
 import { AssistantMount } from '@/components/assistant/AssistantMount'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/next'
+import { VisitBeacon } from '@/components/analytics/VisitBeacon'
 import { DEFAULT_OG_IMAGE } from '@/lib/seo/share'
 
 // Both faces are self-hosted from app/fonts (latin subset, variable weight,
@@ -116,6 +117,8 @@ export default function RootLayout({
         <Suspense fallback={null}>
           <SiteTourMount />
         </Suspense>
+        {/* Anonymous visit count (ticket 373): path + tab id, no account. */}
+        <VisitBeacon />
         <Analytics />
         <SpeedInsights />
       </body>

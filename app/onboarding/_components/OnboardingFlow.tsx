@@ -35,16 +35,21 @@ interface OnboardingFlowProps {
    * this is the ordinary case, not the fallback.
    */
   savedRole?: OnboardingRole
+  /**
+   * Ticket 370: where the person was going when sign-up interrupted them, kept
+   * on the account at sign-up (lib/services/auth/signupResume.ts). Used when
+   * the URL carries no ?next=, which is the ordinary case after the confirm
+   * email.
+   */
+  savedNext?: string | null
 }
 
-export function OnboardingFlow({ savedRole }: OnboardingFlowProps) {
+export function OnboardingFlow({ savedRole, savedNext }: OnboardingFlowProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
   const roleParam = searchParams.get('role') ?? savedRole ?? 'supporter'
-  const next = searchParams.get('next') ?? ''
-  const action = searchParams.get('action') ?? ''
-  const listingId = searchParams.get('listing_id') ?? ''
+  const next = searchParams.get('next') ?? savedNext ?? ''
 
   const isOwner = roleParam === 'owner'
 
@@ -62,6 +67,16 @@ export function OnboardingFlow({ savedRole }: OnboardingFlowProps) {
     if (safe) return safe
     if (isOwner) return '/claim'
     return '/account/saved'
+  }
+
+  // The owner buttons name a section. When the person was already headed
+  // somewhere inside it (a claim with ?plan=, say), keep that page.
+  function ownerDestination(section: '/claim' | '/add-business') {
+    const safe = safeNextOrNull(next)
+    const rest = safe?.startsWith(section) ? safe.slice(section.length) : null
+    if (safe && rest !== null && (rest === '' || /^[/?#]/.test(rest))) return safe
+    // Ticket 374: "Add my business" already says which kind, so skip the chooser.
+    return section === '/add-business' ? '/add-business?as=business' : section
   }
 
   // Every exit builds its form data here, so the place is always saved.
@@ -94,13 +109,9 @@ export function OnboardingFlow({ savedRole }: OnboardingFlowProps) {
     // Best-effort: a failed save never blocks the redirect.
     await setOnboardingRoleAction(null, buildFormData()).catch(() => null)
 
-    const dest = overrideDest ?? getPostOnboardingDestination()
-
-    if (!overrideDest && action === 'save' && listingId && dest.startsWith('/')) {
-      router.push(`${dest}?_save=${listingId}${next ? `&_from=${encodeURIComponent(next)}` : ''}`)
-    } else {
-      router.push(dest)
-    }
+    // A Save interrupted by sign-up finishes on the listing itself: its `next`
+    // carries ?pending_save= (lib/saves/pendingSave.ts).
+    router.push(overrideDest ?? getPostOnboardingDestination())
   }
 
   return (
@@ -191,7 +202,7 @@ export function OnboardingFlow({ savedRole }: OnboardingFlowProps) {
               <div className="flex flex-col gap-3">
                 <button
                   type="button"
-                  onClick={() => void handleFinalSubmit('/claim')}
+                  onClick={() => void handleFinalSubmit(ownerDestination('/claim'))}
                   className="flex items-center gap-4 rounded-xl border border-charcoal/20 p-4 hover:border-brand-black hover:bg-pale-lavender/40 transition-colors cursor-pointer text-left"
                 >
                   <div className="flex-shrink-0 w-10 h-10 rounded-full bg-pale-lavender flex items-center justify-center">
@@ -209,7 +220,7 @@ export function OnboardingFlow({ savedRole }: OnboardingFlowProps) {
 
                 <button
                   type="button"
-                  onClick={() => void handleFinalSubmit('/add-business')}
+                  onClick={() => void handleFinalSubmit(ownerDestination('/add-business'))}
                   className="flex items-center gap-4 rounded-xl border border-charcoal/20 p-4 hover:border-brand-black hover:bg-pale-lavender/40 transition-colors cursor-pointer text-left"
                 >
                   <div className="flex-shrink-0 w-10 h-10 rounded-full bg-pale-lavender flex items-center justify-center">

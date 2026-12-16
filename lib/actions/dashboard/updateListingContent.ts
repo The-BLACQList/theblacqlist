@@ -11,9 +11,12 @@ import { parseWeeklyHours } from '@/lib/listings/hours'
 import { markSuggestionUsed } from '@/lib/ai/markUsed'
 import { isFoundedYear, isPriceRange } from '@/lib/listings/facts'
 import type { WeeklyHours } from '@/types'
+import { withWebsiteScheme } from '@/lib/listings/websiteUrl'
 
 export type UpdateListingContentState =
-  | { success: true; savedAt: string }
+  // Ticket 374: noPin when a street address was saved but could not be placed
+  // on the map, so the owner hears about it instead of losing the pin quietly.
+  | { success: true; savedAt: string; noPin?: true }
   | { error: string }
   | null
 
@@ -87,7 +90,7 @@ export async function updateListingContentAction(
   const description = formData.get('description')?.toString().replace(/\r\n?/g, '\n').trim()
   const phone = formData.get('phone')?.toString().trim()
   const email = formData.get('email')?.toString().trim()
-  const websiteUrl = formData.get('website_url')?.toString().trim()
+  const websiteUrl = withWebsiteScheme(formData.get('website_url')?.toString().trim())
   const addressLine1 = formData.get('address_line_1')?.toString().trim()
   const addressLine2 = formData.get('address_line_2')?.toString().trim()
   const state = formData.get('state')?.toString().trim()
@@ -147,11 +150,13 @@ export async function updateListingContentAction(
   if (addressLine1 !== undefined) detailsUpdate.address_line_1 = addressLine1 || null
   // Geocode on address change so the listing gets a map pin. Failure-tolerant:
   // a null result just means no pin (see lib/listings/geocode.ts).
+  let noPin = false
   if (addressLine1 !== undefined) {
     if (addressLine1) {
       const geo = await geocodeAddress({ address: addressLine1, state, zip })
       detailsUpdate.lat = geo?.lat ?? null
       detailsUpdate.lng = geo?.lng ?? null
+      noPin = !geo
     } else {
       detailsUpdate.lat = null
       detailsUpdate.lng = null
@@ -293,5 +298,5 @@ export async function updateListingContentAction(
     }
   }
 
-  return { success: true, savedAt: now }
+  return noPin ? { success: true, savedAt: now, noPin: true } : { success: true, savedAt: now }
 }

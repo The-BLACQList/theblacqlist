@@ -60,7 +60,9 @@ export function resolveListingMessaging(input: ResolveListingMessagingInput): Li
   }
   if (!viewerId) {
     return input.messagingEnabled
-      ? { mode: 'sign_in', href: `/sign-in?next=${encodeURIComponent(input.listingPath)}` }
+      ? // Ticket 370: come back with the composer open (MessageComposer opens
+        // on COMPOSE_HASH).
+        { mode: 'sign_in', href: `/sign-in?next=${encodeURIComponent(input.listingPath + COMPOSE_HASH)}` }
       : { mode: 'unavailable', href: null }
   }
   if (input.restricted) return { mode: 'unavailable', href: null }

@@ -3,7 +3,8 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { Plus, Users } from 'lucide-react'
 
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import {
   PERSONAL_SPEND_MONTHS,
   buildCategoryBreakdown,
@@ -43,10 +44,7 @@ export const metadata: Metadata = { title: 'My Spending' }
  * the number never looks like a bug to someone who opted out.
  */
 export default async function MySpendingPage() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getRequestUser()
   if (!user) redirect('/sign-in?next=/account/spending')
 
   const serviceClient = createServiceClient()

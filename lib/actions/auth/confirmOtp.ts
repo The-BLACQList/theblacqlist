@@ -8,6 +8,8 @@ import {
   parseConfirmLinkType,
 } from '@/lib/services/auth/confirmLink'
 import { safeNext } from '@/lib/services/auth/safeNext'
+import { postSignInDestination } from '@/lib/services/auth/onboarding'
+import { ownsAnyPage } from '@/lib/messaging/loaders'
 
 // Confirms a password-reset (recovery) or sign-up (signup/email) link via
 // token_hash + verifyOtp. Unlike the PKCE `?code` exchange, verifyOtp needs NO
@@ -26,15 +28,20 @@ export async function confirmOtpAction(formData: FormData): Promise<void> {
     redirect(failureRedirectFor(type))
   }
 
-  // Ticket 305: only a path on this site (no `/\host`, `//host` or scheme).
-  const next = safeNext(nextRaw, defaultNextFor(type))
-
   const supabase = await createClient()
-  const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash })
+  const { data, error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash })
 
-  if (error) {
+  if (error || !data.user) {
     redirect(failureRedirectFor(type))
   }
 
-  redirect(next)
+  // Ticket 376: an emailed sign-in link lands where a password sign-in would
+  // (signIn.ts): `next` if safe, else onboarding, Business Home or Account.
+  if (type === 'magiclink') {
+    const ownsPages = await ownsAnyPage(supabase, data.user.id).catch(() => false)
+    redirect(postSignInDestination(nextRaw, data.user, ownsPages))
+  }
+
+  // Ticket 305: only a path on this site (no `/\host`, `//host` or scheme).
+  redirect(safeNext(nextRaw, defaultNextFor(type)))
 }

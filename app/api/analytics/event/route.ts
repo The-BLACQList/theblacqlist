@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit'
 import { trackServerEvent } from '@/lib/analytics/server'
-import { VALID_EVENT_NAMES } from '@/lib/analytics/constants'
+import { ANALYTICS_EVENTS, VALID_EVENT_NAMES } from '@/lib/analytics/constants'
+import { isVisitId, visitPath } from '@/lib/analytics/visitPath'
 
 const MAX_PROPERTIES_BYTES = 5 * 1024 // 5 KB
 
@@ -69,6 +70,17 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         { status: 400 }
       )
     }
+  }
+
+  // Ticket 373: a page visit keeps only the visit id and a cleaned path. It is
+  // never tied to an account, so it skips the user lookup below. A bad id or
+  // path is dropped quietly (200), like any analytics failure.
+  if (event_name === ANALYTICS_EVENTS.PAGE_VISIT) {
+    const path = visitPath((properties as Record<string, unknown> | null | undefined)?.path)
+    if (isVisitId(session_id) && path) {
+      trackServerEvent({ event_name, session_id, properties: { path } })
+    }
+    return NextResponse.json({ data: { success: true } })
   }
 
   // Best-effort user_id from session — no session is OK

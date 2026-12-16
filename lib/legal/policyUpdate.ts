@@ -93,7 +93,8 @@ export const PRIVACY_PROVIDERS_UPDATE = {
  * Change it if this text goes live on a later day.
  */
 export const COOKIE_POLICY_UPDATE = {
-  postedOnLabel: 'November 20, 2026',
+  // Ticket 373 added Page Visits (blacq_sid). Was 'November 20, 2026' (ticket 234).
+  postedOnLabel: 'December 16, 2026',
 } as const
 
 /**

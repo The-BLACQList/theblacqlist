@@ -4,6 +4,10 @@
 export const ANALYTICS_EVENTS = {
   // ── Discovery ────────────────────────────────────────────────────────────
   PAGE_VIEW: 'page_view',
+  // Ticket 373: any page, from the browser, with the tab's anonymous visit id.
+  // No entity, no user_id (the route drops it), properties { path } only, cut
+  // by visitPath. page_view stays the listing count owners see.
+  PAGE_VISIT: 'page_visit',
   SEARCH_PERFORMED: 'search_performed',
   FILTER_APPLIED: 'filter_applied',
   COLLECTION_VIEWED: 'collection_viewed',

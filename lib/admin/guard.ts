@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import type { Json } from '@/lib/supabase/types'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -46,10 +47,7 @@ export function highestAdminRole(roles: readonly string[]): AdminRole | null {
 // For Server Components and layouts — redirects on failure.
 // Never call from inside a server action.
 export async function requireAdmin(): Promise<AdminSession> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getRequestUser()
 
   if (!user) redirect('/sign-in?next=/admin')
 

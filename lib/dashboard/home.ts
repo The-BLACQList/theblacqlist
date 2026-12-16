@@ -4,6 +4,8 @@
 // for the page picked in the menu: what needs me, how am I doing, and what
 // should I do next. Pure helpers here; the reads are in homeData.ts.
 
+import { FINISH_ITEMS } from '@/lib/listings/finishItems'
+
 export interface NeedsYouInput {
   pageId: string
   /** Unread messages. Undefined when messaging is off. */
@@ -18,6 +20,8 @@ export interface NeedsYouInput {
   publicUrl: string | null
   /** 'pending' while staff review a new page. */
   status: string | null
+  /** Replying to reviews is a Starter+ feature. False on Free: the item says so. */
+  canReply?: boolean
 }
 
 export interface NeedsYouItem {
@@ -63,8 +67,11 @@ export function needsYouItems(input: NeedsYouInput): NeedsYouItem[] {
   if (input.reviewsToAnswer > 0 && input.publicUrl) {
     items.push({
       key: 'reviews',
-      label: 'Reply to Reviews',
-      detail: `${plural(input.reviewsToAnswer, 'review has', 'reviews have')} no reply yet.`,
+      label: input.canReply === false ? 'Read New Reviews' : 'Reply to Reviews',
+      detail:
+        input.canReply === false
+          ? `${plural(input.reviewsToAnswer, 'review has', 'reviews have')} no reply yet. Replying comes with Starter.`
+          : `${plural(input.reviewsToAnswer, 'review has', 'reviews have')} no reply yet.`,
       href: `${input.publicUrl}#reviews-heading`,
       count: input.reviewsToAnswer,
     })
@@ -87,13 +94,24 @@ export interface ChecklistInput {
   description: boolean
   contact: boolean
   cta: boolean
-  seoTitle: boolean
 }
 
 export interface ChecklistItem {
   key: keyof ChecklistInput
   label: string
   done: boolean
+  /** Ticket 374: the edit page section for this step (the strength meter's anchors). */
+  anchor: string
+}
+
+/**
+ * Ticket 374: the editor counts an About of 100+ characters, so Home does too.
+ * Otherwise Home said "done" while the editor still listed it.
+ */
+export const DESCRIPTION_MIN = 100
+
+export function descriptionDone(description: string | null | undefined): boolean {
+  return (description?.trim().length ?? 0) >= DESCRIPTION_MIN
 }
 
 /**
@@ -101,14 +119,21 @@ export interface ChecklistItem {
  * the business looks everywhere else on the site.
  */
 export function pageChecklist(input: ChecklistInput): ChecklistItem[] {
-  return [
-    { key: 'cover', label: 'Add a Cover Photo', done: input.cover },
-    { key: 'tagline', label: 'Write a Tagline', done: input.tagline },
-    { key: 'description', label: 'Describe Your Business', done: input.description },
-    { key: 'contact', label: 'Add a Phone or Website', done: input.contact },
-    { key: 'cta', label: 'Choose Your Main Button', done: input.cta },
-    { key: 'seoTitle', label: 'Set a Search Title', done: input.seoTitle },
+  // Ticket 374: "Set a Search Title" is gone. Pages without one already use
+  // their name in search results, so it read as a chore with no payoff.
+  const steps: Array<[keyof ChecklistInput, string]> = [
+    ['cover', 'Add a Cover Photo'],
+    ['tagline', 'Write a Tagline'],
+    ['description', 'Describe Your Business'],
+    ['contact', 'Add a Phone or Website'],
+    ['cta', 'Choose Your Main Button'],
   ]
+  return steps.map(([key, label]) => ({
+    key,
+    label,
+    done: input[key],
+    anchor: FINISH_ITEMS[key]?.anchor ?? '#basics',
+  }))
 }
 
 /** Title Case status words for the header chip. */

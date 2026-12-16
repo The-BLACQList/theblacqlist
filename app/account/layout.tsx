@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { SignedInFrame } from '@/components/account/SignedInFrame'
 import { loadShellData } from '@/lib/account/shellData'
 
@@ -8,10 +9,7 @@ import { loadShellData } from '@/lib/account/shellData'
  * menu the /dashboard pages use. Sub-pages render content only.
  */
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
 
   if (!user) redirect('/sign-in?next=/account')
 

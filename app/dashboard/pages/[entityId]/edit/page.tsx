@@ -32,6 +32,7 @@ import { OwnerShareButton } from '@/components/dashboard/OwnerShareButton'
 import { loadOwnerWhereSold } from '@/lib/listings/whereSoldOwner'
 import { itemHelp } from '@/lib/ai/itemHelpServer'
 import { loadPageLookPanel } from '@/lib/entity-page/page-look'
+import { statusLabel } from '@/lib/dashboard/home'
 
 interface Props {
   params: Promise<{ entityId: string }>
@@ -96,7 +97,7 @@ export default async function EditPage({ params, searchParams }: Props) {
                       : 'bg-charcoal/10 text-charcoal-soft'
                 }`}
               >
-                {listing.status}
+                {statusLabel(listing.status)}
               </span>
               <span className="font-subhead text-xs text-amber">Event</span>
             </div>
@@ -223,7 +224,7 @@ export default async function EditPage({ params, searchParams }: Props) {
                       : 'bg-charcoal/10 text-charcoal-soft'
                 }`}
               >
-                {listing.status}
+                {statusLabel(listing.status)}
               </span>
               <span className="font-subhead text-xs text-amber">Job</span>
             </div>
@@ -365,7 +366,7 @@ export default async function EditPage({ params, searchParams }: Props) {
                     : 'bg-charcoal/10 text-charcoal-soft'
               }`}
             >
-              {listing.status}
+              {statusLabel(listing.status)}
             </span>
             {cityB && <p className="font-body text-xs text-charcoal-soft">{cityB.name}</p>}
           </div>

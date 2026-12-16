@@ -161,8 +161,9 @@ function DoorButtons({ center = false, tour = false }: { center?: boolean; tour?
           →
         </span>
       </Link>
+      {/* Ticket 374: the button already says business, so skip the chooser. */}
       <Link
-        href="/add-business"
+        href="/add-business?as=business"
         className={PILL_LINE}
         data-site-tour={tour ? 'owner-add' : undefined}
       >

@@ -29,7 +29,6 @@ const STEP_WHY: Record<keyof ChecklistInput, string> = {
   description: 'A few sentences on what you offer and who you serve.',
   contact: 'Give people a way to reach you before they visit.',
   cta: 'Pick what the main button on your page does.',
-  seoTitle: 'The title search engines show for your page.',
 }
 
 const DAY_MS = 86_400_000

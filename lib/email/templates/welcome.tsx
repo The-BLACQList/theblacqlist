@@ -13,12 +13,16 @@ import {
 interface WelcomeEmailProps {
   displayName: string
   siteUrl?: string
+  /** Ticket 370: owners get a business-first button. Defaults to supporter. */
+  role?: 'supporter' | 'owner'
 }
 
 export function WelcomeEmail({
   displayName,
   siteUrl = 'https://theblacqlist.com',
+  role = 'supporter',
 }: WelcomeEmailProps) {
+  const isOwner = role === 'owner'
   return (
     <Html lang="en">
       <Head />
@@ -37,24 +41,49 @@ export function WelcomeEmail({
               You&apos;re now part of the national directory for Black-owned businesses, built by
               community and powered by culture.
             </Text>
-            <Text style={paragraph}>
-              Start by exploring businesses in your city, saving your favorites, and leaving reviews
-              for places you love. Every interaction helps the community grow.
-            </Text>
+            {isOwner ? (
+              <>
+                <Text style={paragraph}>
+                  Start by finding your business on The BLACQList and claiming it, or add it if
+                  it&apos;s not listed yet. Your page is free, and it helps the community find you.
+                </Text>
 
-            <Button href={`${siteUrl}/discover`} style={button}>
-              Explore Businesses
-            </Button>
+                <Button href={`${siteUrl}/claim`} style={button}>
+                  Add or Claim Your Business
+                </Button>
 
-            <Hr style={divider} />
+                <Hr style={divider} />
 
-            <Text style={paragraph}>
-              Own a Black-owned business?{' '}
-              <a href={`${siteUrl}/for-business`} style={link}>
-                Claim your free listing
-              </a>{' '}
-              and get found by the community that wants to support you.
-            </Text>
+                <Text style={paragraph}>
+                  Looking for places to support too?{' '}
+                  <a href={`${siteUrl}/discover`} style={link}>
+                    Explore businesses
+                  </a>{' '}
+                  near you.
+                </Text>
+              </>
+            ) : (
+              <>
+                <Text style={paragraph}>
+                  Start by exploring businesses in your city, saving your favorites, and leaving
+                  reviews for places you love. Every interaction helps the community grow.
+                </Text>
+
+                <Button href={`${siteUrl}/discover`} style={button}>
+                  Explore Businesses
+                </Button>
+
+                <Hr style={divider} />
+
+                <Text style={paragraph}>
+                  Own a Black-owned business?{' '}
+                  <a href={`${siteUrl}/for-business`} style={link}>
+                    Claim your free listing
+                  </a>{' '}
+                  and get found by the community that wants to support you.
+                </Text>
+              </>
+            )}
           </Section>
 
           {/* Footer */}

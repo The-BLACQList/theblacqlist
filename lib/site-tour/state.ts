@@ -122,8 +122,9 @@ export type SiteTourOpening = 'welcome' | 'prompt' | 'none'
 
 /**
  * What a page view gets. The welcome opens on its own only when the first page
- * this visitor ever saw is the home page or For Business; anywhere else gets
- * the small prompt, once (DR-013).
+ * this visitor ever saw is For Business; anywhere else, the home page included,
+ * gets the small prompt, once (DR-013; home changed by ticket 372, founder
+ * 2026-12-16, after 28 of 39 closes came at the full-screen welcome).
  */
 export function decideOpening(input: {
   memory: SiteTourMemory | null
@@ -135,8 +136,9 @@ export function decideOpening(input: {
   if (!memory) return 'none'
   if (memory.seenAt || memory.endedAt || memory.completedAt || accountSeenAt) return 'none'
   const first = memory.firstPath ?? pathname
-  if (!startFor(first)) return 'prompt'
-  return startFor(pathname) ? 'welcome' : 'prompt'
+  return startFor(first) === 'for_business' && startFor(pathname) === 'for_business'
+    ? 'welcome'
+    : 'prompt'
 }
 
 export function startFor(pathname: string): 'home' | 'for_business' | null {

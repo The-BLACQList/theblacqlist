@@ -174,6 +174,18 @@ These variables are not needed for the MVP launch. The subscription/payment flow
 
 ---
 
+## Group F1 — Habit Emails (Ticket 378)
+
+Closed by default. Set in Production only after the founder OKs the habit email copy in `/admin/email-preview`.
+
+| Variable                | Scope                | Server only | Value notes |
+| ----------------------- | -------------------- | ----------- | ----------- |
+| `FEATURE_HABITS`        | Production + Preview | No          | Habit features: Notifications page, Weekly Edit card, habit emails. Closed by default. `false` stops every habit email. |
+| `EMAIL_PREFS_SECRET`    | Production + Preview | **Yes**     | 32+ random characters. Signs one-click unsubscribe links. Unset or short: no habit email is sent. Rotating breaks links already sent. |
+| `SENDER_POSTAL_ADDRESS` | Production + Preview | **Yes**     | Postal address in every habit email footer. Unset: no habit email is sent. |
+
+---
+
 ## Group F2 — Shop / Marketplace (Set at Shop Go-Live)
 
 Set in Preview now for the `staging/shop` rehearsal, and in Production on Shop launch day, per the launch-day runbook ([shop-launch-runbook.md](shop-launch-runbook.md)). Rollback: see `rollback-plan.md`, Shop section.
@@ -189,9 +201,6 @@ Set in Preview now for the `staging/shop` rehearsal, and in Production on Shop l
 | `FEATURE_MARKETPLACE_OPEN`       | Production + Preview | No          | Shows the Shop pages. `true` in Production at go-live, with `FEATURE_CART`. |
 | `FEATURE_SELLER_SETUP`           | Production + Preview | No          | Sellers first (founder 2026-12-15). Opens seller setup (Seller Agreement, payouts, products, review) while the cart and Shop pages stay closed. Closed by default. `true` in Production some days before the Shop opens (runbook Section 4a). Production also needs the final `SELLER_AGREEMENT_VERSION`. |
 | `TURNSTILE_SECRET_KEY` + `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Production + Preview | Secret: **Yes** | Guest checkout abuse check. Real keys in Production before go-live. |
-| `FEATURE_HABITS`                 | Production + Preview | No          | Habit features (ticket 361 on): Notifications page, Weekly Edit card, habit emails. Closed by default. `true` in Production at go-live, only after the founder OKs the email copy in `/admin/email-preview`. `false` stops every habit email. |
-| `EMAIL_PREFS_SECRET`             | Production + Preview | **Yes**     | 32+ random characters. Signs one-click unsubscribe links. Unset or short: no habit email is sent. Rotating breaks links already sent. |
-| `SENDER_POSTAL_ADDRESS`          | Production + Preview | **Yes**     | The postal address in every habit email footer (ticket 365), the same as the launch emails. Unset: no habit email is sent. |
 
 **Platform webhook events to add at go-live** (existing `/api/stripe/webhook` endpoint, live mode): `checkout.session.expired`, `charge.dispute.*`, `refund.created`, `refund.updated`, `refund.failed`, `charge.refund.updated`.
 

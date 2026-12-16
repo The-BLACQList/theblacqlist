@@ -4,6 +4,7 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { communityTotals } from '@/lib/spend/aggregate-privacy'
 import { closeUpLinesFor } from '@/lib/spend/collective-closeup'
 import { readCountedSpend } from '@/lib/spend/counted-spend'
+import { readAllRows } from '@/lib/supabase/read-all'
 import { NESTED_SELECT, mapRow, type RawRow } from '@/lib/listings/query'
 import { attachLevels } from '@/lib/listings/levelRows'
 import { buildEntityUrl } from '@/lib/listings/url'
@@ -83,12 +84,20 @@ export default async function HomePage() {
       .from('categories')
       .select('id, name, slug, parent_id, is_active')
       .order('display_order'),
-    supabase
-      .from('listings')
-      .select('category_id, entity_type, location_type')
-      .eq('status', 'published')
-      .eq('discover_hold', false)
-      .is('deleted_at', null),
+    // Every published page, read page by page (ticket 375): a plain select
+    // stops at the API's 1,000-row cap without saying so, and the door and
+    // tile counts would quietly come up short.
+    readAllRows((afterId, limit) =>
+      supabase
+        .from('listings')
+        .select('id, category_id, entity_type, location_type', { count: 'exact' })
+        .eq('status', 'published')
+        .eq('discover_hold', false)
+        .is('deleted_at', null)
+        .gt('id', afterId)
+        .order('id', { ascending: true })
+        .limit(limit)
+    ),
     // Fresh Finds: newest first, no tier or is_featured gating. `published_at`
     // is nullable, so `created_at` (NOT NULL DEFAULT now()) is the tiebreak
     // floor — same definition of "newest" the search RPC already uses.

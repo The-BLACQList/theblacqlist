@@ -108,7 +108,7 @@ describe('the listing page loader reports every read', () => {
   // (its errors are thrown and reported by the caller's catch).
   const src = readFileSync(join(process.cwd(), 'lib/listings/entityPage.ts'), 'utf8')
   const lines = src.split('\n')
-  const start = lines.findIndex((l) => l.startsWith('export async function getEntityPageFromDB'))
+  const start = lines.findIndex((l) => l.startsWith('async function loadEntityPage'))
   const end = lines.findIndex((l, i) => i > start && l === '}')
 
   it('wraps each read in soft()', () => {
