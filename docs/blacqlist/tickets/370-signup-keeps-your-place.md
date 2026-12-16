@@ -1,6 +1,6 @@
 # Ticket 370: Sign-Up Keeps Your Place
 
-**Status:** IN REVIEW. PR open, waiting for the founder's OK. Code only, no migration, no Supabase dashboard change.
+**Status:** DONE. Merged #568 `0b71958e` 2026-12-15 (founder OK), prod deploy Ready, no errors in runtime logs. Code only, no migration, no Supabase dashboard change.
 
 ## Why
 
