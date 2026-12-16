@@ -1,6 +1,6 @@
 # Ticket 376: Sign In with an Email Link
 
-**Status:** In review. Code only, no migration. One founder step in the Supabase dashboard (below).
+**Status:** Merged #590 `ba2b0255` (founder OK 2026-12-16). Code only, no migration. Magic Link template set on staging and prod 2026-12-16 (below).
 
 ## Why
 
@@ -32,17 +32,16 @@ The link always points at `/auth/callback?flow=sign_in` (plus `&next=…`). That
 - **Today's template (default `{{ .ConfirmationURL }}`):** Supabase verifies, then sends a PKCE `?code` to the callback, which signs the person in. This works only in the browser that asked for the link, like the old sign-up confirm.
 - **After the template step below:** the link carries `token_hash` and `type=magiclink`. The callback forwards it to the `/auth/confirm` interstitial, which verifies only when the person taps Continue. This works on any device, and mail scanners can't use up the link.
 
-## Founder Step (Supabase Dashboard)
+## Magic Link Template (Done 2026-12-16)
 
-Authentication → Emails → **Magic Link**. Change the link to:
+Set on staging, then on prod with the founder's OK, through the Management API. Subject "Your Sign-In Link for The BLACQList". Authentication → Emails → **Magic Link** now links to:
 
 ```
 {{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=magiclink
 ```
 
-- Do staging first, then prod. Prod needs the founder's OK.
 - `{{ .RedirectTo }}` is the callback URL above. It always has a `?`, so the `&` is correct.
-- Until this is done, the link still works, but only when opened in the same browser.
+- Before this, the link worked only in the browser that asked for it.
 
 ## Files
 
@@ -62,4 +61,8 @@ Authentication → Emails → **Magic Link**. Change the link to:
 ## Check
 
 - Typecheck, lint and the full unit suite pass (383 files, 7,397 tests).
-- Not checked on staging yet: a real email round trip. That needs the template step on staging.
+- Local walk against staging with the new template (link from `generateLink`, no email sent): 3 of 3 passed.
+  - With `next`: confirm page, Continue, lands on `next`.
+  - Without `next`: an onboarded supporter lands on Account.
+  - The same link again: "That sign-in link has expired or was already used." with Send a New Link.
+- Not checked: a real inbox round trip on prod.

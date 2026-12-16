@@ -1,6 +1,6 @@
 # Ticket 377: New Review Email
 
-**Status:** In review. Code only, no migration.
+**Status:** Merged #589 `7760b098` (founder OK 2026-12-16). Code only, no migration.
 
 ## Why
 
