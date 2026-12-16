@@ -146,12 +146,37 @@ describe('buildShellGroups', () => {
       flags: { ...flags, shop: false, sellerTools: true },
     })
     const all = allItems(early).map((i) => i.label)
-    expect(all).toEqual(expect.arrayContaining(['Products', 'Sell in the Shop', 'Shop Orders']))
+    expect(labels(early, 'shop')).toEqual(['Shop Home', 'Products', 'Orders', 'Shop Setup'])
     expect(all).not.toContain('Services')
     expect(all).not.toContain('Saved Lists')
     expect(labels(early, 'you')).not.toContain('Orders')
     const closed = buildShellGroups({ isOwner: true, isAdmin: false, pageId: 'p1', counts, flags: { ...flags, shop: false } })
-    expect(allItems(closed).map((i) => i.label)).not.toContain('Sell in the Shop')
+    expect(closed.map((g) => g.slug)).not.toContain('shop')
+    expect(allItems(closed).map((i) => i.label)).not.toContain('Shop Setup')
+  })
+
+  it('puts the shop in one Your Shop group, after Your Business (Shop round 2)', () => {
+    const groups = buildShellGroups({
+      isOwner: true,
+      isAdmin: false,
+      pageId: 'p1',
+      counts: { ...counts, ordersToShip: 2 },
+      flags: { ...flags, sellerTools: true },
+    })
+    expect(groups.map((g) => g.slug)).toEqual(['you', 'business', 'shop', 'offer', 'show', 'trust', 'account'])
+    expect(groups.find((g) => g.slug === 'shop')?.label).toBe('Your Shop')
+    // Products moves out of What You Offer; Services stays there.
+    expect(labels(groups, 'offer')).toEqual(['Services', 'Offerings', 'Events', 'Bookings'])
+    const orders = groups.find((g) => g.slug === 'shop')?.items.find((i) => i.label === 'Orders')
+    expect(orders).toMatchObject({ href: '/dashboard/orders', badge: 2, badgeLabel: 'to ship' })
+    expect(activeGroupSlug('/dashboard/products/abc/edit', groups)).toBe('shop')
+    const hrefs = allItems(groups).map((i) => i.href)
+    expect(new Set(hrefs).size).toBe(hrefs.length)
+  })
+
+  it('keeps Your Shop away from members', () => {
+    const groups = buildShellGroups({ isOwner: false, isAdmin: false, pageId: null, counts, flags: { ...flags, sellerTools: true } })
+    expect(groups.map((g) => g.slug)).toEqual(['you', 'account'])
   })
 
   it('shows Admin to admins only', () => {

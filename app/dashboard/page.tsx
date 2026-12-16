@@ -21,6 +21,7 @@ import { getUnreadMessageCount } from '@/lib/messaging/loaders'
 import { countReceiptsToVerify } from '@/lib/dashboard/receiptsToVerify'
 import { getWritingAllowance } from '@/lib/ai/allowance'
 import { needsYouItems, pageChecklist } from '@/lib/dashboard/home'
+import { countOrdersToShip } from '@/lib/marketplace/orders/toShip'
 import { oneThingToday } from '@/lib/dashboard/oneThing'
 import { countReviewsToAnswer, hasOwnerShared, loadHomeSnapshot } from '@/lib/dashboard/homeData'
 import { BusinessHeader } from '@/components/dashboard/home/BusinessHeader'
@@ -123,7 +124,7 @@ export default async function DashboardPage({
     (quota === null || quota > 0)
 
   // Ticket 237: the owner's plan. Free pages read no analytics at all.
-  const [ownerPlan, snapshot, reviewsToAnswer, messagesUnread, receiptsToVerify, allowance] =
+  const [ownerPlan, snapshot, reviewsToAnswer, messagesUnread, receiptsToVerify, allowance, ordersToShip] =
     await Promise.all([
       getOwnerPlan(supabase, owner.user.id, listings),
       hasNumbers ? loadHomeSnapshot(supabase, listing.id) : Promise.resolve(null),
@@ -133,12 +134,14 @@ export default async function DashboardPage({
       messagingOn ? getUnreadMessageCount(supabase) : Promise.resolve(undefined),
       receiptsOn ? countReceiptsToVerify(owner.user.id, [listing.id]) : Promise.resolve(undefined),
       hasNumbers ? getWritingAllowance(listing.id, listing.tier) : Promise.resolve(null),
+      sellingOpen() ? countOrdersToShip([listing.id]) : Promise.resolve(undefined),
     ])
 
   const needs = needsYouItems({
     pageId: listing.id,
     messagesUnread,
     receiptsToVerify,
+    ordersToShip,
     reviewsToAnswer,
     publicUrl,
     status: listing.status,

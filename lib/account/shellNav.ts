@@ -28,6 +28,8 @@ export interface ShellCounts {
   messagesUnread?: number
   /** Receipts waiting for this owner to verify (ticket 183). */
   receiptsToVerify: number
+  /** Paid Shop orders waiting to ship (Shop round 2). Missing shows no badge. */
+  ordersToShip?: number
 }
 
 export interface ShellFlags {
@@ -41,7 +43,7 @@ export interface ShellFlags {
   shop: boolean
   /** marketplaceOpen and cart: the shopper's Orders shows (ticket 228). */
   sell?: boolean
-  /** sellingOpen(): Products, Sell in the Shop and Shop Orders show under the page tools (ticket 224, sellers first). */
+  /** sellingOpen(): the Your Shop group shows (ticket 224 sellers first; Shop round 2 track 2a). */
   sellerTools?: boolean
   /** The Collective isn't open yet (ticket 122): one row with a Soon pill. */
   collectiveSoon: boolean
@@ -67,7 +69,7 @@ export const SHELL_NAV_PREF_KEY = 'blacq-account-nav-groups'
  * off the screen now that You comes first.
  */
 export const SHELL_DEFAULT_OPEN = ['business', 'you']
-export const SHELL_DEFAULT_OPEN_OWNER = ['business']
+export const SHELL_DEFAULT_OPEN_OWNER = ['business', 'shop']
 
 /** Cookie holding the owner's chosen page, so Home and the menu agree (ticket 253 reads it). */
 export const PAGE_COOKIE = 'blacq-page'
@@ -127,17 +129,10 @@ export function pageToolGroups(
       label: 'What You Offer',
       items: [
         // Ticket 308: the Shop is parked until after launch, so its tools
-        // show only while FEATURE_MARKETPLACE_OPEN is on.
-        // Sellers first: Products also shows while only seller setup is open.
-        ...(flags.shop || flags.sellerTools ? [{ href: '/dashboard/products', label: 'Products' }] : []),
+        // show only while FEATURE_MARKETPLACE_OPEN is on. Once selling is
+        // open, Products moves to Your Shop (shopGroup).
+        ...(flags.shop && !flags.sellerTools ? [{ href: '/dashboard/products', label: 'Products' }] : []),
         ...(flags.shop ? [{ href: '/dashboard/services', label: 'Services' }] : []),
-        ...(flags.sellerTools
-          ? [
-              { href: '/dashboard/sell', label: 'Sell in the Shop' },
-              // Ticket 227: the seller's orders to ship, shipped, and cases.
-              { href: '/dashboard/orders', label: 'Shop Orders' },
-            ]
-          : []),
         { href: `/dashboard/pages/${pageId}/offerings`, label: 'Offerings' },
         { href: `/dashboard/pages/${pageId}/events`, label: 'Events' },
         ...(flags.bookings
@@ -181,6 +176,27 @@ export function pageToolGroups(
   ]
 }
 
+/**
+ * Your Shop (Shop round 2, founder 2026-12-15: "as easy to manage as a
+ * Shopify or an Etsy"). One group for running the shop, in place of shop
+ * links mixed in with Services and Events. Shows once selling is open
+ * (sellingOpen), so sellers can set up before shoppers can buy.
+ */
+export function shopGroup(counts: ShellCounts): RailGroup {
+  return {
+    slug: 'shop',
+    label: 'Your Shop',
+    items: [
+      { href: '/dashboard/shop', label: 'Shop Home' },
+      { href: '/dashboard/products', label: 'Products' },
+      // Ticket 227: the seller's orders to ship, shipped, and cases.
+      { href: '/dashboard/orders', label: 'Orders', badge: counts.ordersToShip, badgeLabel: 'to ship' },
+      // Ticket 224: the five setup steps, payouts and returns.
+      { href: '/dashboard/sell', label: 'Shop Setup' },
+    ],
+  }
+}
+
 export function buildShellGroups(input: ShellNavInput): RailGroup[] {
   const { isOwner, isAdmin, pageId, counts, flags } = input
   const messages = (href: string): RailItem[] =>
@@ -206,6 +222,7 @@ export function buildShellGroups(input: ShellNavInput): RailGroup[] {
             { href: '/dashboard/upgrade', label: 'Plan' },
           ],
         },
+        ...(flags.sellerTools ? [shopGroup(counts)] : []),
         ...(pageId ? pageToolGroups(pageId, counts, flags) : []),
       ]
     : []
