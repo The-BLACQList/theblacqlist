@@ -151,12 +151,15 @@ Numbers are given when work starts; the next free number is 370 (361–369 are t
 
 ---
 
-## Founder Decisions Still Open
+## Founder Decisions
 
-- **D1:** Add magic-link sign-in alongside the password?
-- **D2:** Hide The Collective from the main nav while it's closed?
-- **D3:** Email owners when a new review arrives?
-- **D4:** Drop the Turnstile check on sign-in, keeping it on sign-up?
+All six answered by 2026-12-16.
+
+
+- ~~**D1:** Add magic-link sign-in alongside the password?~~ **Yes** (founder, 2026-12-16): ticket 376, existing accounts only.
+- ~~**D2:** Hide The Collective from the main nav while it's closed?~~ **No** (founder, 2026-12-16): The Collective stays in the main nav. Don't propose it again.
+- ~~**D3:** Email owners when a new review arrives?~~ **Yes** (founder, 2026-12-16): live on `main` now, always on for every owner, no setting. Ticket 377.
+- ~~**D4:** Drop the Turnstile check on sign-in, keeping it on sign-up?~~ **No** (founder, 2026-12-16): Turnstile stays on sign-in, and on the new email-link form too.
 - ~~**D5:** On `/`, show the small "Take the Tour" prompt instead of the full-screen welcome?~~ **Yes** (founder, 2026-12-16): ticket 372.
 - ~~**D6:** Give signed-out visitors an anonymous visit id on page views, so we can see where they drop off?~~ **Yes** (founder, 2026-12-16), with a privacy review like ticket 142's first: ticket 373.
 
