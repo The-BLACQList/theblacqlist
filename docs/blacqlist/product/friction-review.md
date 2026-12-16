@@ -19,10 +19,10 @@
   - About 5.8k listing page views.
   - 8 saves, 5 reviews, 2 approved claims.
   - 0 saved lists, 0 receipts, 0 messages.
-- **Measurement is broken:**
-  - Only **1 search was logged in 30 days**.
-  - Page views carry no session or user.
-  - We can't see drop-off yet, so fixing measurement comes early (F5).
+- **Measurement (corrected 2026-12-15, see "Corrections"):**
+  - Only **1 search was logged in 30 days**. That is by design: since ticket 142, only zero-result searches are logged.
+  - Page views carry the user for signed-in visitors, but nothing ties together one signed-out visit.
+  - So we can't yet follow a signed-out visitor from page to page.
 
 ---
 
@@ -54,8 +54,8 @@
 
 - `lib/site-tour/state.ts:128-140`: a full-screen modal opens on `/` and `/for-business`.
 - `lib/site-tour/motion.ts:16`: the opener holds for 2.4s.
-- There is no visible close button; only Escape works (`components/site-tour/parts.tsx:120-145`).
-- **The data agrees:** 28 of 39 closes happen at the welcome screen.
+- ~~There is no visible close button~~ (wrong, see "Corrections"): a 44px close button shows on every tour screen, and the question has "Not Now".
+- **The data:** 28 of 39 closes happen at the welcome screen.
 
 ---
 
@@ -140,14 +140,14 @@ Numbers are given when work starts; the next free number is 370 (361–369 are t
 | # | Ticket | Size | Order |
 |---|---|---|---|
 | F1 | **Sign-Up Keeps Your Place.** `next` passes through the confirm link, the callback and onboarding. A pending Save completes. Proxy keeps query and hash. Owner role is preselected. Resend Confirmation. Welcome email sent after confirmation, with a button for each role. | M | 1 |
-| F2 | **Gentler Site Tour.** Visible close button, shorter hold, a non-blocking prompt on `/`. | S | 2 |
-| F5 | **Measure Friction.** Fix search logging and add a session to page views. The weekly-users line is already ticket 369. | S | 2 |
+| F2 | **Gentler Site Tour.** ~~Visible close button, shorter hold~~, a non-blocking prompt on `/`. Now a founder decision (D5). | S | 2 |
+| F5 | **Measure Friction.** ~~Fix search logging~~; a visit id on page views. Now a founder decision (D6). The weekly-users line is already ticket 369. | S | 2 |
 | F3 | **Quick-Fix Batch.** Everything in §3. | S × ~14 | 3 |
 | F4 | **Owner Path.** Everything in §4. | M | 4 |
 | F6 | **Speed.** A cached `getCurrentUser` (pattern in `lib/tour/witness.ts:92`), header sign-in parts inside Suspense, `cache()` on the entity page, a home listing limit, `loading.tsx` files. | M | 5 |
 
 - **Overlap:** using the onboarding city and interests is ticket 362 and the weekly-users line is 369. Both are built on `staging/shop` and reach prod with the Shop, so they aren't repeated here.
-- **Founder dashboard step (with F1):** change the Supabase confirm-email template to use `{{ .RedirectTo }}` instead of `next=/onboarding`.
+- ~~**Founder dashboard step (with F1):** change the Supabase confirm-email template.~~ Not needed: ticket 370 keeps the place in the account instead.
 
 ---
 
@@ -157,3 +157,19 @@ Numbers are given when work starts; the next free number is 370 (361–369 are t
 - **D2:** Hide The Collective from the main nav while it's closed?
 - **D3:** Email owners when a new review arrives?
 - **D4:** Drop the Turnstile check on sign-in, keeping it on sign-up?
+- **D5:** On `/`, show the small "Take the Tour" prompt instead of the full-screen welcome? This changes DR-013. `/for-business` keeps the welcome.
+- **D6:** Give signed-out visitors an anonymous visit id on page views, so we can see where they drop off? This is new tracking, so it needs a privacy review like ticket 142's.
+
+---
+
+## Corrections (2026-12-15, while starting F2 and F5)
+
+Three findings above were wrong when checked against the code:
+
+- **Close button:** the tour already shows a 44px close button on every screen (`components/site-tour/SiteTour.tsx:1144`, `app/globals.css:555`), and the question has "Not Now".
+- **Hold length:** the 2.4s opening hold was the founder's own ask on 2026-12-10 (ticket 354, "hold each frame a little longer"). It stays.
+- **Search logging:** not broken. Since ticket 142 (founder, 2026-10-20) only zero-result searches are logged, anonymously, for 90 days (`lib/search/zeroResultLog.ts`). One row means one search came up empty. Logging every search again needs its own privacy review (`lib/analytics/constants.ts`).
+
+One new finding:
+
+- **The "no sign-ups" health alert can't fire.** It counts distinct `session_id` values on `page_view` rows (`lib/health/canary.ts:59`), but the listing page writes `page_view` without one. At today's traffic it wouldn't trip anyway (it needs 50 visitors in 2 hours). If D6 is a yes, the visit id fixes this too.
