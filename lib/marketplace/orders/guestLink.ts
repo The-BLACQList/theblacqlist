@@ -2,7 +2,7 @@ import 'server-only'
 
 import { createHmac, timingSafeEqual } from 'node:crypto'
 
-import { getAppUrl } from '@/lib/env'
+import { getReturnUrl } from '@/lib/env'
 
 import { orderPath } from './constants'
 
@@ -73,5 +73,5 @@ export function buyerOrderPath(order: { public_ref: string; profile_id: string |
 
 /** The full link for buyer emails. */
 export function buyerOrderUrl(order: { public_ref: string; profile_id: string | null }): string {
-  return `${getAppUrl()}${buyerOrderPath(order)}`
+  return `${getReturnUrl()}${buyerOrderPath(order)}`
 }

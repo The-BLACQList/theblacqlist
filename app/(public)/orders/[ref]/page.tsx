@@ -66,7 +66,13 @@ export default async function OrderPage({
     const { data: head } = await service.from('orders').select('public_ref, profile_id').eq('public_ref', ref).maybeSingle()
     if (head && guestMayOpen(head, token)) guestToken = token
   }
-  if (!guestToken && !user) redirect(`/sign-in?next=${encodeURIComponent(orderPath(ref))}`)
+  if (!guestToken && !user) {
+    // Back from Stripe without a session or a working link (marketplace
+    // vetting, piece 1): say thanks instead of a cold Sign In page. Shows no
+    // order details, so it reads nothing and is safe on a made-up link.
+    if (query.placed === '1') return <PlacedWithoutLink orderPath={orderPath(ref)} />
+    redirect(`/sign-in?next=${encodeURIComponent(orderPath(ref))}`)
+  }
   const supabase = guestToken ? createServiceClient() : own
 
   const { data: order } = await supabase
@@ -266,5 +272,30 @@ function TrackingLine({ carrier, tracking }: { carrier: string | null; tracking:
         <span className="font-semibold text-brand-black">{tracking}</span>
       )}
     </p>
+  )
+}
+
+function PlacedWithoutLink({ orderPath: path }: { orderPath: string }) {
+  return (
+    <div className="min-h-screen bg-off-white">
+      <div className="mx-auto max-w-3xl px-4 py-8 md:px-6 lg:px-8" data-testid="order-placed-no-link">
+        <ClearGuestCart />
+        <h1 className="font-headline text-3xl text-brand-black">Thanks for Your Order</h1>
+        <p className="mt-2 font-body text-sm text-charcoal-soft" role="status">
+          We are emailing your receipt with a link to this order. Open that link to see your order and its tracking.
+        </p>
+        <div className="mt-6 flex flex-wrap items-center gap-4">
+          <Link
+            href="/marketplace"
+            className="inline-flex h-12 items-center justify-center rounded-lg bg-brand-black px-6 font-subhead text-sm font-bold text-gold hover:bg-brand-black/90"
+          >
+            Keep Shopping
+          </Link>
+          <Link href={`/sign-in?next=${encodeURIComponent(path)}`} className="font-body text-sm text-charcoal underline">
+            Have an Account? Sign In
+          </Link>
+        </div>
+      </div>
+    </div>
   )
 }

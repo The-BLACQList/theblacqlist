@@ -2,7 +2,7 @@
 // actions and the return/refresh routes use these after sellerListing() has
 // checked the page is the caller's own.
 
-import { getAppUrl } from '@/lib/env'
+import { getReturnUrl } from '@/lib/env'
 import { handleAccountUpdated, type ConnectResult } from '@/lib/marketplace/connectEvents'
 import { stripe } from '@/lib/stripe/client'
 import { PAYOUT_SCHEDULE, connectedAccountParams } from '@/lib/stripe/connect'
@@ -11,7 +11,7 @@ import type { createServiceClient } from '@/lib/supabase/server'
 type Service = ReturnType<typeof createServiceClient>
 
 /** Where Stripe sends the seller back. Both land on /dashboard/sell. */
-export function onboardingUrls(listingId: string, base = getAppUrl()): { return_url: string; refresh_url: string } {
+export function onboardingUrls(listingId: string, base = getReturnUrl()): { return_url: string; refresh_url: string } {
   const q = `?listing=${encodeURIComponent(listingId)}`
   return {
     return_url: `${base}/dashboard/sell/stripe/return${q}`,

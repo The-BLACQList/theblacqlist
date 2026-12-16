@@ -360,3 +360,18 @@ export function getAppUrl(): string {
   const deployment = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined
   return explicit ?? deployment ?? 'http://localhost:3000'
 }
+
+// Where Stripe sends a shopper or seller back after paying or onboarding.
+// Like getAppUrl(), but a Preview returns to its branch address (the one a
+// tester opens and is signed in on) instead of the per-deployment address.
+// Sign-in cookies and Vercel's own login belong to one host, so landing on
+// the other one sent a tester who had just paid to a Sign In page (marketplace
+// vetting, piece 1). Prod sets NEXT_PUBLIC_APP_URL and is unchanged.
+// SERVER-ONLY, for the same reason as getAppUrl().
+export function getReturnUrl(): string {
+  const explicit = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/+$/, '') || undefined
+  if (explicit) return explicit
+  const branch = process.env.VERCEL_ENV === 'preview' ? process.env.VERCEL_BRANCH_URL?.replace(/\/+$/, '') : undefined
+  if (branch) return `https://${branch}`
+  return getAppUrl()
+}
