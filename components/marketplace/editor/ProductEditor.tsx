@@ -38,6 +38,7 @@ import {
 } from '@/lib/marketplace/restricted'
 import { OptionalTag, RequiredNote, RequiredTag } from '@/components/forms/Field'
 import { DepartmentTypeFields } from '@/components/marketplace/DepartmentTypeFields'
+import { FRESH_FOOD_NOTE, SELLER_DEPARTMENTS } from '@/lib/marketplace/prohibited'
 import { cn } from '@/lib/utils'
 import { VariantsEditor, priceLooksValid, type EditorOption, type EditorVariant } from './VariantsEditor'
 import type { EditorPhoto, EditorPhotoVariant } from './ProductPhotos'
@@ -542,6 +543,8 @@ export function ProductEditor({
           <DepartmentTypeFields
             defaultDepartment={product?.department}
             defaultType={product?.product_type}
+            departments={SELLER_DEPARTMENTS}
+            note={FRESH_FOOD_NOTE}
             errors={fieldErrors}
             onChange={(d, t) => {
               setDepartment(d)

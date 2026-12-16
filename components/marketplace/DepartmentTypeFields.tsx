@@ -12,6 +12,7 @@ import {
   DEPARTMENT_TYPES,
   PRODUCT_DEPARTMENTS,
   isProductDepartment,
+  type ProductDepartment,
 } from '@/lib/marketplace/departments'
 
 const selectCls =
@@ -22,14 +23,23 @@ export function DepartmentTypeFields({
   defaultType,
   errors,
   onChange,
+  departments = PRODUCT_DEPARTMENTS,
+  note,
 }: {
   defaultDepartment?: string
   defaultType?: string
   errors: Partial<Record<string, string>>
+  /** The departments to offer. The seller editor leaves out closed ones. */
+  departments?: readonly ProductDepartment[]
+  /** A quiet line under the department picker. */
+  note?: string
   /** Ticket 222: the editor shows restricted-item conditions as these change. */
   onChange?: (department: string, type: string) => void
 }) {
-  const [department, setDepartment] = useState(defaultDepartment ?? '')
+  // A product saved before a department closed starts blank, so it is re-picked.
+  const [department, setDepartment] = useState(
+    defaultDepartment && (departments as readonly string[]).includes(defaultDepartment) ? defaultDepartment : ''
+  )
   const [type, setType] = useState(defaultType ?? '')
   const types = isProductDepartment(department) ? DEPARTMENT_TYPES[department] : []
 
@@ -54,12 +64,17 @@ export function DepartmentTypeFields({
           aria-describedby={errors.department ? 'department-error' : undefined}
         >
           <option value="">Choose a department</option>
-          {PRODUCT_DEPARTMENTS.map((d) => (
+          {departments.map((d) => (
             <option key={d} value={d}>
               {DEPARTMENT_LABELS[d]}
             </option>
           ))}
         </select>
+        {note && (
+          <p className="font-body text-xs text-charcoal-faint" data-department-note>
+            {note}
+          </p>
+        )}
         {errors.department && (
           <p id="department-error" role="alert" className="font-body text-xs text-red-600">
             {errors.department}

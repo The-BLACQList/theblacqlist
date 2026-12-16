@@ -15,6 +15,7 @@
 import { z } from 'zod'
 
 import { DEPARTMENT_TYPES, PRODUCT_DEPARTMENTS, isTypeInDepartment } from './departments'
+import { FRESH_FOOD_ERROR, isClosedToSellers } from './prohibited'
 import { dollarsToCents } from './directorySchema'
 import { PRODUCT_PHOTOS_MAX, PRODUCT_PHOTO_SLOTS, PRODUCT_STYLED_MAX } from './photoPolicy'
 
@@ -172,6 +173,10 @@ export const productSaveSchema = z
   })
   .strict()
   .superRefine((p, ctx) => {
+    if (isClosedToSellers(p.department)) {
+      ctx.addIssue({ code: 'custom', path: ['department'], message: FRESH_FOOD_ERROR })
+      return
+    }
     if (!isTypeInDepartment(p.department, p.product_type)) {
       ctx.addIssue({
         code: 'custom',
