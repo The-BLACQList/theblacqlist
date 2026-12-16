@@ -33,6 +33,7 @@ const str = (fd: FormData, k: string) => fd.get(k)?.toString().trim() ?? ''
 function refresh(publicRef: string) {
   revalidatePath(orderPath(publicRef))
   revalidatePath('/dashboard/orders')
+  revalidatePath('/dashboard/orders/[id]', 'page')
   revalidatePath('/account/orders')
 }
 
