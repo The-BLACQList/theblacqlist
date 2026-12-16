@@ -8,14 +8,14 @@ import { createServiceClient } from '@/lib/supabase/server'
 
 /**
  * =============================================================================
- * Hourly habit emails (ticket 365, habit plan B4)
+ * Hourly habit emails (tickets 365, 378 and 384, habit plan B4 and B5)
  * =============================================================================
  *
  * Reorder reminders, back in stock, new on your lists and new posts from saved
  * businesses, each only to a member who turned that switch on, in their local
  * morning or waking hours, under the 2-a-week alert cap. On Thursday at 8:00
- * local, the Weekly Edit and the owner weekly note (ticket 368,
- * lib/notify/weeklyJob.tsx). The job is
+ * local, the Weekly Edit and the owner weekly note (tickets 368 and 384,
+ * lib/notify/weeklyJob.tsx). The alert job is
  * lib/notify/notifyJob.tsx; the gates are lib/notify/send.ts. This file is
  * auth and plumbing.
  *

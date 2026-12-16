@@ -435,7 +435,7 @@ describe('wiring', () => {
   it('the chip, the sheet and the /account section wait for the Shop flag', async () => {
     expect(await read('app/(public)/marketplace/layout.tsx')).toContain("if (!isFeatureEnabled('marketplaceOpen')) return children")
     expect(await read('app/account/(overview)/page.tsx')).toContain(
-      "{isFeatureEnabled('marketplaceOpen') && <MyStoresAccountSection />}"
+      "const myStores = isFeatureEnabled('marketplaceOpen') ? <MyStoresAccountSection /> : null"
     )
     expect(await read('app/(public)/marketplace/products/page.tsx')).toContain(
       "{isFeatureEnabled('marketplaceOpen') && <MyStoresPrompt />}"

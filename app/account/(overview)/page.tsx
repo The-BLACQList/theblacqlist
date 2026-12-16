@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { redirect } from 'next/navigation'
@@ -28,14 +29,23 @@ import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { MyStoresAccountSection } from '@/components/marketplace/myStores/MyStoresAccountSection'
 import { WeeklyEditCard } from '@/components/account/WeeklyEditCard'
 import { showWeeklyEditOffer } from '@/lib/notify/offer'
-import { ResumeCard } from '@/components/account/ResumeCard'
-import { loadResume } from '@/lib/account/resume'
+import { NotesIsland, NotesSkeleton, WeekIsland, WeekSkeleton } from '@/components/account/AccountHomeIslands'
+import { getShellData } from '@/lib/account/shellData'
+import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
 
 export const metadata: Metadata = { title: 'My Account' }
 
 // Ticket 114 (My Account A). Spec: docs/blacqlist/design/page-workshop-2026-10-spec.md §1.
 // Every query is the signed-in user's own rows under the existing RLS. Each
 // section checks its own query, so one failure never takes the page down.
+//
+// Ticket 383 (My Account H6): with FEATURE_ACCOUNT_HOME on, members (no page
+// of their own) get the new order: greeting, This Week Near You, Since You
+// Last Came beside Pick Up Where You Left Off, Recently Saved, Activity and
+// Contributions with a one-line stats strip, The Collective, footer. One claim
+// prompt: the menu's Own a Business? card plus a Contributions row; the big
+// claim card is gone for them. Owners keep the order they had. Counts and
+// pages come from the menu's data (read once per view, getShellData).
 
 interface RecentSave {
   id: string
@@ -121,43 +131,34 @@ export default async function AccountOverviewPage() {
   // Never fall back to the email prefix: no piece of the email shows on screen.
   const displayName = (user.user_metadata?.display_name as string | undefined)?.trim() || null
 
-  const [savesRes, savedCountRes, reviewsCountRes, latestClaimRes, receiptsRes, ownedRes] =
-    await Promise.all([
-      supabase
-        .from('saves')
-        .select(
-          'id, listings!inner(id, name, slug, entity_type, cover_image_path, status, deleted_at, trust_tier, ownership_label, categories(name), cities!listings_city_id_fkey(name, slug))'
-        )
-        .eq('user_id', user.id)
-        .eq('listings.status', 'published')
-        .is('listings.deleted_at', null)
-        .order('created_at', { ascending: false })
-        .limit(3),
-      supabase.from('saves').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
-      supabase
-        .from('reviews')
-        .select('id', { count: 'exact', head: true })
-        .eq('reviewer_user_id', user.id),
-      supabase
-        .from('claims')
-        .select('id, status, created_at, listings!claims_listing_id_fkey(name)')
-        .eq('claimant_user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-      // Every status: summarizeEgoSpend counts approved money and pending as a
-      // count only, the same rule as buildTotals on /account/spending.
-      supabase
-        .from('receipt_uploads')
-        .select('amount_cents, status, listing_id')
-        .eq('user_id', user.id),
-      supabase
-        .from('listings')
-        .select('id, name, slug, entity_type, cities!listings_city_id_fkey(slug)')
-        .eq('owner_user_id', user.id)
-        .is('deleted_at', null)
-        .order('created_at', { ascending: false }),
-    ])
+  const [savesRes, latestClaimRes, receiptsRes, shell, offerEdit] = await Promise.all([
+    supabase
+      .from('saves')
+      .select(
+        'id, listings!inner(id, name, slug, entity_type, cover_image_path, status, deleted_at, trust_tier, ownership_label, categories(name), cities!listings_city_id_fkey(name, slug))'
+      )
+      .eq('user_id', user.id)
+      .eq('listings.status', 'published')
+      .is('listings.deleted_at', null)
+      .order('created_at', { ascending: false })
+      .limit(3),
+    supabase
+      .from('claims')
+      .select('id, status, created_at, listings!claims_listing_id_fkey(name)')
+      .eq('claimant_user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    // Every status: summarizeEgoSpend counts approved money and pending as a
+    // count only, the same rule as buildTotals on /account/spending.
+    supabase
+      .from('receipt_uploads')
+      .select('amount_cents, status, listing_id')
+      .eq('user_id', user.id),
+    getShellData(user),
+    // Ticket 361: the calm Weekly Edit offer.
+    showWeeklyEditOffer(supabase, user.id),
+  ])
 
   const recentSaves: RecentSave[] = (savesRes.data ?? []).map((s) => {
     const l = s.listings as unknown as {
@@ -185,20 +186,28 @@ export default async function AccountOverviewPage() {
     }
   })
 
-  const savedCount = savedCountRes.error ? null : (savedCountRes.count ?? 0)
-  const reviewsCount = reviewsCountRes.error ? null : (reviewsCountRes.count ?? 0)
+  const savedCount = shell.counts.saved
+  const reviewsCount = shell.counts.reviews
   const latestClaim = latestClaimRes.data as
     | { id: string; status: string; listings: { name: string } | null }
     | null
   const pendingClaim = latestClaim?.status === 'pending' ? latestClaim : null
-  const ownedPages = (ownedRes.data ?? []) as unknown as Array<{
-    id: string
-    name: string
-    slug: string
-    entity_type: string
-    cities: { slug: string } | null
-  }>
+  // isOwner is true on a failed read (a link that bounces beats hiding a real
+  // owner's tools), with no pages to show: that is the error case below.
+  const ownedPages = shell.pages
+  const ownedReadFailed = shell.isOwner && ownedPages.length === 0
   const ownedListing = ownedPages[0] ?? null
+  // One page: a direct link to it, which needs its address.
+  const ownedPageAddress =
+    ownedPages.length === 1
+      ? ((
+          await supabase
+            .from('listings')
+            .select('slug, entity_type, cities!listings_city_id_fkey(slug)')
+            .eq('id', ownedPages[0]!.id)
+            .maybeSingle()
+        ).data as unknown as { slug: string; entity_type: string; cities: { slug: string } | null } | null)
+      : null
 
   const spend = receiptsRes.error
     ? null
@@ -251,9 +260,9 @@ export default async function AccountOverviewPage() {
   const collectiveSoon = isCovered('collective')
 
   const allStats: Array<{ value: string; label: string; href: string; gold?: boolean; cta?: string }> = [
-    { value: savedCount === null ? '–' : String(savedCount), label: 'Saved Places', href: '/account/saved' },
+    { value: String(savedCount), label: 'Saved Places', href: '/account/saved' },
     {
-      value: reviewsCount === null ? '–' : String(reviewsCount),
+      value: String(reviewsCount),
       label: 'Reviews Written',
       href: '/account/reviews',
     },
@@ -271,34 +280,35 @@ export default async function AccountOverviewPage() {
     },
   ]
   const stats = collectiveSoon ? allStats.slice(0, 2) : allStats
-  // Ticket 361: the calm Weekly Edit offer, under the greeting.
-  const offerEdit = await showWeeklyEditOffer(supabase, user.id)
-  // Ticket 363: Pick Up Where You Left Off, behind the habits flag.
-  const habitsOn = isFeatureEnabled('habits')
-  const shopOpen = isFeatureEnabled('marketplaceOpen')
-  const resume = habitsOn
-    ? await loadResume(supabase, user.id, {
-        shop: shopOpen,
-        sell: sellingOpen(),
-        ownedListingIds: ownedPages.map((p) => p.id),
-      })
-    : []
+  const accountHomeOn = isFeatureEnabled('accountHome')
+  const isMember = !shell.isOwner
+  // The new order (383) is for members; owners keep theirs.
+  const memberHome = accountHomeOn && isMember
+  const interests = readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], 10).map((i) => i.slug)
+  // On staging/shop the Pick Up card also shows a stale Saved List and a
+  // draft product (363), and My Stores (214) shows with the Shop.
+  const resumeOptions = {
+    shop: isFeatureEnabled('marketplaceOpen'),
+    sell: sellingOpen(),
+    ownedListingIds: ownedPages.map((p) => p.id),
+  }
+  const myStores = isFeatureEnabled('marketplaceOpen') ? <MyStoresAccountSection /> : null
 
-  return (
-    <main className="max-w-[960px] flex flex-col gap-12">
+  const greeting = (
+    <>
       {/* 1-3. Greeting, attention, stats */}
       <section
         aria-labelledby="account-greeting"
         className="rounded-[4px] bg-deep-bg px-5 pt-8 pb-7 md:px-11 md:pt-11 md:pb-10 text-off-white"
       >
         <p className="font-subhead text-xs font-bold uppercase tracking-[0.14em] text-gold">
-          Your account
+          Your Account
         </p>
         <h1
           id="account-greeting"
           className="mt-3 font-headline font-medium text-[clamp(34px,4vw,52px)] leading-[1.05] tracking-[-0.01em] text-balance"
         >
-          {displayName ? `Welcome back, ${displayName}.` : 'Welcome back.'}
+          {displayName ? `Welcome Back, ${displayName}.` : 'Welcome Back.'}
         </h1>
 
         {latestClaimRes.error ? (
@@ -333,6 +343,7 @@ export default async function AccountOverviewPage() {
           )
         )}
 
+        {!memberHome && (
         <dl
           className={`mt-8 grid grid-cols-2 border-t border-[#2a2a2d] ${stats.length === 4 ? 'lg:grid-cols-4' : ''}`}
         >
@@ -365,12 +376,24 @@ export default async function AccountOverviewPage() {
             </div>
           ))}
         </dl>
+        )}
       </section>
 
-      {habitsOn && <ResumeCard items={resume} />}
-
-      {offerEdit && <WeeklyEditCard />}
-
+    </>
+  )
+  const notes = (
+    <Suspense fallback={isMember ? <NotesSkeleton /> : null}>
+      <NotesIsland
+        supabase={supabase}
+        userId={user.id}
+        interests={interests}
+        member={isMember}
+        resumeOptions={resumeOptions}
+      />
+    </Suspense>
+  )
+  const collectivePanel = (
+    <>
       {/* 4. Your place in The Collective */}
       {collectiveSoon ? (
         <CollectiveSoonPanel />
@@ -385,13 +408,17 @@ export default async function AccountOverviewPage() {
         <CollectivePanel summary={spend} businesses={collectiveBusinesses} />
       )}
 
+    </>
+  )
+  const recentlySaved = (
+    <>
       {/* 5. Recently saved */}
       <section aria-labelledby="recent-saved-heading">
         <div className="flex items-baseline justify-between gap-4 mb-4">
           <h2 id="recent-saved-heading" className="font-headline font-medium text-[26px] text-ink">
             Recently Saved
           </h2>
-          {savedCount !== null && savedCount > 0 && (
+          {savedCount > 0 && (
             <Link
               href="/account/saved"
               className="inline-flex min-h-[44px] items-center font-subhead text-sm font-semibold text-amber underline underline-offset-2 hover:text-brand-black"
@@ -466,7 +493,30 @@ export default async function AccountOverviewPage() {
         )}
       </section>
 
+    </>
+  )
+  const activityRows = (
+    <>
       {/* 6. Activity and contributions */}
+      <div className="flex flex-col gap-6">
+      {memberHome && (
+        // The lifetime numbers, moved down from the greeting as one line (383).
+        <ul aria-label="Your Numbers" className="m-0 flex list-none flex-wrap gap-x-6 gap-y-1 p-0">
+          {stats.map((stat) => (
+            <li key={stat.label}>
+              <Link
+                href={stat.href}
+                className="inline-flex min-h-[44px] items-baseline gap-1.5 font-subhead text-sm text-charcoal hover:text-brand-black"
+              >
+                <span className={`font-headline text-[22px] leading-none ${stat.gold ? 'text-amber' : 'text-ink'}`}>
+                  {stat.value}
+                </span>
+                {stat.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
         <section aria-labelledby="activity-rows-heading">
           <h2 id="activity-rows-heading" className="font-headline font-medium text-[22px] text-ink mb-3">
@@ -518,15 +568,19 @@ export default async function AccountOverviewPage() {
               label="The Collective"
               meta={collectiveSoon ? 'Opening soon' : null}
             />
+            {/* The one claim prompt on the page for members (383); the menu card stays. */}
+            {memberHome && <RowLink href="/claim" label="Own a Business? Claim Your Page" />}
           </ul>
         </section>
       </div>
+      </div>
 
-      {/* My Stores (ticket 214), with the Shop */}
-      {isFeatureEnabled('marketplaceOpen') && <MyStoresAccountSection />}
-
+    </>
+  )
+  const businessOrClaim = (
+    <>
       {/* 7. Claim prompt, or the owner's page */}
-      {ownedRes.error ? (
+      {ownedReadFailed ? (
         <SectionError />
       ) : ownedListing ? (
         // Business Home and the menu carry the business now (tickets 252, 253),
@@ -541,15 +595,15 @@ export default async function AccountOverviewPage() {
               label="Business Home"
               meta={ownedPages.length > 1 ? `${ownedPages.length} pages` : ownedListing.name}
             />
-            {ownedPages.length === 1 && (
+            {ownedPageAddress && (
               <RowLink
-                href={buildEntityUrl(ownedListing.entity_type, ownedListing.cities?.slug, ownedListing.slug)}
+                href={buildEntityUrl(ownedPageAddress.entity_type, ownedPageAddress.cities?.slug, ownedPageAddress.slug)}
                 label="View My Page"
               />
             )}
           </ul>
         </section>
-      ) : (
+      ) : memberHome ? null : (
         <section
           aria-labelledby="claim-heading"
           className="rounded-[4px] bg-deep-bg px-5 py-7 md:px-11 md:py-9 flex flex-wrap items-center gap-6"
@@ -587,6 +641,10 @@ export default async function AccountOverviewPage() {
         </section>
       )}
 
+    </>
+  )
+  const footer = (
+    <>
       {/* 8. Footer */}
       <div className="pt-4 border-t border-hairline flex items-center gap-6">
         <Link
@@ -604,6 +662,37 @@ export default async function AccountOverviewPage() {
           </button>
         </form>
       </div>
+    </>
+  )
+
+  if (memberHome) {
+    return (
+      <main className="max-w-[960px] flex flex-col gap-12">
+        {greeting}
+        <Suspense fallback={<WeekSkeleton />}>
+          <WeekIsland supabase={supabase} userId={user.id} interests={interests} offerEdit={offerEdit} />
+        </Suspense>
+        {notes}
+        {recentlySaved}
+        {activityRows}
+        {myStores}
+        {collectivePanel}
+        {footer}
+      </main>
+    )
+  }
+
+  return (
+    <main className="max-w-[960px] flex flex-col gap-12">
+      {greeting}
+      {accountHomeOn && notes}
+      {offerEdit && <WeeklyEditCard />}
+      {collectivePanel}
+      {recentlySaved}
+      {activityRows}
+      {myStores}
+      {businessOrClaim}
+      {footer}
     </main>
   )
 }

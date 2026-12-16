@@ -1,10 +1,10 @@
 // Ticket 230: onboarding saves the US place someone picked.
+// Ticket 380: and the nearest active city within 60 miles (exact name first).
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({
-  place: null as null | { geoid: string; name: string; state_code: string },
-  activeCity: null as null | { id: string },
+  place: null as null | { geoid: string; label: string; name: string; state_code: string; lat: number; lng: number },
   profileUpdate: vi.fn(),
   cityFilters: [] as Array<[string, string, unknown]>,
 }))
@@ -29,9 +29,7 @@ vi.mock('@/lib/supabase/server', () => {
         const chain = {
           select: () => chain,
           eq: (k: string, v: unknown) => (h.cityFilters.push(['eq', k, v]), chain),
-          ilike: (k: string, v: unknown) => (h.cityFilters.push(['ilike', k, v]), chain),
-          limit: () => chain,
-          maybeSingle: async () => ({ data: h.activeCity }),
+          then: (resolve: (r: unknown) => unknown) => resolve({ data: CITIES, error: null }),
         }
         return chain
       }
@@ -53,6 +51,11 @@ vi.mock('@/lib/supabase/server', () => {
   return { createClient: async () => client, createServiceClient: () => service }
 })
 
+// One active city: Atlanta, GA.
+const CITIES = [
+  { id: 'city-uuid', name: 'Atlanta', slug: 'atlanta', latitude: 33.749, longitude: -84.388, states: { code: 'GA' } },
+]
+
 const { setOnboardingRoleAction } = await import('@/lib/actions/account/setOnboardingRole')
 
 function form(entries: [string, string][]) {
@@ -63,15 +66,13 @@ function form(entries: [string, string][]) {
 
 beforeEach(() => {
   h.place = null
-  h.activeCity = null
   h.profileUpdate.mockClear()
   h.cityFilters = []
 })
 
 describe('setOnboardingRoleAction home place', () => {
   it('saves the place, and the city when it is one of ours', async () => {
-    h.place = { geoid: '1304000', name: 'Atlanta', state_code: 'GA' }
-    h.activeCity = { id: 'city-uuid' }
+    h.place = { geoid: '1304000', label: 'Atlanta, GA', name: 'Atlanta', state_code: 'GA', lat: 33.76, lng: -84.42 }
     const r = await setOnboardingRoleAction(
       null,
       form([
@@ -83,13 +84,24 @@ describe('setOnboardingRoleAction home place', () => {
       home_place_geoid: '1304000',
       city_id: 'city-uuid',
     })
-    expect(h.cityFilters).toContainEqual(['ilike', 'name', 'Atlanta'])
-    expect(h.cityFilters).toContainEqual(['eq', 'states.code', 'GA'])
+    expect(h.cityFilters).toContainEqual(['eq', 'is_active', true])
     expect(r).toEqual({ success: true, role: 'supporter' })
   })
 
-  it('saves only the place for a town that is not one of our cities', async () => {
-    h.place = { geoid: '2849320', name: 'Mound Bayou', state_code: 'MS' }
+  it('maps a nearby town to the nearest city within 60 miles', async () => {
+    h.place = { geoid: '1322052', label: 'Decatur, GA', name: 'Decatur', state_code: 'GA', lat: 33.77, lng: -84.3 }
+    await setOnboardingRoleAction(
+      null,
+      form([
+        ['role', 'supporter'],
+        ['place', '1322052'],
+      ])
+    )
+    expect(h.profileUpdate).toHaveBeenCalledWith({ home_place_geoid: '1322052', city_id: 'city-uuid' })
+  })
+
+  it('saves only the place for a town over 60 miles from our cities', async () => {
+    h.place = { geoid: '2849320', label: 'Mound Bayou, MS', name: 'Mound Bayou', state_code: 'MS', lat: 33.88, lng: -90.73 }
     await setOnboardingRoleAction(
       null,
       form([
@@ -97,7 +109,7 @@ describe('setOnboardingRoleAction home place', () => {
         ['place', '2849320'],
       ])
     )
-    expect(h.profileUpdate).toHaveBeenCalledWith({ home_place_geoid: '2849320' })
+    expect(h.profileUpdate).toHaveBeenCalledWith({ home_place_geoid: '2849320', city_id: null })
   })
 
   it('writes nothing for an unknown or malformed place', async () => {

@@ -1,8 +1,9 @@
 import 'server-only'
 
+import { cache } from 'react'
 import { cookies } from 'next/headers'
 import type { User } from '@supabase/supabase-js'
-import type { createClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 import { getAdminRole } from '@/lib/admin/guard'
 import { countReceiptsToVerify } from '@/lib/dashboard/receiptsToVerify'
 import { isCovered } from '@/lib/features/covered'
@@ -114,3 +115,12 @@ export async function loadShellData(supabase: Client, user: User): Promise<Shell
     },
   }
 }
+
+/**
+ * The menu data, read once per page view (ticket 383): the layout draws the
+ * menu and the My Account overview reads its counts and pages from the same
+ * answer, so the overview no longer counts saves and reviews, or lists the
+ * member's pages, a second time. Keyed on the user from getRequestUser(),
+ * which is itself one object per render.
+ */
+export const getShellData = cache(async (user: User): Promise<ShellData> => loadShellData(await createClient(), user))

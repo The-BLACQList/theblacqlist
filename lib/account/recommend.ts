@@ -1,7 +1,7 @@
 // Ticket 362: Recommended for You also uses what a member picked at sign-up
 // (onboarding interests) and their home city, not only the categories of
-// businesses they saved. Behind FEATURE_HABITS. Pure helpers, so the page
-// stays a thin read.
+// businesses they saved. Behind FEATURE_ACCOUNT_HOME (ticket 379). Pure
+// helpers, so the page stays a thin read.
 
 export interface CategoryRow {
   id: string
