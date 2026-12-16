@@ -1,6 +1,6 @@
 # Ticket 378: Habit Emails Come to Main (H1)
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #595 `627a1a53` 2026-12-16; prod migration applied by SQL file
 **Depends on:** 361, 365, 366, 369 (built and merged on `staging/shop`).
 **Gates:** behind `FEATURE_HABITS`, closed everywhere by default. Any send also needs `EMAIL_PREFS_SECRET` and `SENDER_POSTAL_ADDRESS`. Migration `20270107000000_notification_prefs.sql`, byte for byte as on `staging/shop`.
 **Decision record:** founder, 2026-12-16 (My Account workshop): "Bring them now". The non-Shop habit work comes to main without waiting for the Shop. Plan: `docs/blacqlist/product/account-home-plan.md`, ticket H1.

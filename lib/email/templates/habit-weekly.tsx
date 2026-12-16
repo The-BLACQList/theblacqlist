@@ -3,11 +3,19 @@ import { Column, Link, Row, Section, Text } from '@react-email/components'
 
 import { HabitLayout, type HabitFooter } from '@/lib/email/templates/habit-alerts'
 
-// Ticket 368: the two Thursday emails (habit plan B5). The Weekly Edit for
-// members and the weekly note for business owners. Both are opt-in, carry the
-// habit footer, and need the founder's GATE-COMMS OK before FEATURE_HABITS
+// Tickets 368 and 384: the two Thursday emails (habit plan B5). The Weekly Edit
+// for members and the weekly note for business owners. Both are opt-in, carry
+// the habit footer, and need the founder's GATE-COMMS OK before FEATURE_HABITS
 // goes on. Every section is data the job read; a section with nothing in it is
 // left out, and the job skips an Edit with fewer than two sections.
+//
+// On main (384) the Edit is This Week Near You from the account page's own
+// builder (lib/account/yourWeek.ts), so the page and the email tell the same
+// story, plus what is new from places the member saved. The Shop's list
+// section, the footprint and The Collective's recap stay off while the Shop
+// and The Collective are not open. Here on staging/shop the Shop's list
+// section (New Since You Last Looked, 368) comes back; the footprint and the
+// recap stay off while The Collective is covered.
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
@@ -15,11 +23,7 @@ function H({ children }: { children: ReactNode }) {
   return <Text style={sectionHeading}>{children}</Text>
 }
 
-function P({ children }: { children: ReactNode }) {
-  return <Text style={paragraph}>{children}</Text>
-}
-
-function Item({ href, title, note }: { href?: string; title: string; note?: string }) {
+function Item({ href, title, note }: { href?: string; title: string; note?: string | null }) {
   return (
     <Text style={item}>
       {href ? (
@@ -36,19 +40,27 @@ function Item({ href, title, note }: { href?: string; title: string; note?: stri
 
 // ─── The Weekly Edit ────────────────────────────────────────────────────────
 
+export interface EditItem {
+  title: string
+  /** The card's label and byline: "This Week · Sat, Dec 19, 7:00 PM". */
+  note: string | null
+  href: string
+}
+
 export interface WeeklyEditData {
-  /** Saved lists with new options since the last visit, up to 3. */
-  newSince: { listName: string; count: number }[]
-  newSinceUrl: string
-  /** Events near the member's home city, Thursday to Sunday, up to 3. */
-  weekend: { name: string; when: string; href: string }[]
+  /** The member's city, or null: then the week is last week's Featured, nationwide. */
   cityName: string | null
-  /** One earned Featured business. */
-  business: { name: string; href: string } | null
-  /** The member's own Counted Spend, all time. */
-  footprint: { amount: string; businesses: number; url: string } | null
-  /** First Thursday of the month: last month on The Collective, held under 5 receipts. */
-  collective: { month: string; amount: string; receipts: number; businesses: number; url: string } | null
+  /** "Thu, Dec 17 to Sun, Dec 20" */
+  weekLabel: string
+  /** This Week Near You's cards, the pick left for its own section. */
+  week: EditItem[]
+  /** One Business to Know, fixed for the member for the week. */
+  business: EditItem | null
+  /** New posts, deals and events from places they saved, the last 7 days. */
+  saved: EditItem[]
+  /** Shop (368): saved lists with new options since the last look, up to 3. */
+  newSince?: { listName: string; count: number }[]
+  newSinceUrl?: string
 }
 
 export const WEEKLY_EDIT_SUBJECT = 'Your Weekly Edit From The BLACQList'
@@ -64,14 +76,40 @@ export function WeeklyEditEmail({
 }) {
   return (
     <HabitLayout
-      preview="What is new on your lists and near you this week."
+      preview="What is on near you this week, and new from places you saved."
       eyebrow="The Weekly Edit"
       heading="This Week on The BLACQList"
-      buttonLabel="Open The BLACQList"
+      buttonLabel="Open My Account"
       buttonUrl={buttonUrl}
       footer={footer}
     >
-      {data.newSince.length > 0 ? (
+      {data.week.length > 0 ? (
+        <Section>
+          <H>{data.cityName ? `This Week Near ${data.cityName}` : 'Worth a Look This Week'}</H>
+          <Text style={when}>{data.weekLabel}</Text>
+          {data.week.map((c) => (
+            <Item key={c.href + c.title} href={c.href} title={c.title} note={c.note} />
+          ))}
+        </Section>
+      ) : null}
+
+      {data.business ? (
+        <Section>
+          <H>One Business to Know</H>
+          <Item href={data.business.href} title={data.business.title} note={data.business.note} />
+        </Section>
+      ) : null}
+
+      {data.saved.length > 0 ? (
+        <Section>
+          <H>New From Places You Saved</H>
+          {data.saved.map((c) => (
+            <Item key={c.href + c.title} href={c.href} title={c.title} note={c.note} />
+          ))}
+        </Section>
+      ) : null}
+
+      {data.newSince && data.newSince.length > 0 ? (
         <Section>
           <H>New Since You Last Looked</H>
           {data.newSince.map((l) => (
@@ -84,59 +122,15 @@ export function WeeklyEditEmail({
           ))}
         </Section>
       ) : null}
-
-      {data.weekend.length > 0 ? (
-        <Section>
-          <H>{data.cityName ? `This Weekend Near ${data.cityName}` : 'This Weekend'}</H>
-          {data.weekend.map((e) => (
-            <Item key={e.href} href={e.href} title={e.name} note={e.when} />
-          ))}
-        </Section>
-      ) : null}
-
-      {data.business ? (
-        <Section>
-          <H>One Business to Know</H>
-          <Item href={data.business.href} title={data.business.name} note="Featured last week" />
-        </Section>
-      ) : null}
-
-      {data.footprint ? (
-        <Section>
-          <H>Your Footprint</H>
-          <P>
-            {`${data.footprint.amount} in Counted Spend at ${plural(data.footprint.businesses, 'business', 'businesses')}. `}
-            <Link href={data.footprint.url} style={inlineLink}>
-              See My Spending
-            </Link>
-          </P>
-        </Section>
-      ) : null}
-
-      {data.collective ? (
-        <Section>
-          <H>{`The Collective in ${data.collective.month}`}</H>
-          <P>
-            {`Members counted ${data.collective.amount} across ${plural(data.collective.receipts, 'receipt', 'receipts')} at ${plural(data.collective.businesses, 'business', 'businesses')}. `}
-            <Link href={data.collective.url} style={inlineLink}>
-              See The Collective
-            </Link>
-          </P>
-        </Section>
-      ) : null}
     </HabitLayout>
   )
 }
 
 /** The sections with something in them. The job skips an Edit under MIN_EDIT_SECTIONS. */
 export function editSectionCount(data: WeeklyEditData): number {
-  return [
-    data.newSince.length > 0,
-    data.weekend.length > 0,
-    !!data.business,
-    !!data.footprint,
-    !!data.collective,
-  ].filter(Boolean).length
+  return [data.week.length > 0, !!data.business, data.saved.length > 0, (data.newSince?.length ?? 0) > 0].filter(
+    Boolean
+  ).length
 }
 export const MIN_EDIT_SECTIONS = 2
 
@@ -372,7 +366,7 @@ const sectionHeading: React.CSSProperties = {
   margin: '20px 0 8px',
   textTransform: 'uppercase',
 }
-const paragraph: React.CSSProperties = { color: '#595758', fontSize: '15px', lineHeight: '1.6', margin: '0 0 12px' }
+const when: React.CSSProperties = { color: '#595758', fontSize: '13px', margin: '-4px 0 10px' }
 const item: React.CSSProperties = {
   color: '#08080A',
   fontSize: '15px',
@@ -384,7 +378,6 @@ const item: React.CSSProperties = {
 }
 const itemLink: React.CSSProperties = { color: '#08080A', textDecoration: 'underline' }
 const itemNote: React.CSSProperties = { color: '#595758', fontWeight: '400' }
-const inlineLink: React.CSSProperties = { color: '#8F6600', textDecoration: 'underline' }
 
 // The owner note's cards.
 const INK = '#08080A'

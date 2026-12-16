@@ -6,6 +6,7 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { getRequestUser } from '@/lib/supabase/requestUser'
 import { buildEntityUrl } from '@/lib/listings/url'
+import { homeCityFor } from '@/lib/account/homePlace'
 import { isFeatureEnabled } from '@/lib/env'
 import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
 import { homeCityFirst, recommendCategoryIds, type CategoryRow } from '@/lib/account/recommend'
@@ -33,22 +34,23 @@ export default async function RecommendedPage() {
     ),
   ]
 
-  // Ticket 362 (habits): the interests picked at sign-up and the home city
-  // count too. Flag off, it is saved categories only, as before.
-  const useHabits = isFeatureEnabled('habits')
-  const interests = useHabits
+  // Ticket 362: the interests picked at sign-up and the home city count too.
+  // Behind accountHome since 379. Flag off, it is saved categories only.
+  const useAccountHome = isFeatureEnabled('accountHome')
+  const interests = useAccountHome
     ? readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], 10).map((i) => i.slug)
     : []
   let homeCityId: string | null = null
   let categoryIds = savedCategoryIds
-  if (useHabits) {
-    const [profileRead, categoriesRead] = await Promise.all([
-      supabase.from('profiles').select('city_id').eq('id', user.id).maybeSingle(),
+  if (useAccountHome) {
+    // Ticket 380: city_id, else the nearest active city to the saved place.
+    const [home, categoriesRead] = await Promise.all([
+      homeCityFor(supabase, user.id),
       interests.length > 0
         ? supabase.from('categories').select('id, slug, parent_id').eq('is_active', true)
         : Promise.resolve({ data: [] as CategoryRow[], error: null }),
     ])
-    homeCityId = profileRead.error ? null : (profileRead.data?.city_id ?? null)
+    homeCityId = home.city?.id ?? null
     categoryIds = recommendCategoryIds(
       savedCategoryIds,
       interests,

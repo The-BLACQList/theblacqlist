@@ -7,9 +7,10 @@ import type { createClient } from '@/lib/supabase/server'
 // Ticket 363: Pick Up Where You Left Off on My Account (habit plan B3).
 // Up to three rows from what the member already started: the last business
 // they looked at, a Shop list not shopped in a week, and for sellers a
-// product still in draft. The unfinished Add Your Business draft lives in the
-// browser, so the card adds that row itself. Each read fails quiet: a missing
-// row beats a broken account page.
+// product still in draft. On main (ported by 379) only the first row exists;
+// the Shop rows live here on staging/shop. The unfinished Add Your Business
+// draft lives in the browser, so the card adds that row itself. Each read
+// fails quiet: a missing row beats a broken account page.
 
 type Client = Awaited<ReturnType<typeof createClient>>
 
@@ -27,11 +28,11 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 export interface ResumeOptions {
   /** The Shop pages are open: Saved Lists show. */
-  shop: boolean
+  shop?: boolean
   /** Sellers can edit products: a draft product shows. */
-  sell: boolean
+  sell?: boolean
   /** The member's own pages, for the draft product row. */
-  ownedListingIds: string[]
+  ownedListingIds?: string[]
   now?: Date
 }
 
@@ -126,10 +127,10 @@ async function draftProduct(supabase: Client, listingIds: string[]): Promise<Res
   }
 }
 
-export async function loadResume(supabase: Client, userId: string, opts: ResumeOptions): Promise<ResumeItem[]> {
+export async function loadResume(supabase: Client, userId: string, opts: ResumeOptions = {}): Promise<ResumeItem[]> {
   const now = opts.now ?? new Date()
   const settled = await Promise.allSettled([
-    opts.sell ? draftProduct(supabase, opts.ownedListingIds) : Promise.resolve(null),
+    opts.sell ? draftProduct(supabase, opts.ownedListingIds ?? []) : Promise.resolve(null),
     opts.shop ? staleList(supabase, userId, now) : Promise.resolve(null),
     lastViewed(supabase, userId, now),
   ])

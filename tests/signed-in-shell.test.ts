@@ -277,7 +277,8 @@ describe('signed-in shell source', () => {
     for (const layout of ['app/account/layout.tsx', 'app/dashboard/layout.tsx']) {
       const src = readFileSync(path.join(REPO_ROOT, layout), 'utf8')
       expect(src).toContain('<SignedInFrame')
-      expect(src).toContain('loadShellData')
+      // One read per view, shared with the My Account overview (383).
+      expect(src).toContain('getShellData(user)')
     }
   })
 })

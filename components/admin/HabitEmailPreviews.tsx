@@ -22,7 +22,7 @@ import {
 } from '@/lib/email/templates/habit-weekly'
 import { PREF_COPY, type NotifyPref } from '@/lib/notify/kinds'
 
-// Ticket 365: the habit emails with sample words, for the founder's GATE-COMMS
+// Tickets 365, 378 and 384: the habit emails with sample words, for the founder's GATE-COMMS
 // copy OK before FEATURE_HABITS goes on. Nothing is sent here. The footer
 // links are samples; the real ones carry a signed unsubscribe link.
 
@@ -99,21 +99,40 @@ export const HABIT_PREVIEWS: { key: string; subject: string; email: ReactElement
     email: (
       <WeeklyEditEmail
         data={{
+          cityName: 'Atlanta',
+          weekLabel: 'Thu, Dec 17 to Sun, Dec 20',
+          week: [
+            {
+              title: 'Sweet Auburn Holiday Market',
+              note: 'This Week · Sat, Dec 19, 10:00 AM',
+              href: `${SITE}/atlanta/event/holiday-market`,
+            },
+            {
+              title: 'Sweet Potato Pies Are Back',
+              note: 'Happening Now · Sweet Auburn Bakery',
+              href: `${SITE}/atlanta/business/sweet-auburn-bakery`,
+            },
+          ],
+          business: {
+            title: 'Golden Hour Goods',
+            note: 'Home Goods',
+            href: `${SITE}/atlanta/business/golden-hour-goods`,
+          },
+          saved: [
+            { title: 'Holiday Gift Sets', note: 'New Deal · Shea Studio', href: `${SITE}/atlanta/business/shea-studio` },
+            {
+              title: 'Jazz on the Westside',
+              note: 'New Event · Westside Arts',
+              href: `${SITE}/atlanta/event/jazz-westside`,
+            },
+          ],
           newSince: [
             { listName: 'Pantry', count: 3 },
             { listName: 'Self Care', count: 1 },
           ],
           newSinceUrl: `${SITE}/account/lists`,
-          weekend: [
-            { name: 'Sweet Auburn Holiday Market', when: 'Sat, Dec 19, 10:00 AM', href: `${SITE}/atlanta-ga/event/holiday-market` },
-            { name: 'Jazz on the Westside', when: 'Sun, Dec 20, 6:00 PM', href: `${SITE}/atlanta-ga/event/jazz-westside` },
-          ],
-          cityName: 'Atlanta',
-          business: { name: 'Golden Hour Goods', href: `${SITE}/atlanta-ga/business/golden-hour-goods` },
-          footprint: { amount: '$214', businesses: 5, url: `${SITE}/account/spending` },
-          collective: { month: 'November', amount: '$3,480', receipts: 41, businesses: 17, url: `${SITE}/flow-map` },
         }}
-        buttonUrl={SITE}
+        buttonUrl={`${SITE}/account`}
         footer={footer('weekly_edit')}
       />
     ),
@@ -185,9 +204,9 @@ export async function HabitEmailPreviews() {
       <div>
         <h2 className="font-headline text-xl text-brand-black">Habit Emails</h2>
         <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-          The reminders members turn on in Notifications: a reorder reminder, back in stock, new on a list and a new
-          post from a saved business. Each needs your copy OK before FEATURE_HABITS goes on. Sample words, nothing is
-          sent.
+          The emails members turn on in Notifications: a reorder reminder, back in stock, new on a list, a new post
+          from a business they saved, A Business Replied, the Thursday Weekly Edit and the owner weekly note. Each
+          needs your copy OK before FEATURE_HABITS goes on. Sample words, nothing is sent.
         </p>
       </div>
       {rendered.map((p) => (
