@@ -286,6 +286,8 @@ describe('loadYourWeek', () => {
     expect(ev?.filters).toContainEqual(['gte', 'starts_at', NOW.toISOString()])
     expect(ev?.filters).toContainEqual(['lt', 'starts_at', '2026-12-21T05:00:00.000Z'])
     expect(ev?.filters).toContainEqual(['eq', 'listings.city_id', 'atl'])
+    // The event's own listing, not the organiser's: a bare listings embed is refused (PGRST201).
+    expect(ev?.cols).toContain('listings!listing_details_event_listing_id_fkey!inner(')
     const feat = svc.queries.find((q) => q.table === 'featured_awards')
     expect(feat?.filters).toContainEqual(['eq', 'week_start', lastFullWeekStart(NOW)])
     // Deals stay off while coupons is closed.
