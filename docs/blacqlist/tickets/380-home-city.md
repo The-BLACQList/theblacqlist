@@ -1,6 +1,6 @@
 # Ticket 380: Home City (H3)
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #598 `842af11f` 2026-12-16
 **Depends on:** 230 (US places at onboarding), 379 (`FEATURE_ACCOUNT_HOME`).
 **Gates:** the City card and the account reads sit behind `FEATURE_ACCOUNT_HOME`. The better onboarding save is not gated: only Recommended reads `profiles.city_id`, and it is behind the same flag. No migration.
 **Decision record:** founder, 2026-12-16 (My Account workshop). Plan: `docs/blacqlist/product/account-home-plan.md`, ticket H3.
