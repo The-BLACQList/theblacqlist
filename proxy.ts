@@ -17,7 +17,8 @@ import { canonicalDiscoverQuery, canonicalTabQuery } from '@/lib/listings/discov
 const AUTH_REQUIRED_PREFIXES = [
   '/dashboard',
   '/account',
-  '/claim',
+  // Ticket 374: the /claim search is public; claiming one page asks for sign-in.
+  '/claim/',
   '/add-business',
   '/onboarding',
   '/admin',

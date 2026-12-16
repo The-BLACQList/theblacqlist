@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { isFeatureEnabled } from '@/lib/env'
-import { requireOwner } from '@/lib/dashboard/guard'
+import { redirect } from 'next/navigation'
 import { getPlanAvailability } from '@/lib/stripe/availability'
 import type { PlanSlug } from '@/lib/stripe/plans'
 import { getFreeMonthState } from '@/lib/tour/freeMonth'
@@ -22,11 +22,11 @@ export default async function UpgradePage({
 }: {
   searchParams: Promise<{ page?: string }>
 }) {
-  await requireOwner()
   const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()
+  if (!user) redirect('/sign-in?next=/dashboard/upgrade')
   const { page: pageParam } = await searchParams
   // Ticket 289: closed jobs take the job lines off the cards and the table.
   const jobsOpen = isFeatureEnabled('jobsOpen')
@@ -36,9 +36,14 @@ export default async function UpgradePage({
   const { data: listings } = await supabase
     .from('listings')
     .select('id, name, tier, entity_type')
-    .eq('owner_user_id', user!.id)
+    .eq('owner_user_id', user.id)
     .is('deleted_at', null)
     .order('created_at')
+
+  // Ticket 374: a paid plan on Pricing sends new owners here before they have
+  // a page. They used to land on /account with no word about the plan; Home
+  // now says to claim or make the page first (and shows a claim in review).
+  if (!listings || listings.length === 0) redirect('/dashboard?from=upgrade')
 
   // Ticket 238: the plan is the owner's. A checkout starts it on the page the
   // owner came from (?page=), else their oldest page; job and event pages are
@@ -53,7 +58,7 @@ export default async function UpgradePage({
   const [availability, freeMonth, ownerPlan] = await Promise.all([
     getPlanAvailability(supabase),
     getFreeMonthState(),
-    getOwnerPlan(supabase, user!.id, listings ?? []),
+    getOwnerPlan(supabase, user.id, listings ?? []),
   ])
   const currentTier: PlanSlug = ownerPlan.tier
   const canManage = ownerPlan.canManage

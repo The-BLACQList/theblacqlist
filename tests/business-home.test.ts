@@ -6,6 +6,7 @@ import {
   formatCount,
   needsYouItems,
   pageChecklist,
+  descriptionDone,
   sparkPoints,
   statusLabel,
 } from '@/lib/dashboard/home'
@@ -77,11 +78,32 @@ describe('pageChecklist', () => {
       description: true,
       contact: false,
       cta: true,
-      seoTitle: true,
     })
     expect(items[0]!.label).toBe('Add a Cover Photo')
-    expect(items.filter((i) => i.done)).toHaveLength(4)
+    expect(items.filter((i) => i.done)).toHaveLength(3)
     expect(items.find((i) => !i.done)!.key).toBe('cover')
+  })
+
+  it('has no search title step and points each step at its edit section (374)', () => {
+    const items = pageChecklist({
+      cover: true,
+      tagline: true,
+      description: false,
+      contact: true,
+      cta: true,
+    })
+    expect(items.map((i) => i.label)).not.toContain('Set a Search Title')
+    expect(items).toHaveLength(5)
+    expect(items.find((i) => !i.done)).toMatchObject({ key: 'description', anchor: '#about' })
+    expect(items.find((i) => i.key === 'cover')!.anchor).toBe('#photos')
+    expect(items.find((i) => i.key === 'cta')!.anchor).toBe('#main-button')
+  })
+
+  it('counts the About as done at 100+ characters, like the editor (374)', () => {
+    expect(descriptionDone('Short.')).toBe(false)
+    expect(descriptionDone(null)).toBe(false)
+    expect(descriptionDone('x'.repeat(100))).toBe(true)
+    expect(descriptionDone(`  ${'x'.repeat(99)}  `)).toBe(false)
   })
 })
 

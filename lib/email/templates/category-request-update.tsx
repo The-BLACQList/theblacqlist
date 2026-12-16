@@ -20,6 +20,8 @@ interface CategoryRequestUpdateEmailProps {
   outcome: CategoryRequestOutcome
   /** Where the page sits now: the new category or the one it moved to. */
   categoryName: string
+  /** Ticket 374: the page is still a draft, so the owner sends it for review. */
+  isDraft?: boolean
   siteUrl?: string
 }
 
@@ -31,6 +33,7 @@ export function CategoryRequestUpdateEmail({
   proposedName,
   outcome,
   categoryName,
+  isDraft = false,
   siteUrl = 'https://theblacqlist.com',
 }: CategoryRequestUpdateEmailProps) {
   const copy = {
@@ -65,9 +68,15 @@ export function CategoryRequestUpdateEmail({
             <Text style={eyebrow}>Category Update</Text>
             <Text style={heading}>{copy.heading}</Text>
             <Text style={paragraph}>{copy.body}</Text>
+            {isDraft && (
+              <Text style={paragraph}>
+                Your page is still a draft. When it is ready, open it and tap Send for Review so
+                we can put it live.
+              </Text>
+            )}
 
             <Button href={`${siteUrl}/dashboard/pages/${listingId}/edit`} style={button}>
-              See Your Page
+              {isDraft ? 'Finish Your Page' : 'See Your Page'}
             </Button>
 
             <Hr style={divider} />

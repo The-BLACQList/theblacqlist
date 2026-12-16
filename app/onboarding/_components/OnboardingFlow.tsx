@@ -75,7 +75,8 @@ export function OnboardingFlow({ savedRole, savedNext }: OnboardingFlowProps) {
     const safe = safeNextOrNull(next)
     const rest = safe?.startsWith(section) ? safe.slice(section.length) : null
     if (safe && rest !== null && (rest === '' || /^[/?#]/.test(rest))) return safe
-    return section
+    // Ticket 374: "Add my business" already says which kind, so skip the chooser.
+    return section === '/add-business' ? '/add-business?as=business' : section
   }
 
   // Every exit builds its form data here, so the place is always saved.

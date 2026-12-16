@@ -23,6 +23,13 @@ export interface OpenClaimRow {
   listings: { name: string } | { name: string }[] | null
 }
 
+/** Ticket 374: the business names on open claims, newest first, no blanks. */
+export function openClaimNames(openClaims: OpenClaimRow[]): string[] {
+  return openClaims
+    .map((c) => (Array.isArray(c.listings) ? c.listings[0] : c.listings)?.name?.trim() ?? '')
+    .filter((name) => name !== '')
+}
+
 const isBusiness = (p: OwnedPageRow) => p.entity_type !== 'event' && p.entity_type !== 'job'
 
 /** live wins, then review (a pending page or an open claim), then draft. */

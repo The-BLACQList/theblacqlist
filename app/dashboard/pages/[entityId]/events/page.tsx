@@ -145,7 +145,7 @@ export default async function PageEventsPage({ params }: Props) {
             </p>
             {growthForSale && (
               <Link
-                href="/dashboard/upgrade"
+                href={`/dashboard/upgrade?page=${entityId}`}
                 className="inline-flex items-center mt-2 font-subhead font-bold text-sm text-brand-black underline underline-offset-4 decoration-amber-gold hover:decoration-brand-black"
               >
                 See the Growth Plan

@@ -143,7 +143,7 @@ Numbers are given when work starts; the next free number is 370 (361–369 are t
 | F2 | **Gentler Site Tour.** ~~Visible close button, shorter hold~~, a non-blocking prompt on `/`. Now a founder decision (D5). | S | 2 |
 | F5 | **Measure Friction.** ~~Fix search logging~~; a visit id on page views. Now a founder decision (D6). The weekly-users line is already ticket 369. | S | 2 |
 | F3 | **Quick-Fix Batch.** Everything in §3. | S × ~14 | 3 |
-| F4 | **Owner Path.** Everything in §4. | M | 4 |
+| F4 | **Owner Path.** Everything in §4. Built as ticket 374; the category item became an email line instead (see the ticket). | M | 4 |
 | F6 | **Speed.** A cached `getCurrentUser` (pattern in `lib/tour/witness.ts:92`), header sign-in parts inside Suspense, `cache()` on the entity page, a home listing limit, `loading.tsx` files. | M | 5 |
 
 - **Overlap:** using the onboarding city and interests is ticket 362 and the weekly-users line is 369. Both are built on `staging/shop` and reach prod with the Shop, so they aren't repeated here.

@@ -7,29 +7,15 @@ import { Loader2, CheckCircle, AlertCircle } from 'lucide-react'
 import { updateListingContentAction } from '@/lib/actions/dashboard/updateListingContent'
 import { CollectiveSubmit, useSectionSave } from '@/components/listings/finish/ProfileSave'
 
-type Day = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday'
-type DayHours = { open: string; close: string; closed: boolean }
-type WeeklyHours = Record<Day, DayHours>
-
-const DAYS: { key: Day; label: string }[] = [
-  { key: 'monday', label: 'Mon' },
-  { key: 'tuesday', label: 'Tue' },
-  { key: 'wednesday', label: 'Wed' },
-  { key: 'thursday', label: 'Thu' },
-  { key: 'friday', label: 'Fri' },
-  { key: 'saturday', label: 'Sat' },
-  { key: 'sunday', label: 'Sun' },
-]
-
-const DEFAULT_DAY: DayHours = { open: '09:00', close: '17:00', closed: false }
-
-function buildDefault(existing: Partial<WeeklyHours> | null): WeeklyHours {
-  const out = {} as WeeklyHours
-  for (const { key } of DAYS) {
-    out[key] = existing?.[key] ?? { ...DEFAULT_DAY }
-  }
-  return out
-}
+import {
+  DAYS,
+  buildDefault,
+  copyMondayToWeekdays,
+  hoursUnsaved,
+  type Day,
+  type DayHours,
+  type WeeklyHours,
+} from '@/lib/listings/hoursDraft'
 
 interface Props {
   listingId: string
@@ -38,6 +24,7 @@ interface Props {
 
 export function HoursSection({ listingId, hours: initialHours }: Props) {
   const [hours, setHours] = useState<WeeklyHours>(() => buildDefault(initialHours))
+  const unsaved = hoursUnsaved(initialHours)
   const {
     state,
     pending: isPending,
@@ -70,6 +57,11 @@ export function HoursSection({ listingId, hours: initialHours }: Props) {
             Set Special Hours
           </Link>
         </p>
+        {unsaved && (
+          <p className="font-body text-xs text-amber mt-1" data-hours-unsaved="">
+            Not saved yet. These are sample hours, so change them to yours and save.
+          </p>
+        )}
       </div>
 
       <form {...formProps} className="px-5 py-4 space-y-3">
@@ -119,6 +111,14 @@ export function HoursSection({ listingId, hours: initialHours }: Props) {
             )
           })}
         </div>
+
+        <button
+          type="button"
+          onClick={() => setHours(copyMondayToWeekdays)}
+          className="inline-flex min-h-[44px] items-center font-subhead text-sm font-semibold text-amber hover:underline"
+        >
+          Copy Monday to Weekdays
+        </button>
 
         {state && 'error' in state && (
           <div

@@ -194,6 +194,15 @@ test.describe('signed in with no listing', () => {
     }
   })
 
+  // Ticket 374: a paid plan on Pricing goes to /dashboard/upgrade, which needs
+  // a page. Someone with none now lands on Home with the plan explained,
+  // not on /account.
+  test('upgrade with no page lands on Home and says to start with a page', async ({ page }) => {
+    await page.goto('/dashboard/upgrade')
+    await page.waitForURL(/\/dashboard\?from=upgrade$/)
+    await expect(page.getByText('Plans are for your page, so start there.')).toBeVisible()
+  })
+
   test('the menu hides the tools that need a listing', async ({ page }) => {
     await page.goto('/dashboard')
     // One signed-in menu for members and owners (ticket 252).
