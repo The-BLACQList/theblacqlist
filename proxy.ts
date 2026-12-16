@@ -25,7 +25,7 @@ const AUTH_REQUIRED_PREFIXES = [
 ]
 
 // Auth pages redirect to /dashboard when the user is already signed in.
-const AUTH_PAGES = ['/sign-in', '/sign-up']
+const AUTH_PAGES = ['/sign-in', '/sign-up', '/sign-in/link']
 
 // Cookie that persists a coming-soon bypass once the secret ?preview token is used.
 const COMING_SOON_COOKIE = 'bl_preview'

@@ -34,6 +34,16 @@ const COPY = {
     invalidHref: '/sign-in',
     invalidCta: 'Go to Sign In',
   },
+  // Ticket 376: the emailed sign-in link.
+  magiclink: {
+    heading: 'Sign In to The BLACQList',
+    body: 'Click continue to finish signing in.',
+    invalidHeading: 'Link Invalid or Expired',
+    invalidBody:
+      'This sign-in link is missing information, has expired or was already used. Send yourself a new one.',
+    invalidHref: '/sign-in/link',
+    invalidCta: 'Send a New Link',
+  },
 } as const
 
 export default async function ConfirmPage({ searchParams }: ConfirmPageProps) {
@@ -42,8 +52,11 @@ export default async function ConfirmPage({ searchParams }: ConfirmPageProps) {
   const valid = !!token_hash && type !== null
   // A link with no recognisable type is most likely a sign-up link from a
   // hand-edited template, so the invalid state points at sign-in, not reset.
-  const copy = type === 'recovery' ? COPY.recovery : COPY.signup
-  const defaultNext = type ? defaultNextFor(type) : '/onboarding'
+  const copy =
+    type === 'recovery' ? COPY.recovery : type === 'magiclink' ? COPY.magiclink : COPY.signup
+  // A sign-in link with no `next` is decided after verifying (confirmOtp.ts).
+  const defaultNext =
+    type === 'magiclink' ? '' : type ? defaultNextFor(type) : '/onboarding'
 
   return (
     <div className="min-h-screen bg-deep-bg flex items-start justify-center px-4 py-12 md:py-16">
