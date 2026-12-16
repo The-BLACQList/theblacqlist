@@ -5,12 +5,13 @@
 // through on sale, and one way-you-get-it line. A directory item shows the
 // brand's store range and "Sold at Local Stores", never one price. No
 // "Black-owned" badge: on The BLACQList that goes without saying. The whole
-// card opens the product page, where the cart is.
+// card opens the product page, where the cart is; the bookmark saves it.
 
 import Image from 'next/image'
 import Link from 'next/link'
 import { Download, MapPin, Package, Store, Truck } from 'lucide-react'
 
+import { SaveItemButton } from '@/components/marketplace/saves/SaveItemButton'
 import { resolveRemoteImage } from '@/lib/listings/coverImage'
 import { cardPrice, isNewItem, productHref, wayLine, type ShopItem } from '@/lib/marketplace/shopItem'
 
@@ -53,6 +54,8 @@ export function ShopItemCard({ item, now }: { item: ShopItem; now?: Date }) {
             New
           </span>
         )}
+        {/* Track 3d: Save Products. Above the card link, so a tap saves rather than opens. */}
+        <SaveItemButton kind={item.kind} id={item.id} name={item.name} />
       </div>
       <div className="flex min-w-0 flex-col gap-0.5">
         <p className="truncate font-body text-xs text-charcoal-soft">{item.brand}</p>

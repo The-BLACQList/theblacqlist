@@ -243,6 +243,8 @@ export function buildShellGroups(input: ShellNavInput): RailGroup[] {
         ...(flags.shop && flags.sell ? [{ href: '/account/orders', label: 'Orders' }] : []),
         // Ticket 219: Saved Lists, while the Shop is open.
         ...(flags.shop ? [{ href: '/account/lists', label: 'Saved Lists' }] : []),
+        // Track 3d: Save Products, while the Shop is open.
+        ...(flags.shop ? [{ href: '/account/saved-items', label: 'Saved Items' }] : []),
         { href: '/account/reviews', label: 'Reviews', count: counts.reviews },
         {
           href: '/account/claims',
