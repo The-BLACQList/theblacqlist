@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Plus, Package, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Plus, Package, ChevronLeft, ChevronRight, ArrowRight, Download } from 'lucide-react'
 
 import { requireOwner } from '@/lib/dashboard/guard'
 import { isFeatureEnabled } from '@/lib/env'
@@ -66,6 +66,9 @@ const STAGE_STYLES: Record<ProductStage, string> = {
 
 const GOLD_BUTTON =
   'inline-flex min-h-[44px] items-center gap-2 rounded-full bg-amber-gold px-5 font-subhead text-sm font-bold text-brand-black hover:bg-light-gold transition-colors'
+
+const QUIET_BUTTON =
+  'inline-flex min-h-[44px] items-center gap-2 rounded-full border border-charcoal/15 bg-white px-5 font-subhead text-sm font-semibold text-brand-black hover:bg-off-white transition-colors'
 
 type ProductRow = ListProduct & {
   listing_id: string
@@ -192,6 +195,7 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
   })
 
   const addHref = chosen ? `/dashboard/products/new?listing=${chosen.id}` : '/dashboard/products/new'
+  const importHref = chosen ? `/dashboard/products/import?listing=${chosen.id}` : '/dashboard/products/import'
   const chipClass = (on: boolean) =>
     `inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 font-subhead text-xs font-semibold ${
       on ? 'border-amber-gold bg-amber-50 text-brand-black' : 'border-charcoal/15 bg-white text-charcoal hover:bg-off-white'
@@ -241,10 +245,16 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
           <p className="mt-0.5 font-body text-sm text-charcoal-soft">Add, edit and restock what you sell in the Shop.</p>
         </div>
         {editorOpen && (
-          <Link href={addHref} className={GOLD_BUTTON} data-testid="products-add">
-            <Plus className="size-4 shrink-0" aria-hidden="true" />
-            Add Product
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href={importHref} className={QUIET_BUTTON} data-testid="products-import">
+              <Download className="size-4 shrink-0" aria-hidden="true" />
+              Import from Shopify
+            </Link>
+            <Link href={addHref} className={GOLD_BUTTON} data-testid="products-add">
+              <Plus className="size-4 shrink-0" aria-hidden="true" />
+              Add Product
+            </Link>
+          </div>
         )}
       </div>
 
@@ -264,6 +274,29 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
             </Link>
           ))}
         </nav>
+      )}
+
+      {editorOpen && products.length < 3 && (
+        <Link
+          href={importHref}
+          className="group flex flex-col gap-4 rounded-2xl border border-charcoal/10 bg-white p-6 transition-colors hover:border-amber-gold sm:flex-row sm:items-center sm:p-8"
+          data-testid="products-import-card"
+        >
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-brand-black" aria-hidden="true">
+            <Download className="size-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-headline text-xl text-brand-black">Bring Your Shopify Products</span>
+            <span className="mt-1 block max-w-xl font-body text-sm text-charcoal-soft">
+              Already selling on Shopify? Bring your products over in a few minutes. They come in as drafts, so nothing
+              goes live until you finish each one.
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 font-subhead text-sm font-bold text-brand-black">
+            Start Import
+            <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          </span>
+        </Link>
       )}
 
       {products.length === 0 ? (

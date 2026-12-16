@@ -1,0 +1,7 @@
+Handle,Title,Body (HTML),Vendor,Type,Tags,Published,Option1 Name,Option1 Value,Option2 Name,Option2 Value,Option3 Name,Option3 Value,Variant SKU,Variant Inventory Qty,Variant Price,Variant Compare At Price,Variant Requires Shipping,Image Src,Image Position,Image Alt Text,Status
+shea-butter,Whipped Shea Butter,"<p>Rich, whipped ""raw"" shea.</p>
+<p>Line two.</p>",Glow Co,Skin & Body,"skin, shea",TRUE,Size,4 oz,,,,,SB-4,12,18.00,,TRUE,https://cdn.shopify.com/s/files/1/shea-1.jpg,1,Jar of shea,active
+shea-butter,,,,,,,,8 oz,,,,,SB-8,0,28.00,,TRUE,https://cdn.shopify.com/s/files/1/shea-2.jpg,2,,
+shea-butter,,,,,,,,,,,,,,,,,,https://cdn.shopify.com/s/files/1/shea-3.jpg,3,,
+wall-print,Wall Print,<p>Art print.</p>,Glow Co,Decor & Art,,TRUE,Title,Default Title,,,,,WP-1,,25,,TRUE,,,,draft
+recipe-ebook,Recipe Ebook,<p>Download.</p>,Glow Co,,,TRUE,Title,Default Title,,,,,,,9.99,,FALSE,https://cdn.shopify.com/s/files/1/ebook.png,1,,active

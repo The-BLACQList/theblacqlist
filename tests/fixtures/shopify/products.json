@@ -1,0 +1,54 @@
+{
+  "products": [
+    {
+      "id": 7001,
+      "title": "Sweet Heat Hot Sauce",
+      "handle": "sweet-heat-hot-sauce",
+      "body_html": "<p>Small-batch <strong>hot sauce</strong> &amp; honey.</p><ul><li>5 oz bottle</li><li>Made in Atlanta</li></ul><script>alert(1)</script>",
+      "vendor": "Pepper House",
+      "product_type": "Sauces & Condiments",
+      "tags": ["hot sauce", "gift", "hot sauce"],
+      "options": [{ "name": "Title", "position": 1, "values": ["Default Title"] }],
+      "variants": [
+        { "id": 9001, "title": "Default Title", "option1": "Default Title", "option2": null, "option3": null, "sku": "SH-5", "requires_shipping": true, "price": "12.00", "compare_at_price": "15.00" }
+      ],
+      "images": [
+        { "id": 1, "position": 2, "src": "https://cdn.shopify.com/s/files/1/sauce-back.jpg", "alt": null },
+        { "id": 2, "position": 1, "src": "https://cdn.shopify.com/s/files/1/sauce-front.jpg", "alt": "Front of the bottle" },
+        { "id": 3, "position": 3, "src": "https://evil.example.com/tracker.jpg" }
+      ]
+    },
+    {
+      "id": 7002,
+      "title": "Kente Tee",
+      "handle": "kente-tee",
+      "body_html": "Soft cotton tee.<br>Unisex fit.",
+      "product_type": "Shirts",
+      "tags": "tee, cotton",
+      "options": [
+        { "name": "Size", "position": 1, "values": ["S", "M"] },
+        { "name": "Color", "position": 2, "values": ["Gold", "Black"] },
+        { "name": "Fit", "position": 3, "values": ["Classic", "Slim"] }
+      ],
+      "variants": [
+        { "id": 9101, "option1": "S", "option2": "Gold", "option3": "Classic", "sku": "KT-S-G-C", "requires_shipping": true, "price": "30.00" },
+        { "id": 9102, "option1": "S", "option2": "Gold", "option3": "Slim", "sku": "KT-S-G-S", "requires_shipping": true, "price": "30.00" },
+        { "id": 9103, "option1": "M", "option2": "Black", "option3": "Classic", "sku": "KT-M-B-C", "requires_shipping": true, "price": "32.00" }
+      ],
+      "images": [{ "id": 4, "position": 1, "src": "https://cdn.shopify.com/s/files/1/tee.jpg" }]
+    },
+    {
+      "id": 7003,
+      "title": "Budget Planner PDF",
+      "handle": "budget-planner",
+      "body_html": "<p>A printable planner.</p>",
+      "product_type": "",
+      "tags": [],
+      "options": [{ "name": "Title", "values": ["Default Title"] }],
+      "variants": [
+        { "id": 9201, "option1": "Default Title", "requires_shipping": false, "price": "0.00" }
+      ],
+      "images": []
+    }
+  ]
+}

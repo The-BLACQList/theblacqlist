@@ -69,6 +69,17 @@ export default async function EditProductPage({ params, searchParams }: Props) {
         </p>
       )}
 
+      {ws.imported && stage === 'draft' && (
+        <div role="status" className="rounded-lg bg-pale-lavender/60 px-4 py-3 font-body text-sm text-brand-black" data-testid="product-imported">
+          <p className="font-subhead font-semibold">Imported From Shopify</p>
+          <p className="mt-0.5">
+            {kind === 'digital'
+              ? 'Check the price, add the download file, then send it for review.'
+              : 'Set your stock, pick how it ships, and move your real photos to Main and Real. Then send it for review.'}
+          </p>
+        </div>
+      )}
+
       <ProductEditor
         action={updateProductAction}
         listings={[listing]}

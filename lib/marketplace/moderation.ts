@@ -161,6 +161,7 @@ export type ReviewItemKind =
   | 'spot_check'
   | 'held_photo'
   | 'proof_uploaded'
+  | 'store_link_mismatch'
   | 'listing_report'
 
 /** Reads the kind from a queue row. Unknown product_review details read as new_seller. */
@@ -178,6 +179,7 @@ export function reviewItemKind(queueType: string, details: unknown): ReviewItemK
     case 'spot_check':
     case 'held_photo':
     case 'proof_uploaded':
+    case 'store_link_mismatch':
       return reason
     default:
       return 'new_seller'
@@ -196,6 +198,7 @@ export const REVIEW_KIND_LABELS: Record<ReviewItemKind, string> = {
   spot_check: 'Spot Check',
   held_photo: 'Held Photo',
   proof_uploaded: 'Proof Photo',
+  store_link_mismatch: 'Shopify Store Not on Their Page',
   listing_report: 'Shopper Report',
 }
 

@@ -108,7 +108,10 @@ export async function storeProductImage(args: {
   variantId: string | null
   alt: string | null
   original: Buffer
-  mime: string
+  /** The browser's declared type. Left out, the type comes from the bytes (Shopify import). */
+  mime?: string
+  /** Where an imported photo came from (ticket 360). */
+  sourceUrl?: string | null
 }): Promise<StoreProductImageResult> {
   const service = createServiceClient()
   const product = await ownedProduct(service, args.userId, args.productId)
@@ -197,6 +200,7 @@ export async function storeProductImage(args: {
       real_confirmed_at: ticked ? new Date().toISOString() : null,
       real_confirmed_by: ticked ? args.userId : null,
       attest_version: ticked ? REAL_PHOTO_CONFIRM_VERSION : null,
+      source_url: args.sourceUrl ?? null,
     })
     .select('id, storage_path')
     .single()

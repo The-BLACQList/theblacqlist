@@ -23,6 +23,8 @@ import { createServiceClient } from '@/lib/supabase/server'
 // is a TypeScript change only; the ledger needs no migration.
 export type RateLimitBucket =
   | 'search'
+  // Shop 2f, ticket 360: Shopify store reads and imported products, per owner.
+  | 'shopify_import'
   // The map's search (ticket 345): one call per filter change.
   | 'map_search'
   | 'analytics_event'

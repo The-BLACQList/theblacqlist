@@ -74,6 +74,8 @@ export interface SafeFetchOptions {
   maxRedirects?: number
   /** Accept header. Default prefers HTML. */
   accept?: string
+  /** Checked before each redirect is followed. False stops the fetch. */
+  allowRedirect?: (from: URL, to: URL) => boolean
 }
 
 export interface SafeFetchResult {
@@ -310,7 +312,11 @@ export async function fetchWithPolicy(
     } catch {
       throw new SafeFetchError('invalid_url', 'That site sent us to an address we cannot read.')
     }
-    url = checkUrl(next, policy)
+    const to = checkUrl(next, policy)
+    if (options.allowRedirect && !options.allowRedirect(url, to)) {
+      throw new SafeFetchError('blocked_address', 'That site sent us to an address we do not read.')
+    }
+    url = to
   }
 }
 

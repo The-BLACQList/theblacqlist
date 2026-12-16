@@ -39,6 +39,7 @@ import {
   type ProductSaveInput,
 } from '@/lib/marketplace/productSchema'
 import { restrictedCategoryFor, restrictedWordFlags } from '@/lib/marketplace/restricted'
+import { importStockProblem, importStoreMismatch } from '@/lib/marketplace/import/shopify'
 
 type Service = ReturnType<typeof createServiceClient>
 
@@ -99,12 +100,14 @@ export async function saveProduct(
     product_type: string | null
     name: string | null
     description: string | null
+    source: string
+    source_url: string | null
   } | null = null
   if (mode === 'update') {
     const { data } = await service
       .from('marketplace_products')
       .select(
-        'id, listing_id, global_slug, status, review_status, restricted_category, restricted_attested_at, department, product_type, name, description'
+        'id, listing_id, global_slug, status, review_status, restricted_category, restricted_attested_at, department, product_type, name, description, source, source_url'
       )
       .eq('id', input.product_id!)
       .maybeSingle()
@@ -203,7 +206,7 @@ export async function saveProduct(
   if (mode === 'create' || input.intent === 'draft') {
     status = 'draft'
   } else {
-    problems = await sendProblems(service, productId, input, shippingProfileId, restricted)
+    problems = await sendProblems(service, productId, input, shippingProfileId, restricted, current?.source ?? 'native')
     if (problems.length === 0) {
       // Shop sweep H3 + M9: what changed since the last save. On a live
       // product only flag words that weren't there before count: a person
@@ -216,6 +219,10 @@ export async function saveProduct(
         ),
         restrictedChanged: (current?.restricted_category ?? null) !== restricted,
         flags: reviewStatus === 'approved' ? words.filter((w) => !wordsBefore.has(w)) : words,
+        storeMismatch:
+          current?.source === 'shopify' && current.source_url
+            ? importStoreMismatch(current.source, current.source_url, await pageWebsite(service, listing.id))
+            : false,
       }
       const outcome = await decideReview(service, listing.id, productId, reviewStatus as ReviewStatus, restricted, random, change)
       status = 'active'
@@ -350,7 +357,8 @@ async function sendProblems(
   productId: string,
   input: ProductSaveInput,
   shippingProfileId: string | null,
-  restricted: string | null
+  restricted: string | null,
+  source: string
 ): Promise<string[]> {
   const problems: string[] = []
   if (input.product_kind === 'physical') {
@@ -371,6 +379,8 @@ async function sendProblems(
       )
     )
     if (!shippingProfileId) problems.push('Choose a shipping profile.')
+    const stock = importStockProblem(source, input.product_kind, input.variants)
+    if (stock) problems.push(stock)
   } else {
     // A file still being scanned doesn't hold the send: buyers get it once it
     // is clean (20270106). A flagged one has to go.
@@ -383,6 +393,12 @@ async function sendProblems(
   return problems
 }
 
+/** The website on the owner's page (ticket 360's store-link check). */
+async function pageWebsite(service: Service, listingId: string): Promise<string | null> {
+  const { data } = await service.from('listing_details_business').select('website_url').eq('listing_id', listingId).maybeSingle()
+  return data?.website_url ?? null
+}
+
 async function decideReview(
   service: Service,
   listingId: string,
@@ -390,7 +406,7 @@ async function decideReview(
   current: ReviewStatus,
   restricted: string | null,
   random: () => number,
-  change: { categoryChanged: boolean; restrictedChanged: boolean; flags: string[] }
+  change: { categoryChanged: boolean; restrictedChanged: boolean; flags: string[]; storeMismatch: boolean }
 ) {
   const [{ data: seller }, { data: queued }, restrictedBefore] = await Promise.all([
     service.from('seller_status').select('trust').eq('listing_id', listingId).maybeSingle(),
