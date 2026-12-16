@@ -84,12 +84,15 @@ export function ProductPhotos({
   photos: initial,
   variants,
   creativeArea,
+  hideTitle = false,
 }: {
   productId: string
   productKind: 'physical' | 'digital'
   photos: EditorPhoto[]
   variants: EditorPhotoVariant[]
   creativeArea: CreativeArea
+  /** Redesign B: the editor's Photos section already shows the title. */
+  hideTitle?: boolean
 }) {
   const router = useRouter()
   const physical = productKind === 'physical'
@@ -177,7 +180,7 @@ export function ProductPhotos({
   return (
     <section className="space-y-4" aria-labelledby="photos-title">
       <div>
-        <h2 id="photos-title" className="font-subhead text-base font-semibold text-brand-black">
+        <h2 id="photos-title" className={hideTitle ? 'sr-only' : 'font-subhead text-base font-semibold text-brand-black'}>
           Photos
         </h2>
         <p className="font-body text-xs text-charcoal-faint">

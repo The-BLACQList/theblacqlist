@@ -8,8 +8,9 @@ import { FIXTURE_OWNED_ID } from './helpers/fixtures'
 /**
  * Ticket 222 (amended by 355): the product editor.
  *
- *   1. A seller makes a physical product with 2 sizes, adds a clean Main and a
- *      clean Real photo with the tick, sends it, and the product shows In Review.
+ *   1. A seller types a name and the draft saves on its own (redesign B), then
+ *      makes 2 sizes, adds a clean Main and a clean Real photo with the tick,
+ *      sends it from the checklist rail, and the product shows In Review.
  *   2. An AI-edited photo in a Real slot asks to move to Styled. Yes lands it
  *      as Styled. No keeps it Real but held, hidden until a person looks at it.
  *
@@ -137,12 +138,22 @@ test.describe('product editor', () => {
 
     await page.getByRole('combobox', { name: 'Page', exact: true }).selectOption(listingId)
     await page.getByLabel('A Physical Product').check()
+    // Redesign B: a name saves the draft on its own, and photos open in place.
+    await expect(page.locator('[data-photos-waiting]')).toBeVisible()
     await page.getByLabel('Product Name').fill(`E2E Candle ${RUN_ID}`)
+    await page.getByLabel('Product Name').press('Tab')
+    await page.waitForURL(/\/dashboard\/products\/new\?draft=[0-9a-f-]{36}/, { timeout: 30_000 })
+    const productId = page.url().match(/draft=([0-9a-f-]{36})/)![1]!
+    productIds.push(productId)
+    await expect(page.locator('[data-product-stage]')).toHaveText('Draft')
+    await expect(page.locator('[data-save-status]')).toContainText('Saved Just Now')
+    await expect(page.locator('[data-photo-upload]')).toBeVisible()
+
     await page.getByLabel('Description').fill('Hand poured soy candle in a glass jar.')
     await page.locator('#department').selectOption('home_kitchen')
     await page.locator('#product_type').selectOption('Candles & Home Fragrance')
 
-    await page.getByRole('button', { name: 'Add an Option' }).click()
+    await page.getByRole('button', { name: 'Add Sizes or Colours' }).click()
     await page.locator('#option-name-0').fill('Size')
     await page.locator('#option-values-0').fill('S, L')
     await page.locator('#option-values-0').blur()
@@ -150,28 +161,13 @@ test.describe('product editor', () => {
       await page.getByLabel(`Price for ${size}`, { exact: true }).fill(size === 'S' ? '18.00' : '28.00')
       await page.getByLabel(`Quantity for ${size}`, { exact: true }).fill('5')
     }
+    await expect(page.locator('[data-check="price"]')).toHaveAttribute('data-check-done', 'true')
 
     // A new page has no shipping profile, so the editor opens the inline form.
     await expect(page.locator('#shipping_profile_id')).toHaveValue('new')
     await page.locator('#new_profile_name').fill('Standard Shipping')
     await page.locator('#new_profile_base').fill('6.00')
-
-    await page.getByRole('button', { name: 'Save and Add Photos' }).click()
-    await page.waitForURL(/\/dashboard\/products\/[0-9a-f-]{36}\/edit\?created=1/, { timeout: 30_000 })
-    const productId = page.url().match(/products\/([0-9a-f-]{36})\/edit/)![1]!
-    productIds.push(productId)
-    await expect(page.locator('[data-product-stage]')).toHaveText('Draft')
-
-    // The variant rows were written from the 2 sizes.
-    const { data: variants } = await svc
-      .from('product_variants')
-      .select('option1_name, option1_value, price_cents')
-      .eq('product_id', productId)
-      .order('position')
-    expect(variants).toEqual([
-      { option1_name: 'Size', option1_value: 'S', price_cents: 1800 },
-      { option1_name: 'Size', option1_value: 'L', price_cents: 2800 },
-    ])
+    await expect(page.locator('[data-check="shipping"]')).toHaveAttribute('data-check-done', 'true')
 
     // Main first, then 1 more Real photo, each with the tick.
     await uploadPhoto(page, 'main.jpg', await cleanJpeg(200), { tick: true })
@@ -184,9 +180,21 @@ test.describe('product editor', () => {
     await expect(page.locator('li[data-photo-kind="real"]')).toHaveCount(1, { timeout: 30_000 })
     await expect(page.locator('li[data-photo-status="held"]')).toHaveCount(0)
     await expect(page.getByLabel('Still Needed')).toHaveCount(0)
+    await expect(page.locator('[data-left]')).toHaveText('Ready')
 
     await page.getByRole('button', { name: 'Send for Review' }).click()
     await expect(page.locator('[data-product-stage]')).toHaveText('In Review', { timeout: 30_000 })
+
+    // The variant rows were written from the 2 sizes.
+    const { data: variants } = await svc
+      .from('product_variants')
+      .select('option1_name, option1_value, price_cents')
+      .eq('product_id', productId)
+      .order('position')
+    expect(variants).toEqual([
+      { option1_name: 'Size', option1_value: 'S', price_cents: 1800 },
+      { option1_name: 'Size', option1_value: 'L', price_cents: 2800 },
+    ])
 
     // The seller sent it; a person approves it. Nothing the form sent set approval.
     const { data: row } = await svc
