@@ -25,6 +25,9 @@ import {
 import { isCovered } from '@/lib/features/covered'
 import { WeeklyEditCard } from '@/components/account/WeeklyEditCard'
 import { showWeeklyEditOffer } from '@/lib/notify/offer'
+import { isFeatureEnabled } from '@/lib/env'
+import { ResumeCard } from '@/components/account/ResumeCard'
+import { loadResume } from '@/lib/account/resume'
 
 export const metadata: Metadata = { title: 'My Account' }
 
@@ -268,6 +271,9 @@ export default async function AccountOverviewPage() {
   const stats = collectiveSoon ? allStats.slice(0, 2) : allStats
   // Ticket 361: the calm Weekly Edit offer, under the greeting.
   const offerEdit = await showWeeklyEditOffer(supabase, user.id)
+  // Ticket 379 (363 port): Pick Up Where You Left Off, behind accountHome.
+  const accountHomeOn = isFeatureEnabled('accountHome')
+  const resume = accountHomeOn ? await loadResume(supabase, user.id) : []
 
   return (
     <main className="max-w-[960px] flex flex-col gap-12">
@@ -351,6 +357,8 @@ export default async function AccountOverviewPage() {
           ))}
         </dl>
       </section>
+
+      {accountHomeOn && <ResumeCard items={resume} />}
 
       {offerEdit && <WeeklyEditCard />}
 
