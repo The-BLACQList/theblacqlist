@@ -1,6 +1,6 @@
 # Ticket 382: Since You Last Came (H5)
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #602 `a8a13ce5`
 **Depends on:** 379 (`FEATURE_ACCOUNT_HOME`), 380 (home city), 381 (This Week Near You).
 **Gates:** behind `FEATURE_ACCOUNT_HOME`, which is on in Production since 16 Dec, so this goes live on merge. Members only; owners' page is unchanged. One migration (`20270112000000_account_visits.sql`, GATE-DATA). No email.
 **Decision record:** founder, 2026-12-16 (My Account workshop): "Since You Last Came". Plan: `docs/blacqlist/product/account-home-plan.md`, ticket H5.
