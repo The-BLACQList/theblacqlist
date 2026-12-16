@@ -43,6 +43,11 @@ export interface BuyBoxProps {
   returnNote: string | null
   formats: string[]
   signedIn: boolean
+  /**
+   * Track 3c: "Ships by Fri, Dec 18", worked out on the server from the
+   * longest processing time so the date matches between server and browser.
+   */
+  shipsBy?: string | null
 }
 
 const focusRing =
@@ -254,7 +259,13 @@ export function BuyBox(props: BuyBoxProps) {
           <li className="flex items-start gap-2">
             <Truck className="mt-0.5 size-4 shrink-0 text-charcoal-soft" aria-hidden="true" />
             <span>
-              {shipsInLine(shipping.processing_days_min, shipping.processing_days_max)}
+              {props.shipsBy ? (
+                <strong className="font-semibold text-brand-black" data-testid="ships-by">
+                  {props.shipsBy}
+                </strong>
+              ) : (
+                shipsInLine(shipping.processing_days_min, shipping.processing_days_max)
+              )}
               <br />
               <span className="tabular-nums">{shippingPriceLine(shipping)}</span>
             </span>
