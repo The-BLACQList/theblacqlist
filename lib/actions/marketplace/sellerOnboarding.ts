@@ -10,6 +10,7 @@ import { redirect } from 'next/navigation'
 
 import { parseInformForm } from '@/lib/marketplace/inform'
 import { sellerListing } from '@/lib/marketplace/sellerAccess'
+import { insertShippingProfile } from '@/lib/marketplace/shippingProfileInsert'
 import { SELLER_AGREEMENT_VERSION } from '@/lib/marketplace/sellerAgreementText'
 import { RETURN_POLICIES, parseShippingProfileForm, type ReturnPolicy } from '@/lib/marketplace/sellerSetup'
 import { ensureConnectedAccount, onboardingLink } from '@/lib/marketplace/sellerStripe'
@@ -109,10 +110,8 @@ export async function saveShippingProfileAction(_prev: unknown, fd: FormData): P
     days_max: str(fd, 'days_max'),
   })
   if (!parsed.ok) return { error: parsed.error }
-  const { error } = await createServiceClient()
-    .from('shipping_profiles')
-    .insert({ listing_id: access.listing.id, ...parsed.profile })
-  if (error) return { error: SOMETHING_WRONG }
+  const made = await insertShippingProfile(createServiceClient(), access.listing.id, parsed.profile)
+  if (!made) return { error: SOMETHING_WRONG }
   return done()
 }
 

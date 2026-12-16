@@ -28,6 +28,7 @@ import { uniqueGlobalSlug } from '@/lib/marketplace/globalSlug'
 import { slugify } from '@/lib/marketplace/directorySchema'
 import { photoGateProblems, type GatePhoto } from '@/lib/marketplace/photoPolicy'
 import { queueProductReview } from '@/lib/marketplace/productImages'
+import { insertShippingProfile } from '@/lib/marketplace/shippingProfileInsert'
 import { reviewOnSend, type ReviewStatus, type SellerTrust } from '@/lib/marketplace/productReview'
 import {
   formDataObject,
@@ -284,20 +285,15 @@ async function resolveShippingProfile(
   const choice = input.shipping_profile_id
   if (!choice) return { id: null }
   if (choice === 'new') {
-    const { data, error } = await service
-      .from('shipping_profiles')
-      .insert({
-        listing_id: listingId,
-        name: input.new_profile_name!,
-        base_cents: input.new_profile_base,
-        additional_item_cents: input.new_profile_additional,
-        processing_days_min: Number(input.new_profile_days_min ?? 1),
-        processing_days_max: Number(input.new_profile_days_max ?? 3),
-      })
-      .select('id')
-      .single()
-    if (error || !data) return { error: { new_profile_name: 'That shipping profile could not be saved.' } }
-    return { id: data.id }
+    const made = await insertShippingProfile(service, listingId, {
+      name: input.new_profile_name!,
+      base_cents: input.new_profile_base,
+      additional_item_cents: input.new_profile_additional,
+      processing_days_min: Number(input.new_profile_days_min ?? 1),
+      processing_days_max: Number(input.new_profile_days_max ?? 3),
+    })
+    if (!made) return { error: { new_profile_name: 'That shipping profile could not be saved.' } }
+    return { id: made.id }
   }
   const { data } = await service
     .from('shipping_profiles')

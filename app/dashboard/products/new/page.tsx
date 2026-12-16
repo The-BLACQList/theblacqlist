@@ -131,6 +131,7 @@ export default async function NewProductPage({ searchParams }: Props) {
             'listing_id',
             eligible.map((l) => l.id)
           )
+          .order('is_default', { ascending: false })
           .order('name', { ascending: true })
       : { data: [] }
 

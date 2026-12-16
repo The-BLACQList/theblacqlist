@@ -126,6 +126,7 @@ export async function loadProductWorkspace(
         .from('shipping_profiles')
         .select('id, listing_id, name, base_cents')
         .eq('listing_id', product.listing_id)
+        .order('is_default', { ascending: false })
         .order('name', { ascending: true }),
       // Seller accounts are read with the service role, as the sell page does,
       // and only after the ownership check above.

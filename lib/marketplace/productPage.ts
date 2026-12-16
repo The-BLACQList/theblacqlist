@@ -15,6 +15,7 @@ export { galleryRows }
 import type { BuyVariant, PageOnlineStore, PagePlace, PageStockist } from './productPageShared'
 import { isShopSelling, PURCHASABLE_PRODUCTS_VIEW, type PurchasableNonNull } from './purchasable'
 import { sellerHow, type ShopItem } from './shopItem'
+import { vacationNote } from './shopSettings'
 
 // =============================================================================
 // Ticket 217: everything one product page shows, read once per request
@@ -93,6 +94,8 @@ export interface UnavailablePage {
   name: string
   shop: ShopRef
   more: ShopItem[]
+  /** Shop round 2, 2e: the shop's away note while Vacation Mode is on. */
+  away?: string | null
 }
 
 export interface DirectoryPage {
@@ -215,7 +218,7 @@ async function loadSellerPage(db: Service, base: SellerBase): Promise<SellerPage
     productKind === 'digital'
       ? db.from('product_files').select('filename').eq('product_id', base.id).eq('scan_status', 'clean')
       : Promise.resolve({ data: [] as { filename: string }[], error: null }),
-    db.from('seller_accounts').select('return_policy').eq('listing_id', base.listing_id).maybeSingle(),
+    db.from('seller_accounts').select('return_policy, return_note').eq('listing_id', base.listing_id).maybeSingle(),
     base.shipping_profile_id && productKind === 'physical'
       ? db
           .from('shipping_profiles')
@@ -298,7 +301,8 @@ async function loadSellerPage(db: Service, base: SellerBase): Promise<SellerPage
     optionNames: { option1: named?.option1_name ?? null, option2: named?.option2_name ?? null },
     shipping: profileRes.data ?? null,
     returnPolicy: sellerRes.data?.return_policy ?? null,
-    returnNote: base.return_policy_note,
+    // The item's own note, else the shop's note from Shop Settings (2e).
+    returnNote: base.return_policy_note ?? sellerRes.data?.return_note ?? null,
     formats: (filesRes.data ?? []).flatMap((f) => {
       const ext = digitalFileExt(f.filename)
       return ext ? [ext] : []
@@ -345,13 +349,18 @@ async function loadSeller(db: Service, slug: string): Promise<SellerPage | Unava
     // unpublished or suspended, is not found: its name, shop and More From
     // row stay off the site.
     if (await takenDown(db, product)) return null
+    const [more, { data: vacation }] = await Promise.all([
+      loadMoreFromShop(db, shop, product.id),
+      db.from('seller_accounts').select('vacation_mode, vacation_note').eq('listing_id', product.listing_id).maybeSingle(),
+    ])
     return {
       kind: 'unavailable',
       id: product.id,
       slug: product.global_slug,
       name: product.name,
       shop,
-      more: await loadMoreFromShop(db, shop, product.id),
+      more,
+      away: vacation?.vacation_mode ? vacationNote(vacation.vacation_note) : null,
     }
   }
   const page = await loadSellerPage(db, { ...product, shop })
