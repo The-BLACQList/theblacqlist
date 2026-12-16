@@ -1,5 +1,6 @@
 'use server'
 
+import { EMAIL_NOT_CONFIRMED_ERROR } from '@/lib/auth/resend-confirmation'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { TURNSTILE_ERROR, TURNSTILE_TOKEN_FIELD } from '@/lib/security/turnstile'
@@ -36,7 +37,7 @@ export async function signInAction(_prev: SignInState, formData: FormData): Prom
     }
     if (error.message.toLowerCase().includes('email not confirmed')) {
       return {
-        error: 'Please verify your email first. Check your inbox.',
+        error: EMAIL_NOT_CONFIRMED_ERROR,
         field: 'general',
       }
     }

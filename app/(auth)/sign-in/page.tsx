@@ -8,6 +8,7 @@ import { Eye, EyeOff, Loader2 } from 'lucide-react'
 
 import { signInAction } from '@/lib/actions/auth/signIn'
 import { TurnstileWidget } from '@/components/security/TurnstileWidget'
+import { EMAIL_NOT_CONFIRMED_ERROR } from '@/lib/auth/resend-confirmation'
 import { cn } from '@/lib/utils'
 
 function SubmitButton() {
@@ -30,8 +31,8 @@ function SignInContent() {
   const next = searchParams.get('next') ?? ''
   const error = searchParams.get('error')
   const accountDeleted = searchParams.get('deleted') === '1'
-  // Set by the Save buttons when a signed-out visitor taps one. Signing in
-  // brings them back to the page; it does not save for them, so don't say so.
+  // Set by the Save buttons when a signed-out visitor taps one. Since ticket
+  // 370, coming back to the page finishes the Save (lib/saves/pendingSave.ts).
   const fromSave = searchParams.get('action') === 'save'
 
   const [state, action] = useActionState(signInAction, null)
@@ -56,7 +57,7 @@ function SignInContent() {
       <h1 className="font-headline text-[26px] text-brand-black mb-1">Welcome Back</h1>
       <p className="font-subhead text-sm text-charcoal mb-6">
         {fromSave
-          ? 'Sign in to save places. We’ll take you right back to this one.'
+          ? 'Sign in and we’ll save this place and take you right back to it.'
           : 'Sign in to your account on The BLACQList.'}
       </p>
 
@@ -75,6 +76,14 @@ function SignInContent() {
           className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm font-subhead text-red-700"
         >
           {generalError ?? callbackError}{' '}
+          {generalError === EMAIL_NOT_CONFIRMED_ERROR && (
+            <Link
+              href="/verify-email"
+              className="underline underline-offset-2 font-semibold"
+            >
+              Resend Confirmation Email
+            </Link>
+          )}
           {isResetLinkExpired && !generalError && (
             <Link href="/forgot-password" className="underline underline-offset-2 font-semibold">
               Request a New Link

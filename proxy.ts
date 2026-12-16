@@ -216,7 +216,10 @@ export async function proxy(request: NextRequest) {
   if (requiresAuth && !user) {
     const url = request.nextUrl.clone()
     url.pathname = '/sign-in'
-    url.searchParams.set('next', pathname)
+    // Ticket 370: keep the query too (/dashboard?share=, /claim?plan=), and
+    // only as `next`, not loose on /sign-in. The hash never reaches the server.
+    url.search = ''
+    url.searchParams.set('next', pathname + request.nextUrl.search)
     return done(NextResponse.redirect(url))
   }
 

@@ -27,7 +27,7 @@ import {
   resolveListingMessaging,
   type ResolveListingMessagingInput,
 } from '@/lib/messaging/rules'
-import { MESSAGE_MAX_LENGTH, MESSAGE_PREVIEW_LENGTH, REPORT_NOTE_MAX_LENGTH } from '@/lib/messaging/constants'
+import { COMPOSE_HASH, MESSAGE_MAX_LENGTH, MESSAGE_PREVIEW_LENGTH, REPORT_NOTE_MAX_LENGTH } from '@/lib/messaging/constants'
 import { formatListTime, formatMessageTime } from '@/lib/messaging/format'
 import {
   getCtaHref,
@@ -82,7 +82,7 @@ describe('resolveListingMessaging', () => {
   it('sends a signed-out visitor to sign in and back when the inbox is open', () => {
     expect(resolveListingMessaging(input({ viewerId: null }))).toEqual({
       mode: 'sign_in',
-      href: `/sign-in?next=${encodeURIComponent(PATH)}`,
+      href: `/sign-in?next=${encodeURIComponent(PATH + COMPOSE_HASH)}`,
     })
   })
 

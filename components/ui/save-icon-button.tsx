@@ -19,6 +19,12 @@ import { Bookmark } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { SavedToast, showsSavedToast } from '@/components/ui/saved-toast'
+import {
+  announceSavedChange,
+  claimPendingSave,
+  onSavedChange,
+  signInForSave,
+} from '@/lib/saves/pendingSave'
 
 /** How long the failure ring and its message stay up before clearing. */
 const FAILURE_MS = 4000
@@ -74,6 +80,10 @@ export function SaveIconButton({
   function handleClick(e: React.MouseEvent<HTMLButtonElement>) {
     e.stopPropagation()
     e.preventDefault()
+    save()
+  }
+
+  function save({ resumed = false }: { resumed?: boolean } = {}) {
     if (isPending) return
 
     const next = !isSaved
@@ -99,26 +109,48 @@ export function SaveIconButton({
           })
           if (!res.ok) {
             if (res.status === 401) {
-              const currentUrl = window.location.pathname + window.location.search
-              window.location.href = `/sign-in?next=${encodeURIComponent(currentUrl)}&action=save&listing_id=${listingId}`
+              // A resumed Save that is still signed out stops quietly.
+              if (resumed) {
+                setIsSaved(false)
+                setMessage('')
+                return
+              }
+              window.location.href = signInForSave(listingId)
               return
             }
             rollback(next)
             return
           }
+          announceSavedChange(listingId, true)
           if (showsSavedToast(pathname)) setToast(true)
         } else {
           setToast(false)
           const res = await fetch(`/api/saves?listing_id=${listingId}`, { method: 'DELETE' })
           if (!res.ok && res.status !== 204) {
             rollback(next)
+            return
           }
+          announceSavedChange(listingId, false)
         }
       } catch {
         rollback(next)
       }
     })
   }
+
+  // Ticket 370: stay in step with other Save buttons for this listing, and
+  // finish a Save that sign-in interrupted (lib/saves/pendingSave.ts).
+  useEffect(() => onSavedChange(listingId, setIsSaved), [listingId])
+  useEffect(() => {
+    // After mount, and claimed inside the timer: a dev double-mount clears the
+    // first timer before it runs, so the one-shot claim is never wasted.
+    const timer = setTimeout(() => {
+      if (claimPendingSave(listingId) && !initialIsSaved) save({ resumed: true })
+    }, 0)
+    return () => clearTimeout(timer)
+    // Mount only: the claim is one-shot by design.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
     <>
