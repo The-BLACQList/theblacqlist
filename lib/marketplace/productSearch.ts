@@ -12,7 +12,8 @@ import { sellerItem, type ShopItem } from './shopItem'
 // Track 3: product search for the Shop bar, All Products and /search. Seller
 // items come from the purchasable view (ticket 221), so nothing sold out or
 // unsellable shows, and none until the cart is on. Directory items follow, as
-// on Shop Home. Each word has to be in the item's name. Newest first.
+// on Shop Home. Each word has to be in the item's name. Newest first. A city
+// (Makers by City on Shop Home) keeps items whose maker is in that city.
 
 export const ALL_PRODUCTS_LIMIT = 48
 
@@ -30,8 +31,18 @@ type BrandRef = { name: string; city: string | null } | null
  * Seller items, then directory items, for a search or (with no words) the
  * newest of everything. Throws ProductSearchError when a read fails.
  */
-export async function loadShopProducts({ q, limit = ALL_PRODUCTS_LIMIT }: { q?: string | null; limit?: number }): Promise<ShopItem[]> {
+export async function loadShopProducts({
+  q,
+  city,
+  limit = ALL_PRODUCTS_LIMIT,
+}: {
+  q?: string | null
+  city?: string | null
+  limit?: number
+}): Promise<ShopItem[]> {
   const words = searchWords(q)
+  // Case-insensitive equality: ilike with the wildcards escaped.
+  const cityPattern = city ? escapeLikePattern(city) : null
   const db = createServiceClient()
 
   const sellerRead = async (): Promise<ShopItem[]> => {
@@ -39,8 +50,9 @@ export async function loadShopProducts({ q, limit = ALL_PRODUCTS_LIMIT }: { q?: 
     let query = db
       .from(PURCHASABLE_PRODUCTS_VIEW)
       .select(
-        'id, name, global_slug, department, cover_image_url, min_price_cents, compare_at_price_cents, shipping_options, product_kind, created_at, listing_id, listings!inner(name, cities!listings_city_id_fkey(name))'
+        `id, name, global_slug, department, cover_image_url, min_price_cents, compare_at_price_cents, shipping_options, product_kind, created_at, listing_id, listings!inner(name, cities!listings_city_id_fkey${cityPattern ? '!inner' : ''}(name))`
       )
+    if (cityPattern) query = query.ilike('listings.cities.name', cityPattern)
     for (const w of words) query = query.ilike('name', `%${escapeLikePattern(w)}%`)
     const { data, error } = await query
       .order('created_at', { ascending: false })
@@ -61,6 +73,7 @@ export async function loadShopProducts({ q, limit = ALL_PRODUCTS_LIMIT }: { q?: 
       )
       .eq('status', 'listed')
       .eq('directory_brands.status', 'listed')
+    if (cityPattern) query = query.ilike('directory_brands.city', cityPattern)
     for (const w of words) query = query.ilike('name', `%${escapeLikePattern(w)}%`)
     const { data, error } = await query.order('created_at', { ascending: false }).limit(limit)
     if (error) throw new ProductSearchError('directory items')

@@ -31,6 +31,27 @@ export const DEPARTMENT_LABELS: Record<Department, string> = {
   services: 'Services',
 }
 
+/**
+ * Track 3 (founder, 2026-12-16): fresh produce, meat and seafood can't be sold
+ * online, so for shoppers that department is where to buy fresh from
+ * Black-owned farms, grocers and markets nearby. The bar and the page call it
+ * this; sellers and the directory keep DEPARTMENT_LABELS.
+ */
+export const FRESH_DEPARTMENT: ProductDepartment = 'produce_meat_seafood'
+export const FRESH_LABEL = 'Fresh Near You'
+
+/** The department as shoppers see it. */
+export function shopperDepartmentLabel(d: Department): string {
+  return d === FRESH_DEPARTMENT ? FRESH_LABEL : DEPARTMENT_LABELS[d]
+}
+
+/** The bar's order for shoppers: things to buy here first, Fresh Near You and Services last. */
+export const SHOPPER_DEPARTMENTS: readonly Department[] = [
+  ...PRODUCT_DEPARTMENTS.filter((d) => d !== 'produce_meat_seafood'),
+  'produce_meat_seafood',
+  'services',
+]
+
 /** Every department in bar order, Services last. */
 export const ALL_DEPARTMENTS: readonly Department[] = [...PRODUCT_DEPARTMENTS, 'services']
 

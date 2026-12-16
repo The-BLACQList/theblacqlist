@@ -2,12 +2,13 @@
 
 // Ticket 215: the department bar under the header on every Shop page. It
 // scrolls sideways with no scrollbar (the page itself never does), and the
-// department you're in carries aria-current.
+// department you're in carries aria-current. Track 3: fresh food sits near the
+// end as Fresh Near You, since it's where to buy, not something sold here.
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-import { ALL_DEPARTMENTS, DEPARTMENT_LABELS, type Department } from '@/lib/marketplace/departments'
+import { ALL_DEPARTMENTS, SHOPPER_DEPARTMENTS, shopperDepartmentLabel, type Department } from '@/lib/marketplace/departments'
 import { departmentHref } from '@/lib/marketplace/shopItem'
 import { cn } from '@/lib/utils'
 
@@ -33,7 +34,7 @@ export function DepartmentBar({ className }: { className?: string }) {
       )}
     >
       <ul className="flex w-max items-center gap-0.5 px-1 py-1">
-        {ALL_DEPARTMENTS.map((d) => {
+        {SHOPPER_DEPARTMENTS.map((d) => {
           const current = d === active
           return (
             <li key={d}>
@@ -45,7 +46,7 @@ export function DepartmentBar({ className }: { className?: string }) {
                   current && 'bg-brand-black text-white hover:bg-brand-black'
                 )}
               >
-                {DEPARTMENT_LABELS[d]}
+                {shopperDepartmentLabel(d)}
               </Link>
             </li>
           )

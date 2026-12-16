@@ -4,6 +4,8 @@ import { resolveMediaPath } from '@/lib/listings/coverImage'
 import { createServiceClient } from '@/lib/supabase/server'
 
 import { isProductDepartment, type ProductDepartment } from './departments'
+import { groupMakersByCity, withoutShown, type MakerCity } from './makersByCity'
+import { loadShopProducts } from './productSearch'
 import { isShopSelling, PURCHASABLE_PRODUCTS_VIEW, type PurchasableNonNull } from './purchasable'
 import { sellerItem, type ShopItem } from './shopItem'
 
@@ -16,6 +18,10 @@ import { sellerItem, type ShopItem } from './shopItem'
 //      never claims sales we don't have.
 //   2. Shops to Know: the storefronts with the most items for sale now.
 //   3. At Stores Near You: directory items, brands we list but don't sell.
+//
+// Track 3 (C base, B on top) adds New in the Shop (the newest items not
+// already in a row above it) and Makers by City (seller shops and directory
+// brands grouped by their city).
 //
 // Seller items come from the purchasable view only (ticket 221), so a sold-out
 // item never shows, and none show until the cart is on. Every read uses the
@@ -45,6 +51,8 @@ export interface ShopHome {
   featured: { title: string; department: ProductDepartment; items: ShopItem[] }
   shops: ShopTile[]
   atStores: ShopItem[]
+  newest: ShopItem[]
+  cities: MakerCity[]
 }
 
 export class ShopHomeLoadError extends Error {
@@ -198,9 +206,41 @@ async function loadAtStores(db: Service): Promise<ShopItem[]> {
   })
 }
 
+async function loadMakerCities(db: Service): Promise<MakerCity[]> {
+  const sellerRead = isShopSelling()
+    ? db.from(PURCHASABLE_PRODUCTS_VIEW).select('listings!inner(name, cities!listings_city_id_fkey(name))').limit(2000)
+    : null
+  const directoryRead = db
+    .from('directory_products')
+    .select('directory_brands!inner(name, city, status)')
+    .eq('status', 'listed')
+    .eq('directory_brands.status', 'listed')
+    .limit(2000)
+  const [seller, directory] = await Promise.all([sellerRead, directoryRead])
+  if (seller?.error || directory.error) throw new ShopHomeLoadError('cities')
+  const rows = [
+    ...(seller?.data ?? []).map((r) => {
+      const l = r.listings as unknown as { name: string; cities: CityRef } | null
+      return { maker: l?.name ?? '', city: l?.cities?.name ?? null }
+    }),
+    ...(directory.data ?? []).map((r) => {
+      const b = r.directory_brands as unknown as { name: string; city: string | null } | null
+      return { maker: b?.name ?? '', city: b?.city ?? null }
+    }),
+  ]
+  return groupMakersByCity(rows)
+}
+
 /** Everything the Shop home shows. Throws ShopHomeLoadError when a read fails. */
 export async function loadShopHome(label: string): Promise<ShopHome> {
   const db = createServiceClient()
-  const [featured, shops, atStores] = await Promise.all([loadFeatured(db, label), loadShops(db), loadAtStores(db)])
-  return { featured, shops, atStores }
+  const [featured, shops, atStores, latest, cities] = await Promise.all([
+    loadFeatured(db, label),
+    loadShops(db),
+    loadAtStores(db),
+    loadShopProducts({ limit: ROW_SIZE * 3 }),
+    loadMakerCities(db),
+  ])
+  const newest = withoutShown(latest, [...featured.items, ...atStores], ROW_SIZE)
+  return { featured, shops, atStores, newest, cities }
 }
