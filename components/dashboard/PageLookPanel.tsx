@@ -135,7 +135,7 @@ export function PageLookPanel({
           <strong className="font-semibold text-brand-black">Comes with Starter.</strong> Pick a
           look for your full page, made for your category.{' '}
           <Link
-            href="/dashboard/upgrade"
+            href={`/dashboard/upgrade?page=${listingId}`}
             className="underline underline-offset-2 hover:text-brand-black"
           >
             See Plans

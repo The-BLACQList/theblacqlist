@@ -130,6 +130,19 @@ export function ContactSection({
             <p className="font-body text-sm text-red-700">{formState.error}</p>
           </div>
         )}
+        {formState && 'success' in formState && formState.noPin && (
+          <div
+            role="status"
+            data-no-pin=""
+            className="flex items-start gap-2 rounded-lg bg-amber/10 border border-amber/30 px-3 py-2"
+          >
+            <AlertCircle className="size-4 text-amber shrink-0 mt-0.5" aria-hidden="true" />
+            <p className="font-body text-sm text-charcoal">
+              Saved, but we couldn&apos;t find this address on the map. Check the street, state
+              and ZIP Code. Until then, your page shows without a map pin.
+            </p>
+          </div>
+        )}
         {!collective && formState && 'success' in formState && (
           <div className="flex items-center gap-2 rounded-lg bg-green-50 border border-green-200 px-3 py-2">
             <CheckCircle className="size-4 text-green-600 shrink-0" aria-hidden="true" />

@@ -268,13 +268,27 @@ describe('a Save interrupted by sign-in', () => {
 
 describe('the proxy keeps the query in next', () => {
   it('sends a signed-out visitor to sign-in with path and query', async () => {
-    const req = new NextRequest(new URL('https://theblacqlist.com/claim?plan=growth&cycle=year'))
+    const req = new NextRequest(
+      new URL('https://theblacqlist.com/dashboard/upgrade?plan=growth&cycle=year')
+    )
     const res = await proxy(req)
     const location = new URL(res.headers.get('location')!)
     expect(location.pathname).toBe('/sign-in')
-    expect(location.searchParams.get('next')).toBe('/claim?plan=growth&cycle=year')
+    expect(location.searchParams.get('next')).toBe('/dashboard/upgrade?plan=growth&cycle=year')
     // Not loose on /sign-in as well.
     expect(location.searchParams.get('plan')).toBeNull()
+  })
+
+  it('leaves the /claim search public and gates one claim (374)', async () => {
+    const search = await proxy(new NextRequest(new URL('https://theblacqlist.com/claim?q=bakery')))
+    expect(search.headers.get('location')).toBeNull()
+
+    const one = await proxy(
+      new NextRequest(new URL('https://theblacqlist.com/claim/11111111-1111-4111-8111-111111111111'))
+    )
+    const location = new URL(one.headers.get('location')!)
+    expect(location.pathname).toBe('/sign-in')
+    expect(location.searchParams.get('next')).toBe('/claim/11111111-1111-4111-8111-111111111111')
   })
 })
 

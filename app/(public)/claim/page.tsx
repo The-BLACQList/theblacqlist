@@ -70,7 +70,7 @@ export default async function ClaimPage({ searchParams }: PageProps) {
                 <p className="font-body text-sm text-charcoal-soft">
                   Try a different name, or{' '}
                   <Link
-                    href="/add-business"
+                    href="/add-business?as=business"
                     className="text-amber hover:text-light-gold underline underline-offset-2"
                   >
                     add your business
@@ -135,7 +135,7 @@ export default async function ClaimPage({ searchParams }: PageProps) {
           <p className="font-body text-sm text-center text-charcoal-soft mt-8">
             Don&apos;t see your business?{' '}
             <Link
-              href="/add-business"
+              href="/add-business?as=business"
               className="text-amber hover:text-light-gold underline underline-offset-2"
             >
               Add it to The BLACQList

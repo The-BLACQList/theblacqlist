@@ -694,7 +694,7 @@ export function MediaGrid({
           <p className="font-body text-sm text-charcoal mt-2" data-full-page-note="">
             The full page layout, with your photos in a gallery and your story in chapters, comes
             with Starter.{' '}
-            <Link href="/dashboard/upgrade" className="underline underline-offset-2 hover:text-brand-black">
+            <Link href={`/dashboard/upgrade?page=${listingId}`} className="underline underline-offset-2 hover:text-brand-black">
               See Plans
             </Link>
           </p>
