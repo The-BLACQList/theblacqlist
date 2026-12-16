@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { isFeatureEnabled } from '@/lib/env'
 import { listInbox, ownsAnyPage } from '@/lib/messaging/loaders'
 import { CUSTOMER_INBOX_PATH, OWNER_INBOX_PATH } from '@/lib/messaging/constants'
@@ -11,10 +12,7 @@ export const metadata: Metadata = { title: 'Messages' }
 export default async function CustomerMessagesPage() {
   if (!isFeatureEnabled('messaging')) notFound()
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(CUSTOMER_INBOX_PATH)}`)
 
   // One inbox: a page owner's conversations with businesses are in the

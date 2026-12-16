@@ -71,7 +71,10 @@ export function UpgradePlans({
           // Same derivation /pricing uses — one helper, so the two surfaces
           // cannot drift into disagreeing about what is for sale.
           const hasPrice = isPlanPurchasable(availability, plan.slug, cycle)
-          const isPurchasable = isUpgrade && hasPrice && !!primaryListingId
+          // Ticket 374: an owner with a live plan changes it in the Stripe
+          // portal. A second checkout is refused (409 SUBSCRIPTION_EXISTS).
+          const viaPortal = isUpgrade && hasPrice && canManage
+          const isPurchasable = isUpgrade && hasPrice && !!primaryListingId && !canManage
           // A tier nobody can buy shows no bullets and no "Most Popular" flag,
           // same as /pricing (plan-features audit, 2026-10-03). A listing that
           // is already on it still sees what it has.
@@ -168,6 +171,13 @@ export function UpgradePlans({
                     Your current plan
                   </span>
                   {!isFree && canManage && <ManageSubscriptionButton />}
+                </div>
+              ) : viaPortal ? (
+                <div className="flex flex-col gap-2">
+                  <p className="font-subhead text-sm text-charcoal-soft">
+                    You already have a plan, so switch it in your billing settings.
+                  </p>
+                  <ManageSubscriptionButton label={`Change to ${plan.name}`} />
                 </div>
               ) : isPurchasable && freeMonthHold === 'ready' ? (
                 <a

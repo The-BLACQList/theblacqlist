@@ -17,8 +17,8 @@ import { PHOTO_TIPS } from '@/lib/media/photoQuality'
 const DAY = 86_400_000
 const at = (day: number) => new Date(day * DAY + 15 * 3_600_000)
 
-const done = pageChecklist({ cover: true, tagline: true, description: true, contact: true, cta: true, seoTitle: true })
-const noTagline = pageChecklist({ cover: true, tagline: false, description: false, contact: true, cta: true, seoTitle: true })
+const done = pageChecklist({ cover: true, tagline: true, description: true, contact: true, cta: true })
+const noTagline = pageChecklist({ cover: true, tagline: false, description: false, contact: true, cta: true })
 
 const input = (over: Partial<OneThingInput> = {}): OneThingInput => ({
   pageId: 'p1',

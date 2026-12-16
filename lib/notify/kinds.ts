@@ -58,7 +58,7 @@ export function isSendKind(value: unknown): value is SendKind {
 }
 
 /** The switches as a member sees them. Owner-only switches say so. */
-export const PREF_COPY: Record<NotifyPref, { label: string; hint: string; ownerOnly?: true }> = {
+export const PREF_COPY: Record<NotifyPref, { label: string; hint: string; ownerOnly?: true; shopOnly?: true }> = {
   weekly_edit: {
     label: 'The Weekly Edit',
     hint: 'One email on Thursday morning with what is new near you and on your lists.',
@@ -75,6 +75,7 @@ export const PREF_COPY: Record<NotifyPref, { label: string; hint: string; ownerO
   back_in_stock: {
     label: 'Back in Stock',
     hint: 'When an item on one of your saved lists can be bought again.',
+    shopOnly: true,
   },
   business_replied: {
     label: 'A Business Replied',
@@ -83,6 +84,7 @@ export const PREF_COPY: Record<NotifyPref, { label: string; hint: string; ownerO
   reorder: {
     label: 'Reorder Reminders',
     hint: 'On the day you picked for a saved list, a nudge to shop it again.',
+    shopOnly: true,
   },
 }
 

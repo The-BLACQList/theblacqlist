@@ -7,6 +7,7 @@ import { VALID_CTA_TYPES, VALID_ENTITY_TYPES, VALID_LOCATION_TYPES } from '@/lib
 import { queueNewSubmission } from '@/lib/listings/submitForReview'
 import { assertCanPost } from '@/lib/account/standing'
 import { isSubcategory, pickInsideGroupMessage } from '@/lib/categories/leaf'
+import { withWebsiteScheme } from '@/lib/listings/websiteUrl'
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -88,7 +89,7 @@ export async function submitListingAction(
   const stateText = formData.get('state_text')?.toString().trim() || null
   const serviceAreaDescription = formData.get('service_area_description')?.toString().trim() || null
   const shipsNationwide = formData.get('ships_nationwide') === 'true'
-  const websiteUrl = formData.get('website_url')?.toString().trim() || null
+  const websiteUrl = withWebsiteScheme(formData.get('website_url')?.toString().trim() || null)
   const email = formData.get('email')?.toString().trim() || null
   const phone = formData.get('phone')?.toString().trim() || null
   const ctaType = formData.get('cta_type')?.toString().trim() ?? ''

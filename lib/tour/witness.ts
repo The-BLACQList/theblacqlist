@@ -27,6 +27,7 @@
 import { cache } from 'react'
 import { after } from 'next/server'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { isFeatureEnabled } from '@/lib/env'
 import type { TourStepKey } from '@/lib/tour/steps'
 
@@ -81,9 +82,9 @@ export interface TourViewer {
  * mistaken for `no_evidence`.)
  *
  * Wrapped in React cache() so the witness on a page and the rail in the root
- * layout share ONE resolution per request. The rail's extra `auth.getUser()`
- * round-trip per request while the flag is on is a logged, accepted cost —
- * cache() is what keeps it at one, not two or three.
+ * layout share ONE resolution per request. The user itself comes from
+ * getRequestUser (ticket 375), so the header and this share one Auth round
+ * trip too.
  *
  * The enrollment read uses the tester's own client: the SELECT policy on
  * `tour_enrollments` grants a tester their own rows, so no service role is
@@ -93,11 +94,9 @@ export const resolveTourViewer = cache(async (): Promise<TourViewer | null> => {
   try {
     if (!isFeatureEnabled('testerTour')) return null
 
-    const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await getRequestUser()
     if (!user) return null
+    const supabase = await createClient()
 
     const { data: enrollment, error } = await supabase
       .from('tour_enrollments')

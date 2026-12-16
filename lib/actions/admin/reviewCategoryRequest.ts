@@ -69,7 +69,7 @@ export async function reviewCategoryRequestAction(
 
   const { data: listing } = await serviceClient
     .from('listings')
-    .select('id, name, owner_user_id, category_id')
+    .select('id, name, owner_user_id, category_id, status')
     .eq('id', request.listing_id)
     .maybeSingle()
 
@@ -251,6 +251,8 @@ export async function reviewCategoryRequestAction(
           proposedName: request.proposed_name,
           outcome,
           categoryName: targetCategoryName || 'its current category',
+          // Ticket 374: a draft waits on the owner, not on us. Say so.
+          isDraft: listing.status === 'draft',
         }),
       })
     })()

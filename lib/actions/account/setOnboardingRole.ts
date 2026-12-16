@@ -1,5 +1,14 @@
 'use server'
 
+import { after } from 'next/server'
+
+import { sendEmail } from '@/lib/email/resend'
+import { WelcomeEmail } from '@/lib/email/templates/welcome'
+import {
+  SIGNUP_NEXT_KEY,
+  WELCOME_PENDING_KEY,
+  isWelcomePending,
+} from '@/lib/services/auth/signupResume'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { ONBOARDING_COMPLETED_KEY, hasCompletedOnboarding } from '@/lib/services/auth/onboarding'
@@ -82,6 +91,14 @@ export async function setOnboardingRoleAction(
   if (!hasCompletedOnboarding(user)) {
     metadata[ONBOARDING_COMPLETED_KEY] = new Date().toISOString()
   }
+  // Ticket 370: the welcome email waits until the email is confirmed and
+  // onboarding is done, so it never competes with the confirm link, and its
+  // button fits the role picked here. Sent once: the flag is cleared with the
+  // same update. Accounts made before the change carry no flag.
+  const sendWelcome = isWelcomePending(user) && Boolean(user.email)
+  if (sendWelcome) metadata[WELCOME_PENDING_KEY] = false
+  // The saved place has done its job once onboarding is finished.
+  if (user.user_metadata?.[SIGNUP_NEXT_KEY]) metadata[SIGNUP_NEXT_KEY] = null
   const interests = parseInterests(formData.getAll('interests').map(String))
   if (interests && interests.length > 0) {
     metadata[INTERESTS_METADATA_KEY] = interests
@@ -118,6 +135,21 @@ export async function setOnboardingRoleAction(
     }
   } catch {
     // Best-effort: onboarding still completes.
+  }
+
+  if (sendWelcome && user.email) {
+    const to = user.email
+    const displayName =
+      typeof user.user_metadata?.display_name === 'string' && user.user_metadata.display_name
+        ? user.user_metadata.display_name
+        : 'friend'
+    after(() =>
+      sendEmail({
+        to,
+        subject: 'Welcome to The BLACQList',
+        react: WelcomeEmail({ displayName, role }),
+      })
+    )
   }
 
   // Uses service client to bypass RLS per api-contract.md Section 2 spec.

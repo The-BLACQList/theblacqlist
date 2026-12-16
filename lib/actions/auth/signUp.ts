@@ -1,6 +1,5 @@
 'use server'
 
-import { after } from 'next/server'
 import * as Sentry from '@sentry/nextjs'
 import { cookies } from 'next/headers'
 
@@ -10,8 +9,8 @@ import { trackServerEvent } from '@/lib/analytics/server'
 import { createClient } from '@/lib/supabase/server'
 import { getAppUrl } from '@/lib/env'
 import { TURNSTILE_ERROR, TURNSTILE_TOKEN_FIELD } from '@/lib/security/turnstile'
-import { sendEmail } from '@/lib/email/resend'
-import { WelcomeEmail } from '@/lib/email/templates/welcome'
+import { safeNextOrNull } from '@/lib/services/auth/safeNext'
+import { SIGNUP_NEXT_KEY, WELCOME_PENDING_KEY } from '@/lib/services/auth/signupResume'
 import { passwordPolicyError } from '@/lib/auth/password-policy'
 import {
   isSuppressedDuplicate,
@@ -29,6 +28,12 @@ export async function signUpAction(_prev: SignUpState, formData: FormData): Prom
   const displayName = formData.get('displayName')?.toString().trim() ?? ''
   const role = formData.get('role')?.toString() ?? 'supporter'
   const onboardingIntent = formData.get('onboardingIntent')?.toString() ?? ''
+  // Ticket 370: where the person was going when sign-up interrupted them (the
+  // listing they tried to save, the plan they picked). The confirm email always
+  // lands on /onboarding, so the place is kept on the account instead and
+  // onboarding sends them there when it finishes. Works when the email is
+  // opened on another device too. Only a path on this site is kept.
+  const signupNext = safeNextOrNull(formData.get('next')?.toString())
 
   if (!displayName) return { error: 'Display name is required.', field: 'displayName' }
   if (displayName.length > 100)
@@ -91,6 +96,12 @@ export async function signUpAction(_prev: SignUpState, formData: FormData): Prom
         onboarding_role: role,
         onboarding_intent: onboardingIntent,
         signup_source: signupSource,
+        // The welcome email now goes out when onboarding first finishes (after
+        // the email is confirmed), so it no longer competes with the confirm
+        // link. The flag means accounts made before this change never get a
+        // second welcome.
+        [WELCOME_PENDING_KEY]: true,
+        ...(signupNext && { [SIGNUP_NEXT_KEY]: signupNext }),
         ...touchMetadata,
       },
     },
@@ -126,14 +137,6 @@ export async function signUpAction(_prev: SignUpState, formData: FormData): Prom
   if (isSuppressedDuplicate(data)) {
     return SIGN_UP_ALREADY_REGISTERED
   }
-
-  after(() =>
-    sendEmail({
-      to: email,
-      subject: 'Welcome to The BLACQList',
-      react: WelcomeEmail({ displayName }),
-    })
-  )
 
   // Counts sign-ups by where they came from, for the Go/No-Go and the weekly
   // numbers. Deliberately no user_id and no email: the account is unconfirmed

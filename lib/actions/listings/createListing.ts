@@ -28,6 +28,7 @@ import {
   JOB_SALARY_PERIODS,
 } from '@/lib/constants/listing'
 import { assertCanPost } from '@/lib/account/standing'
+import { withWebsiteScheme } from '@/lib/listings/websiteUrl'
 
 type FieldErrors = Partial<Record<string, string>>
 
@@ -137,7 +138,7 @@ export async function createListingAction(
   const stateText = formData.get('state_text')?.toString().trim() || null
   const serviceAreaDescription = formData.get('service_area_description')?.toString().trim() || null
   const shipsNationwide = formData.get('ships_nationwide') === 'true'
-  const websiteUrl = formData.get('website_url')?.toString().trim() || null
+  const websiteUrl = withWebsiteScheme(formData.get('website_url')?.toString().trim() || null)
   const email = formData.get('email')?.toString().trim() || null
   const phone = formData.get('phone')?.toString().trim() || null
   const addressLine1 = formData.get('address_line_1')?.toString().trim() || null

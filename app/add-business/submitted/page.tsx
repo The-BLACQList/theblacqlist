@@ -110,16 +110,16 @@ export default async function SubmittedPage({ searchParams }: Props) {
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
           <Link
-            href="/discover"
+            href="/dashboard"
             className="inline-flex h-11 items-center justify-center rounded-full bg-brand-black px-6 font-subhead text-sm font-bold text-white hover:bg-charcoal transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-black focus-visible:ring-offset-2"
           >
-            Explore the Directory
+            Keep Building Your Page
           </Link>
           <Link
-            href="/account"
+            href="/discover"
             className="inline-flex h-11 items-center justify-center rounded-full border border-charcoal/30 px-6 font-subhead text-sm font-semibold text-charcoal hover:border-charcoal/60 hover:text-brand-black transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-black focus-visible:ring-offset-2"
           >
-            My Account
+            Explore the Directory
           </Link>
         </div>
       </div>

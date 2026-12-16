@@ -187,9 +187,10 @@ describe('when it opens', () => {
   const at = (pathname: string, memory: object = {}, accountSeenAt: string | null = null) =>
     decideOpening({ memory, accountSeenAt, pathname })
 
-  it('opens on its own only on a first landing at home or For Business', () => {
-    expect(at('/')).toBe('welcome')
+  it('opens on its own only on a first landing at For Business (ticket 372)', () => {
+    expect(at('/')).toBe('prompt')
     expect(at('/for-business')).toBe('welcome')
+    expect(at('/for-business', { firstPath: '/' })).toBe('prompt')
     expect(at('/search')).toBe('prompt')
     expect(at('/blacqbook/some-place')).toBe('prompt')
   })

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 
 export interface OwnerSession {
   user: { id: string; email: string | undefined }
@@ -7,10 +8,7 @@ export interface OwnerSession {
 
 // For Server Components — redirects on failure.
 export async function requireOwner(): Promise<OwnerSession> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
 
   if (!user) redirect('/sign-in?next=/dashboard')
 

@@ -39,7 +39,7 @@ export function FinishYourPage({ pageId, items }: { pageId: string; items: Check
           <span className="font-semibold text-brand-black">{next.label}</span>
         </p>
         <Link
-          href={`/dashboard/pages/${pageId}/edit`}
+          href={`/dashboard/pages/${pageId}/edit${next.anchor}`}
           className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full bg-brand-black px-5 font-subhead text-sm font-semibold text-white transition-colors hover:bg-charcoal"
         >
           {next.label} <ChevronRight className="size-4" aria-hidden="true" />

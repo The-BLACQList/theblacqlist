@@ -7,6 +7,7 @@ import { isFeatureEnabled } from '@/lib/env'
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
 import { Trademark } from '@/components/ui/trademark'
 import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { getAdminRole } from '@/lib/admin/guard'
 import { signOutAction } from '@/lib/actions/auth/signOut'
 import { isCovered } from '@/lib/features/covered'
@@ -21,10 +22,7 @@ import { getCartCount } from '@/lib/marketplace/cart/getCart'
 import { getUnreadMessageCount, ownsAnyPage } from '@/lib/messaging/loaders'
 
 export async function PublicHeader() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
   const isSignedIn = !!user
 
   // One indexed single-row lookup, and only for signed-in visitors. The header

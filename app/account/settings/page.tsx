@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react'
 
 import { isFeatureEnabled } from '@/lib/env'
 import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { wantsCountedEmail } from '@/lib/spend/receipt-emails'
 import { AccountSettingsForm } from './AccountSettingsForm'
 import { ReceiptEmailsSection } from './ReceiptEmailsSection'
@@ -13,10 +14,7 @@ import { ReceiptEmailsSection } from './ReceiptEmailsSection'
  * right position. The account layout has already sent signed-out visitors away.
  */
 export default async function AccountSettingsPage() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
 
   let countedEmailsOn = true
   if (user) {

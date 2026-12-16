@@ -12,7 +12,7 @@ This is not the Tester Tour, which stays an invite-only research tool. Anyone on
 
 | Part | What happens |
 | --- | --- |
-| First visit | The welcome opens on its own only when the first page a visitor ever sees is the home page or For Business. Any other first page gets a small Take the Tour prompt, once (DR-013). |
+| First visit | The welcome opens on its own only when the first page a visitor ever sees is the home page or For Business. Any other first page gets a small Take the Tour prompt, once (DR-013). **Changed by ticket 372 (2026-12-16):** the home page now gets the small prompt too; only For Business opens the welcome on its own. |
 | Shopper path | Ask Cue, Cue's Answer, Explore the Map, Read The BLACQLight, The Collective, end card. |
 | Owner path | Search Your Business Name, Add Your Business, The Collective (Live), Start Free, end card. |
 | Quit | X, Esc, End Tour or Not Now, during any move. A one-line note says how to take it again. It never opens on its own again. |

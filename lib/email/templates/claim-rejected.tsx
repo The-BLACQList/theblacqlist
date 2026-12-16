@@ -60,7 +60,7 @@ export function ClaimRejectedEmail({
 
             <Text style={paragraph}>
               You can also{' '}
-              <a href={`${siteUrl}/for-business`} style={link}>
+              <a href={`${siteUrl}/claim`} style={link}>
                 submit a new claim
               </a>{' '}
               with updated information.

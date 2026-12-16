@@ -209,7 +209,7 @@ export default async function AnalyticsPage({ params, searchParams }: Props) {
             charts.
           </p>
           <Link
-            href="/dashboard/upgrade"
+            href={`/dashboard/upgrade?page=${entityId}`}
             className="inline-flex items-center justify-center h-10 px-6 rounded-full bg-amber-gold text-brand-black font-body font-bold text-sm hover:bg-light-gold transition-colors"
           >
             View Upgrade Options
@@ -457,7 +457,7 @@ export default async function AnalyticsPage({ params, searchParams }: Props) {
                 ))}
               </ul>
               <Link
-                href="/dashboard/upgrade"
+                href={`/dashboard/upgrade?page=${entityId}`}
                 className="inline-flex items-center justify-center h-9 px-5 mt-4 rounded-full bg-amber-gold text-brand-black font-body font-bold text-sm hover:bg-light-gold transition-colors"
               >
                 See Plans

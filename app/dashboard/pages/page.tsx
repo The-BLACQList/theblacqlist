@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getOwnerSession } from '@/lib/dashboard/guard'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { GetListedEmptyState } from '@/components/dashboard/GetListedEmptyState'
+import { loadOpenClaims, openClaimNames } from '@/lib/jobs/postingReadiness'
 
 export default async function DashboardPagesPage() {
   const owner = await getOwnerSession()
@@ -19,6 +20,11 @@ export default async function DashboardPagesPage() {
     .eq('owner_user_id', owner.user.id)
     .is('deleted_at', null)
     .order('created_at', { ascending: true })
+  // Ticket 374: with no page yet, a claim being checked shows instead.
+  const claimsInReview =
+    !listings || listings.length === 0
+      ? openClaimNames(await loadOpenClaims(supabase, owner.user.id))
+      : []
 
   return (
     <div className="max-w-2xl space-y-6">
@@ -30,7 +36,7 @@ export default async function DashboardPagesPage() {
       </div>
 
       {!listings || listings.length === 0 ? (
-        <GetListedEmptyState />
+        <GetListedEmptyState claimsInReview={claimsInReview} />
       ) : (
         <ul className="space-y-3">
           {listings.map((listing) => {

@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { Bookmark, ExternalLink } from 'lucide-react'
 
 import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { SaveButton } from '@/components/entity-page/SaveButton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { buildEntityUrl } from '@/lib/listings/url'
@@ -20,10 +21,7 @@ interface SavedPageProps {
 }
 
 export default async function SavedListingsPage({ searchParams }: SavedPageProps) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
 
   if (!user) redirect('/sign-in?next=/account/saved')
 
@@ -165,7 +163,7 @@ export default async function SavedListingsPage({ searchParams }: SavedPageProps
               level={2}
               icon={Bookmark}
               heading="No Saved Businesses Yet"
-              body="Tap the heart icon on any listing to save it here for later."
+              body="Tap Save on any business page to keep it here for later."
               action={{ label: 'Discover Businesses', href: '/discover' }}
             />
             {interests.length > 0 && (
@@ -194,7 +192,7 @@ export default async function SavedListingsPage({ searchParams }: SavedPageProps
             level={2}
             icon={Bookmark}
             heading={`Nothing in “${activeListName}” Yet`}
-            body="Open a saved business and use its list button to file it here."
+            body="Go to All Saved and tap the list button beside a business to add it here."
             action={{ label: 'View All Saved', href: '/account/saved' }}
           />
         ) : (

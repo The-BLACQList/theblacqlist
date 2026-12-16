@@ -3,7 +3,7 @@ import 'server-only'
 import { loadShopCatalog } from '@/lib/ai/cue/shopData'
 import type { CatalogItem } from '@/lib/ai/cue/shopList'
 import { pagePeriodCounts } from '@/lib/analytics/pageCounts'
-import { needsYouItems, pageChecklist } from '@/lib/dashboard/home'
+import { descriptionDone, needsYouItems, pageChecklist } from '@/lib/dashboard/home'
 import { countReviewsToAnswer } from '@/lib/dashboard/homeData'
 import { oneThingToday } from '@/lib/dashboard/oneThing'
 import { sendEmail } from '@/lib/email/resend'
@@ -351,7 +351,6 @@ interface OwnerPage {
   entity_type: string
   tier: string | null
   tagline: string | null
-  meta_title: string | null
   cover_image_path: string | null
   cities: { slug: string } | null
   listing_details_business: {
@@ -388,7 +387,7 @@ export async function buildOwnerNote(service: Service, ownerId: string, now: Dat
   const { data, error } = await service
     .from('listings')
     .select(
-      `id, name, slug, status, entity_type, tier, tagline, meta_title, cover_image_path,
+      `id, name, slug, status, entity_type, tier, tagline, cover_image_path,
        cities!listings_city_id_fkey(slug),
        listing_details_business(description, phone, website_url, cta_type)`
     )
@@ -440,10 +439,9 @@ export async function buildOwnerNote(service: Service, ownerId: string, now: Dat
   const checklist = pageChecklist({
     cover: !!page.cover_image_path,
     tagline: !!page.tagline,
-    description: !!details?.description,
+    description: descriptionDone(details?.description),
     contact: !!details?.phone || !!details?.website_url,
     cta: !!details?.cta_type,
-    seoTitle: !!page.meta_title,
   })
   // A failed read suggests nothing about posts rather than the wrong thing.
   const hasActivePost = activePosts.error ? true : (activePosts.data?.length ?? 0) > 0

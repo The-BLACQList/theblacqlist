@@ -3,6 +3,7 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 
 import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { ClaimForm } from '@/components/claim/ClaimForm'
 
 interface PageProps {
@@ -28,10 +29,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function ClaimListingPage({ params }: PageProps) {
   const { listingId } = await params
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
 
   if (!user) {
     redirect(`/sign-in?next=/claim/${listingId}`)

@@ -12,7 +12,7 @@ import { PostJobCard } from '@/components/dashboard/PostJobCard'
 import { YourBrandCard } from '@/components/dashboard/YourBrandCard'
 import { jobQuotaFor } from '@/lib/stripe/jobPostings'
 import { postJobQuotaLine } from '@/lib/listings/jobEntryPoints'
-import { loadOpenClaims, resolvePostingReadiness } from '@/lib/jobs/postingReadiness'
+import { loadOpenClaims, openClaimNames, resolvePostingReadiness } from '@/lib/jobs/postingReadiness'
 import { FreeMonthNotice } from './FreeMonthNotice'
 import { PlanStrip } from '@/components/dashboard/PlanStrip'
 import { getOwnerPlan } from '@/lib/services/billing/ownerPlan'
@@ -20,7 +20,7 @@ import { PAGE_COOKIE, pickPageId } from '@/lib/account/shellNav'
 import { getUnreadMessageCount } from '@/lib/messaging/loaders'
 import { countReceiptsToVerify } from '@/lib/dashboard/receiptsToVerify'
 import { getWritingAllowance } from '@/lib/ai/allowance'
-import { needsYouItems, pageChecklist } from '@/lib/dashboard/home'
+import { descriptionDone, needsYouItems, pageChecklist } from '@/lib/dashboard/home'
 import { countOrdersToShip } from '@/lib/marketplace/orders/toShip'
 import { oneThingToday } from '@/lib/dashboard/oneThing'
 import { countReviewsToAnswer, hasOwnerShared, loadHomeSnapshot } from '@/lib/dashboard/homeData'
@@ -42,12 +42,12 @@ import { ExplainNumbers } from './pages/[entityId]/analytics/_components/Explain
 export default async function DashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ share?: string }>
+  searchParams: Promise<{ share?: string; from?: string }>
 }) {
   const owner = await getOwnerSession()
   if (!owner) redirect('/sign-in?next=/dashboard')
   // Ticket 359: Share Your Page in owner emails links to /dashboard?share=<id>.
-  const { share: shareParam } = await searchParams
+  const { share: shareParam, from } = await searchParams
   const supabase = await createClient()
 
   // Newest first, the same order the menu's page switcher uses.
@@ -72,22 +72,28 @@ export default async function DashboardPage({
   // Tickets 154 and 156: the Post a job card shows the owner's step until a
   // business page is live. Claims and the quota are read only when the card can
   // show; a failed quota read drops the count, not the card.
+  // Ticket 374: someone with no page yet may have a claim being checked, so
+  // the empty state reads claims too.
   const postingOn = isFeatureEnabled('jobsOpen') && isFeatureEnabled('postingSubmissions')
-  const postingReadiness = postingOn
-    ? resolvePostingReadiness(listings ?? [], await loadOpenClaims(supabase, owner.user.id))
-    : null
+  const noPages = !listings || listings.length === 0
+  const openClaims =
+    postingOn || noPages ? await loadOpenClaims(supabase, owner.user.id) : []
+  const postingReadiness = postingOn ? resolvePostingReadiness(listings ?? [], openClaims) : null
   const quotaRead =
     postingReadiness?.state === 'live' ? await jobQuotaFor(supabase, owner.user.id) : null
   const postJobLine = postJobQuotaLine(quotaRead?.ok ? quotaRead.value : null)
 
-  if (!listings || listings.length === 0) {
+  if (noPages) {
     return (
       <div className="max-w-3xl space-y-6">
         <h1 className="font-headline text-2xl text-brand-black">My Business</h1>
         <FreeMonthNotice />
         <YourBrandCard userId={owner.user.id} />
         <PostJobCard readiness={postingReadiness} quotaLine={postJobLine} />
-        <GetListedEmptyState />
+        <GetListedEmptyState
+          claimsInReview={openClaimNames(openClaims)}
+          forPlan={from === 'upgrade'}
+        />
       </div>
     )
   }
@@ -145,14 +151,14 @@ export default async function DashboardPage({
     reviewsToAnswer,
     publicUrl,
     status: listing.status,
+    canReply: canAccess(listing.tier, 'review_response'),
   })
   const checklist = pageChecklist({
     cover: !!listing.cover_image_path,
     tagline: !!listing.tagline,
-    description: !!details?.description,
+    description: descriptionDone(details?.description),
     contact: !!details?.phone || !!details?.website_url,
     cta: !!details?.cta_type,
-    seoTitle: !!listing.meta_title,
   })
 
   // Ticket 367: One Thing Today, with the habits flag. A post is suggested

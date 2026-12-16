@@ -40,11 +40,13 @@ const ROOT = path.resolve(__dirname, '..')
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), 'utf8')
 
 describe('confirm link type → destination', () => {
-  it('accepts recovery, signup and email; rejects anything else', () => {
+  it('accepts recovery, signup, email and magiclink; rejects anything else', () => {
     expect(parseConfirmLinkType('recovery')).toBe('recovery')
     expect(parseConfirmLinkType('signup')).toBe('signup')
     expect(parseConfirmLinkType('email')).toBe('email')
-    expect(parseConfirmLinkType('magiclink')).toBeNull()
+    // Ticket 376: the emailed sign-in link.
+    expect(parseConfirmLinkType('magiclink')).toBe('magiclink')
+    expect(parseConfirmLinkType('invite')).toBeNull()
     expect(parseConfirmLinkType('')).toBeNull()
     expect(parseConfirmLinkType(undefined)).toBeNull()
   })
@@ -58,6 +60,7 @@ describe('confirm link type → destination', () => {
   it('uses a distinct error code per flow so sign-in can say the right thing', () => {
     expect(failureRedirectFor('recovery')).toBe('/sign-in?error=reset_link_expired')
     expect(failureRedirectFor('signup')).toBe('/sign-in?error=confirm_link_expired')
+    expect(failureRedirectFor('magiclink')).toBe('/sign-in?error=sign_in_link_expired')
     expect(failureRedirectFor(null)).toBe('/sign-in?error=confirm_link_expired')
   })
 })

@@ -17,14 +17,15 @@ import { canonicalDiscoverQuery, canonicalTabQuery } from '@/lib/listings/discov
 const AUTH_REQUIRED_PREFIXES = [
   '/dashboard',
   '/account',
-  '/claim',
+  // Ticket 374: the /claim search is public; claiming one page asks for sign-in.
+  '/claim/',
   '/add-business',
   '/onboarding',
   '/admin',
 ]
 
 // Auth pages redirect to /dashboard when the user is already signed in.
-const AUTH_PAGES = ['/sign-in', '/sign-up']
+const AUTH_PAGES = ['/sign-in', '/sign-up', '/sign-in/link']
 
 // Cookie that persists a coming-soon bypass once the secret ?preview token is used.
 const COMING_SOON_COOKIE = 'bl_preview'
@@ -220,7 +221,10 @@ export async function proxy(request: NextRequest) {
   if (requiresAuth && !user) {
     const url = request.nextUrl.clone()
     url.pathname = '/sign-in'
-    url.searchParams.set('next', pathname)
+    // Ticket 370: keep the query too (/dashboard?share=, /claim?plan=), and
+    // only as `next`, not loose on /sign-in. The hash never reaches the server.
+    url.search = ''
+    url.searchParams.set('next', pathname + request.nextUrl.search)
     return done(NextResponse.redirect(url))
   }
 

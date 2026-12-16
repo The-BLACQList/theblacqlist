@@ -184,6 +184,30 @@ export function CookiePolicy({ version, notice, shopCart = false, shopOpen = fal
                 </p>
               </div>
 
+              {/* Ticket 373. Moves the "Last updated" date (COOKIE_POLICY_UPDATE).
+                  Privacy review: docs/blacqlist/compliance/visit-id-review.md */}
+              <div>
+                <h3 className="font-subhead font-semibold text-brand-black mb-2">
+                  Page Visits (Our Own Count)
+                </h3>
+                <p>
+                  To see which pages people reach and where they leave, your browser tells us
+                  each page you open on The BLACQList, along with a random number for that browser
+                  tab. We keep only the page&apos;s address, never what you searched or typed. The
+                  page visit records do not include your account or your IP address, and we
+                  delete them after 90 days. If your browser sends Global Privacy Control, we do
+                  not record page visits.
+                </p>
+                <ul className="list-disc list-inside space-y-1 pl-2 mt-2 text-sm">
+                  <li>
+                    <strong>blacq_sid</strong>: the random number for this tab, kept in your
+                    browser&apos;s session storage, not a cookie. It is also sent with taps on a
+                    business page (such as Call, Share or a deal code) so we can count them.
+                    Cleared when you close the tab
+                  </li>
+                </ul>
+              </div>
+
               <div>
                 <h3 className="font-subhead font-semibold text-brand-black mb-2">
                   Error Tracking (Sentry)

@@ -21,7 +21,10 @@ describe('signed-out empty reviews state', () => {
     expect(REVIEWS).toContain('Sign In to Write the First One')
   })
   it('returns to the same listing through the existing next param', () => {
-    expect(REVIEWS).toMatch(/\/sign-in\?next=\$\{encodeURIComponent\(returnTo\)\}/)
+    // Ticket 370: and comes back with the review form open.
+    expect(REVIEWS).toMatch(/\/sign-in\?next=\$\{encodeURIComponent\(/)
+    expect(REVIEWS).toContain('#write-review`')
+    expect(REVIEWS).toMatch(/href=\{signInToReview\}/)
     expect(REVIEWS).toMatch(
       /buildEntityUrl\(entity\.entity_type, entity\.city\?\.slug, entity\.slug\)/
     )
