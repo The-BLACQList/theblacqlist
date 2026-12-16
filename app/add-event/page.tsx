@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { isFeatureEnabled } from '@/lib/env'
 import { SubmitEventForm } from '@/components/listings/SubmitEventForm'
 
@@ -16,10 +17,7 @@ export const dynamic = 'force-dynamic'
 export default async function AddEventPage() {
   if (!isFeatureEnabled('postingSubmissions')) notFound()
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
 
   if (!user) redirect('/sign-in?next=/add-event')
 

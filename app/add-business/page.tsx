@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { getAdminRole } from '@/lib/admin/guard'
 import { isFeatureEnabled } from '@/lib/env'
 import {
@@ -54,10 +55,7 @@ export default async function AddBusinessPage({ searchParams }: PageProps) {
   const { as, name } = await searchParams
   const mode = quickStartMode(as)
   const creator = mode === 'creator'
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
 
   const chosen = kindChosen(as, name)
 

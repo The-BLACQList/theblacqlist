@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { Camera, Map as MapIcon, Plus, Store } from 'lucide-react'
 
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { getAppUrl } from '@/lib/env'
 import { ReceiptListRow } from '@/components/spend/ReceiptListRow'
 import { isFeatureEnabled } from '@/lib/env'
@@ -52,10 +53,7 @@ export default async function MyReceiptsPage({
 }: {
   searchParams: Promise<{ submitted?: string; updated?: string; receipt?: string }>
 }) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
   if (!user) redirect('/sign-in?next=/account/receipts')
 
   const { submitted, updated, receipt: receiptParam } = await searchParams

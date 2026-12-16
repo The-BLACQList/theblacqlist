@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { Bookmark, ExternalLink } from 'lucide-react'
 
 import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { SaveButton } from '@/components/entity-page/SaveButton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { buildEntityUrl } from '@/lib/listings/url'
@@ -18,10 +19,7 @@ interface SavedPageProps {
 }
 
 export default async function SavedListingsPage({ searchParams }: SavedPageProps) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
 
   if (!user) redirect('/sign-in?next=/account/saved')
 

@@ -12,6 +12,7 @@ import { getJobFilterOptions, queryJobs, type JobFilterOptions } from '@/lib/lis
 import { LISTINGS_PAGE_SIZE } from '@/lib/listings/query'
 import { buildJobsUrl, hasJobFilters, parseJobFilters } from '@/lib/validations/jobs'
 import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { isFeatureEnabled } from '@/lib/env'
 
 export const metadata: Metadata = {
@@ -43,10 +44,7 @@ function GridSkeleton() {
 /** Signed in with a business of their own. Fails soft: a miss means "not an owner". */
 async function isBusinessOwner(): Promise<boolean> {
   try {
-    const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
     if (!user) return false
     const { count } = await supabase
       .from('listings')

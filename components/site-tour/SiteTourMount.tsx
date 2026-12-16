@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache'
 
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { isFeatureEnabled } from '@/lib/env'
 import { isCovered } from '@/lib/features/covered'
 import { SITE_TOUR_SEEN_METADATA } from '@/lib/site-tour/state'
@@ -35,14 +36,13 @@ export async function SiteTourMount() {
 async function readProps() {
   try {
     if (await resolveTourViewer()) return null
-    const supabase = await createClient()
-    const [{ data }, stories] = await Promise.all([
-      supabase.auth.getUser(),
+    const [user, stories] = await Promise.all([
+      getRequestUser(),
       hasStories().catch(() => false),
     ])
-    const seen: unknown = data.user?.user_metadata?.[SITE_TOUR_SEEN_METADATA]
+    const seen: unknown = user?.user_metadata?.[SITE_TOUR_SEEN_METADATA]
     return {
-      signedIn: data.user !== null,
+      signedIn: user !== null,
       accountSeenAt: typeof seen === 'string' ? seen : null,
       context: {
         cue: isFeatureEnabled('aiAssistant'),

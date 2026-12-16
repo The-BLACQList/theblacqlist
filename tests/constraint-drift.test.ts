@@ -232,6 +232,6 @@ describe('Products & Services is binned by location_type', () => {
     const home = source('app/page.tsx')
     expect(home).toMatch(/homeDoorCounts\([^)]*brick: BRICK_DOOR_VALUES,\s*products: PRODUCTS_DOOR_VALUES/)
     // The facet scan must actually select the column it now counts.
-    expect(home).toMatch(/\.select\('category_id, entity_type, location_type'\)/)
+    expect(home).toMatch(/\.select\('id, category_id, entity_type, location_type', \{ count: 'exact' \}\)/)
   })
 })

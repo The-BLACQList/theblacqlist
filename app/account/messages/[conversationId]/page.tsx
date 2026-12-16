@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { isFeatureEnabled } from '@/lib/env'
 import { loadThread, ownsAnyPage } from '@/lib/messaging/loaders'
 import { isUuid } from '@/lib/messaging/rules'
@@ -18,10 +19,7 @@ export default async function CustomerThreadPage({ params }: Props) {
   const { conversationId } = await params
   if (!isUuid(conversationId)) notFound()
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(`${CUSTOMER_INBOX_PATH}/${conversationId}`)}`)
 
   const [thread, ownsPages] = await Promise.all([

@@ -5,6 +5,7 @@ import { ChevronRight } from 'lucide-react'
 import type { Metadata } from 'next'
 
 import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { resolveCoverImage } from '@/lib/listings/coverImage'
 import { ImageFallback } from '@/components/media/ImageFallback'
@@ -107,10 +108,7 @@ function trustLine(trustTier: string | null, ownershipLabel: string | null): str
 }
 
 export default async function AccountOverviewPage() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
   if (!user) redirect('/sign-in?next=/account')
 
   // Never fall back to the email prefix: no piece of the email shows on screen.

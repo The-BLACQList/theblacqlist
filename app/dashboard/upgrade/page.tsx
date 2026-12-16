@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { isFeatureEnabled } from '@/lib/env'
 import { redirect } from 'next/navigation'
 import { getPlanAvailability } from '@/lib/stripe/availability'
@@ -22,10 +23,7 @@ export default async function UpgradePage({
 }: {
   searchParams: Promise<{ page?: string }>
 }) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
   if (!user) redirect('/sign-in?next=/dashboard/upgrade')
   const { page: pageParam } = await searchParams
   // Ticket 289: closed jobs take the job lines off the cards and the table.

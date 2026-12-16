@@ -144,7 +144,7 @@ Numbers are given when work starts; the next free number is 370 (361–369 are t
 | F5 | **Measure Friction.** ~~Fix search logging~~; a visit id on page views. Now a founder decision (D6). The weekly-users line is already ticket 369. | S | 2 |
 | F3 | **Quick-Fix Batch.** Everything in §3. | S × ~14 | 3 |
 | F4 | **Owner Path.** Everything in §4. Built as ticket 374; the category item became an email line instead (see the ticket). | M | 4 |
-| F6 | **Speed.** A cached `getCurrentUser` (pattern in `lib/tour/witness.ts:92`), header sign-in parts inside Suspense, `cache()` on the entity page, a home listing limit, `loading.tsx` files. | M | 5 |
+| F6 | **Speed.** Built as ticket 375: one cached user read per page view, `cache()` on the listing page, Home counts past the row cap. No `loading.tsx` (soft-404 rule) and the header stays outside Suspense (see the ticket). | M | 5 |
 
 - **Overlap:** using the onboarding city and interests is ticket 362 and the weekly-users line is 369. Both are built on `staging/shop` and reach prod with the Shop, so they aren't repeated here.
 - ~~**Founder dashboard step (with F1):** change the Supabase confirm-email template.~~ Not needed: ticket 370 keeps the place in the account instead.

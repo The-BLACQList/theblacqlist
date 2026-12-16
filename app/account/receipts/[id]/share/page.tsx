@@ -3,7 +3,8 @@ import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { AlertCircle } from 'lucide-react'
 
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { isReceiptId } from '@/lib/spend/counted-receipt'
 import { buildSupportPost, supportScreen, type SupportReceipt } from '@/lib/share/supportCard'
 import { getAppUrl } from '@/lib/env'
@@ -36,10 +37,7 @@ export default async function SupportSharePage({
   const [{ id }, { new: isNewParam }] = await Promise.all([params, searchParams])
   const isNew = isNewParam === '1'
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getRequestUser()
   if (!user) redirect(`/sign-in?next=/account/receipts/${id}/share`)
 
   if (!isReceiptId(id)) notFound()

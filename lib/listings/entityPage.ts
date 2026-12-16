@@ -1,3 +1,4 @@
+import { cache } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { noteReadError, soft } from '@/lib/observability/readErrors'
@@ -205,7 +206,16 @@ function toDiscoveryEntity(raw: RawRow): DiscoveryEntity {
   }
 }
 
-export async function getEntityPageFromDB(slug: string): Promise<EntityPageData | null> {
+/**
+ * One read per request (ticket 375): `generateMetadata` and the page both ask
+ * for the same slug, and React `cache()` lets the second ask reuse the first.
+ * Callers must not mutate the result; the page spreads it into a new object
+ * when it adds messaging. Outside a render (the share card route, the flow
+ * check) `cache()` does not memoise, so those still read fresh every time.
+ */
+export const getEntityPageFromDB = cache(loadEntityPage)
+
+async function loadEntityPage(slug: string): Promise<EntityPageData | null> {
   const supabase = await createClient()
 
   // Ticket 342: every read below goes through soft(), which reports a failed

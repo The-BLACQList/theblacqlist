@@ -5,6 +5,7 @@ import type { Metadata } from 'next'
 
 import { requireOwner } from '@/lib/dashboard/guard'
 import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { VerificationUploadForm } from '@/components/dashboard/VerificationUploadForm'
 
 interface Props {
@@ -29,9 +30,7 @@ export default async function OwnerVerificationPage({ params }: Props) {
 
   if (!listing) notFound()
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getRequestUser()
   if (listing.owner_user_id !== user?.id) notFound()
 
   const { trust_tier, verification_status } = listing

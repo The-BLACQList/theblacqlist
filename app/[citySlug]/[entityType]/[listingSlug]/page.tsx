@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 
 import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { IS_PRODUCTION, isFeatureEnabled } from '@/lib/env'
 import { getEntityPageFromDB } from '@/lib/listings/entityPage'
 import { buildEntityUrl } from '@/lib/listings/url'
@@ -133,7 +134,9 @@ function buildEventJsonLd(
 export default async function EntityPage({ params, searchParams }: PageProps) {
   const { citySlug, entityType, listingSlug } = await params
   const { layout, look: lookParam } = await searchParams
-  const entity = await getEntityPageFromDB(listingSlug)
+  // Ticket 375: the page and the viewer are read side by side, and both are
+  // request-cached, so generateMetadata, the header and this page share them.
+  const [entity, user] = await Promise.all([getEntityPageFromDB(listingSlug), getRequestUser()])
 
   if (!entity) notFound()
 
@@ -149,14 +152,8 @@ export default async function EntityPage({ params, searchParams }: PageProps) {
       ? buildJobPostingJsonLd(entity, entityType)
       : buildJsonLd(entity, entityType)
 
-  // Check current user state (saves, ownership, existing review)
   const supabase = await createClient()
-  let initialSaved = false
-  let isOwner = false
-  let hasReviewed = false
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const isOwner = !!user && entity.owner_user_id === user.id
 
   // Fire-and-forget page view event — never awaited so it can't delay rendering
   trackServerEvent({
@@ -178,56 +175,6 @@ export default async function EntityPage({ params, searchParams }: PageProps) {
       properties: { post_id: firstPost.id, surface: 'page' },
     })
   }
-  // Tour evidence: an enrolled tester opened a listing that isn't their own —
-  // the ownership check lives inside recordTourWitness. Swallows all failures.
-  await recordTourWitness('listing_opened', { listingOwnerId: entity.owner_user_id })
-  if (user) {
-    isOwner = entity.owner_user_id === user.id
-
-    const [saveResult, reviewResult] = await Promise.all([
-      supabase
-        .from('saves')
-        .select('id')
-        .eq('user_id', user.id)
-        .eq('listing_id', entity.id)
-        .maybeSingle(),
-      isOwner
-        ? Promise.resolve({ data: null })
-        : supabase
-            .from('reviews')
-            .select('id')
-            .eq('reviewer_user_id', user.id)
-            .eq('listing_id', entity.id)
-            .maybeSingle(),
-    ])
-
-    initialSaved = !!saveResult.data
-    hasReviewed = !!reviewResult.data
-  }
-
-  // In-app messaging depends on who is looking (signed out, the owner, a
-  // customer with a thread already, a blocked customer), so it is resolved
-  // here and not in the shared loader. Fail-soft: undefined keeps the old
-  // mailto: CTA. A new object, so a cached loader result is never mutated.
-  // Jobs and events (part H) follow their linked page's inbox switch, or their
-  // own when unlinked, and stop taking new messages once closed or over.
-  const messaging = await loadListingMessaging(supabase, {
-    listingId: entity.id,
-    ownerUserId: entity.owner_user_id,
-    viewerId: user?.id ?? null,
-    listingPath: buildEntityUrl(entityType, citySlug, listingSlug),
-    entityType: entity.entity_type,
-  })
-  const pageEntity = messaging ? { ...entity, messaging } : entity
-  // Mounted in thread mode too, so "Message sent" survives the refresh that
-  // follows the first send (composerMounted).
-  const showComposer = composerMounted(messaging?.mode)
-  // "Send as": a page owner can write as one of their own live pages. Not on
-  // jobs (people apply, not pages); the list still tells the composer which
-  // inbox the sender reads.
-  const sendAsPages =
-    showComposer && user ? await listSendAsPages(supabase, user.id, entity.id) : []
-  const posting = postingKind(entity.entity_type)
 
   // Ticket 231: the chapters layout for listings with enough to fill it
   // (ticket 324: every type but events and jobs). Off in production until FEATURE_LISTING_CHAPTERS is set; on a
@@ -239,18 +186,70 @@ export default async function EntityPage({ params, searchParams }: PageProps) {
       production: IS_PRODUCTION,
       layout,
     }) && chaptersEligible(entity)
-  // Ticket 324: the sections follow the category's group. Only looked up for
-  // a full page; null (no group, or the lookup failed) falls back to the
-  // subcategory and the listing type.
-  // Ticket 325: the look the owner chose (Starter and up), read fail-soft;
-  // nothing saved, a plan below Starter or no column yet shows the family's
-  // suggested look.
-  const [groupSlug, pageLook] = useChapters
-    ? await Promise.all([
-        loadCategoryGroupSlug(supabase, entity.category?.slug),
-        loadPageLook(supabase, entity.id),
-      ])
-    : [null, null]
+
+  // Ticket 375: everything below needs only the page and the viewer, so it
+  // runs at once instead of one read after another.
+  const [, viewerState, messaging, [groupSlug, pageLook]] = await Promise.all([
+    // Tour evidence: an enrolled tester opened a listing that isn't their own —
+    // the ownership check lives inside recordTourWitness. Swallows all failures.
+    recordTourWitness('listing_opened', { listingOwnerId: entity.owner_user_id }),
+    // Saved / reviewed, for a signed-in viewer only.
+    user
+      ? Promise.all([
+          supabase
+            .from('saves')
+            .select('id')
+            .eq('user_id', user.id)
+            .eq('listing_id', entity.id)
+            .maybeSingle(),
+          isOwner
+            ? Promise.resolve({ data: null })
+            : supabase
+                .from('reviews')
+                .select('id')
+                .eq('reviewer_user_id', user.id)
+                .eq('listing_id', entity.id)
+                .maybeSingle(),
+        ])
+      : null,
+    // In-app messaging depends on who is looking (signed out, the owner, a
+    // customer with a thread already, a blocked customer), so it is resolved
+    // here and not in the shared loader. Fail-soft: undefined keeps the old
+    // mailto: CTA. A new object, so a cached loader result is never mutated.
+    // Jobs and events (part H) follow their linked page's inbox switch, or their
+    // own when unlinked, and stop taking new messages once closed or over.
+    loadListingMessaging(supabase, {
+      listingId: entity.id,
+      ownerUserId: entity.owner_user_id,
+      viewerId: user?.id ?? null,
+      listingPath: buildEntityUrl(entityType, citySlug, listingSlug),
+      entityType: entity.entity_type,
+    }),
+    // Ticket 324: the sections follow the category's group. Only looked up for
+    // a full page; null (no group, or the lookup failed) falls back to the
+    // subcategory and the listing type.
+    // Ticket 325: the look the owner chose (Starter and up), read fail-soft;
+    // nothing saved, a plan below Starter or no column yet shows the family's
+    // suggested look.
+    useChapters
+      ? Promise.all([
+          loadCategoryGroupSlug(supabase, entity.category?.slug),
+          loadPageLook(supabase, entity.id),
+        ])
+      : Promise.resolve([null, null] as const),
+  ])
+  const initialSaved = !!viewerState?.[0].data
+  const hasReviewed = !!viewerState?.[1].data
+  const pageEntity = messaging ? { ...entity, messaging } : entity
+  // Mounted in thread mode too, so "Message sent" survives the refresh that
+  // follows the first send (composerMounted).
+  const showComposer = composerMounted(messaging?.mode)
+  // "Send as": a page owner can write as one of their own live pages. Not on
+  // jobs (people apply, not pages); the list still tells the composer which
+  // inbox the sender reads.
+  const sendAsPages =
+    showComposer && user ? await listSendAsPages(supabase, user.id, entity.id) : []
+  const posting = postingKind(entity.entity_type)
 
   return (
     // `data-tour-listing` lets the Tester Tour remember this page so a step row
