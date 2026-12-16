@@ -1,6 +1,6 @@
 # Ticket 375: Speed
 
-**Status:** In review. Code only, no migration.
+**Status:** Merged #587 `101e0c10` (founder OK 2026-12-16). Code only, no migration.
 
 ## Why
 
