@@ -26,6 +26,7 @@ export function HabitLayout({
   buttonLabel,
   buttonUrl,
   footer,
+  tinted = false,
   children,
 }: {
   preview: string
@@ -34,6 +35,8 @@ export function HabitLayout({
   buttonLabel: string
   buttonUrl: string
   footer: HabitFooter
+  /** A soft ground so white cards stand out (the owner note, Shop round 2). */
+  tinted?: boolean
   children: ReactNode
 }) {
   return (
@@ -45,7 +48,7 @@ export function HabitLayout({
           <Section style={header}>
             <Text style={logoText}>THE BLACQLIST</Text>
           </Section>
-          <Section style={content}>
+          <Section style={tinted ? { ...content, backgroundColor: '#F3F1EC' } : content}>
             <Text style={eyebrowStyle}>{eyebrow}</Text>
             <Text style={headingStyle}>{heading}</Text>
             {children}
