@@ -12,12 +12,16 @@ import {
 import { getPlanAvailability, isTierOpen } from '@/lib/stripe/availability'
 import { ProductCard } from '@/components/marketplace/ProductCard'
 import { ServiceCard } from '@/components/marketplace/ServiceCard'
-import { AT_STORES_ROW, SHOPS_ROW } from '@/components/marketplace/home/copy'
+import { AT_STORES_ROW, NEW_ROW, SHOPS_ROW } from '@/components/marketplace/home/copy'
 import { FeaturedBand } from '@/components/marketplace/home/FeaturedBand'
+import { MakersByCity } from '@/components/marketplace/home/MakersByCity'
+import { ShopDepartmentTiles } from '@/components/marketplace/home/ShopDepartmentTiles'
+import { ShopNearYou } from '@/components/marketplace/home/ShopNearYou'
 import { ShopItemCard } from '@/components/marketplace/home/ShopItemCard'
 import { ShopListCard } from '@/components/marketplace/home/ShopListCard'
 import { ShopRow } from '@/components/marketplace/home/ShopRow'
 import { ShopTileCard } from '@/components/marketplace/home/ShopTileCard'
+import { Reveal } from '@/components/motion/Reveal'
 import { isFeatureEnabled } from '@/lib/env'
 import { DEPARTMENT_LABELS } from '@/lib/marketplace/departments'
 import { FEATURED_DEPARTMENT, loadShopHome } from '@/lib/marketplace/shopHome'
@@ -42,6 +46,10 @@ export default async function MarketplacePage() {
  * list card, then the dark band with the h1, then full-width rows five across.
  * No side tray, and no bottom bar on a phone. A read that fails throws to
  * (index)/error.tsx; an empty row isn't drawn.
+ *
+ * Track 3 (founder "mix of b and c", 2026-12-15): Shop by Department tiles
+ * under the band, New in the Shop, the Shop Near You strip and Makers by City.
+ * The list card stays first. Rows rise in as they scroll into view.
  */
 async function ShopHomePage() {
   const home = await loadShopHome(DEPARTMENT_LABELS[FEATURED_DEPARTMENT])
@@ -53,6 +61,9 @@ async function ShopHomePage() {
       <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 md:gap-12 md:px-6 md:py-8 lg:px-8">
         <ShopListCard cueReady={cueReady} />
         <FeaturedBand />
+        <Reveal>
+          <ShopDepartmentTiles />
+        </Reveal>
         <ShopRow
           id="shop-row-featured"
           title={home.featured.title}
@@ -63,29 +74,59 @@ async function ShopHomePage() {
             <ShopItemCard key={item.id} item={item} />
           ))}
         </ShopRow>
-        <ShopRow
-          id="shop-row-shops"
-          title={SHOPS_ROW.title}
-          moreHref="/vendors"
-          moreLabel={SHOPS_ROW.more}
-          count={home.shops.length}
-          columns="shops"
-        >
-          {home.shops.map((shop) => (
-            <ShopTileCard key={shop.id} shop={shop} />
-          ))}
-        </ShopRow>
-        <ShopRow
-          id="shop-row-stores"
-          title={AT_STORES_ROW.title}
-          note={AT_STORES_ROW.note}
-          moreHref="/marketplace/products"
-          count={home.atStores.length}
-        >
-          {home.atStores.map((item) => (
-            <ShopItemCard key={item.id} item={item} />
-          ))}
-        </ShopRow>
+        {home.newest.length > 0 && (
+          <Reveal>
+            <ShopRow
+              id="shop-row-new"
+              title={NEW_ROW.title}
+              moreHref="/marketplace/products"
+              count={home.newest.length}
+            >
+              {home.newest.map((item) => (
+                <ShopItemCard key={`${item.kind}:${item.id}`} item={item} />
+              ))}
+            </ShopRow>
+          </Reveal>
+        )}
+        <Reveal>
+          <ShopNearYou />
+        </Reveal>
+        {home.cities.length > 0 && (
+          <Reveal>
+            <MakersByCity cities={home.cities} />
+          </Reveal>
+        )}
+        {home.shops.length > 0 && (
+          <Reveal>
+            <ShopRow
+              id="shop-row-shops"
+              title={SHOPS_ROW.title}
+              moreHref="/vendors"
+              moreLabel={SHOPS_ROW.more}
+              count={home.shops.length}
+              columns="shops"
+            >
+              {home.shops.map((shop) => (
+                <ShopTileCard key={shop.id} shop={shop} />
+              ))}
+            </ShopRow>
+          </Reveal>
+        )}
+        {home.atStores.length > 0 && (
+          <Reveal>
+            <ShopRow
+              id="shop-row-stores"
+              title={AT_STORES_ROW.title}
+              note={AT_STORES_ROW.note}
+              moreHref="/marketplace/products"
+              count={home.atStores.length}
+            >
+              {home.atStores.map((item) => (
+                <ShopItemCard key={item.id} item={item} />
+              ))}
+            </ShopRow>
+          </Reveal>
+        )}
       </div>
     </div>
   )

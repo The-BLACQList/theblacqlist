@@ -170,7 +170,7 @@ export function DepartmentBrowser({ department, departmentLabel, items, initialF
       </div>
 
       <div className="mt-6 lg:grid lg:grid-cols-[232px_minmax(0,1fr)] lg:gap-8">
-        <aside aria-label={FILTER_COPY.heading} className="hidden lg:block" data-testid="department-sidebar">
+        <aside aria-label={FILTER_COPY.heading} className="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto" data-testid="department-sidebar">
           <FilterGroups idPrefix="side" {...groupProps} />
         </aside>
 

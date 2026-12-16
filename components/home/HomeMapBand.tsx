@@ -91,6 +91,26 @@ const dots = BAND_DOTS.map((d) => {
   return { x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10, r: RADIUS[d.size], size: d.size }
 }).sort((a, b) => ORDER[a.size] - ORDER[b.size])
 
+/** The dotted country picture, also drawn on Shop Home's Near You strip (Track 3). */
+export function UsDotMap({ className }: { className?: string }) {
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className={className} focusable="false" aria-hidden="true">
+      <path d={US_LAND_PATH} fill={GROUND} />
+      <path d={US_STATE_BORDERS_PATH} fill="none" stroke="#ffffff" strokeWidth={1.5} strokeLinejoin="round" />
+      {dots.map((d, i) =>
+        d.size === 'pin' ? (
+          <circle key={i} cx={d.x} cy={d.y} r={d.r} fill={INK} stroke={GROUND} strokeWidth={2} />
+        ) : (
+          <g key={i}>
+            <circle cx={d.x} cy={d.y} r={d.r} fill="#ffffff" stroke={INK} strokeWidth={3} />
+            <circle cx={d.x} cy={d.y} r={d.size === 'cluster' ? 6 : 4.5} fill={INK} />
+          </g>
+        )
+      )}
+    </svg>
+  )
+}
+
 /**
  * Homepage map section (PR 3): a still picture of the country dotted the way
  * /map draws its clusters, so the page it links to looks familiar.
@@ -129,20 +149,7 @@ export function HomeMapBand() {
             but stays out of the tab order and the reading order. */}
         <div aria-hidden="true" className="lg:col-span-8 -mx-5 md:mx-0">
           <Link href="/map" tabIndex={-1} className="block">
-            <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" focusable="false">
-              <path d={US_LAND_PATH} fill={GROUND} />
-              <path d={US_STATE_BORDERS_PATH} fill="none" stroke="#ffffff" strokeWidth={1.5} strokeLinejoin="round" />
-              {dots.map((d, i) =>
-                d.size === 'pin' ? (
-                  <circle key={i} cx={d.x} cy={d.y} r={d.r} fill={INK} stroke={GROUND} strokeWidth={2} />
-                ) : (
-                  <g key={i}>
-                    <circle cx={d.x} cy={d.y} r={d.r} fill="#ffffff" stroke={INK} strokeWidth={3} />
-                    <circle cx={d.x} cy={d.y} r={d.size === 'cluster' ? 6 : 4.5} fill={INK} />
-                  </g>
-                )
-              )}
-            </svg>
+            <UsDotMap className="w-full h-auto" />
           </Link>
         </div>
       </div>
