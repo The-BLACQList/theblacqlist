@@ -28,6 +28,8 @@ import { showWeeklyEditOffer } from '@/lib/notify/offer'
 import { isFeatureEnabled } from '@/lib/env'
 import { ResumeCard } from '@/components/account/ResumeCard'
 import { loadResume } from '@/lib/account/resume'
+import { CityAskCard } from '@/components/account/CityAskCard'
+import { homeCityFor } from '@/lib/account/homePlace'
 
 export const metadata: Metadata = { title: 'My Account' }
 
@@ -273,7 +275,11 @@ export default async function AccountOverviewPage() {
   const offerEdit = await showWeeklyEditOffer(supabase, user.id)
   // Ticket 379 (363 port): Pick Up Where You Left Off, behind accountHome.
   const accountHomeOn = isFeatureEnabled('accountHome')
-  const resume = accountHomeOn ? await loadResume(supabase, user.id) : []
+  const [resume, home] = accountHomeOn
+    ? await Promise.all([loadResume(supabase, user.id), homeCityFor(supabase, user.id)])
+    : [[], null]
+  // Ticket 380: the City card, for a member (not an owner) with no place saved.
+  const askCity = accountHomeOn && ownedPages.length === 0 && home !== null && !home.hasPlace
 
   return (
     <main className="max-w-[960px] flex flex-col gap-12">
@@ -357,6 +363,8 @@ export default async function AccountOverviewPage() {
           ))}
         </dl>
       </section>
+
+      {askCity && <CityAskCard />}
 
       {accountHomeOn && <ResumeCard items={resume} />}
 
