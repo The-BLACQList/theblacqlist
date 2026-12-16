@@ -198,22 +198,27 @@ async function readNewPlaces(
     }))
 }
 
-/** Since You Last Came for one member. Never throws. Does not write. */
+/**
+ * Since You Last Came for one member. Never throws. Does not write.
+ * `from` fixes the window and skips the visit row: the Thursday Weekly Edit
+ * (384) asks for the last 7 days and must not depend on, or move, the
+ * page's window.
+ */
 export async function loadSinceLastCame(
   supabase: Client,
   userId: string,
-  opts: { interests: string[]; now?: Date }
+  opts: { interests: string[]; now?: Date; from?: Date }
 ): Promise<SinceLastCame> {
   const now = opts.now ?? new Date()
   const [visit, savedIds, home, tz, categoryIds] = await Promise.all([
-    soft(readVisit(supabase, userId), null),
+    opts.from ? null : soft(readVisit(supabase, userId), null),
     // The newest saves only: enough for anyone, short enough for one query.
     soft(memberSavedIds(supabase, userId), []).then((ids) => ids.slice(0, SAVED_MAX)),
     soft(memberHome(supabase, userId), { hasPlace: false, city: null }),
     soft(memberTimezone(supabase, userId), null),
     soft(memberInterestCategories(supabase, opts.interests), new Set<string>()),
   ])
-  const window = visitWindow(visit, now)
+  const window = opts.from ? { from: opts.from, firstVisit: false } : visitWindow(visit, now)
   const [posts, deals, events, fresh] = await Promise.all([
     soft(readPosts(supabase, savedIds, window.from, now), []),
     soft(readDeals(supabase, savedIds, window.from, now), []),

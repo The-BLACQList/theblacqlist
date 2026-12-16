@@ -8,9 +8,15 @@ import {
   newPostSubject,
   type HabitFooter,
 } from '@/lib/email/templates/habit-alerts'
+import {
+  OwnerWeeklyEmail,
+  WEEKLY_EDIT_SUBJECT,
+  WeeklyEditEmail,
+  ownerWeeklySubject,
+} from '@/lib/email/templates/habit-weekly'
 import { PREF_COPY, type NotifyPref } from '@/lib/notify/kinds'
 
-// Tickets 365 and 378: the habit emails with sample words, for the founder's GATE-COMMS
+// Tickets 365, 378 and 384: the habit emails with sample words, for the founder's GATE-COMMS
 // copy OK before FEATURE_HABITS goes on. Nothing is sent here. The footer
 // links are samples; the real ones carry a signed unsubscribe link.
 
@@ -48,6 +54,67 @@ export const HABIT_PREVIEWS: { key: string; subject: string; email: ReactElement
       />
     ),
   },
+  {
+    key: 'weekly-edit',
+    subject: WEEKLY_EDIT_SUBJECT,
+    email: (
+      <WeeklyEditEmail
+        data={{
+          cityName: 'Atlanta',
+          weekLabel: 'Thu, Dec 17 to Sun, Dec 20',
+          week: [
+            {
+              title: 'Sweet Auburn Holiday Market',
+              note: 'This Week · Sat, Dec 19, 10:00 AM',
+              href: `${SITE}/atlanta/event/holiday-market`,
+            },
+            {
+              title: 'Sweet Potato Pies Are Back',
+              note: 'Happening Now · Sweet Auburn Bakery',
+              href: `${SITE}/atlanta/business/sweet-auburn-bakery`,
+            },
+          ],
+          business: {
+            title: 'Golden Hour Goods',
+            note: 'Home Goods',
+            href: `${SITE}/atlanta/business/golden-hour-goods`,
+          },
+          saved: [
+            { title: 'Holiday Gift Sets', note: 'New Deal · Shea Studio', href: `${SITE}/atlanta/business/shea-studio` },
+            {
+              title: 'Jazz on the Westside',
+              note: 'New Event · Westside Arts',
+              href: `${SITE}/atlanta/event/jazz-westside`,
+            },
+          ],
+        }}
+        buttonUrl={`${SITE}/account`}
+        footer={footer('weekly_edit')}
+      />
+    ),
+  },
+  {
+    key: 'owner-weekly',
+    subject: ownerWeeklySubject('Sweet Auburn Bakery'),
+    email: (
+      <OwnerWeeklyEmail
+        data={{
+          pageName: 'Sweet Auburn Bakery',
+          stats: { views: 128, saves: 9 },
+          waiting: [
+            { label: 'Answer Messages', detail: '2 messages waiting for a reply.', href: `${SITE}/dashboard/messages` },
+          ],
+          oneThing: {
+            label: 'Post an Update',
+            detail: 'Share a special, an event or something new. It stays on your page for up to 30 days.',
+            href: `${SITE}/dashboard/posts`,
+          },
+        }}
+        buttonUrl={`${SITE}/dashboard`}
+        footer={footer('owner_weekly')}
+      />
+    ),
+  },
 ]
 
 export async function HabitEmailPreviews() {
@@ -57,8 +124,9 @@ export async function HabitEmailPreviews() {
       <div>
         <h2 className="font-headline text-xl text-brand-black">Habit Emails</h2>
         <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-          The emails members turn on in Notifications: a new post from a business they saved, and A Business
-          Replied. Each needs your copy OK before FEATURE_HABITS goes on. Sample words, nothing is sent.
+          The emails members turn on in Notifications: a new post from a business they saved, A Business
+          Replied, the Thursday Weekly Edit and the owner weekly note. Each needs your copy OK before
+          FEATURE_HABITS goes on. Sample words, nothing is sent.
         </p>
       </div>
       {rendered.map((p) => (

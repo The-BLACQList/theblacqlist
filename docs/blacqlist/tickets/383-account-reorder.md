@@ -1,6 +1,6 @@
 # Ticket 383: My Account in the New Order (H6)
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #603 `d0c2edeb`, live 16 Dec
 **Depends on:** 379, 380, 381, 382.
 **Gates:** behind `FEATURE_ACCOUNT_HOME`, which is on in Production since 16 Dec, so this goes live on merge. Members only; owners keep the order they had. No migration, no email.
 **Decision record:** founder, 2026-12-16 (My Account workshop): "reorder the page". Plan: `docs/blacqlist/product/account-home-plan.md`, ticket H6.

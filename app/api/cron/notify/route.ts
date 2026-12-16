@@ -3,15 +3,18 @@ import { NextRequest, NextResponse } from 'next/server'
 import { refuseUnauthorizedCron } from '@/lib/cron/auth'
 import { isFeatureEnabled } from '@/lib/env'
 import { runNotifyJob } from '@/lib/notify/notifyJob'
+import { runWeeklyJob } from '@/lib/notify/weeklyJob'
 import { createServiceClient } from '@/lib/supabase/server'
 
 /**
  * =============================================================================
- * Hourly habit emails (tickets 365 and 378, habit plan B4)
+ * Hourly habit emails (tickets 365, 378 and 384, habit plan B4 and B5)
  * =============================================================================
  *
  * New posts from saved businesses, only to a member who turned that switch on,
- * in their waking hours, under the 2-a-week alert cap. The job is
+ * in their waking hours, under the 2-a-week alert cap. On Thursday at 8:00
+ * local, the Weekly Edit and the owner weekly note (tickets 368 and 384,
+ * lib/notify/weeklyJob.tsx). The alert job is
  * lib/notify/notifyJob.tsx; the gates are lib/notify/send.ts. This file is
  * auth and plumbing.
  *
@@ -33,7 +36,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   try {
     const service = createServiceClient()
     const summary = await runNotifyJob(service, now)
-    return NextResponse.json({ ranAt: now.toISOString(), ...summary }, { status: summary.failed > 0 ? 500 : 200 })
+    // The weekly pass runs even when an alert send failed above.
+    const weekly = await runWeeklyJob(service, now).catch((err: unknown) => {
+      console.error('[cron/notify] weekly run failed:', err)
+      return { failed: 1, error: err instanceof Error ? err.message : 'unknown error' }
+    })
+    const failed = summary.failed + weekly.failed
+    return NextResponse.json({ ranAt: now.toISOString(), ...summary, weekly }, { status: failed > 0 ? 500 : 200 })
   } catch (err) {
     console.error('[cron/notify] run failed:', err)
     return NextResponse.json(
