@@ -17,8 +17,13 @@ export function UnavailableProduct({ page }: { page: UnavailablePage }) {
     <div className="min-h-[60vh] bg-cream" data-testid="product-unavailable">
       <div className="mx-auto max-w-6xl px-4 py-10 md:px-6 lg:px-8">
         <section className="max-w-xl">
-          <h1 className="font-headline text-3xl text-brand-black">{COPY.title}</h1>
+          <h1 className="font-headline text-3xl text-brand-black">{page.away ? COPY.awayTitle : COPY.title}</h1>
           <p className="mt-2 font-body text-base text-charcoal">{COPY.body(page.name, page.shop.name)}</p>
+          {page.away && (
+            <p className="mt-2 font-body text-base text-charcoal" data-testid="product-away">
+              {page.away}
+            </p>
+          )}
           <div className="mt-5 flex flex-wrap gap-3">
             {page.shop.slug && (
               <Link

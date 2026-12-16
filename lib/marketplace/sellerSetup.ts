@@ -41,10 +41,12 @@ export interface SellerAccountRow {
   inform_required_at: string | null
   inform_certified_at: string | null
   inform_details: unknown
+  /** Shop round 2, 2e: on, the shop's items are not for sale. */
+  vacation_mode: boolean
 }
 
 export const SELLER_ACCOUNT_COLUMNS =
-  'listing_id, stripe_account_id, charges_enabled, payouts_enabled, details_submitted, requirements, disabled_reason, deauthorized_at, agreement_version, agreement_accepted_at, return_policy, contact_email, contact_phone, inform_status, inform_required_at, inform_certified_at, inform_details'
+  'listing_id, stripe_account_id, charges_enabled, payouts_enabled, details_submitted, requirements, disabled_reason, deauthorized_at, agreement_version, agreement_accepted_at, return_policy, contact_email, contact_phone, inform_status, inform_required_at, inform_certified_at, inform_details, vacation_mode'
 
 export interface SetupFacts {
   account: SellerAccountRow | null

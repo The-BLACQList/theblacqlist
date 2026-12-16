@@ -251,6 +251,7 @@ describe('setup steps and status card', () => {
     inform_required_at: null,
     inform_certified_at: null,
     inform_details: null,
+    vacation_mode: false,
     ...over,
   })
   const facts = (a: SellerAccountRow | null, over: Partial<SetupFacts> = {}): SetupFacts => ({

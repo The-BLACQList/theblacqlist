@@ -83,6 +83,7 @@ export const SUGGEST_STORE_COPY = {
 
 export const UNAVAILABLE_COPY = {
   title: 'This Item Is No Longer Available',
+  awayTitle: 'This Shop Is Away Right Now',
   body: (name: string, shop: string) => `${name} from ${shop} can’t be bought right now.`,
   more: (shop: string) => `More from ${shop}`,
   visit: (shop: string) => `Visit ${shop}`,

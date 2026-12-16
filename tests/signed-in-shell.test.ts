@@ -146,7 +146,7 @@ describe('buildShellGroups', () => {
       flags: { ...flags, shop: false, sellerTools: true },
     })
     const all = allItems(early).map((i) => i.label)
-    expect(labels(early, 'shop')).toEqual(['Shop Home', 'Products', 'Orders', 'Shop Setup'])
+    expect(labels(early, 'shop')).toEqual(['Shop Home', 'Products', 'Orders', 'Shop Settings', 'Shop Setup'])
     expect(all).not.toContain('Services')
     expect(all).not.toContain('Saved Lists')
     expect(labels(early, 'you')).not.toContain('Orders')

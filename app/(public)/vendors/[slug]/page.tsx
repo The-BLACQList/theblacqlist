@@ -1,11 +1,15 @@
 import { cache } from 'react'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
-import { Package, Briefcase, MapPin, ArrowLeft } from 'lucide-react'
+import { Package, Briefcase, MapPin, ArrowLeft, Palmtree } from 'lucide-react'
 
 import { createServiceClient } from '@/lib/supabase/server'
 import { sellsPublicly } from '@/lib/marketplace/visibility'
+import { vacationNote } from '@/lib/marketplace/shopSettings'
+import { resolveMediaPath, resolveRemoteImage } from '@/lib/listings/coverImage'
+import { entityLogo } from '@/lib/listings/logo'
 import {
   isShopSelling,
   PURCHASABLE_PRODUCTS_VIEW,
@@ -31,7 +35,7 @@ const getStorefront = cache(async (slug: string) => {
   const { data: listing } = await serviceClient
     .from('listings')
     .select(
-      'id, name, slug, tagline, trust_tier, entity_type, tier, cities(name, states(code)), categories(name)'
+      'id, name, slug, tagline, trust_tier, entity_type, tier, logo_path, cover_image_path, cities(name, states(code)), categories(name)'
     )
     .eq('slug', slug)
     .eq('status', 'published')
@@ -45,7 +49,7 @@ const getStorefront = cache(async (slug: string) => {
   const sells = sellsPublicly(listing.tier)
   const none = Promise.resolve({ data: [] as never[] })
 
-  const [{ data: productRows }, { data: serviceRows }] = await Promise.all([
+  const [{ data: productRows }, { data: serviceRows }, { data: shop }] = await Promise.all([
     // Ticket 221: products show only while they can be bought now, and not at
     // all until the cart is on (lib/marketplace/purchasable.ts).
     !sells || !isShopSelling()
@@ -70,16 +74,26 @@ const getStorefront = cache(async (slug: string) => {
           .eq('status', 'active')
           .order('created_at', { ascending: false })
           .limit(24),
+    // Shop round 2, 2e: About This Shop and Vacation Mode from Shop Settings.
+    serviceClient
+      .from('seller_accounts')
+      .select('shop_about, vacation_mode, vacation_note')
+      .eq('listing_id', listing.id)
+      .maybeSingle(),
   ])
 
   const products = (productRows ?? []).map((p) => ({ ...p, price_cents: p.min_price_cents }))
   const services = serviceRows ?? []
 
-  if (listing.entity_type !== 'vendor' && products.length === 0 && services.length === 0) {
+  // Away shops keep their storefront: shoppers who follow a link read the note.
+  const away = sells && shop?.vacation_mode ? vacationNote(shop.vacation_note) : null
+  const about = sells ? shop?.shop_about?.trim() || null : null
+
+  if (listing.entity_type !== 'vendor' && products.length === 0 && services.length === 0 && !away) {
     return null
   }
 
-  return { listing, products, services }
+  return { listing, products, services, away, about }
 })
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -104,7 +118,14 @@ export default async function VendorStorefrontPage({ params }: Props) {
 
   if (!storefront) notFound()
 
-  const { listing } = storefront
+  const { listing, away, about } = storefront
+  const logo = entityLogo(listing)
+  const bannerSrc = resolveMediaPath(listing.cover_image_path)
+  const banner = bannerSrc
+    ? /^https?:\/\//i.test(listing.cover_image_path ?? '')
+      ? resolveRemoteImage(bannerSrc)
+      : { src: bannerSrc, unoptimized: false }
+    : null
 
   // `cities` has no state_abbr column — it carries state_id and joins out to
   // states.code. Asking PostgREST for cities(name, state_abbr) errored the whole
@@ -133,6 +154,20 @@ export default async function VendorStorefrontPage({ params }: Props) {
 
   return (
     <div className="min-h-screen bg-cream">
+      {banner && (
+        <div className="relative h-36 w-full overflow-hidden bg-charcoal/10 sm:h-48 md:h-60" data-testid="storefront-banner">
+          <Image
+            src={banner.src}
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover"
+            unoptimized={banner.unoptimized}
+          />
+        </div>
+      )}
+
       {/* Header */}
       <div className="bg-white border-b border-charcoal/10 py-8">
         <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
@@ -150,7 +185,20 @@ export default async function VendorStorefrontPage({ params }: Props) {
             </ol>
           </nav>
 
-          <h1 className="font-headline text-3xl text-brand-black">{listing.name}</h1>
+          <div className="flex items-center gap-4">
+            {logo && (
+              <Image
+                src={logo.src}
+                alt={logo.alt}
+                width={64}
+                height={64}
+                unoptimized={logo.unoptimized}
+                className="size-16 shrink-0 rounded-xl border border-charcoal/10 bg-white object-contain"
+                data-testid="storefront-logo"
+              />
+            )}
+            <h1 className="font-headline text-3xl text-brand-black">{listing.name}</h1>
+          </div>
 
           <div className="flex flex-wrap items-center gap-3 mt-1.5">
             {category && (
@@ -178,6 +226,29 @@ export default async function VendorStorefrontPage({ params }: Props) {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-10 space-y-14">
+        {away && (
+          <div
+            className="flex items-start gap-3 rounded-xl border border-amber-gold/60 bg-amber-50 p-5"
+            role="status"
+            data-testid="storefront-away"
+          >
+            <Palmtree className="mt-0.5 size-5 shrink-0 text-amber" aria-hidden="true" />
+            <div>
+              <p className="font-subhead text-sm font-bold text-brand-black">This Shop Is Away Right Now</p>
+              <p className="mt-0.5 font-body text-sm text-charcoal">{away}</p>
+            </div>
+          </div>
+        )}
+
+        {about && (
+          <section aria-labelledby="vendor-about-heading" className="max-w-3xl" data-testid="storefront-about">
+            <h2 id="vendor-about-heading" className="font-headline text-xl text-brand-black">
+              About This Shop
+            </h2>
+            <p className="mt-2 whitespace-pre-line font-body text-sm leading-relaxed text-charcoal">{about}</p>
+          </section>
+        )}
+
         {/* Products */}
         {hasProducts || hasServices ? (
           <>
@@ -225,7 +296,7 @@ export default async function VendorStorefrontPage({ params }: Props) {
               </section>
             )}
           </>
-        ) : (
+        ) : away ? null : (
           <div className="rounded-xl border border-charcoal/10 bg-white py-20 text-center">
             <Package className="size-12 text-charcoal/20 mx-auto mb-4" aria-hidden="true" />
             <p className="font-headline text-lg text-brand-black">No marketplace listings yet</p>

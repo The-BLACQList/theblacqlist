@@ -5133,11 +5133,16 @@ export type Database = {
           payouts_enabled: boolean
           payouts_ready_at: string | null
           requirements: NonNullable<Json>
+          return_note: string | null
           return_policy: string | null
           revenue_12m_cents: number
           sales_12m_count: number
+          shop_about: string | null
           stripe_account_id: string | null
           updated_at: string
+          vacation_mode: boolean
+          vacation_note: string | null
+          vacation_started_at: string | null
         }
         ComputedFields: never
         Insert: {
@@ -5162,11 +5167,16 @@ export type Database = {
           payouts_enabled?: boolean
           payouts_ready_at?: string | null
           requirements?: NonNullable<Json>
+          return_note?: string | null
           return_policy?: string | null
           revenue_12m_cents?: number
           sales_12m_count?: number
+          shop_about?: string | null
           stripe_account_id?: string | null
           updated_at?: string
+          vacation_mode?: boolean
+          vacation_note?: string | null
+          vacation_started_at?: string | null
         }
         Update: {
           agreement_accepted_at?: string | null
@@ -5190,11 +5200,16 @@ export type Database = {
           payouts_enabled?: boolean
           payouts_ready_at?: string | null
           requirements?: NonNullable<Json>
+          return_note?: string | null
           return_policy?: string | null
           revenue_12m_cents?: number
           sales_12m_count?: number
+          shop_about?: string | null
           stripe_account_id?: string | null
           updated_at?: string
+          vacation_mode?: boolean
+          vacation_note?: string | null
+          vacation_started_at?: string | null
         }
         Relationships: [
           {
@@ -5439,6 +5454,7 @@ export type Database = {
           created_at: string
           free_over_cents: number | null
           id: string
+          is_default: boolean
           listing_id: string
           name: string
           processing_days_max: number
@@ -5453,6 +5469,7 @@ export type Database = {
           created_at?: string
           free_over_cents?: number | null
           id?: string
+          is_default?: boolean
           listing_id: string
           name: string
           processing_days_max?: number
@@ -5466,6 +5483,7 @@ export type Database = {
           created_at?: string
           free_over_cents?: number | null
           id?: string
+          is_default?: boolean
           listing_id?: string
           name?: string
           processing_days_max?: number

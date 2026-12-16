@@ -191,6 +191,8 @@ export function shopGroup(counts: ShellCounts): RailGroup {
       { href: '/dashboard/products', label: 'Products' },
       // Ticket 227: the seller's orders to ship, shipped, and cases.
       { href: '/dashboard/orders', label: 'Orders', badge: counts.ordersToShip, badgeLabel: 'to ship' },
+      // Shop round 2, 2e: Vacation Mode, logo and banner, shipping, returns.
+      { href: '/dashboard/shop/settings', label: 'Shop Settings' },
       // Ticket 224: the five setup steps, payouts and returns.
       { href: '/dashboard/sell', label: 'Shop Setup' },
     ],

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { CheckCircle2, ChevronRight, ExternalLink, Package, Plus, Truck, Wallet, TrendingUp } from 'lucide-react'
+import { CheckCircle2, ChevronRight, ExternalLink, Package, Palmtree, Plus, Settings, Truck, Wallet, TrendingUp } from 'lucide-react'
 
 import { requireOwner } from '@/lib/dashboard/guard'
 import { isFeatureEnabled } from '@/lib/env'
@@ -231,6 +231,27 @@ export default async function ShopHomePage({ searchParams }: Props) {
       </div>
       {chooser}
 
+      {facts.account?.vacation_mode && (
+        <section
+          className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-amber-gold/60 bg-amber-50 p-5"
+          data-testid="shop-vacation-card"
+          aria-labelledby="shop-vacation-heading"
+        >
+          <div className="flex min-w-0 items-start gap-3">
+            <Palmtree className="mt-0.5 size-5 shrink-0 text-amber" aria-hidden="true" />
+            <div>
+              <h2 id="shop-vacation-heading" className="font-subhead text-base font-bold text-brand-black">
+                Vacation Mode Is On
+              </h2>
+              <p className="mt-0.5 font-body text-sm text-charcoal">Shoppers can&apos;t buy your items until you turn it off.</p>
+            </div>
+          </div>
+          <Link href={`/dashboard/shop/settings?listing=${chosen.id}#vacation`} className={QUIET_BUTTON}>
+            Turn It Off
+          </Link>
+        </section>
+      )}
+
       {!setupDone && (
         <section className="rounded-2xl border border-amber-gold/60 bg-white p-5 shadow-sm" data-testid="shop-setup-card" aria-labelledby="shop-setup-heading">
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -372,6 +393,19 @@ export default async function ShopHomePage({ searchParams }: Props) {
               See Products
             </Link>
           </section>
+
+          <Link
+            href={`/dashboard/shop/settings?listing=${chosen.id}`}
+            className={`${CARD} flex min-h-[64px] items-center gap-3 p-5 transition-colors hover:border-amber-gold/60`}
+            data-testid="shop-settings-link"
+          >
+            <Settings className="size-4 shrink-0 text-amber" aria-hidden="true" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-subhead text-base font-bold text-brand-black">Shop Settings</span>
+              <span className="block font-body text-sm text-charcoal-soft">Shipping, returns, logo and Vacation Mode</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-charcoal-soft" aria-hidden="true" />
+          </Link>
 
           <section className={`${CARD} space-y-3 p-5`} aria-labelledby="shop-share-heading">
             <h2 id="shop-share-heading" className="font-subhead text-base font-bold text-brand-black">
