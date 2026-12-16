@@ -198,6 +198,7 @@ describe('isAssistantHiddenPath', () => {
     '/account',
     '/add-business',
     '/add-event/new',
+    '/cart',
     '/claim/abc',
     '/join',
     '/t/abc123',
@@ -206,7 +207,7 @@ describe('isAssistantHiddenPath', () => {
     expect(isAssistantHiddenPath(path)).toBe(true)
   })
 
-  it.each(['/', '/map', '/detroit/business/motor-city-catering', '/joinery', '/discover', '/terms'])(
+  it.each(['/', '/map', '/detroit/business/motor-city-catering', '/joinery', '/cartography', '/discover', '/terms'])(
     'shows on %s',
     (path) => {
       expect(isAssistantHiddenPath(path)).toBe(false)
