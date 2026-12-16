@@ -7,11 +7,15 @@ import Link from 'next/link'
 import { resolveRemoteImage } from '@/lib/listings/coverImage'
 import type { ShopTile } from '@/lib/marketplace/shopHome'
 
+export const OPENING_SOON = 'Opening Soon'
+
 export function itemCountLabel(n: number): string {
+  if (n <= 0) return OPENING_SOON
   return n === 1 ? '1 Item' : `${n} Items`
 }
 
-export function ShopTileCard({ shop }: { shop: ShopTile }) {
+/** `heading` lets a page whose card titles sit right under its h1 use h2. */
+export function ShopTileCard({ shop, heading: Heading = 'h3' }: { shop: ShopTile; heading?: 'h2' | 'h3' }) {
   const cover = resolveRemoteImage(shop.coverUrl)
   const logo = resolveRemoteImage(shop.logoUrl)
   return (
@@ -31,11 +35,11 @@ export function ShopTileCard({ shop }: { shop: ShopTile }) {
             </span>
           )}
         </div>
-        <h3 className="mt-1 font-headline text-base text-brand-black">
+        <Heading className="mt-1 font-headline text-base text-brand-black">
           <Link href={`/vendors/${shop.slug}`} className="after:absolute after:inset-0 hover:text-amber focus-visible:outline-none">
             {shop.name}
           </Link>
-        </h3>
+        </Heading>
         <p className="font-body text-xs text-charcoal-soft">
           {shop.city ? `${shop.city} · ` : ''}
           <span className="tabular-nums">{itemCountLabel(shop.itemCount)}</span>

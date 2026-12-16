@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
-import { Package, Briefcase, MapPin, ArrowLeft, Palmtree } from 'lucide-react'
+import { ArrowLeft, ChevronRight, MapPin, Package, Palmtree, RotateCcw, Store, Truck } from 'lucide-react'
 
 import { createServiceClient } from '@/lib/supabase/server'
 import { sellsPublicly } from '@/lib/marketplace/visibility'
@@ -18,9 +18,23 @@ import {
 } from '@/lib/marketplace/purchasable'
 import { SHOP_GRID_CLASS, ShopItemCard } from '@/components/marketplace/home/ShopItemCard'
 import { ServiceCard } from '@/components/marketplace/ServiceCard'
+import { itemCountLabel } from '@/components/marketplace/home/ShopTileCard'
+import { STOREFRONT_COPY as COPY } from '@/components/marketplace/storefront/copy'
+import { ShareShopButton } from '@/components/marketplace/storefront/ShareShopButton'
+import {
+  cleanSort,
+  sectionsByDepartment,
+  shopPolicies,
+  sortHref,
+  sortRows,
+  STOREFRONT_SORTS,
+  type PolicyLine,
+  type StorefrontSort,
+} from '@/lib/marketplace/storefront'
 
 interface Props {
   params: Promise<{ slug: string }>
+  searchParams: Promise<{ sort?: string | string[] }>
 }
 
 // A "storefront" is not strictly entity_type = 'vendor'. createProduct.ts and
@@ -50,7 +64,7 @@ const getStorefront = cache(async (slug: string) => {
   const sells = sellsPublicly(listing.tier)
   const none = Promise.resolve({ data: [] as never[] })
 
-  const [{ data: productRows }, { data: serviceRows }, { data: shop }] = await Promise.all([
+  const [{ data: productRows }, { data: serviceRows }, { data: shop }, { data: profiles }] = await Promise.all([
     // Ticket 221: products show only while they can be bought now, and not at
     // all until the cart is on (lib/marketplace/purchasable.ts).
     !sells || !isShopSelling()
@@ -62,7 +76,7 @@ const getStorefront = cache(async (slug: string) => {
           )
           .eq('listing_id', listing.id)
           .order('created_at', { ascending: false })
-          .limit(24)
+          .limit(STOREFRONT_ITEMS)
           .overrideTypes<PurchasableNonNull[]>(),
     !sells
       ? none
@@ -78,9 +92,19 @@ const getStorefront = cache(async (slug: string) => {
     // Shop round 2, 2e: About This Shop and Vacation Mode from Shop Settings.
     serviceClient
       .from('seller_accounts')
-      .select('shop_about, vacation_mode, vacation_note')
+      .select('shop_about, vacation_mode, vacation_note, return_policy, return_note')
       .eq('listing_id', listing.id)
       .maybeSingle(),
+    // Track 3c: Shop Policies reads the default shipping profile.
+    !sells
+      ? none
+      : serviceClient
+          .from('shipping_profiles')
+          .select('base_cents, free_over_cents, processing_days_min, processing_days_max, is_default')
+          .eq('listing_id', listing.id)
+          .order('is_default', { ascending: false })
+          .order('created_at', { ascending: true })
+          .limit(1),
   ])
 
   const products = (productRows ?? []).map((p) => ({ ...p, price_cents: p.min_price_cents }))
@@ -94,8 +118,15 @@ const getStorefront = cache(async (slug: string) => {
     return null
   }
 
-  return { listing, products, services, away, about }
+  const returnPolicy = sells ? (shop?.return_policy ?? null) : null
+  const returnNote = sells ? (shop?.return_note ?? null) : null
+  const profile = profiles?.[0] ?? null
+
+  return { listing, products, services, away, about, returnPolicy, returnNote, profile }
 })
+
+/** The most a storefront lists at once. */
+const STOREFRONT_ITEMS = 60
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
@@ -113,12 +144,37 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export const revalidate = 1800
 
-export default async function VendorStorefrontPage({ params }: Props) {
-  const { slug } = await params
+const POLICY_ICONS: Record<PolicyLine['kind'], typeof Truck> = { shipping: Truck, returns: RotateCcw, pickup: Store }
+
+const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber'
+
+function SortPills({ slug, sort }: { slug: string; sort: StorefrontSort }) {
+  return (
+    <nav aria-label={COPY.sortBy} className="flex gap-2 overflow-x-auto pb-1" data-testid="storefront-sort">
+      {STOREFRONT_SORTS.map((o) => (
+        <Link
+          key={o.key}
+          href={sortHref(slug, o.key)}
+          scroll={false}
+          aria-current={o.key === sort ? 'true' : undefined}
+          className={`inline-flex min-h-[40px] shrink-0 items-center rounded-full px-4 font-body text-sm font-semibold ${
+            o.key === sort ? 'bg-brand-black text-white' : 'bg-white text-charcoal ring-1 ring-charcoal/15 hover:ring-charcoal/40'
+          } ${focusRing}`}
+        >
+          {o.label}
+        </Link>
+      ))}
+    </nav>
+  )
+}
+
+export default async function VendorStorefrontPage({ params, searchParams }: Props) {
+  const [{ slug }, query] = await Promise.all([params, searchParams])
   const storefront = await getStorefront(slug)
 
   if (!storefront) notFound()
 
+  const sort = cleanSort(query.sort)
   const { listing, away, about } = storefront
   const logo = entityLogo(listing)
   const bannerSrc = resolveMediaPath(listing.cover_image_path)
@@ -138,8 +194,10 @@ export default async function VendorStorefrontPage({ params }: Props) {
   const city = cityRef ? { name: cityRef.name, state_abbr: cityRef.states?.code ?? '' } : null
   const category = listing.categories as CategoryRef
 
-  // Track 3: the one Shop card, with this shop's name and city.
-  const products = storefront.products.map((p) => sellerItem(p, { name: listing.name, city: city?.name ?? null }))
+  // Track 3: the one Shop card, with this shop's name and city. Track 3c:
+  // sorted, then in sections by department when the shop sells in more than one.
+  const products = sortRows(storefront.products, sort).map((p) => sellerItem(p, { name: listing.name, city: city?.name ?? null }))
+  const sections = sectionsByDepartment(products)
 
   const services = storefront.services.map((s) => ({
     ...s,
@@ -149,168 +207,191 @@ export default async function VendorStorefrontPage({ params }: Props) {
 
   const hasProducts = products.length > 0
   const hasServices = services.length > 0
+  const policies = shopPolicies({
+    ships: storefront.products.some((p) => p.shipping_options === 'shipping' || p.shipping_options === 'both'),
+    pickup: storefront.products.some((p) => p.shipping_options === 'pickup' || p.shipping_options === 'both'),
+    city: city?.name ?? null,
+    profile: storefront.profile,
+    returnPolicy: hasProducts ? storefront.returnPolicy : null,
+    returnNote: storefront.returnNote,
+  })
 
   return (
     <div className="min-h-screen bg-cream">
-      {banner && (
-        <div className="relative h-36 w-full overflow-hidden bg-charcoal/10 sm:h-48 md:h-60" data-testid="storefront-banner">
-          <Image
-            src={banner.src}
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover"
-            unoptimized={banner.unoptimized}
-          />
-        </div>
-      )}
+      {/* Banner: the shop's own, else a warm band so the logo still sits on something. */}
+      <div className="relative h-32 w-full overflow-hidden bg-[#ebe6e0] sm:h-44 md:h-64" data-testid={banner ? 'storefront-banner' : undefined}>
+        {banner && <Image src={banner.src} alt="" fill priority sizes="100vw" className="object-cover" unoptimized={banner.unoptimized} />}
+      </div>
 
-      {/* Header */}
-      <div className="bg-white border-b border-charcoal/10 py-8">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="mb-3">
-            <ol className="flex items-center gap-1.5 font-body text-xs text-charcoal-faint">
-              <li>
-                <Link href="/marketplace" className="hover:text-charcoal">
-                  Shop
+      <header className="border-b border-charcoal/10 bg-white">
+        <div className="mx-auto max-w-7xl px-4 pb-6 md:px-6 lg:px-8">
+          <div className="relative -mt-10 size-20 overflow-hidden rounded-2xl bg-white shadow-sm ring-4 ring-white md:-mt-14 md:size-28">
+            {logo ? (
+              <Image
+                src={logo.src}
+                alt={logo.alt}
+                fill
+                sizes="112px"
+                unoptimized={logo.unoptimized}
+                className="object-contain"
+                data-testid="storefront-logo"
+              />
+            ) : (
+              <span aria-hidden="true" className="flex h-full w-full items-center justify-center bg-brand-black font-headline text-3xl text-gold md:text-4xl">
+                {listing.name.slice(0, 1).toUpperCase()}
+              </span>
+            )}
+          </div>
+
+          <nav aria-label={COPY.crumbs} className="mt-4">
+            <ol className="flex min-w-0 items-center gap-1.5 font-body text-[13px]">
+              <li className="shrink-0">
+                <Link href="/marketplace" className={`rounded-sm text-charcoal-soft hover:text-brand-black ${focusRing}`}>
+                  {COPY.shop}
                 </Link>
               </li>
-              <li aria-hidden="true">/</li>
-              <li className="text-charcoal truncate max-w-[200px]" aria-current="page">
-                {listing.name}
+              <li className="flex min-w-0 items-center gap-1.5">
+                <ChevronRight className="size-3.5 shrink-0 text-charcoal/30" aria-hidden="true" />
+                <span aria-current="page" className="truncate text-charcoal">
+                  {listing.name}
+                </span>
               </li>
             </ol>
           </nav>
 
-          <div className="flex items-center gap-4">
-            {logo && (
-              <Image
-                src={logo.src}
-                alt={logo.alt}
-                width={64}
-                height={64}
-                unoptimized={logo.unoptimized}
-                className="size-16 shrink-0 rounded-xl border border-charcoal/10 bg-white object-contain"
-                data-testid="storefront-logo"
-              />
-            )}
-            <h1 className="font-headline text-3xl text-brand-black">{listing.name}</h1>
+          <div className="mt-2 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+            <div className="min-w-0">
+              <h1 className="font-headline text-3xl leading-tight text-brand-black md:text-5xl">{listing.name}</h1>
+              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 font-body text-sm text-charcoal-soft">
+                {category && <span>{category.name}</span>}
+                {city && (
+                  <span className="flex items-center gap-1">
+                    <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
+                    {city.name}, {city.state_abbr}
+                  </span>
+                )}
+                {hasProducts && <span className="tabular-nums">{itemCountLabel(products.length)}</span>}
+                {listing.trust_tier === 'verified' && (
+                  <span className="rounded-full bg-green-100 px-2 py-0.5 font-subhead text-xs font-semibold text-green-700">Verified</span>
+                )}
+              </div>
+              {listing.tagline && <p className="mt-3 max-w-2xl font-body text-base leading-relaxed text-charcoal">{listing.tagline}</p>}
+            </div>
+            <ShareShopButton name={listing.name} />
           </div>
-
-          <div className="flex flex-wrap items-center gap-3 mt-1.5">
-            {category && (
-              <span className="font-subhead text-xs text-charcoal-soft">{category.name}</span>
-            )}
-            {city && (
-              <span className="flex items-center gap-1 font-body text-xs text-charcoal-soft">
-                <MapPin className="size-3 shrink-0" aria-hidden="true" />
-                {city.name}, {city.state_abbr}
-              </span>
-            )}
-            {listing.trust_tier === 'verified' && (
-              <span className="px-2 py-0.5 rounded-full bg-green-100 font-subhead text-xs font-semibold text-green-700">
-                Verified
-              </span>
-            )}
-          </div>
-
-          {listing.tagline && (
-            <p className="font-body text-sm text-charcoal-soft mt-2 max-w-2xl leading-relaxed">
-              {listing.tagline}
-            </p>
-          )}
         </div>
-      </div>
+      </header>
 
-      <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-10 space-y-14">
+      <div className="mx-auto max-w-7xl space-y-14 px-4 py-10 md:px-6 lg:px-8">
         {away && (
-          <div
-            className="flex items-start gap-3 rounded-xl border border-amber-gold/60 bg-amber-50 p-5"
-            role="status"
-            data-testid="storefront-away"
-          >
+          <div className="flex items-start gap-3 rounded-2xl border border-amber-gold/60 bg-amber-50 p-5" role="status" data-testid="storefront-away">
             <Palmtree className="mt-0.5 size-5 shrink-0 text-amber" aria-hidden="true" />
             <div>
-              <p className="font-subhead text-sm font-bold text-brand-black">This Shop Is Away Right Now</p>
+              <p className="font-subhead text-sm font-bold text-brand-black">{COPY.awayTitle}</p>
               <p className="mt-0.5 font-body text-sm text-charcoal">{away}</p>
             </div>
           </div>
         )}
 
-        {about && (
-          <section aria-labelledby="vendor-about-heading" className="max-w-3xl" data-testid="storefront-about">
-            <h2 id="vendor-about-heading" className="font-headline text-xl text-brand-black">
-              About This Shop
-            </h2>
-            <p className="mt-2 whitespace-pre-line font-body text-sm leading-relaxed text-charcoal">{about}</p>
+        {hasProducts && (
+          <section aria-labelledby="vendor-products-heading" data-testid="storefront-products">
+            <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <h2 id="vendor-products-heading" className="flex items-baseline gap-2 font-headline text-2xl text-brand-black">
+                {COPY.products}
+                <span className="font-body text-sm text-charcoal-soft tabular-nums">{products.length}</span>
+              </h2>
+              {products.length > 1 && <SortPills slug={listing.slug} sort={sort} />}
+            </div>
+            {sections.length > 1 ? (
+              <div className="space-y-10">
+                {sections.map((section) => (
+                  <section key={section.department ?? 'other'} aria-label={section.title} data-testid="storefront-section">
+                    <h3 className="mb-4 font-subhead text-base font-bold text-brand-black">
+                      {section.title} <span className="font-body text-sm font-normal text-charcoal-soft tabular-nums">{section.items.length}</span>
+                    </h3>
+                    <div className={SHOP_GRID_CLASS}>
+                      {section.items.map((item) => (
+                        <ShopItemCard key={item.id} item={item} />
+                      ))}
+                    </div>
+                  </section>
+                ))}
+              </div>
+            ) : (
+              <div className={SHOP_GRID_CLASS}>
+                {products.map((item) => (
+                  <ShopItemCard key={item.id} item={item} />
+                ))}
+              </div>
+            )}
           </section>
         )}
 
-        {/* Products */}
-        {hasProducts || hasServices ? (
-          <>
-            {hasProducts && (
-              <section aria-labelledby="vendor-products-heading">
-                <div className="flex items-center gap-2 mb-5">
-                  <Package className="size-5 text-charcoal-faint" aria-hidden="true" />
-                  <h2
-                    id="vendor-products-heading"
-                    className="font-headline text-xl text-brand-black"
-                  >
-                    Products
-                  </h2>
-                  <span className="ml-1 font-body text-xs text-charcoal-faint">
-                    ({products.length})
-                  </span>
-                </div>
-                <div className={SHOP_GRID_CLASS} data-testid="storefront-products">
-                  {products.map((item) => (
-                    <ShopItemCard key={item.id} item={item} />
-                  ))}
-                </div>
-              </section>
-            )}
+        {hasServices && (
+          <section aria-labelledby="vendor-services-heading">
+            <h2 id="vendor-services-heading" className="mb-6 flex items-baseline gap-2 font-headline text-2xl text-brand-black">
+              {COPY.services}
+              <span className="font-body text-sm text-charcoal-soft tabular-nums">{services.length}</span>
+            </h2>
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+              {services.map((s) => (
+                <ServiceCard key={s.id} service={s} showVendor={false} />
+              ))}
+            </div>
+          </section>
+        )}
 
-            {hasServices && (
-              <section aria-labelledby="vendor-services-heading">
-                <div className="flex items-center gap-2 mb-5">
-                  <Briefcase className="size-5 text-charcoal-faint" aria-hidden="true" />
-                  <h2
-                    id="vendor-services-heading"
-                    className="font-headline text-xl text-brand-black"
-                  >
-                    Services
-                  </h2>
-                  <span className="ml-1 font-body text-xs text-charcoal-faint">
-                    ({services.length})
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-                  {services.map((s) => (
-                    <ServiceCard key={s.id} service={s} showVendor={false} />
-                  ))}
-                </div>
-              </section>
-            )}
-          </>
-        ) : away ? null : (
-          <div className="rounded-xl border border-charcoal/10 bg-white py-20 text-center">
-            <Package className="size-12 text-charcoal/20 mx-auto mb-4" aria-hidden="true" />
-            <p className="font-headline text-lg text-brand-black">No marketplace listings yet</p>
-            <p className="font-body text-sm text-charcoal-soft mt-2 max-w-xs mx-auto">
-              {listing.name} hasn&apos;t added any products or services to the marketplace yet.
-              Check back soon.
-            </p>
+        {!hasProducts && !hasServices && !away && (
+          <div className="rounded-2xl bg-white py-20 text-center ring-1 ring-charcoal/10">
+            <Package className="mx-auto mb-4 size-12 text-charcoal/20" aria-hidden="true" />
+            <p className="font-headline text-xl text-brand-black">{COPY.emptyTitle}</p>
+            <p className="mx-auto mt-2 max-w-xs font-body text-sm text-charcoal-soft">{COPY.emptyBody(listing.name)}</p>
           </div>
         )}
 
-        <Link
-          href="/marketplace"
-          className="inline-flex items-center gap-1.5 font-subhead text-xs text-charcoal-faint hover:text-charcoal"
-        >
-          <ArrowLeft className="size-3" aria-hidden="true" />
-          Back to Shop
+        {(about || policies.length > 0) && (
+          <div className="grid gap-5 md:grid-cols-2">
+            {about && (
+              <section aria-labelledby="vendor-about-heading" className="rounded-2xl bg-white p-6 ring-1 ring-charcoal/10 md:p-8" data-testid="storefront-about">
+                <h2 id="vendor-about-heading" className="font-headline text-xl text-brand-black">
+                  {COPY.about}
+                </h2>
+                <p className="mt-3 whitespace-pre-line font-body text-sm leading-relaxed text-charcoal md:text-base">{about}</p>
+              </section>
+            )}
+            {policies.length > 0 && (
+              <section aria-labelledby="vendor-policies-heading" className="rounded-2xl bg-white p-6 ring-1 ring-charcoal/10 md:p-8" data-testid="storefront-policies">
+                <h2 id="vendor-policies-heading" className="font-headline text-xl text-brand-black">
+                  {COPY.policies}
+                </h2>
+                <ul className="mt-4 space-y-4">
+                  {policies.map((p) => {
+                    const Icon = POLICY_ICONS[p.kind]
+                    return (
+                      <li key={p.kind} className="flex items-start gap-3">
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#f3f1ec]">
+                          <Icon className="size-4 text-brand-black" aria-hidden="true" />
+                        </span>
+                        <div className="font-body text-sm text-charcoal">
+                          <p className="font-subhead font-bold text-brand-black">{p.title}</p>
+                          {p.lines.map((line) => (
+                            <p key={line} className="mt-0.5">
+                              {line}
+                            </p>
+                          ))}
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </section>
+            )}
+          </div>
+        )}
+
+        <Link href="/marketplace" className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-sm font-subhead text-sm text-charcoal-soft hover:text-brand-black ${focusRing}`}>
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          {COPY.back}
         </Link>
       </div>
     </div>

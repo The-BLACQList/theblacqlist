@@ -1,6 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Store, MapPin, Package, Briefcase, ArrowRight, AlertTriangle } from 'lucide-react'
+import { Store, ArrowRight, AlertTriangle } from 'lucide-react'
+
+import { ShopTileCard } from '@/components/marketplace/home/ShopTileCard'
+
+import { resolveMediaPath } from '@/lib/listings/coverImage'
 
 import { createServiceClient } from '@/lib/supabase/server'
 import { STOREFRONT_TIERS } from '@/lib/marketplace/visibility'
@@ -30,7 +34,6 @@ const MAX_STOREFRONTS = 60
 const MAX_OFFERING_ROWS = 2000
 
 type CityRef = { name: string; states: { code: string } | null } | null
-type CategoryRef = { name: string } | null
 
 export default async function VendorsIndexPage() {
   const serviceClient = createServiceClient()
@@ -100,7 +103,7 @@ export default async function VendorsIndexPage() {
   const query = serviceClient
     .from('listings')
     .select(
-      'id, name, slug, tagline, trust_tier, entity_type, cities(name, states(code)), categories(name)'
+      'id, name, slug, cover_image_path, logo_path, cities(name, states(code))'
     )
     .eq('status', 'published')
     .is('deleted_at', null)
@@ -124,26 +127,24 @@ export default async function VendorsIndexPage() {
   const storefronts = (listingRows ?? [])
     .map((listing) => {
       const cityRef = listing.cities as CityRef
-      const categoryRef = listing.categories as CategoryRef
       const products = productCounts.get(listing.id) ?? 0
       const services = serviceCounts.get(listing.id) ?? 0
+      // Track 3c: the Shops to Know card from Shop Home, so a shop looks the
+      // same wherever it shows. Items count products and services together.
       return {
         id: listing.id,
-        name: listing.name,
         slug: listing.slug,
-        tagline: listing.tagline as string | null,
-        trust_tier: listing.trust_tier as string | null,
-        category: categoryRef?.name ?? null,
-        city: cityRef ? `${cityRef.name}, ${cityRef.states?.code ?? ''}`.replace(/, $/, '') : null,
-        products,
-        services,
-        offerings: products + services,
+        name: listing.name,
+        city: cityRef?.name ?? null,
+        coverUrl: resolveMediaPath(listing.cover_image_path),
+        logoUrl: resolveMediaPath(listing.logo_path),
+        itemCount: products + services,
       }
     })
     // Storefronts with something to buy come first. A vendor-typed listing with
     // no active offerings is a legitimate page but a thin one — it should not sit
     // above a shop with twelve products just because its name starts with A.
-    .sort((a, b) => b.offerings - a.offerings || a.name.localeCompare(b.name))
+    .sort((a, b) => b.itemCount - a.itemCount || a.name.localeCompare(b.name))
 
   return (
     <div className="min-h-screen bg-cream">
@@ -215,62 +216,10 @@ export default async function VendorsIndexPage() {
             </Link>
           </div>
         ) : (
-          <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4" data-testid="storefront-list">
             {storefronts.map((s) => (
-              <li key={s.id}>
-                <Link
-                  href={`/vendors/${s.slug}`}
-                  className="group flex flex-col h-full rounded-xl border border-charcoal/10 bg-white p-5 hover:border-amber-gold hover:shadow-sm transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <h2 className="font-headline text-lg text-brand-black leading-snug group-hover:text-charcoal">
-                      {s.name}
-                    </h2>
-                    {s.trust_tier === 'verified' && (
-                      <span className="shrink-0 px-2 py-0.5 rounded-full bg-green-100 font-subhead text-[11px] font-semibold text-green-700">
-                        Verified
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5">
-                    {s.category && (
-                      <span className="font-subhead text-xs text-charcoal-soft">{s.category}</span>
-                    )}
-                    {s.city && (
-                      <span className="flex items-center gap-1 font-body text-xs text-charcoal-soft">
-                        <MapPin className="size-3 shrink-0" aria-hidden="true" />
-                        {s.city}
-                      </span>
-                    )}
-                  </div>
-
-                  {s.tagline && (
-                    <p className="font-body text-sm text-charcoal-soft mt-3 leading-relaxed line-clamp-2">
-                      {s.tagline}
-                    </p>
-                  )}
-
-                  <div className="flex items-center gap-4 mt-auto pt-4">
-                    {s.products > 0 && (
-                      <span className="flex items-center gap-1.5 font-body text-xs text-charcoal-faint">
-                        <Package className="size-3.5 shrink-0" aria-hidden="true" />
-                        {s.products} {s.products === 1 ? 'product' : 'products'}
-                      </span>
-                    )}
-                    {s.services > 0 && (
-                      <span className="flex items-center gap-1.5 font-body text-xs text-charcoal-faint">
-                        <Briefcase className="size-3.5 shrink-0" aria-hidden="true" />
-                        {s.services} {s.services === 1 ? 'service' : 'services'}
-                      </span>
-                    )}
-                    {s.offerings === 0 && (
-                      <span className="font-body text-xs text-charcoal-faint">
-                        Storefront coming soon
-                      </span>
-                    )}
-                  </div>
-                </Link>
+              <li key={s.id} className="flex *:w-full">
+                <ShopTileCard shop={s} heading="h2" />
               </li>
             ))}
           </ul>
