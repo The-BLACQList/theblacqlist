@@ -26,6 +26,7 @@ const str = (fd: FormData, k: string) => fd.get(k)?.toString().trim() ?? ''
 
 function refreshSeller() {
   revalidatePath('/dashboard/orders')
+  revalidatePath('/dashboard/orders/[id]', 'page')
 }
 
 // ─── Seller ──────────────────────────────────────────────────────────────────

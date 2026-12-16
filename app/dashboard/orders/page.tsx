@@ -7,19 +7,20 @@ import { requireOwner } from '@/lib/dashboard/guard'
 import { formatCartCents } from '@/lib/marketplace/cart/build'
 import { easternDate, formatShipBy } from '@/lib/marketplace/orders/businessDays'
 import { MARKETPLACE_FEE_BPS } from '@/lib/marketplace/fees'
-import {
-  carrierLabel,
-  latestRevisedDate,
-  payoutLabel,
-  shipByCountdown,
-  addCalendarDays,
-  trackingUrl,
-} from '@/lib/marketplace/fulfilment'
+import { latestRevisedDate, payoutLabel, shipByCountdown, addCalendarDays } from '@/lib/marketplace/fulfilment'
 import { casePhotoUrls } from '@/lib/marketplace/orders/casePhotos'
+import {
+  PAID_ORDER_STATUSES,
+  matchesOrder,
+  parseOrderQuery,
+  refundLeft,
+  shipToVisible,
+} from '@/lib/marketplace/orders/sellerOrderView'
 import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { MarkShippedForm, RevisedShipByForm } from '@/components/marketplace/orders/PartForms'
 import { SellerRefundForm } from '@/components/marketplace/orders/ProtectionForms'
+import { Money, Tracking } from '@/components/marketplace/orders/OrderBits'
 import type { CaseKind } from '@/lib/email/templates/shop-buyer-protection'
 
 import { CasesPanel, type SellerCase, type SellerDispute } from './Cases'
@@ -37,6 +38,10 @@ import { CasesPanel, type SellerCase, type SellerDispute } from './Cases'
 // The parts are read with the service role for the order reference and date,
 // which the seller can't read from orders under RLS; the ship-to address
 // comes through seller_order_ship_to() on the session client, as in 226.
+//
+// Shop round 2, 2d: each order opens its own page (/dashboard/orders/[id]),
+// ?q= searches the tab by order number, item or ship-to name, and To Ship
+// prints every packing slip at once (/packing-slip/batch).
 // =============================================================================
 
 export const metadata: Metadata = { title: 'Shop Orders | Dashboard' }
@@ -76,10 +81,11 @@ interface PartRow {
   carrier: string | null
   tracking_number: string | null
   shipped_at: string | null
+  delivered_at: string | null
   refunded_cents: number
   tax_cents: number
   order_id: string
-  orders: { public_ref: string; paid_at: string | null }
+  orders: { public_ref: string; paid_at: string | null; shipping_name?: string | null }
 }
 
 interface CaseQueryRow {
@@ -111,9 +117,7 @@ interface DisputeQueryRow {
   orders: { public_ref: string; seller_orders: { listing_id: string }[] }
 }
 
-/** What is left to refund on a part, tax included. */
-const leftOf = (p: { items_cents: number; shipping_cents: number; tax_cents: number; refunded_cents: number }) =>
-  Math.max(0, p.items_cents + p.shipping_cents + p.tax_cents - p.refunded_cents)
+const leftOf = refundLeft
 
 interface ItemRow {
   id: string
@@ -126,7 +130,7 @@ interface ItemRow {
 }
 
 interface Props {
-  searchParams: Promise<{ listing?: string; tab?: string }>
+  searchParams: Promise<{ listing?: string; tab?: string; q?: string }>
 }
 
 const placed = (at: string | null) =>
@@ -136,8 +140,9 @@ const placed = (at: string | null) =>
 
 export default async function ShopOrdersPage({ searchParams }: Props) {
   const owner = await requireOwner()
-  const { listing: wanted, tab: rawTab } = await searchParams
+  const { listing: wanted, tab: rawTab, q: rawQ } = await searchParams
   const tab: Tab = TABS.some((t) => t.key === rawTab) ? (rawTab as Tab) : 'to_ship'
+  const q = tab === 'cases' ? '' : parseOrderQuery(rawQ)
 
   if (!sellingOpen()) {
     return (
@@ -161,18 +166,21 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
 
   const service = createServiceClient()
   const cols =
-    'id, listing_id, items_cents, shipping_cents, fee_cents, stripe_fee_share_cents, transfer_amount_cents, transfer_status, fulfillment_status, ship_by, revised_ship_by, release_after, transferred_at, carrier, tracking_number, shipped_at, refunded_cents, tax_cents, order_id, orders!inner(public_ref, paid_at, status)'
+    `id, listing_id, items_cents, shipping_cents, fee_cents, stripe_fee_share_cents, transfer_amount_cents, transfer_status, fulfillment_status, ship_by, revised_ship_by, release_after, transferred_at, carrier, tracking_number, shipped_at, delivered_at, refunded_cents, tax_cents, order_id, orders!inner(public_ref, paid_at, status${q ? ', shipping_name' : ''})`
   const base = () =>
     service
       .from('seller_orders')
       .select(cols)
       .eq('listing_id', chosen.id)
       // Unpaid checkouts are not orders yet.
-      .in('orders.status', ['paid', 'partially_refunded', 'refunded', 'disputed'])
+      .in('orders.status', [...PAID_ORDER_STATUSES])
   const [toShipRes, doneRes] = await Promise.all([
     base().eq('fulfillment_status', 'to_ship').order('ship_by', { ascending: true }).limit(100),
     tab === 'shipped'
-      ? base().neq('fulfillment_status', 'to_ship').order('created_at', { ascending: false }).limit(50)
+      ? base()
+          .neq('fulfillment_status', 'to_ship')
+          .order('created_at', { ascending: false })
+          .limit(q ? 200 : 50)
       : Promise.resolve({ data: [] }),
   ])
   const toShip = (toShipRes.data ?? []) as unknown as PartRow[]
@@ -212,6 +220,22 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
       : Promise.resolve({ data: [] }),
   ])
   const items = (itemRows ?? []) as ItemRow[]
+  // ?q=: the name only finds an order whose ship-to the seller can see.
+  const searchNow = new Date()
+  const listed = q
+    ? shown.filter((p) => {
+        const partItems = items.filter((i) => i.seller_order_id === p.id)
+        const physical = partItems.some((i) => i.product_kind === 'physical')
+        return matchesOrder(
+          {
+            ref: p.orders.public_ref,
+            titles: partItems.map((i) => i.title),
+            name: shipToVisible(p, physical, searchNow) ? (p.orders.shipping_name ?? null) : null,
+          },
+          q
+        )
+      })
+    : shown
   const openCases = (caseRows ?? []) as unknown as CaseQueryRow[]
   const openDisputes = ((disputeRows ?? []) as unknown as DisputeQueryRow[]).filter((d) =>
     d.orders?.seller_orders.some((so) => so.listing_id === chosen.id)
@@ -264,7 +288,7 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
 
   const shipTo = new Map<string, { name: string; lines: string[] }>()
   if (tab === 'to_ship') {
-    for (const p of toShip) {
+    for (const p of listed) {
       const { data } = await supabase.rpc('seller_order_ship_to', { p_seller_order_id: p.id })
       const row = data?.[0]
       if (!row) continue
@@ -281,6 +305,7 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
   const now = new Date()
   const today = easternDate(now)
   const href = (t: Tab) => `/dashboard/orders?${new URLSearchParams({ listing: chosen.id, tab: t })}`
+  const slipsLabel = toShip.length === 1 ? 'Print 1 Packing Slip' : `Print ${toShip.length} Packing Slips`
 
   return (
     <div className="max-w-4xl space-y-5">
@@ -331,19 +356,64 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
         ))}
       </nav>
 
+      {tab !== 'cases' && (
+        <div className="flex flex-wrap items-center gap-3">
+          <form method="get" role="search" className="flex min-w-0 flex-1 items-center gap-2" data-testid="orders-search">
+            <input type="hidden" name="listing" value={chosen.id} />
+            <input type="hidden" name="tab" value={tab} />
+            <label htmlFor="orders-q" className="sr-only">
+              Search Orders
+            </label>
+            <input
+              id="orders-q"
+              type="search"
+              name="q"
+              defaultValue={q}
+              placeholder="Order number, item or name"
+              className="h-11 min-w-0 flex-1 rounded-full border border-charcoal/15 bg-white px-4 font-body text-sm text-brand-black"
+            />
+            <button
+              type="submit"
+              className="inline-flex min-h-[44px] items-center rounded-full border border-charcoal/20 bg-white px-4 font-subhead text-sm font-semibold text-brand-black hover:border-amber-gold"
+            >
+              Search
+            </button>
+          </form>
+          {tab === 'to_ship' && toShip.length > 0 && (
+            <Link
+              href={`/packing-slip/batch?${new URLSearchParams({ listing: chosen.id })}`}
+              target="_blank"
+              className="inline-flex min-h-[44px] items-center rounded-full bg-amber-gold px-5 font-subhead text-sm font-bold text-brand-black hover:bg-light-gold"
+              data-testid="orders-print-slips"
+            >
+              {slipsLabel}
+            </Link>
+          )}
+        </div>
+      )}
+
+      {q && (
+        <p className="font-body text-sm text-charcoal" data-testid="orders-search-note">
+          {listed.length === 1 ? '1 Order Matches' : `${listed.length} Orders Match`} “{q}”.{' '}
+          <Link href={href(tab)} className="font-semibold text-amber hover:underline">
+            Clear Search
+          </Link>
+        </p>
+      )}
+
       {tab === 'cases' && <CasesPanel listingId={chosen.id} cases={sellerCases} disputes={sellerDisputes} />}
 
-      {tab !== 'cases' && shown.length === 0 && (
+      {tab !== 'cases' && listed.length === 0 && (
         <div className={CARD} data-testid="orders-empty">
           <p className="font-subhead text-base font-bold text-brand-black">
-            {tab === 'to_ship' ? 'Nothing to Ship Right Now' : 'No Shipped Orders Yet'}
+            {q ? 'No Orders Match That Search' : tab === 'to_ship' ? 'Nothing to Ship Right Now' : 'No Shipped Orders Yet'}
           </p>
           <p className="mt-1 font-body text-sm text-charcoal-soft">New orders show here, and we email you when one comes in.</p>
         </div>
       )}
 
       <ul className="space-y-4">
-        {shown.map((p) => {
+        {listed.map((p) => {
           const partItems = items.filter((i) => i.seller_order_id === p.id)
           const address = shipTo.get(p.id)
           const late = p.ship_by && p.ship_by < today
@@ -351,7 +421,13 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
             <li key={p.id} className={CARD} data-testid="order-part">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-subhead text-sm font-bold text-brand-black">Order {p.orders.public_ref}</p>
+                  <Link
+                    href={`/dashboard/orders/${p.id}`}
+                    className="font-subhead text-sm font-bold text-brand-black hover:text-amber hover:underline"
+                    data-testid="order-open"
+                  >
+                    Order {p.orders.public_ref}
+                  </Link>
                   <p className="font-body text-xs text-charcoal-soft">Placed {placed(p.orders.paid_at)}</p>
                 </div>
                 {p.fulfillment_status === 'to_ship' && p.ship_by ? (
@@ -448,36 +524,17 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
                   </Link>
                 </div>
               )}
+
+              <Link
+                href={`/dashboard/orders/${p.id}`}
+                className="mt-4 inline-flex min-h-[44px] items-center font-subhead text-sm font-semibold text-amber hover:underline"
+              >
+                View Order
+              </Link>
             </li>
           )
         })}
       </ul>
     </div>
-  )
-}
-
-function Money({ label, cents, strong }: { label: string; cents: number; strong?: boolean }) {
-  const cls = strong ? 'font-subhead font-bold text-brand-black' : 'text-charcoal'
-  return (
-    <div className="flex justify-between gap-3">
-      <dt className={cls}>{label}</dt>
-      <dd className={cls}>{cents < 0 ? `−${formatCartCents(-cents)}` : formatCartCents(cents)}</dd>
-    </div>
-  )
-}
-
-function Tracking({ carrier, tracking }: { carrier: string | null; tracking: string }) {
-  const url = trackingUrl(carrier, tracking)
-  return (
-    <p className="mt-3 font-body text-sm text-charcoal">
-      {carrierLabel(carrier)} Tracking:{' '}
-      {url ? (
-        <a href={url} target="_blank" rel="noopener noreferrer" className="font-semibold text-amber hover:underline">
-          {tracking}
-        </a>
-      ) : (
-        <span className="font-semibold text-brand-black">{tracking}</span>
-      )}
-    </p>
   )
 }
