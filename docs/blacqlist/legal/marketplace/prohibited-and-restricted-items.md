@@ -43,6 +43,8 @@ You may sell these only if you meet the conditions and confirm it on each produc
 
 ### 2.1 Food
 
+> **Founder decision, 2026-12-15:** fresh produce, meat, seafood, eggs and dairy are not sold online in the Shop. The Produce, Meat & Seafood department is closed to sellers in the product editor, the save check and the database (`lib/marketplace/prohibited.ts`, migration `20270109000000_fresh_food_closed.sql`). Packaged food stays open under the conditions below, pending the attorney's review. `[Needs professional review]`
+
 - You meet your state's cottage-food law, or you hold the food license or permit your state requires.
 - Many cottage-food laws do not allow shipping across state lines. If yours does not, you must limit shipping to your own state, and the listing form must enforce it. `[Needs professional review]` v1 shipping profiles cover the 50 states and DC. A per-product ship-to limit may be needed before food can be sold.
 - Labels meet state law and, where they apply, FDA labelling rules, including ingredients and major allergens.

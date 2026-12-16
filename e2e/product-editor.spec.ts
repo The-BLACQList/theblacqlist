@@ -150,6 +150,8 @@ test.describe('product editor', () => {
     await expect(page.locator('[data-photo-upload]')).toBeVisible()
 
     await page.getByLabel('Description').fill('Hand poured soy candle in a glass jar.')
+    // Shop round 2: fresh food can't be picked.
+    await expect(page.locator('#department option[value="produce_meat_seafood"]')).toHaveCount(0)
     await page.locator('#department').selectOption('home_kitchen')
     await page.locator('#product_type').selectOption('Candles & Home Fragrance')
 

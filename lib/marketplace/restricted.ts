@@ -91,7 +91,12 @@ const FLAG_WORDS: readonly [label: string, pattern: RegExp][] = [
   ['kratom', /\bkratom\b/i],
   ['supplement', /\bsupplements?\b|\bprotein powders?\b|\bpre-?workout\b|\bcreatine\b/i],
   ['vape', /\bvap(e|es|ing|or|ors)\b|\be-?liquids?\b|\bnicotine\b/i],
-  ['alcohol', /\balcoholic\b|\bliquor\b|\bwhiske?y\b|\bvodka\b|\btequila\b|\brum\b/i],
+  ['alcohol', /\balcoholic\b|\bliquor\b|\bwhiske?y\b|\bvodka\b|\btequila\b|\brum\b|\bwines?\b|\bbeers?\b/i],
+  ['hemp', /\bhemp\b/i],
+  ['tobacco', /\btobacco\b|\bcigars?\b|\bcigarettes?\b|\bhookah\b/i],
+  // Round 2 (2026-12-15): fresh food can't be sold. Its department is closed,
+  // and these catch it listed somewhere else. Jerky and dried fish are fine.
+  ['fresh food', /\braw milk\b|\b(fresh|raw|frozen) (meat|beef|pork|chicken|poultry|fish|seafood|shrimp|crab|eggs?)\b/i],
   ['knife', /\bknife\b|\bknives\b|\bswitchblades?\b/i],
   ['firearm', /\bfirearms?\b|\bhandguns?\b|\bshotguns?\b|\bpistols?\b|\brifles?\b/i],
   ['ammo', /\bammo\b|\bammunition\b/i],
