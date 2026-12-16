@@ -89,6 +89,18 @@ export const SERVER_ONLY_EVENTS = {
   // { mode: 'ai' | 'basic', reason, exact_bucket: '0' | '1-2' | '3+' }. Never
   // the words searched, never an IP.
   SEARCH_ANSWER_SERVED: 'search_answer_served',
+  // Habit measures (ticket 369, habit plan B6). Server-side so a browser can't
+  // add to Weekly Meaningfully Active Users. Never list text.
+  //   saved_list_used: entity_type 'shopping_list', entity_id = the list,
+  //     properties { action: 'shop' | 'cart' } (Shop This List Again, Add
+  //     List to Cart).
+  //   shop_my_list_used: a Cue Shop My List run started. No entity.
+  //   email_link_opened: a habit email link was followed, through
+  //     GET /api/email/go. properties { kind }: a notify send kind. Mail
+  //     scanners can follow links too, so this is a rough count.
+  SAVED_LIST_USED: 'saved_list_used',
+  SHOP_MY_LIST_USED: 'shop_my_list_used',
+  EMAIL_LINK_OPENED: 'email_link_opened',
 } as const
 
 export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[keyof typeof ANALYTICS_EVENTS]

@@ -28,6 +28,10 @@ export const config: VercelConfig = {
     // Every hour: the silent-break canary (ticket 296). Reports to Sentry as
     // the `early-warning` cron monitor. See lib/health/canary.ts.
     { path: '/api/cron/early-warning', schedule: '0 * * * *' },
+    // Every hour at :20: the habit emails (tickets 365 and 378). New posts from
+    // saved businesses, to members who turned it on, in their local hours.
+    // Off while FEATURE_HABITS is off. See lib/notify/notifyJob.tsx.
+    { path: '/api/cron/notify', schedule: '20 * * * *' },
   ],
 }
 

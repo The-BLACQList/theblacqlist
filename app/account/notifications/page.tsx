@@ -41,7 +41,12 @@ export default async function NotificationsPage() {
   const row = prefsRead.error ? null : prefsRead.data
   const initial = Object.fromEntries(NOTIFY_PREFS.map((p) => [p, row?.[p] === true])) as Record<NotifyPref, boolean>
   const isOwner = (owned.count ?? 0) > 0 || Boolean(owned.error)
-  const prefs = NOTIFY_PREFS.filter((p) => !PREF_COPY[p].ownerOnly || isOwner || initial[p])
+  // Ticket 378: Shop-only switches wait for the Shop (a switch already on stays
+  // visible, so it can be turned off).
+  const shopOpen = isFeatureEnabled('marketplaceOpen')
+  const prefs = NOTIFY_PREFS.filter(
+    (p) => (!PREF_COPY[p].ownerOnly || isOwner || initial[p]) && (!PREF_COPY[p].shopOnly || shopOpen || initial[p])
+  )
 
   return (
     <main>

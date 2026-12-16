@@ -58,23 +58,26 @@ export function isSendKind(value: unknown): value is SendKind {
 }
 
 /** The switches as a member sees them. Owner-only switches say so. */
-export const PREF_COPY: Record<NotifyPref, { label: string; hint: string; ownerOnly?: true }> = {
+export const PREF_COPY: Record<NotifyPref, { label: string; hint: string; ownerOnly?: true; shopOnly?: true }> = {
   weekly_edit: {
     label: 'The Weekly Edit',
-    hint: 'One email on Thursday morning with what is new near you and on your lists.',
+    hint: 'One email on Thursday morning with what is on near you and new from places you saved.',
   },
   owner_weekly: {
     label: 'Your Weekly Business Note',
     hint: 'Thursday morning: your views and saves for the week, and one thing to try.',
     ownerOnly: true,
   },
+  // Ticket 378: the Shop's list matches ride this switch too, but before the
+  // Shop opens its only email is a new post from a business the member saved.
   list_alerts: {
-    label: 'New on Your Lists',
-    hint: 'When something new matches a saved list, or a business you saved posts.',
+    label: 'New from Places You Saved',
+    hint: 'When a business you saved posts something new.',
   },
   back_in_stock: {
     label: 'Back in Stock',
     hint: 'When an item on one of your saved lists can be bought again.',
+    shopOnly: true,
   },
   business_replied: {
     label: 'A Business Replied',
@@ -83,6 +86,7 @@ export const PREF_COPY: Record<NotifyPref, { label: string; hint: string; ownerO
   reorder: {
     label: 'Reorder Reminders',
     hint: 'On the day you picked for a saved list, a nudge to shop it again.',
+    shopOnly: true,
   },
 }
 
@@ -90,7 +94,7 @@ export const PREF_COPY: Record<NotifyPref, { label: string; hint: string; ownerO
 export const PREF_NOUN: Record<NotifyPref, string> = {
   weekly_edit: 'the Weekly Edit',
   owner_weekly: 'your weekly business note',
-  list_alerts: 'new-on-your-lists emails',
+  list_alerts: 'emails about new posts from places you saved',
   back_in_stock: 'back-in-stock emails',
   business_replied: 'business reply emails',
   reorder: 'reorder reminders',

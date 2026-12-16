@@ -79,7 +79,7 @@ export function WeeklyEditCard({ className = '' }: { className?: string }) {
           ) : (
             <>
               <p className="mt-1 font-body text-sm text-charcoal">
-                One email on Thursday morning with what is new near you and on your lists. Off any time.
+                One email on Thursday morning with what is on near you and new from places you saved. Off any time.
               </p>
               {state === 'error' && (
                 <p role="alert" className="mt-2 font-body text-xs text-red-700">

@@ -1,8 +1,8 @@
 # Ticket 361: Notifications Foundation, the opt-in switches every habit email needs
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In progress, `staging/shop`
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged to `staging/shop`; brought to main by ticket 378 (2026-12-16)
 **Depends on:** 165 (the receipt email switch, kept as is).
-**Gates:** behind `FEATURE_HABITS` (closed everywhere by default). Needs `EMAIL_PREFS_SECRET` for any habit email to send. Ships to `staging/shop` and reaches production with the Shop.
+**Gates:** behind `FEATURE_HABITS` (closed everywhere by default). Needs `EMAIL_PREFS_SECRET` for any habit email to send. Built on `staging/shop`; ticket 378 brought it to main ahead of the Shop.
 **Decision record:** founder, 2026-12-15: habit scope "Above + Weekly Edit"; opt-in through Settings plus calm prompts, nothing at sign-up; every habit email off by default; an on-site card only, no announcement email. Habit plan D5 (2026-12-14): alert emails capped at 2 a week. Plan: `docs/blacqlist/product/habit-plan.md`.
 
 ## Why
