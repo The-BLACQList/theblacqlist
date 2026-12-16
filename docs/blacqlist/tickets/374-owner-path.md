@@ -1,6 +1,6 @@
 # Ticket 374: Owner Path
 
-**Status:** In Review (PR pending founder OK). Code only, no migration.
+**Status:** Merged #582 `505229e1` (founder OK 2026-12-16). Code only, no migration.
 
 ## Why
 
