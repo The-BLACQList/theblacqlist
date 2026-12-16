@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
 import { safeNext } from '@/lib/services/auth/safeNext'
+import { postSignInDestination } from '@/lib/services/auth/onboarding'
+import { ownsAnyPage } from '@/lib/messaging/loaders'
+import { SIGN_IN_LINK_EXPIRED, SIGN_IN_LINK_FLOW } from '@/lib/auth/sign-in-link'
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const { searchParams, origin } = request.nextUrl
@@ -25,8 +28,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   // recovery path is handled specially below. Its failures get a distinct error
   // code so the sign-in page can show a "request a new link" message.
   const isRecovery = next === '/reset-password'
+  // Ticket 376: an emailed sign-in link (lib/auth/sign-in-link.ts).
+  const isSignInLink = searchParams.get('flow') === SIGN_IN_LINK_FLOW
   const failRedirect = `${origin}/sign-in?error=${
-    isRecovery ? 'reset_link_expired' : 'auth_callback_failed'
+    isRecovery ? 'reset_link_expired' : isSignInLink ? SIGN_IN_LINK_EXPIRED : 'auth_callback_failed'
   }`
 
   if (errorParam) {
@@ -42,10 +47,16 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   // that exchangeCodeForSession needs, which breaks the reset. The exchange
   // simply overwrites whatever session is present with the recovery session.
   const supabase = await createClient()
-  const { error } = await supabase.auth.exchangeCodeForSession(code)
+  const { data, error } = await supabase.auth.exchangeCodeForSession(code)
 
   if (error) {
     return NextResponse.redirect(failRedirect)
+  }
+
+  // A sign-in link lands where a password sign-in would (signIn.ts).
+  if (isSignInLink && data.user) {
+    const ownsPages = await ownsAnyPage(supabase, data.user.id).catch(() => false)
+    return NextResponse.redirect(`${origin}${postSignInDestination(next, data.user, ownsPages)}`)
   }
 
   // Ticket 305: only a path on this site (no `/\host`, `//host` or scheme).
