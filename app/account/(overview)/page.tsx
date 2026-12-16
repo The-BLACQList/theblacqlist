@@ -1,10 +1,11 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 import { ChevronRight } from 'lucide-react'
 import type { Metadata } from 'next'
 
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { getRequestUser } from '@/lib/supabase/requestUser'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { resolveCoverImage } from '@/lib/listings/coverImage'
@@ -30,6 +31,8 @@ import { ResumeCard } from '@/components/account/ResumeCard'
 import { loadResume } from '@/lib/account/resume'
 import { ThisWeekNearYou } from '@/components/account/ThisWeekNearYou'
 import { loadYourWeek } from '@/lib/account/yourWeekData'
+import { SinceYouLastCame } from '@/components/account/SinceYouLastCame'
+import { bumpVisit, loadSinceLastCame } from '@/lib/account/sinceLastCameData'
 import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
 
 export const metadata: Metadata = { title: 'My Account' }
@@ -279,16 +282,20 @@ export default async function AccountOverviewPage() {
   // Ticket 381: This Week Near You leads for members (not owners). It carries
   // the City card (380) when no place is saved, and the Weekly Edit offer.
   const isMember = ownedPages.length === 0
-  const [resume, week] = accountHomeOn
+  // Ticket 382: Since You Last Came, members too; the visit window moves on
+  // after the response, so this render shows the window it read.
+  const interests = readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], 10).map((i) => i.slug)
+  const [resume, week, since] = accountHomeOn
     ? await Promise.all([
         loadResume(supabase, user.id),
-        isMember
-          ? loadYourWeek(supabase, user.id, {
-              interests: readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], 10).map((i) => i.slug),
-            })
-          : null,
+        isMember ? loadYourWeek(supabase, user.id, { interests }) : null,
+        isMember ? loadSinceLastCame(supabase, user.id, { interests }) : null,
       ])
-    : [[], null]
+    : [[], null, null]
+  if (since) {
+    const userId = user.id
+    after(() => bumpVisit(createServiceClient(), userId))
+  }
   const weekOffersEdit = offerEdit && week !== null && week.hero !== null
 
   return (
@@ -376,7 +383,13 @@ export default async function AccountOverviewPage() {
 
       {week && <ThisWeekNearYou week={week} offerEdit={offerEdit} />}
 
-      {accountHomeOn && <ResumeCard items={resume} />}
+      {accountHomeOn && (
+        // Side by side when both show; either one alone takes the row.
+        <div className="grid gap-6 md:auto-cols-fr md:grid-flow-col">
+          {since && <SinceYouLastCame since={since} />}
+          <ResumeCard items={resume} />
+        </div>
+      )}
 
       {offerEdit && !weekOffersEdit && <WeeklyEditCard />}
 

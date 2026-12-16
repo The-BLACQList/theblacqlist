@@ -5,8 +5,7 @@ import type { ReactElement } from 'react'
 import { sendEmail } from '@/lib/email/resend'
 import { NewPostEmail, newPostSubject } from '@/lib/email/templates/habit-alerts'
 import { isFeatureEnabled } from '@/lib/env'
-import { shownPosts, toOwnerPosts, type OwnerPost } from '@/lib/listings/happeningNow'
-import { buildEntityUrl } from '@/lib/listings/url'
+import { POST_ROW_COLS, postsSince, type FreshPost, type PostRow } from '@/lib/listings/savedPosts'
 import { isWaking, localClock } from '@/lib/notify/clock'
 import { habitFooter, habitLink, postalAddress } from '@/lib/notify/footer'
 import { PREF_FOR_KIND, type SendKind } from '@/lib/notify/kinds'
@@ -60,25 +59,7 @@ interface PrefRow {
   list_alerts: boolean
 }
 
-interface PostRow extends OwnerPost {
-  listing_id: string
-  listings: {
-    name: string
-    slug: string
-    entity_type: string
-    tier: string | null
-    cities: { slug: string } | null
-  } | null
-}
-
-export interface FreshPost {
-  id: string
-  listingId: string
-  businessName: string
-  headline: string
-  body: string | null
-  href: string
-}
+export type { FreshPost } from '@/lib/listings/savedPosts'
 
 async function defaultEmailOf(service: Service, userId: string): Promise<string | null> {
   const { data } = await service.auth.admin.getUserById(userId)
@@ -93,27 +74,7 @@ function chunks<T>(list: readonly T[]): T[][] {
 
 /** Live posts started in the last day, as the page shows them under its plan's cap. */
 export function freshPosts(rows: readonly PostRow[], now: Date): FreshPost[] {
-  const byListing = new Map<string, PostRow[]>()
-  for (const row of rows) {
-    if (!row.listings) continue
-    byListing.set(row.listing_id, [...(byListing.get(row.listing_id) ?? []), row])
-  }
-  const out: FreshPost[] = []
-  for (const list of byListing.values()) {
-    const listing = list[0]!.listings!
-    for (const post of shownPosts(toOwnerPosts(list), listing.tier, now).shown) {
-      if (now.getTime() - Date.parse(post.starts_at) > FRESH_MS) continue
-      out.push({
-        id: post.id,
-        listingId: list[0]!.listing_id,
-        businessName: listing.name,
-        headline: post.headline,
-        body: post.body,
-        href: buildEntityUrl(listing.entity_type, listing.cities?.slug, listing.slug),
-      })
-    }
-  }
-  return out
+  return postsSince(rows, new Date(now.getTime() - FRESH_MS), now)
 }
 
 // ─── Reads ───────────────────────────────────────────────────────────────────
@@ -137,10 +98,7 @@ async function loadFreshPosts(service: Service, userIds: string[], now: Date): P
   // Every live post on those pages: the plan's cap counts the older ones too.
   const { data: rows, error: rowsError } = await service
     .from('listing_posts')
-    .select(
-      `id, listing_id, headline, body, image_path, button_label, button_url, starts_at, ends_at, status, created_at,
-       listings!inner(name, slug, entity_type, tier, status, deleted_at, cities!listings_city_id_fkey(slug))`
-    )
+    .select(POST_ROW_COLS)
     .in('listing_id', listingIds)
     .eq('status', 'active')
     .lte('starts_at', nowIso)
