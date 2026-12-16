@@ -11,6 +11,7 @@ import { parseWeeklyHours } from '@/lib/listings/hours'
 import { markSuggestionUsed } from '@/lib/ai/markUsed'
 import { isFoundedYear, isPriceRange } from '@/lib/listings/facts'
 import type { WeeklyHours } from '@/types'
+import { withWebsiteScheme } from '@/lib/listings/websiteUrl'
 
 export type UpdateListingContentState =
   | { success: true; savedAt: string }
@@ -87,7 +88,7 @@ export async function updateListingContentAction(
   const description = formData.get('description')?.toString().replace(/\r\n?/g, '\n').trim()
   const phone = formData.get('phone')?.toString().trim()
   const email = formData.get('email')?.toString().trim()
-  const websiteUrl = formData.get('website_url')?.toString().trim()
+  const websiteUrl = withWebsiteScheme(formData.get('website_url')?.toString().trim())
   const addressLine1 = formData.get('address_line_1')?.toString().trim()
   const addressLine2 = formData.get('address_line_2')?.toString().trim()
   const state = formData.get('state')?.toString().trim()

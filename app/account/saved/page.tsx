@@ -161,7 +161,7 @@ export default async function SavedListingsPage({ searchParams }: SavedPageProps
               level={2}
               icon={Bookmark}
               heading="No Saved Businesses Yet"
-              body="Tap the heart icon on any listing to save it here for later."
+              body="Tap Save on any business page to keep it here for later."
               action={{ label: 'Discover Businesses', href: '/discover' }}
             />
             {interests.length > 0 && (
@@ -189,7 +189,7 @@ export default async function SavedListingsPage({ searchParams }: SavedPageProps
             level={2}
             icon={Bookmark}
             heading={`Nothing in “${activeListName}” Yet`}
-            body="Open a saved business and use its list button to file it here."
+            body="Go to All Saved and tap the list button beside a business to add it here."
             action={{ label: 'View All Saved', href: '/account/saved' }}
           />
         ) : (
