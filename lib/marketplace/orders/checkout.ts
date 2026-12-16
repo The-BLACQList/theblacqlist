@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type Stripe from 'stripe'
 
-import { getAppUrl } from '@/lib/env'
+import { getReturnUrl } from '@/lib/env'
 import { splitOrder } from '@/lib/marketplace/fees'
 import { getCartForUser, quoteLines } from '@/lib/marketplace/cart/getCart'
 import type { CartLine, CartView } from '@/lib/marketplace/cart/types'
@@ -279,7 +279,7 @@ function sessionParams(args: {
   }
 
   const metadata = { purpose: 'order', order_id: order.id, public_ref: order.publicRef }
-  const baseUrl = getAppUrl()
+  const baseUrl = getReturnUrl()
   return {
     mode: 'payment',
     // Card only, unlike jobPostingCheckout, which lets Stripe choose: a card
