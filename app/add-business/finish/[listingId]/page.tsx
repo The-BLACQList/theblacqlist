@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { isFeatureEnabled } from '@/lib/env'
 import { loadFinishData } from '@/lib/listings/finishData'
 import { PageFinishView } from '@/components/listings/PageFinishView'
@@ -21,10 +22,7 @@ export default async function FinishPage({ params, searchParams }: Props) {
   const [{ listingId }, { warning, drafts, from }] = await Promise.all([params, searchParams])
   if (!/^[0-9a-f-]{36}$/i.test(listingId)) notFound()
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
   if (!user) redirect(`/sign-in?next=/add-business/finish/${listingId}`)
 
   const data = await loadFinishData(supabase as unknown as SupabaseClient, listingId, user.id)

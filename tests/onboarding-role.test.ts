@@ -70,7 +70,8 @@ describe('every sign-up role choice maps to exactly one of the two branches', ()
 
 describe('app/onboarding/page.tsx reads the saved role', () => {
   it('looks the signed-in user up', () => {
-    expect(pageSrc).toMatch(/supabase\.auth\.getUser\(\)/)
+    // Through the request-cached reader since ticket 375.
+    expect(pageSrc).toMatch(/await getRequestUser\(\)/)
   })
 
   it('normalizes onboarding_role from user metadata', () => {

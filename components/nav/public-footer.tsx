@@ -8,7 +8,7 @@ import { Container } from '@/components/layout/container'
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
 import { TRADEMARK_NOTICE } from '@/components/ui/trademark'
 import { TakeTheTourLink } from '@/components/site-tour/TakeTheTourLink'
-import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { SoonPill } from '@/components/ui/soon-pill'
 import { isCovered } from '@/lib/features/covered'
 import type { SoonFeature } from '@/lib/features/opening-soon'
@@ -154,9 +154,7 @@ function resolveColumns(canPost: boolean): FooterColumn[] {
 
 /** Signed out only: members have it in My Account. */
 async function FooterTour() {
-  const supabase = await createClient()
-  const { data } = await supabase.auth.getUser()
-  if (data.user) return null
+  if (await getRequestUser()) return null
   return (
     <TakeTheTourLink
       from="footer"

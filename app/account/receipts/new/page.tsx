@@ -6,6 +6,7 @@ import { ArrowLeft } from 'lucide-react'
 import { aiKillSwitchOn } from '@/lib/ai/provider'
 import { isFeatureEnabled } from '@/lib/env'
 import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { ReceiptSubmissionForm } from '@/components/spend/ReceiptSubmissionForm'
 import type { ReceiptFormDefaults } from '@/components/spend/ReceiptSubmissionForm'
 import { NON_SHOPPABLE_ENTITY_TYPES, parseListingParam } from '@/lib/spend/receipt-prefill'
@@ -48,10 +49,7 @@ export default async function NewReceiptPage({
 }) {
   const listingId = parseListingParam((await searchParams).listing)
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
   if (!user) {
     const next = listingId ? `/account/receipts/new?listing=${listingId}` : '/account/receipts/new'
     redirect(`/sign-in?next=${encodeURIComponent(next)}`)

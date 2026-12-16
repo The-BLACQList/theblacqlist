@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { ReportProblemButton } from './ReportProblemButton'
 
 // Server-side gate for the Report a problem button. Mounted in the root
@@ -13,11 +13,7 @@ import { ReportProblemButton } from './ReportProblemButton'
 //     business is still pending (who have no tour) still get a way to tell us.
 async function hasSession(): Promise<boolean> {
   try {
-    const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
-    return !!user
+    return !!(await getRequestUser())
   } catch {
     return false
   }

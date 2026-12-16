@@ -2,7 +2,8 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 
-import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { readAllRows, readInBatches } from '@/lib/supabase/read-all'
 import { readCountedSpend } from '@/lib/spend/counted-spend'
@@ -177,10 +178,7 @@ export default async function FlowMapPage({ searchParams }: FlowMapPageProps) {
 
   // ── Auth: the reader's own receipts ──────────────────────────────────────────
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const user = await getRequestUser()
 
   // The first look (ticket 161) needs every receipt the reader has sent in,
   // whatever its status, to tell a first-timer from a returning member.

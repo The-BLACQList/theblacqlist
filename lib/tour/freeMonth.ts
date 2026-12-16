@@ -27,6 +27,7 @@ import { cache } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { stripe } from '@/lib/stripe/client'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import type { TourViewer } from '@/lib/tour/witness'
 import {
   isTesterTrialTier,
@@ -48,11 +49,9 @@ export { LIVE_STATUSES }
  */
 export const resolveTrialClaimer = cache(async (): Promise<TourViewer | null> => {
   try {
-    const supabase = await createClient()
-    const {
-      data: { user },
-    } = await supabase.auth.getUser()
+    const user = await getRequestUser()
     if (!user) return null
+    const supabase = await createClient()
 
     const { data: enrollment, error } = await supabase
       .from('tour_enrollments')

@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { getRequestUser } from '@/lib/supabase/requestUser'
 import { JOB_POSTING_PRICE_DISPLAY, ownerPlanTier } from '@/lib/stripe/jobPostings'
 import { getPlanMeta } from '@/lib/stripe/plans'
 import { buildEntityUrl } from '@/lib/listings/url'
@@ -35,10 +36,7 @@ export default async function PostedPage({ params, searchParams }: Props) {
   const { entityId } = await params
   const returnedFromCheckout = (await searchParams).paid === '1'
 
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(`/dashboard/pages/${entityId}/posted`)}`)
 
   // Ownership is checked here on the server, in the query itself.
