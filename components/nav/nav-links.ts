@@ -15,6 +15,16 @@ export const MAIN_NAV_LINKS: NavLink[] = [
   { label: 'For Business', href: '/for-business' },
 ]
 
+/** Track 3 (founder pick, 2026-12-15): Shop joins the main links after Map. */
+export const SHOP_LINK: NavLink = { label: 'Shop', href: '/marketplace' }
+
+/** The main links, with Shop after Map while the Shop is open (FEATURE_MARKETPLACE_OPEN). */
+export function mainNavLinks({ shop }: { shop: boolean }): NavLink[] {
+  if (!shop) return MAIN_NAV_LINKS
+  const at = MAIN_NAV_LINKS.findIndex((l) => l.href === '/map') + 1
+  return [...MAIN_NAV_LINKS.slice(0, at), SHOP_LINK, ...MAIN_NAV_LINKS.slice(at)]
+}
+
 /**
  * Signed-in visitors get Saved beside My Account, in the header and the mobile
  * menu.

@@ -249,7 +249,7 @@ export function DepartmentBrowser({ department, departmentLabel, items, initialF
           ) : (
             <div className={GRID_CLASS} data-testid="department-grid" data-count={shown.length}>
               {shown.map((d) => (
-                <ShopItemCard key={`${d.item.kind}:${d.item.id}`} item={d.item} showDepartment={false} />
+                <ShopItemCard key={`${d.item.kind}:${d.item.id}`} item={d.item} />
               ))}
             </div>
           )}

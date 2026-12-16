@@ -8,6 +8,7 @@ import { Package, Briefcase, MapPin, ArrowLeft, Palmtree } from 'lucide-react'
 import { createServiceClient } from '@/lib/supabase/server'
 import { sellsPublicly } from '@/lib/marketplace/visibility'
 import { vacationNote } from '@/lib/marketplace/shopSettings'
+import { sellerItem } from '@/lib/marketplace/shopItem'
 import { resolveMediaPath, resolveRemoteImage } from '@/lib/listings/coverImage'
 import { entityLogo } from '@/lib/listings/logo'
 import {
@@ -15,7 +16,7 @@ import {
   PURCHASABLE_PRODUCTS_VIEW,
   type PurchasableNonNull,
 } from '@/lib/marketplace/purchasable'
-import { ProductCard } from '@/components/marketplace/ProductCard'
+import { SHOP_GRID_CLASS, ShopItemCard } from '@/components/marketplace/home/ShopItemCard'
 import { ServiceCard } from '@/components/marketplace/ServiceCard'
 
 interface Props {
@@ -57,7 +58,7 @@ const getStorefront = cache(async (slug: string) => {
       : serviceClient
           .from(PURCHASABLE_PRODUCTS_VIEW)
           .select(
-            'id, name, global_slug, description, min_price_cents, compare_at_price_cents, price_display_text, cover_image_url, shipping_options, listing_id'
+            'id, name, global_slug, department, description, min_price_cents, compare_at_price_cents, price_display_text, cover_image_url, shipping_options, product_kind, created_at, listing_id'
           )
           .eq('listing_id', listing.id)
           .order('created_at', { ascending: false })
@@ -137,11 +138,8 @@ export default async function VendorStorefrontPage({ params }: Props) {
   const city = cityRef ? { name: cityRef.name, state_abbr: cityRef.states?.code ?? '' } : null
   const category = listing.categories as CategoryRef
 
-  const products = storefront.products.map((p) => ({
-    ...p,
-    vendor_name: undefined,
-    vendor_slug: undefined,
-  }))
+  // Track 3: the one Shop card, with this shop's name and city.
+  const products = storefront.products.map((p) => sellerItem(p, { name: listing.name, city: city?.name ?? null }))
 
   const services = storefront.services.map((s) => ({
     ...s,
@@ -266,9 +264,9 @@ export default async function VendorStorefrontPage({ params }: Props) {
                     ({products.length})
                   </span>
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-                  {products.map((p) => (
-                    <ProductCard key={p.id} product={p} showVendor={false} />
+                <div className={SHOP_GRID_CLASS} data-testid="storefront-products">
+                  {products.map((item) => (
+                    <ShopItemCard key={item.id} item={item} />
                   ))}
                 </div>
               </section>

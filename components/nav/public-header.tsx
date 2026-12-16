@@ -12,7 +12,7 @@ import { signOutAction } from '@/lib/actions/auth/signOut'
 import { isCovered } from '@/lib/features/covered'
 import { SITE_TOUR_SEEN_METADATA } from '@/lib/site-tour/state'
 import { SoonPill } from '@/components/ui/soon-pill'
-import { MAIN_NAV_LINKS, accountMenuLinks } from '@/components/nav/nav-links'
+import { accountMenuLinks, MAIN_NAV_LINKS, mainNavLinks } from '@/components/nav/nav-links'
 import { AccountMenu } from '@/components/nav/AccountMenu'
 import { MessagesNavLink } from '@/components/nav/MessagesNavLink'
 import { CartNavLink } from '@/components/nav/CartNavLink'
@@ -57,14 +57,18 @@ export async function PublicHeader() {
     ? { seenAt: typeof seenAt === 'string' ? seenAt : null }
     : null
   const collectiveSoon = isCovered('collective')
+  // Track 3: Shop sits in the main links once the Shop is open.
+  const navLinks = mainNavLinks({ shop: isFeatureEnabled('marketplaceOpen') })
   // The search icon opens Search or ask Cue when the assistant is on; a plain
   // link to /search otherwise.
   const cue = isFeatureEnabled('aiAssistant')
   // Signed-in visitors carry the My Account menu and Sign Out (and Admin), which
-  // overflowed the row below 1100px, so their full nav starts at xl. Literal
+  // overflowed the row below 1100px, so their full nav starts at xl. The Shop
+  // link (Track 3) pushes Sign Up off a 1024px row the same way. Literal
   // classes so Tailwind keeps them.
-  const showFull = isSignedIn ? 'hidden xl:flex' : 'hidden lg:flex'
-  const showCompact = isSignedIn ? 'flex xl:hidden' : 'flex lg:hidden'
+  const wide = isSignedIn || navLinks.length > MAIN_NAV_LINKS.length
+  const showFull = wide ? 'hidden xl:flex' : 'hidden lg:flex'
+  const showCompact = wide ? 'flex xl:hidden' : 'flex lg:hidden'
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-deep-bg h-14 md:h-16">
@@ -89,7 +93,7 @@ export async function PublicHeader() {
           {/* Desktop nav links. Full nav from lg (xl when signed in): at md the
               links plus Sign In did not fit. */}
           <ul className={`${showFull} items-center gap-5 xl:gap-6 flex-1 ml-6 xl:ml-8`}>
-            {MAIN_NAV_LINKS.map((link) => (
+            {navLinks.map((link) => (
               <li key={link.href}>
                 <Link
                   href={link.href}
@@ -162,6 +166,7 @@ export async function PublicHeader() {
               isAdmin={isAdmin}
               accountLinks={accountLinks}
               collectiveSoon={collectiveSoon}
+              navLinks={navLinks}
               tour={tour}
             />
           </div>

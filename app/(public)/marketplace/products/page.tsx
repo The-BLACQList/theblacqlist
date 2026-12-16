@@ -1,16 +1,12 @@
 import type { Metadata } from 'next'
-import { Package } from 'lucide-react'
+import { Package, SearchX } from 'lucide-react'
 import Link from 'next/link'
 
-import { createServiceClient } from '@/lib/supabase/server'
-import {
-  isShopSelling,
-  PURCHASABLE_PRODUCTS_VIEW,
-  type PurchasableNonNull,
-} from '@/lib/marketplace/purchasable'
-import { ProductCard } from '@/components/marketplace/ProductCard'
+import { SHOP_GRID_CLASS, ShopItemCard } from '@/components/marketplace/home/ShopItemCard'
 import { MyStoresPrompt } from '@/components/marketplace/myStores/MyStoresPrompt'
 import { isFeatureEnabled } from '@/lib/env'
+import { loadShopProducts } from '@/lib/marketplace/productSearch'
+import { cleanQuery } from '@/lib/marketplace/productSearchWords'
 
 export const metadata: Metadata = {
   title: 'Products | Shop',
@@ -19,84 +15,79 @@ export const metadata: Metadata = {
 
 export const revalidate = 3600
 
-export default async function MarketplaceProductsPage() {
-  const serviceClient = createServiceClient()
-
-  // Ticket 221: only products that can be bought now, and none until the cart
-  // is on (lib/marketplace/purchasable.ts). The view also keeps the page on
-  // Growth or Premium (ticket 105).
-  const { data: rows } = isShopSelling()
-    ? await serviceClient
-        .from(PURCHASABLE_PRODUCTS_VIEW)
-        .select(
-          'id, name, global_slug, description, min_price_cents, compare_at_price_cents, price_display_text, cover_image_url, shipping_options, listing_id, listings!inner(name, slug)'
-        )
-        .order('created_at', { ascending: false })
-        .limit(48)
-        .overrideTypes<PurchasableNonNull[]>()
-    : { data: null }
-
-  type ListingRef = { name: string; slug: string } | null
-
-  const products = (rows ?? []).map((p) => {
-    const listing = p.listings as ListingRef
-    return {
-      ...p,
-      price_cents: p.min_price_cents,
-      vendor_name: listing?.name ?? undefined,
-      vendor_slug: listing?.slug ?? undefined,
-    }
-  })
+export default async function MarketplaceProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string | string[] }>
+}) {
+  const q = cleanQuery((await searchParams).q)
+  // Track 3: the Shop bar search lands here. Ticket 221 rules still hold: only
+  // items that can be bought now, and none until the cart is on.
+  const items = await loadShopProducts({ q })
 
   return (
-    <div className="min-h-screen bg-cream">
-      {/* Header */}
-      <div className="bg-white border-b border-charcoal/10 py-8">
-        <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8">
-          <nav aria-label="Breadcrumb" className="mb-3">
-            <ol className="flex items-center gap-1.5 font-body text-xs text-charcoal-faint">
-              <li>
-                <Link href="/marketplace" className="hover:text-charcoal">
-                  Shop
-                </Link>
-              </li>
-              <li aria-hidden="true">/</li>
-              <li className="text-charcoal" aria-current="page">
-                Products
-              </li>
-            </ol>
-          </nav>
-          <h1 className="font-headline text-3xl text-brand-black">Products</h1>
-          <p className="font-body text-sm text-charcoal-soft mt-1">
-            {products.length > 0
-              ? `${products.length} product${products.length === 1 ? '' : 's'} from Black-owned businesses`
-              : 'Products from Black-owned businesses'}
-          </p>
+    <div className="min-h-screen bg-white">
+      <div className="mx-auto max-w-7xl px-4 pb-16 pt-6 md:px-6 lg:px-8">
+        <nav aria-label="Breadcrumb" className="mb-3">
+          <ol className="flex items-center gap-1.5 font-body text-xs text-charcoal-soft">
+            <li>
+              <Link href="/marketplace" className="hover:text-brand-black">
+                Shop
+              </Link>
+            </li>
+            <li aria-hidden="true">/</li>
+            <li className="text-brand-black" aria-current="page">
+              {q ? 'Search' : 'Products'}
+            </li>
+          </ol>
+        </nav>
+        <div className="mb-6 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h1 className="font-headline text-2xl font-semibold text-brand-black md:text-3xl" data-testid="products-heading">
+            {q ? `Results for “${q}”` : 'Products'}
+          </h1>
+          {items.length > 0 && (
+            <p className="font-body text-sm text-charcoal-soft" data-testid="products-count">
+              {items.length} {items.length === 1 ? 'Item' : 'Items'}
+            </p>
+          )}
         </div>
-      </div>
 
-      <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 py-8">
         {/* Ticket 214: ask for the shopper's stores before the first results. */}
         {isFeatureEnabled('marketplaceOpen') && <MyStoresPrompt />}
-        {products.length === 0 ? (
-          <div className="rounded-xl border border-charcoal/10 bg-white py-20 text-center">
-            <Package className="size-12 text-charcoal/20 mx-auto mb-4" aria-hidden="true" />
-            <p className="font-headline text-lg text-brand-black">No products yet</p>
-            <p className="font-body text-sm text-charcoal-soft mt-2 max-w-xs mx-auto">
+
+        {items.length > 0 ? (
+          <div className={SHOP_GRID_CLASS} data-testid="products-grid">
+            {items.map((item) => (
+              <ShopItemCard key={`${item.kind}:${item.id}`} item={item} />
+            ))}
+          </div>
+        ) : q ? (
+          <div className="rounded-2xl bg-[#f5f5f7] px-6 py-16 text-center" data-testid="products-no-results">
+            <SearchX className="mx-auto mb-4 size-10 text-charcoal/30" aria-hidden="true" />
+            <h2 className="font-headline text-lg text-brand-black">Nothing Matches “{q}” Yet</h2>
+            <p className="mx-auto mt-2 max-w-sm font-body text-sm text-charcoal-soft">
+              Try a shorter word, or browse a department above.
+            </p>
+            <Link
+              href="/marketplace"
+              className="mt-5 inline-flex min-h-[44px] items-center rounded-full bg-brand-black px-5 font-subhead text-sm font-bold text-white hover:bg-charcoal"
+            >
+              Back to the Shop
+            </Link>
+          </div>
+        ) : (
+          <div className="rounded-2xl bg-[#f5f5f7] px-6 py-20 text-center">
+            <Package className="mx-auto mb-4 size-12 text-charcoal/20" aria-hidden="true" />
+            <h2 className="font-headline text-lg text-brand-black">No Products Yet</h2>
+            <p className="mx-auto mt-2 max-w-xs font-body text-sm text-charcoal-soft">
               Vendors are building their storefronts. Check back soon, or list your own business.
             </p>
             <Link
               href="/for-business#start"
-              className="inline-flex items-center h-10 px-5 mt-5 rounded-full bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold transition-colors"
+              className="mt-5 inline-flex h-10 items-center rounded-full bg-amber-gold px-5 font-subhead text-sm font-bold text-brand-black transition-colors hover:bg-light-gold"
             >
               List Your Business
             </Link>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-            {products.map((p) => (
-              <ProductCard key={p.id} product={p} showVendor />
-            ))}
           </div>
         )}
       </div>

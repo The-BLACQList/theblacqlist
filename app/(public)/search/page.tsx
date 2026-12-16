@@ -23,6 +23,8 @@ import { CueSearchAnswer } from '@/components/discovery/CueSearchAnswer'
 import { shouldAssist, wantsCue } from '@/lib/search/assist'
 import { logZeroResultSearch } from '@/lib/search/zeroResultLog'
 import { UnderstoodNote } from '@/components/discovery/UnderstoodNote'
+import { ProductMatches } from '@/components/discovery/ProductMatches'
+import { isFeatureEnabled } from '@/lib/env'
 
 export const metadata: Metadata = {
   title: 'Search',
@@ -139,6 +141,12 @@ async function SearchResults({ searchParams }: { searchParams: SearchPageProps['
       {/* "See Results Below" in the answer strip jumps here. */}
       <div id="search-results" tabIndex={-1} className="scroll-mt-24 outline-none" />
       <UnderstoodNote understood={result.understood} />
+      {/* Track 3: matching Shop items on the first page, once the Shop is open. */}
+      {page === 1 && picked.length === 0 && isFeatureEnabled('marketplaceOpen') && (
+        <Suspense fallback={null}>
+          <ProductMatches q={query} />
+        </Suspense>
+      )}
       {picked.length > 0 ? (
         // Cue's picks, carried from the map or Cue's answer (ticket 347).
         <DiscoveryGrid

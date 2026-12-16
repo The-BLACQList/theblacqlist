@@ -1,56 +1,88 @@
-// Ticket 215: one Shop card. A cutout image, the department chip, the name,
-// "Made by {brand} · {city}" and one how-you-get-it line. A directory item only
-// ever shows the brand's range with "at stores". No "Black-owned" badge: on
-// The BLACQList that goes without saying. No Add to Cart in v1 either; the
-// whole card opens the product page, where the cart is.
+// Track 3 (founder pick "mix of b and c", 2026-12-15): the one Shop card,
+// used on Shop Home, department pages, All Products, search, the product
+// page rows and the storefront. A photo that fills the card, a New badge, the
+// shop name, the item name, a price row with the compare-at price struck
+// through on sale, and one way-you-get-it line. A directory item shows the
+// brand's store range and "Sold at Local Stores", never one price. No
+// "Black-owned" badge: on The BLACQList that goes without saying. The whole
+// card opens the product page, where the cart is.
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { Package } from 'lucide-react'
+import { Download, MapPin, Package, Store, Truck } from 'lucide-react'
 
 import { resolveRemoteImage } from '@/lib/listings/coverImage'
-import { departmentLabel, howLine, madeByLine, productHref, type ShopItem } from '@/lib/marketplace/shopItem'
+import { cardPrice, isNewItem, productHref, wayLine, type ShopItem } from '@/lib/marketplace/shopItem'
 
-/** `showDepartment` is off on a department page (216), where every card shares one. */
-export function ShopItemCard({ item, showDepartment = true }: { item: ShopItem; showDepartment?: boolean }) {
+/** The grid Shop cards sit in on full pages: two across on a phone, five on a wide screen. */
+export const SHOP_GRID_CLASS = 'grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'
+
+const WAY_ICON = { ships: Truck, pickup: MapPin, download: Download, stores: Store, near: MapPin } as const
+
+export function ShopItemCard({ item, now }: { item: ShopItem; now?: Date }) {
   const image = resolveRemoteImage(item.imageUrl)
-  const dept = showDepartment ? departmentLabel(item.department) : null
+  const price = cardPrice(item)
+  const fresh = isNewItem(item.createdAt, now)
+  const Way = WAY_ICON[item.how.kind]
   return (
     <article
       data-shop-card={item.kind}
-      className="group relative flex min-w-0 flex-col gap-1.5 rounded-2xl has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-4 has-[a:focus-visible]:outline-amber"
+      data-sale={price?.was ? 'true' : undefined}
+      className="group relative flex min-w-0 flex-col gap-2 rounded-xl has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-4 has-[a:focus-visible]:outline-amber"
     >
-      <div className="relative aspect-square overflow-hidden rounded-2xl bg-[#f5f5f7]">
+      <div className="relative aspect-square overflow-hidden rounded-xl bg-[#ece8e1]">
         {image ? (
           <Image
             src={image.src}
             unoptimized={image.unoptimized}
             alt=""
             fill
-            sizes="(max-width: 768px) 50vw, (max-width: 1024px) 25vw, 20vw"
-            className="object-contain p-3 transition-transform duration-200 group-hover:scale-[1.03] motion-reduce:transition-none"
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+            className="object-cover transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none"
           />
         ) : (
           <div className="flex h-full w-full items-center justify-center">
             <Package className="size-10 text-charcoal/20" aria-hidden="true" />
           </div>
         )}
+        {fresh && (
+          <span
+            data-testid="shop-card-new"
+            className="absolute left-2 top-2 rounded-full bg-brand-black px-2 py-0.5 font-body text-[11px] font-bold tracking-wide text-white"
+          >
+            New
+          </span>
+        )}
       </div>
-      {dept && (
-        <p className="mt-1 self-start rounded-full bg-[#f5f5f7] px-2.5 py-1 font-body text-[11px] font-medium text-charcoal">
-          {dept}
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <p className="truncate font-body text-xs text-charcoal-soft">{item.brand}</p>
+        <h3 className="font-body text-sm font-semibold leading-snug text-brand-black">
+          <Link
+            href={productHref(item.slug)}
+            className="line-clamp-2 after:absolute after:inset-0 after:rounded-xl hover:text-amber focus-visible:outline-none"
+          >
+            {item.name}
+          </Link>
+        </h3>
+        {price && (
+          <p className="mt-0.5 flex flex-wrap items-baseline gap-x-1.5 font-body tabular-nums">
+            <span className={price.was ? 'text-[15px] font-bold text-amber' : 'text-[15px] font-bold text-brand-black'}>
+              {price.was && <span className="sr-only">Sale Price </span>}
+              {price.now}
+            </span>
+            {price.was && (
+              <s className="text-xs text-charcoal-soft">
+                <span className="sr-only">Was </span>
+                {price.was}
+              </s>
+            )}
+          </p>
+        )}
+        <p className="mt-0.5 flex min-w-0 items-center gap-1.5 font-body text-xs font-medium text-charcoal">
+          <Way className="size-3.5 shrink-0 text-amber" aria-hidden="true" />
+          <span className="truncate">{wayLine(item)}</span>
         </p>
-      )}
-      <h3 className={`${dept ? '' : 'mt-1 '}font-body text-sm font-medium leading-snug text-brand-black`}>
-        <Link
-          href={productHref(item.slug)}
-          className="line-clamp-2 after:absolute after:inset-0 after:rounded-2xl hover:text-amber focus-visible:outline-none"
-        >
-          {item.name}
-        </Link>
-      </h3>
-      <p className="truncate font-body text-xs text-charcoal-soft">{madeByLine(item.brand, item.city)}</p>
-      <p className="font-body text-sm font-semibold tabular-nums text-brand-black">{howLine(item.how)}</p>
+      </div>
     </article>
   )
 }
