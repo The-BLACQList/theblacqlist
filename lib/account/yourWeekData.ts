@@ -173,11 +173,40 @@ async function readFeatured(supabase: Client, now: Date): Promise<WeekInput['fea
 
 const soft = <T,>(p: Promise<T>, empty: T): Promise<T> => p.catch(() => empty)
 
+type CityReads = Pick<WeekInput, 'events' | 'posts' | 'deals' | 'fresh'>
+
+/**
+ * Ticket 384 (H7): the reads every member in a city shares. The Thursday run
+ * passes one share for the whole run, so each city (and last week's Featured)
+ * is read once, not once a member. The page passes none.
+ */
+export interface WeekShare {
+  cities: Map<string, Promise<CityReads>>
+  featured?: Promise<WeekInput['featured']>
+}
+export const newWeekShare = (): WeekShare => ({ cities: new Map() })
+
+async function readCity(
+  supabase: Client,
+  cityId: string,
+  window: { from: string; until: string },
+  tz: string | null,
+  now: Date
+): Promise<CityReads> {
+  const [events, posts, deals, fresh] = await Promise.all([
+    soft(readEvents(supabase, cityId, window.from, window.until, tz), []),
+    soft(readPosts(cityId), []),
+    soft(readDeals(supabase, cityId, now), []),
+    soft(readFresh(supabase, cityId, now), []),
+  ])
+  return { events, posts, deals, fresh }
+}
+
 /** This Week Near You for one member. Never throws. */
 export async function loadYourWeek(
   supabase: Client,
   userId: string,
-  opts: { interests: string[]; now?: Date }
+  opts: { interests: string[]; now?: Date; share?: WeekShare }
 ): Promise<YourWeek> {
   const now = opts.now ?? new Date()
   const [home, tz] = await Promise.all([
@@ -186,12 +215,21 @@ export async function loadYourWeek(
   ])
   const window = weekWindow(now, tz)
   const cityId = home.city?.id ?? null
-  const [events, posts, deals, fresh, featured, savedIds, interestCategoryIds] = await Promise.all([
-    cityId ? soft(readEvents(supabase, cityId, window.from, window.until, tz), []) : [],
-    cityId ? soft(readPosts(cityId), []) : [],
-    cityId ? soft(readDeals(supabase, cityId, now), []) : [],
-    cityId ? soft(readFresh(supabase, cityId, now), []) : [],
-    soft(readFeatured(supabase, now), []),
+  const share = opts.share
+  const cityReads = (): Promise<CityReads> => {
+    if (!cityId) return Promise.resolve({ events: [], posts: [], deals: [], fresh: [] })
+    // The window's end and the zone shape the events and their bylines.
+    const key = `${cityId}|${window.until}|${tz ?? ''}`
+    const hit = share?.cities.get(key)
+    if (hit) return hit
+    const read = readCity(supabase, cityId, window, tz, now)
+    share?.cities.set(key, read)
+    return read
+  }
+  const featuredRead = () => soft(readFeatured(supabase, now), [])
+  const [{ events, posts, deals, fresh }, featured, savedIds, interestCategoryIds] = await Promise.all([
+    cityReads(),
+    share ? (share.featured ??= featuredRead()) : featuredRead(),
     soft(memberSavedIds(supabase, userId), []),
     soft(memberInterestCategories(supabase, opts.interests), new Set<string>()),
   ])
