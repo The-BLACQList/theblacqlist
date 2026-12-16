@@ -135,18 +135,18 @@
 
 ## Tickets
 
-Numbers are given when work starts; the next free number is 361.
+Numbers are given when work starts; the next free number is 370 (361–369 are the habit tickets on `staging/shop`).
 
 | # | Ticket | Size | Order |
 |---|---|---|---|
 | F1 | **Sign-Up Keeps Your Place.** `next` passes through the confirm link, the callback and onboarding. A pending Save completes. Proxy keeps query and hash. Owner role is preselected. Resend Confirmation. Welcome email sent after confirmation, with a button for each role. | M | 1 |
 | F2 | **Gentler Site Tour.** Visible close button, shorter hold, a non-blocking prompt on `/`. | S | 2 |
-| F5 | **Measure Friction.** Fix search logging, add a session to page views, add the habit plan's weekly-users line. | S–M | 2 |
+| F5 | **Measure Friction.** Fix search logging and add a session to page views. The weekly-users line is already ticket 369. | S | 2 |
 | F3 | **Quick-Fix Batch.** Everything in §3. | S × ~14 | 3 |
 | F4 | **Owner Path.** Everything in §4. | M | 4 |
 | F6 | **Speed.** A cached `getCurrentUser` (pattern in `lib/tour/witness.ts:92`), header sign-in parts inside Suspense, `cache()` on the entity page, a home listing limit, `loading.tsx` files. | M | 5 |
 
-- **Overlap:** "use onboarding city and interests" stays in habit plan Phase 1 (`habit-plan.md`).
+- **Overlap:** using the onboarding city and interests is ticket 362 and the weekly-users line is 369. Both are built on `staging/shop` and reach prod with the Shop, so they aren't repeated here.
 - **Founder dashboard step (with F1):** change the Supabase confirm-email template to use `{{ .RedirectTo }}` instead of `next=/onboarding`.
 
 ---
