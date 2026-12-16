@@ -64,6 +64,7 @@ export const TESTER_FLYER_CODE = process.env.TESTER_FLYER_CODE ?? ''
 // 'force-dynamic'` — or read the flag somewhere already dynamic (a route
 // handler, a server action, or a request-scoped Server Component).
 export type FeatureFlag =
+  | 'accountHome'
   | 'aiAssistant'
   | 'aiBeta'
   | 'aiGuide'
@@ -133,6 +134,13 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // production) lets it be reviewed on Previews; production also needs the
   // 20261117000000 migration (GATE-DATA) first.
   coupons: 'FEATURE_COUPONS',
+  // The new My Account home for members (tickets 379 on, account-home plan
+  // 2026-12-16): Recommended from interests and home city, Pick Up Where You
+  // Left Off, This Week Near You, Since You Last Came and the new order.
+  // Off, My Account is as before. It sends no email and calls no model, so it
+  // takes the default: on in Preview for the founder's look, off in
+  // Production until the founder says yes.
+  accountHome: 'FEATURE_ACCOUNT_HOME',
   // The habit features (ticket 361 on, Shop launch plan 2026-12-15): the
   // Notifications page, the opt-in cards, and every habit email and alert
   // (Weekly Edit, owner weekly note, saved-list alerts, A Business Replied,

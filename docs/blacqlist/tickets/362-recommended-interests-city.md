@@ -1,6 +1,6 @@
 # Ticket 362: Recommended for You Uses Interests and Home City
 
-**Phase:** V1.5 · **Priority:** P2 · **Status:** In progress, `staging/shop`
+**Phase:** V1.5 · **Priority:** P2 · **Status:** Merged to `staging/shop`; on main by 379 (behind `FEATURE_ACCOUNT_HOME` there)
 **Depends on:** 361 (habits flag). **Gates:** behind `FEATURE_HABITS`. With the flag off, Recommended works as before.
 **Decision record:** founder, 2026-12-15: habit scope "Above + Weekly Edit", which includes using the onboarding answers. Habit plan B2.
 

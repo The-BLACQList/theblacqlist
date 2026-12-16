@@ -33,15 +33,15 @@ export default async function RecommendedPage() {
     ),
   ]
 
-  // Ticket 362 (habits): the interests picked at sign-up and the home city
-  // count too. Flag off, it is saved categories only, as before.
-  const useHabits = isFeatureEnabled('habits')
-  const interests = useHabits
+  // Ticket 362: the interests picked at sign-up and the home city count too.
+  // Behind accountHome since 379. Flag off, it is saved categories only.
+  const useAccountHome = isFeatureEnabled('accountHome')
+  const interests = useAccountHome
     ? readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], 10).map((i) => i.slug)
     : []
   let homeCityId: string | null = null
   let categoryIds = savedCategoryIds
-  if (useHabits) {
+  if (useAccountHome) {
     const [profileRead, categoriesRead] = await Promise.all([
       supabase.from('profiles').select('city_id').eq('id', user.id).maybeSingle(),
       interests.length > 0
