@@ -71,6 +71,8 @@ export interface ProductWorkspace {
   /** The return days the sell page set for the shop, when it set one. */
   shopReturnDays: 0 | 14 | 30 | null
   creativeArea: CreativeArea
+  /** Brought in from a Shopify store (ticket 360). */
+  imported: boolean
 }
 
 /** Loads a product the signed-in owner holds, or null when it isn't theirs. */
@@ -84,7 +86,7 @@ export async function loadProductWorkspace(
     .select(
       `id, listing_id, product_kind, name, description, department, product_type, tags,
        compare_at_price_cents, shipping_profile_id, return_policy_days, return_policy_note,
-       restricted_category, restricted_attested_at, made_with_ai, status, review_status, hidden_at,
+       restricted_category, restricted_attested_at, made_with_ai, status, review_status, hidden_at, source,
        listings!inner(id, name, owner_user_id, deleted_at,
          cities!listings_city_id_fkey(slug),
          listing_details_business(lat, lng))`
@@ -205,5 +207,6 @@ export async function loadProductWorkspace(
       citySlug: one<{ slug: string }>(listing.cities)?.slug ?? null,
       near: toCreativeNear(pin?.lat, pin?.lng),
     },
+    imported: product.source === 'shopify',
   }
 }

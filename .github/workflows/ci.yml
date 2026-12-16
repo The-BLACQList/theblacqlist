@@ -129,6 +129,7 @@ jobs:
           e2e/cart.spec.ts
           e2e/product-editor.spec.ts
           e2e/products-list.spec.ts
+          e2e/shopify-import.spec.ts
           e2e/order-detail.spec.ts
           e2e/shop-settings.spec.ts
           e2e/product-review.spec.ts

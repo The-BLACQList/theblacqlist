@@ -37,6 +37,11 @@ export interface ReviewInput {
   restrictedChanged?: boolean
   /** Flag words (restricted.ts) in the name or description that are new. */
   flags?: readonly string[]
+  /**
+   * Ticket 360: imported from a Shopify store link that isn't the website on
+   * the owner's page. A person looks first, whatever the seller's trust.
+   */
+  storeMismatch?: boolean
   /** Injected so tests can pick the spot check. */
   random: () => number
 }
@@ -78,16 +83,23 @@ export function reviewOnSend(input: ReviewInput): ReviewOutcome {
 
   const firstRestricted = restricted && !restrictedApprovedBefore
   const flagged = flags.length > 0
-  if (trust === 'new' || firstRestricted || flagged) {
+  const storeMismatch = Boolean(input.storeMismatch)
+  if (trust === 'new' || firstRestricted || flagged || storeMismatch) {
     return {
       reviewStatus: 'pending',
       approveNow: false,
       queue: alreadyQueued
         ? null
         : {
-            priority: firstRestricted || flagged ? 1 : 0,
+            priority: firstRestricted || flagged || storeMismatch ? 1 : 0,
             details: {
-              reason: trust === 'new' ? 'new_seller' : firstRestricted ? 'first_restricted' : 'flagged_words',
+              reason: storeMismatch
+                ? 'store_link_mismatch'
+                : trust === 'new'
+                  ? 'new_seller'
+                  : firstRestricted
+                    ? 'first_restricted'
+                    : 'flagged_words',
               resubmitted: current === 'rejected',
               ...flagDetail,
             },
