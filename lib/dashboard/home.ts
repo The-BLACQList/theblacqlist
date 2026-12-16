@@ -16,6 +16,8 @@ export interface NeedsYouInput {
   publicUrl: string | null
   /** 'pending' while staff review a new page. */
   status: string | null
+  /** Replying to reviews is a Starter+ feature. False on Free: the item says so. */
+  canReply?: boolean
 }
 
 export interface NeedsYouItem {
@@ -51,8 +53,11 @@ export function needsYouItems(input: NeedsYouInput): NeedsYouItem[] {
   if (input.reviewsToAnswer > 0 && input.publicUrl) {
     items.push({
       key: 'reviews',
-      label: 'Reply to Reviews',
-      detail: `${plural(input.reviewsToAnswer, 'review has', 'reviews have')} no reply yet.`,
+      label: input.canReply === false ? 'Read New Reviews' : 'Reply to Reviews',
+      detail:
+        input.canReply === false
+          ? `${plural(input.reviewsToAnswer, 'review has', 'reviews have')} no reply yet. Replying comes with Starter.`
+          : `${plural(input.reviewsToAnswer, 'review has', 'reviews have')} no reply yet.`,
       href: `${input.publicUrl}#reviews-heading`,
       count: input.reviewsToAnswer,
     })

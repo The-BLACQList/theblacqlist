@@ -138,6 +138,7 @@ export default async function DashboardPage({
     reviewsToAnswer,
     publicUrl,
     status: listing.status,
+    canReply: canAccess(listing.tier, 'review_response'),
   })
   const checklist = pageChecklist({
     cover: !!listing.cover_image_path,

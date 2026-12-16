@@ -21,7 +21,7 @@ export type AnswerLayout = 'panel' | 'page'
 export const ASSISTANT_LINK =
   'inline-flex items-center gap-1.5 min-h-11 font-subhead text-sm font-semibold text-gold underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white rounded-sm'
 
-const LIMITED_LINE = "You've asked me a lot this minute. Give me a moment and try again."
+const LIMITED_LINE = "I can't take more questions right now. A plain search still works."
 const ERROR_LINE = "I couldn't answer that one. A plain search may help."
 
 /** What a status region says while Cue works, before any words arrive. */

@@ -236,7 +236,7 @@ describe('replyStatus', () => {
   })
 
   it('reads fixed lines for fallbacks', () => {
-    expect(replyStatus({ kind: 'fallback', href: '/search?q=x', reason: 'limited' })).toMatch(/asked me a lot/)
+    expect(replyStatus({ kind: 'fallback', href: '/search?q=x', reason: 'limited' })).toMatch(/can't take more questions/)
     expect(replyStatus({ kind: 'fallback', href: '/search?q=x', reason: 'error' })).toMatch(/plain search/)
   })
 })
