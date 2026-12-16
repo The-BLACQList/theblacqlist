@@ -205,7 +205,9 @@ async function recordIntro(page: Page) {
 const introFrames = (page: Page) =>
   page.evaluate(() => (window as unknown as { __intro: IntroFrame[] }).__intro.splice(0))
 
-async function toQuestion(page: Page, path = '/') {
+// The home page shows only the small prompt (372); ?tour=home opens the
+// same welcome the menu and footer links open.
+async function toQuestion(page: Page, path = '/?tour=home') {
   await page.goto(path)
   await expect(heading(page)).toHaveText(QUESTION, { timeout: 25_000 })
 }
@@ -222,8 +224,16 @@ test.describe('Site tour', () => {
     test.skip(!html.includes('SiteTourLauncher'), 'The site tour is off on this server')
   })
 
-  test('opens on a first visit to the home page and asks the question', async ({ page }) => {
+  test('a first visit to the home page gets the small prompt, not the welcome (372)', async ({ page }) => {
     await page.goto('/')
+    const prompt = page.locator('.blq-tour-prompt')
+    await expect(prompt).toBeVisible({ timeout: 25_000 })
+    await expect(page.locator('[inert]')).toHaveCount(0)
+    await expect(page.locator(ROOT).getByRole('dialog')).toHaveCount(0)
+  })
+
+  test('the home link opens the welcome and asks the question', async ({ page }) => {
+    await page.goto('/?tour=home')
     await expect(heading(page)).toHaveText('Welcome to The BLACQList', { timeout: 25_000 })
     await expect(heading(page)).toHaveText(QUESTION)
     await expect(page.locator(ROOT).getByRole('dialog')).toHaveAttribute('aria-modal', 'true')

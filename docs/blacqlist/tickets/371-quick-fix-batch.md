@@ -1,6 +1,6 @@
 # Ticket 371: Quick-Fix Batch
 
-**Status:** Open PR. Code only, no migration.
+**Status:** Merged #572 `cc8214fe`. Code only, no migration.
 
 ## Why
 
