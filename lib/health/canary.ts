@@ -57,12 +57,13 @@ async function count(query: PromiseLike<{ count: number | null; error: unknown }
 }
 
 async function distinctVisitors(supabase: SupabaseClient, from: string): Promise<number> {
-  // Page views are capped per session upstream; read session ids only and
-  // count them here. 5,000 rows is far above the 50 the rule needs.
+  // Distinct visit ids on page_visit (ticket 373). The listing page_view is
+  // written on the server and has no visit id, so counting it here always gave
+  // 0 and this rule could never fire. 5,000 rows is far above the 50 needed.
   const { data, error } = await supabase
     .from('analytics_events')
     .select('session_id')
-    .eq('event_name', ANALYTICS_EVENTS.PAGE_VIEW)
+    .eq('event_name', ANALYTICS_EVENTS.PAGE_VISIT)
     .gte('created_at', from)
     .not('session_id', 'is', null)
     .limit(5000)
