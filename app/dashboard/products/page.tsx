@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { Plus, Package, ExternalLink, EyeOff } from 'lucide-react'
+import { Plus, Package, ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { requireOwner } from '@/lib/dashboard/guard'
 import { isFeatureEnabled } from '@/lib/env'
@@ -14,12 +14,43 @@ import { STOREFRONT_HIDDEN_FOOTNOTE } from '@/lib/stripe/downgrade'
 import { STAGE_LABELS, productStage, type ProductStage } from '@/lib/marketplace/productReview'
 import { openProofRequests } from '@/lib/marketplace/proofPhotos'
 import { formatNoticeDate } from '@/lib/marketplace/moderation'
+import { formatCartCents } from '@/lib/marketplace/cart/build'
+import {
+  PRODUCT_TABS,
+  PRODUCT_TAB_EMPTY,
+  PRODUCT_TAB_LABELS,
+  inTab,
+  listHref,
+  matchesQuery,
+  pageOf,
+  parseListParams,
+  productPrice,
+  productStock,
+  quickEditVariant,
+  sortProducts,
+  tabCounts,
+  type ListProduct,
+  type ListVariant,
+} from '@/lib/marketplace/productsList'
 import { ProofUploadCard } from '@/components/marketplace/ProofUploadCard'
+import { ProductsManager, type ManagedRow } from '@/components/marketplace/sell/ProductsManager'
+import { ProductsToolbar } from '@/components/marketplace/sell/ProductsToolbar'
+
+// =============================================================================
+// Products (ticket 222; Shop round 2, 2b)
+// =============================================================================
+// "Shop should be as easy to manage as a Shopify or an Etsy." The list has
+// tabs with counts, search, sort, a photo, price and stock on every row,
+// Quick Edit, Duplicate and bulk actions. Shop Home's Needs Attention links
+// open the matching tab with ?tab=. Products are read under the owner's own
+// client (RLS); the lists are short, so tabs, search and sort run here.
+// =============================================================================
 
 export const metadata: Metadata = { title: 'Products | Dashboard' }
+export const dynamic = 'force-dynamic'
 
 interface Props {
-  searchParams: Promise<{ created?: string; archived?: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }
 
 // Ticket 222: what the seller sees is the stage (status plus review), not
@@ -33,54 +64,74 @@ const STAGE_STYLES: Record<ProductStage, string> = {
   hidden: 'bg-red-50 text-red-700',
 }
 
+const GOLD_BUTTON =
+  'inline-flex min-h-[44px] items-center gap-2 rounded-full bg-amber-gold px-5 font-subhead text-sm font-bold text-brand-black hover:bg-light-gold transition-colors'
+
+type ProductRow = ListProduct & {
+  listing_id: string
+  global_slug: string
+  product_kind: string
+  price_display_text: string | null
+  cover_image_url: string | null
+}
+
 export default async function DashboardProductsPage({ searchParams }: Props) {
   const owner = await requireOwner()
   const supabase = await createClient()
-  const { created, archived } = await searchParams
+  const raw = await searchParams
+  const created = typeof raw.created === 'string' ? raw.created : undefined
+  const archived = raw.archived === '1'
+  const params = parseListParams(raw)
   // Ticket 222: the editor writes the cart catalog, so adding and editing wait
   // for selling to open: with the Shop, or before it with FEATURE_SELLER_SETUP.
   const editorOpen = sellingOpen()
   // A live product's public page exists only once the Shop is open.
   const shopOpen = isFeatureEnabled('marketplaceOpen')
 
-  // Fetch owner's listing IDs
   const { data: listings } = await supabase
     .from('listings')
     .select('id, name, tier')
     .eq('owner_user_id', owner.user.id)
     .is('deleted_at', null)
+    .order('name')
 
-  const listingIds = (listings ?? []).map((l) => l.id)
+  const pages = listings ?? []
+  const chosen = params.listing ? (pages.find((l) => l.id === params.listing) ?? null) : null
+  const listingIds = chosen ? [chosen.id] : pages.map((l) => l.id)
   const listingNameById: Record<string, string> = {}
-  for (const l of listings ?? []) listingNameById[l.id] = l.name
+  for (const l of pages) listingNameById[l.id] = l.name
   // Ticket 105: a page below Growth keeps its items, hidden from the public.
-  const hiddenListingIds = new Set(
-    (listings ?? []).filter((l) => !sellsPublicly(l.tier)).map((l) => l.id)
-  )
+  const hiddenListingIds = new Set(pages.filter((l) => !sellsPublicly(l.tier)).map((l) => l.id))
 
   const { data: rows } =
     listingIds.length > 0
       ? await supabase
           .from('marketplace_products')
-          .select('id, name, global_slug, status, review_status, hidden_at, price_cents, price_display_text, listing_id')
+          .select(
+            `id, name, global_slug, status, review_status, hidden_at, price_cents, price_display_text, listing_id,
+             product_kind, product_type, cover_image_url, updated_at,
+             product_variants(id, price_cents, option1_value, option2_value, sku, stock_mode, quantity, low_stock_threshold, is_active)`
+          )
           .in('listing_id', listingIds)
-          .order('created_at', { ascending: false })
+          .order('updated_at', { ascending: false })
       : { data: [] }
 
-  const products = (rows ?? []).map((p) => ({
-    ...p,
-    listing_name: listingNameById[p.listing_id] ?? '—',
+  const products: (ProductRow & { hidden: boolean })[] = (rows ?? []).map((p) => ({
+    id: p.id,
+    name: p.name,
+    status: p.status,
     stage: productStage(p.status, p.review_status, p.hidden_at),
+    product_type: p.product_type,
+    price_cents: p.price_cents,
+    updated_at: p.updated_at,
+    variants: (p.product_variants ?? []) as ListVariant[],
+    listing_id: p.listing_id,
+    global_slug: p.global_slug,
+    product_kind: p.product_kind,
+    price_display_text: p.price_display_text,
+    cover_image_url: p.cover_image_url,
     hidden: p.status === 'active' && hiddenListingIds.has(p.listing_id),
   }))
-
-  function formatPrice(cents: number): string {
-    return (cents / 100).toLocaleString('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      maximumFractionDigits: 0,
-    })
-  }
 
   // Ticket 223 (+355): Proof Photo requests and a paused shop. Both tables
   // are team-only, so the service client reads them for this owner's rows.
@@ -97,10 +148,59 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
   // Hidden items sit on pages below Growth, so Growth shows them again (ticket 143).
   const offerGrowth = hiddenCount > 0 && (await growthIsOpen())
 
+  const counts = tabCounts(products)
+  const matching = sortProducts(
+    products.filter((p) => inTab(p, params.tab) && matchesQuery(p, params.q)),
+    params.sort
+  )
+  const view = pageOf(matching, params.page)
+  const multiPage = pages.length > 1
+
+  const managed: ManagedRow[] = view.rows.map((p) => {
+    const stock = productStock(p.variants)
+    const price = productPrice(p)
+    const prices = new Set(p.variants.filter((v) => v.is_active).map((v) => v.price_cents))
+    const quick = quickEditVariant(p.variants)
+    return {
+      id: p.id,
+      name: p.name,
+      stage: p.stage,
+      stageLabel: STAGE_LABELS[p.stage],
+      stageClass: STAGE_STYLES[p.stage],
+      hiddenOnPage: p.hidden,
+      thumb: p.cover_image_url,
+      priceLabel: p.price_display_text ?? (price === null ? 'No Price Yet' : `${prices.size > 1 ? 'From ' : ''}${formatCartCents(price)}`),
+      stockLabel:
+        p.product_kind === 'digital'
+          ? 'Digital Download'
+          : stock.total === null
+            ? 'Unlimited Stock'
+            : `${stock.total} in Stock`,
+      stockFlag: p.status === 'active' && stock.state !== 'ok' ? stock.state : null,
+      updatedLabel: new Date(p.updated_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' }),
+      listingName: multiPage && !chosen ? (listingNameById[p.listing_id] ?? null) : null,
+      editHref: `/dashboard/products/${p.id}/edit`,
+      viewHref: shopOpen && p.stage === 'live' && !p.hidden && p.global_slug ? `/marketplace/products/${p.global_slug}` : null,
+      archived: p.stage === 'archived',
+      quick: quick
+        ? {
+            price: (quick.price_cents / 100).toFixed(2),
+            quantity: quick.stock_mode === 'unlimited' ? null : String(quick.quantity),
+          }
+        : null,
+    }
+  })
+
+  const addHref = chosen ? `/dashboard/products/new?listing=${chosen.id}` : '/dashboard/products/new'
+  const chipClass = (on: boolean) =>
+    `inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 font-subhead text-xs font-semibold ${
+      on ? 'border-amber-gold bg-amber-50 text-brand-black' : 'border-charcoal/15 bg-white text-charcoal hover:bg-off-white'
+    }`
+
   return (
-    <div className="max-w-4xl space-y-6">
+    <div className="max-w-4xl space-y-5 pb-24" data-testid="products-page">
       <CreatedBanner status={created} kind="product" />
-      {archived === '1' && (
+      {archived && (
         <p role="status" className="rounded-lg bg-pale-lavender/60 px-4 py-3 font-body text-sm text-brand-black">
           Product Archived. It is hidden from the Shop and nothing was deleted.
         </p>
@@ -126,7 +226,7 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
             key={r.id}
             requestId={r.id}
             productName={p.name}
-            shopName={p.listing_name}
+            shopName={listingNameById[p.listing_id] ?? ''}
             dueLabel={formatNoticeDate(new Date(r.due_at))}
             note={r.note}
             status={r.status}
@@ -135,119 +235,117 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
         )
       })}
 
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-headline text-2xl text-brand-black">Products</h1>
-          <p className="font-body text-sm text-charcoal-soft mt-0.5">
-            Manage your marketplace products.
-          </p>
+          <p className="mt-0.5 font-body text-sm text-charcoal-soft">Add, edit and restock what you sell in the Shop.</p>
         </div>
         {editorOpen && (
-        <Link
-          href="/dashboard/products/new"
-          className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold transition-colors min-h-[44px]"
-        >
-          <Plus className="size-4 shrink-0" aria-hidden="true" />
-          Add Product
-        </Link>
+          <Link href={addHref} className={GOLD_BUTTON} data-testid="products-add">
+            <Plus className="size-4 shrink-0" aria-hidden="true" />
+            Add Product
+          </Link>
         )}
       </div>
 
+      {multiPage && (
+        <nav aria-label="Choose a Page" className="flex flex-wrap gap-2" data-testid="products-page-chooser">
+          <Link href={listHref({ ...params, listing: null, page: 1 })} aria-current={!chosen ? 'page' : undefined} className={chipClass(!chosen)}>
+            Your Pages
+          </Link>
+          {pages.map((l) => (
+            <Link
+              key={l.id}
+              href={listHref({ ...params, listing: l.id, page: 1 })}
+              aria-current={chosen?.id === l.id ? 'page' : undefined}
+              className={chipClass(chosen?.id === l.id)}
+            >
+              {l.name}
+            </Link>
+          ))}
+        </nav>
+      )}
+
       {products.length === 0 ? (
-        <div className="rounded-xl border border-charcoal/10 bg-white py-16 text-center">
-          <Package className="size-12 text-charcoal/20 mx-auto mb-4" aria-hidden="true" />
-          <p className="font-headline text-lg text-brand-black">No products yet</p>
-          <p className="font-body text-sm text-charcoal-soft mt-2 max-w-xs mx-auto">
-            Add your first product to start selling in the marketplace.
+        <div className="rounded-2xl border border-charcoal/10 bg-white py-16 text-center">
+          <Package className="mx-auto mb-4 size-12 text-charcoal/20" aria-hidden="true" />
+          <p className="font-headline text-lg text-brand-black">No Products Yet</p>
+          <p className="mx-auto mt-2 max-w-xs font-body text-sm text-charcoal-soft">
+            Add your first product to start selling in the Shop.
           </p>
           {editorOpen && (
-          <Link
-            href="/dashboard/products/new"
-            className="inline-flex items-center gap-2 h-10 px-5 mt-5 rounded-full bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold transition-colors min-h-[44px]"
-          >
-            <Plus className="size-4 shrink-0" aria-hidden="true" />
-            Add Your First Product
-          </Link>
+            <Link href={addHref} className={`${GOLD_BUTTON} mt-5`}>
+              <Plus className="size-4 shrink-0" aria-hidden="true" />
+              Add Your First Product
+            </Link>
           )}
         </div>
       ) : (
-        <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-charcoal/10 bg-pale-lavender/40">
-                <th className="px-5 py-3 text-left font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide">
-                  Product
-                </th>
-                <th className="px-5 py-3 text-left font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide hidden sm:table-cell">
-                  Listing
-                </th>
-                <th className="px-5 py-3 text-left font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide hidden md:table-cell">
-                  Price
-                </th>
-                <th className="px-5 py-3 text-left font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide">
-                  Status
-                </th>
-                <th className="px-5 py-3 text-right font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-charcoal/5">
-              {products.map((p) => (
-                <tr key={p.id} className="hover:bg-pale-lavender/20 transition-colors">
-                  <td className="px-5 py-4">
-                    <p className="font-subhead text-sm font-semibold text-brand-black">{p.name}</p>
-                  </td>
-                  <td className="px-5 py-4 hidden sm:table-cell">
-                    <p className="font-body text-xs text-charcoal-soft">{p.listing_name}</p>
-                  </td>
-                  <td className="px-5 py-4 hidden md:table-cell">
-                    <p className="font-body text-xs text-charcoal-soft">
-                      {p.price_display_text ?? (p.price_cents ? formatPrice(p.price_cents) : '—')}
-                    </p>
-                  </td>
-                  <td className="px-5 py-4">
-                    <span
-                      className={`inline-flex px-2 py-0.5 rounded-full font-subhead text-xs font-semibold ${STAGE_STYLES[p.stage]}`}
-                      data-product-stage={p.stage}
-                    >
-                      {STAGE_LABELS[p.stage]}
+        <>
+          <nav aria-label="Product Status" className="-mx-1 overflow-x-auto px-1 pb-1" data-testid="products-tabs">
+            <ul className="flex gap-2">
+              {PRODUCT_TABS.filter((t) => t === 'all' || t === params.tab || counts[t] > 0).map((t) => (
+                <li key={t}>
+                  <Link
+                    href={listHref(params, { tab: t, page: 1 })}
+                    aria-current={params.tab === t ? 'page' : undefined}
+                    className={chipClass(params.tab === t)}
+                    data-testid={`products-tab-${t}`}
+                  >
+                    {PRODUCT_TAB_LABELS[t]}
+                    <span className="rounded-full bg-charcoal/10 px-1.5 text-[11px] tabular-nums" data-count={counts[t]}>
+                      {counts[t]}
                     </span>
-                    {p.hidden && (
-                      <span className="ml-1.5 inline-flex items-center gap-1 rounded-full bg-pale-lavender px-2 py-0.5 font-subhead text-xs font-semibold text-charcoal">
-                        <EyeOff className="size-3" aria-hidden="true" />
-                        Hidden on your page
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-5 py-4">
-                    <div className="flex items-center justify-end gap-2">
-                      {shopOpen && p.stage === 'live' && !p.hidden && p.global_slug && (
-                        <Link
-                          href={`/marketplace/products/${p.global_slug}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          aria-label="View public product page"
-                          className="inline-flex items-center justify-center size-8 rounded-lg text-charcoal-faint hover:text-charcoal hover:bg-charcoal/5 transition-colors"
-                        >
-                          <ExternalLink className="size-4" aria-hidden="true" />
-                        </Link>
-                      )}
-                      {editorOpen && (
-                      <Link
-                        href={`/dashboard/products/${p.id}/edit`}
-                        className="inline-flex items-center h-8 px-3 rounded-lg bg-charcoal/10 text-brand-black font-subhead font-semibold text-xs hover:bg-charcoal/20 transition-colors"
-                      >
-                        Edit
-                      </Link>
-                      )}
-                    </div>
-                  </td>
-                </tr>
+                  </Link>
+                </li>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </ul>
+          </nav>
+
+          <ProductsToolbar params={params} />
+
+          {matching.length === 0 ? (
+            <div className="rounded-2xl border border-charcoal/10 bg-white py-12 text-center" data-testid="products-empty">
+              <p className="font-headline text-lg text-brand-black">
+                {params.q ? `No Products Match “${params.q}”` : PRODUCT_TAB_EMPTY[params.tab]}
+              </p>
+              {(params.q || params.tab !== 'all') && (
+                <Link
+                  href={listHref(params, { q: '', tab: 'all', page: 1 })}
+                  className="mt-3 inline-flex font-subhead text-sm font-semibold text-brand-black underline"
+                >
+                  See Your Products
+                </Link>
+              )}
+            </div>
+          ) : (
+            <ProductsManager key={`${params.tab}-${params.q}-${params.sort}-${view.page}`} rows={managed} editorOpen={editorOpen} />
+          )}
+
+          {view.pages > 1 && (
+            <nav aria-label="Pages" className="flex items-center justify-between" data-testid="products-pager">
+              {view.page > 1 ? (
+                <Link href={listHref(params, { page: view.page - 1 })} className={chipClass(false)}>
+                  <ChevronLeft className="size-4" aria-hidden="true" />
+                  Back
+                </Link>
+              ) : (
+                <span />
+              )}
+              <span className="font-body text-xs text-charcoal-soft">
+                Page {view.page} of {view.pages} · {matching.length} Products
+              </span>
+              {view.page < view.pages ? (
+                <Link href={listHref(params, { page: view.page + 1 })} className={chipClass(false)}>
+                  Next
+                  <ChevronRight className="size-4" aria-hidden="true" />
+                </Link>
+              ) : (
+                <span />
+              )}
+            </nav>
+          )}
+        </>
       )}
     </div>
   )

@@ -16,7 +16,7 @@ import { loadProductWorkspace } from '@/lib/marketplace/productWorkspace'
 
 interface Props {
   params: Promise<{ productId: string }>
-  searchParams: Promise<{ created?: string }>
+  searchParams: Promise<{ created?: string; copied?: string }>
 }
 
 export const metadata: Metadata = { title: 'Edit Product | Dashboard' }
@@ -25,7 +25,7 @@ export default async function EditProductPage({ params, searchParams }: Props) {
   if (!sellingOpen()) redirect('/dashboard/products')
 
   const { productId } = await params
-  const { created } = await searchParams
+  const { created, copied } = await searchParams
   const owner = await requireOwner()
   const supabase = await createClient()
 
@@ -60,6 +60,12 @@ export default async function EditProductPage({ params, searchParams }: Props) {
       {created === '1' && (
         <p role="status" className="rounded-lg bg-pale-lavender/60 px-4 py-3 font-body text-sm text-brand-black">
           Saved as a Draft. Add your photos{kind === 'digital' ? ' and the download file' : ''}, then send it for review.
+        </p>
+      )}
+
+      {copied === '1' && (
+        <p role="status" className="rounded-lg bg-pale-lavender/60 px-4 py-3 font-body text-sm text-brand-black" data-testid="product-copied">
+          Copy Saved as a Draft. Photos{kind === 'digital' ? ' and files' : ''} stay with the first product, so add your own here, then send it for review.
         </p>
       )}
 
