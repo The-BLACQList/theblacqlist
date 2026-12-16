@@ -1,10 +1,13 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
+import { after } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getAdminSession, writeAuditLog } from '@/lib/admin/guard'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { maybePromoteToCertified } from '@/lib/services/trust/certification'
+import { publishSendsEmail } from '@/lib/email/newReviewCopy'
+import { sendNewReviewEmail } from '@/lib/email/reviewNotices'
 
 export type ModerateReviewState =
   | { success: true; reviewId: string; decision: 'published' | 'rejected' }
@@ -99,6 +102,12 @@ export async function moderateReviewAction(
     if (listing?.slug && listing?.entity_type) {
       revalidatePath(buildEntityUrl(listing.entity_type, listing.cities?.slug, listing.slug))
     }
+  }
+
+  // Ticket 377: tell the page owner once, when the review first goes live.
+  // After the response, so a slow or failed send never holds up the admin.
+  if (publishSendsEmail(decision, review.status)) {
+    after(() => sendNewReviewEmail(serviceClient, { reviewId }))
   }
 
   void writeAuditLog({
