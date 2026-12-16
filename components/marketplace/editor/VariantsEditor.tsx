@@ -4,8 +4,12 @@
 // Size and Colour; each combination is a row with its own price, SKU, stock and
 // Active switch. With no options there is 1 row, the product itself.
 // The rows go to the server as JSON in the `options` and `variants` fields.
+//
+// Redesign B (2026-12-15): a product with no options shows plain Price and
+// Stock fields instead of a 1-row table. SKU shows only when the seller turns
+// it on under More Options, and Low Stock Alert lives there too.
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 
 import { OPTIONS_MAX, OPTION_VALUES_MAX, variantLabel } from '@/lib/marketplace/productSchema'
@@ -33,6 +37,12 @@ const inputCls =
   'w-full h-9 rounded-lg border border-charcoal/20 bg-white px-2 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold'
 
 const keyOf = (a: string | null, b: string | null) => `${a ?? ''}\u0000${b ?? ''}`
+
+/** A price the server takes: a number above 0, with at most 2 decimals. */
+export function priceLooksValid(raw: string): boolean {
+  const v = raw.trim().replace(/^\$/, '')
+  return /^\d+(\.\d{1,2})?$/.test(v) && Number(v) > 0
+}
 
 function splitValues(raw: string): string[] {
   return [...new Set(raw.split(',').map((v) => v.trim().slice(0, 30)).filter(Boolean))].slice(0, OPTION_VALUES_MAX)
@@ -71,12 +81,24 @@ export function VariantsEditor({
   initialVariants,
   defaultLowStock,
   errors,
+  showSku = true,
+  showLowStock = true,
+  onPriceReady,
+  onTracksStock,
 }: {
   productKind: 'physical' | 'digital'
   initialOptions: EditorOption[]
   initialVariants: EditorVariant[]
   defaultLowStock: number | null
   errors: Partial<Record<string, string>>
+  /** The SKU column. Redesign B keeps it behind a More Options switch. */
+  showSku?: boolean
+  /** Low Stock Alert under the rows. Redesign B moves it to More Options. */
+  showLowStock?: boolean
+  /** Told whether every active row has a price the server will take. */
+  onPriceReady?: (ready: boolean) => void
+  /** Told whether any row counts its stock. */
+  onTracksStock?: (tracks: boolean) => void
 }) {
   const [options, setOptions] = useState<EditorOption[]>(initialOptions)
   const [drafts, setDrafts] = useState<string[]>(initialOptions.map((o) => o.values.join(', ')))
@@ -96,6 +118,13 @@ export function VariantsEditor({
   }
 
   const tracksStock = variants.some((v) => v.stock_mode === 'tracked')
+  const active = variants.filter((v) => v.is_active)
+  const priceReady = active.length > 0 && active.every((v) => priceLooksValid(v.price))
+  useEffect(() => onPriceReady?.(priceReady), [priceReady, onPriceReady])
+  useEffect(() => onTracksStock?.(tracksStock), [tracksStock, onTracksStock])
+  // No options and 1 row: plain fields, no table.
+  const simple = options.length === 0 && variants.length === 1
+  const only = variants[0]
   const json = {
     options: JSON.stringify(usable.map((o) => ({ name: o.name.trim(), values: o.values }))),
     variants: JSON.stringify(
@@ -115,9 +144,77 @@ export function VariantsEditor({
 
   return (
     <fieldset className="space-y-4">
-      <legend className="font-subhead text-base font-semibold text-brand-black">Price, Options and Stock</legend>
+      <legend className="sr-only">Price, Options and Stock</legend>
       <input type="hidden" name="options" value={json.options} />
       <input type="hidden" name="variants" value={json.variants} />
+
+      {simple && only && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2" data-variants-simple>
+          <div className="space-y-1">
+            <label htmlFor="variant-0-price" className="block font-subhead text-sm font-semibold text-brand-black">
+              Price $<RequiredTag />
+            </label>
+            <input
+              id="variant-0-price"
+              aria-required="true"
+              aria-invalid={errors['variants.0'] ? true : undefined}
+              aria-describedby={errors['variants.0'] ? 'variant-0-error' : undefined}
+              className={cn(inputCls, 'h-10', errors['variants.0'] && 'border-red-400')}
+              inputMode="decimal"
+              value={only.price}
+              placeholder="0.00"
+              onChange={(e) => updateRow(0, { price: e.target.value })}
+            />
+            {errors['variants.0'] && (
+              <p id="variant-0-error" role="alert" className="mt-1 text-xs text-red-600">
+                {errors['variants.0']}
+              </p>
+            )}
+          </div>
+          <div className="space-y-1">
+            <label htmlFor="variant-0-stock" className="block font-subhead text-sm font-semibold text-brand-black">
+              Stock
+            </label>
+            <div className="flex items-center gap-2">
+              <select
+                id="variant-0-stock"
+                className={cn(inputCls, 'h-10')}
+                value={only.stock_mode}
+                onChange={(e) => updateRow(0, { stock_mode: e.target.value as EditorVariant['stock_mode'] })}
+              >
+                <option value="tracked">Count It</option>
+                <option value="unlimited">Unlimited</option>
+              </select>
+              {only.stock_mode === 'tracked' && (
+                <input
+                  aria-label="How Many You Have"
+                  className={cn(inputCls, 'h-10 w-24')}
+                  type="number"
+                  min={0}
+                  step={1}
+                  value={only.quantity}
+                  onChange={(e) => updateRow(0, { quantity: Math.max(0, Math.floor(Number(e.target.value) || 0)) })}
+                />
+              )}
+            </div>
+          </div>
+          {showSku && (
+            <div className="space-y-1">
+              <label htmlFor="variant-0-sku" className="block font-subhead text-sm font-semibold text-brand-black">
+                SKU
+                <OptionalTag />
+              </label>
+              <input
+                id="variant-0-sku"
+                className={cn(inputCls, 'h-10')}
+                maxLength={64}
+                value={only.sku}
+                onChange={(e) => updateRow(0, { sku: e.target.value })}
+              />
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="space-y-3">
         {options.map((o, i) => (
@@ -185,11 +282,12 @@ export function VariantsEditor({
             className="inline-flex items-center gap-1.5 font-subhead text-sm font-semibold text-brand-black hover:underline"
           >
             <Plus className="size-4" aria-hidden="true" />
-            Add an Option
+            {options.length === 0 ? 'Add Sizes or Colours' : 'Add an Option'}
           </button>
         )}
       </div>
 
+      {!simple && (
       <div className="overflow-x-auto rounded-lg border border-charcoal/10">
         <table className="w-full min-w-[40rem] text-left">
           <thead className="bg-[#f5f5f7] font-subhead text-xs text-charcoal-soft">
@@ -198,9 +296,11 @@ export function VariantsEditor({
               <th className="px-2 py-2 font-semibold">
                 Price $<RequiredTag />
               </th>
-              <th className="px-2 py-2 font-semibold">
-                SKU<OptionalTag />
-              </th>
+              {showSku && (
+                <th className="px-2 py-2 font-semibold">
+                  SKU<OptionalTag />
+                </th>
+              )}
               <th className="px-2 py-2 font-semibold">Stock</th>
               <th className="px-2 py-2 font-semibold">Active</th>
               {productKind === 'physical' && usable.length > 0 && (
@@ -219,6 +319,7 @@ export function VariantsEditor({
                   </td>
                   <td className="px-2 py-2 w-32">
                     <input
+                      id={`variant-${i}-price`}
                       aria-label={`Price for ${label}`}
                       aria-required="true"
                       aria-invalid={error ? true : undefined}
@@ -235,15 +336,17 @@ export function VariantsEditor({
                       </p>
                     )}
                   </td>
-                  <td className="px-2 py-2 w-32">
-                    <input
-                      aria-label={`SKU for ${label}`}
-                      className={inputCls}
-                      maxLength={64}
-                      value={v.sku}
-                      onChange={(e) => updateRow(i, { sku: e.target.value })}
-                    />
-                  </td>
+                  {showSku && (
+                    <td className="px-2 py-2 w-32">
+                      <input
+                        aria-label={`SKU for ${label}`}
+                        className={inputCls}
+                        maxLength={64}
+                        value={v.sku}
+                        onChange={(e) => updateRow(i, { sku: e.target.value })}
+                      />
+                    </td>
+                  )}
                   <td className="px-2 py-2 w-44">
                     <div className="flex items-center gap-2">
                       <select
@@ -294,6 +397,7 @@ export function VariantsEditor({
           </tbody>
         </table>
       </div>
+      )}
       {errors.variants && (
         <p role="alert" className="font-body text-xs text-red-600">
           {errors.variants}
@@ -306,7 +410,7 @@ export function VariantsEditor({
         </p>
       )}
 
-      {tracksStock && (
+      {showLowStock && tracksStock && (
         <div className="space-y-1 max-w-xs">
           <label htmlFor="low_stock_threshold" className="block font-subhead text-sm font-semibold text-brand-black">
             Low Stock Alert
