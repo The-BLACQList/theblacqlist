@@ -55,12 +55,24 @@ export interface SaveEventRow {
   action: string | null
 }
 
+/**
+ * A meaningful action other than a save, for Weekly Meaningfully Active Users
+ * (ticket 369, habit plan B6): a receipt sent, a message sent, a saved list
+ * shopped or sent to the cart, a Shop My List run.
+ */
+export interface ActivityRow {
+  user_id: string | null
+  created_at: string
+}
+
 export interface KpiInput {
   subscriptions: SubscriptionRow[]
   claims: ClaimRow[]
   signups: SignupRow[]
   saves: SaveRow[]
   saveEvents: SaveEventRow[]
+  /** Receipts, messages and list use. Saves come from saveEvents. */
+  activity?: ActivityRow[]
   /** Testers (invites, tour enrollments, tester_link sign-ups) and admin/super_admin. */
   excludedUserIds: ReadonlySet<string>
 }
@@ -102,6 +114,7 @@ export const COLUMNS = [
   ...CHANNELS.map((c) => `signups_${c}` as const),
   'saves_net',
   'saves_gross',
+  'wmau',
 ] as const
 export type Column = (typeof COLUMNS)[number]
 
@@ -255,6 +268,10 @@ export function buildWeeklyKpis(input: KpiInput, opts: BuildOptions): KpiRow[] {
   const signups = input.signups.filter((u) => keep(u.user_id))
   const saves = input.saves.filter((s) => keep(s.user_id))
   const saveEvents = input.saveEvents.filter((e) => keep(e.user_id) && e.action === 'save')
+  // Signed-in actions only: an anonymous one can't be a member.
+  const meaningful: ActivityRow[] = [...saveEvents, ...(input.activity ?? [])].filter(
+    (a) => a.user_id !== null && keep(a.user_id)
+  )
 
   // Listings that ever paid for Starter, for claim → Starter.
   const paidListings = new Set(
@@ -330,6 +347,7 @@ export function buildWeeklyKpis(input: KpiInput, opts: BuildOptions): KpiRow[] {
       ...channelCells,
       saves_net: saves.filter((s) => inWeek(s.created_at, start)).length,
       saves_gross: saveEvents.filter((e) => inWeek(e.created_at, start)).length,
+      wmau: new Set(meaningful.filter((a) => inWeek(a.created_at, start)).map((a) => a.user_id)).size,
     }
   })
 }
@@ -348,6 +366,9 @@ export type Source =
   | 'tour_enrollments'
   | 'tester_invites'
   | 'user_roles'
+  | 'receipts'
+  | 'messages'
+  | 'list use events'
 
 const SUBSCRIPTION_COLUMNS: readonly Column[] = [
   'paying_starter',
@@ -381,7 +402,10 @@ const SPOILS: Record<Source, readonly Column[]> = {
   subscriptions: SUBSCRIPTION_COLUMNS,
   claims: ['claims_submitted', 'claims_approved', 'claim_to_starter_pct'],
   saves: ['saves_net'],
-  'save_toggled events': ['saves_gross'],
+  'save_toggled events': ['saves_gross', 'wmau'],
+  receipts: ['wmau'],
+  messages: ['wmau'],
+  'list use events': ['wmau'],
 }
 
 /** Replace every number that depends on a failed read with UNKNOWN. */
@@ -445,7 +469,7 @@ export function summaryLines(rows: KpiRow[], ctx: SummaryContext): string[] {
     }`
   )
   lines.push(
-    `Latest week ${last.week}: ${last.paying_starter} paying Starter, MRR (all paid plans) ${usd(last.mrr_usd)}, ${last.signups} sign-ups, ${last.claims_submitted} claims, ${last.saves_net} saves kept (${last.saves_gross} made).`
+    `Latest week ${last.week}: ${last.paying_starter} paying Starter, MRR (all paid plans) ${usd(last.mrr_usd)}, ${last.signups} sign-ups, ${last.claims_submitted} claims, ${last.saves_net} saves kept (${last.saves_gross} made), ${last.wmau} meaningfully active members.`
   )
   if (ctx.sourceErrors.length > 0) {
     lines.push(
@@ -458,6 +482,9 @@ export function summaryLines(rows: KpiRow[], ctx: SummaryContext): string[] {
   )
   lines.push(
     `- signups_social, _search, _referral, _partner, _direct, _other: UNKNOWN for weeks starting before ${SOURCE_CAPTURE_START} (source capture, #363). Before then only flyer and invite were recorded.`
+  )
+  lines.push(
+    `- wmau: Weekly Meaningfully Active Users, members with at least one save, receipt, message, saved list use or Shop My List run that week. List use is counted from the Shop launch; earlier weeks count the rest.`
   )
   lines.push(
     '- saves_net counts saves still kept today (unsaving deletes the row). saves_gross counts save clicks from events.'

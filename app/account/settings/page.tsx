@@ -1,3 +1,7 @@
+import Link from 'next/link'
+import { ChevronRight } from 'lucide-react'
+
+import { isFeatureEnabled } from '@/lib/env'
 import { createClient } from '@/lib/supabase/server'
 import { getRequestUser } from '@/lib/supabase/requestUser'
 import { wantsCountedEmail } from '@/lib/spend/receipt-emails'
@@ -26,6 +30,21 @@ export default async function AccountSettingsPage() {
   return (
     <AccountSettingsForm>
       <ReceiptEmailsSection initialOn={countedEmailsOn} />
+      {/* Ticket 361: the habit email switches live on their own page. */}
+      {isFeatureEnabled('habits') && (
+        <Link
+          href="/account/notifications"
+          className="flex items-center justify-between rounded-2xl border border-charcoal/10 bg-white p-6 hover:border-charcoal/30"
+        >
+          <span>
+            <span className="block font-headline text-lg text-brand-black">Notifications</span>
+            <span className="mt-1 block font-body text-xs text-charcoal-soft">
+              Pick the emails you want, like the Weekly Edit.
+            </span>
+          </span>
+          <ChevronRight className="size-5 shrink-0 text-charcoal-soft" aria-hidden="true" />
+        </Link>
+      )}
     </AccountSettingsForm>
   )
 }

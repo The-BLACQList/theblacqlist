@@ -1,11 +1,14 @@
 'use server'
 
+import { after } from 'next/server'
+
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { isFeatureEnabled } from '@/lib/env'
 import { assertCanPost } from '@/lib/account/standing'
 import { checkRateLimit } from '@/lib/security/rate-limit'
 import { trackServerEvent } from '@/lib/analytics/server'
 import { ANALYTICS_EVENTS } from '@/lib/analytics/constants'
+import { notifyBusinessReplied } from '@/lib/notify/businessReplied'
 import { MESSAGING_UNAVAILABLE_ERROR, SEND_RATE_LIMIT } from '@/lib/messaging/constants'
 import { isUuid, normalizeMessageBody, participantRole } from '@/lib/messaging/rules'
 import {
@@ -81,6 +84,20 @@ export async function sendMessageAction(_prev: SendMessageState, formData: FormD
     user_id: user.id,
     properties: { sender_role: role, source: 'thread' },
   })
+
+  // Ticket 366: an owner's reply may email the customer, if they asked for it.
+  // After the response, so the owner never waits on it; a failure only logs.
+  if (role === 'owner' && isFeatureEnabled('habits')) {
+    const customerUserId = conversation.customer_user_id
+    const listingId = conversation.listing_id
+    after(async () => {
+      try {
+        await notifyBusinessReplied(service, { conversationId, listingId, customerUserId })
+      } catch {
+        console.error(`[notify] business_replied failed for ${conversationId}`)
+      }
+    })
+  }
 
   revalidateConversation(conversationId)
   return { success: true, sentAt: new Date().toISOString() }

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import { EmailPreviewForm } from '@/components/admin/EmailPreviewForm'
+import { HabitEmailPreviews } from '@/components/admin/HabitEmailPreviews'
 
 export const metadata: Metadata = { title: 'Email Preview' }
 
@@ -31,6 +32,8 @@ export default function AdminEmailPreviewPage() {
       </div>
 
       <EmailPreviewForm />
+
+      <HabitEmailPreviews />
     </div>
   )
 }

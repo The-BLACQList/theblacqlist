@@ -106,6 +106,7 @@ export async function loadShellData(supabase: Client, user: User): Promise<Shell
       bookings: isFeatureEnabled('bookingRequests'),
       shop: isFeatureEnabled('marketplaceOpen'),
       collectiveSoon: isCovered('collective'),
+      habits: isFeatureEnabled('habits'),
     },
   }
 }
