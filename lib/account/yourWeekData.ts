@@ -1,7 +1,6 @@
 import 'server-only'
 
-import { homeCityFor } from '@/lib/account/homePlace'
-import { recommendCategoryIds, type CategoryRow } from '@/lib/account/recommend'
+import { memberHome, memberInterestCategories, memberSavedIds, memberTimezone } from '@/lib/account/memberReads'
 import {
   composeWeek,
   eventWhen,
@@ -172,24 +171,6 @@ async function readFeatured(supabase: Client, now: Date): Promise<WeekInput['fea
   )
 }
 
-async function readSavedIds(supabase: Client, userId: string): Promise<Set<string>> {
-  const { data, error } = await supabase.from('saves').select('listing_id').eq('user_id', userId).limit(1000)
-  if (error) return new Set()
-  return new Set((data ?? []).map((s) => s.listing_id).filter((id): id is string => !!id))
-}
-
-export async function readTimezone(supabase: Client, userId: string): Promise<string | null> {
-  const { data } = await supabase.from('notification_prefs').select('timezone').eq('user_id', userId).maybeSingle()
-  return data?.timezone ?? null
-}
-
-export async function readInterestCategories(supabase: Client, interests: string[]): Promise<Set<string>> {
-  if (interests.length === 0) return new Set()
-  const { data, error } = await supabase.from('categories').select('id, slug, parent_id').eq('is_active', true)
-  if (error) return new Set()
-  return new Set(recommendCategoryIds([], interests, (data ?? []) as CategoryRow[]))
-}
-
 const soft = <T,>(p: Promise<T>, empty: T): Promise<T> => p.catch(() => empty)
 
 /** This Week Near You for one member. Never throws. */
@@ -200,8 +181,8 @@ export async function loadYourWeek(
 ): Promise<YourWeek> {
   const now = opts.now ?? new Date()
   const [home, tz] = await Promise.all([
-    soft(homeCityFor(supabase, userId), { hasPlace: false, city: null }),
-    soft(readTimezone(supabase, userId), null),
+    soft(memberHome(supabase, userId), { hasPlace: false, city: null }),
+    soft(memberTimezone(supabase, userId), null),
   ])
   const window = weekWindow(now, tz)
   const cityId = home.city?.id ?? null
@@ -211,8 +192,8 @@ export async function loadYourWeek(
     cityId ? soft(readDeals(supabase, cityId, now), []) : [],
     cityId ? soft(readFresh(supabase, cityId, now), []) : [],
     soft(readFeatured(supabase, now), []),
-    soft(readSavedIds(supabase, userId), new Set<string>()),
-    soft(readInterestCategories(supabase, opts.interests), new Set<string>()),
+    soft(memberSavedIds(supabase, userId), []),
+    soft(memberInterestCategories(supabase, opts.interests), new Set<string>()),
   ])
   return composeWeek({
     userId,
@@ -224,7 +205,7 @@ export async function loadYourWeek(
     deals,
     fresh,
     featured,
-    savedIds,
+    savedIds: new Set(savedIds),
     interestCategoryIds,
   })
 }

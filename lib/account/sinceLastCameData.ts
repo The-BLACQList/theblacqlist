@@ -1,6 +1,6 @@
 import 'server-only'
 
-import { homeCityFor } from '@/lib/account/homePlace'
+import { memberHome, memberInterestCategories, memberSavedIds, memberTimezone } from '@/lib/account/memberReads'
 import {
   composeSince,
   NEW_PLACES_MAX,
@@ -10,7 +10,6 @@ import {
   type SinceLastCame,
   type VisitRow,
 } from '@/lib/account/sinceLastCame'
-import { readInterestCategories, readTimezone } from '@/lib/account/yourWeekData'
 import { isFeatureEnabled } from '@/lib/env'
 import { dealsAllowed, isLiveDeal, type DealStatus } from '@/lib/listings/deals'
 import { POST_ROW_COLS, postsSince, type PostRow } from '@/lib/listings/savedPosts'
@@ -51,17 +50,6 @@ async function readVisit(supabase: Client, userId: string): Promise<VisitRow | n
     .maybeSingle()
   if (error || !data) return null
   return data as unknown as VisitRow
-}
-
-async function readSavedIds(supabase: Client, userId: string): Promise<string[]> {
-  const { data, error } = await supabase
-    .from('saves')
-    .select('listing_id')
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(SAVED_MAX)
-  if (error) return []
-  return [...new Set((data ?? []).map((s) => s.listing_id).filter((id): id is string => !!id))]
 }
 
 async function readPosts(supabase: Client, savedIds: string[], from: Date, now: Date): Promise<SinceItem[]> {
@@ -219,10 +207,11 @@ export async function loadSinceLastCame(
   const now = opts.now ?? new Date()
   const [visit, savedIds, home, tz, categoryIds] = await Promise.all([
     soft(readVisit(supabase, userId), null),
-    soft(readSavedIds(supabase, userId), []),
-    soft(homeCityFor(supabase, userId), { hasPlace: false, city: null }),
-    soft(readTimezone(supabase, userId), null),
-    soft(readInterestCategories(supabase, opts.interests), new Set<string>()),
+    // The newest saves only: enough for anyone, short enough for one query.
+    soft(memberSavedIds(supabase, userId), []).then((ids) => ids.slice(0, SAVED_MAX)),
+    soft(memberHome(supabase, userId), { hasPlace: false, city: null }),
+    soft(memberTimezone(supabase, userId), null),
+    soft(memberInterestCategories(supabase, opts.interests), new Set<string>()),
   ])
   const window = visitWindow(visit, now)
   const [posts, deals, events, fresh] = await Promise.all([
