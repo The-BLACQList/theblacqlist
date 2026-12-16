@@ -81,6 +81,7 @@ const dollars = (cents: number) => (cents / 100).toFixed(2)
 export function ProductEditor({
   action,
   listings,
+  defaultListingId,
   product,
   options,
   variants,
@@ -89,6 +90,8 @@ export function ProductEditor({
   action: (prev: unknown, formData: FormData) => Promise<ProductActionState>
   /** Pages the seller can add to. A new product picks one; an existing one keeps its own. */
   listings: { id: string; name: string }[]
+  /** The page the seller came from, such as the sell page's Add Your First Product. */
+  defaultListingId?: string
   product?: EditorProduct
   options: EditorOption[]
   variants: EditorVariant[]
@@ -99,7 +102,9 @@ export function ProductEditor({
   const [archiving, startArchive] = useTransition()
   const [archiveError, setArchiveError] = useState<string | null>(null)
 
-  const [listingId, setListingId] = useState(product?.listing_id ?? (listings.length === 1 ? listings[0]!.id : ''))
+  const [listingId, setListingId] = useState(
+    product?.listing_id ?? defaultListingId ?? (listings.length === 1 ? listings[0]!.id : '')
+  )
   const [kind, setKind] = useState<'physical' | 'digital'>(product?.product_kind ?? 'physical')
   const [department, setDepartment] = useState(product?.department ?? '')
   const [productType, setProductType] = useState(product?.product_type ?? '')

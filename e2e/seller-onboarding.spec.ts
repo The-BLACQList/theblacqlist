@@ -107,13 +107,16 @@ test.describe('sell in the shop', () => {
     await expect(step('agreement')).toHaveAttribute('data-sell-state', 'done')
     await expect(page.getByTestId('sell-progress')).toHaveText('1 of 5 Done')
 
-    // 3. Shipping.
+    // 3. Shipping. Payouts is the open step now, so the later ones are folded.
+    await expect(step('shipping').locator('details')).not.toHaveAttribute('open', '')
+    await page.getByTestId('sell-step-toggle-shipping').click()
     const shipping = page.getByTestId('sell-shipping-form')
     await shipping.locator('input[name="base"]').fill('6')
     await shipping.getByRole('button', { name: 'Save Shipping' }).click()
     await expect(step('shipping')).toHaveAttribute('data-sell-state', 'done')
 
     // 4. Returns.
+    await page.getByTestId('sell-step-toggle-returns').click()
     const returns = page.getByTestId('sell-returns-form')
     await returns.locator('input[value="30_days"]').check()
     await returns.getByRole('button', { name: 'Save Return Policy' }).click()
@@ -127,6 +130,10 @@ test.describe('sell in the shop', () => {
       .single()
     expect(row).toMatchObject({ return_policy: '30_days', stripe_account_id: null })
     expect((row as { agreement_version: string }).agreement_version).toMatch(/^draft-/)
+
+    // The done steps fold; payouts stays open.
+    await expect(step('shipping').locator('details')).not.toHaveAttribute('open', '')
+    await expect(step('payouts').locator('details')).toHaveAttribute('open', '')
 
     // 2. Payouts with Stripe: the hosted onboarding opens.
     await page.getByTestId('sell-payouts-form').getByRole('button', { name: 'Set Up Payouts With Stripe' }).click()

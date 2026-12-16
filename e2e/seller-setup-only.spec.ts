@@ -130,8 +130,11 @@ test.describe('sellers first: seller setup open, Shop closed', () => {
     await agreement.getByRole('button', { name: 'Accept and Continue' }).click()
     await expect(page.locator('[data-sell-step="agreement"]')).toHaveAttribute('data-sell-state', 'done')
 
-    await page.goto('/dashboard/products/new')
+    // Add Your First Product opens the editor with this page already picked.
+    await page.getByTestId('sell-step-toggle-product').click()
+    await page.getByRole('link', { name: 'Add Your First Product' }).click()
+    await page.waitForURL(/\/dashboard\/products\/new\?listing=/)
     expect(page.url(), 'seller setup must open the editor').toContain('/dashboard/products/new')
-    await expect(page.getByRole('combobox', { name: 'Page', exact: true })).toBeVisible()
+    await expect(page.getByRole('combobox', { name: 'Page', exact: true })).toHaveValue(listingId!)
   })
 })

@@ -14,11 +14,16 @@ import { growthIsOpen, marketplaceAllowances } from '@/lib/marketplace/entitleme
 
 export const metadata: Metadata = { title: 'New Product | Dashboard' }
 
-export default async function NewProductPage() {
+interface Props {
+  searchParams: Promise<{ listing?: string }>
+}
+
+export default async function NewProductPage({ searchParams }: Props) {
   // Ticket 222: the editor writes the cart catalog, so it waits for the cart.
   if (!sellingOpen()) redirect('/dashboard/products')
 
   const owner = await requireOwner()
+  const { listing: wanted } = await searchParams
   const supabase = await createClient()
 
   // `tier` rides along because the marketplace allowance is per listing.
@@ -79,6 +84,7 @@ export default async function NewProductPage() {
               <ProductEditor
                 action={createProductAction}
                 listings={eligible}
+                defaultListingId={eligible.some((l) => l.id === wanted) ? wanted : undefined}
                 options={[]}
                 variants={[]}
                 shippingProfiles={profiles ?? []}
