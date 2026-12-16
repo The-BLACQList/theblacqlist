@@ -14,6 +14,7 @@ import { HERO_COPY, PAGE_COPY } from '@/components/marketplace/product/copy'
 import { Gallery } from '@/components/marketplace/product/Gallery'
 import { MeetMakerLink } from '@/components/marketplace/product/MeetMakerLink'
 import { ProductWhereToBuy } from '@/components/marketplace/product/ProductWhereToBuy'
+import { SaveItemButton } from '@/components/marketplace/saves/SaveItemButton'
 import { UnavailableProduct } from '@/components/marketplace/product/UnavailableProduct'
 import { ANALYTICS_EVENTS } from '@/lib/analytics/constants'
 import { trackServerEvent } from '@/lib/analytics/server'
@@ -193,7 +194,10 @@ function SellerProduct({ product, signedIn, pageUrl }: { product: SellerPage; si
       <Breadcrumb department={product.department} name={product.name} />
       <ProductLayout gallery={<Gallery photos={product.images} name={product.name} />}>
         <div className="space-y-2">
-          <h1 className="font-headline text-3xl leading-tight text-brand-black md:text-4xl">{product.name}</h1>
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="font-headline text-3xl leading-tight text-brand-black md:text-4xl">{product.name}</h1>
+            <SaveItemButton kind="seller" id={product.id} name={product.name} variant="page" />
+          </div>
           <MadeBy brand={product.shop.name} city={product.shop.city} maker={maker} />
         </div>
         <BuyBox
@@ -250,10 +254,13 @@ function DirectoryProduct({ product, pageUrl }: { product: DirectoryPage; pageUr
       <Breadcrumb department={product.department} name={product.name} />
       <ProductLayout gallery={<Gallery photos={photos} name={product.name} />}>
         <div className="space-y-2">
-          <h1 className="font-headline text-3xl leading-tight text-brand-black md:text-4xl">
-            {product.name}
-            {product.sizeText && <span className="block font-body text-base font-normal text-charcoal-soft md:text-lg">{product.sizeText}</span>}
-          </h1>
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="font-headline text-3xl leading-tight text-brand-black md:text-4xl">
+              {product.name}
+              {product.sizeText && <span className="block font-body text-base font-normal text-charcoal-soft md:text-lg">{product.sizeText}</span>}
+            </h1>
+            <SaveItemButton kind="directory" id={product.id} name={product.name} variant="page" />
+          </div>
           <MadeBy brand={brand.name} city={city} maker={maker} />
         </div>
         <div className="rounded-2xl bg-white p-5 ring-1 ring-charcoal/10">
