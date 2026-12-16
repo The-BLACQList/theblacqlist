@@ -6,6 +6,7 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { getRequestUser } from '@/lib/supabase/requestUser'
 import { buildEntityUrl } from '@/lib/listings/url'
+import { homeCityFor } from '@/lib/account/homePlace'
 import { isFeatureEnabled } from '@/lib/env'
 import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
 import { homeCityFirst, recommendCategoryIds, type CategoryRow } from '@/lib/account/recommend'
@@ -42,13 +43,14 @@ export default async function RecommendedPage() {
   let homeCityId: string | null = null
   let categoryIds = savedCategoryIds
   if (useAccountHome) {
-    const [profileRead, categoriesRead] = await Promise.all([
-      supabase.from('profiles').select('city_id').eq('id', user.id).maybeSingle(),
+    // Ticket 380: city_id, else the nearest active city to the saved place.
+    const [home, categoriesRead] = await Promise.all([
+      homeCityFor(supabase, user.id),
       interests.length > 0
         ? supabase.from('categories').select('id, slug, parent_id').eq('is_active', true)
         : Promise.resolve({ data: [] as CategoryRow[], error: null }),
     ])
-    homeCityId = profileRead.error ? null : (profileRead.data?.city_id ?? null)
+    homeCityId = home.city?.id ?? null
     categoryIds = recommendCategoryIds(
       savedCategoryIds,
       interests,

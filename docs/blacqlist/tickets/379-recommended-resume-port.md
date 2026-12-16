@@ -1,6 +1,6 @@
 # Ticket 379: Recommended and Pick Up Where You Left Off Come to Main (H2)
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #597 `5dffe6ab` 2026-12-16
 **Depends on:** 362, 363 (merged on `staging/shop`), 378.
 **Gates:** behind the new flag `FEATURE_ACCOUNT_HOME`. It is not in `CLOSED_BY_DEFAULT`, so it is on in Preview (for the founder's look) and off in Production until the founder says yes. It sends no email.
 **Decision record:** founder, 2026-12-16 (My Account workshop). Plan: `docs/blacqlist/product/account-home-plan.md`, ticket H2.
