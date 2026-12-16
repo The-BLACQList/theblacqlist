@@ -20,7 +20,12 @@ import {
 import { isFeatureEnabled } from '@/lib/env'
 import { lastFullWeekStart } from '@/lib/featured/buckets'
 import { buildEntityUrl } from '@/lib/listings/url'
+import { easternDate } from '@/lib/marketplace/orders/businessDays'
 import { newSinceSeen } from '@/lib/marketplace/savedLists/server'
+import { sellingOpen } from '@/lib/marketplace/sellerAccess'
+import { canSellFrom } from '@/lib/marketplace/sellerSetup'
+import { PAID_ORDER_STATUSES } from '@/lib/marketplace/sellerShopHome'
+import { shopWeek, type ShopWeekProduct } from '@/lib/notify/ownerShopWeek'
 import { readItems } from '@/lib/marketplace/savedLists/shared'
 import { localClock, type LocalClock } from '@/lib/notify/clock'
 import { habitFooter, habitLink, postalAddress } from '@/lib/notify/footer'
@@ -449,7 +454,50 @@ export async function buildOwnerNote(service: Service, ownerId: string, now: Dat
     stats: counts ? { views: counts.views, saves: counts.saves } : null,
     waiting,
     oneThing: { label: one.label, detail: one.detail, href: habitLink(one.href, 'owner_weekly') },
+    shop: await readShopWeek(service, page, now),
   }
+}
+
+/**
+ * Shop round 2, 2c: the Your Shop part for a page that sells. The same reads
+ * as Shop Home (app/dashboard/shop/page.tsx). A failed read leaves the part
+ * out rather than saying the wrong thing.
+ */
+async function readShopWeek(service: Service, page: OwnerPage, now: Date) {
+  if (!sellingOpen() || !canSellFrom(page)) return null
+  const paid = [...PAID_ORDER_STATUSES]
+  const weekAgo = new Date(now.getTime() - WEEK_MS).toISOString()
+  const [products, toShip, sales] = await Promise.all([
+    service
+      .from('marketplace_products')
+      .select('id, name, product_variants(stock_mode, quantity, low_stock_threshold, is_active)')
+      .eq('listing_id', page.id)
+      .eq('status', 'active'),
+    service
+      .from('seller_orders')
+      .select('ship_by, revised_ship_by, orders!inner(status)')
+      .eq('listing_id', page.id)
+      .eq('fulfillment_status', 'to_ship')
+      .in('orders.status', paid)
+      .limit(500),
+    service
+      .from('seller_orders')
+      .select('items_cents, shipping_cents, refunded_cents, tax_cents, orders!inner(status, paid_at)')
+      .eq('listing_id', page.id)
+      .in('orders.status', paid)
+      .gte('orders.paid_at', weekAgo)
+      .limit(1000),
+  ])
+  if (products.error || toShip.error || sales.error) return null
+  type SaleRow = { items_cents: number; shipping_cents: number; refunded_cents: number; tax_cents: number; orders: { paid_at: string | null } }
+  return shopWeek({
+    products: (products.data ?? []) as unknown as ShopWeekProduct[],
+    toShip: (toShip.data ?? []) as unknown as { ship_by: string | null; revised_ship_by: string | null }[],
+    sales: ((sales.data ?? []) as unknown as SaleRow[]).map((r) => ({ ...r, paid_at: r.orders.paid_at })),
+    now,
+    today: easternDate(now),
+    link: (path) => habitLink(path, 'owner_weekly'),
+  })
 }
 
 // ─── The run ─────────────────────────────────────────────────────────────────

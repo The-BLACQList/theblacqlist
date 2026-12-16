@@ -142,6 +142,21 @@ export const MIN_EDIT_SECTIONS = 2
 
 // ─── The owner's weekly note ────────────────────────────────────────────────
 
+/** Shop round 2, 2c: the Your Shop part, for a page that sells (lib/notify/ownerShopWeek.ts). */
+export interface OwnerShopWeek {
+  toShip: number
+  /** When the first one is due, as Shop Home says it: "Ship by Tomorrow". */
+  firstShip: string | null
+  sales: { orders: number; total: string }
+  low: { name: string; left: number; href: string }[]
+  moreLow: number
+  soldOut: { name: string; href: string }[]
+  moreSoldOut: number
+  ordersHref: string
+  lowHref: string
+  soldOutHref: string
+}
+
 export interface OwnerWeeklyData {
   pageName: string
   /** Last 7 days. Null on a plan without numbers, or when the read failed. */
@@ -150,6 +165,8 @@ export interface OwnerWeeklyData {
   waiting: { label: string; detail: string; href: string }[]
   /** One Thing Today, as Business Home picks it. */
   oneThing: { label: string; detail: string; href: string }
+  /** Null or left out when the page doesn't sell, or the shop had a quiet week. */
+  shop?: OwnerShopWeek | null
 }
 
 export const ownerWeeklySubject = (pageName: string) => `Your Week on The BLACQList: ${pageName}`
@@ -180,6 +197,8 @@ export function OwnerWeeklyEmail({
         </Section>
       ) : null}
 
+      {data.shop ? <ShopWeekSection shop={data.shop} /> : null}
+
       {data.waiting.length > 0 ? (
         <Section>
           <H>Waiting for You</H>
@@ -194,6 +213,49 @@ export function OwnerWeeklyEmail({
         <Item href={data.oneThing.href} title={data.oneThing.label} note={data.oneThing.detail} />
       </Section>
     </HabitLayout>
+  )
+}
+
+function ShopWeekSection({ shop }: { shop: OwnerShopWeek }) {
+  return (
+    <>
+      {shop.toShip > 0 || shop.sales.orders > 0 ? (
+        <Section>
+          <H>Your Shop</H>
+          {shop.toShip > 0 ? (
+            <Item
+              href={shop.ordersHref}
+              title={`${plural(shop.toShip, 'Order', 'Orders')} to Ship`}
+              note={shop.firstShip ?? undefined}
+            />
+          ) : null}
+          {shop.sales.orders > 0 ? (
+            <Item title={`${plural(shop.sales.orders, 'Sale', 'Sales')} This Week`} note={shop.sales.total} />
+          ) : null}
+        </Section>
+      ) : null}
+
+      {shop.low.length > 0 ? (
+        <Section>
+          <H>Running Low</H>
+          {shop.low.map((p) => (
+            <Item key={p.href} href={p.href} title={p.name} note={p.left === 1 ? '1 left' : `${p.left} left`} />
+          ))}
+          {shop.moreLow > 0 ? <Item href={shop.lowHref} title={`See ${shop.moreLow} More Running Low`} /> : null}
+        </Section>
+      ) : null}
+
+      {shop.soldOut.length > 0 ? (
+        <Section>
+          <H>Sold Out</H>
+          <P>Shoppers can&apos;t buy these until you add stock. Restock or archive them.</P>
+          {shop.soldOut.map((p) => (
+            <Item key={p.href} href={p.href} title={p.name} />
+          ))}
+          {shop.moreSoldOut > 0 ? <Item href={shop.soldOutHref} title={`See ${shop.moreSoldOut} More Sold Out`} /> : null}
+        </Section>
+      ) : null}
+    </>
   )
 }
 

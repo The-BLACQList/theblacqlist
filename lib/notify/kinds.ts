@@ -65,7 +65,7 @@ export const PREF_COPY: Record<NotifyPref, { label: string; hint: string; ownerO
   },
   owner_weekly: {
     label: 'Your Weekly Business Note',
-    hint: 'Thursday morning: your views and saves for the week, and one thing to try.',
+    hint: 'Thursday morning: your views and saves for the week, orders to ship and items running low, and one thing to try.',
     ownerOnly: true,
   },
   list_alerts: {
