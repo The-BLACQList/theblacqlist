@@ -239,6 +239,7 @@ describe('getEnabledFeatures', () => {
   it('lists every flag but the closed-by-default ones in a bare preview deployment', async () => {
     const { getEnabledFeatures } = await loadEnv({ VERCEL_ENV: 'preview' })
     expect(getEnabledFeatures().sort()).toEqual([
+      'accountForYou',
       'accountHome',
       'aiBeta',
       'coupons',

@@ -64,6 +64,7 @@ export const TESTER_FLYER_CODE = process.env.TESTER_FLYER_CODE ?? ''
 // 'force-dynamic'` — or read the flag somewhere already dynamic (a route
 // handler, a server action, or a request-scoped Server Component).
 export type FeatureFlag =
+  | 'accountForYou'
   | 'accountHome'
   | 'aiAssistant'
   | 'aiBeta'
@@ -141,6 +142,13 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // takes the default: on in Preview for the founder's look, off in
   // Production until the founder says yes.
   accountHome: 'FEATURE_ACCOUNT_HOME',
+  // My Account round 2 for members (tickets 385 on, account-for-you plan
+  // 2026-12-16, Direction B): Picked for You This Week in large cards, Tune
+  // Your Picks, Your Places Updated and the new order. Off, My Account is the
+  // accountHome page. Its own switch because accountHome is already on in
+  // Production. No email, no model: the default (on in Preview, off in
+  // Production until the founder says yes).
+  accountForYou: 'FEATURE_ACCOUNT_FOR_YOU',
   // The habit features (ticket 361 on, Shop launch plan 2026-12-15): the
   // Notifications page, the opt-in cards, and every habit email and alert
   // (Weekly Edit, owner weekly note, saved-list alerts, A Business Replied,
