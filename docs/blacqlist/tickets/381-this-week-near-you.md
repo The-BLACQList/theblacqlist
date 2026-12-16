@@ -1,6 +1,6 @@
 # Ticket 381: This Week Near You (H4)
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #599 `627d4a43`
 **Depends on:** 379 (`FEATURE_ACCOUNT_HOME`), 380 (home city).
 **Gates:** behind `FEATURE_ACCOUNT_HOME` (on in Preview, off in Production until the founder says yes). Members only; owners' page is unchanged. No migration, no email.
 **Decision record:** founder, 2026-12-16 (My Account workshop): "This Week Near You" leads, large cards, "plan week to week for the user". Plan: `docs/blacqlist/product/account-home-plan.md`, ticket H4.

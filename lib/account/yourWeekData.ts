@@ -178,12 +178,12 @@ async function readSavedIds(supabase: Client, userId: string): Promise<Set<strin
   return new Set((data ?? []).map((s) => s.listing_id).filter((id): id is string => !!id))
 }
 
-async function readTimezone(supabase: Client, userId: string): Promise<string | null> {
+export async function readTimezone(supabase: Client, userId: string): Promise<string | null> {
   const { data } = await supabase.from('notification_prefs').select('timezone').eq('user_id', userId).maybeSingle()
   return data?.timezone ?? null
 }
 
-async function readInterestCategories(supabase: Client, interests: string[]): Promise<Set<string>> {
+export async function readInterestCategories(supabase: Client, interests: string[]): Promise<Set<string>> {
   if (interests.length === 0) return new Set()
   const { data, error } = await supabase.from('categories').select('id, slug, parent_id').eq('is_active', true)
   if (error) return new Set()
