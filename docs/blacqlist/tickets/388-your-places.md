@@ -1,6 +1,6 @@
 # Ticket 388: Your Places, Updated (My Account Round 2)
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged (#611 `3a12821b`)
 **Depends on:** 382 (Since You Last Came: the news and the visit window), 385/386 (the For You page).
 **Gates:** `FEATURE_ACCOUNT_FOR_YOU`, on top of `FEATURE_ACCOUNT_HOME`; members only. It is on in Preview and off in Production until the founder says yes. No migration.
 **Decision record:** founder, 2026-12-16, My Account visual workshop (https://claude.ai/artifact/TEQgeEpuGkTaZFA8zbhQ5K): Direction B, Magazine Rows, wide cards.
@@ -29,6 +29,10 @@ Saved places and their news sat in two blocks: Since You Last Came (a list) and 
 ## Out of Scope
 
 - The greeting chips, the resume strip restyle, Because You Looked at, the week row and the tiles: 389.
+
+## Next
+
+389: The For You Page (the light greeting and chips, Pick Up Where You Left Off, Because You Looked at, This Week Near You as a row, the tiles, the final order).
 
 ## Tests
 

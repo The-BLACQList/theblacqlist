@@ -31,6 +31,27 @@ function readDraft(): boolean {
 }
 
 /**
+ * Ticket 389: the Add Your Business draft as one line, over the Pick Up strip
+ * on the For You page. No draft in this browser, nothing.
+ */
+export function BusinessDraftLink() {
+  const draft = useSyncExternalStore(noSubscribe, readDraft, () => false)
+  if (!draft) return null
+  return (
+    <Link
+      href="/add-business"
+      className="flex min-h-11 items-center gap-3 rounded-[6px] border border-hairline bg-white px-4 py-3 hover:border-gold"
+    >
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-subhead text-sm font-semibold text-brand-black">Finish Adding Your Business</span>
+        <span className="block font-body text-xs text-charcoal-soft">Your answers are saved on this device.</span>
+      </span>
+      <ChevronRight className="size-4 shrink-0 text-charcoal-soft" aria-hidden="true" />
+    </Link>
+  )
+}
+
+/**
  * Ticket 363: Pick Up Where You Left Off. The server sends what it found;
  * this adds the Add Your Business draft kept in the browser. Nothing to pick
  * up, no card.

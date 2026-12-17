@@ -107,8 +107,11 @@ describe('on the page', () => {
   const forYouReturn = src.slice(src.indexOf('if (forYou) {'), src.indexOf('if (memberHome) {'))
 
   it('sits right under the picks, only while the member has fewer than 3 interests', () => {
-    expect(forYouReturn).toMatch(
-      /<PicksIsland[^\n]*\n\s*<\/Suspense>\n\s*\{interests\.length < TUNE_UNTIL && <TuneChips initial=\{interests\} \/>\}/
+    // 389: the For You page moved into ForYouHome; Tune still sits right under the picks.
+    const home = readFileSync(path.resolve(__dirname, '..', 'components/account/forYou/ForYouHome.tsx'), 'utf8')
+    expect(forYouReturn).toContain('<ForYouHome')
+    expect(home).toMatch(
+      /<PicksIsland[^\n]*\n\s*<\/Suspense>\n\s*<\/div>\n\s*\{interests\.length < TUNE_UNTIL && \(\s*<div id="tune-picks"[^>]*>\s*<TuneChips initial=\{interests\} \/>/
     )
     expect(src).not.toMatch(/memberHome\) \{[\s\S]*<TuneChips/)
   })

@@ -3,7 +3,7 @@ import { after } from 'next/server'
 import { YourPlaces } from '@/components/account/forYou/YourPlaces'
 import { Skeleton } from '@/components/ui/skeleton'
 import { bumpVisit } from '@/lib/account/sinceLastCameData'
-import { loadYourPlaces } from '@/lib/account/yourPlacesData'
+import { interestsKey, placesFor } from '@/lib/account/forYouReads'
 import { createServiceClient, type createClient } from '@/lib/supabase/server'
 
 // Ticket 388 (My Account round 2): Your Places, Updated streams in behind its
@@ -25,7 +25,7 @@ export async function YourPlacesIsland({
   interests: string[]
   savedCount: number
 }) {
-  const data = await loadYourPlaces(supabase, userId, { interests })
+  const data = await placesFor(supabase, userId, interestsKey(interests))
   after(() => bumpVisit(createServiceClient(), userId))
   return <YourPlaces data={data} savedCount={savedCount} />
 }
