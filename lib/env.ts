@@ -74,6 +74,7 @@ export type FeatureFlag =
   | 'collectiveOpen'
   | 'coupons'
   | 'earnedFeatured'
+  | 'fillFromSite'
   | 'habits'
   | 'happeningNow'
   | 'jobsOpen'
@@ -249,6 +250,12 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // ever fetched. The default (on in preview, off in production) lets it be
   // reviewed on Previews; production waits for the privacy policy update.
   siteImport: 'FEATURE_SITE_IMPORT',
+  // Gates the Fill Your Page From Your Website card (ticket 392): above the
+  // strength meter on the edit page, and on a new page's finish page when step
+  // 0 wasn't used. Off, only the slim import bar shows. `?fill=1` (the claim
+  // email's link) opens the import sheet either way. Default: on in preview,
+  // off in production until the founder says yes.
+  fillFromSite: 'FEATURE_FILL_FROM_SITE',
   // Gates the first-visit site tour (ticket 280): the welcome, the steps, the
   // Take the Tour links and the date on the account. Off, nothing mounts.
   // Closed by default on EVERY deployment (see CLOSED_BY_DEFAULT): it opens on
