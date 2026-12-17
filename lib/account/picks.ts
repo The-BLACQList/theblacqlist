@@ -28,6 +28,8 @@ export const PERSONAL_MAX = 3
 export const PER_REASON = 2
 /** Saved and viewed places that anchor a "Because You…" reason. */
 export const ANCHORS = 3
+/** Tune Your Picks shows until a member has this many interests (387; founder, 16 Dec workshop). */
+export const TUNE_UNTIL = 3
 
 export type PickReasonKind = 'saved' | 'viewed' | 'interest' | 'new' | 'popular' | 'featured'
 

@@ -1,6 +1,6 @@
 # Ticket 386: Your Pick This Week and More Picks for You (My Account Round 2)
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #609 `e5eed746` (2026-12-16)
 **Depends on:** 385 (the picks engine, `lib/account/picks.ts` and `picksData.ts`).
 **Gates:** `FEATURE_ACCOUNT_FOR_YOU`, on top of `FEATURE_ACCOUNT_HOME`; members only. It is on in Preview and off in Production until the founder says yes. No migration, no email, no new reads.
 **Decision record:** founder, 2026-12-16, My Account visual workshop (https://claude.ai/artifact/TEQgeEpuGkTaZFA8zbhQ5K): Direction B, Magazine Rows, with wide cards. Plan: `docs/blacqlist/product/account-for-you-plan.md`.

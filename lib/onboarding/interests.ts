@@ -45,3 +45,8 @@ export function readSavedInterests(raw: unknown, limit = 4): { slug: string; lab
   }
   return out
 }
+
+/** Tune Your Picks (387): turn one interest on or off, keeping the order they were picked in. */
+export function toggleInterest(list: readonly string[], slug: string): string[] {
+  return list.includes(slug) ? list.filter((s) => s !== slug) : [...list, slug]
+}
