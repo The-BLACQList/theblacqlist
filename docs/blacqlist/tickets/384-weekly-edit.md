@@ -1,6 +1,6 @@
 # Ticket 384: The Weekly Edit on the Shared Builder (H7)
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #604 `092929ec` (2026-12-16)
 **Depends on:** 361 and 378 (prefs, sends, footer, notify cron), 368 (the Thursday emails, on `staging/shop`), 381 (This Week Near You), 382 (Since You Last Came).
 **Gates:** behind `FEATURE_HABITS`, off in Production. Nothing sends until the founder OKs the copy in `/admin/email-preview` (GATE-COMMS) and the flag, `EMAIL_PREFS_SECRET` and `SENDER_POSTAL_ADDRESS` are set. Opt-in: only members who turn on the Weekly Edit or the weekly business note. No migration.
 **Decision record:** founder, 2026-12-14: D5, Thursday around 8am local. Founder, 2026-12-16 (My Account workshop): "plan week to week for the user"; one weekly builder shared by the page and the Edit. Plan: `docs/blacqlist/product/account-home-plan.md`, ticket H7.
