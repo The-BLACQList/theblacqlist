@@ -13,12 +13,13 @@
 // founder's "New in Atlanta" / "Popular" picks always show when there are
 // any. A new member with nothing saved still gets five from the generic
 // reasons. Never a place they saved, never one place twice. The picks are
-// fixed for the member for the ISO week (new picks every Thursday is the
-// page's promise; the seed turns over on Monday, the Edit goes out Thursday).
+// fixed for the member for a pick week, Thursday to Wednesday in their own
+// time zone (386): "New Picks Every Thursday" on the page, the same morning
+// the Weekly Edit goes out.
 // The reads are picksData.ts; everything here is pure.
 // =============================================================================
 
-import { seededIndex } from '@/lib/account/yourWeek'
+import { seededIndex, weekWindow } from '@/lib/account/yourWeek'
 
 export const PICKS = 5
 /** At most this many of the five carry a personal reason. */
@@ -68,7 +69,7 @@ export interface PickInterest {
 
 export interface PicksInput {
   userId: string
-  /** "2026-W51" */
+  /** The pick week, from pickWeekOf: "2026-W51". */
   isoWeek: string
   city: { id: string; name: string } | null
   savedIds: ReadonlySet<string>
@@ -103,6 +104,16 @@ export function reasonText(kind: PickReasonKind, subject: string | null): string
     case 'featured':
       return 'Featured This Week'
   }
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+
+/**
+ * The pick week's key (386): the ISO week of three days ago, local, so it turns
+ * over at midnight between Wednesday and Thursday in the member's zone.
+ */
+export function pickWeekOf(now: Date, timezone: string | null | undefined): string {
+  return weekWindow(new Date(now.getTime() - 3 * DAY_MS), timezone).isoWeek
 }
 
 /** A stable order for the week: sorted by id, then a seeded shuffle. */

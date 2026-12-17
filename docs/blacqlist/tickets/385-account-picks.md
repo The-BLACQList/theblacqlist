@@ -1,6 +1,6 @@
 # Ticket 385: Picked for You This Week, the Engine (My Account Round 2)
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #608 `c08a3606` (2026-12-16)
 **Depends on:** 379 (Recommended from interests and home city), 380 (home city), 381 (`yourWeek.ts`: `seededIndex`, `weekWindow`, the fresh and Featured reads).
 **Gates:** the new flag `FEATURE_ACCOUNT_FOR_YOU`. It follows the default: on in Preview, off in Production until the founder says yes. Nothing reads the engine yet; 386 puts it on the page. No migration, no email, no model.
 **Decision record:** founder, 2026-12-16, My Account visual workshop (https://claude.ai/artifact/TEQgeEpuGkTaZFA8zbhQ5K): Direction B, Magazine Rows; keep the generic reasons ("New in Atlanta", "Popular", "Featured") next to the personal ones. Plan: `docs/blacqlist/product/account-for-you-plan.md`.

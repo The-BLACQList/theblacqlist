@@ -1,9 +1,9 @@
 import 'server-only'
 
 import { memberHome, memberSavedIds, memberTimezone } from '@/lib/account/memberReads'
-import { ANCHORS, composePicks, type PickAnchor, type PickInterest, type PickPlace, type PicksResult } from '@/lib/account/picks'
+import { ANCHORS, composePicks, pickWeekOf, type PickAnchor, type PickInterest, type PickPlace, type PicksResult } from '@/lib/account/picks'
 import { homeCityFirst, recommendCategoryIds, type CategoryRow } from '@/lib/account/recommend'
-import { weekWindow, type WeekCard } from '@/lib/account/yourWeek'
+import type { WeekCard } from '@/lib/account/yourWeek'
 import { readFeatured, readFresh } from '@/lib/account/yourWeekData'
 import { ANALYTICS_EVENTS } from '@/lib/analytics/constants'
 import { resolveMediaPath } from '@/lib/listings/coverImage'
@@ -182,7 +182,7 @@ export async function loadPicks(
   try {
     return composePicks({
       userId,
-      isoWeek: weekWindow(now, tz).isoWeek,
+      isoWeek: pickWeekOf(now, tz),
       city,
       savedIds,
       saved,
