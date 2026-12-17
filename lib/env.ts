@@ -64,6 +64,7 @@ export const TESTER_FLYER_CODE = process.env.TESTER_FLYER_CODE ?? ''
 // 'force-dynamic'` — or read the flag somewhere already dynamic (a route
 // handler, a server action, or a request-scoped Server Component).
 export type FeatureFlag =
+  | 'accountForYou'
   | 'accountHome'
   | 'aiAssistant'
   | 'aiBeta'
@@ -74,6 +75,7 @@ export type FeatureFlag =
   | 'collectiveOpen'
   | 'coupons'
   | 'earnedFeatured'
+  | 'fillFromSite'
   | 'habits'
   | 'happeningNow'
   | 'jobsOpen'
@@ -149,6 +151,13 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // takes the default: on in Preview for the founder's look, off in
   // Production until the founder says yes.
   accountHome: 'FEATURE_ACCOUNT_HOME',
+  // My Account round 2 for members (tickets 385 on, account-for-you plan
+  // 2026-12-16, Direction B): Picked for You This Week in large cards, Tune
+  // Your Picks, Your Places Updated and the new order. Off, My Account is the
+  // accountHome page. Its own switch because accountHome is already on in
+  // Production. No email, no model: the default (on in Preview, off in
+  // Production until the founder says yes).
+  accountForYou: 'FEATURE_ACCOUNT_FOR_YOU',
   // The habit features (ticket 361 on, Shop launch plan 2026-12-15): the
   // Notifications page, the opt-in cards, and every habit email and alert
   // (Weekly Edit, owner weekly note, saved-list alerts, A Business Replied,
@@ -257,6 +266,12 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // ever fetched. The default (on in preview, off in production) lets it be
   // reviewed on Previews; production waits for the privacy policy update.
   siteImport: 'FEATURE_SITE_IMPORT',
+  // Gates the Fill Your Page From Your Website card (ticket 392): above the
+  // strength meter on the edit page, and on a new page's finish page when step
+  // 0 wasn't used. Off, only the slim import bar shows. `?fill=1` (the claim
+  // email's link) opens the import sheet either way. Default: on in preview,
+  // off in production until the founder says yes.
+  fillFromSite: 'FEATURE_FILL_FROM_SITE',
   // Gates the first-visit site tour (ticket 280): the welcome, the steps, the
   // Take the Tour links and the date on the account. Off, nothing mounts.
   // Closed by default on EVERY deployment (see CLOSED_BY_DEFAULT): it opens on

@@ -114,7 +114,9 @@ const STATIC: Record<Exclude<OwnerHelpTopic, 'plans'>, string> = {
     'Nothing goes on your page or gets sent by itself: you read it, choose Use this or set it aside, and only your own Save or Send puts it live. The more your page says, the better it writes.',
   ].join(' '),
   import_site: [
-    'Import from my website, at the top of Edit content, reads your site and shows what it found next to what your page has now: name, About, phone, email, address, hours, social links and photos.',
+    'Your website can fill in your page in two places.',
+    'Starting a new page? The first step of Add Your Business (/add-business?as=business) asks for your website and fills in what it finds.',
+    'Already have a page? Import from My Website, on your page\'s Edit page under the page strength meter, reads your site and shows what it found next to what your page has now: name, About, phone, email, address, hours, social links and photos.',
     'Tick what you want and save. Nothing is ticked by default where your page already has a value.',
   ].join(' '),
 }

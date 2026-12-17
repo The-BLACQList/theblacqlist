@@ -279,6 +279,8 @@ function QuickStartFlow({
         }
         const params = new URLSearchParams()
         if (result.warning) params.set('warning', 'request')
+        // Ticket 392: step 0 was used, so the finish page skips the Fill card.
+        if (site) params.set('site', '1')
         if (aiOnboarding && wantDrafts) {
           params.set('drafts', '1')
           // Imported about text goes to the drafts as quoted text, not as the owner's words.

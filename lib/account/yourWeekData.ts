@@ -138,7 +138,7 @@ async function readDeals(supabase: Client, cityId: string, now: Date): Promise<W
   )
 }
 
-async function readFresh(supabase: Client, cityId: string, now: Date): Promise<WeekCard[]> {
+export async function readFresh(supabase: Client, cityId: string, now: Date): Promise<WeekCard[]> {
   const { data, error } = await supabase
     .from('listings')
     .select(`${LISTING_COLS}, published_at`)
@@ -155,7 +155,7 @@ async function readFresh(supabase: Client, cityId: string, now: Date): Promise<W
   )
 }
 
-async function readFeatured(supabase: Client, now: Date): Promise<WeekInput['featured']> {
+export async function readFeatured(supabase: Client, now: Date): Promise<WeekInput['featured']> {
   const { data, error } = await supabase
     .from('featured_awards')
     .select(`score, listings!inner(${LISTING_COLS})`)

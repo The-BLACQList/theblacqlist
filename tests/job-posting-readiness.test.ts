@@ -104,6 +104,8 @@ describe('PostingChecklist', () => {
     expect(out).toContain('Add Your Business')
     expect(out).toContain('Already listed? Find and claim it')
     expect(out).toContain('href="/add-business"')
+    // Ticket 391: the claim link goes to the claim search, not Add.
+    expect(out).toMatch(/href="\/claim"[^>]*>Already listed\? Find and claim it/)
     expect(out.match(/aria-current="step"/g)).toHaveLength(1)
     expect(out).not.toContain('Done')
   })

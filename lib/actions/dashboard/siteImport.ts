@@ -6,6 +6,9 @@ import { getOwnerSession } from '@/lib/dashboard/guard'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { revalidateOwnerEditors } from '@/lib/dashboard/revalidateEditors'
 import { MAX_PHOTOS_PER_IMPORT } from '@/lib/import/limits'
+import * as Sentry from '@sentry/nextjs'
+import { trackServerEvent } from '@/lib/analytics/server'
+import { importOutcome, importSurface, type ReadEnd } from '@/lib/import/importEvents'
 import type { SiteFindings } from '@/lib/import/read-site'
 import {
   importPhotosFor,
@@ -86,12 +89,36 @@ async function ownedListing(
 
 export type ReadMySiteResult = { ok: true; findings: SiteFindings } | { ok: false; error: string }
 
-/** Reads the owner's site for one of their pages. Nothing is saved. */
-export async function readMySiteAction(input: { listingId: unknown; url: unknown }): Promise<ReadMySiteResult> {
+/**
+ * Reads the owner's site for one of their pages. Nothing is saved. `surface`
+ * says where the owner asked (ticket 390): the edit page, or the finish page
+ * of a new page; anything else counts as the edit page.
+ */
+export async function readMySiteAction(input: {
+  listingId: unknown
+  url: unknown
+  surface?: unknown
+}): Promise<ReadMySiteResult> {
   const owned = await ownedListing(input?.listingId)
   if (!owned.ok) return { ok: false, error: owned.error }
 
-  const result = await readSiteFor(owned.userId, input?.url)
+  const track = (end: ReadEnd) =>
+    trackServerEvent({
+      ...importOutcome(importSurface(input?.surface, 'edit'), end),
+      entity_type: 'listing',
+      entity_id: owned.listing.id,
+      user_id: owned.userId,
+    })
+
+  let result: Awaited<ReturnType<typeof readSiteFor>>
+  try {
+    result = await readSiteFor(owned.userId, input?.url)
+  } catch (err) {
+    Sentry.captureException(err)
+    track({ ok: false, reason: 'error' })
+    return { ok: false, error: READ_ERRORS.failed }
+  }
+  track(result.ok ? { ok: true } : { ok: false, reason: result.reason })
   return result.ok ? result : { ok: false, error: READ_ERRORS[result.reason] }
 }
 
