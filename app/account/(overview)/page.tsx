@@ -28,10 +28,8 @@ import { WeeklyEditCard } from '@/components/account/WeeklyEditCard'
 import { showWeeklyEditOffer } from '@/lib/notify/offer'
 import { isFeatureEnabled } from '@/lib/env'
 import { NotesIsland, NotesSkeleton, WeekIsland, WeekSkeleton } from '@/components/account/AccountHomeIslands'
-import { PicksIsland, PicksSkeleton } from '@/components/account/forYou/PicksIsland'
-import { TuneChips } from '@/components/account/forYou/TuneChips'
-import { PlacesSkeleton, YourPlacesIsland } from '@/components/account/forYou/YourPlacesIsland'
-import { TUNE_UNTIL } from '@/lib/account/picks'
+import { ForYouHome } from '@/components/account/forYou/ForYouHome'
+import { accountTiles } from '@/lib/account/tiles'
 import { getShellData } from '@/lib/account/shellData'
 import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
 
@@ -50,9 +48,10 @@ export const metadata: Metadata = { title: 'My Account' }
 // pages come from the menu's data (read once per view, getShellData).
 //
 // Tickets 385–389 (My Account round 2, Direction B): with FEATURE_ACCOUNT_FOR_YOU
-// on as well, members get Your Pick This Week and More Picks for You under the
-// greeting (386), then Tune Your Picks until they have 3 interests (387).
-// 388–389 bring the rest of the order. Owners are unchanged.
+// on as well, members get the For You page (ForYouHome): a light greeting with
+// chips, the week's picks, Tune Your Picks, Your Places Updated, Pick Up and
+// Because You Looked at, This Week Near You, the account tiles. Owners are
+// unchanged.
 
 interface RecentSave {
   id: string
@@ -294,6 +293,50 @@ export default async function AccountOverviewPage() {
   // Round 2 (385–389): the For You page, members only, on top of accountHome.
   const forYou = memberHome && isFeatureEnabled('accountForYou')
   const interests = readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], 10).map((i) => i.slug)
+
+  if (forYou) {
+    const notice = latestClaimRes.error ? (
+      <SectionError />
+    ) : pendingClaim ? (
+      <div
+        role="region"
+        aria-label="Needs your attention"
+        className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[6px] border border-hairline bg-white px-4 py-3"
+      >
+        <p className="min-w-[200px] flex-1 font-subhead text-[15px] font-semibold text-ink">
+          Your claim{pendingClaim.listings ? ` for ${pendingClaim.listings.name}` : ''} is in review.{' '}
+          <span className="font-normal text-charcoal">We&apos;ll email you as soon as it&apos;s decided.</span>
+        </p>
+        <Link
+          href="/account/claims"
+          className="inline-flex min-h-[44px] items-center font-subhead text-sm font-semibold text-amber underline underline-offset-2 hover:text-brand-black"
+        >
+          View Claim
+        </Link>
+      </div>
+    ) : null
+    const tiles = accountTiles({
+      savedCount,
+      reviewsCount,
+      collectiveSoon,
+      receipts: spend
+        ? { count: receiptsCount ?? 0, pending: spend.pendingReceiptCount, totalCents: spend.totalCents }
+        : null,
+      claim: latestClaim ? { pending: Boolean(pendingClaim), status: latestClaim.status } : null,
+    })
+    return (
+      <ForYouHome
+        supabase={supabase}
+        userId={user.id}
+        displayName={displayName}
+        interests={interests}
+        savedCount={savedCount}
+        offerEdit={offerEdit}
+        notice={notice}
+        tiles={tiles}
+      />
+    )
+  }
 
   const greeting = (
     <>
@@ -659,31 +702,6 @@ export default async function AccountOverviewPage() {
       </div>
     </>
   )
-
-  if (forYou) {
-    return (
-      <main className="max-w-[960px] flex flex-col gap-12">
-        {greeting}
-        <Suspense fallback={<PicksSkeleton />}>
-          <PicksIsland supabase={supabase} userId={user.id} interests={interests} />
-        </Suspense>
-        {interests.length < TUNE_UNTIL && <TuneChips initial={interests} />}
-        {/* 388: Your Places, Updated replaces Since You Last Came and Recently Saved; it moves the visit window on. */}
-        <Suspense fallback={<PlacesSkeleton />}>
-          <YourPlacesIsland supabase={supabase} userId={user.id} interests={interests} savedCount={savedCount} />
-        </Suspense>
-        <Suspense fallback={null}>
-          <NotesIsland supabase={supabase} userId={user.id} interests={interests} member={false} />
-        </Suspense>
-        <Suspense fallback={<WeekSkeleton />}>
-          <WeekIsland supabase={supabase} userId={user.id} interests={interests} offerEdit={offerEdit} />
-        </Suspense>
-        {activityRows}
-        {collectivePanel}
-        {footer}
-      </main>
-    )
-  }
 
   if (memberHome) {
     return (

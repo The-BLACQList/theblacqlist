@@ -127,8 +127,12 @@ describe('on the page', () => {
   })
 
   it('puts the picks right under the greeting, streamed behind Suspense', () => {
-    expect(forYouReturn).toMatch(
-      /\{greeting\}\s*<Suspense fallback=\{<PicksSkeleton \/>\}>\s*<PicksIsland supabase=\{supabase\} userId=\{user\.id\} interests=\{interests\} \/>/
+    // 389: the For You page moved into ForYouHome; the picks follow the greeting there.
+    const home = readFileSync(path.resolve(__dirname, '..', 'components/account/forYou/ForYouHome.tsx'), 'utf8')
+    expect(forYouReturn).toContain('<ForYouHome')
+    expect(home).toMatch(
+      /\/>\s*<div id="picks"[^>]*>\s*<Suspense fallback=\{<PicksSkeleton \/>\}>\s*<PicksIsland supabase=\{supabase\} userId=\{userId\} interests=\{interests\} \/>/
     )
+    expect(home.indexOf('<ForYouGreeting')).toBeLessThan(home.indexOf('<PicksIsland'))
   })
 })

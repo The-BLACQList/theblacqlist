@@ -1,12 +1,12 @@
 import { MorePicks } from '@/components/account/forYou/MorePicks'
 import { PickCover } from '@/components/account/forYou/PickCover'
 import { Skeleton } from '@/components/ui/skeleton'
-import { loadPicks } from '@/lib/account/picksData'
+import { interestsKey, picksFor } from '@/lib/account/forYouReads'
 import type { createClient } from '@/lib/supabase/server'
 
 // Ticket 386 (My Account round 2): Your Pick This Week and More Picks for You
 // stream in behind their own Suspense boundary, like the other heavy blocks
-// (383). loadPicks never throws; with no picks, nothing shows and no gap is
+// (383). loadPicks never throws, and the greeting chips (389) share its answer; with no picks, nothing shows and no gap is
 // left. Behind FEATURE_ACCOUNT_FOR_YOU, members only.
 
 type Client = Awaited<ReturnType<typeof createClient>>
@@ -20,7 +20,7 @@ export async function PicksIsland({
   userId: string
   interests: string[]
 }) {
-  const { cover, more } = await loadPicks(supabase, userId, { interests })
+  const { cover, more } = await picksFor(supabase, userId, interestsKey(interests))
   if (!cover) return null
   return (
     <div className="flex flex-col gap-12">

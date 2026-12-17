@@ -122,18 +122,22 @@ describe('the Your Places row', () => {
 })
 
 describe('the For You page', () => {
+  // 389 moved the For You page into ForYouHome; the page hands over to it.
   const src = readFileSync(path.join(process.cwd(), 'app/account/(overview)/page.tsx'), 'utf8')
   const forYou = src.slice(src.indexOf('if (forYou) {'), src.indexOf('if (memberHome) {'))
+  const home = readFileSync(path.join(process.cwd(), 'components/account/forYou/ForYouHome.tsx'), 'utf8')
 
   it('puts Your Places after Tune Your Picks', () => {
-    expect(forYou.indexOf('<TuneChips')).toBeGreaterThan(-1)
-    expect(forYou.indexOf('<YourPlacesIsland')).toBeGreaterThan(forYou.indexOf('<TuneChips'))
+    expect(home.indexOf('<TuneChips')).toBeGreaterThan(-1)
+    expect(home.indexOf('<YourPlacesIsland')).toBeGreaterThan(home.indexOf('<TuneChips'))
   })
 
   it('retires Since You Last Came and Recently Saved there, and keeps them elsewhere', () => {
+    expect(forYou).toContain('<ForYouHome')
     expect(forYou).not.toContain('{recentlySaved}')
     expect(forYou).not.toContain('{notes}')
-    expect(forYou).toContain('member={false}')
+    expect(home).not.toContain('NotesIsland')
+    expect(home).not.toContain('SinceYouLastCame')
     expect(src.slice(src.indexOf('if (memberHome) {'))).toContain('{recentlySaved}')
   })
 
