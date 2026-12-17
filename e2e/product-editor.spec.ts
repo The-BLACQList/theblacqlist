@@ -13,6 +13,8 @@ import { FIXTURE_OWNED_ID } from './helpers/fixtures'
  *      sends it from the checklist rail, and the product shows In Review.
  *   2. An AI-edited photo in a Real slot asks to move to Styled. Yes lands it
  *      as Styled. No keeps it Real but held, hidden until a person looks at it.
+ *   3. On a phone, the sizes table scrolls inside its box instead of widening
+ *      the page, and Report a problem sits above the review bar.
  *
  * Hermetic, like e2e/vendor-storefront.spec.ts: it makes its own Growth page
  * owned by the e2e owner and deletes it after. Products, variants, images,
@@ -266,5 +268,40 @@ test.describe('product editor', () => {
       { kind: 'main', review_status: 'held' },
       { kind: 'styled', review_status: 'ok' },
     ])
+  })
+
+  test('on a phone the sizes table fits and Report a problem clears the review bar', async ({ page }) => {
+    test.setTimeout(90_000)
+    await page.setViewportSize({ width: 390, height: 664 })
+    await loginAsOwner(page)
+    await page.goto('/dashboard/products/new')
+    await page.getByRole('combobox', { name: 'Page', exact: true }).selectOption(listingId)
+    await page.getByLabel('A Physical Product').check()
+    await page.getByLabel('Product Name').fill(`E2E Phone Mug ${RUN_ID}`)
+    await page.getByLabel('Product Name').press('Tab')
+    await page.waitForURL(/\/dashboard\/products\/new\?draft=[0-9a-f-]{36}/, { timeout: 30_000 })
+    productIds.push(page.url().match(/draft=([0-9a-f-]{36})/)![1]!)
+
+    await page.getByRole('button', { name: 'Add Sizes or Colours' }).click()
+    await page.locator('#option-name-0').fill('Size')
+    await page.locator('#option-values-0').fill('S, L')
+    await page.locator('#option-values-0').blur()
+    await expect(page.getByLabel('Price for S', { exact: true })).toBeVisible()
+
+    // A fieldset won't shrink below its content by default: the table once
+    // stretched the whole editor past the screen.
+    const widths = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, screen: window.innerWidth }))
+    expect(widths.page).toBeLessThanOrEqual(widths.screen)
+
+    // Signed in, so the pill shows (ReportProblemMount). The lift animates.
+    const report = page.getByRole('button', { name: 'Report a problem' })
+    await expect(report).toBeVisible()
+    await expect
+      .poll(async () => {
+        const bar = await page.locator('[data-review-bar]').boundingBox()
+        const pill = await report.boundingBox()
+        return !!bar && !!pill && pill.y + pill.height <= bar.y
+      })
+      .toBe(true)
   })
 })

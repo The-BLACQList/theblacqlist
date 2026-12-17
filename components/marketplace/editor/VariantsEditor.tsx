@@ -143,7 +143,9 @@ export function VariantsEditor({
   }
 
   return (
-    <fieldset className="space-y-4">
+    // min-w-0: a fieldset will not shrink below its content by default, so on a
+    // phone the wide variants table stretched the whole editor past the screen.
+    <fieldset className="min-w-0 space-y-4">
       <legend className="sr-only">Price, Options and Stock</legend>
       <input type="hidden" name="options" value={json.options} />
       <input type="hidden" name="variants" value={json.variants} />

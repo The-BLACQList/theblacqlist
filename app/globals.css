@@ -1426,6 +1426,14 @@ body[data-site-tour-on] .stack-over-assistant {
     bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
   }
 }
+/* The product editor's review bar (ProductEditor, data-review-bar) is fixed to
+   the bottom edge below `lg`, and Report a problem covered its "Left Before
+   Review" button on a phone. Lift the pills clear while it shows. 64rem is `lg`. */
+@media (width < 64rem) {
+  body:has([data-review-bar]) .lift-over-quick-bar {
+    bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .lift-over-quick-bar {
     transition: none;
