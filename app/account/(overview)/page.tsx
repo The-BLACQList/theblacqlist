@@ -30,6 +30,7 @@ import { isFeatureEnabled } from '@/lib/env'
 import { NotesIsland, NotesSkeleton, WeekIsland, WeekSkeleton } from '@/components/account/AccountHomeIslands'
 import { PicksIsland, PicksSkeleton } from '@/components/account/forYou/PicksIsland'
 import { TuneChips } from '@/components/account/forYou/TuneChips'
+import { PlacesSkeleton, YourPlacesIsland } from '@/components/account/forYou/YourPlacesIsland'
 import { TUNE_UNTIL } from '@/lib/account/picks'
 import { getShellData } from '@/lib/account/shellData'
 import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
@@ -667,11 +668,16 @@ export default async function AccountOverviewPage() {
           <PicksIsland supabase={supabase} userId={user.id} interests={interests} />
         </Suspense>
         {interests.length < TUNE_UNTIL && <TuneChips initial={interests} />}
+        {/* 388: Your Places, Updated replaces Since You Last Came and Recently Saved; it moves the visit window on. */}
+        <Suspense fallback={<PlacesSkeleton />}>
+          <YourPlacesIsland supabase={supabase} userId={user.id} interests={interests} savedCount={savedCount} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <NotesIsland supabase={supabase} userId={user.id} interests={interests} member={false} />
+        </Suspense>
         <Suspense fallback={<WeekSkeleton />}>
           <WeekIsland supabase={supabase} userId={user.id} interests={interests} offerEdit={offerEdit} />
         </Suspense>
-        {notes}
-        {recentlySaved}
         {activityRows}
         {collectivePanel}
         {footer}
