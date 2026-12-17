@@ -11,7 +11,8 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
-import { trackSiteImport } from '@/lib/analytics/siteImport'
+import { trackSiteImport, type ImportTrigger } from '@/lib/analytics/siteImport'
+import type { ImportSurface } from '@/lib/import/importEvents'
 import { callAction } from '@/lib/net/callAction'
 import { readMySiteAction, importMySitePhotosAction } from '@/lib/actions/dashboard/siteImport'
 import { updateListingContentAction } from '@/lib/actions/dashboard/updateListingContent'
@@ -66,6 +67,8 @@ interface Props {
   aboutLocked: boolean
   /** After a save: which cards to refresh, and the new name and about for the preview. */
   onSaved: (saved: ImportSaved) => void
+  /** Anything came in, fields or photos (ticket 392 closes the Fill card on it). */
+  onImported?: () => void
 }
 
 type Phase =
@@ -86,13 +89,50 @@ const CARD_NAMES: Record<ImportCard, string> = {
   social: 'Social links',
 }
 
-export function SiteImport(props: Props) {
-  const [open, setOpen] = useState(false)
-  // A fresh start each time the sheet opens.
-  const [session, setSession] = useState(0)
+// Ticket 392: one sheet, opened from the slim bar, the Fill card or the claim
+// email's link (`?fill=1`). The parent owns whether it is open.
+
+export interface ImportSheetState {
+  open: boolean
+  /** A fresh start each time the sheet opens. */
+  session: number
+  /** What opened it, for the events (ticket 390). */
+  trigger: ImportTrigger
+}
+
+export function ImportSheet({
+  sheet,
+  onOpenChange,
+  surface,
+  ...props
+}: Props & { sheet: ImportSheetState; onOpenChange: (open: boolean) => void; surface: ImportSurface }) {
+  return (
+    <Sheet open={sheet.open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-lg">
+        <ImportFlow
+          key={sheet.session}
+          {...props}
+          surface={surface}
+          trigger={sheet.trigger}
+          onClose={() => onOpenChange(false)}
+        />
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+/** The slim bar under the strength meter. Always there on the edit page. */
+export function SiteImportBar({
+  listingId,
+  surface,
+  onOpen,
+}: {
+  listingId: string
+  surface: ImportSurface
+  onOpen: () => void
+}) {
   // Ticket 390: count how often the edit-page import is seen.
-  const { listingId } = props
-  useEffect(() => trackSiteImport('shown', 'edit', listingId), [listingId])
+  useEffect(() => trackSiteImport('shown', surface, listingId, 'bar'), [listingId, surface])
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-charcoal/10 bg-white px-4 py-3">
@@ -102,21 +142,9 @@ export function SiteImport(props: Props) {
           Have a website? Bring in your details and photos, and pick what to keep.
         </p>
       </div>
-      <button
-        type="button"
-        className={SECONDARY}
-        onClick={() => {
-          setSession((n) => n + 1)
-          setOpen(true)
-        }}
-      >
+      <button type="button" className={SECONDARY} onClick={onOpen}>
         Import from My Website
       </button>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" className="flex w-full flex-col gap-0 overflow-y-auto p-0 sm:max-w-lg">
-          <ImportFlow key={session} {...props} onClose={() => setOpen(false)} />
-        </SheetContent>
-      </Sheet>
     </div>
   )
 }
@@ -130,8 +158,11 @@ function ImportFlow({
   photoPlan,
   aboutLocked,
   onSaved,
+  onImported,
   onClose,
-}: Props & { onClose: () => void }) {
+  surface,
+  trigger,
+}: Props & { onClose: () => void; surface: ImportSurface; trigger: ImportTrigger }) {
   const router = useRouter()
   const save = useProfileSave()
   const changedCards = useChangedCards()
@@ -163,9 +194,9 @@ function ImportFlow({
   function read(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
-    trackSiteImport('started', 'edit', listingId)
+    trackSiteImport('started', surface, listingId, trigger)
     startTransition(async () => {
-      const called = await callAction(() => readMySiteAction({ listingId, url, surface: 'edit' }))
+      const called = await callAction(() => readMySiteAction({ listingId, url, surface }))
       if (!called.ok) {
         setError(called.message)
         return
@@ -384,6 +415,7 @@ function ImportFlow({
         openDraft.current = null
       }
 
+      if (saved.length > 0) onImported?.()
       router.refresh()
       setPhase({ kind: 'done', saved, failedPhotos, coverSet, error: saveError })
     })

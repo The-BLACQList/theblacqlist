@@ -13,13 +13,13 @@ export const metadata = {
 
 interface Props {
   params: Promise<{ listingId: string }>
-  searchParams: Promise<{ warning?: string; drafts?: string; from?: string }>
+  searchParams: Promise<{ warning?: string; drafts?: string; from?: string; site?: string }>
 }
 
 // Step two of /add-business (ticket 126): the draft exists, now the owner fills
 // in the rest beside a live view of the page and sends it for review.
 export default async function FinishPage({ params, searchParams }: Props) {
-  const [{ listingId }, { warning, drafts, from }] = await Promise.all([params, searchParams])
+  const [{ listingId }, { warning, drafts, from, site }] = await Promise.all([params, searchParams])
   if (!/^[0-9a-f-]{36}$/i.test(listingId)) notFound()
 
   const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
@@ -34,6 +34,9 @@ export default async function FinishPage({ params, searchParams }: Props) {
     isFeatureEnabled('aiOnboarding') && data.status === 'draft' && data.entityType !== 'creator'
       ? { autoStart: drafts === '1', aboutFromSite: from === 'site' }
       : undefined
+
+  // Ticket 392: the Fill card when the owner skipped step 0 (`site=1` means they used it).
+  const fillCard = isFeatureEnabled('fillFromSite') && data.status === 'draft' && site !== '1'
 
   return (
     <main className="min-h-screen bg-pale-lavender px-4 pt-16 pb-16">
@@ -57,6 +60,7 @@ export default async function FinishPage({ params, searchParams }: Props) {
           warning={warning === 'request' ? 'request' : null}
           storageUrl={storageUrl}
           onboardingDrafts={onboardingDrafts}
+          fillCard={fillCard}
         />
       </div>
     </main>
