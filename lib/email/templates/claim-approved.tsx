@@ -18,6 +18,11 @@ interface ClaimApprovedEmailProps {
   postJobOpen?: boolean
   /** The page's id when it is already live (ticket 359): adds Share Your Page. */
   shareListingId?: string | null
+  /**
+   * The claimed page's id (ticket 393): Fill In My Page opens its import sheet
+   * (`/dashboard/pages/{id}/edit?fill=1`). Left out, the dashboard leads.
+   */
+  listingId?: string | null
 }
 
 export function ClaimApprovedEmail({
@@ -25,11 +30,13 @@ export function ClaimApprovedEmail({
   siteUrl = 'https://theblacqlist.com',
   postJobOpen = false,
   shareListingId = null,
+  listingId = null,
 }: ClaimApprovedEmailProps) {
+  const fillHref = listingId ? `${siteUrl}/dashboard/pages/${encodeURIComponent(listingId)}/edit?fill=1` : null
   return (
     <Html lang="en">
       <Head />
-      <Preview>Your claim for {listingName} has been approved. Welcome to your dashboard.</Preview>
+      <Preview>Paste your website and we&apos;ll bring in your hours, phone, about and photos.</Preview>
       <Body style={body}>
         <Container style={container}>
           {/* Header */}
@@ -40,15 +47,20 @@ export function ClaimApprovedEmail({
           {/* Content */}
           <Section style={content}>
             <Text style={eyebrow}>Claim Approved</Text>
-            <Text style={heading}>Your claim for {listingName} is approved.</Text>
+            <Text style={heading}>Your page for {listingName} is yours.</Text>
+            {/* Ticket 393: lead with the website import. */}
+            <Text style={paragraph}>
+              Paste your website or Linktree and we&apos;ll bring in your hours, phone, about and
+              photos. You pick what stays.
+            </Text>
+            {fillHref && (
+              <Button href={fillHref} style={button}>
+                Fill In My Page
+              </Button>
+            )}
             <Text style={paragraph}>
               <strong>{OWNER_MANAGES_LINE}</strong>
               {postJobOpen && ` ${OWNER_CAN_POST_JOB_LINE}`}
-            </Text>
-            <Text style={paragraph}>
-              Congratulations. You now have owner access to your page on The BLACQList. You can update
-              your business details, add photos, manage your services, and respond to community
-              reviews.
             </Text>
             <Text style={paragraph}>
               Your trust tier has been updated to <strong>Claimed</strong>. To earn the{' '}
@@ -61,8 +73,8 @@ export function ClaimApprovedEmail({
               </Text>
             )}
 
-            <Button href={`${siteUrl}/dashboard`} style={button}>
-              Go to Your Dashboard
+            <Button href={`${siteUrl}/dashboard`} style={fillHref ? secondaryButton : button}>
+              Go to My Dashboard
             </Button>
             {shareListingId && (
               <>
