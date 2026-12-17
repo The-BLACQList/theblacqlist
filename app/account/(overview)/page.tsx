@@ -28,6 +28,7 @@ import { WeeklyEditCard } from '@/components/account/WeeklyEditCard'
 import { showWeeklyEditOffer } from '@/lib/notify/offer'
 import { isFeatureEnabled } from '@/lib/env'
 import { NotesIsland, NotesSkeleton, WeekIsland, WeekSkeleton } from '@/components/account/AccountHomeIslands'
+import { PicksIsland, PicksSkeleton } from '@/components/account/forYou/PicksIsland'
 import { getShellData } from '@/lib/account/shellData'
 import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
 
@@ -44,6 +45,10 @@ export const metadata: Metadata = { title: 'My Account' }
 // prompt: the menu's Own a Business? card plus a Contributions row; the big
 // claim card is gone for them. Owners keep the order they had. Counts and
 // pages come from the menu's data (read once per view, getShellData).
+//
+// Tickets 385–389 (My Account round 2, Direction B): with FEATURE_ACCOUNT_FOR_YOU
+// on as well, members get Your Pick This Week and More Picks for You under the
+// greeting (386). 387–389 bring the rest of the order. Owners are unchanged.
 
 interface RecentSave {
   id: string
@@ -282,6 +287,8 @@ export default async function AccountOverviewPage() {
   const isMember = !shell.isOwner
   // The new order (383) is for members; owners keep theirs.
   const memberHome = accountHomeOn && isMember
+  // Round 2 (385–389): the For You page, members only, on top of accountHome.
+  const forYou = memberHome && isFeatureEnabled('accountForYou')
   const interests = readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], 10).map((i) => i.slug)
 
   const greeting = (
@@ -648,6 +655,25 @@ export default async function AccountOverviewPage() {
       </div>
     </>
   )
+
+  if (forYou) {
+    return (
+      <main className="max-w-[960px] flex flex-col gap-12">
+        {greeting}
+        <Suspense fallback={<PicksSkeleton />}>
+          <PicksIsland supabase={supabase} userId={user.id} interests={interests} />
+        </Suspense>
+        <Suspense fallback={<WeekSkeleton />}>
+          <WeekIsland supabase={supabase} userId={user.id} interests={interests} offerEdit={offerEdit} />
+        </Suspense>
+        {notes}
+        {recentlySaved}
+        {activityRows}
+        {collectivePanel}
+        {footer}
+      </main>
+    )
+  }
 
   if (memberHome) {
     return (
