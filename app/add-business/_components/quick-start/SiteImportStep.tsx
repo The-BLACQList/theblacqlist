@@ -1,10 +1,11 @@
 'use client'
 
-import { useId, useState, useTransition } from 'react'
+import { useEffect, useId, useState, useTransition } from 'react'
 import { Loader2 } from 'lucide-react'
 
 import { importSitePhotosAction, readSiteAction, type PhotoImportOutcome } from '@/lib/actions/listings/siteImport'
 import { callAction } from '@/lib/net/callAction'
+import { trackSiteImport } from '@/lib/analytics/siteImport'
 import type { SiteFindings } from '@/lib/import/read-site'
 import {
   applyFindings,
@@ -52,8 +53,17 @@ export function SiteImportStep({ answers, cities, signInEmail, onDone, onSkip }:
   const [rights, setRights] = useState(false)
   const urlId = useId()
 
+  // Ticket 390: count how often step 0 is seen, used and skipped.
+  useEffect(() => trackSiteImport('shown', 'step0'), [])
+
+  function skip() {
+    trackSiteImport('skipped', 'step0')
+    onSkip()
+  }
+
   function read() {
     setError(null)
+    trackSiteImport('started', 'step0')
     startTransition(async () => {
       const called = await callAction(() => readSiteAction(url))
       if (!called.ok) {
@@ -182,7 +192,7 @@ export function SiteImportStep({ answers, cities, signInEmail, onDone, onSkip }:
           <button type="button" className={SECONDARY} disabled={pending} onClick={() => setPhase({ kind: 'enter' })}>
             Try Another Address
           </button>
-          <button type="button" className={SECONDARY} disabled={pending} onClick={onSkip}>
+          <button type="button" className={SECONDARY} disabled={pending} onClick={skip}>
             Skip, I&apos;ll Type It
           </button>
         </div>
@@ -237,7 +247,7 @@ export function SiteImportStep({ answers, cities, signInEmail, onDone, onSkip }:
         <button type="submit" className={PRIMARY} disabled={pending || !url.trim()}>
           Bring In My Info
         </button>
-        <button type="button" className={SECONDARY} disabled={pending} onClick={onSkip}>
+        <button type="button" className={SECONDARY} disabled={pending} onClick={skip}>
           Skip, I&apos;ll Type It
         </button>
       </div>

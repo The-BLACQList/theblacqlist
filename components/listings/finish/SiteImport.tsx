@@ -11,6 +11,8 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
+import { trackSiteImport } from '@/lib/analytics/siteImport'
+import { callAction } from '@/lib/net/callAction'
 import { readMySiteAction, importMySitePhotosAction } from '@/lib/actions/dashboard/siteImport'
 import { updateListingContentAction } from '@/lib/actions/dashboard/updateListingContent'
 import { rejectSuggestionAction } from '@/lib/actions/ai/rejectSuggestion'
@@ -88,6 +90,9 @@ export function SiteImport(props: Props) {
   const [open, setOpen] = useState(false)
   // A fresh start each time the sheet opens.
   const [session, setSession] = useState(0)
+  // Ticket 390: count how often the edit-page import is seen.
+  const { listingId } = props
+  useEffect(() => trackSiteImport('shown', 'edit', listingId), [listingId])
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-charcoal/10 bg-white px-4 py-3">
@@ -158,8 +163,14 @@ function ImportFlow({
   function read(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+    trackSiteImport('started', 'edit', listingId)
     startTransition(async () => {
-      const result = await readMySiteAction({ listingId, url })
+      const called = await callAction(() => readMySiteAction({ listingId, url, surface: 'edit' }))
+      if (!called.ok) {
+        setError(called.message)
+        return
+      }
+      const result = called.value
       if (!result.ok) {
         setError(result.error)
         return

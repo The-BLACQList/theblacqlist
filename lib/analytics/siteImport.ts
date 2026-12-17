@@ -1,0 +1,27 @@
+/**
+ * Website import, from the browser (ticket 390): the screen or card was shown,
+ * the owner started a read, or skipped. Outcomes are written by the read
+ * actions (lib/import/importEvents.ts). Never the address typed.
+ *
+ * Client-safe and pure apart from `track()`.
+ */
+
+import { track } from '@/lib/analytics/client'
+import { ANALYTICS_EVENTS } from '@/lib/analytics/constants'
+import type { ImportSurface } from '@/lib/import/importEvents'
+
+export type ImportStep = 'shown' | 'started' | 'skipped'
+
+const EVENT_BY_STEP = {
+  shown: ANALYTICS_EVENTS.SITE_IMPORT_SHOWN,
+  started: ANALYTICS_EVENTS.SITE_IMPORT_STARTED,
+  skipped: ANALYTICS_EVENTS.SITE_IMPORT_SKIPPED,
+} as const satisfies Record<ImportStep, string>
+
+export function trackSiteImport(step: ImportStep, surface: ImportSurface, listingId?: string | null): void {
+  track({
+    event_name: EVENT_BY_STEP[step],
+    ...(listingId ? { entity_type: 'listing', entity_id: listingId } : {}),
+    properties: { surface },
+  })
+}
