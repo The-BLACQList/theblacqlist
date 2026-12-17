@@ -37,7 +37,7 @@ function CurrentStep({ readiness }: { readiness: NotLive }) {
           <Link href="/add-business" className={primaryCls}>
             Add Your Business
           </Link>
-          <Link href="/add-business" className={linkCls}>
+          <Link href="/claim" className={linkCls}>
             Already listed? Find and claim it
           </Link>
         </div>
