@@ -1,6 +1,6 @@
 # Ticket 387: Tune Your Picks (My Account Round 2)
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged (#610 `5cc2bbdc`)
 **Depends on:** 385 (picks engine: the "You Like {Interest}" reason), 386 (the picks on the page).
 **Gates:** `FEATURE_ACCOUNT_FOR_YOU`, on top of `FEATURE_ACCOUNT_HOME`; members only. It is on in Preview and off in Production until the founder says yes. No migration: interests stay in `user_metadata.interests`, the key onboarding writes.
 **Decision record:** founder, 2026-12-16, My Account visual workshop (https://claude.ai/artifact/TEQgeEpuGkTaZFA8zbhQ5K): "show picks until 3 are selected".
