@@ -29,6 +29,8 @@ import { showWeeklyEditOffer } from '@/lib/notify/offer'
 import { isFeatureEnabled } from '@/lib/env'
 import { NotesIsland, NotesSkeleton, WeekIsland, WeekSkeleton } from '@/components/account/AccountHomeIslands'
 import { PicksIsland, PicksSkeleton } from '@/components/account/forYou/PicksIsland'
+import { TuneChips } from '@/components/account/forYou/TuneChips'
+import { TUNE_UNTIL } from '@/lib/account/picks'
 import { getShellData } from '@/lib/account/shellData'
 import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
 
@@ -48,7 +50,8 @@ export const metadata: Metadata = { title: 'My Account' }
 //
 // Tickets 385–389 (My Account round 2, Direction B): with FEATURE_ACCOUNT_FOR_YOU
 // on as well, members get Your Pick This Week and More Picks for You under the
-// greeting (386). 387–389 bring the rest of the order. Owners are unchanged.
+// greeting (386), then Tune Your Picks until they have 3 interests (387).
+// 388–389 bring the rest of the order. Owners are unchanged.
 
 interface RecentSave {
   id: string
@@ -663,6 +666,7 @@ export default async function AccountOverviewPage() {
         <Suspense fallback={<PicksSkeleton />}>
           <PicksIsland supabase={supabase} userId={user.id} interests={interests} />
         </Suspense>
+        {interests.length < TUNE_UNTIL && <TuneChips initial={interests} />}
         <Suspense fallback={<WeekSkeleton />}>
           <WeekIsland supabase={supabase} userId={user.id} interests={interests} offerEdit={offerEdit} />
         </Suspense>
