@@ -1,6 +1,6 @@
 # Ticket 389: The For You Page (My Account Round 2)
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged (#612 `2161bb31`)
 **Depends on:** 384 (the week, the City card, the Weekly Edit offer), 385–388 (the picks, Tune, Your Places).
 **Gates:** `FEATURE_ACCOUNT_FOR_YOU`, on top of `FEATURE_ACCOUNT_HOME`; members only. It is on in Preview and off in Production until the founder says yes. No migration.
 **Decision record:** founder, 2026-12-16, My Account visual workshop (https://claude.ai/artifact/TEQgeEpuGkTaZFA8zbhQ5K): Direction B with wide cards, Pick Up Where You Left Off, a light greeting with summary chips, This Week Near You lower on the page.
