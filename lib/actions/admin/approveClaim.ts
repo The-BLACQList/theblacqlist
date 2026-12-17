@@ -150,13 +150,15 @@ export async function approveClaimAction(
     if (claimantEmail) {
       await sendEmail({
         to: claimantEmail,
-        subject: `Your Claim for ${listing.name} Has Been Approved`,
+        // Ticket 393: lead with filling the page in from the owner's website.
+        subject: 'Your Page Is Yours. Fill It In From Your Website.',
         react: ClaimApprovedEmail({
           listingName: listing.name,
           siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? 'https://theblacqlist.com',
           postJobOpen: postJobInviteOpen(),
           // Ticket 359: Share Your Page, only for a page that is already live.
           shareListingId: listing.status === 'published' ? listing.id : null,
+          listingId: listing.id,
         }),
       })
     }
