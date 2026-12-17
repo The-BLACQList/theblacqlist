@@ -39,7 +39,7 @@ export function BusinessDraftLink() {
   if (!draft) return null
   return (
     <Link
-      href="/add-business"
+      href="/add-business?as=business"
       className="flex min-h-11 items-center gap-3 rounded-[6px] border border-hairline bg-white px-4 py-3 hover:border-gold"
     >
       <span className="min-w-0 flex-1">
@@ -65,7 +65,7 @@ export function ResumeCard({ items, max = 3 }: { items: ResumeItem[]; max?: numb
             key: 'business_draft',
             label: 'Finish Adding Your Business',
             detail: 'Your answers are saved on this device.',
-            href: '/add-business',
+            href: '/add-business?as=business',
           },
         ]
       : []),
