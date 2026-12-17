@@ -10,6 +10,8 @@ const h = vi.hoisted(() => ({
   flag: true,
   user: { id: 'user-1' } as { id: string } | null,
   rateOk: true,
+  rateThrows: false,
+  events: [] as Array<Record<string, unknown>>,
   rateCalls: [] as Array<{ bucket: string; identifier: string }>,
   // URL → response or error. Anything missing is a 404.
   responses: {} as Record<string, { body: string; contentType?: string; url?: string } | Error>,
@@ -26,6 +28,13 @@ vi.mock('@/lib/env', async (orig) => {
   const real = await orig<typeof import('@/lib/env')>()
   return { ...real, isFeatureEnabled: (flag: string) => (flag === 'siteImport' ? h.flag : false) }
 })
+// Ticket 390: outcomes are counted server-side; capture them instead.
+vi.mock('@/lib/analytics/server', () => ({
+  trackServerEvent: (event: Record<string, unknown>) => {
+    h.events.push(event)
+  },
+}))
+vi.mock('@sentry/nextjs', () => ({ captureException: () => undefined }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers({ 'x-forwarded-for': '203.0.113.9' }) }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({ auth: { getUser: async () => ({ data: { user: h.user } }) } }),
@@ -36,6 +45,7 @@ vi.mock('@/lib/security/rate-limit', async (orig) => {
     ...real,
     checkRateLimit: async (args: { bucket: string; identifier: string }) => {
       h.rateCalls.push({ bucket: args.bucket, identifier: args.identifier })
+      if (h.rateThrows) throw new Error('rate store down')
       return h.rateOk
     },
   }
@@ -79,6 +89,8 @@ beforeEach(() => {
   h.user = { id: 'user-1' }
   h.rateOk = true
   h.rateCalls = []
+  h.rateThrows = false
+  h.events = []
   h.responses = { 'https://glowsalon.com/': { body: SALON_HTML } }
   h.fetched = []
   h.imports = []
@@ -185,6 +197,44 @@ describe('readSiteAction', () => {
       expect(!res.ok && res.error).not.toMatch(/scrap/i)
       expect(!res.ok && res.error).not.toContain('—')
     }
+  })
+})
+
+describe('readSiteAction events (ticket 390)', () => {
+  it('counts a good read as succeeded on step 0, with no address', async () => {
+    await readSiteAction('glowsalon.com')
+    expect(h.events).toEqual([
+      { event_name: 'site_import_succeeded', properties: { surface: 'step0' }, user_id: 'user-1' },
+    ])
+    expect(JSON.stringify(h.events)).not.toContain('glowsalon')
+  })
+
+  it('counts a failed read with its reason, with no address', async () => {
+    h.responses['https://glowsalon.com/robots.txt'] = { body: 'User-agent: *\nDisallow: /', contentType: 'text/plain' }
+    await readSiteAction('glowsalon.com')
+    expect(h.events).toEqual([
+      { event_name: 'site_import_failed', properties: { surface: 'step0', reason: 'robots' }, user_id: 'user-1' },
+    ])
+    expect(JSON.stringify(h.events)).not.toContain('glowsalon')
+  })
+
+  it('turns a throw into the friendly failure and counts it', async () => {
+    h.rateThrows = true
+    const res = await readSiteAction('glowsalon.com')
+    expect(res).toMatchObject({ ok: false, error: expect.any(String) })
+    expect(!res.ok && res.error).not.toMatch(/rate store/i)
+    expect(h.events).toEqual([
+      { event_name: 'site_import_failed', properties: { surface: 'step0', reason: 'error' }, user_id: 'user-1' },
+    ])
+  })
+
+  it('counts nothing before sign-in or while the flag is off', async () => {
+    h.flag = false
+    await readSiteAction('glowsalon.com')
+    h.flag = true
+    h.user = null
+    await readSiteAction('glowsalon.com')
+    expect(h.events).toEqual([])
   })
 })
 

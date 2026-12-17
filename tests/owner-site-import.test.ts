@@ -287,9 +287,9 @@ describe('owner actions', () => {
     expect(help).toMatch(/help && help\.allowance\.state === 'ready' \? help : null/)
   })
 
-  it('is on the edit page only', () => {
+  it('the slim bar follows the import doors (ticket 392)', () => {
     const view = read('components/listings/PageFinishView.tsx')
-    expect(view).toMatch(/mode === 'edit' && \(\s*<SiteImport/)
+    expect(view).toMatch(/showImportBar && \(\s*<SiteImportBar/)
   })
 })
 

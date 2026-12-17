@@ -60,6 +60,14 @@ export const ANALYTICS_EVENTS = {
   SITE_TOUR_COMPLETED: 'site_tour_completed',
   SITE_TOUR_CTA: 'site_tour_cta',
   SITE_TOUR_RESTARTED: 'site_tour_restarted',
+
+  // ── Website import (ticket 390) ───────────────────────────────────────────
+  // From the browser through lib/analytics/siteImport.ts. Properties
+  // { surface: 'step0' | 'edit' | 'finish' }; entity is the listing on the
+  // edit and finish pages, none on step 0. Never the address typed.
+  SITE_IMPORT_SHOWN: 'site_import_shown',
+  SITE_IMPORT_STARTED: 'site_import_started',
+  SITE_IMPORT_SKIPPED: 'site_import_skipped',
 } as const
 
 /**
@@ -101,6 +109,12 @@ export const SERVER_ONLY_EVENTS = {
   SAVED_LIST_USED: 'saved_list_used',
   SHOP_MY_LIST_USED: 'shop_my_list_used',
   EMAIL_LINK_OPENED: 'email_link_opened',
+  // Website import outcomes (ticket 390), written by the read actions so a
+  // browser can't add to them. Properties { surface, reason? }: reason is the
+  // ReadFailure code (lib/import/siteImportCore.ts) or 'error' for a throw.
+  // Never the address or its host.
+  SITE_IMPORT_SUCCEEDED: 'site_import_succeeded',
+  SITE_IMPORT_FAILED: 'site_import_failed',
 } as const
 
 export type AnalyticsEventName = (typeof ANALYTICS_EVENTS)[keyof typeof ANALYTICS_EVENTS]
@@ -173,6 +187,11 @@ export const VALID_EVENT_NAMES: ReadonlySet<string> = new Set<string>(
  *   site_tour_* (ticket 280, 2026-11-24, behind siteTour): sent by the browser
  *            from components/site-tour. Rough counts, read as daily totals by
  *            /api/admin/analytics/site-tour/export.
+ *
+ *   site_import_* (ticket 390, 2026-12-17): shown, started and skipped from
+ *            the browser (rough counts); succeeded and failed from the read
+ *            actions. Started minus succeeded minus failed is reads that never
+ *            came back (a dropped connection).
  *
  *   Declared, nothing emits them yet: filter_applied, collection_viewed,
  *            guide_viewed, search_performed, marketplace_cta_click,

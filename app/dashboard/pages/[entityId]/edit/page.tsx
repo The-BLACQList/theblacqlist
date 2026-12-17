@@ -36,11 +36,11 @@ import { statusLabel } from '@/lib/dashboard/home'
 
 interface Props {
   params: Promise<{ entityId: string }>
-  searchParams: Promise<{ tab?: string | string[] }>
+  searchParams: Promise<{ tab?: string | string[]; fill?: string | string[] }>
 }
 
 export default async function EditPage({ params, searchParams }: Props) {
-  const [{ entityId }, { tab }] = await Promise.all([params, searchParams])
+  const [{ entityId }, { tab, fill }] = await Promise.all([params, searchParams])
   const owner = await requireOwner()
   const supabase = await createClient()
 
@@ -420,6 +420,8 @@ export default async function EditPage({ params, searchParams }: Props) {
       <PageFinishView
         data={data}
         mode="edit"
+        fillCard={isFeatureEnabled('fillFromSite')}
+        openImport={fill === '1'}
         storageUrl={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public`}
         writingHelp={writingHelp}
         growthOpen={growthOpen}

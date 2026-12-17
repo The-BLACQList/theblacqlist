@@ -64,19 +64,10 @@ export default async function ClaimPage({ searchParams }: PageProps) {
           <div>
             {results.length === 0 ? (
               <div className="bg-white rounded-xl border border-charcoal/10 p-6 text-center">
-                <p className="font-subhead text-sm font-semibold text-brand-black mb-1">
-                  No matching businesses found
+                <p className="font-body text-sm text-charcoal-soft mb-4">
+                  No matching businesses found. Try a different name.
                 </p>
-                <p className="font-body text-sm text-charcoal-soft">
-                  Try a different name, or{' '}
-                  <Link
-                    href="/add-business?as=business"
-                    className="text-amber hover:text-light-gold underline underline-offset-2"
-                  >
-                    add your business
-                  </Link>{' '}
-                  if it isn&apos;t listed yet.
-                </p>
+                <NotListedYet />
               </div>
             ) : (
               <div className="space-y-2">
@@ -132,17 +123,29 @@ export default async function ClaimPage({ searchParams }: PageProps) {
         )}
 
         {!query && (
-          <p className="font-body text-sm text-center text-charcoal-soft mt-8">
-            Don&apos;t see your business?{' '}
-            <Link
-              href="/add-business?as=business"
-              className="text-amber hover:text-light-gold underline underline-offset-2"
-            >
-              Add it to The BLACQList
-            </Link>
-          </p>
+          <div className="mt-8 text-center">
+            <NotListedYet />
+          </div>
         )}
       </div>
     </main>
+  )
+}
+
+// Ticket 393: an owner whose business isn't here starts from their website.
+function NotListedYet() {
+  return (
+    <>
+      <h2 className="font-subhead text-sm font-semibold text-brand-black mb-1">Not Listed Yet?</h2>
+      <p className="font-body text-sm text-charcoal-soft">
+        Paste your website and we&apos;ll start your page.{' '}
+        <Link
+          href="/add-business?as=business"
+          className="font-semibold text-amber hover:text-light-gold underline underline-offset-2"
+        >
+          Start From My Website
+        </Link>
+      </p>
+    </>
   )
 }

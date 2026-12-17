@@ -51,7 +51,9 @@ import type { TextField } from '@/lib/ai/onboardingCards'
 import { OnboardingDrafts } from './finish/OnboardingDrafts'
 import { EditTabs, panelId, tabId } from './finish/EditTabs'
 import { MoreBelow } from './finish/MoreBelow'
-import { SiteImport, type ImportSaved } from './finish/SiteImport'
+import { ImportSheet, SiteImportBar, type ImportSaved, type ImportSheetState } from './finish/SiteImport'
+import { closeFillCard, FillCard, importDoors, useFillCardOpen } from './finish/FillCard'
+import type { ImportTrigger } from '@/lib/analytics/siteImport'
 import { photoRoom, previewContact, type ImportCard, type PageNow } from '@/lib/import/ownerImport'
 import { MAX_PHOTO_CANDIDATES } from '@/lib/import/limits'
 import type { WeeklyHours } from '@/types'
@@ -116,6 +118,13 @@ interface Props {
    * gets the full page; left out, no picker.
    */
   pageLook?: PageLookProp
+  /**
+   * Ticket 392: show Fill Your Page From Your Website above the strength meter
+   * (flag `fillFromSite` on; on a new page, only when step 0 wasn't used).
+   */
+  fillCard?: boolean
+  /** Open the import sheet on load (`?fill=1`, the claim email's link). Edit mode only. */
+  openImport?: boolean
 }
 
 // Which section shows each draft card's field, and that field's draft key.
@@ -183,6 +192,8 @@ export function PageFinishView({
   deals,
   whereSold,
   pageLook,
+  fillCard = false,
+  openImport = false,
 }: Props) {
   const d = data.details
   const fromProps: Draft = {
@@ -344,6 +355,24 @@ export function PageFinishView({
   const isLive = data.status === 'published'
   const layout = LAYOUT[mode]
   const asideLabel = mode === 'new' ? 'Your page so far' : 'Your page'
+
+  // Ticket 392: one import sheet for the slim bar, the Fill card and `?fill=1`.
+  const [importSheet, setImportSheet] = useState<ImportSheetState>(() => ({
+    open: openImport && mode === 'edit',
+    session: 0,
+    trigger: 'link',
+  }))
+  const openSheet = (trigger: ImportTrigger) =>
+    setImportSheet((cur) => ({ open: true, session: cur.session + 1, trigger }))
+  const fillCardOpen = useFillCardOpen(data.id)
+  const importSurface = mode === 'new' ? 'finish' : 'edit'
+  const { card: showFillCard, bar: showImportBar } = importDoors({
+    mode,
+    fillCard,
+    cardOpen: fillCardOpen,
+    percent: checklist.percent,
+    entityType: data.entityType,
+  })
 
   const importNow: PageNow = {
     name: data.name,
@@ -745,6 +774,15 @@ export function PageFinishView({
               <LivePagePreview {...preview} compact />
             </div>
 
+            {showFillCard && (
+              <FillCard
+                listingId={data.id}
+                percent={checklist.percent}
+                surface={importSurface}
+                onFill={() => openSheet('card')}
+              />
+            )}
+
             <StrengthMeter checklist={checklist} showSection={reveal} />
 
             {onboardingDrafts && (
@@ -759,8 +797,15 @@ export function PageFinishView({
 
             {writingHelp && <WritingHelpStrip />}
 
-            {mode === 'edit' && (
-              <SiteImport
+            {showImportBar && (
+              <SiteImportBar listingId={data.id} surface={importSurface} onOpen={() => openSheet('bar')} />
+            )}
+
+            {(showImportBar || showFillCard) && (
+              <ImportSheet
+                sheet={importSheet}
+                onOpenChange={(open) => setImportSheet((cur) => ({ ...cur, open }))}
+                surface={importSurface}
                 listingId={data.id}
                 now={importNow}
                 options={{
@@ -777,6 +822,7 @@ export function PageFinishView({
                 }}
                 aboutLocked={writingHelp?.allowance.state === 'locked'}
                 onSaved={onImported}
+                onImported={() => closeFillCard(data.id, 'imported')}
               />
             )}
 
