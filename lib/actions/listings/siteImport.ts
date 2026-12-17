@@ -5,6 +5,9 @@ import { isFeatureEnabled } from '@/lib/env'
 import { MAX_PHOTOS_PER_IMPORT } from '@/lib/import/limits'
 import type { SiteFindings } from '@/lib/import/read-site'
 import { assertCanPost } from '@/lib/account/standing'
+import * as Sentry from '@sentry/nextjs'
+import { trackServerEvent } from '@/lib/analytics/server'
+import { importOutcome, type ReadEnd } from '@/lib/import/importEvents'
 import {
   importPhotosFor,
   readSiteFor,
@@ -54,8 +57,21 @@ export async function readSiteAction(rawUrl: string): Promise<ReadSiteResult> {
   } = await supabase.auth.getUser()
   if (!user) return { ok: false, error: READ_ERRORS.signedOut }
 
-  const result = await readSiteFor(user.id, rawUrl)
+  // Ticket 390: every read that gets this far is counted, never the address.
+  let result: Awaited<ReturnType<typeof readSiteFor>>
+  try {
+    result = await readSiteFor(user.id, rawUrl)
+  } catch (err) {
+    Sentry.captureException(err)
+    trackRead(user.id, { ok: false, reason: 'error' })
+    return { ok: false, error: READ_ERRORS.failed }
+  }
+  trackRead(user.id, result.ok ? { ok: true } : { ok: false, reason: result.reason })
   return result.ok ? result : { ok: false, error: READ_ERRORS[result.reason] }
+}
+
+function trackRead(userId: string, end: ReadEnd): void {
+  trackServerEvent({ ...importOutcome('step0', end), user_id: userId })
 }
 
 // ── Photos ──────────────────────────────────────────────────────────────────
