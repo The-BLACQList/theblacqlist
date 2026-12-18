@@ -1,6 +1,7 @@
 import Link from 'next/link'
 
 import { ShopItemCard } from '@/components/marketplace/home/ShopItemCard'
+import { AwayNote } from '@/components/marketplace/storefront/AwayNote'
 import type { UnavailablePage } from '@/lib/marketplace/productPage'
 
 import { UNAVAILABLE_COPY as COPY } from './copy'
@@ -19,11 +20,7 @@ export function UnavailableProduct({ page }: { page: UnavailablePage }) {
         <section className="max-w-xl">
           <h1 className="font-headline text-3xl text-brand-black">{page.away ? COPY.awayTitle : COPY.title}</h1>
           <p className="mt-2 font-body text-base text-charcoal">{COPY.body(page.name, page.shop.name)}</p>
-          {page.away && (
-            <p className="mt-2 font-body text-base text-charcoal" data-testid="product-away">
-              {page.away}
-            </p>
-          )}
+          {page.away && <AwayNote shopName={page.shop.name} note={page.away} testId="product-away" footer={false} className="mt-5" />}
           <div className="mt-5 flex flex-wrap gap-3">
             {page.shop.slug && (
               <Link
