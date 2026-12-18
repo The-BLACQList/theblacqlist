@@ -112,6 +112,8 @@ export async function storeProductImage(args: {
   mime?: string
   /** Where an imported photo came from (ticket 360). */
   sourceUrl?: string | null
+  /** Import auto-fill: where a Styled photo looks like it belongs. Dropped for a photo the AI check tags. */
+  suggestedSlot?: 'main' | 'real' | null
 }): Promise<StoreProductImageResult> {
   const service = createServiceClient()
   const product = await ownedProduct(service, args.userId, args.productId)
@@ -201,6 +203,7 @@ export async function storeProductImage(args: {
       real_confirmed_by: ticked ? args.userId : null,
       attest_version: ticked ? REAL_PHOTO_CONFIRM_VERSION : null,
       source_url: args.sourceUrl ?? null,
+      suggested_slot: args.slot === 'styled' && !aiKind ? (args.suggestedSlot ?? null) : null,
     })
     .select('id, storage_path')
     .single()

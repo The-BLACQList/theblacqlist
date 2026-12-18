@@ -126,7 +126,8 @@ export async function saveProductPhotos(args: {
     updates.push({
       id: p.id,
       kind: p.kind,
-      row: { ...move.update, alt: p.alt || null, variant_id: p.variant_id, position },
+      // Any save is the owner arranging the photos: the import's suggestion is done.
+      row: { ...move.update, alt: p.alt || null, variant_id: p.variant_id, position, suggested_slot: null },
     })
   }
 

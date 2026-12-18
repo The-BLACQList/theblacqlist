@@ -12,6 +12,10 @@ import { FIXTURE_OWNED_ID } from './helpers/fixtures'
  *      locked, a store draft starts unticked.
  *   3. Import brings the ticked products in as drafts, with the stock the
  *      file had, and the editor says it came from Shopify.
+ *   4. Auto-fill (2026-12-18): a product with no Type gets its Department and
+ *      Type from its title, shown in the checklist and saved on the draft.
+ *   5. Photos the import marked as the likely Main and Real show as one card
+ *      in the editor; ticking and moving them fills Main and Real.
  *
  * The CSV has no photo addresses, so nothing is fetched from Shopify. The
  * store link path is covered by tests/shopify-import.test.ts. Hermetic: its
@@ -35,6 +39,7 @@ const CSV = [
   'wall-print,Wall Print,<p>Art print.</p>,Glow Co,Decor & Art,,TRUE,Title,Default Title,,,,,WP-1,,25,,TRUE,,,,draft',
   'recipe-ebook,Recipe Ebook,<p>Download.</p>,Glow Co,,,TRUE,Title,Default Title,,,,,,,9.99,,FALSE,,,,active',
   'kept-candle,Kept Candle,<p>Already here.</p>,Glow Co,,,TRUE,Title,Default Title,,,,,,5,30,,TRUE,,,,active',
+  'soy-candle,Lavender Soy Candle,<p>Hand poured.</p>,Glow Co,,,TRUE,Title,Default Title,,,,,LC-1,4,22,,TRUE,,,,active',
 ].join('\n')
 
 let svc: SupabaseClient
@@ -144,7 +149,7 @@ test.describe('Shopify import', () => {
 
     await page.getByTestId('import-csv').setInputFiles({ name: 'products_export.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) })
     await expect(page.getByTestId('import-checklist')).toBeVisible()
-    await expect(page.getByTestId('import-count')).toContainText('4 Products Found')
+    await expect(page.getByTestId('import-count')).toContainText('5 Products Found')
 
     const box = (handle: string) => page.locator(`[data-import-row="${handle}"]`).getByRole('checkbox')
     await expect(box('kept-candle')).toBeDisabled()
@@ -153,23 +158,29 @@ test.describe('Shopify import', () => {
     await expect(page.locator('[data-import-row="wall-print"]')).toContainText('Hidden in Shopify')
     await expect(box('shea-butter')).toBeChecked()
     await expect(box('recipe-ebook')).toBeChecked()
-    await expect(page.getByTestId('import-run')).toHaveText('Import 2 Products')
+    await expect(page.getByTestId('import-run')).toHaveText('Import 3 Products')
+    // No Type in the file: the title places it.
+    await expect(page.locator('[data-import-row="soy-candle"] [data-import-department]')).toHaveAttribute(
+      'data-import-department',
+      'Candles & Home Fragrance'
+    )
+    await expect(page.getByTestId('import-filled')).toContainText('We Filled Department and Type')
     await shot(page, 'checklist')
 
     await page.getByTestId('import-run').click()
     await expect(page.getByTestId('import-results')).toHaveAttribute('data-phase', 'done', { timeout: 60_000 })
-    await expect(page.locator('[data-import-status="created"]')).toHaveCount(2)
-    await expect(page.getByTestId('import-results')).toContainText('2 Drafts Ready')
+    await expect(page.locator('[data-import-status="created"]')).toHaveCount(3)
+    await expect(page.getByTestId('import-results')).toContainText('3 Drafts Ready')
     await shot(page, 'results')
 
     const { data: rows } = await svc
       .from('marketplace_products')
-      .select('id, name, status, product_kind, source, external_id, description, product_variants(option1_value, quantity, price_cents, stock_mode)')
+      .select('id, name, status, product_kind, source, external_id, description, department, product_type, product_variants(option1_value, quantity, price_cents, stock_mode)')
       .eq('listing_id', listingId)
       .eq('source', 'shopify')
       .neq('external_id', 'kept-candle')
     const byHandle = Object.fromEntries((rows ?? []).map((r) => [r.external_id as string, r]))
-    expect(Object.keys(byHandle).sort()).toEqual(['recipe-ebook', 'shea-butter'])
+    expect(Object.keys(byHandle).sort()).toEqual(['recipe-ebook', 'shea-butter', 'soy-candle'])
     const shea = byHandle['shea-butter']!
     expect(shea.status).toBe('draft')
     expect(shea.description).toContain('• 4 oz or 8 oz')
@@ -181,6 +192,8 @@ test.describe('Shopify import', () => {
       ['8 oz', 0, 2800],
     ])
     expect(byHandle['recipe-ebook']!.product_kind).toBe('digital')
+    expect([shea.department, shea.product_type]).toEqual(['beauty_hair', 'Skin & Body'])
+    expect([byHandle['soy-candle']!.department, byHandle['soy-candle']!.product_type]).toEqual(['home_kitchen', 'Candles & Home Fragrance'])
 
     await page.locator('[data-import-status="created"]', { hasText: 'Whipped Shea Butter' }).getByRole('link', { name: 'Finish Draft' }).click()
     await expect(page).toHaveURL(new RegExp(`/dashboard/products/${shea.id}/edit`))
@@ -199,12 +212,54 @@ test.describe('Shopify import', () => {
     await expect(page.locator('[data-import-row="shea-butter"]')).toContainText('Draft in Your Shop')
     await page.getByTestId('import-run').click()
     await expect(page.getByTestId('import-results')).toHaveAttribute('data-phase', 'done', { timeout: 60_000 })
-    await expect(page.locator('[data-import-status="updated"]')).toHaveCount(2)
+    await expect(page.locator('[data-import-status="updated"]')).toHaveCount(3)
 
     const { count } = await svc
       .from('marketplace_products')
       .select('id', { count: 'exact', head: true })
       .eq('listing_id', listingId)
-    expect(count).toBe(3)
+    expect(count).toBe(4)
+  })
+
+  test('the photos the import suggested move to Main and Real with the tick', async ({ page }) => {
+    const { data: shea } = await svc
+      .from('marketplace_products')
+      .select('id')
+      .eq('listing_id', listingId)
+      .eq('external_id', 'shea-butter')
+      .single()
+    const productId = (shea as { id: string }).id
+    // As the import stores them: Styled, no tick, two marked.
+    const { error: imageError } = await svc.from('product_images').insert([
+      { product_id: productId, storage_path: `e2e/${productId}/front.jpg`, kind: 'styled', position: 0, suggested_slot: 'main', alt: 'Jar, front' },
+      { product_id: productId, storage_path: `e2e/${productId}/side.jpg`, kind: 'styled', position: 1, suggested_slot: 'real', alt: 'Jar, side' },
+      { product_id: productId, storage_path: `e2e/${productId}/room.jpg`, kind: 'styled', position: 2, alt: 'Lifestyle' },
+    ])
+    expect(imageError, `fixture image insert failed: ${imageError?.message}`).toBeNull()
+
+    await page.goto(`/dashboard/products/${productId}/edit`)
+    const card = page.getByTestId('photo-suggestion')
+    await expect(card).toBeVisible()
+    await expect(card.locator('[data-suggested-slot]')).toHaveCount(2)
+    await expect(card.getByRole('button', { name: 'Move to Main and Real' })).toBeDisabled()
+    await shot(page, 'suggestion')
+    for (const box of await card.getByRole('checkbox').all()) await box.check()
+    await card.getByRole('button', { name: 'Move to Main and Real' }).click()
+
+    await expect(card).toHaveCount(0, { timeout: 30_000 })
+    await expect(page.locator('li[data-photo-kind="main"]')).toHaveCount(1)
+    await expect(page.locator('li[data-photo-kind="real"]')).toHaveCount(1)
+    await expect(page.getByLabel('Still Needed').getByText('Add a real Main photo.')).toHaveCount(0)
+
+    const { data: rows } = await svc
+      .from('product_images')
+      .select('alt, kind, suggested_slot, real_confirmed_at')
+      .eq('product_id', productId)
+      .order('position')
+    expect(rows?.map((r) => [r.alt, r.kind, r.suggested_slot, r.real_confirmed_at !== null])).toEqual([
+      ['Jar, front', 'main', null, true],
+      ['Jar, side', 'real', null, true],
+      ['Lifestyle', 'styled', null, false],
+    ])
   })
 })

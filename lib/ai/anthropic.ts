@@ -139,6 +139,31 @@ export async function callAnthropicImage(input: {
   maxTokens: number
   timeoutMs: number
 }): Promise<ProviderResult> {
+  return callStructured(input, [
+    { type: 'image', source: { type: 'base64', media_type: input.image.mediaType, data: input.image.base64 } },
+    { type: 'text', text: input.prompt },
+  ])
+}
+
+/**
+ * Text in, JSON text out, under the same rules as `callAnthropicImage`: the
+ * Shopify import's Department and Type for products its words didn't place.
+ */
+export async function callAnthropicJson(input: {
+  model: string
+  system: string
+  prompt: string
+  jsonSchema: Record<string, unknown>
+  maxTokens: number
+  timeoutMs: number
+}): Promise<ProviderResult> {
+  return callStructured(input, [{ type: 'text', text: input.prompt }])
+}
+
+async function callStructured(
+  input: { model: string; system: string; jsonSchema: Record<string, unknown>; maxTokens: number; timeoutMs: number },
+  content: Anthropic.ContentBlockParam[]
+): Promise<ProviderResult> {
   const client = new Anthropic({
     apiKey: process.env.ANTHROPIC_API_KEY,
     timeout: input.timeoutMs,
@@ -153,15 +178,7 @@ export async function callAnthropicImage(input: {
       system: input.system,
       thinking: { type: 'disabled' },
       output_config: { effort: 'low', format: { type: 'json_schema', schema: input.jsonSchema } },
-      messages: [
-        {
-          role: 'user',
-          content: [
-            { type: 'image', source: { type: 'base64', media_type: input.image.mediaType, data: input.image.base64 } },
-            { type: 'text', text: input.prompt },
-          ],
-        },
-      ],
+      messages: [{ role: 'user', content }],
     })
   } catch {
     // Deliberately drops the error: its message can carry request content.

@@ -12,6 +12,11 @@
 //     Styled, No uploads it held for a person;
 //   * too small: refused; soft: Upload Anyway, as in MediaGrid (ticket 311).
 // The list below arranges what is uploaded: order, slot, alt text, variant.
+//
+// Import auto-fill (2026-12-18): photos the Shopify import marked as the
+// likely Main and Real show first as one card. The owner ticks each one that
+// is real and moves them in one step; "Not Now" leaves them in Styled. Either
+// way the save clears the marks, so the card shows once.
 // =============================================================================
 
 import { useRef, useState, useTransition } from 'react'
@@ -55,6 +60,8 @@ export interface EditorPhoto {
   variant_id: string | null
   confirmed: boolean
   ai: AiKind | null
+  /** Import auto-fill: where the import thinks this Styled photo belongs. */
+  suggested?: 'main' | 'real' | null
 }
 
 export interface EditorPhotoVariant {
@@ -177,6 +184,42 @@ export function ProductPhotos({
   const variantChoices = variants.filter((v) => v.is_active)
   const full = photos.length >= PRODUCT_PHOTOS_MAX
 
+  const suggestedPhotos = physical
+    ? [...photos.filter((p) => p.suggested === 'main'), ...photos.filter((p) => p.suggested === 'real')].filter(
+        (p) => p.kind === 'styled' && p.review_status === 'ok' && p.ai === null
+      )
+    : []
+  const showSuggestion = suggestedPhotos.length > 0 && !photos.some((p) => p.kind === 'main' && p.confirmed)
+
+  /** Moves the ticked suggestions into Main and Real and saves; none ticked just clears the card. */
+  function applySuggestion(ticked: Set<string>) {
+    const picks = suggestedPhotos.filter((p) => ticked.has(p.id))
+    const mainPick = picks.find((p) => p.suggested === 'main') ?? picks[0]
+    const next = photos.map((p): EditorPhoto => {
+      const base = { ...p, suggested: null }
+      if (!ticked.has(p.id)) {
+        // An unticked Main gives way to the new one.
+        return mainPick && p.kind === 'main' ? { ...base, kind: p.confirmed ? 'real' : 'styled' } : base
+      }
+      return { ...base, kind: p.id === mainPick?.id ? 'main' : 'real', confirmed: true }
+    })
+    startSave(async () => {
+      const result = await saveProductPhotosAction(
+        productId,
+        ordered(next).map((p) => ({ id: p.id, kind: p.kind, alt: p.alt.trim() || null, variant_id: p.variant_id, confirmed: p.confirmed }))
+      )
+      if ('error' in result) {
+        setListError(result.error)
+        return
+      }
+      setPhotos(ordered(next))
+      setDirty(false)
+      setSaved(picks.length > 0)
+      setListError(null)
+      router.refresh()
+    })
+  }
+
   return (
     <section className="space-y-4" aria-labelledby="photos-title">
       <div>
@@ -187,6 +230,8 @@ export function ProductPhotos({
           {physical ? PHOTO_SET_HINT : `Up to ${PRODUCT_PHOTOS_MAX} images. A Main image is shown first.`}
         </p>
       </div>
+
+      {showSuggestion && <SuggestedPhotos photos={suggestedPhotos} saving={saving} onApply={applySuggestion} />}
 
       {photos.length > 0 && (
         <ol className="space-y-3">
@@ -343,6 +388,92 @@ export function ProductPhotos({
         />
       )}
     </section>
+  )
+}
+
+function SuggestedPhotos({
+  photos,
+  saving,
+  onApply,
+}: {
+  photos: EditorPhoto[]
+  saving: boolean
+  onApply: (ticked: Set<string>) => void
+}) {
+  const [ticked, setTicked] = useState<Set<string>>(() => new Set())
+  const [pressed, setPressed] = useState<'move' | 'later' | null>(null)
+  const mainId = (photos.find((p) => p.suggested === 'main') ?? photos[0])?.id
+  return (
+    <div
+      className="space-y-3 rounded-xl border border-amber-gold/50 bg-amber-gold/5 p-4"
+      data-testid="photo-suggestion"
+      role="group"
+      aria-labelledby="photo-suggestion-title"
+    >
+      <div>
+        <h3 id="photo-suggestion-title" className="font-subhead text-sm font-semibold text-brand-black">
+          These Look Like Your Real Item
+        </h3>
+        <p className="font-body text-xs text-charcoal-soft">
+          From your import. Tick each photo that is real, then move them in one step.
+        </p>
+      </div>
+      <ul className="space-y-2">
+        {photos.map((p) => {
+          const asMain = p.id === mainId
+          return (
+            <li key={p.id} className="grid grid-cols-[4rem_1fr] items-start gap-3" data-suggested-slot={asMain ? 'main' : 'real'}>
+              <div className="relative size-16 overflow-hidden rounded-md bg-[#f5f5f7]">
+                <Image src={p.url} alt={p.alt || ''} fill sizes="64px" className="object-cover" />
+              </div>
+              <div className="space-y-1">
+                <p className="font-subhead text-xs font-semibold text-brand-black">{asMain ? SLOT_LABELS.main : SLOT_LABELS.real}</p>
+                <label className="flex items-start gap-2">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 size-4 accent-amber-gold"
+                    checked={ticked.has(p.id)}
+                    onChange={(e) => {
+                      const next = new Set(ticked)
+                      if (e.target.checked) next.add(p.id)
+                      else next.delete(p.id)
+                      setTicked(next)
+                    }}
+                  />
+                  <span className="font-body text-xs text-charcoal">{REAL_PHOTO_CONFIRM_LABEL}</span>
+                </label>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          disabled={saving || ticked.size === 0}
+          onClick={() => {
+            setPressed('move')
+            onApply(ticked)
+          }}
+          className="inline-flex h-10 items-center gap-2 rounded-full bg-brand-black px-5 font-subhead text-sm font-bold text-white hover:bg-charcoal disabled:opacity-50"
+        >
+          {saving && pressed === 'move' && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+          Move to Main and Real
+        </button>
+        <button
+          type="button"
+          disabled={saving}
+          onClick={() => {
+            setPressed('later')
+            onApply(new Set())
+          }}
+          className="inline-flex h-10 items-center gap-2 rounded-full px-4 font-subhead text-sm text-charcoal-soft hover:bg-charcoal/5 disabled:opacity-50"
+        >
+          {saving && pressed === 'later' && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+          Not Now
+        </button>
+      </div>
+    </div>
   )
 }
 
