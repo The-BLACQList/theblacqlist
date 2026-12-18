@@ -1,6 +1,6 @@
 # Ticket 402: Import Finds the Category
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Open
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #641 `632ba7d2`
 **Depends on:** 396, 397, 398 (the site read, the AI fill pass, the review rows).
 **Gates:** `FEATURE_IMPORT_FULL_FILL`. No migration.
 **Decision record:** founder, 2026-12-18, after the Preview walk. The import left Brown Sugar Babe (body oils, perfume oils, merch) on Cafes & Coffee. Founder: "We should be able to land on this by looking at products and website information."
