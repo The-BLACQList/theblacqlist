@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
+import { ChevronLeft } from 'lucide-react'
 import { notFound, redirect } from 'next/navigation'
 
 import { formatShipBy } from '@/lib/marketplace/orders/businessDays'
@@ -64,8 +66,16 @@ export default async function PackingSlipPage({ params }: Props) {
   const to = shipTo?.[0]
 
   return (
-    <main className="mx-auto max-w-2xl bg-white p-8 text-brand-black print:p-0" data-testid="packing-slip">
-      <div className="mb-4 flex justify-end print:hidden">
+    <div className="mx-auto max-w-2xl bg-white p-8 text-brand-black print:p-0" data-testid="packing-slip">
+      <div className="mb-6 flex items-center justify-between gap-3 print:hidden" data-testid="slip-toolbar">
+        <Link
+          href={`/dashboard/orders/${part.id}`}
+          className="inline-flex min-h-[44px] items-center gap-1 font-subhead text-sm font-semibold text-brand-black hover:text-amber-gold"
+          data-testid="slip-back"
+        >
+          <ChevronLeft className="size-4" aria-hidden="true" />
+          Back to Order
+        </Link>
         <PrintButton />
       </div>
       <PackingSlip
@@ -76,6 +86,6 @@ export default async function PackingSlipPage({ params }: Props) {
         shipTo={to ? { name: to.shipping_name, lines: shipToLines(to.shipping_address) } : null}
         items={items ?? []}
       />
-    </main>
+    </div>
   )
 }

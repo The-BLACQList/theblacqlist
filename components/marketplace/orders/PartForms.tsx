@@ -1,6 +1,7 @@
 'use client'
 
 import { useActionState, type ReactNode } from 'react'
+import { useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
 
 import {
@@ -11,6 +12,7 @@ import {
   type ShopOrderState,
 } from '@/lib/actions/marketplace/shopOrders'
 import { CARRIERS } from '@/lib/marketplace/fulfilment'
+import { ORDER_DONE_PARAM, type OrderDone } from '@/lib/marketplace/orders/done'
 
 // Ticket 227: the forms on one part of an order. Seller: Mark Shipped and Set
 // a New Ship Date (/dashboard/orders). Shopper: Cancel for a Full Refund and
@@ -30,6 +32,8 @@ function PartForm({
   action,
   partId,
   submit,
+  pendingLabel,
+  done,
   quiet,
   confirm,
   children,
@@ -41,13 +45,33 @@ function PartForm({
   /** A guest order's link token (guestLink.ts). */
   guestToken?: string
   submit: string
+  /** The button's words while the action runs, e.g. "Marking Shipped". */
+  pendingLabel: string
+  /** Which notice the order page shows once this worked (DoneNotice.tsx). */
+  done: OrderDone
   quiet?: boolean
   /** Asked before sending, for the buttons that can't be undone. */
   confirm?: string
   children?: ReactNode
   testId: string
 }) {
-  const [state, dispatch, pending] = useActionState(action, null)
+  const router = useRouter()
+  // Once it worked the order moves on and this form is gone from the refreshed
+  // page, so the page's DoneNotice carries the message instead (piece 4). The
+  // URL change runs here, not in an effect, because the revalidated page can
+  // unmount this form in the same commit as the result.
+  const run = async (prev: unknown, fd: FormData): Promise<ShopOrderState> => {
+    const res = await action(prev, fd)
+    if (res && 'ok' in res) {
+      const url = new URL(window.location.href)
+      url.searchParams.set(ORDER_DONE_PARAM, done)
+      router.replace(`${url.pathname}${url.search}`, { scroll: false })
+    }
+    return res
+  }
+  const [state, dispatch, pending] = useActionState(run, null)
+  const worked = !!state && 'ok' in state
+
   return (
     <form
       action={dispatch}
@@ -55,15 +79,21 @@ function PartForm({
         if (confirm && !window.confirm(confirm)) e.preventDefault()
       }}
       className="space-y-3"
+      aria-busy={pending}
       data-testid={testId}
+      data-pending={pending ? 'true' : undefined}
     >
       <input type="hidden" name="seller_order_id" value={partId} />
       {guestToken && <input type="hidden" name="guest_token" value={guestToken} />}
-      {children}
+      {children && (
+        <fieldset disabled={pending || worked} className="min-w-0 border-0 p-0 disabled:opacity-60">
+          {children}
+        </fieldset>
+      )}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending || (!!state && 'ok' in state)} className={quiet ? QUIET : BUTTON}>
+        <button type="submit" disabled={pending || worked} className={quiet ? QUIET : BUTTON} data-testid={`${testId}-submit`}>
           {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-          {submit}
+          {pending ? pendingLabel : submit}
         </button>
         {state && 'error' in state && (
           <p role="alert" className="font-body text-sm text-red-700">
@@ -82,7 +112,11 @@ function PartForm({
 
 export function MarkShippedForm({ partId }: { partId: string }) {
   return (
-    <PartForm action={markShippedAction} partId={partId} submit="Mark Shipped" testId="mark-shipped-form">
+    <PartForm action={markShippedAction} partId={partId} submit="Mark Shipped"
+      pendingLabel="Marking Shipped"
+      done="shipped"
+      testId="mark-shipped-form"
+    >
       <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
         <label className={LABEL}>
           Carrier
@@ -117,6 +151,8 @@ export function RevisedShipByForm({ partId, min, max }: { partId: string; min: s
       action={setRevisedShipByAction}
       partId={partId}
       submit="Set a New Ship Date"
+      pendingLabel="Saving Date"
+      done="date"
       quiet
       confirm="We'll email the shopper that this order is late, and they can cancel for a full refund. You can set a new date once."
       testId="revised-ship-by-form"
@@ -136,6 +172,8 @@ export function CancelForRefundForm({ partId, guestToken }: { partId: string; gu
       partId={partId}
       guestToken={guestToken}
       submit="Cancel for a Full Refund"
+      pendingLabel="Canceling"
+      done="canceled"
       confirm="Cancel this part of your order? We refund its items, shipping and tax to your card."
       testId="cancel-refund-form"
     />
@@ -149,6 +187,8 @@ export function MarkDeliveredForm({ partId, guestToken }: { partId: string; gues
       partId={partId}
       guestToken={guestToken}
       submit="Mark Delivered"
+      pendingLabel="Marking Delivered"
+      done="delivered"
       quiet
       testId="mark-delivered-form"
     />

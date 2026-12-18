@@ -15,7 +15,7 @@ export function PreviewBanner() {
   return (
     <div
       role="status"
-      className="fixed left-3 bottom-20 md:bottom-3 z-[60] pointer-events-none rounded-full bg-amber-gold text-brand-black text-sm font-subhead font-bold uppercase tracking-wide px-3 py-1 shadow-md"
+      className="print:hidden fixed left-3 bottom-20 md:bottom-3 z-[60] pointer-events-none rounded-full bg-amber-gold text-brand-black text-sm font-subhead font-bold uppercase tracking-wide px-3 py-1 shadow-md"
     >
       Preview: staging data, test payments
     </div>

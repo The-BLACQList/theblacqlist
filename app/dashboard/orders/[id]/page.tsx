@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, Check, MessageCircle, Printer } from 'lucide-react'
+import { Suspense } from 'react'
 
 import { requireOwner } from '@/lib/dashboard/guard'
 import { formatCartCents } from '@/lib/marketplace/cart/build'
@@ -13,6 +14,7 @@ import { orderTimeline, refundLeft, shipToLines } from '@/lib/marketplace/orders
 import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { CARD_FEE_LABEL, Money, Tracking, feeHint, feeLabel } from '@/components/marketplace/orders/OrderBits'
+import { DoneNotice } from '@/components/marketplace/orders/DoneNotice'
 import { MarkShippedForm, RevisedShipByForm } from '@/components/marketplace/orders/PartForms'
 import { SellerRefundForm } from '@/components/marketplace/orders/ProtectionForms'
 
@@ -161,6 +163,10 @@ export default async function ShopOrderPage({ params }: Props) {
         <ArrowLeft className="size-4" aria-hidden="true" />
         Shop Orders
       </Link>
+
+      <Suspense fallback={null}>
+        <DoneNotice />
+      </Suspense>
 
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

@@ -16,6 +16,7 @@ import { emailDelayNotice, emailShipped, refundPart } from '@/lib/marketplace/or
 import { NEW_SELLER_HOLD_DAYS, isCarrier, normalizeTracking, revisedDateProblem } from '@/lib/marketplace/fulfilment'
 import { GUEST_TOKEN_FIELD } from '@/lib/marketplace/orders/guestLink'
 import { ownedPart } from '@/lib/marketplace/orders/owned'
+import { ORDER_DONE } from '@/lib/marketplace/orders/done'
 import { createServiceClient } from '@/lib/supabase/server'
 
 export type ShopOrderState = { ok: true; message: string } | { error: string } | null
@@ -55,7 +56,7 @@ export async function markShippedAction(_prev: unknown, fd: FormData): Promise<S
   await emailShipped(service, { listing_id: part.listing_id, order: part.order }, carrier, tracking)
   refreshSeller()
   revalidatePath(orderPath(part.order.public_ref))
-  return { ok: true, message: 'Marked Shipped. We Emailed the Shopper the Tracking Number.' }
+  return { ok: true, message: ORDER_DONE.shipped }
 }
 
 export async function setRevisedShipByAction(_prev: unknown, fd: FormData): Promise<ShopOrderState> {
@@ -98,7 +99,7 @@ export async function setRevisedShipByAction(_prev: unknown, fd: FormData): Prom
   }
   refreshSeller()
   revalidatePath(orderPath(part.order.public_ref))
-  return { ok: true, message: 'New Ship Date Saved. We Told the Shopper.' }
+  return { ok: true, message: ORDER_DONE.date }
 }
 
 // ─── Shopper ─────────────────────────────────────────────────────────────────
@@ -119,7 +120,7 @@ export async function cancelForRefundAction(_prev: unknown, fd: FormData): Promi
   const res = await refundPart(service, part.id, 'buyer_delay')
   revalidatePath(orderPath(part.order.public_ref))
   if (!res.ok) return { error: res.error }
-  return { ok: true, message: 'Canceled. Your Refund Is on Its Way.' }
+  return { ok: true, message: ORDER_DONE.canceled }
 }
 
 export async function markDeliveredAction(_prev: unknown, fd: FormData): Promise<ShopOrderState> {
@@ -138,5 +139,5 @@ export async function markDeliveredAction(_prev: unknown, fd: FormData): Promise
     .insert({ order_id: part.order.id, seller_order_id: part.id, kind: 'delivered', detail: { by: 'buyer' } })
   revalidatePath(orderPath(part.order.public_ref))
   refreshSeller()
-  return { ok: true, message: 'Marked Delivered. Thank You.' }
+  return { ok: true, message: ORDER_DONE.delivered }
 }

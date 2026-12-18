@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 
 import { formatCartCents } from '@/lib/marketplace/cart/build'
 import { formatShipBy } from '@/lib/marketplace/orders/businessDays'
@@ -10,6 +11,7 @@ import { PUBLIC_REF_PATTERN } from '@/lib/marketplace/orders/publicRef'
 import { isShopSelling } from '@/lib/marketplace/purchasable'
 import { autoCancelDate, carrierLabel, trackingUrl } from '@/lib/marketplace/fulfilment'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { DoneNotice } from '@/components/marketplace/orders/DoneNotice'
 import { CancelForRefundForm, MarkDeliveredForm } from '@/components/marketplace/orders/PartForms'
 
 import { ClearGuestCart } from './ClearGuestCart'
@@ -128,6 +130,11 @@ export default async function OrderPage({
       <div className="mx-auto max-w-3xl px-4 py-8 md:px-6 lg:px-8">
         {pending && <PendingRefresh />}
         {guestToken && query.placed === '1' && !canceled && <ClearGuestCart />}
+        <Suspense fallback={null}>
+          <div className="mb-4 empty:hidden">
+            <DoneNotice />
+          </div>
+        </Suspense>
         <p className="font-subhead text-xs font-bold uppercase tracking-[0.12em] text-charcoal-soft">Order {order.public_ref}</p>
         <h1 className="mt-1 font-headline text-3xl text-brand-black">
           {pending ? 'Finishing Your Payment' : canceled ? 'This Order Was Canceled' : 'Thanks for Your Order'}
