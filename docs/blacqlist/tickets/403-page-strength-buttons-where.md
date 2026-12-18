@@ -1,6 +1,6 @@
 # Ticket 403: Page Strength Counts Buttons and Where to Find Us
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #644 `40ade7e9`
 **Depends on:** 374 (the meter), 395 (section tiles), 398 (import meter preview).
 **Gates:** none. No migration and no flag.
 **Decision record:** founder, 2026-12-18: "I would like the page strength progress bar to include things like buttons and where to find us."
