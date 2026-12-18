@@ -175,6 +175,11 @@ test.describe('seller order detail', () => {
     await expect(detail.locator('[data-step="placed"]')).toHaveAttribute('data-done', 'true')
     await expect(detail.locator('[data-step="shipped"]')).toHaveAttribute('data-done', 'false')
     await expect(detail.getByTestId('mark-shipped-form')).toBeVisible()
+    // Piece 4 note 4: the seller sees that Mark Shipped emails the shopper.
+    await expect(detail.getByTestId('mark-shipped-form-note')).toHaveText(
+      'Tapping Mark Shipped emails the shopper your carrier and tracking number.'
+    )
+    await expect(detail.getByTestId('mark-shipped-form-submit')).toHaveAttribute('aria-describedby', 'mark-shipped-form-note')
     await expect(detail.getByTestId('order-slip')).toHaveAttribute('href', `/packing-slip/${parts.open.id}`)
     await expect(detail.getByTestId('order-no-thread')).toBeVisible()
 
@@ -188,6 +193,7 @@ test.describe('seller order detail', () => {
   test('search finds an order by number, item or name', async ({ page }) => {
     await page.goto(ordersUrl({ q: parts.open.ref.toLowerCase() }))
     await expect(page.getByTestId('order-part')).toHaveCount(1)
+    await expect(page.getByTestId('mark-shipped-form-note')).toBeVisible()
     await expect(page.getByTestId('orders-search-note')).toContainText('1 Order Matches')
 
     await page.goto(ordersUrl({ tab: 'shipped' }))
