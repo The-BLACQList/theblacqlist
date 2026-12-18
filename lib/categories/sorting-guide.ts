@@ -459,6 +459,10 @@ export const GUIDE_SEARCH_WORDS: Readonly<Record<string, readonly string[]>> = {
   // the makers.
   skincare: ['health-wellness-products'],
   'body butter': ['bath-body'],
+  // Ticket 402: what bath and body shops call their products.
+  'body oil': ['bath-body'],
+  'body scrub': ['bath-body'],
+  perfume: ['bath-body'],
   plant: ['plant-shops-nurseries'],
   vintage: ['secondhand-vintage'],
   thrift: ['secondhand-vintage'],

@@ -89,6 +89,9 @@ export interface FinishData {
   logoUrl: string | null
   ownershipLabel: string | null
   categoryName: string | null
+  /** Ticket 402: the page's category, and whether it must move (a group or a retired one). */
+  categoryId?: string | null
+  categoryNeedsMove?: boolean
   locationLabel: string | null
   publicUrl: string
   /** The page's city slug, for links that stay local (ticket 300). */
@@ -160,7 +163,7 @@ export async function loadFinishData(
     .select(
       `id, name, slug, status, trust_tier, entity_type, tier, source, tagline,
        meta_title, meta_description, cover_image_path, logo_path, ownership_label,
-       category_id, categories!listings_category_id_fkey(name),
+       category_id, categories!listings_category_id_fkey(name, parent_id, is_active),
        cities!listings_city_id_fkey(slug, name, states!cities_state_id_fkey(code)),
        listing_details_business(${DETAIL_COLUMNS})`
     )
@@ -251,7 +254,7 @@ export async function loadFinishData(
 
   const details = one<FinishDetails>(row.listing_details_business)
   const pin = one<{ lat: unknown; lng: unknown }>(row.listing_details_business)
-  const category = one<{ name: string }>(row.categories)
+  const category = one<{ name: string; parent_id: string | null; is_active: boolean | null }>(row.categories)
   const city = one<{ slug: string; name: string; states: unknown }>(row.cities)
   const cityState = one<{ code: string }>(city?.states)
 
@@ -315,6 +318,11 @@ export async function loadFinishData(
     // Same rule as the public page: only an ally page carries a label.
     ownershipLabel: ownership === 'ally' ? ownershipLabelText('ally', row.entity_type) : null,
     categoryName: category?.name ?? null,
+    categoryId: row.category_id ?? null,
+    // A retired category may not come back through the join at all.
+    categoryNeedsMove: row.category_id
+      ? !category || category.parent_id === null || category.is_active === false
+      : false,
     locationLabel: typedCity ?? textCity,
     publicUrl: buildEntityUrl(row.entity_type, city?.slug, row.slug),
     citySlug: city?.slug ?? null,

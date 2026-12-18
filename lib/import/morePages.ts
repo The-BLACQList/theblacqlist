@@ -23,6 +23,8 @@ const PAGE_KINDS: readonly { kind: string; match: RegExp }[] = [
   { kind: 'services', match: /\b(services?|treatments?|offerings?|what[- ]we[- ]do|classes|packages)\b/i },
   { kind: 'menu', match: /\b(menus?|food|drinks)\b/i },
   { kind: 'pricing', match: /\b(pricing|prices|rates)\b/i },
+  // Ticket 402: what a store sells says what it is.
+  { kind: 'shop', match: /\b(shop|store|products?|collections?|catalog)\b/i },
   { kind: 'about', match: /\b(about|our[- ]story|who[- ]we[- ]are|meet[- ]the)\b/i },
   { kind: 'hours', match: /\b(hours|visit|location|locations|find[- ]us)\b/i },
   { kind: 'contact', match: /\b(contact)\b/i },
@@ -124,6 +126,7 @@ export function mergeFindings(home: SiteFindings, more: readonly { kind: string;
     out.hours ??= f.hours
     out.suggestedLogo ??= f.suggestedLogo
     out.suggestedCover ??= f.suggestedCover
+    out.schemaType ??= f.schemaType ?? null
     for (const p of f.phones) if (!out.phones.includes(p)) out.phones.push(p)
     for (const e of f.emails) if (!out.emails.includes(e)) out.emails.push(e)
     for (const [key, value] of Object.entries(f.socials) as [keyof SiteFindings['socials'], string][]) {

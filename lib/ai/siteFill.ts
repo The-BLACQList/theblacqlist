@@ -27,6 +27,7 @@
 import { z } from 'zod'
 import type { PriceRange, WeeklyHours } from '@/types'
 import { MAX_MERGED_SITE_TEXT } from '@/lib/import/morePages'
+import type { FoundProduct } from '@/lib/import/products'
 import { isFoundedYear, isPriceRange } from '@/lib/listings/facts'
 import { parseWeeklyHours, WEEK_DAYS } from '@/lib/listings/hours'
 import { SEO_DESCRIPTION_MAX, SEO_DESCRIPTION_MIN, SEO_TITLE_MAX } from '@/lib/listings/seo'
@@ -45,7 +46,11 @@ const FAQ_QUESTION_MAX = 300
 const FAQ_ANSWER_MAX = 600
 
 /** The longest filled SITE_FILL template we will send. The spend bound prices every call at it. */
-export const SITE_FILL_PROMPT_MAX = 14_000
+export const SITE_FILL_PROMPT_MAX = 16_000
+/** Ticket 402: the product list in the prompt stays within this. */
+export const SITE_FILL_PRODUCTS_MAX = 1200
+/** Ticket 402: the category codes the answer may use, C1 to C6. */
+export const SITE_FILL_CATEGORY_CODES = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6'] as const
 
 /**
  * The system prompt for this one call. Not the shared SYSTEM_PROMPT: this is
@@ -69,6 +74,18 @@ export interface SiteFillContext {
   siteText: string
   /** The import already found an About, so none is asked for. */
   hasAbout: boolean
+  /** Ticket 402: what the store sells (names and types only). */
+  products?: readonly FoundProduct[]
+  /**
+   * Ticket 402: the categories the answer may pick from, best first, at most
+   * SITE_FILL_CATEGORY_CODES.length. None means no category is asked for.
+   */
+  categories?: readonly SiteFillCategory[]
+}
+
+export interface SiteFillCategory {
+  id: string
+  name: string
 }
 
 export interface SiteFillService {
@@ -96,6 +113,8 @@ export interface SiteFill {
   about: string | null
   /** From rules (lib/import/bookingLinks.ts), never from the model. */
   mainButton: { type: SiteFillButtonType; url: string; host: string } | null
+  /** Ticket 402: the category the site points to, from the candidates only. */
+  category: SiteFillCategory | null
   /** 'ai' when a generation's rows are in it; 'rules' when only the button is. */
   source: 'ai' | 'rules'
 }
@@ -111,6 +130,7 @@ export const EMPTY_SITE_FILL: SiteFill = {
   searchDescription: null,
   about: null,
   mainButton: null,
+  category: null,
   source: 'rules',
 }
 
@@ -126,7 +146,8 @@ export function hasFillRows(fill: SiteFill): boolean {
     fill.searchTitle !== null ||
     fill.searchDescription !== null ||
     fill.about !== null ||
-    fill.mainButton !== null
+    fill.mainButton !== null ||
+    fill.category !== null
   )
 }
 
@@ -163,6 +184,20 @@ export function buildSiteFillPromptVars(
     safeText = safeText ? `${safeText}\n${safe}` : safe
   }
   const businessName = sanitizeForPrompt(neutralize(ctx.businessName), 120, NO_NAME_REDACTION)
+
+  let productList = ''
+  for (const p of ctx.products ?? []) {
+    const name = sanitizeForPrompt(neutralize(p.name), 80, redaction)
+    if (!name) continue
+    const type = p.type ? sanitizeForPrompt(neutralize(p.type), 40, redaction) : ''
+    const line = `- ${name}${type ? ` (${type})` : ''}`
+    if (productList.length + line.length + 1 > SITE_FILL_PRODUCTS_MAX) break
+    productList = productList ? `${productList}\n${line}` : line
+  }
+
+  const codes = (ctx.categories ?? [])
+    .slice(0, SITE_FILL_CATEGORY_CODES.length)
+    .map((c, i) => `  ${SITE_FILL_CATEGORY_CODES[i]}: ${sanitizeForPrompt(neutralize(c.name), 60, NO_NAME_REDACTION)}`)
   return {
     vars: {
       business_name: businessName || '(not given)',
@@ -171,6 +206,11 @@ export function buildSiteFillPromptVars(
       about_rule: ctx.hasAbout
         ? '- "about": null (the page already has one)'
         : `- "about": ${SITE_FILL_ABOUT_MIN} to ${SITE_FILL_ABOUT_MAX} characters about the business in plain words, from the text, or null`,
+      product_list: productList || '(none)',
+      category_rule:
+        codes.length > 0
+          ? `- "category": the one code below for what the business mainly does or sells, judged from its products and site text, or null if none fits:\n${codes.join('\n')}`
+          : '- "category": null',
     },
     safeText,
   }
@@ -199,6 +239,7 @@ export const SITE_FILL_JSON_SCHEMA = {
     'searchTitle',
     'searchDescription',
     'about',
+    'category',
   ],
   properties: {
     services: {
@@ -236,6 +277,7 @@ export const SITE_FILL_JSON_SCHEMA = {
     searchTitle: nullableString,
     searchDescription: nullableString,
     about: nullableString,
+    category: { anyOf: [{ type: 'string', enum: [...SITE_FILL_CATEGORY_CODES] }, { type: 'null' }] },
   },
 } as const
 
@@ -252,6 +294,8 @@ const LOOSE = z.object({
   searchTitle: z.unknown(),
   searchDescription: z.unknown(),
   about: z.unknown(),
+  // Ticket 402: optional, so an answer without it still parses.
+  category: z.unknown().optional(),
 })
 
 export type SiteFillParse = { ok: true; fill: SiteFill } | { ok: false; reason: 'too_long' | 'invalid_shape' }
@@ -312,12 +356,25 @@ function parseFaqs(items: readonly unknown[]): SiteFillFaq[] {
   return out
 }
 
+/** A code from the list asked for, as its category; anything else is null. */
+function parseCategory(value: unknown, categories: readonly SiteFillCategory[]): SiteFillCategory | null {
+  if (typeof value !== 'string') return null
+  const at = (SITE_FILL_CATEGORY_CODES as readonly string[]).indexOf(value.trim().toUpperCase())
+  const cat = at >= 0 ? categories[at] : undefined
+  return cat ? { id: cat.id, name: cat.name } : null
+}
+
 /**
  * Turns a raw answer into a fill. Refuses only an answer that is too long or
  * not the JSON object asked for; every field inside is kept or dropped alone.
- * `hasAbout`: an about the model sends anyway is dropped.
+ * `hasAbout`: an about the model sends anyway is dropped. `categories`: the
+ * candidates the prompt listed, in order; a code outside them is dropped.
  */
-export function parseSiteFill(raw: string, hasAbout: boolean): SiteFillParse {
+export function parseSiteFill(
+  raw: string,
+  hasAbout: boolean,
+  categories: readonly SiteFillCategory[] = []
+): SiteFillParse {
   const text = raw.trim()
   if (text.length > SITE_FILL_AGENT.maxOutputChars) return { ok: false, reason: 'too_long' }
   let json: unknown
@@ -345,6 +402,7 @@ export function parseSiteFill(raw: string, hasAbout: boolean): SiteFillParse {
       searchDescription,
       about: hasAbout ? null : field(a.about, SITE_FILL_ABOUT_MAX, SITE_FILL_ABOUT_MIN),
       mainButton: null,
+      category: parseCategory(a.category, categories),
       source: 'ai',
     },
   }
@@ -361,7 +419,7 @@ const FOUNDED = /\b(?:since|est\.?|established|founded(?:\s+in)?|serving[^.]{0,3
  * that doesn't becomes a question, and "Since 2011" becomes the year. Runs
  * through `parseSiteFill` like a real answer, so the mock tests the parser.
  */
-export function mockSiteFillResponse(safeText: string, hasAbout: boolean): string {
+export function mockSiteFillResponse(safeText: string, hasAbout: boolean, categoryCount = 0): string {
   const lines = safeText
     .split('\n')
     .map((l) => l.trim())
@@ -397,6 +455,8 @@ export function mockSiteFillResponse(safeText: string, hasAbout: boolean): strin
     searchTitle: null,
     searchDescription: null,
     about: hasAbout || about.length < SITE_FILL_ABOUT_MIN ? null : about,
+    // The candidates come best first, so the mock takes the first.
+    category: categoryCount > 0 ? 'C1' : null,
   })
 }
 

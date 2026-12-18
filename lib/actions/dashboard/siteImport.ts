@@ -16,6 +16,8 @@ import { loadOwnerNames } from '@/lib/ai/ownerName'
 import { EMPTY_SITE_FILL, hasFillRows, withPrecedence, type SiteFill, type SiteFillService } from '@/lib/ai/siteFill'
 import { newFoundServices } from '@/lib/import/fillRows'
 import { generateSiteFill } from '@/lib/ai/siteFillRun'
+import { clearLeader, rankCategories, type CategoryCandidate } from '@/lib/import/categoryFromSite'
+import type { GuideCategory } from '@/lib/categories/sorting-guide'
 import {
   importPhotosFor,
   readSiteFor,
@@ -77,6 +79,7 @@ interface OwnedListing {
   slug: string
   status: string | null
   entity_type: string
+  category_id: string | null
   cover_image_path: string | null
   logo_path: string | null
   cities: unknown
@@ -92,7 +95,7 @@ async function ownedListing(
   const supabase = await createClient()
   const { data: listing } = await supabase
     .from('listings')
-    .select('id, name, slug, status, entity_type, cover_image_path, logo_path, cities(slug)')
+    .select('id, name, slug, status, entity_type, category_id, cover_image_path, logo_path, cities(slug)')
     .eq('id', listingId)
     .eq('owner_user_id', owner.user.id)
     .is('deleted_at', null)
@@ -113,15 +116,54 @@ export type ReadMySiteResult =
   | { ok: false; error: string }
 
 /**
+ * Ticket 402: the categories the site points to, best first. None for a
+ * creator page (Creators pick their own) or when the tree can't be read.
+ */
+async function categoryCandidates(
+  owned: { supabase: Supabase; listing: OwnedListing },
+  findings: SiteFindings
+): Promise<CategoryCandidate[]> {
+  if (owned.listing.entity_type === 'creator') return []
+  const { data, error } = await owned.supabase
+    .from('categories')
+    .select('id, name, slug, parent_id')
+    .eq('is_active', true)
+    .order('display_order')
+  if (error || !data) return []
+  return rankCategories(
+    {
+      name: owned.listing.name,
+      about: findings.about,
+      siteText: findings.siteText,
+      products: findings.products ?? [],
+      schemaType: findings.schemaType ?? null,
+    },
+    data as GuideCategory[],
+    owned.listing.category_id
+  )
+}
+
+/**
  * The fill pass for one read. Never fails the read: any refusal or error keeps
- * the rules-only rows (the main button), and a fill with no rows is null.
+ * the rules-only rows (the main button, and a category that clearly leads),
+ * and a fill with no rows is null. `withCategory` (ticket 402) also looks for
+ * the page's category.
  */
 async function fillFor(
-  owned: { userId: string; listing: OwnedListing },
+  owned: { supabase: Supabase; userId: string; listing: OwnedListing },
   findings: SiteFindings,
-  mainButton: FoundButton | null
+  mainButton: FoundButton | null,
+  withCategory = false
 ): Promise<SiteFill | null> {
   let fill: SiteFill = EMPTY_SITE_FILL
+  let candidates: CategoryCandidate[] = []
+  if (withCategory) {
+    try {
+      candidates = await categoryCandidates(owned, findings)
+    } catch (err) {
+      Sentry.captureException(err)
+    }
+  }
   if (findings.siteText) {
     try {
       const names = await loadOwnerNames(owned.userId)
@@ -134,6 +176,8 @@ async function fillFor(
           entityType: owned.listing.entity_type,
           siteText: findings.siteText,
           hasAbout: findings.about !== null,
+          products: withCategory ? (findings.products ?? []) : [],
+          categories: candidates.map((c) => ({ id: c.id, name: c.name })),
         },
       })
       if (run.ok) fill = run.fill
@@ -142,6 +186,10 @@ async function fillFor(
     }
   }
   const out = withPrecedence(fill, { hours: findings.hours, about: findings.about }, mainButton)
+  if (!out.category) {
+    const leader = clearLeader(candidates)
+    if (leader) out.category = { id: leader.id, name: leader.name }
+  }
   return hasFillRows(out) ? out : null
 }
 
@@ -187,7 +235,7 @@ export async function readMySiteAction(input: {
     track({ ok: true })
     return { ok: true, findings: result.findings }
   }
-  const fill = await fillFor(owned, result.findings, result.mainButton ?? null)
+  const fill = await fillFor(owned, result.findings, result.mainButton ?? null, true)
   track({ ok: true }, fillFoundCounts(fill))
   return { ok: true, findings: result.findings, fill, fullFill: true }
 }

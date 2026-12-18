@@ -17,6 +17,7 @@ import { callAction } from '@/lib/net/callAction'
 import { readMySiteAction, importMySitePhotosAction } from '@/lib/actions/dashboard/siteImport'
 import { updateListingContentAction } from '@/lib/actions/dashboard/updateListingContent'
 import { updateCtaAction } from '@/lib/actions/dashboard/updateCta'
+import { updateCategoryAction } from '@/lib/actions/dashboard/updateCategory'
 import { addServiceAction } from '@/lib/actions/dashboard/addService'
 import { addListingFaqAction } from '@/lib/actions/dashboard/addListingFaq'
 import { rejectSuggestionAction } from '@/lib/actions/ai/rejectSuggestion'
@@ -439,6 +440,7 @@ function ImportFlow({
       const values: Omit<ImportSaved, 'cards'> = {}
       let fields = 0
       let button = 0
+      let category = 0
       let services = 0
       let faqs = 0
       const keep = (message: string) => {
@@ -482,6 +484,16 @@ function ImportFlow({
           saved.push(r.label)
           savedCards.add(r.card)
           button = 1
+        }
+      }
+      // Ticket 402: the category the import found, through its own action.
+      for (const r of rowsOfKind(rows, ticked, 'category')) {
+        const result = await updateCategoryAction(null, formOf(listingId, r))
+        if (result && 'error' in result) keep(result.error)
+        else {
+          saved.push(r.label)
+          savedCards.add(r.card)
+          category = 1
         }
       }
       for (const r of rowsOfKind(rows, ticked, 'service')) {
@@ -556,6 +568,7 @@ function ImportFlow({
           photos: brought,
           logo: logoSet ? 1 : 0,
           button,
+          category,
           before: meter?.before ?? null,
           after: meter?.after ?? null,
         })
@@ -1103,6 +1116,7 @@ function nowLine(r: ImportRow): string {
   if (r.kind === 'service') return 'Adds to your services'
   if (r.kind === 'faq') return 'Adds to your questions'
   if (r.kind === 'logo') return 'No logo on your page now'
+  if (r.kind === 'category') return 'No category on your page now'
   return 'Empty on your page now'
 }
 
