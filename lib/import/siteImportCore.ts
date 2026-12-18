@@ -6,6 +6,7 @@ import { MAX_PHOTOS_PER_IMPORT } from '@/lib/import/limits'
 import { isAllowedByRobots } from '@/lib/import/robots'
 import { decodeHtml, hasUsefulFindings, readSite, type SiteFindings } from '@/lib/import/read-site'
 import { mergeFindings, pickMorePages, type MorePage } from '@/lib/import/morePages'
+import { bookingButtonFrom, type FoundButton } from '@/lib/import/bookingLinks'
 import { importRemoteImage, type ImportImageFailure } from '@/lib/media/importRemoteImage'
 import type { ListingImageRole } from '@/lib/media/storeListingImage'
 
@@ -43,7 +44,23 @@ export type ReadFailure =
   | 'nothing'
   | 'failed'
 
-export type ReadOutcome = { ok: true; findings: SiteFindings } | { ok: false; reason: ReadFailure }
+export type ReadOutcome =
+  | {
+      ok: true
+      findings: SiteFindings
+      /**
+       * With `morePages` (ticket 397): the owner's own booking, ordering or
+       * shop link, home page first, for the main button. Absent otherwise.
+       */
+      mainButton?: FoundButton | null
+    }
+  | { ok: false; reason: ReadFailure }
+
+export interface MorePageRead {
+  kind: string
+  findings: SiteFindings
+  button: FoundButton | null
+}
 
 /**
  * "glowsalon.com" and "www.glowsalon.com/about" become full https addresses.
@@ -108,7 +125,7 @@ export async function readMorePages(
   robots: string | null,
   deadline: number,
   now: () => number = Date.now,
-): Promise<{ kind: string; findings: SiteFindings }[]> {
+): Promise<MorePageRead[]> {
   const read = await Promise.all(
     pages.map(async (p) => {
       const left = deadline - now()
@@ -119,13 +136,14 @@ export async function readMorePages(
         const res = await safeFetch(url.href, { timeoutMs: Math.min(PAGE_TIMEOUT_MS, left) })
         if (!isHtml(res.contentType)) return null
         if (new URL(res.url).origin !== url.origin) return null
-        return { kind: p.kind, findings: readSite(decodeHtml(res.body), res.url) }
+        const html = decodeHtml(res.body)
+        return { kind: p.kind, findings: readSite(html, res.url), button: bookingButtonFrom(html, res.url) }
       } catch {
         return null
       }
     }),
   )
-  return read.filter((r): r is { kind: string; findings: SiteFindings } => r !== null)
+  return read.filter((r): r is MorePageRead => r !== null)
 }
 
 function readFailureFor(err: unknown): ReadFailure {
@@ -199,12 +217,19 @@ export async function readSiteFor(
 
     const html = decodeHtml(page.body)
     let findings = readSite(html, page.url)
-    if (options.morePages && !findings.isLinkInBio) {
+    if (!options.morePages) {
+      if (!hasUsefulFindings(findings)) return { ok: false, reason: 'nothing' }
+      return { ok: true, findings }
+    }
+    // A link page (Linktree and the like) often holds the booking link itself.
+    let mainButton = bookingButtonFrom(html, page.url)
+    if (!findings.isLinkInBio) {
       const more = await readMorePages(pickMorePages(html, page.url), landedRobots, started + READ_BUDGET_MS)
       findings = mergeFindings(findings, more)
+      mainButton ??= more.find((m) => m.button)?.button ?? null
     }
-    if (!hasUsefulFindings(findings)) return { ok: false, reason: 'nothing' }
-    return { ok: true, findings }
+    if (!hasUsefulFindings(findings) && !mainButton) return { ok: false, reason: 'nothing' }
+    return { ok: true, findings, mainButton }
   } catch (err) {
     console.error(
       JSON.stringify({

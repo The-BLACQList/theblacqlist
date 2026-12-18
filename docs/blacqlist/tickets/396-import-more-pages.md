@@ -1,6 +1,6 @@
 # Ticket 396: Import Reads More Pages
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, PR open
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #624 `2f31ee12` 2026-12-18
 **Depends on:** 390–392.
 **Gates:** `FEATURE_IMPORT_FULL_FILL`, on in Preview, off in Production until the founder says. No migration.
 **Decision record:** founder, 2026-12-18, editor and import workshop (`docs/blacqlist/product/editor-todo-full-fill-plan.md`).

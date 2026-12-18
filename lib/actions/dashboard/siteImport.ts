@@ -11,6 +11,10 @@ import * as Sentry from '@sentry/nextjs'
 import { trackServerEvent } from '@/lib/analytics/server'
 import { importOutcome, importSurface, type ReadEnd } from '@/lib/import/importEvents'
 import type { SiteFindings } from '@/lib/import/read-site'
+import type { FoundButton } from '@/lib/import/bookingLinks'
+import { loadOwnerNames } from '@/lib/ai/ownerName'
+import { EMPTY_SITE_FILL, hasFillRows, withPrecedence, type SiteFill } from '@/lib/ai/siteFill'
+import { generateSiteFill } from '@/lib/ai/siteFillRun'
 import {
   importPhotosFor,
   readSiteFor,
@@ -33,6 +37,12 @@ import {
 //
 // The text fields the owner ticks are saved by updateListingContentAction, the
 // same action as the cards' own Save, so the same checks and plan limits apply.
+//
+// With FEATURE_IMPORT_FULL_FILL (tickets 396 and 397) the read also follows a
+// few pages on the site and runs one AI fill pass over their text, on every
+// plan, and the result carries `fill`: services, hours, questions and the rest
+// as draft rows, plus the main button from the owner's booking link. Step 0 of
+// /add-business reads the extra pages but has no page to fill yet.
 // =============================================================================
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -62,6 +72,7 @@ type Supabase = Awaited<ReturnType<typeof createClient>>
 
 interface OwnedListing {
   id: string
+  name: string
   slug: string
   status: string | null
   entity_type: string
@@ -79,7 +90,7 @@ async function ownedListing(
   const supabase = await createClient()
   const { data: listing } = await supabase
     .from('listings')
-    .select('id, slug, status, entity_type, cover_image_path, cities(slug)')
+    .select('id, name, slug, status, entity_type, cover_image_path, cities(slug)')
     .eq('id', listingId)
     .eq('owner_user_id', owner.user.id)
     .is('deleted_at', null)
@@ -88,7 +99,47 @@ async function ownedListing(
   return { ok: true, supabase, userId: owner.user.id, listing: listing as OwnedListing }
 }
 
-export type ReadMySiteResult = { ok: true; findings: SiteFindings } | { ok: false; error: string }
+export type ReadMySiteResult =
+  | {
+      ok: true
+      findings: SiteFindings
+      /** Ticket 397, behind FEATURE_IMPORT_FULL_FILL: draft rows, or null when there are none. */
+      fill?: SiteFill | null
+    }
+  | { ok: false; error: string }
+
+/**
+ * The fill pass for one read. Never fails the read: any refusal or error keeps
+ * the rules-only rows (the main button), and a fill with no rows is null.
+ */
+async function fillFor(
+  owned: { userId: string; listing: OwnedListing },
+  findings: SiteFindings,
+  mainButton: FoundButton | null
+): Promise<SiteFill | null> {
+  let fill: SiteFill = EMPTY_SITE_FILL
+  if (findings.siteText) {
+    try {
+      const names = await loadOwnerNames(owned.userId)
+      const run = await generateSiteFill({
+        listingId: owned.listing.id,
+        ownerId: owned.userId,
+        ownerNames: names.ok ? names.names : null,
+        context: {
+          businessName: owned.listing.name,
+          entityType: owned.listing.entity_type,
+          siteText: findings.siteText,
+          hasAbout: findings.about !== null,
+        },
+      })
+      if (run.ok) fill = run.fill
+    } catch (err) {
+      Sentry.captureException(err)
+    }
+  }
+  const out = withPrecedence(fill, { hours: findings.hours, about: findings.about }, mainButton)
+  return hasFillRows(out) ? out : null
+}
 
 /**
  * Reads the owner's site for one of their pages. Nothing is saved. `surface`
@@ -111,16 +162,19 @@ export async function readMySiteAction(input: {
       user_id: owned.userId,
     })
 
+  const fullFill = isFeatureEnabled('importFullFill')
   let result: Awaited<ReturnType<typeof readSiteFor>>
   try {
-    result = await readSiteFor(owned.userId, input?.url, { morePages: isFeatureEnabled('importFullFill') })
+    result = await readSiteFor(owned.userId, input?.url, { morePages: fullFill })
   } catch (err) {
     Sentry.captureException(err)
     track({ ok: false, reason: 'error' })
     return { ok: false, error: READ_ERRORS.failed }
   }
   track(result.ok ? { ok: true } : { ok: false, reason: result.reason })
-  return result.ok ? result : { ok: false, error: READ_ERRORS[result.reason] }
+  if (!result.ok) return { ok: false, error: READ_ERRORS[result.reason] }
+  if (!fullFill) return { ok: true, findings: result.findings }
+  return { ok: true, findings: result.findings, fill: await fillFor(owned, result.findings, result.mainButton ?? null) }
 }
 
 export type ImportMyPhotosResult =
