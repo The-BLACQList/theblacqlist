@@ -16,6 +16,10 @@ import { FIXTURE_OWNED_ID } from './helpers/fixtures'
  *   3. On a phone, the sizes table scrolls inside its box instead of widening
  *      the page, and Report a problem sits above the review bar.
  *
+ * Founder walk 2026-12-17: the option fields open below Add Sizes or Colours,
+ * a comma or Enter in Choices makes the rows, and the draft's quiet URL change
+ * keeps the editor in place, with no seller Loading screen.
+ *
  * Hermetic, like e2e/vendor-storefront.spec.ts: it makes its own Growth page
  * owned by the e2e owner and deletes it after. Products, variants, images,
  * shipping profiles cascade on the listing delete. The stored photo files and
@@ -142,6 +146,15 @@ test.describe('product editor', () => {
     await page.getByLabel('A Physical Product').check()
     // Redesign B: a name saves the draft on its own, and photos open in place.
     await expect(page.locator('[data-photos-waiting]')).toBeVisible()
+    // The seller Loading screen (app/dashboard/loading.tsx) must not flash on
+    // the draft's ?draft= replace, or the editor would remount.
+    await page.evaluate(() => {
+      const w = window as unknown as { __sawLoading?: boolean }
+      w.__sawLoading = false
+      new MutationObserver(() => {
+        if (document.querySelector('[data-testid="dashboard-loading"]')) w.__sawLoading = true
+      }).observe(document.body, { childList: true, subtree: true })
+    })
     await page.getByLabel('Product Name').fill(`E2E Candle ${RUN_ID}`)
     await page.getByLabel('Product Name').press('Tab')
     await page.waitForURL(/\/dashboard\/products\/new\?draft=[0-9a-f-]{36}/, { timeout: 30_000 })
@@ -150,6 +163,7 @@ test.describe('product editor', () => {
     await expect(page.locator('[data-product-stage]')).toHaveText('Draft')
     await expect(page.locator('[data-save-status]')).toContainText('Saved Just Now')
     await expect(page.locator('[data-photo-upload]')).toBeVisible()
+    expect(await page.evaluate(() => (window as unknown as { __sawLoading?: boolean }).__sawLoading)).toBe(false)
 
     await page.getByLabel('Description').fill('Hand poured soy candle in a glass jar.')
     // Shop round 2: fresh food can't be picked.
@@ -157,10 +171,21 @@ test.describe('product editor', () => {
     await page.locator('#department').selectOption('home_kitchen')
     await page.locator('#product_type').selectOption('Candles & Home Fragrance')
 
-    await page.getByRole('button', { name: 'Add Sizes or Colours' }).click()
+    const addOption = page.getByRole('button', { name: 'Add Sizes or Colours' })
+    await addOption.click()
+    // The new fields open below the button and take focus.
+    await expect(page.locator('#option-name-0')).toBeFocused()
+    const buttonBox = (await page.getByRole('button', { name: 'Add an Option' }).boundingBox())!
+    const nameBox = (await page.locator('#option-name-0').boundingBox())!
+    expect(nameBox.y).toBeGreaterThan(buttonBox.y)
     await page.locator('#option-name-0').fill('Size')
-    await page.locator('#option-values-0').fill('S, L')
-    await page.locator('#option-values-0').blur()
+    // A comma makes the row for each finished choice; Enter makes the rest.
+    await page.locator('#option-values-0').pressSequentially('S, ')
+    await expect(page.getByLabel('Price for S', { exact: true })).toBeVisible()
+    await page.locator('#option-values-0').pressSequentially('L')
+    await page.locator('#option-values-0').press('Enter')
+    await expect(page.locator('#option-values-0')).toBeFocused()
+    await expect(page.getByLabel('Price for L', { exact: true })).toBeVisible()
     for (const size of ['S', 'L']) {
       await page.getByLabel(`Price for ${size}`, { exact: true }).fill(size === 'S' ? '18.00' : '28.00')
       await page.getByLabel(`Quantity for ${size}`, { exact: true }).fill('5')
@@ -285,8 +310,8 @@ test.describe('product editor', () => {
     await page.getByRole('button', { name: 'Add Sizes or Colours' }).click()
     await page.locator('#option-name-0').fill('Size')
     await page.locator('#option-values-0').fill('S, L')
-    await page.locator('#option-values-0').blur()
-    await expect(page.getByLabel('Price for S', { exact: true })).toBeVisible()
+    await page.locator('#option-values-0').press('Enter')
+    await expect(page.getByLabel('Price for L', { exact: true })).toBeVisible()
 
     // A fieldset won't shrink below its content by default: the table once
     // stretched the whole editor past the screen.

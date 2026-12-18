@@ -60,7 +60,7 @@ export function AllowanceNotice({ allowances, names, kind, growthOpen }: Allowan
         <ul className="space-y-1 pl-7">
           {allowances.map((a) => (
             <li key={a.listingId} className="font-body text-xs text-charcoal-faint">
-              {names[a.listingId] ?? 'Business page'} —{' '}
+              {names[a.listingId] ?? 'Business page'}:{' '}
               {a.tierIncludesStorefront
                 ? `${a.used} of ${a.limit} marketplace listings used`
                 : canUpgrade
