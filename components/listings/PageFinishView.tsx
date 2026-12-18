@@ -57,6 +57,7 @@ import { closeFillCard, FillCard, importDoors, useFillCardOpen } from './finish/
 import type { ImportTrigger } from '@/lib/analytics/siteImport'
 import { faqRoom, photoRoom, previewContact, type ImportCard, type PageNow } from '@/lib/import/ownerImport'
 import type { ChecklistArgs } from '@/lib/import/importMeter'
+import { placeAndButtons } from '@/lib/listings/meterFacts'
 import { MAX_MERGED_PHOTO_CANDIDATES } from '@/lib/import/limits'
 import { heldAddable, type HeldAllowance, type HeldRow } from '@/lib/import/held'
 import { KeptFromSite } from './finish/KeptFromSite'
@@ -391,6 +392,8 @@ export function PageFinishView({
     data.hoursCount,
     tier ?? undefined,
     data.entityType === 'creator' ? creatorChecklistFacts(data) : null,
+    // Ticket 403: the area served counts only where its card is (the location card below).
+    placeAndButtons(data, mode === 'edit' && !!whereSold),
   ]
   const checklist = computePageChecklist(...checklistArgs)
   // Ticket 401: the meter counts services once added; until then its hint points at the found ones.

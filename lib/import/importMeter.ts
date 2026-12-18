@@ -51,17 +51,20 @@ export interface ImportPick {
 
 /** The page's percent now and after the picks come in. */
 export function importPercents(args: ChecklistArgs, pick: ImportPick): { before: number; after: number } {
-  const [listing, details, mediaCount, serviceCount, hoursCount, tier, creator] = args
+  const [listing, details, mediaCount, serviceCount, hoursCount, tier, creator, place] = args
   const before = computePageChecklist(...args).percent
 
   const nextListing = { ...listing }
   const nextDetails = { ...EMPTY_DETAILS, ...(details ?? {}) }
   let hours = hoursCount
+  let onMap = place?.onMap ?? false
   for (const [k, v] of pairsFor(pick.rows, pick.ticked)) {
     if (LISTING_KEYS.has(k)) (nextListing as Record<string, unknown>)[k] = v || null
     else if (DETAIL_KEYS.has(k)) (nextDetails as Record<string, unknown>)[k] = v || null
     else if (k === 'founded_year') nextDetails.founded_year = v ? Number(v) : null
     else if (k === 'hours' && v) hours = Math.max(hours, 1)
+    // Ticket 403: saving an address geocodes it, so it counts as on the map.
+    else if (k === 'address_line_1' && v) onMap = true
   }
   const button = rowsOfKind(pick.rows, pick.ticked, 'button')[0]
   if (button) nextDetails.cta_type = button.pairs.find(([k]) => k === 'cta_type')?.[1] ?? nextDetails.cta_type
@@ -75,7 +78,8 @@ export function importPercents(args: ChecklistArgs, pick: ImportPick): { before:
     serviceCount + rowsOfKind(pick.rows, pick.ticked, 'service').length,
     hours,
     tier,
-    creator
+    creator,
+    place ? { ...place, onMap } : place
   ).percent
   return { before, after }
 }
