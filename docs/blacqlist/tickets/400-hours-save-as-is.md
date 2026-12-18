@@ -1,6 +1,6 @@
 # Ticket 400: Save Sample Hours As They Are
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, PR open
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #629 `f0363162`
 **Depends on:** 374 (sample hours).
 **Gates:** none. No migration.
 **Source:** the founder's Preview walk, 2026-12-18: "my hours are already there and saved, but there's nowhere I can save or confirm."

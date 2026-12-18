@@ -378,6 +378,7 @@
 | [395](395-editor-todo-first.md) | Editor To Do First: no tabs; edit page opens on Still to Fill cards, the rest folds into Everything Else | V1.5 | P1 | none | Planned | Founder 18 Dec workshop; flag FEATURE_EDIT_TODO_FIRST |
 | [396](396-import-more-pages.md) | Import reads the home page plus up to 4 same-host pages (about, services, menu, contact…) | V1.5 | P1 | 390–392 | Merged #624 `2f31ee12` | Founder 18 Dec; flag FEATURE_IMPORT_FULL_FILL |
 | [397](397-import-ai-fill.md) | Import AI fill: services, text hours, tagline, founded, price range, FAQs, search text, main button; all plans | V1.5 | P1 | 396 | Merged #625 `f09da915` | Founder 18 Dec: AI drafts on all plans |
-| [398](398-import-review-new-fields.md) | Import review rows and saves for the new fields, logo as logo, meter preview | V1.5 | P1 | 397 | Built, PR open | Founder 18 Dec |
+| [398](398-import-review-new-fields.md) | Import review rows and saves for the new fields, logo as logo, meter preview | V1.5 | P1 | 397 | Merged #627 `facf3855` | Founder 18 Dec |
 | [399](399-import-kept-for-upgrade.md) | Kept for After Upgrade: over-plan finds held in import_held, one-tap add after upgrade | V1.5 | P1 | 398 (migration) | Planned | Founder 18 Dec: save for after upgrade |
-| [400](400-hours-save-as-is.md) | Hours card: save sample hours as they are (Save These Hours) | V1.5 | P1 | 374 | Built, PR open | Founder Preview walk 18 Dec |
+| [400](400-hours-save-as-is.md) | Hours card: save sample hours as they are (Save These Hours) | V1.5 | P1 | 374 | Merged #629 `f0363162` | Founder Preview walk 18 Dec |
+| [401](401-services-found-not-typed.md) | Services Found, Not Typed: with a website and no services, the Services card reads the site and lists what it found, all ticked, one tap adds them; the meter counts only added services | V1.5 | P1 | 396, 397 | Built, PR open | Founder 18 Dec services workshop; flag FEATURE_IMPORT_FULL_FILL |

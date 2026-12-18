@@ -9,7 +9,8 @@ import type { SiteFill } from '@/lib/ai/siteFill'
 // share one list. Never the address or its host.
 // =============================================================================
 
-export const IMPORT_SURFACES = ['step0', 'edit', 'finish'] as const
+// 'services' (ticket 401): the Services card reading the page's own site.
+export const IMPORT_SURFACES = ['step0', 'edit', 'finish', 'services'] as const
 export type ImportSurface = (typeof IMPORT_SURFACES)[number]
 
 /** A surface from untrusted input, or the fallback. */
