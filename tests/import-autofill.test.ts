@@ -82,6 +82,8 @@ describe('guessDepartmentType', () => {
     expect(guess({ name: 'Cooling Intimate Wash', productType: 'Feminine Wash' })).toBe('health_wellness / Personal Care')
     expect(guess({ name: 'Elderberry Herbal Tea' })).toBe('health_wellness / Herbal & Tea')
     // Hair clips are a beauty tool, not a clothing accessory.
+    // "Accessories" alone says nothing about which kind: the other words decide.
+    expect(guess({ name: 'Wick Trimmer', productType: 'Accessories', description: 'Brass wick trimmer.' })).toBe('home_kitchen / Candles & Home Fragrance')
     expect(guess({ name: 'Sectioning Clips (4pcs)', productType: 'Styling Accessories', tags: ['Hair Accessories'] })).toBe(
       'beauty_hair / Tools & Accessories'
     )
