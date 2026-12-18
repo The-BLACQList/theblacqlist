@@ -55,7 +55,7 @@ import { ImportSheet, SiteImportBar, type ImportSaved, type ImportSheetState } f
 import { closeFillCard, FillCard, importDoors, useFillCardOpen } from './finish/FillCard'
 import type { ImportTrigger } from '@/lib/analytics/siteImport'
 import { photoRoom, previewContact, type ImportCard, type PageNow } from '@/lib/import/ownerImport'
-import { MAX_PHOTO_CANDIDATES } from '@/lib/import/limits'
+import { MAX_MERGED_PHOTO_CANDIDATES } from '@/lib/import/limits'
 import type { WeeklyHours } from '@/types'
 import { HappeningNowCard } from '@/components/dashboard/HappeningNowCard'
 import type { OwnerPost } from '@/lib/listings/happeningNow'
@@ -814,7 +814,7 @@ export function PageFinishView({
                   hasHours: data.entityType !== 'creator',
                 }}
                 hasCover={data.coverImagePath !== null}
-                photoRoom={photoRoom(photoLimit(tier), data.media.length, MAX_PHOTO_CANDIDATES)}
+                photoRoom={photoRoom(photoLimit(tier), data.media.length, MAX_MERGED_PHOTO_CANDIDATES)}
                 photoPlan={{
                   limit: photoLimit(tier),
                   upgradeTo: moreOffer,

@@ -252,7 +252,9 @@ describe('owner actions', () => {
     expect(src).toContain("'use server'")
     expect(src).toContain('getOwnerSession')
     expect(src).toMatch(/\.eq\('owner_user_id', owner\.user\.id\)/)
-    expect(src).not.toContain('isFeatureEnabled')
+    // Ticket 396: the only flag here is the full-fill read, never step 0's.
+    expect(src).not.toContain("isFeatureEnabled('siteImport')")
+    expect(src).toContain("morePages: isFeatureEnabled('importFullFill')")
   })
 
   it('bring photos in as gallery photos, and set a cover only on a page with none', () => {

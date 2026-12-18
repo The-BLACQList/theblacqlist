@@ -77,6 +77,7 @@ export type FeatureFlag =
   | 'fillFromSite'
   | 'habits'
   | 'happeningNow'
+  | 'importFullFill'
   | 'jobsOpen'
   | 'listingChapters'
   | 'marketplaceOpen'
@@ -256,6 +257,12 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // email's link) opens the import sheet either way. Default: on in preview,
   // off in production until the founder says yes.
   fillFromSite: 'FEATURE_FILL_FROM_SITE',
+  // Gates the full-fill import (tickets 396–399): reading up to four more
+  // pages on the owner's site, the AI fill pass, the new review rows, and
+  // keeping over-plan finds for after an upgrade. Off, the import reads only
+  // the pasted page, as before. Default: on in preview, off in production
+  // until the founder says yes.
+  importFullFill: 'FEATURE_IMPORT_FULL_FILL',
   // Gates the first-visit site tour (ticket 280): the welcome, the steps, the
   // Take the Tour links and the date on the account. Off, nothing mounts.
   // Closed by default on EVERY deployment (see CLOSED_BY_DEFAULT): it opens on
