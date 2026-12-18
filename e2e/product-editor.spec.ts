@@ -19,6 +19,8 @@ import { FIXTURE_OWNED_ID } from './helpers/fixtures'
  * Founder walk 2026-12-17: the option fields open below Add Sizes or Colours,
  * a comma or Enter in Choices makes the rows, and the draft's quiet URL change
  * keeps the editor in place, with no seller Loading screen.
+ * Founder walk 2026-12-18: the item comes first. Its price field stays on top
+ * with no lone Default row, and the size rows take its place above the form.
  *
  * Hermetic, like e2e/vendor-storefront.spec.ts: it makes its own Growth page
  * owned by the e2e owner and deletes it after. Products, variants, images,
@@ -171,10 +173,17 @@ test.describe('product editor', () => {
     await page.locator('#department').selectOption('home_kitchen')
     await page.locator('#product_type').selectOption('Candles & Home Fragrance')
 
+    await page.locator('#variant-0-price').fill('18.00')
     const addOption = page.getByRole('button', { name: 'Add Sizes or Colours' })
     await addOption.click()
-    // The new fields open below the button and take focus.
+    // The new fields open below the button and take focus. The item's own price
+    // stays put above them until real choices exist.
     await expect(page.locator('#option-name-0')).toBeFocused()
+    await expect(page.locator('#variant-0-price')).toHaveValue('18.00')
+    await expect(page.getByRole('cell', { name: 'Default', exact: true })).toHaveCount(0)
+    expect((await page.locator('#variant-0-price').boundingBox())!.y).toBeLessThan(
+      (await page.locator('#option-name-0').boundingBox())!.y
+    )
     const buttonBox = (await page.getByRole('button', { name: 'Add an Option' }).boundingBox())!
     const nameBox = (await page.locator('#option-name-0').boundingBox())!
     expect(nameBox.y).toBeGreaterThan(buttonBox.y)
@@ -186,6 +195,12 @@ test.describe('product editor', () => {
     await page.locator('#option-values-0').press('Enter')
     await expect(page.locator('#option-values-0')).toBeFocused()
     await expect(page.getByLabel('Price for L', { exact: true })).toBeVisible()
+    // The rows take the price field's place, above the option form, and carry
+    // the price already typed.
+    await expect(page.getByLabel('Price for S', { exact: true })).toHaveValue('18.00')
+    expect((await page.getByLabel('Price for L', { exact: true }).boundingBox())!.y).toBeLessThan(
+      (await page.locator('#option-name-0').boundingBox())!.y
+    )
     for (const size of ['S', 'L']) {
       await page.getByLabel(`Price for ${size}`, { exact: true }).fill(size === 'S' ? '18.00' : '28.00')
       await page.getByLabel(`Quantity for ${size}`, { exact: true }).fill('5')

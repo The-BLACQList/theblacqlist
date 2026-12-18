@@ -1,7 +1,9 @@
+import { Suspense } from 'react'
 import { redirect } from 'next/navigation'
 import { getRequestUser } from '@/lib/supabase/requestUser'
 import { SignedInFrame } from '@/components/account/SignedInFrame'
 import { OwnerCue } from '@/components/dashboard/OwnerCue'
+import { NavPending } from '@/components/dashboard/NavPending'
 import { isFeatureEnabled } from '@/lib/env'
 import { getShellData } from '@/lib/account/shellData'
 
@@ -19,6 +21,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   return (
     <SignedInFrame data={data}>
+      {/* An instant answer to a link tap while the next seller page loads. */}
+      <Suspense fallback={null}>
+        <NavPending />
+      </Suspense>
       {children}
       {/* The owner Cue's corner button (ticket 203), like the visitor Cue's. */}
       {isFeatureEnabled('ownerCue') && hasListings && <OwnerCue />}

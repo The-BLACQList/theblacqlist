@@ -136,6 +136,13 @@ export function VariantsEditor({
     el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
   }, [options.length])
 
+  // New rows grow above the Choices box and push it down. Keep the box being
+  // typed in on screen, since iOS Safari does not hold the scroll in place.
+  useEffect(() => {
+    const el = document.activeElement
+    if (el instanceof HTMLElement && el.id.startsWith('option-values-')) el.scrollIntoView({ block: 'nearest' })
+  }, [variants.length])
+
   function addOption() {
     focusNext.current = options.length
     changeOptions([...options, { name: '', values: [] }], [...drafts, ''])
@@ -150,8 +157,9 @@ export function VariantsEditor({
   const priceReady = active.length > 0 && active.every((v) => priceLooksValid(v.price))
   useEffect(() => onPriceReady?.(priceReady), [priceReady, onPriceReady])
   useEffect(() => onTracksStock?.(tracksStock), [tracksStock, onTracksStock])
-  // No options and 1 row: plain fields, no table.
-  const simple = options.length === 0 && variants.length === 1
+  // No usable options and 1 row: plain fields, no table. An option still being
+  // typed keeps the plain fields, so a lone "Default" row never shows.
+  const simple = usable.length === 0 && variants.length === 1
   const only = variants[0]
   const json = {
     options: JSON.stringify(usable.map((o) => ({ name: o.name.trim(), values: o.values }))),
@@ -178,6 +186,9 @@ export function VariantsEditor({
       <input type="hidden" name="options" value={json.options} />
       <input type="hidden" name="variants" value={json.variants} />
 
+      {/* Founder walk 2026-12-18: the item comes first. Its price row stays on
+          top and turns into the size rows in the same spot, with the Add form
+          under it, so it is clear what the sizes belong to. */}
       {simple && only && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2" data-variants-simple>
           <div className="space-y-1">
@@ -245,92 +256,6 @@ export function VariantsEditor({
           )}
         </div>
       )}
-
-      <div className="space-y-3">
-        {options.length < OPTIONS_MAX && (
-          <button
-            type="button"
-            onClick={addOption}
-            className="inline-flex items-center gap-1.5 font-subhead text-sm font-semibold text-brand-black hover:underline"
-          >
-            <Plus className="size-4" aria-hidden="true" />
-            {options.length === 0 ? 'Add Sizes or Colours' : 'Add an Option'}
-          </button>
-        )}
-        {options.map((o, i) => (
-          <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[10rem_1fr_auto] sm:items-start">
-            <div className="space-y-1">
-              <label htmlFor={`option-name-${i}`} className="block font-subhead text-xs font-semibold text-brand-black">
-                Option {i + 1}
-              </label>
-              <input
-                id={`option-name-${i}`}
-                className={inputCls}
-                maxLength={30}
-                value={o.name}
-                placeholder={i === 0 ? 'Size' : 'Colour'}
-                enterKeyHint="next"
-                onKeyDown={(e) => {
-                  if (e.key !== 'Enter') return
-                  e.preventDefault()
-                  document.getElementById(`option-values-${i}`)?.focus()
-                }}
-                onChange={(e) =>
-                  changeOptions(
-                    options.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)),
-                    drafts
-                  )
-                }
-              />
-            </div>
-            <div className="space-y-1">
-              <label htmlFor={`option-values-${i}`} className="block font-subhead text-xs font-semibold text-brand-black">
-                Choices, Separated by Commas
-              </label>
-              <input
-                id={`option-values-${i}`}
-                className={inputCls}
-                value={drafts[i] ?? ''}
-                placeholder={i === 0 ? 'Small, Medium, Large' : 'Black, Gold'}
-                aria-describedby={`option-values-${i}-hint`}
-                enterKeyHint="done"
-                onChange={(e) => {
-                  const raw = e.target.value
-                  if (raw.includes(',')) applyChoices(i, raw, false)
-                  else setDrafts(drafts.map((d, j) => (j === i ? raw : d)))
-                }}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Enter') return
-                  e.preventDefault()
-                  applyChoices(i, e.currentTarget.value, true)
-                }}
-                onBlur={(e) => applyChoices(i, e.target.value, true)}
-              />
-              <p id={`option-values-${i}-hint`} className="font-body text-xs text-charcoal-faint">
-                Type a comma or press Enter after each choice. They show up below.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                changeOptions(
-                  options.filter((_, j) => j !== i),
-                  drafts.filter((_, j) => j !== i)
-                )
-              }
-              className="inline-flex h-9 justify-self-start sm:mt-5 items-center gap-1 rounded-lg px-2 font-subhead text-xs text-charcoal-soft hover:bg-charcoal/5"
-              aria-label={`Remove Option ${i + 1}`}
-            >
-              <Trash2 className="size-4" aria-hidden="true" />
-            </button>
-          </div>
-        ))}
-        {errors.options && (
-          <p role="alert" className="font-body text-xs text-red-600">
-            {errors.options}
-          </p>
-        )}
-      </div>
 
       {!simple && (
       <div className="overflow-x-auto rounded-lg border border-charcoal/10">
@@ -454,6 +379,93 @@ export function VariantsEditor({
           photo of its own before you send the product for review.
         </p>
       )}
+
+      <div className="space-y-3">
+        {options.length < OPTIONS_MAX && (
+          <button
+            type="button"
+            onClick={addOption}
+            className="inline-flex items-center gap-1.5 font-subhead text-sm font-semibold text-brand-black hover:underline"
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            {options.length === 0 ? 'Add Sizes or Colours' : 'Add an Option'}
+          </button>
+        )}
+        {options.map((o, i) => (
+          <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[10rem_1fr_auto] sm:items-start">
+            <div className="space-y-1">
+              <label htmlFor={`option-name-${i}`} className="block font-subhead text-xs font-semibold text-brand-black">
+                Option {i + 1}
+              </label>
+              <input
+                id={`option-name-${i}`}
+                className={inputCls}
+                maxLength={30}
+                value={o.name}
+                placeholder={i === 0 ? 'Size' : 'Colour'}
+                enterKeyHint="next"
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return
+                  e.preventDefault()
+                  document.getElementById(`option-values-${i}`)?.focus()
+                }}
+                onChange={(e) =>
+                  changeOptions(
+                    options.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)),
+                    drafts
+                  )
+                }
+              />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor={`option-values-${i}`} className="block font-subhead text-xs font-semibold text-brand-black">
+                Choices, Separated by Commas
+              </label>
+              <input
+                id={`option-values-${i}`}
+                className={inputCls}
+                value={drafts[i] ?? ''}
+                placeholder={i === 0 ? 'Small, Medium, Large' : 'Black, Gold'}
+                aria-describedby={`option-values-${i}-hint`}
+                enterKeyHint="done"
+                onChange={(e) => {
+                  const raw = e.target.value
+                  if (raw.includes(',')) applyChoices(i, raw, false)
+                  else setDrafts(drafts.map((d, j) => (j === i ? raw : d)))
+                }}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return
+                  e.preventDefault()
+                  applyChoices(i, e.currentTarget.value, true)
+                }}
+                onBlur={(e) => applyChoices(i, e.target.value, true)}
+              />
+              <p id={`option-values-${i}-hint`} className="font-body text-xs text-charcoal-faint">
+                Type a comma or press Enter after each choice. They show up above.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                changeOptions(
+                  options.filter((_, j) => j !== i),
+                  drafts.filter((_, j) => j !== i)
+                )
+              }
+              className="inline-flex h-9 justify-self-start sm:mt-5 items-center gap-1 rounded-lg px-2 font-subhead text-xs text-charcoal-soft hover:bg-charcoal/5"
+              aria-label={`Remove Option ${i + 1}`}
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+        ))}
+        {errors.options && (
+          <p role="alert" className="font-body text-xs text-red-600">
+            {errors.options}
+          </p>
+        )}
+      </div>
+
 
       {showLowStock && tracksStock && (
         <div className="space-y-1 max-w-xs">
