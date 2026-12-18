@@ -28,6 +28,11 @@
  * The owner Cue (ticket 203) runs the same loop with the same bounds, so its
  * rows are charged the same way (`CUE_AGENT_TYPES`).
  *
+ * The import's fill pass (ticket 397) is one call, but its prompt carries up to
+ * 12,000 characters of the owner's site text. It is priced from its own bounds
+ * (`SITE_FILL_PROMPT_MAX`, `SITE_FILL_SYSTEM`, its `maxOutputChars`) and each
+ * of its rows is charged as `siteFillUnits()` attempts, the same way.
+ *
  * ── It fails closed ──────────────────────────────────────────────────────────
  * No ceiling set, a ceiling that does not parse, or a counter that cannot be
  * read all mean "no paid call". The first two route to the mock provider (see
@@ -38,9 +43,10 @@
  */
 
 import { createServiceClient } from '@/lib/supabase/server'
-import { AI_AGENTS, ASSISTANT_AGENT, GUIDE_AGENT, ONBOARDING_AGENT, OWNER_CUE_AGENT } from './agents'
+import { AI_AGENTS, ASSISTANT_AGENT, GUIDE_AGENT, ONBOARDING_AGENT, OWNER_CUE_AGENT, SITE_FILL_AGENT } from './agents'
 import { maxTokensFor, SYSTEM_PROMPT } from './anthropic'
 import { CUE_INPUT_CHAR_CAP, CUE_MAX_CALLS, CUE_MAX_TOKENS } from './cue/limits'
+import { SITE_FILL_PROMPT_MAX, SITE_FILL_SYSTEM } from './siteFill'
 
 /** Longest filled template `generate()` will send. Longer prompts are refused. */
 export const MAX_PROMPT_CHARS = 4000
@@ -90,9 +96,25 @@ export function cueMessageUnits(): number {
 /** Agents whose rows are one Cue message each, charged in units. */
 export const CUE_AGENT_TYPES: readonly string[] = [ASSISTANT_AGENT.agentType, OWNER_CUE_AGENT.agentType]
 
-/** This month's attempts as the ceiling counts them, with Cue rows in units. */
-export function chargedAttempts(allRows: number, cueRows: number): number {
-  return allRows + Math.max(0, cueRows) * (cueMessageUnits() - 1)
+/** The most one fill pass (ticket 397) can cost, in USD. */
+export function worstCaseUsdPerSiteFill(): number {
+  const inputTokens = (SITE_FILL_PROMPT_MAX + SITE_FILL_SYSTEM.length) * TOKENS_PER_CHAR_BOUND
+  const outputTokens = maxTokensFor(SITE_FILL_AGENT.maxOutputChars)
+  return (inputTokens * PRICE_PER_MTOK.input + outputTokens * PRICE_PER_MTOK.output) / 1_000_000
+}
+
+/** How many attempts one fill pass is charged as. */
+export function siteFillUnits(): number {
+  return Math.ceil(worstCaseUsdPerSiteFill() / worstCaseUsdAnyAgent())
+}
+
+/** This month's attempts as the ceiling counts them, with Cue and fill rows in units. */
+export function chargedAttempts(allRows: number, cueRows: number, siteFillRows = 0): number {
+  return (
+    allRows +
+    Math.max(0, cueRows) * (cueMessageUnits() - 1) +
+    Math.max(0, siteFillRows) * (siteFillUnits() - 1)
+  )
 }
 
 /** `AI_MONTHLY_CEILING_USD` as a positive number, or null when unset or invalid. */
@@ -127,7 +149,7 @@ export async function withinMonthlyCeiling(now: Date = new Date()): Promise<bool
 
   const supabase = createServiceClient()
   const since = startOfMonthUtc(now)
-  const [all, cue] = await Promise.all([
+  const [all, cue, fill] = await Promise.all([
     supabase
       .from('ai_generation_requests')
       .select('id', { count: 'exact', head: true })
@@ -139,10 +161,17 @@ export async function withinMonthlyCeiling(now: Date = new Date()): Promise<bool
       .eq('provider', 'anthropic')
       .in('agent_type', [...CUE_AGENT_TYPES])
       .gte('created_at', since),
+    supabase
+      .from('ai_generation_requests')
+      .select('id', { count: 'exact', head: true })
+      .eq('provider', 'anthropic')
+      .eq('agent_type', SITE_FILL_AGENT.agentType)
+      .gte('created_at', since),
   ])
 
   if (all.error || all.count === null || cue.error || cue.count === null) return false
-  return chargedAttempts(all.count, cue.count) < monthlyCallBudget(ceiling)
+  if (fill.error || fill.count === null) return false
+  return chargedAttempts(all.count, cue.count, fill.count) < monthlyCallBudget(ceiling)
 }
 
 /**
