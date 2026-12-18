@@ -27,6 +27,7 @@ import { loadOpenSuggestions } from '@/lib/ai/openSuggestions'
 import { growthIsOpen, offerPremiumTo, premiumIsOpen } from '@/lib/marketplace/entitlements'
 import { OWNER_MANAGES_LINE, postJobInviteOpen } from '@/lib/listings/ownerLine'
 import { initialTab } from '@/lib/listings/editTabs'
+import { initialSection } from '@/lib/listings/sectionTiles'
 import { toOwnerPosts } from '@/lib/listings/happeningNow'
 import { dealsAllowed, toOwnerDeals } from '@/lib/listings/deals'
 import { OwnerShareButton } from '@/components/dashboard/OwnerShareButton'
@@ -37,11 +38,11 @@ import { statusLabel } from '@/lib/dashboard/home'
 
 interface Props {
   params: Promise<{ entityId: string }>
-  searchParams: Promise<{ tab?: string | string[]; fill?: string | string[] }>
+  searchParams: Promise<{ tab?: string | string[]; section?: string | string[]; fill?: string | string[] }>
 }
 
 export default async function EditPage({ params, searchParams }: Props) {
-  const [{ entityId }, { tab, fill }] = await Promise.all([params, searchParams])
+  const [{ entityId }, { tab, section, fill }] = await Promise.all([params, searchParams])
   const owner = await requireOwner()
   const supabase = await createClient()
 
@@ -434,6 +435,9 @@ export default async function EditPage({ params, searchParams }: Props) {
         premiumOpen={premiumOpen}
         inbox={inboxOpen === null ? undefined : { open: inboxOpen }}
         initialTab={initialTab(tab)}
+        // Ticket 395: section tiles; `?section=` (or the old `?tab=`) opens one.
+        sectionTiles={isFeatureEnabled('editSectionTiles')}
+        initialSection={initialSection(section, tab)}
         happeningNow={
           postRows ? { posts: toOwnerPosts(postRows), now: new Date().toISOString() } : undefined
         }

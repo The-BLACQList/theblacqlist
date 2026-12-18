@@ -14,7 +14,7 @@ const HIGHLIGHT = ['ring-2', 'ring-amber-gold', 'ring-offset-4']
 // Scrolls to an item's section, moves focus there so the next Tab lands on
 // its first field, and rings it for a moment so the eye can find it. On the
 // edit page the section may sit in a closed tab, so `show` opens it first.
-function goToSection(id: string, show?: (anchorId: string) => void): void {
+export function goToSection(id: string, show?: (anchorId: string) => void): void {
   const anchor = FINISH_ITEMS[id]?.anchor ?? '#basics'
   show?.(anchor.slice(1))
   const el = document.querySelector<HTMLElement>(anchor)

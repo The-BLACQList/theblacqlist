@@ -74,6 +74,7 @@ export type FeatureFlag =
   | 'collectiveOpen'
   | 'coupons'
   | 'earnedFeatured'
+  | 'editSectionTiles'
   | 'fillFromSite'
   | 'habits'
   | 'happeningNow'
@@ -263,6 +264,11 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // the pasted page, as before. Default: on in preview, off in production
   // until the founder says yes.
   importFullFill: 'FEATURE_IMPORT_FULL_FILL',
+  // Gates the edit page's section tiles (ticket 395, founder pick B,
+  // 2026-12-18): one tile per section with its status and a peek, one section
+  // at a time, and Next Up. Off, the edit page keeps its tab row. Default: on
+  // in preview, off in production until the founder says yes.
+  editSectionTiles: 'FEATURE_EDIT_SECTION_TILES',
   // Gates the first-visit site tour (ticket 280): the welcome, the steps, the
   // Take the Tour links and the date on the account. Off, nothing mounts.
   // Closed by default on EVERY deployment (see CLOSED_BY_DEFAULT): it opens on

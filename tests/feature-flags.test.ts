@@ -244,6 +244,7 @@ describe('getEnabledFeatures', () => {
       'aiBeta',
       'coupons',
       'earnedFeatured',
+      'editSectionTiles',
       'fillFromSite',
       'happeningNow',
       'importFullFill',

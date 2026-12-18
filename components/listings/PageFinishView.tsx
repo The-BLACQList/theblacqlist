@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { ArrowRight, Info, Radio } from 'lucide-react'
 import type { FinishData } from '@/lib/listings/finishData'
@@ -41,7 +41,7 @@ import { hiddenContent } from '@/lib/listings/hiddenContent'
 import { offersGrowth } from '@/lib/stripe/downgrade'
 import { PublishSection } from '@/components/dashboard/PublishSection'
 import { SaveLabelProvider } from '@/components/dashboard/SaveLabel'
-import { StrengthMeter, itemLabel } from './finish/StrengthMeter'
+import { StrengthMeter, goToSection, itemLabel } from './finish/StrengthMeter'
 import { FoundServices } from './finish/FoundServices'
 import { GoogleCard } from './finish/GoogleCard'
 import { FinishSubmit } from './finish/FinishSubmit'
@@ -58,7 +58,7 @@ import type { ImportTrigger } from '@/lib/analytics/siteImport'
 import { faqRoom, photoRoom, previewContact, type ImportCard, type PageNow } from '@/lib/import/ownerImport'
 import type { ChecklistArgs } from '@/lib/import/importMeter'
 import { MAX_MERGED_PHOTO_CANDIDATES } from '@/lib/import/limits'
-import type { HeldRow } from '@/lib/import/held'
+import { heldAddable, type HeldAllowance, type HeldRow } from '@/lib/import/held'
 import { KeptFromSite } from './finish/KeptFromSite'
 import type { WeeklyHours } from '@/types'
 import { HappeningNowCard } from '@/components/dashboard/HappeningNowCard'
@@ -77,9 +77,21 @@ import {
   SCROLL_ORDER,
   TAB_SECTIONS,
   tabForAnchor,
+  isEditTab,
   visibleTabs,
   type EditTabId,
 } from '@/lib/listings/editTabs'
+import { comesWith, nextSection, nextUp, tileStatus, tilePeek, type PeekInput } from '@/lib/listings/sectionTiles'
+import { parseWeeklyHours } from '@/lib/listings/hours'
+import {
+  NextUpButton,
+  SectionBar,
+  SectionHeading,
+  SectionOverview,
+  sectionPanelId,
+  tileId,
+  type TileInfo,
+} from './finish/SectionTiles'
 
 // The side-by-side finish view: every section of a business page on the left,
 // the page itself on the right. One component for both mounts (tickets 126 and
@@ -133,6 +145,10 @@ interface Props {
   openImport?: boolean
   /** Ticket 399, FEATURE_IMPORT_FULL_FILL: what the import kept for after an upgrade. Edit mode only. */
   heldFinds?: HeldRow[]
+  /** Ticket 395, FEATURE_EDIT_SECTION_TILES: tiles and one section at a time, instead of tabs. Edit mode only. */
+  sectionTiles?: boolean
+  /** The section to open first (`?section=`, or the old `?tab=`). Null shows the tiles. */
+  initialSection?: EditTabId | null
 }
 
 // Which section shows each draft card's field, and that field's draft key.
@@ -191,6 +207,9 @@ function bumpCards(m: Mounts, cards: readonly ImportCard[]): Mounts {
   return next
 }
 
+// Ticket 395: nothing to subscribe to; only server versus client matters.
+const noSubscribe = () => () => {}
+
 function Anchor({ id, children }: { id: string; children: React.ReactNode }) {
   return (
     // tabIndex -1 lets the strength bars move focus here (see goToSection).
@@ -219,6 +238,8 @@ export function PageFinishView({
   findServices = false,
   openImport = false,
   heldFinds = [],
+  sectionTiles = false,
+  initialSection = null,
 }: Props) {
   const d = data.details
   const fromProps: Draft = {
@@ -470,6 +491,20 @@ export function PageFinishView({
         }
       : {}
 
+  const heldAllowance: HeldAllowance = {
+    socialsAllowed: socialLinksAllowed(tier, data.entityType),
+    faqRoom: faqRoom(faqLimit(tier), data.faqs.length),
+    photoRoom: photoRoom(
+      photoLimit(tier),
+      data.media.length,
+      heldFinds.filter((h) => h.kind === 'photo').length
+    ),
+    aboutLimit: descriptionCharLimit(tier),
+    description: importNow.description,
+    socials: importNow.socials,
+    faqQuestions: importNow.faqQuestions ?? [],
+  }
+
   const helpReady = writingHelp?.allowance.state === 'ready'
   const initial = writingHelp?.initial ?? {}
 
@@ -487,12 +522,97 @@ export function PageFinishView({
     const top = tabsTopRef.current
     if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' })
   }
-  // Opens the tab a card is in, before the strength meter or a failed save
-  // moves focus there. flushSync, so the card is visible by the next line.
-  const showSection = useCallback((anchorId: string) => {
-    const next = tabForAnchor(anchorId)
-    if (next) flushSync(() => setTab(next))
+
+  // Ticket 395: section tiles instead of tabs. Null shows the tiles. Opening a
+  // section from the tiles adds a history entry, so Back returns to them.
+  const tiles = mode === 'edit' && sectionTiles
+  const [section, setSectionState] = useState<EditTabId | null>(initialSection)
+  // The open section for handlers, ahead of the next render.
+  const sectionRef = useRef<EditTabId | null>(initialSection)
+  const setSection = useCallback((next: EditTabId | null) => {
+    sectionRef.current = next
+    setSectionState(next)
   }, [])
+  // True while the address's entry is one this page pushed (a tile tap).
+  const pushedRef = useRef(false)
+  // After a section opens or closes: focus its heading, or the tile it came from.
+  const focusAfter = useRef<{ heading: EditTabId } | { tile: EditTabId } | null>(null)
+
+  const writeSection = useCallback((next: EditTabId | null) => {
+    const url = new URL(window.location.href)
+    if (next) url.searchParams.set('section', next)
+    else url.searchParams.delete('section')
+    url.searchParams.delete('tab')
+    url.hash = ''
+    if (next && sectionRef.current === null) {
+      window.history.pushState(window.history.state, '', url)
+      pushedRef.current = true
+    } else {
+      window.history.replaceState(window.history.state, '', url)
+    }
+  }, [])
+
+  function openSection(next: EditTabId) {
+    writeSection(next)
+    focusAfter.current = { heading: next }
+    setSection(next)
+    const top = tabsTopRef.current
+    if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' })
+  }
+
+  function showAllSections() {
+    const from = sectionRef.current
+    if (from) focusAfter.current = { tile: from }
+    if (pushedRef.current) {
+      // Back to the tiles' own entry; popstate shows them.
+      window.history.back()
+      return
+    }
+    writeSection(null)
+    setSection(null)
+    const top = tabsTopRef.current
+    if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' })
+  }
+
+  useEffect(() => {
+    const f = focusAfter.current
+    if (!f) return
+    focusAfter.current = null
+    const el =
+      'heading' in f
+        ? document.getElementById(`${sectionPanelId(f.heading)}-title`)
+        : document.getElementById(tileId(f.tile))
+    el?.focus({ preventScroll: true })
+  }, [section])
+
+  // Back and Forward move between the tiles and a section.
+  useEffect(() => {
+    if (!tiles) return
+    function onPop() {
+      pushedRef.current = false
+      const param = new URL(window.location.href).searchParams.get('section')
+      const next = isEditTab(param) ? param : null
+      const from = sectionRef.current
+      if (next === null && from) focusAfter.current = { tile: from }
+      setSection(next)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [tiles, setSection])
+
+  // Opens the tab (or section) a card is in, before the strength meter or a
+  // failed save moves focus there. flushSync, so the card is visible by the next line.
+  const showSection = useCallback(
+    (anchorId: string) => {
+      const next = tabForAnchor(anchorId)
+      if (!next) return
+      if (tiles) {
+        if (sectionRef.current !== next) writeSection(next)
+        flushSync(() => setSection(next))
+      } else flushSync(() => setTab(next))
+    },
+    [tiles, writeSection, setSection]
+  )
   // A link to a card (`/edit#hours`) opens its tab. The server can't see the
   // hash, so this runs once the page is up, and again if the hash changes.
   useEffect(() => {
@@ -501,7 +621,8 @@ export function PageFinishView({
       const id = window.location.hash.slice(1)
       const next = tabForAnchor(id)
       if (!next) return
-      setTab(next)
+      if (tiles) setSection(next)
+      else setTab(next)
       requestAnimationFrame(() =>
         requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }))
       )
@@ -509,7 +630,7 @@ export function PageFinishView({
     openFromHash()
     window.addEventListener('hashchange', openFromHash)
     return () => window.removeEventListener('hashchange', openFromHash)
-  }, [mode])
+  }, [mode, tiles, setSection])
   const reveal = mode === 'edit' ? showSection : undefined
 
   // Every card, by anchor id. A new page shows them in one scroll; the edit
@@ -769,8 +890,73 @@ export function PageFinishView({
   const shownTabs = visibleTabs((id) => Boolean(sections[id]))
   const openTab = shownTabs.some((t) => t.id === tab) ? tab : DEFAULT_TAB
 
-  const body =
-    mode === 'edit' ? (
+  // Ticket 395: what each tile shows. Today's hours read the viewer's clock,
+  // so they wait until the page is up (the server's day may differ).
+  const mounted = useSyncExternalStore(noSubscribe, () => true, () => false)
+  const shownPhotos = data.media.filter((m) => m.is_approved === true && !hidden.hiddenIds.has(m.id))
+  const peekInput: PeekInput = {
+    name: draft.name || data.name,
+    tagline: draft.tagline || null,
+    phone: d?.phone ?? null,
+    mainButton: ctaLabel,
+    hours: mounted && data.entityType !== 'creator' ? parseWeeklyHours(d?.hours) : null,
+    photoUrls: shownPhotos.slice(0, 3).map((m) => `${storageUrl}/listing-media/${m.file_path}`),
+    photoCount: shownPhotos.length,
+    serviceCount: data.services.length,
+    address: d?.address_line_1 ?? null,
+    city: data.locationLabel,
+    socialCount: Object.values(importNow.socials).filter((v) => v?.trim()).length,
+    linkCount: data.links.length,
+    faqCount: data.faqs.length,
+  }
+  const faqCap = faqLimit(tier)
+  const planFor = tiles
+    ? comesWith({
+        socialsLocked: !socialLinksAllowed(tier, data.entityType),
+        socialsPlan: starterOffer,
+        photosFull: photoCap !== null && data.media.length >= photoCap,
+        faqsFull: faqCap !== null && data.faqs.length >= faqCap,
+        morePlan: moreOffer,
+        heldWaiting: heldAddable(heldFinds, heldAllowance).waiting.map((h) => h.kind),
+      })
+    : {}
+  const tileInfos: TileInfo[] = shownTabs.map((t) => ({
+    tab: t,
+    status: tileStatus(t.id, checklist.items),
+    peek: tilePeek(t.id, peekInput),
+    plan: planFor[t.id],
+  }))
+  const openSectionId = section && shownTabs.some((t) => t.id === section) ? section : null
+  const upNext = tiles ? nextUp(checklist.items, shownTabs) : null
+
+  const body = tiles ? (
+    <div ref={tabsTopRef} className="flex scroll-mt-16 flex-col gap-6 md:scroll-mt-20">
+      {openSectionId === null && <SectionOverview tiles={tileInfos} onOpen={openSection} />}
+      {shownTabs.map((t) => {
+        const after = nextSection(t.id, shownTabs)
+        const titleId = `${sectionPanelId(t.id)}-title`
+        return (
+          // Every section stays mounted, so edits in a closed one are kept and
+          // "Save all" still finds them.
+          <section
+            key={t.id}
+            id={sectionPanelId(t.id)}
+            aria-labelledby={titleId}
+            hidden={t.id !== openSectionId}
+            className="flex flex-col gap-6"
+          >
+            <div className="flex flex-col gap-3">
+              <SectionBar next={after} onAll={showAllSections} onNext={openSection} />
+              <SectionHeading id={titleId} label={t.label} />
+            </div>
+            {cards(TAB_SECTIONS[t.id])}
+            <SectionBar next={after} onAll={showAllSections} onNext={openSection} />
+          </section>
+        )
+      })}
+      <MoreBelow watch={openSectionId} />
+    </div>
+  ) : mode === 'edit' ? (
       <div ref={tabsTopRef} className="flex scroll-mt-16 flex-col gap-6 md:scroll-mt-20">
         <EditTabs active={openTab} onSelect={selectTab} tabs={shownTabs} />
         {shownTabs.map((t) => (
@@ -810,7 +996,6 @@ export function PageFinishView({
         <MoreBelow />
       </>
     )
-
 
   const view = (
     <SaveLabelProvider live={isLive}>
@@ -861,23 +1046,18 @@ export function PageFinishView({
 
             <StrengthMeter checklist={meterChecklist} showSection={reveal} />
 
+            {upNext && (
+              <NextUpButton
+                label={itemLabel(upNext.item.id, upNext.item.label)}
+                onGo={() => goToSection(upNext.item.id, reveal)}
+              />
+            )}
+
             {mode === 'edit' && heldFinds.length > 0 && (
               <KeptFromSite
                 listingId={data.id}
                 held={heldFinds}
-                allowance={{
-                  socialsAllowed: socialLinksAllowed(tier, data.entityType),
-                  faqRoom: faqRoom(faqLimit(tier), data.faqs.length),
-                  photoRoom: photoRoom(
-                    photoLimit(tier),
-                    data.media.length,
-                    heldFinds.filter((h) => h.kind === 'photo').length
-                  ),
-                  aboutLimit: descriptionCharLimit(tier),
-                  description: importNow.description,
-                  socials: importNow.socials,
-                  faqQuestions: importNow.faqQuestions ?? [],
-                }}
+                allowance={heldAllowance}
                 upgradeTo={moreOffer}
                 hasCover={data.coverImagePath !== null}
                 onSaved={onImported}
