@@ -50,6 +50,10 @@ describe('importDoors', () => {
     expect(importDoors({ ...page, entityType: 'event' }).card).toBe(false)
     expect(importDoors({ ...page, entityType: 'job' }).card).toBe(false)
     expect(importDoors({ ...page, entityType: 'creator' }).card).toBe(true)
+    // 394: every other page type gets the card too.
+    for (const entityType of ['restaurant', 'creative', 'professional', 'vendor', 'service_provider']) {
+      expect(importDoors({ ...page, entityType }).card).toBe(true)
+    }
   })
 })
 

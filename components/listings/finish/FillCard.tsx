@@ -56,9 +56,13 @@ export function useFillCardOpen(listingId: string): boolean {
   return !closed
 }
 
+// Ticket 394: every page with a website gets the card (restaurants, creatives,
+// professionals, vendors and service pages too). Jobs and events don't.
+const NO_CARD_TYPES = new Set(['job', 'event'])
+
 /**
  * Which import doors a page shows (ticket 392). The Fill card: flag on, not
- * closed here, a business or creator page not yet full. The slim bar: always
+ * closed here, not a job or event, not yet full. The slim bar: always
  * on the edit page; on a new page once the card is gone.
  */
 export function importDoors(page: {
@@ -69,10 +73,7 @@ export function importDoors(page: {
   entityType: string
 }): { card: boolean; bar: boolean } {
   const card =
-    page.fillCard &&
-    page.cardOpen &&
-    page.percent < 100 &&
-    (page.entityType === 'business' || page.entityType === 'creator')
+    page.fillCard && page.cardOpen && page.percent < 100 && !NO_CARD_TYPES.has(page.entityType)
   return { card, bar: page.mode === 'edit' || (page.fillCard && !card) }
 }
 
