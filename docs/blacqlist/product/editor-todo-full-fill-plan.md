@@ -31,7 +31,7 @@
 
 | Question | Pick |
 |---|---|
-| Editor layout | **To Do First**: no tabs; the page opens on what's still missing |
+| Editor layout | **Section Tiles** (changed 18 Dec, sections workshop pick B; was To Do First): the edit page opens on 7 tiles with status and a peek, one section at a time |
 | How hard the import works | **Read more pages + AI fill** |
 | Finds over the plan's limits | **Save for after upgrade** |
 | AI drafts on Free | **Yes, on all plans** (writing help in the editor stays paid) |
@@ -40,7 +40,7 @@
 
 | # | What | Flag |
 |---|---|---|
-| 395 | Editor To Do First: Still to Fill cards, plan-locked rows, Everything Else folds | `FEATURE_EDIT_TODO_FIRST` |
+| 395 | Editor Section Tiles: overview tiles with status and peek, one section at a time, Next Up | `FEATURE_EDIT_SECTION_TILES` |
 | 396 | Import reads the home page plus up to 4 same-host pages | `FEATURE_IMPORT_FULL_FILL` |
 | 397 | AI fill pass (Haiku): services, text hours, tagline, founded, price range, FAQs, search text; main button from booking/order hosts | `FEATURE_IMPORT_FULL_FILL` |
 | 398 | Review rows and saves for the new fields, logo as logo, "Takes Your Page from 40% to 92%" | `FEATURE_IMPORT_FULL_FILL` |
