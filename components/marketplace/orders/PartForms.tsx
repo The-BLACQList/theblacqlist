@@ -2,7 +2,7 @@
 
 import { useActionState, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Mail } from 'lucide-react'
 
 import {
   cancelForRefundAction,
@@ -36,6 +36,7 @@ function PartForm({
   done,
   quiet,
   confirm,
+  note,
   children,
   testId,
   guestToken,
@@ -52,6 +53,8 @@ function PartForm({
   quiet?: boolean
   /** Asked before sending, for the buttons that can't be undone. */
   confirm?: string
+  /** A line right above the button, e.g. that the shopper gets an email (piece 4). */
+  note?: ReactNode
   children?: ReactNode
   testId: string
 }) {
@@ -90,8 +93,24 @@ function PartForm({
           {children}
         </fieldset>
       )}
+      {note && (
+        <p
+          id={`${testId}-note`}
+          className="flex items-start gap-2 rounded-lg border border-amber-gold/40 bg-amber-gold/10 px-3 py-2 font-body text-sm text-brand-black"
+          data-testid={`${testId}-note`}
+        >
+          <Mail className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <span>{note}</span>
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-3">
-        <button type="submit" disabled={pending || worked} className={quiet ? QUIET : BUTTON} data-testid={`${testId}-submit`}>
+        <button
+          type="submit"
+          disabled={pending || worked}
+          className={quiet ? QUIET : BUTTON}
+          aria-describedby={note ? `${testId}-note` : undefined}
+          data-testid={`${testId}-submit`}
+        >
           {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {pending ? pendingLabel : submit}
         </button>
@@ -115,6 +134,7 @@ export function MarkShippedForm({ partId }: { partId: string }) {
     <PartForm action={markShippedAction} partId={partId} submit="Mark Shipped"
       pendingLabel="Marking Shipped"
       done="shipped"
+      note="Tapping Mark Shipped emails the shopper your carrier and tracking number."
       testId="mark-shipped-form"
     >
       <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
