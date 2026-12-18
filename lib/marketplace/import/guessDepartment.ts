@@ -44,7 +44,7 @@ const WORDS: Array<[Target, string[]]> = [
   [{ department: 'beauty_hair', productType: 'Makeup' }, ['makeup', 'lipstick', 'lip gloss', 'gloss', 'foundation', 'concealer', 'mascara', 'eyeshadow', 'eye shadow', 'eyeliner', 'blush', 'highlighter', 'bronzer', 'primer', 'setting powder', 'lash', 'false lash', 'brow', 'lip liner', 'cosmetic']],
   [{ department: 'beauty_hair', productType: 'Fragrance' }, ['perfume', 'cologne', 'body mist', 'parfum', 'eau de parfum', 'eau de toilette', 'perfume oil', 'body spray', 'attar']],
   [{ department: 'beauty_hair', productType: 'Nails' }, ['nail', 'nail polish', 'press on', 'press on nail', 'cuticle', 'cuticle oil', 'manicure', 'nail art']],
-  [{ department: 'beauty_hair', productType: 'Tools & Accessories' }, ['makeup brush', 'hair brush', 'brush', 'comb', 'wide tooth comb', 'hair clip', 'scrunchie', 'headband', 'beauty blender', 'makeup sponge', 'hair tie', 'flat iron', 'hair dryer', 'roller', 'jade roller', 'gua sha', 'satin pillowcase']],
+  [{ department: 'beauty_hair', productType: 'Tools & Accessories' }, ['makeup brush', 'hair brush', 'brush', 'comb', 'wide tooth comb', 'hair clip', 'clip', 'claw clip', 'sectioning clip', 'bobby pin', 'hair pin', 'hair accessory', 'styling accessory', 'scrunchie', 'headband', 'beauty blender', 'makeup sponge', 'hair tie', 'flat iron', 'hair dryer', 'roller', 'jade roller', 'gua sha', 'satin pillowcase']],
   // Clothing & Shoes
   [APPAREL, ['apparel', 'clothing', 'clothes', 'shirt', 't shirt', 'tshirt', 'tee', 'graphic tee', 'hoodie', 'sweatshirt', 'crewneck', 'dress', 'skirt', 'jacket', 'coat', 'pant', 'jean', 'legging', 'top', 'tank top', 'blouse', 'jogger', 'short', 'sweater', 'cardigan', 'romper', 'jumpsuit', 'sock', 'polo', 'vest', 'sweatpant', 'sweatsuit', 'tracksuit', 'kimono', 'kaftan', 'caftan', 'dashiki', 'underwear', 'bralette', 'bra', 'lingerie', 'swimsuit', 'bikini', 'outfit']],
   [{ department: 'clothing_shoes', productType: 'Shoes' }, ['shoe', 'sneaker', 'boot', 'sandal', 'slide', 'heel', 'high heel', 'loafer', 'slipper', 'footwear', 'mule', 'clog']],
@@ -64,15 +64,17 @@ const WORDS: Array<[Target, string[]]> = [
   [{ department: 'kids_baby', productType: 'Clothing' }, ['onesie', 'bodysuit', 'baby clothes', 'baby outfit']],
   // Health & Wellness
   [{ department: 'health_wellness', productType: 'Vitamins & Supplements' }, ['vitamin', 'multivitamin', 'supplement', 'capsule', 'sea moss', 'sea moss gel', 'protein', 'protein powder', 'collagen', 'probiotic', 'ashwagandha', 'mineral', 'magnesium']],
-  [{ department: 'health_wellness', productType: 'Personal Care' }, ['deodorant', 'toothpaste', 'toothbrush', 'floss', 'mouthwash', 'yoni', 'yoni steam', 'feminine care', 'menstrual', 'period', 'razor', 'shaving', 'shave', 'aftershave', 'hand sanitizer', 'oral care']],
+  [{ department: 'health_wellness', productType: 'Personal Care' }, ['deodorant', 'toothpaste', 'toothbrush', 'floss', 'mouthwash', 'yoni', 'yoni steam', 'feminine care', 'feminine wash', 'intimate wash', 'feminine hygiene', 'vaginal', 'menstrual', 'menstrual cup', 'period', 'pad', 'tampon', 'panty liner', 'pantyliner', 'incontinence', 'razor', 'shaving', 'shave', 'aftershave', 'hand sanitizer', 'oral care']],
   [{ department: 'health_wellness', productType: 'Fitness' }, ['fitness', 'yoga', 'yoga mat', 'resistance band', 'workout', 'gym', 'dumbbell', 'kettlebell', 'jump rope', 'exercise']],
-  [{ department: 'health_wellness', productType: 'Herbal & Tea' }, ['herbal', 'herbal tea', 'herb', 'tincture', 'detox', 'detox tea', 'wellness tea', 'sleep tea', 'tisane', 'moringa', 'elderberry', 'elderberry syrup', 'bitters']],
+  [{ department: 'health_wellness', productType: 'Herbal & Tea' }, ['herbal tea', 'herb', 'tincture', 'detox', 'detox tea', 'wellness tea', 'sleep tea', 'tisane', 'moringa', 'elderberry', 'elderberry syrup', 'bitters']],
 ]
 
 /** "Candles" and "candle" read the same; so do "Women's" and "women". */
 function singular(word: string): string {
+  // "cookies", "cookie" and "cooky" all read "cooky"; "pies" and "pie", "py".
+  if (word.endsWith('ies') && word.length > 3) return `${word.slice(0, -3)}y`
+  if (word.endsWith('ie')) return `${word.slice(0, -2)}y`
   if (word.length <= 3 || word.endsWith('ss') || word.endsWith('us')) return word
-  if (word.endsWith('ies')) return `${word.slice(0, -3)}y`
   if (/(ses|xes|zes|ches|shes)$/.test(word)) return word.slice(0, -2)
   if (word.endsWith('s')) return word.slice(0, -1)
   return word
@@ -127,6 +129,10 @@ const MIN_SCORE = 2
 
 /** Store items that aren't a thing on a shelf. */
 const NEVER = ['gift card', 'e gift card', 'digital gift card', 'shipping protection', 'route package protection', 'tip']
+/** A store's Type for pages dressed as products ("Content: Shop The Look"). */
+const NEVER_TYPES = new Set([' content ', ' page ', ' landing page '])
+/** Tags stores put on things shoppers can't buy. */
+const NEVER_TAGS = ['no purchase', 'not for sale', 'cart qty disable']
 
 const has = (text: string, list: string[]) => list.some((w) => text.includes(words(w)))
 
@@ -154,6 +160,7 @@ export function guessDepartmentType(
   if (exact) return { ...exact, how: 'type' }
   // Not a product of ours at all: left to the owner.
   if (has(words([p.productType, p.name].join(' . ')), NEVER)) return null
+  if (NEVER_TYPES.has(words(p.productType)) || has(words(p.tags.join(' . ')), NEVER_TAGS)) return null
 
   const fields = fieldsOf(p)
   let best: { target: Target; score: number } | null = null

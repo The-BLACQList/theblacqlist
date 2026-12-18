@@ -66,6 +66,25 @@ describe('guessDepartmentType', () => {
     expect(guess({ name: 'The Classic' })).toBeNull()
     expect(guess({ name: 'Gift Card', description: 'Give the gift of candles' })).toBeNull()
     expect(guess({ name: 'Shipping Protection' })).toBeNull()
+    // Store pages dressed as products, and things tagged not for sale.
+    expect(guess({ name: 'Content: Super-Plush Robe', productType: 'Content', tags: ['Cart Qty Disable', 'redirect'] })).toBeNull()
+    expect(guess({ name: 'Sparkle Cookies', productType: 'Cookies', tags: ['no_purchase'] })).toBeNull()
+  })
+
+  it('reads real store wording from the fill-rate check', () => {
+    // Plurals ending in -ies: "Cookies" is a cookie.
+    expect(guess({ name: 'Soft Baked Lemon', productType: 'Cookies', tags: ['Soft Baked Cookies'] })).toBe('grocery_pantry / Snacks & Sweets')
+    expect(guess({ name: 'Fudge Brownies' })).toBe('grocery_pantry / Snacks & Sweets')
+    // Pads and intimate wash are Personal Care, and "herbal" alone is not tea.
+    expect(guess({ name: 'Organic Cotton Heavy Flow Overnight Pads', productType: 'Herbal Pads', tags: ['Menstrual'] })).toBe(
+      'health_wellness / Personal Care'
+    )
+    expect(guess({ name: 'Cooling Intimate Wash', productType: 'Feminine Wash' })).toBe('health_wellness / Personal Care')
+    expect(guess({ name: 'Elderberry Herbal Tea' })).toBe('health_wellness / Herbal & Tea')
+    // Hair clips are a beauty tool, not a clothing accessory.
+    expect(guess({ name: 'Sectioning Clips (4pcs)', productType: 'Styling Accessories', tags: ['Hair Accessories'] })).toBe(
+      'beauty_hair / Tools & Accessories'
+    )
   })
 
   it('never answers with a department closed to sellers', () => {
