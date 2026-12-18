@@ -475,6 +475,10 @@ export function PageFinishView({
     hasLogo: data.logoPath !== null,
     serviceNames: data.services.map((s) => s.name),
     faqQuestions: data.faqs.map((f) => f.question),
+    // Ticket 402.
+    categoryId: data.categoryId ?? null,
+    categoryName: data.categoryName,
+    categoryNeedsMove: data.categoryNeedsMove ?? false,
   }
 
   // What the edit page's preview adds below About (part C feedback): the
@@ -1095,6 +1099,8 @@ export function PageFinishView({
                   hasFacts: data.entityType !== 'creator',
                   faqRoom: faqRoom(faqLimit(tier), data.faqs.length),
                   faqNone: faqLimit(tier) === 0,
+                  // Ticket 402.
+                  hasCategory: data.entityType !== 'creator',
                 }}
                 meterArgs={checklistArgs}
                 hasCover={data.coverImagePath !== null}

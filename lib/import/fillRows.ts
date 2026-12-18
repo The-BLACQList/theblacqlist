@@ -31,6 +31,9 @@ export function newFoundServices(
   return found.filter((s) => serviceIsNew(s.name, haveNames))
 }
 
+/** Ticket 402: where the Category row's pick came from. */
+export const CATEGORY_NOTE = 'From your products and site.'
+
 /** Drafted rows say so, since the owner hasn't written them. */
 export const DRAFTED_NOTE = 'Drafted from your site. Check it before you bring it in.'
 
@@ -91,6 +94,25 @@ export function fillRows(f: SiteFindings, fill: SiteFill | null, now: PageNow, o
   }
 
   if (!fill) return rows
+
+  // Ticket 402: the category the products and site text point to. Starts
+  // ticked only when the page can't stay where it is; a page the owner filed
+  // already keeps its category unless they tick this.
+  const category = fill.category
+  if (category && opts.hasCategory !== false && category.id !== now.categoryId) {
+    rows.push({
+      key: 'category',
+      kind: 'category',
+      label: 'Category',
+      found: category.name,
+      current: blank(now.categoryName) ? null : (now.categoryName as string),
+      card: 'basics',
+      pairs: [['category_id', category.id]],
+      locked: null,
+      note: CATEGORY_NOTE,
+      defaultChecked: !now.categoryId || now.categoryNeedsMove === true,
+    })
+  }
 
   if (fill.tagline && !same(fill.tagline, now.tagline)) {
     add({

@@ -41,6 +41,14 @@ export interface PageNow {
   serviceNames?: readonly string[]
   /** Questions the page answers now. */
   faqQuestions?: readonly string[]
+  // Ticket 402: the page's category now.
+  categoryId?: string | null
+  categoryName?: string | null
+  /**
+   * True when the page can't stay where it is: on a top-level group, or on a
+   * retired category. Then the import's category starts ticked.
+   */
+  categoryNeedsMove?: boolean
 }
 
 export interface ImportOptions {
@@ -57,6 +65,8 @@ export interface ImportOptions {
   faqRoom?: number | null
   /** True when the plan has no questions at all (Free). */
   faqNone?: boolean
+  /** Ticket 402: false on creator pages, which pick their category on their own path. */
+  hasCategory?: boolean
 }
 
 /** The card a row lands in, by anchor id, so it can be refreshed after saving. */
@@ -79,7 +89,7 @@ export type ImportCard =
  * updateListingContentAction; each service and question is its own add; the
  * button goes to updateCtaAction; the logo comes in with the photos.
  */
-export type ImportRowKind = 'content' | 'service' | 'faq' | 'button' | 'logo'
+export type ImportRowKind = 'content' | 'service' | 'faq' | 'button' | 'logo' | 'category'
 
 export interface ImportRow {
   key: string

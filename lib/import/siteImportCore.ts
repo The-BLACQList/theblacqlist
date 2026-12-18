@@ -7,6 +7,13 @@ import { isAllowedByRobots } from '@/lib/import/robots'
 import { decodeHtml, hasUsefulFindings, readSite, type SiteFindings } from '@/lib/import/read-site'
 import { mergeFindings, pickMorePages, type MorePage } from '@/lib/import/morePages'
 import { bookingButtonFrom, type FoundButton } from '@/lib/import/bookingLinks'
+import {
+  looksLikeShopify,
+  parseProductsJson,
+  PRODUCTS_MAX_BYTES,
+  SHOPIFY_PRODUCTS_PATH,
+  type FoundProduct,
+} from '@/lib/import/products'
 import { importRemoteImage, type ImportImageFailure } from '@/lib/media/importRemoteImage'
 import type { ListingImageRole } from '@/lib/media/storeListingImage'
 
@@ -146,6 +153,35 @@ export async function readMorePages(
   return read.filter((r): r is MorePageRead => r !== null)
 }
 
+/**
+ * Ticket 402: a Shopify store's public product list, names and types only, for
+ * its category. Answers to robots.txt and the time left. Never throws; empty
+ * when the list can't be read.
+ */
+export async function readShopifyProducts(
+  origin: string,
+  robots: string | null,
+  deadline: number,
+  now: () => number = Date.now,
+): Promise<FoundProduct[]> {
+  const left = deadline - now()
+  if (left < MIN_PAGE_MS) return []
+  try {
+    const url = checkUrl(`${origin}${SHOPIFY_PRODUCTS_PATH}`)
+    if (robots !== null && !isAllowedByRobots(robots, url.pathname + url.search)) return []
+    const res = await safeFetch(url.href, {
+      timeoutMs: Math.min(PAGE_TIMEOUT_MS, left),
+      maxBytes: PRODUCTS_MAX_BYTES,
+      accept: 'application/json',
+    })
+    if (res.contentType !== 'application/json') return []
+    if (new URL(res.url).origin !== url.origin) return []
+    return parseProductsJson(res.body.toString('utf8'))
+  } catch {
+    return []
+  }
+}
+
 function readFailureFor(err: unknown): ReadFailure {
   if (!(err instanceof SafeFetchError)) return 'failed'
   switch (err.code) {
@@ -224,8 +260,13 @@ export async function readSiteFor(
     // A link page (Linktree and the like) often holds the booking link itself.
     let mainButton = bookingButtonFrom(html, page.url)
     if (!findings.isLinkInBio) {
-      const more = await readMorePages(pickMorePages(html, page.url), landedRobots, started + READ_BUDGET_MS)
+      const deadline = started + READ_BUDGET_MS
+      const [more, products] = await Promise.all([
+        readMorePages(pickMorePages(html, page.url), landedRobots, deadline),
+        looksLikeShopify(html) ? readShopifyProducts(landed.origin, landedRobots, deadline) : Promise.resolve([]),
+      ])
       findings = mergeFindings(findings, more)
+      if (products.length > 0) findings = { ...findings, products }
       mainButton ??= more.find((m) => m.button)?.button ?? null
     }
     if (!hasUsefulFindings(findings) && !mainButton) return { ok: false, reason: 'nothing' }

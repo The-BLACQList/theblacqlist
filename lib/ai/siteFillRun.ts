@@ -131,7 +131,7 @@ export async function generateSiteFill(input: {
     const redaction: PromptRedaction = { ownerNameTerms: ownerNameTerms(ownerNames, context.businessName) }
     const built = buildSiteFillPromptVars(context, redaction)
     prompt = fillTemplate(PROMPT_TEMPLATES[agent.templateKey], built.vars)
-    mockRaw = mockSiteFillResponse(built.safeText, context.hasAbout)
+    mockRaw = mockSiteFillResponse(built.safeText, context.hasAbout, context.categories?.length ?? 0)
   } catch {
     await closeFailed('prompt_redaction_failed')
     return skipped('failed')
@@ -165,7 +165,7 @@ export async function generateSiteFill(input: {
     return skipped('failed')
   }
 
-  const parsed = parseSiteFill(raw, context.hasAbout)
+  const parsed = parseSiteFill(raw, context.hasAbout, context.categories ?? [])
   if (!parsed.ok) {
     await closeFailed(rejectionCode(parsed.reason), usage)
     return skipped('rejected')

@@ -61,6 +61,8 @@ export interface ImportSavedCounts {
   photos: number
   logo: number
   button: number
+  /** Ticket 402: 1 when the import's category was saved. Optional for the Services card's count. */
+  category?: number
   /** The meter before and after the picks, 0 to 100; null when the sheet had no meter. */
   before: number | null
   after: number | null

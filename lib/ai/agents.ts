@@ -263,7 +263,7 @@ export const SITE_FILL_AGENT: AgentDefinition = {
 }
 
 /** Written to `ai_generation_requests.prompt_version` for the fill pass. */
-export const SITE_FILL_PROMPT_VERSION = 'SITE_FILL@1'
+export const SITE_FILL_PROMPT_VERSION = 'SITE_FILL@2'
 
 /**
  * Cue, the site assistant (tickets 147, 148 and 169). Since ticket 169 it is a
