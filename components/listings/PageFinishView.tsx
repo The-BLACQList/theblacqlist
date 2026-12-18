@@ -58,6 +58,8 @@ import type { ImportTrigger } from '@/lib/analytics/siteImport'
 import { faqRoom, photoRoom, previewContact, type ImportCard, type PageNow } from '@/lib/import/ownerImport'
 import type { ChecklistArgs } from '@/lib/import/importMeter'
 import { MAX_MERGED_PHOTO_CANDIDATES } from '@/lib/import/limits'
+import type { HeldRow } from '@/lib/import/held'
+import { KeptFromSite } from './finish/KeptFromSite'
 import type { WeeklyHours } from '@/types'
 import { HappeningNowCard } from '@/components/dashboard/HappeningNowCard'
 import type { OwnerPost } from '@/lib/listings/happeningNow'
@@ -129,6 +131,8 @@ interface Props {
   findServices?: boolean
   /** Open the import sheet on load (`?fill=1`, the claim email's link). Edit mode only. */
   openImport?: boolean
+  /** Ticket 399, FEATURE_IMPORT_FULL_FILL: what the import kept for after an upgrade. Edit mode only. */
+  heldFinds?: HeldRow[]
 }
 
 // Which section shows each draft card's field, and that field's draft key.
@@ -214,6 +218,7 @@ export function PageFinishView({
   fillCard = false,
   findServices = false,
   openImport = false,
+  heldFinds = [],
 }: Props) {
   const d = data.details
   const fromProps: Draft = {
@@ -855,6 +860,29 @@ export function PageFinishView({
             )}
 
             <StrengthMeter checklist={meterChecklist} showSection={reveal} />
+
+            {mode === 'edit' && heldFinds.length > 0 && (
+              <KeptFromSite
+                listingId={data.id}
+                held={heldFinds}
+                allowance={{
+                  socialsAllowed: socialLinksAllowed(tier, data.entityType),
+                  faqRoom: faqRoom(faqLimit(tier), data.faqs.length),
+                  photoRoom: photoRoom(
+                    photoLimit(tier),
+                    data.media.length,
+                    heldFinds.filter((h) => h.kind === 'photo').length
+                  ),
+                  aboutLimit: descriptionCharLimit(tier),
+                  description: importNow.description,
+                  socials: importNow.socials,
+                  faqQuestions: importNow.faqQuestions ?? [],
+                }}
+                upgradeTo={moreOffer}
+                hasCover={data.coverImagePath !== null}
+                onSaved={onImported}
+              />
+            )}
 
             {onboardingDrafts && (
               <OnboardingDrafts

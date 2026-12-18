@@ -1,6 +1,6 @@
 # Ticket 401: Services Found, Not Typed
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, PR open
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #632 `e6763478`
 **Depends on:** 396, 397 (the site read and the AI fill pass).
 **Gates:** `FEATURE_IMPORT_FULL_FILL`. No migration.
 **Decision record:** founder, 2026-12-18, services workshop ("Should a business still need to add a service or offering when it can be pulled from the website?").

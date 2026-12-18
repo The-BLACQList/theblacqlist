@@ -41,6 +41,8 @@ import {
   type PageNow,
 } from '@/lib/import/ownerImport'
 import { fullImportRows } from '@/lib/import/fillRows'
+import { heldFromReview, heldSummary } from '@/lib/import/held'
+import { holdImportFindsAction } from '@/lib/actions/dashboard/importHeld'
 import { importPercents, type ChecklistArgs } from '@/lib/import/importMeter'
 import { EDIT_TABS, tabForAnchor } from '@/lib/listings/editTabs'
 import { useChangedCards, useProfileSave } from './ProfileSave'
@@ -86,7 +88,15 @@ interface Props {
 type Phase =
   | { kind: 'enter' }
   | { kind: 'review'; findings: SiteFindings; rows: ImportRow[]; fullFill: boolean }
-  | { kind: 'done'; saved: string[]; failedPhotos: PhotoImportOutcome[]; coverSet: boolean; error: string | null }
+  | {
+      kind: 'done'
+      saved: string[]
+      failedPhotos: PhotoImportOutcome[]
+      coverSet: boolean
+      error: string | null
+      /** Ticket 399: what was kept for after an upgrade, e.g. "4 Social Links". */
+      kept: string | null
+    }
 
 const PRIMARY =
   'inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-brand-black px-4 font-subhead text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50'
@@ -301,12 +311,14 @@ function ImportFlow({
       <>
         <SheetHeader className="border-b border-charcoal/8 px-6 py-5">
           <SheetTitle className="font-headline text-xl text-brand-black">
-            {phase.saved.length > 0 ? 'Brought In' : 'Nothing Came In'}
+            {phase.saved.length > 0 ? 'Brought In' : phase.kept ? 'Kept for After You Upgrade' : 'Nothing Came In'}
           </SheetTitle>
           <SheetDescription className="font-body text-sm text-charcoal-soft">
             {phase.saved.length > 0
               ? 'Saved to your page. Check each card and change anything you like.'
-              : 'Your page hasn’t changed.'}
+              : phase.kept
+                ? 'Your page hasn’t changed yet.'
+                : 'Your page hasn’t changed.'}
           </SheetDescription>
         </SheetHeader>
         <div className="flex flex-col gap-4 px-6 py-5" role="status">
@@ -322,6 +334,11 @@ function ImportFlow({
           )}
           {phase.coverSet && (
             <p className="font-body text-sm text-brand-black">One of the photos is now your banner. Crop it under Photos.</p>
+          )}
+          {phase.kept && (
+            <p className="font-body text-sm text-brand-black" data-testid="import-kept">
+              We kept {phase.kept} for after you upgrade. They wait at the top of your editor, ready to add with one tap.
+            </p>
           )}
           {phase.failedPhotos.length > 0 && (
             <div className="rounded-lg bg-amber-gold/10 px-3 py-2.5">
@@ -364,7 +381,18 @@ function ImportFlow({
   // Ticked fields refresh their cards, which would drop what the owner typed there.
   const atRisk = cards.filter((c) => changedCards.includes(c))
   const tickedRows = rows.filter((r) => ticked.has(r.key) && r.locked === null)
-  const nothingToSave = tickedRows.length === 0 && photos.length === 0
+  // Ticket 399: what the plan can't show yet is kept for after an upgrade.
+  const keeps = fullFill && photoPlan.upgradeTo !== null
+  const held = keeps
+    ? heldFromReview({
+        rows,
+        ticked,
+        photos: { choices, picked: photos, room: photoRoom, limit: photoPlan.limit, nextLimit: photoPlan.nextLimit },
+        upgradeTo: photoPlan.upgradeTo,
+      })
+    : []
+  const photosKept = held.some((h) => h.kind === 'photo')
+  const nothingToSave = tickedRows.length === 0 && photos.length === 0 && held.length === 0
   const needsRights = photos.length > 0 || logoUrl !== null
   // Ticket 398: the meter as it would be after these picks.
   const meter =
@@ -512,6 +540,13 @@ function ImportFlow({
         keep('Your logo didn’t come in. You can upload it under Photos.')
       }
 
+      // Ticket 399: keep the rest for after an upgrade. A failure only skips it.
+      let kept: string | null = null
+      if (held.length > 0) {
+        const result = await holdImportFindsAction({ listingId, items: held }).catch(() => ({ ok: false as const }))
+        if (result.ok) kept = heldSummary(held)
+      }
+
       if (savedCards.size > 0) onSaved({ cards: [...savedCards], ...values })
       if (fullFill && saved.length > 0) {
         trackImportSaved(surface, listingId, {
@@ -534,7 +569,7 @@ function ImportFlow({
 
       if (saved.length > 0) onImported?.()
       router.refresh()
-      setPhase({ kind: 'done', saved, failedPhotos, coverSet, error: saveError })
+      setPhase({ kind: 'done', saved, failedPhotos, coverSet, error: saveError, kept })
     })
   }
 
@@ -595,9 +630,20 @@ function ImportFlow({
               </p>
             )}
             <p id={`${id}-now`} className="mt-1 line-clamp-3 break-words font-body text-xs text-charcoal-soft">
-              {r.locked ?? (r.current ? `Now: ${r.current}` : nowLine(r))}
+              {r.locked
+                ? keeps
+                  ? `${r.locked} We’ll keep it for after you upgrade.`
+                  : r.locked
+                : r.current
+                  ? `Now: ${r.current}`
+                  : nowLine(r)}
             </p>
-            {r.note && <p className="mt-0.5 font-body text-xs text-charcoal-soft">{r.note}</p>}
+            {r.note && (
+              <p className="mt-0.5 font-body text-xs text-charcoal-soft">
+                {r.note}
+                {keeps && r.full ? ' We’ll keep the whole one for after you upgrade.' : ''}
+              </p>
+            )}
             {r.key === 'about' && canWrite && (
               <AboutWriter help={help} draft={draft} disabled={pending} onWrite={writeAbout} />
             )}
@@ -697,9 +743,13 @@ function ImportFlow({
             <legend className="font-subhead text-sm font-bold text-brand-black">Photos from Your Site</legend>
             <p id={`${ids}-photo-hint`} className="mt-1 font-body text-xs text-charcoal-soft">
               {photoRoom === 0
-                ? 'Your plan’s photos are full.'
+                ? photosKept
+                  ? 'Your plan’s photos are full. We’ll keep these for after you upgrade.'
+                  : 'Your plan’s photos are full.'
                 : roomShort
-                  ? `Your plan has room for ${photoRoom} more. Pick the ones you want most; the rest stay off your page.`
+                  ? photosKept
+                    ? `Your plan has room for ${photoRoom} more. Pick the ones you want most; we’ll keep the rest for after you upgrade.`
+                    : `Your plan has room for ${photoRoom} more. Pick the ones you want most; the rest stay off your page.`
                   : 'Pick the ones you want. They’re added to your photos.'}
             </p>
             <p className="mt-1 font-subhead text-xs font-semibold text-brand-black" aria-live="polite">
