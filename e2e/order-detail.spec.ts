@@ -212,5 +212,49 @@ test.describe('seller order detail', () => {
     await expect(page.getByTestId('packing-slip-one')).toContainText(parts.open.ref)
     await expect(page.getByTestId('packing-slip-one')).toContainText(SHOPPER)
     await expect(page.getByTestId('packing-slip-one')).not.toContainText('$')
+    // Piece 4: the slip prints bare. No site header, footer or Ask Cue, and
+    // a Back link plus Print sit above it on screen.
+    await expect(page.locator('footer')).toHaveCount(0)
+    await expect(page.locator('header.fixed')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Ask Cue' })).toHaveCount(0)
+    await expect(page.getByTestId('slip-back')).toHaveAttribute('href', `/dashboard/orders?listing=${listingId}`)
+
+    await page.goto(`/packing-slip/${parts.open.id}`)
+    await expect(page.getByTestId('packing-slip')).toContainText(parts.open.ref)
+    await expect(page.locator('footer')).toHaveCount(0)
+    await expect(page.getByTestId('slip-back')).toHaveAttribute('href', `/dashboard/orders/${parts.open.id}`)
+    await expect(page.getByRole('button', { name: 'Print' })).toBeVisible()
+  })
+
+  // Last: it moves the open order out of To Ship, which the tests above use.
+  test('Mark Shipped shows it is working, then a notice once shipped', async ({ page }) => {
+    await page.goto(`/dashboard/orders/${parts.open.id}`)
+    const form = page.getByTestId('mark-shipped-form')
+    await form.locator('input[name="tracking"]').fill('9400111899223197428491')
+
+    // Hold the action's POST so the working state is on screen long enough to see.
+    let release: () => void = () => {}
+    const held = new Promise<void>((r) => (release = r))
+    await page.route(`**/dashboard/orders/${parts.open.id}*`, async (route) => {
+      if (route.request().method() === 'POST') await held
+      await route.continue()
+    })
+
+    await page.getByTestId('mark-shipped-form-submit').click()
+    await expect(page.getByTestId('mark-shipped-form-submit')).toHaveText('Marking Shipped')
+    await expect(page.getByTestId('mark-shipped-form-submit')).toBeDisabled()
+    await expect(form.locator('input[name="tracking"]')).toBeDisabled()
+    release()
+
+    await expect(page.getByTestId('order-done-notice')).toHaveText(
+      'Marked Shipped. We Emailed the Shopper the Tracking Number.'
+    )
+    await expect(page).toHaveURL(/done=shipped/)
+    await expect(page.getByTestId('order-status')).toHaveText('Shipped')
+    await expect(page.getByTestId('mark-shipped-form')).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Dismiss' }).click()
+    await expect(page.getByTestId('order-done-notice')).toHaveCount(0)
+    await expect(page).not.toHaveURL(/done=/)
   })
 })

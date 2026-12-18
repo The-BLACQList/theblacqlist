@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { Suspense } from 'react'
 
 import { requireOwner } from '@/lib/dashboard/guard'
 import { formatCartCents } from '@/lib/marketplace/cart/build'
@@ -17,6 +18,7 @@ import {
 } from '@/lib/marketplace/orders/sellerOrderView'
 import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
+import { DoneNotice } from '@/components/marketplace/orders/DoneNotice'
 import { MarkShippedForm, RevisedShipByForm } from '@/components/marketplace/orders/PartForms'
 import { SellerRefundForm } from '@/components/marketplace/orders/ProtectionForms'
 import { CARD_FEE_LABEL, Money, Tracking, feeHint, feeLabel } from '@/components/marketplace/orders/OrderBits'
@@ -313,6 +315,10 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
           Ship each order by its date and add the tracking number. Your payout starts when it ships.
         </p>
       </div>
+
+      <Suspense fallback={null}>
+        <DoneNotice />
+      </Suspense>
 
       {pages.length > 1 && (
         <nav aria-label="Choose a Page" className="flex flex-wrap gap-2">

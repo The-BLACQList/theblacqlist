@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import Link from 'next/link'
+import { ChevronLeft } from 'lucide-react'
 import { notFound, redirect } from 'next/navigation'
 
 import { formatShipBy } from '@/lib/marketplace/orders/businessDays'
@@ -77,8 +79,16 @@ export default async function PackingSlipBatchPage({ searchParams }: Props) {
   const items = (itemRows ?? []) as (SlipItem & { seller_order_id: string })[]
 
   return (
-    <main className="mx-auto max-w-2xl bg-white p-8 text-brand-black print:p-0" data-testid="packing-slips">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
+    <div className="mx-auto max-w-2xl bg-white p-8 text-brand-black print:p-0" data-testid="packing-slips">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden" data-testid="slip-toolbar">
+        <Link
+          href={`/dashboard/orders?listing=${listing.id}`}
+          className="inline-flex min-h-[44px] items-center gap-1 font-subhead text-sm font-semibold text-brand-black hover:text-amber-gold"
+          data-testid="slip-back"
+        >
+          <ChevronLeft className="size-4" aria-hidden="true" />
+          Back to Orders
+        </Link>
         <p className="font-body text-sm text-charcoal" data-testid="packing-slips-count">
           {parts.length === 1 ? '1 Packing Slip' : `${parts.length} Packing Slips`}, One per Sheet
         </p>
@@ -105,6 +115,6 @@ export default async function PackingSlipBatchPage({ searchParams }: Props) {
           </div>
         )
       })}
-    </main>
+    </div>
   )
 }

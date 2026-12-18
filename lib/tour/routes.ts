@@ -22,6 +22,8 @@ export const HIDDEN_PREFIXES = [
   '/reset-password',
   '/verify-email',
   '/onboarding',
+  // Packing slips print as bare pages: no rail, Report or Ask Cue on them.
+  '/packing-slip',
 ] as const
 
 export function isHiddenPath(pathname: string): boolean {
