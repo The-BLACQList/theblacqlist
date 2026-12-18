@@ -1,6 +1,6 @@
 # Ticket 395: Editor Section Tiles
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Planned
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, PR open
 **Depends on:** none. It runs alongside 396–399 and shows 399's held items once that lands.
 **Gates:** `FEATURE_EDIT_SECTION_TILES` (it replaces `FEATURE_EDIT_TODO_FIRST`, which was never in code or env). On in Preview, off in Production until the founder says. No migration.
 **Decision record:**
@@ -85,3 +85,20 @@ Edit mode only. A new page (`/add-business/finish`) keeps its long scroll.
 ## Size
 
 About 3 days, according to the workshop estimate.
+
+## As Built (2026-12-18)
+
+- **Code:**
+  - `lib/listings/sectionTiles.ts` (pure): `tileStatus`, `nextUp`, `initialSection`, `nextSection`, `tilePeek`, `todayHours` and `comesWith`.
+  - `components/listings/finish/SectionTiles.tsx`: the overview, the section bar, the heading and Next Up.
+  - `PageFinishView` picks tiles or tabs with `sectionTiles`. The edit page passes the flag and `initialSection(section, tab)`.
+- **Flag:** `FEATURE_EDIT_SECTION_TILES` (`editSectionTiles`). It isn't closed by default, so it's on in Preview and off in Production.
+- **History:**
+  - Opening a section from the tiles pushes `?section=<id>`, so Back returns to the tiles.
+  - Next moves to the following section and replaces the entry. All Sections goes back when the page pushed the entry, and replaces it otherwise.
+- **Focus:**
+  - Opening a section focuses its heading.
+  - Returning to the tiles focuses the tile you came from.
+- **Today's hours:** read only once the page is up in the browser, so the server's day can't cause a hydration mismatch.
+- **Deviation:** the Kept from Your Site card (399) stays above the tiles as one card with one Add What We Kept button, rather than splitting into sections. The tiles where kept finds wait show "Comes with {plan}".
+- **Tests:** `tests/editor-section-tiles-395.test.ts`. The edit-tabs tests are unchanged and still pass with the flag off.
