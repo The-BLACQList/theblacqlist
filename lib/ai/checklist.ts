@@ -3,7 +3,7 @@
 // Used by the StrengthMeter on Edit content to compute a page score,
 // and (with a tier) by the add-business finish page meter (ticket 126).
 
-import { photoLimit } from '@/lib/stripe/features'
+import { extraButtonLimit, photoLimit } from '@/lib/stripe/features'
 import { CHAPTERS_MIN_PHOTOS, chaptersLayoutType } from '@/lib/entity-page/chapters-eligibility'
 import { socialLinksAllowed } from '@/lib/stripe/planChecks'
 
@@ -75,7 +75,31 @@ export interface CreatorChecklistFacts {
   hasSample: boolean
 }
 
-const CREATOR_DROPS = new Set(['contact', 'hours', 'founded_year', 'price_range'])
+/**
+ * Where the page is and what buttons it has (ticket 403). Pass it to score
+ * "A Second Button" and "Where to Find Us"; omit it and the meter is as before.
+ */
+export interface PlaceAndButtons {
+  /** listings.location_type: physical, hybrid, service_area, virtual, national, traveling. */
+  locationType: string | null
+  /** A street address that landed on the map (address_line_1 and lat/lng). */
+  onMap: boolean
+  /** The area a Comes to You business serves (service_area_description). */
+  serviceArea: boolean
+  /** Extra buttons the page shows within its plan (shownExtraButtons). */
+  extraButtons: number
+  /** The How Customers Find You card is on screen, so the area can be filled. */
+  locationCardShown: boolean
+}
+
+/** Pages with a street address: the address must land on the map. */
+const ADDRESS_TYPES = new Set(['physical', 'hybrid'])
+/** No address and no area to give: picking how they operate is enough. */
+const NO_ADDRESS_TYPES = new Set(['virtual', 'national', 'traveling'])
+/** No door to open, so hours don't count (founder 2026-12-18). */
+const NO_HOURS_TYPES = new Set(['virtual', 'national'])
+
+const CREATOR_DROPS = new Set(['contact', 'hours', 'founded_year', 'price_range', 'where', 'service_area'])
 
 export function computePageChecklist(
   listing: ListingFields,
@@ -89,7 +113,8 @@ export function computePageChecklist(
    * social links need Starter. Omit it to score every item, as before.
    */
   tier?: string | null,
-  creator?: CreatorChecklistFacts | null
+  creator?: CreatorChecklistFacts | null,
+  page?: PlaceAndButtons | null
 ): ChecklistResult {
   const hasSocialLink = !!(
     details?.social_instagram ||
@@ -221,7 +246,17 @@ export function computePageChecklist(
     },
   ]
 
-  const items = creator ? creatorItems(baseItems, creator) : baseItems
+  if (page) {
+    // Beside their neighbours on the meter: the second button after the main
+    // one, Where to Find Us after Phone or Website.
+    for (const item of pageItems(page)) {
+      const after = baseItems.findIndex((i) => i.id === (item.id === 'extra_button' ? 'cta' : 'contact'))
+      baseItems.splice(after + 1, 0, item)
+    }
+  }
+  const pageDrops = page && NO_HOURS_TYPES.has(page.locationType ?? '') ? new Set(['hours']) : null
+  const kept = pageDrops ? baseItems.filter((i) => !pageDrops.has(i.id)) : baseItems
+  const items = creator ? creatorItems(kept, creator) : kept
   const reachable =
     tier === undefined ? items : items.filter((i) => isReachable(i.id, tier, listing.entity_type))
 
@@ -236,6 +271,48 @@ export function computePageChecklist(
     share >= 0.74 ? 'strong' : share >= 0.46 ? 'good' : 'needs-work'
 
   return { items: reachable, score, maxScore, percent, grade }
+}
+
+/**
+ * Ticket 403. "Where to Find Us" fits how the business operates: a storefront
+ * needs its address on the map, Comes to You needs the area it serves (only
+ * when that card is on screen), and Online Only, Ships Nationwide and Mobile /
+ * Pop-Up pass on the answer alone. Two ids, because the two jump to different cards.
+ */
+function pageItems(page: PlaceAndButtons): ChecklistItem[] {
+  const items: ChecklistItem[] = [
+    {
+      id: 'extra_button',
+      label: 'A second button added',
+      hint: 'Add a second button, like Order Online or Book, so people have another way to act.',
+      category: 'engagement',
+      weight: 6,
+      passed: page.extraButtons > 0,
+    },
+  ]
+  const type = page.locationType ?? 'physical'
+  if (type === 'service_area') {
+    if (page.locationCardShown) {
+      items.push({
+        id: 'service_area',
+        label: 'Area you serve added',
+        hint: 'Say the area you serve.',
+        category: 'recommended',
+        weight: 8,
+        passed: page.serviceArea,
+      })
+    }
+  } else {
+    items.push({
+      id: 'where',
+      label: 'Address on the map',
+      hint: 'Add your street address so you show on the map.',
+      category: 'recommended',
+      weight: 8,
+      passed: NO_ADDRESS_TYPES.has(type) || (ADDRESS_TYPES.has(type) && page.onMap),
+    })
+  }
+  return items
 }
 
 function creatorItems(base: ChecklistItem[], facts: CreatorChecklistFacts): ChecklistItem[] {
@@ -294,6 +371,7 @@ function isReachable(id: string, tier: string | null, entityType?: string | null
     return limit === null || limit >= CHAPTERS_MIN_PHOTOS
   }
   if (id === 'social') return socialLinksAllowed(tier, entityType)
+  if (id === 'extra_button') return extraButtonLimit(tier) > 0
   return true
 }
 

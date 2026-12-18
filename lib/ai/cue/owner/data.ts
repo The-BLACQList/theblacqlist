@@ -19,6 +19,8 @@ import { sanitizeForPrompt } from '@/lib/ai/sanitize'
 import { creatorChecklistFacts } from '@/lib/listings/creatorAttributes'
 import { FINISH_ITEMS, itemLabel } from '@/lib/listings/finishItems'
 import { loadFinishData } from '@/lib/listings/finishData'
+import { placeAndButtons } from '@/lib/listings/meterFacts'
+import { isFeatureEnabled } from '@/lib/env'
 
 import { sectionForAnchor, type OwnerSection } from './sections'
 
@@ -128,7 +130,9 @@ export async function loadPageFacts(
     data.services.length,
     data.hoursCount,
     data.tier ?? undefined,
-    data.entityType === 'creator' ? creatorChecklistFacts(data) : null
+    data.entityType === 'creator' ? creatorChecklistFacts(data) : null,
+    // Ticket 403: same facts as the editor's meter; the area card is the edit page's, behind its flag.
+    placeAndButtons(data, isFeatureEnabled('orderWhereSold'))
   )
   const about = sanitizeForPrompt(d?.description ?? null, ABOUT_CHARS, redaction)
 
