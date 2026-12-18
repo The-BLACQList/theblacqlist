@@ -190,7 +190,12 @@ test.describe('Shopify import', () => {
 
   test('the same CSV again finds the drafts and updates them in place', async ({ page }) => {
     await page.goto(`/dashboard/products/import?listing=${listingId}`)
-    await page.getByTestId('import-csv').setInputFiles({ name: 'products_export.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) })
+    // A direct load can hand over the file before the page is hydrated, so
+    // the pick is lost; pick again until the checklist shows.
+    await expect(async () => {
+      await page.getByTestId('import-csv').setInputFiles({ name: 'products_export.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) })
+      await expect(page.getByTestId('import-checklist')).toBeVisible({ timeout: 3_000 })
+    }).toPass({ timeout: 30_000 })
     await expect(page.locator('[data-import-row="shea-butter"]')).toContainText('Draft in Your Shop')
     await page.getByTestId('import-run').click()
     await expect(page.getByTestId('import-results')).toHaveAttribute('data-phase', 'done', { timeout: 60_000 })
