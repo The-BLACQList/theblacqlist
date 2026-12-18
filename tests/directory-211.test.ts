@@ -138,6 +138,7 @@ describe('departments', () => {
   it('gives every department its types, Beauty & Hair as in the ticket', () => {
     for (const d of PRODUCT_DEPARTMENTS) expect(DEPARTMENT_TYPES[d].length).toBeGreaterThan(0)
     expect(DEPARTMENT_TYPES.beauty_hair).toEqual(expect.arrayContaining(['Hair Care', 'Skin & Body', 'Makeup', 'Fragrance']))
+    expect(DEPARTMENT_TYPES.clothing_shoes).toEqual(expect.arrayContaining(['Women', 'Men', 'Unisex', 'Kids']))
   })
 })
 

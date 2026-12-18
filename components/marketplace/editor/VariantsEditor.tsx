@@ -9,7 +9,7 @@
 // Stock fields instead of a 1-row table. SKU shows only when the seller turns
 // it on under More Options, and Low Stock Alert lives there too.
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 
 import { OPTIONS_MAX, OPTION_VALUES_MAX, variantLabel } from '@/lib/marketplace/productSchema'
@@ -111,6 +111,34 @@ export function VariantsEditor({
     setOptions(next)
     setDrafts(nextDrafts)
     setVariants((prev) => buildVariants(next.filter((o) => o.name.trim() && o.values.length), prev))
+  }
+
+  // Founder walk 2026-12-17: Enter did nothing in Choices and the rows only
+  // showed on blur, so it was a guess. Enter, a comma or leaving the box now
+  // applies them. A comma applies the finished choices before it and keeps
+  // what is being typed, so S and M show while L is still going in.
+  function applyChoices(i: number, raw: string, finished: boolean) {
+    const done = finished ? raw : raw.slice(0, raw.lastIndexOf(',') + 1)
+    changeOptions(
+      options.map((x, j) => (j === i ? { ...x, values: splitValues(done) } : x)),
+      drafts.map((d, j) => (j === i ? (finished ? splitValues(raw).join(', ') : raw) : d))
+    )
+  }
+
+  // A new option's fields open below the Add button and take focus, which also
+  // scrolls them into view on a phone.
+  const focusNext = useRef<number | null>(null)
+  useEffect(() => {
+    if (focusNext.current === null) return
+    const el = document.getElementById(`option-name-${focusNext.current}`)
+    focusNext.current = null
+    el?.focus()
+    el?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }, [options.length])
+
+  function addOption() {
+    focusNext.current = options.length
+    changeOptions([...options, { name: '', values: [] }], [...drafts, ''])
   }
 
   function updateRow(i: number, patch: Partial<EditorVariant>) {
@@ -219,8 +247,18 @@ export function VariantsEditor({
       )}
 
       <div className="space-y-3">
+        {options.length < OPTIONS_MAX && (
+          <button
+            type="button"
+            onClick={addOption}
+            className="inline-flex items-center gap-1.5 font-subhead text-sm font-semibold text-brand-black hover:underline"
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            {options.length === 0 ? 'Add Sizes or Colours' : 'Add an Option'}
+          </button>
+        )}
         {options.map((o, i) => (
-          <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[10rem_1fr_auto] sm:items-end">
+          <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[10rem_1fr_auto] sm:items-start">
             <div className="space-y-1">
               <label htmlFor={`option-name-${i}`} className="block font-subhead text-xs font-semibold text-brand-black">
                 Option {i + 1}
@@ -231,6 +269,12 @@ export function VariantsEditor({
                 maxLength={30}
                 value={o.name}
                 placeholder={i === 0 ? 'Size' : 'Colour'}
+                enterKeyHint="next"
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return
+                  e.preventDefault()
+                  document.getElementById(`option-values-${i}`)?.focus()
+                }}
                 onChange={(e) =>
                   changeOptions(
                     options.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)),
@@ -248,14 +292,23 @@ export function VariantsEditor({
                 className={inputCls}
                 value={drafts[i] ?? ''}
                 placeholder={i === 0 ? 'Small, Medium, Large' : 'Black, Gold'}
-                onChange={(e) => setDrafts(drafts.map((d, j) => (j === i ? e.target.value : d)))}
-                onBlur={(e) =>
-                  changeOptions(
-                    options.map((x, j) => (j === i ? { ...x, values: splitValues(e.target.value) } : x)),
-                    drafts.map((d, j) => (j === i ? splitValues(e.target.value).join(', ') : d))
-                  )
-                }
+                aria-describedby={`option-values-${i}-hint`}
+                enterKeyHint="done"
+                onChange={(e) => {
+                  const raw = e.target.value
+                  if (raw.includes(',')) applyChoices(i, raw, false)
+                  else setDrafts(drafts.map((d, j) => (j === i ? raw : d)))
+                }}
+                onKeyDown={(e) => {
+                  if (e.key !== 'Enter') return
+                  e.preventDefault()
+                  applyChoices(i, e.currentTarget.value, true)
+                }}
+                onBlur={(e) => applyChoices(i, e.target.value, true)}
               />
+              <p id={`option-values-${i}-hint`} className="font-body text-xs text-charcoal-faint">
+                Type a comma or press Enter after each choice. They show up below.
+              </p>
             </div>
             <button
               type="button"
@@ -265,7 +318,7 @@ export function VariantsEditor({
                   drafts.filter((_, j) => j !== i)
                 )
               }
-              className="inline-flex h-9 items-center gap-1 rounded-lg px-2 font-subhead text-xs text-charcoal-soft hover:bg-charcoal/5"
+              className="inline-flex h-9 justify-self-start sm:mt-5 items-center gap-1 rounded-lg px-2 font-subhead text-xs text-charcoal-soft hover:bg-charcoal/5"
               aria-label={`Remove Option ${i + 1}`}
             >
               <Trash2 className="size-4" aria-hidden="true" />
@@ -276,16 +329,6 @@ export function VariantsEditor({
           <p role="alert" className="font-body text-xs text-red-600">
             {errors.options}
           </p>
-        )}
-        {options.length < OPTIONS_MAX && (
-          <button
-            type="button"
-            onClick={() => changeOptions([...options, { name: '', values: [] }], [...drafts, ''])}
-            className="inline-flex items-center gap-1.5 font-subhead text-sm font-semibold text-brand-black hover:underline"
-          >
-            <Plus className="size-4" aria-hidden="true" />
-            {options.length === 0 ? 'Add Sizes or Colours' : 'Add an Option'}
-          </button>
         )}
       </div>
 

@@ -192,6 +192,12 @@ test.describe('shop settings', () => {
 
     await page.goto(`/dashboard/shop?listing=${listingId}`)
     await expect(page.getByTestId('shop-vacation-card')).toBeVisible()
+    // Founder walk 2026-12-17: the storefront link leads the page, and the
+    // vacation card links to the storefront to see what shoppers see.
+    await expect(page.getByTestId('shop-vacation-see-shop')).toHaveAttribute('href', `/vendors/${SLUG}`)
+    const viewShop = (await page.getByTestId('shop-view-storefront').boundingBox())!
+    const vacationCard = (await page.getByTestId('shop-vacation-card').boundingBox())!
+    expect(viewShop.y).toBeLessThan(vacationCard.y)
 
     await page.goto(`/vendors/${SLUG}`)
     await expect(page.getByTestId('storefront-away')).toContainText('This Shop Is Away Right Now')

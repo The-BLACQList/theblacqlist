@@ -219,15 +219,33 @@ export default async function ShopHomePage({ searchParams }: Props) {
 
   return (
     <div className="max-w-5xl space-y-6" data-testid="shop-home">
+      {/* Founder walk 2026-12-17: the storefront link sat at the bottom of the
+          page, so it was a hunt. It now leads, beside Add Product. */}
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <h1 className="font-headline text-2xl text-brand-black">Shop Home</h1>
           <p className="mt-0.5 font-body text-sm text-charcoal-soft">{chosen.name}</p>
+          {!(shopOpen && storefront) && (
+            <p className="mt-1 font-body text-sm text-charcoal-soft" data-testid="shop-storefront-waits">
+              Your storefront goes live when the Shop opens to shoppers. Approved products show there first.
+            </p>
+          )}
         </div>
-        <Link href={`/dashboard/products/new?listing=${chosen.id}`} className={GOLD_BUTTON} data-testid="shop-add-product">
-          <Plus className="size-4 shrink-0" aria-hidden="true" />
-          Add Product
-        </Link>
+        <div className="flex flex-wrap gap-2" data-testid="shop-header-actions">
+          {shopOpen && storefront && (
+            <>
+              <Link href={storefront} target="_blank" rel="noopener noreferrer" className={QUIET_BUTTON} data-testid="shop-view-storefront">
+                <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
+                View Your Shop
+              </Link>
+              <CopyShopLink path={storefront} className={QUIET_BUTTON} />
+            </>
+          )}
+          <Link href={`/dashboard/products/new?listing=${chosen.id}`} className={GOLD_BUTTON} data-testid="shop-add-product">
+            <Plus className="size-4 shrink-0" aria-hidden="true" />
+            Add Product
+          </Link>
+        </div>
       </div>
       {chooser}
 
@@ -246,9 +264,23 @@ export default async function ShopHomePage({ searchParams }: Props) {
               <p className="mt-0.5 font-body text-sm text-charcoal">Shoppers can&apos;t buy your items until you turn it off.</p>
             </div>
           </div>
-          <Link href={`/dashboard/shop/settings?listing=${chosen.id}#vacation`} className={QUIET_BUTTON}>
-            Turn It Off
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {shopOpen && storefront && (
+              <Link
+                href={storefront}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={QUIET_BUTTON}
+                data-testid="shop-vacation-see-shop"
+              >
+                <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
+                See Your Shop
+              </Link>
+            )}
+            <Link href={`/dashboard/shop/settings?listing=${chosen.id}#vacation`} className={QUIET_BUTTON}>
+              Turn It Off
+            </Link>
+          </div>
         </section>
       )}
 
@@ -406,25 +438,6 @@ export default async function ShopHomePage({ searchParams }: Props) {
             </span>
             <ChevronRight className="size-5 shrink-0 text-charcoal-soft" aria-hidden="true" />
           </Link>
-
-          <section className={`${CARD} space-y-3 p-5`} aria-labelledby="shop-share-heading">
-            <h2 id="shop-share-heading" className="font-subhead text-base font-bold text-brand-black">
-              Your Storefront
-            </h2>
-            {shopOpen && storefront ? (
-              <div className="flex flex-wrap gap-2">
-                <Link href={storefront} target="_blank" rel="noopener noreferrer" className={QUIET_BUTTON} data-testid="shop-view-storefront">
-                  <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
-                  View Your Shop
-                </Link>
-                <CopyShopLink path={storefront} className={QUIET_BUTTON} />
-              </div>
-            ) : (
-              <p className="font-body text-sm text-charcoal-soft">
-                Your storefront goes live when the Shop opens to shoppers. Approved products show there first.
-              </p>
-            )}
-          </section>
         </aside>
       </div>
     </div>

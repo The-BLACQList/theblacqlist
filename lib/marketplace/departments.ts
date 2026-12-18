@@ -68,7 +68,7 @@ export const DEPARTMENT_TYPES: Record<ProductDepartment, readonly string[]> = {
   ],
   produce_meat_seafood: ['Produce', 'Meat & Poultry', 'Seafood', 'Eggs & Dairy'],
   beauty_hair: ['Hair Care', 'Skin & Body', 'Makeup', 'Fragrance', 'Nails', 'Tools & Accessories'],
-  clothing_shoes: ['Women', 'Men', 'Kids', 'Shoes', 'Bags & Accessories', 'Jewelry'],
+  clothing_shoes: ['Women', 'Men', 'Unisex', 'Kids', 'Shoes', 'Bags & Accessories', 'Jewelry'],
   home_kitchen: ['Kitchen & Dining', 'Candles & Home Fragrance', 'Decor & Art', 'Bed & Bath', 'Cleaning', 'Books & Stationery'],
   kids_baby: ['Baby Care', 'Toys & Games', 'Books', 'Clothing'],
   health_wellness: ['Vitamins & Supplements', 'Personal Care', 'Fitness', 'Herbal & Tea'],
