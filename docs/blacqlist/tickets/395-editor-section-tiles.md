@@ -1,6 +1,6 @@
 # Ticket 395: Editor Section Tiles
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, PR open
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #636 (5b3b6a24), flag off in prod
 **Depends on:** none. It runs alongside 396–399 and shows 399's held items once that lands.
 **Gates:** `FEATURE_EDIT_SECTION_TILES` (it replaces `FEATURE_EDIT_TODO_FIRST`, which was never in code or env). On in Preview, off in Production until the founder says. No migration.
 **Decision record:**
