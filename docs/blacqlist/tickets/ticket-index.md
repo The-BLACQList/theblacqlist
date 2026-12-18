@@ -380,3 +380,4 @@
 | [397](397-import-ai-fill.md) | Import AI fill: services, text hours, tagline, founded, price range, FAQs, search text, main button; all plans | V1.5 | P1 | 396 | PR open | Founder 18 Dec: AI drafts on all plans |
 | [398](398-import-review-new-fields.md) | Import review rows and saves for the new fields, logo as logo, meter preview | V1.5 | P1 | 397 | Planned | Founder 18 Dec |
 | [399](399-import-kept-for-upgrade.md) | Kept for After Upgrade: over-plan finds held in import_held, one-tap add after upgrade | V1.5 | P1 | 398 (migration) | Planned | Founder 18 Dec: save for after upgrade |
+| [400](400-hours-save-as-is.md) | Hours card: save sample hours as they are (Save These Hours) | V1.5 | P1 | 374 | Built, PR open | Founder Preview walk 18 Dec |
