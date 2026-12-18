@@ -16,11 +16,14 @@ import { AlertTriangle, ArrowRight, Check, FileSpreadsheet, Link2, Loader2, Pack
 import { cn } from '@/lib/utils'
 import {
   existingImportsAction,
+  guessDepartmentsAction,
   importShopifyProductAction,
   readShopifyStoreAction,
 } from '@/lib/actions/marketplace/shopifyImport'
+import { DEPARTMENT_LABELS } from '@/lib/marketplace/departments'
+import { departmentFor, guessDepartmentType } from '@/lib/marketplace/import/guessDepartment'
 import { CSV_MAX_BYTES, IMPORT_MAX_PRODUCTS, countLine, parseShopifyCsv } from '@/lib/marketplace/import/shopify'
-import { LOOK_LABELS, type ImportedProduct } from '@/lib/marketplace/import/types'
+import { AI_DEPARTMENT_MAX_ITEMS, LOOK_LABELS, type ImportedProduct } from '@/lib/marketplace/import/types'
 import type { ExistingState, ImportOneResult } from '@/lib/marketplace/import/shopifyImport'
 
 type Page = { id: string; name: string; room: number | null }
@@ -59,6 +62,20 @@ function thumb(src: string): string {
   return `${src}${src.includes('?') ? '&' : '?'}width=200`
 }
 
+/** "Home & Kitchen · Candles & Home Fragrance", or null for the owner to pick. */
+function departmentLine(p: ImportedProduct): string | null {
+  const g = departmentFor(p)
+  return g ? `${DEPARTMENT_LABELS[g.department]} · ${g.productType}` : null
+}
+
+/** "We Filled Department and Type for 40 of 48. Check Them in Each Product." */
+function filledLine(list: readonly ImportedProduct[]): string | null {
+  if (list.length === 0) return null
+  const filled = list.filter((p) => departmentFor(p) !== null).length
+  if (filled === 0) return null
+  return `We Filled Department and Type for ${filled} of ${list.length}. Check Them in Each Product.`
+}
+
 /** Store products the owner can't bring in start unticked. */
 function startsTicked(r: Row): boolean {
   return !r.hiddenInStore && r.existing !== 'in_shop'
@@ -81,6 +98,40 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
   const [stopped, setStopped] = useState<string | null>(null)
   const [left, setLeft] = useState(0)
   const stopRef = useRef(false)
+  const [sorting, setSorting] = useState(false)
+  const askRef = useRef(0)
+
+  /**
+   * Products the words didn't place go to the AI once, in the background.
+   * The checklist fills in as the answer lands; nothing waits on it.
+   */
+  async function askAi(list: Row[]) {
+    const unplaced = list
+      .filter((r) => r.existing !== 'in_shop' && !r.aiGuess && !guessDepartmentType(r))
+      .slice(0, AI_DEPARTMENT_MAX_ITEMS)
+    if (unplaced.length === 0) return
+    const ask = ++askRef.current
+    setSorting(true)
+    try {
+      const guesses = await guessDepartmentsAction(
+        listingId,
+        unplaced.map((r) => ({
+          name: r.name,
+          productType: r.productType,
+          category: r.category,
+          tags: r.tags,
+          description: r.description.slice(0, 400),
+        }))
+      )
+      if (ask !== askRef.current) return
+      const byHandle = new Map(unplaced.map((r, i) => [r.handle, guesses[i] ?? null] as const))
+      setRows((cur) => cur.map((r) => (byHandle.get(r.handle) ? { ...r, aiGuess: byHandle.get(r.handle)! } : r)))
+    } catch {
+      // No guess: the owner picks Department and Type in the editor.
+    } finally {
+      if (ask === askRef.current) setSorting(false)
+    }
+  }
 
   const newTicked = rows.filter((r) => ticked.has(r.handle) && r.existing !== 'draft').length
   const roomLeft = page.room === null ? Infinity : page.room - newTicked
@@ -110,6 +161,8 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
   }
 
   function reset() {
+    askRef.current += 1
+    setSorting(false)
     setSource(null)
     setRows([])
     setTicked(new Set())
@@ -139,6 +192,7 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
       setRows(merged)
       setTicked(defaultTicks(merged, pageNo === 1 ? new Set() : ticked))
       setSource({ kind: 'link', link: typed, page: pageNo, more: res.more, matchesPage: res.matchesPage })
+      void askAi(incoming.filter((r) => !seen.has(r.handle)))
     } catch {
       setError('Something went wrong. Try again in a moment.')
     } finally {
@@ -176,6 +230,7 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
       setRows(list)
       setTicked(defaultTicks(list))
       setSource({ kind: 'csv', fileName: file.name })
+      void askAi(list)
     } catch {
       setError("We couldn't open that file. Export it again from Shopify and try once more.")
     } finally {
@@ -318,6 +373,11 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
                           ? r.message
                           : ''}
                   </p>
+                  {(r.status === 'created' || r.status === 'updated') && r.suggested && (
+                    <p className="font-body text-xs text-charcoal-soft" data-testid="import-photos-suggested">
+                      Main and Real Photos Suggested. Tick Them in the Draft.
+                    </p>
+                  )}
                   {(r.status === 'created' || r.status === 'updated') &&
                     r.photoNotes.map((n) => (
                       <p key={n} className="font-body text-xs text-amber-800">
@@ -485,6 +545,12 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
           <h2 className="mt-1 font-headline text-xl text-brand-black" data-testid="import-count">
             {countLine(rows)}
           </h2>
+          {(filledLine(rows) || sorting) && (
+            <p className="mt-0.5 flex items-center gap-1.5 font-body text-xs text-charcoal-soft" data-testid="import-filled" aria-live="polite">
+              {sorting && <Loader2 className="size-3 animate-spin" aria-hidden="true" />}
+              {sorting ? 'Picking Departments for the Rest' : filledLine(rows)}
+            </p>
+          )}
           {page.room !== null && (
             <p className="mt-0.5 font-body text-xs text-charcoal-soft">
               Room for {Math.max(0, roomLeft) === 1 ? '1 more new product' : `${Math.max(0, roomLeft)} more new products`} on {page.name}.
@@ -567,6 +633,11 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
                       .filter(Boolean)
                       .join(' · ')}
                   </span>
+                  {r.existing !== 'in_shop' && (
+                    <span className="block truncate font-body text-xs text-charcoal-soft" data-import-department={departmentFor(r)?.productType ?? ''}>
+                      {departmentLine(r) ?? 'Pick a Department in the Draft'}
+                    </span>
+                  )}
                   <span className="mt-1.5 flex flex-wrap gap-1.5">
                     {r.existing === 'in_shop' && <Pill tone="grey">Already in Your Shop</Pill>}
                     {r.existing === 'draft' && <Pill tone="lavender">Draft in Your Shop</Pill>}

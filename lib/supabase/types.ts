@@ -4283,6 +4283,7 @@ export type Database = {
           review_status: string
           source_url: string | null
           storage_path: string
+          suggested_slot: string | null
           variant_id: string | null
         }
         ComputedFields: never
@@ -4300,6 +4301,7 @@ export type Database = {
           review_status?: string
           source_url?: string | null
           storage_path: string
+          suggested_slot?: string | null
           variant_id?: string | null
         }
         Update: {
@@ -4316,6 +4318,7 @@ export type Database = {
           review_status?: string
           source_url?: string | null
           storage_path?: string
+          suggested_slot?: string | null
           variant_id?: string | null
         }
         Relationships: [

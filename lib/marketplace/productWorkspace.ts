@@ -115,7 +115,7 @@ export async function loadProductWorkspace(
         .order('position', { ascending: true }),
       supabase
         .from('product_images')
-        .select('id, storage_path, kind, review_status, alt, variant_id, real_confirmed_at, provenance')
+        .select('id, storage_path, kind, review_status, alt, variant_id, real_confirmed_at, provenance, suggested_slot')
         .eq('product_id', product.id)
         .neq('review_status', 'removed')
         .order('position', { ascending: true }),
@@ -151,6 +151,7 @@ export async function loadProductWorkspace(
         variant_id: img.variant_id,
         confirmed: img.real_confirmed_at !== null,
         ai: aiKindOf(img.provenance),
+        suggested: img.suggested_slot === 'main' || img.suggested_slot === 'real' ? img.suggested_slot : null,
       },
     ]
   })

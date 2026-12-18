@@ -18,8 +18,10 @@
 // same pipeline as an upload (type from the bytes, AI check, re-encode). A
 // physical product's photos land as Styled Images: only the owner can say a
 // photo shows the real item, which they do in the editor by moving it to Main
-// or Real with the tick. A fully AI-made photo is dropped there, with the
-// reason shown.
+// or Real with the tick. The import marks the likely Main and Real
+// (suggestSlots: alt text, the store's variant photos, plain backgrounds) so
+// the editor can offer that as one step, and links variant photos to their
+// variant. A fully AI-made photo is dropped there, with the reason shown.
 //
 // A store link that isn't the website on the owner's page doesn't stop the
 // import. productSave.ts holds those products for a person at Send for Review.
@@ -35,6 +37,8 @@ import { slugify } from '@/lib/marketplace/directorySchema'
 import { revalidateProduct } from '@/lib/marketplace/productSave'
 import { productStage } from '@/lib/marketplace/productReview'
 import { storeProductImage } from '@/lib/marketplace/productImages'
+import { isPlainBackground } from '@/lib/media/plainBackground'
+import { provenanceRecord } from '@/lib/media/provenance'
 import { AI_REJECTED_CODE, PHOTO_LIMIT_CODE } from '@/lib/marketplace/photoPolicy'
 import { IMAGE_TOO_SMALL_CODE } from '@/lib/media/photoQuality'
 import { SIGNATURE_MISMATCH_CODE } from '@/lib/security/file-signature'
@@ -55,6 +59,7 @@ import {
   STORE_PAGES_MAX,
   type DraftVariant,
 } from './shopify'
+import { suggestSlots, type SuggestedSlot } from './suggestSlots'
 import type { ImportedProduct } from './types'
 
 type Service = ReturnType<typeof createServiceClient>
@@ -92,13 +97,15 @@ export type ImportOneResult =
       photos: number
       /** Why a photo didn't come over, once per reason. */
       photoNotes: string[]
+      /** Some photos are marked as the likely Main and Real, waiting for the owner's tick. */
+      suggested: boolean
     }
   | { status: 'skipped'; productId: string; name: string; message: string }
   | { status: 'failed'; name: string; message: string; stop?: boolean }
 
 type Listing = { id: string; slug: string; tier: string | null }
 
-async function ownerListing(service: Service, userId: string, listingId: string): Promise<Listing | null> {
+export async function ownerListing(service: Service, userId: string, listingId: string): Promise<Listing | null> {
   const { data } = await service
     .from('listings')
     .select('id, slug, tier')
@@ -228,18 +235,44 @@ async function download(src: string): Promise<Buffer | null> {
   }
 }
 
-async function addPhotos(userId: string, productId: string, p: ImportedProduct): Promise<{ added: number; notes: string[] }> {
+type PhotosAdded = { added: number; notes: string[]; suggested: boolean }
+
+async function addPhotos(service: Service, userId: string, productId: string, p: ImportedProduct): Promise<PhotosAdded> {
   const notes = new Set<string>()
   // Downloads run together; storing stays in order so positions follow the store.
   const files = await Promise.all(p.images.map((img) => download(img.src)))
+  const physical = p.kind === 'physical'
+
+  // Physical: every photo is Styled, and the ones that look like the real item
+  // are marked for the owner's tick in the editor (suggestSlots).
+  const suggestions: Array<SuggestedSlot | null> = p.images.map(() => null)
+  let variantIdOf = new Map<string, string>()
+  if (physical && files.some(Boolean)) {
+    const { data: variants } = await service.from('product_variants').select('id, external_id').eq('product_id', productId)
+    variantIdOf = new Map((variants ?? []).filter((v) => v.external_id).map((v) => [v.external_id!, v.id]))
+    const kept = p.images.flatMap((img, i) => (files[i] ? [i] : []))
+    const candidates = await Promise.all(
+      kept.map(async (i) => ({
+        alt: p.images[i]!.alt,
+        linked: p.images[i]!.variantIds.some((id) => variantIdOf.has(id)),
+        plain: await isPlainBackground(files[i]!),
+        ai: provenanceRecord(new Uint8Array(files[i]!)).kind !== null,
+      }))
+    )
+    suggestSlots(candidates).forEach((slot, n) => (suggestions[kept[n]!] = slot))
+  }
+
   let added = 0
+  let suggested = false
   for (let i = 0; i < p.images.length; i++) {
     const original = files[i]
     if (!original) {
       notes.add('A photo could not be downloaded.')
       continue
     }
-    const slot = p.kind === 'digital' ? (added === 0 ? 'main' : 'real') : 'styled'
+    const image = p.images[i]!
+    const slot = physical ? 'styled' : added === 0 ? 'main' : 'real'
+    const variantId = physical ? (image.variantIds.map((id) => variantIdOf.get(id)).find(Boolean) ?? null) : null
     const stored = await storeProductImage({
       userId,
       productId,
@@ -247,15 +280,18 @@ async function addPhotos(userId: string, productId: string, p: ImportedProduct):
       confirmed: false,
       aiHint: null,
       hold: false,
-      variantId: null,
-      alt: p.images[i]!.alt,
+      variantId,
+      alt: image.alt,
       original,
-      sourceUrl: p.images[i]!.src,
+      sourceUrl: image.src,
+      suggestedSlot: suggestions[i],
     })
-    if (stored.ok) added++
-    else notes.add(PHOTO_NOTES[stored.code] ?? 'A photo could not be saved.')
+    if (stored.ok) {
+      added++
+      if (suggestions[i]) suggested = true
+    } else notes.add(PHOTO_NOTES[stored.code] ?? 'A photo could not be saved.')
   }
-  return { added, notes: [...notes] }
+  return { added, notes: [...notes], suggested }
 }
 
 const failed = (name: string, message: string, stop = false): ImportOneResult => ({ status: 'failed', name, message, ...(stop ? { stop } : {}) })
@@ -310,9 +346,9 @@ export async function importShopifyProduct(userId: string, listingId: string, in
       .select('id', { count: 'exact', head: true })
       .eq('product_id', existing.id)
       .neq('review_status', 'removed')
-    const photos = (count ?? 0) === 0 ? await addPhotos(userId, existing.id, p) : { added: 0, notes: [] }
+    const photos: PhotosAdded = (count ?? 0) === 0 ? await addPhotos(service, userId, existing.id, p) : { added: 0, notes: [], suggested: false }
     revalidateProduct(existing.id, existing.global_slug)
-    return { status: 'updated', productId: existing.id, name: p.name, photos: photos.added, photoNotes: photos.notes }
+    return { status: 'updated', productId: existing.id, name: p.name, photos: photos.added, photoNotes: photos.notes, suggested: photos.suggested }
   }
 
   const refusal = await assertCanAddMarketplaceItem(listing.id, listing.tier, 'product')
@@ -362,7 +398,7 @@ export async function importShopifyProduct(userId: string, listingId: string, in
     return failed(p.name, 'This product could not be brought in. Please try again.')
   }
 
-  const photos = await addPhotos(userId, created.id, p)
+  const photos = await addPhotos(service, userId, created.id, p)
 
   trackServerEvent({
     event_name: 'product_created',
@@ -372,7 +408,7 @@ export async function importShopifyProduct(userId: string, listingId: string, in
     properties: { listing_id: listing.id, product_kind: p.kind, source: 'shopify' },
   })
   revalidateProduct(created.id, globalSlug)
-  return { status: 'created', productId: created.id, name: p.name, photos: photos.added, photoNotes: photos.notes }
+  return { status: 'created', productId: created.id, name: p.name, photos: photos.added, photoNotes: photos.notes, suggested: photos.suggested }
 }
 
 /**

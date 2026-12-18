@@ -3,6 +3,8 @@
 // Ticket 360 (Shop round 2, 2f): Bring Your Shopify Products.
 // lib/marketplace/import/shopifyImport.ts does the work.
 
+import { z } from 'zod'
+
 import { SHOP_CLOSED_MESSAGE } from '@/lib/constants/marketplace'
 import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { createClient } from '@/lib/supabase/server'
@@ -15,6 +17,20 @@ import {
   type StoreRead,
 } from '@/lib/marketplace/import/shopifyImport'
 import { IMPORT_MAX_PRODUCTS } from '@/lib/marketplace/import/shopify'
+import { aiDepartmentGuesses } from '@/lib/marketplace/import/aiDepartment'
+import type { DepartmentItem } from '@/lib/ai/import-department'
+import { AI_DEPARTMENT_MAX_ITEMS, type DepartmentGuess } from '@/lib/marketplace/import/types'
+
+/** What the model is told about a product, cut short: the prompt clips each line again. */
+const departmentItemSchema = z
+  .object({
+    name: z.string().max(200),
+    productType: z.string().max(100).nullable(),
+    category: z.string().max(300).nullable(),
+    tags: z.array(z.string().max(30)).max(10),
+    description: z.string().max(400),
+  })
+  .strict()
 
 const isId = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v)
 const SIGNED_OUT = 'You must be signed in.'
@@ -54,4 +70,22 @@ export async function importShopifyProductAction(listingId: string, product: unk
   const id = await userId()
   if (!id) return { status: 'failed', name: 'This product', message: SIGNED_OUT, stop: true }
   return importShopifyProduct(id, listingId, product)
+}
+
+/**
+ * The AI's Department and Type for products the words didn't place. The
+ * browser asks once per read, in the background; no answer means the owner
+ * picks them, as before.
+ */
+export async function guessDepartmentsAction(listingId: string, items: unknown): Promise<Array<DepartmentGuess | null>> {
+  if (!sellingOpen() || !isId(listingId) || !Array.isArray(items)) return []
+  const clean: DepartmentItem[] = []
+  for (const item of items.slice(0, AI_DEPARTMENT_MAX_ITEMS)) {
+    const parsed = departmentItemSchema.safeParse(item)
+    if (!parsed.success) return []
+    clean.push(parsed.data)
+  }
+  const id = await userId()
+  if (!id) return []
+  return aiDepartmentGuesses(id, listingId, clean)
 }

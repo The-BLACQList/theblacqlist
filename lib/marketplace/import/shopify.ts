@@ -18,6 +18,7 @@ import { z } from 'zod'
 
 import { DEPARTMENT_TYPES, PRODUCT_DEPARTMENTS, type ProductDepartment } from '@/lib/marketplace/departments'
 import { isClosedToSellers } from '@/lib/marketplace/prohibited'
+import { departmentFor } from './guessDepartment'
 import type { ImportedImage, ImportedOption, ImportedProduct, ImportedVariant, LookReason } from './types'
 
 export const IMPORT_MAX_PRODUCTS = 250
@@ -38,6 +39,7 @@ const SKU_MAX = 64
 const TAGS_MAX = 10
 const TAG_MAX = 30
 const ALT_MAX = 200
+const CATEGORY_MAX = 300
 const QUANTITY_MAX = 100_000
 const PRICE_MAX_CENTS = 100_000_00
 
@@ -149,16 +151,27 @@ export function isShopifyCdn(src: string): boolean {
   }
 }
 
-function cleanImages(list: Array<{ src: unknown; alt: unknown; position: number }>): ImportedImage[] {
-  const seen = new Set<string>()
-  const out: ImportedImage[] = []
+type RawImage = { src: unknown; alt: unknown; position: number; /** Indexes into RawProduct.variants. */ variants: number[] }
+
+/**
+ * CDN photos in the store's order, each once. A photo listed twice (the CSV
+ * names a variant's photo again on its row) keeps every variant it is for.
+ */
+function cleanImages(list: RawImage[], variantIdAt: (i: number) => string | null): ImportedImage[] {
+  const bySrc = new Map<string, ImportedImage>()
   for (const img of [...list].sort((a, b) => a.position - b.position)) {
     const src = typeof img.src === 'string' ? img.src.trim().replace(/^\/\//, 'https://') : ''
-    if (!isShopifyCdn(src) || seen.has(src)) continue
-    seen.add(src)
-    out.push({ src, alt: clipOrNull(img.alt, ALT_MAX) })
+    if (!isShopifyCdn(src)) continue
+    const ids = img.variants.map(variantIdAt).filter((id): id is string => id !== null)
+    const known = bySrc.get(src)
+    if (known) {
+      known.variantIds = [...new Set([...known.variantIds, ...ids])]
+      if (!known.alt) known.alt = clipOrNull(img.alt, ALT_MAX)
+      continue
+    }
+    bySrc.set(src, { src, alt: clipOrNull(img.alt, ALT_MAX), variantIds: [...new Set(ids)] })
   }
-  return out
+  return [...bySrc.values()]
 }
 
 // ---------------------------------------------------------------------------
@@ -180,10 +193,11 @@ type RawProduct = {
   title: string
   bodyHtml: string
   productType: string
+  category: string
   tags: unknown
   optionNames: string[]
   variants: RawVariant[]
-  images: Array<{ src: unknown; alt: unknown; position: number }>
+  images: RawImage[]
   sourceUrl: string | null
   hiddenInStore: boolean
 }
@@ -208,8 +222,10 @@ function finish(raw: RawProduct): ImportedProduct | null {
   for (let i = 0; i < kept; i++) options.push({ name: names[i] || `Option ${i + 1}`, values: [] })
 
   const variants: ImportedVariant[] = []
-  const keys = new Set<string>()
-  for (const v of raw.variants) {
+  const keys = new Map<string, string>()
+  // Which kept variant each store variant became, for its photos.
+  const keptAs: Array<string | null> = raw.variants.map(() => null)
+  for (const [rawIndex, v] of raw.variants.entries()) {
     if (variants.length >= VARIANTS_MAX) break
     const values = options.map((_, i) => clip(v.values[i], OPTION_TEXT_MAX) || null)
     if (values.some((x) => x === null)) continue
@@ -228,13 +244,19 @@ function finish(raw: RawProduct): ImportedProduct | null {
     }
     // Dropping a third option can make two variants the same choice.
     const key = values.join('\u0000')
-    if (keys.has(key)) continue
-    keys.add(key)
+    const same = keys.get(key)
+    if (same !== undefined) {
+      keptAs[rawIndex] = same
+      continue
+    }
+    const externalId = clip(v.externalId, 64) || key.replace(/\u0000/g, '/') || 'default'
+    keys.set(key, externalId)
+    keptAs[rawIndex] = externalId
 
     const priceCents = priceToCents(v.price)
     const compare = priceToCents(v.compareAt)
     variants.push({
-      externalId: clip(v.externalId, 64) || key.replace(/\u0000/g, '/') || 'default',
+      externalId,
       option1: values[0] ?? null,
       option2: values[1] ?? null,
       priceCents,
@@ -250,6 +272,7 @@ function finish(raw: RawProduct): ImportedProduct | null {
   })
 
   if (variants.length === 0) {
+    keptAs.fill(null)
     variants.push({
       externalId: 'default',
       option1: null,
@@ -265,7 +288,9 @@ function finish(raw: RawProduct): ImportedProduct | null {
   if (variants.some((v) => v.priceCents === null)) look.add('no_price')
 
   const kind: ImportedProduct['kind'] = raw.variants.length > 0 && raw.variants.every((v) => !v.requiresShipping) ? 'digital' : 'physical'
-  const images = cleanImages(raw.images).slice(0, kind === 'digital' ? IMPORT_PHOTOS_DIGITAL : IMPORT_PHOTOS_PHYSICAL)
+  // A one-size product has no variant to show a photo for.
+  const linkable = options.length > 0
+  const images = cleanImages(raw.images, (i) => (linkable ? (keptAs[i] ?? null) : null)).slice(0, kind === 'digital' ? IMPORT_PHOTOS_DIGITAL : IMPORT_PHOTOS_PHYSICAL)
   if (images.length === 0) look.add('no_photo')
 
   const title = clip(raw.title, NAME_MAX)
@@ -275,6 +300,7 @@ function finish(raw: RawProduct): ImportedProduct | null {
     name: title.length >= 2 ? title : clip(handle.replace(/-/g, ' '), NAME_MAX),
     description: cleanHtml(raw.bodyHtml),
     productType: clipOrNull(raw.productType, 100),
+    category: clipOrNull(raw.category, CATEGORY_MAX),
     tags: toTags(raw.tags),
     options,
     variants,
@@ -283,6 +309,7 @@ function finish(raw: RawProduct): ImportedProduct | null {
     sourceUrl: raw.sourceUrl,
     hiddenInStore: raw.hiddenInStore,
     look: [...look],
+    aiGuess: null,
   }
 }
 
@@ -307,11 +334,13 @@ export function parseProductsJson(body: unknown, storeOrigin: string | null): Im
     const options = Array.isArray(p.options) ? p.options.filter(isRecord) : []
     const variants = (Array.isArray(p.variants) ? p.variants : []).filter(isRecord)
     const images = (Array.isArray(p.images) ? p.images : []).filter(isRecord)
+    const variantIndex = new Map(variants.map((v, i) => [asString(v.id), i] as const))
     const product = finish({
       handle,
       title: asString(p.title),
       bodyHtml: asString(p.body_html),
       productType: asString(p.product_type),
+      category: '',
       tags: p.tags,
       optionNames: options.map((o) => asString(o.name)),
       variants: variants.map((v) => ({
@@ -327,6 +356,9 @@ export function parseProductsJson(body: unknown, storeOrigin: string | null): Im
         src: img.src,
         alt: img.alt,
         position: typeof img.position === 'number' ? img.position : i + 1,
+        variants: (Array.isArray(img.variant_ids) ? img.variant_ids : [])
+          .map((id) => variantIndex.get(asString(id)))
+          .filter((x): x is number => x !== undefined),
       })),
       sourceUrl: storeOrigin && handle ? `${storeOrigin}/products/${encodeURIComponent(handle)}` : null,
       hiddenInStore: false,
@@ -408,12 +440,15 @@ export function parseShopifyCsv(text: string): CsvResult {
     const variantRows = group.filter(
       (r) => at(r, 'Option1 Value') || at(r, 'Variant Price') || at(r, 'Variant SKU')
     )
-    const images: RawProduct['images'] = []
+    const images: RawImage[] = []
     group.forEach((r, i) => {
       const src = at(r, 'Image Src')
-      if (src) images.push({ src, alt: at(r, 'Image Alt Text'), position: Number(at(r, 'Image Position')) || 1000 + i })
+      if (src) images.push({ src, alt: at(r, 'Image Alt Text'), position: Number(at(r, 'Image Position')) || 1000 + i, variants: [] })
+      // A variant's photo: usually one of the product's photos again, so it
+      // becomes a link to that variant. A photo listed only here is kept too.
       const variantImage = at(r, 'Variant Image')
-      if (variantImage) images.push({ src: variantImage, alt: '', position: 2000 + i })
+      const v = variantRows.indexOf(r)
+      if (variantImage) images.push({ src: variantImage, alt: '', position: 2000 + i, variants: v >= 0 ? [v] : [] })
     })
     const status = at(first, 'Status').toLowerCase()
     const product = finish({
@@ -421,6 +456,7 @@ export function parseShopifyCsv(text: string): CsvResult {
       title: at(first, 'Title'),
       bodyHtml: at(first, 'Body (HTML)'),
       productType: at(first, 'Type'),
+      category: at(first, 'Product Category'),
       tags: at(first, 'Tags'),
       optionNames,
       variants: variantRows.map((r) => ({
@@ -520,6 +556,7 @@ export const importedProductSchema = z
     name: text(NAME_MAX).min(2),
     description: text(DESCRIPTION_MAX),
     productType: text(100).nullable(),
+    category: text(CATEGORY_MAX).nullable(),
     tags: z.array(text(TAG_MAX)).max(TAGS_MAX),
     options: z
       .array(z.object({ name: text(OPTION_TEXT_MAX).min(1), values: z.array(text(OPTION_TEXT_MAX).min(1)).max(OPTION_VALUES_MAX) }).strict())
@@ -542,12 +579,22 @@ export const importedProductSchema = z
       .min(1)
       .max(VARIANTS_MAX),
     images: z
-      .array(z.object({ src: text(2000).refine(isShopifyCdn), alt: text(ALT_MAX).nullable() }).strict())
+      .array(
+        z
+          .object({
+            src: text(2000).refine(isShopifyCdn),
+            alt: text(ALT_MAX).nullable(),
+            variantIds: z.array(text(64).min(1)).max(VARIANTS_MAX),
+          })
+          .strict()
+      )
       .max(IMPORT_PHOTOS_DIGITAL),
     kind: z.enum(['physical', 'digital']),
     sourceUrl: text(600).url().nullable(),
     hiddenInStore: z.boolean(),
     look: z.array(z.enum(['third_option', 'no_price', 'no_photo'])).max(3),
+    // Checked again against our open types where it is used (validGuess).
+    aiGuess: z.object({ department: text(40), productType: text(100) }).strict().nullable(),
   })
   .strict()
 
@@ -581,13 +628,16 @@ export type DraftVariant = {
   is_active: boolean
 }
 
-/** The product row's own fields. Department is set only on an exact type match. */
+/**
+ * The product row's own fields. Department and Type are the guess from the
+ * product's words or the AI (guessDepartment.ts); the owner checks them.
+ */
 export function draftFields(p: ImportedProduct): DraftFields {
   const prices = p.variants.map((v) => v.priceCents).filter((c): c is number => c !== null)
   const price = prices.length ? Math.min(...prices) : null
   const compare = p.variants.map((v) => v.compareAtCents).filter((c): c is number => c !== null)
   const compareAt = price && compare.length ? Math.max(...compare) : null
-  const type = matchProductType(p.productType)
+  const type = departmentFor(p)
   return {
     name: p.name,
     description: p.description || null,

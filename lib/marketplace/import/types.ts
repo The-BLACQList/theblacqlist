@@ -10,6 +10,8 @@
 // shows in `look`, so the owner knows to check it.
 // =============================================================================
 
+import type { ProductDepartment } from '@/lib/marketplace/departments'
+
 export type ImportSource = 'shopify'
 
 /** Why a product needs a look before it can be sent for review. */
@@ -31,7 +33,15 @@ export type ImportedVariant = {
   quantity: number | null
 }
 
-export type ImportedImage = { src: string; alt: string | null }
+export type ImportedImage = {
+  src: string
+  alt: string | null
+  /** The variants the store shows this photo for, by ImportedVariant.externalId. */
+  variantIds: string[]
+}
+
+/** A Department and Type picked for the owner, who can change both in the editor. */
+export type DepartmentGuess = { department: ProductDepartment; productType: string }
 
 export type ImportedProduct = {
   /** Stable across imports: the store's handle. */
@@ -41,6 +51,8 @@ export type ImportedProduct = {
   /** Plain text. Nothing from another store is shown as HTML. */
   description: string
   productType: string | null
+  /** Shopify's Product Category path from the CSV. Read for the guess, never saved. */
+  category: string | null
   tags: string[]
   options: ImportedOption[]
   variants: ImportedVariant[]
@@ -52,7 +64,12 @@ export type ImportedProduct = {
   /** Draft or archived in the store. Left unticked in the checklist. */
   hiddenInStore: boolean
   look: LookReason[]
+  /** The AI's Department and Type, for a product the words didn't place. */
+  aiGuess: DepartmentGuess | null
 }
+
+/** The most products one AI ask sorts (IMPORT_DEPARTMENT_BATCH × CALLS_PER_READ). */
+export const AI_DEPARTMENT_MAX_ITEMS = 100
 
 export const LOOK_LABELS: Record<LookReason, string> = {
   third_option: 'Has a Third Option',
