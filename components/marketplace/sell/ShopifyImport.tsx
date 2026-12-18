@@ -375,7 +375,7 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
                   </p>
                   {(r.status === 'created' || r.status === 'updated') && r.suggested && (
                     <p className="font-body text-xs text-charcoal-soft" data-testid="import-photos-suggested">
-                      Main and Real Photos Suggested. Tick Them in the Draft.
+                      Main and Real Photos Suggested. Check Them in the Draft.
                     </p>
                   )}
                   {(r.status === 'created' || r.status === 'updated') &&
