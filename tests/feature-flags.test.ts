@@ -246,6 +246,7 @@ describe('getEnabledFeatures', () => {
       'earnedFeatured',
       'fillFromSite',
       'happeningNow',
+      'importFullFill',
       'messaging',
       'ocrExtraction',
       'orderWhereSold',

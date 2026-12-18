@@ -1,5 +1,6 @@
 'use server'
 
+import { isFeatureEnabled } from '@/lib/env'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getOwnerSession } from '@/lib/dashboard/guard'
@@ -112,7 +113,7 @@ export async function readMySiteAction(input: {
 
   let result: Awaited<ReturnType<typeof readSiteFor>>
   try {
-    result = await readSiteFor(owned.userId, input?.url)
+    result = await readSiteFor(owned.userId, input?.url, { morePages: isFeatureEnabled('importFullFill') })
   } catch (err) {
     Sentry.captureException(err)
     track({ ok: false, reason: 'error' })
