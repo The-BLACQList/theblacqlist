@@ -6,7 +6,6 @@ import Link from 'next/link'
 import { requireOwner } from '@/lib/dashboard/guard'
 import { formatCartCents } from '@/lib/marketplace/cart/build'
 import { easternDate, formatShipBy } from '@/lib/marketplace/orders/businessDays'
-import { MARKETPLACE_FEE_BPS } from '@/lib/marketplace/fees'
 import { latestRevisedDate, payoutLabel, shipByCountdown, addCalendarDays } from '@/lib/marketplace/fulfilment'
 import { casePhotoUrls } from '@/lib/marketplace/orders/casePhotos'
 import {
@@ -20,7 +19,7 @@ import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { MarkShippedForm, RevisedShipByForm } from '@/components/marketplace/orders/PartForms'
 import { SellerRefundForm } from '@/components/marketplace/orders/ProtectionForms'
-import { Money, Tracking } from '@/components/marketplace/orders/OrderBits'
+import { CARD_FEE_LABEL, Money, Tracking, feeHint, feeLabel } from '@/components/marketplace/orders/OrderBits'
 import type { CaseKind } from '@/lib/email/templates/shop-buyer-protection'
 
 import { CasesPanel, type SellerCase, type SellerDispute } from './Cases'
@@ -55,8 +54,6 @@ const TABS: { key: Tab; label: string }[] = [
 ]
 
 const CARD = 'rounded-xl border border-charcoal/10 bg-white p-5'
-const FEE_LABEL = `The BLACQList Fee (${MARKETPLACE_FEE_BPS / 100}%)`
-
 const FULFILMENT_CHIP: Record<string, string> = {
   shipped: 'Shipped',
   delivered: 'Delivered',
@@ -69,6 +66,7 @@ interface PartRow {
   listing_id: string
   items_cents: number
   shipping_cents: number
+  fee_bps: number
   fee_cents: number
   stripe_fee_share_cents: number
   transfer_amount_cents: number
@@ -166,7 +164,7 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
 
   const service = createServiceClient()
   const cols =
-    `id, listing_id, items_cents, shipping_cents, fee_cents, stripe_fee_share_cents, transfer_amount_cents, transfer_status, fulfillment_status, ship_by, revised_ship_by, release_after, transferred_at, carrier, tracking_number, shipped_at, delivered_at, refunded_cents, tax_cents, order_id, orders!inner(public_ref, paid_at, status${q ? ', shipping_name' : ''})`
+    `id, listing_id, items_cents, shipping_cents, fee_bps, fee_cents, stripe_fee_share_cents, transfer_amount_cents, transfer_status, fulfillment_status, ship_by, revised_ship_by, release_after, transferred_at, carrier, tracking_number, shipped_at, delivered_at, refunded_cents, tax_cents, order_id, orders!inner(public_ref, paid_at, status${q ? ', shipping_name' : ''})`
   const base = () =>
     service
       .from('seller_orders')
@@ -476,8 +474,8 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
               <dl className="mt-4 space-y-1 border-t border-charcoal/10 pt-3 font-body text-sm">
                 <Money label="Items" cents={p.items_cents} />
                 {p.shipping_cents > 0 && <Money label="Shipping Paid" cents={p.shipping_cents} />}
-                <Money label={FEE_LABEL} cents={-p.fee_cents} />
-                <Money label="Card Processing" cents={-p.stripe_fee_share_cents} />
+                <Money label={feeLabel(p.fee_bps, p.items_cents, p.shipping_cents)} cents={-p.fee_cents} />
+                <Money label={CARD_FEE_LABEL} cents={-p.stripe_fee_share_cents} />
                 <Money label="Your Payout" cents={p.transfer_amount_cents} strong />
                 {p.refunded_cents > 0 && <Money label="Refunded to the Shopper" cents={p.refunded_cents} />}
                 {(owedBack.get(p.id) ?? 0) > 0 && (
@@ -485,6 +483,9 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
                     Owed Back: {formatCartCents(owedBack.get(p.id) ?? 0)}, taken from your next payout.
                   </p>
                 )}
+                <p className="pt-1 font-body text-xs text-charcoal" data-testid="order-fee-hint">
+                  {feeHint(p.fee_bps)}
+                </p>
                 <p className="pt-1 font-subhead text-xs font-semibold text-charcoal" data-testid="order-payout-state">
                   {casePartIds.has(p.id) || disputedOrders.has(p.order_id)
                     ? `On Hold: Open ${casePartIds.has(p.id) ? 'Request' : 'Card Dispute'}`
