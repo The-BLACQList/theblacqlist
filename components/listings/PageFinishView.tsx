@@ -54,7 +54,8 @@ import { MoreBelow } from './finish/MoreBelow'
 import { ImportSheet, SiteImportBar, type ImportSaved, type ImportSheetState } from './finish/SiteImport'
 import { closeFillCard, FillCard, importDoors, useFillCardOpen } from './finish/FillCard'
 import type { ImportTrigger } from '@/lib/analytics/siteImport'
-import { photoRoom, previewContact, type ImportCard, type PageNow } from '@/lib/import/ownerImport'
+import { faqRoom, photoRoom, previewContact, type ImportCard, type PageNow } from '@/lib/import/ownerImport'
+import type { ChecklistArgs } from '@/lib/import/importMeter'
 import { MAX_MERGED_PHOTO_CANDIDATES } from '@/lib/import/limits'
 import type { WeeklyHours } from '@/types'
 import { HappeningNowCard } from '@/components/dashboard/HappeningNowCard'
@@ -160,7 +161,22 @@ const LAYOUT = {
   },
 } as const
 
-type Mounts = { basics: number; about: number; google: number; contact: number; hours: number; social: number }
+type Mounts = Record<ImportCard, number>
+
+const NO_MOUNTS: Mounts = {
+  basics: 0,
+  about: 0,
+  google: 0,
+  contact: 0,
+  hours: 0,
+  social: 0,
+  // Ticket 398: the cards the full-fill import also saves to.
+  facts: 0,
+  'main-button': 0,
+  services: 0,
+  faq: 0,
+  photos: 0,
+}
 
 function bumpCards(m: Mounts, cards: readonly ImportCard[]): Mounts {
   const next = { ...m }
@@ -210,7 +226,7 @@ export function PageFinishView({
   >({})
   // The sections read their props once, so a saved draft card remounts the
   // section that shows it.
-  const [mounts, setMounts] = useState<Mounts>({ basics: 0, about: 0, google: 0, contact: 0, hours: 0, social: 0 })
+  const [mounts, setMounts] = useState<Mounts>(NO_MOUNTS)
   const saved = { ...fromProps }
   for (const key of Object.keys(applied) as (keyof Draft)[]) {
     const a = applied[key]
@@ -250,14 +266,22 @@ export function PageFinishView({
       setMounts((m) => bumpCards(m, importWaiting))
       // The remounted Basics card starts from what is saved, tagline included.
       if (importWaiting.includes('basics')) setDraft((cur) => ({ ...cur, tagline: saved.tagline }))
+      // Ticket 398: and the Google card from the saved search title and description.
+      if (importWaiting.includes('google')) {
+        setDraft((cur) => ({ ...cur, meta_title: saved.meta_title, meta_description: saved.meta_description }))
+      }
       setImportWaiting([])
     }
   }
 
-  function onImported({ cards, name, description }: ImportSaved) {
+  function onImported({ cards, name, description, tagline, metaTitle, metaDescription }: ImportSaved) {
     const values: Partial<Draft> = {}
     if (name !== undefined) values.name = name
     if (description !== undefined) values.description = description
+    // Ticket 398: the drafted tagline and search lines bridge the same way.
+    if (tagline !== undefined) values.tagline = tagline
+    if (metaTitle !== undefined) values.meta_title = metaTitle
+    if (metaDescription !== undefined) values.meta_description = metaDescription
     setApplied((cur) => {
       const next = { ...cur }
       for (const [k, v] of Object.entries(values) as [keyof Draft, string][]) {
@@ -320,7 +344,7 @@ export function PageFinishView({
         }) ?? undefined)
       : undefined
 
-  const checklist = computePageChecklist(
+  const checklistArgs: ChecklistArgs = [
     {
       tagline: draft.tagline || null,
       meta_title: draft.meta_title || null,
@@ -334,8 +358,9 @@ export function PageFinishView({
     data.services.length,
     data.hoursCount,
     tier ?? undefined,
-    data.entityType === 'creator' ? creatorChecklistFacts(data) : null
-  )
+    data.entityType === 'creator' ? creatorChecklistFacts(data) : null,
+  ]
+  const checklist = computePageChecklist(...checklistArgs)
   const missing = checklist.items.filter((i) => !i.passed).map((i) => itemLabel(i.id, i.label))
 
   const ctaLabel = d?.cta_type ? getCtaLabel(d.cta_type as CTAType, d.cta_label_override) : null
@@ -393,6 +418,17 @@ export function PageFinishView({
       youtube: d?.social_youtube ?? null,
     },
     locationLabel: data.locationLabel,
+    // Ticket 398: what the full-fill rows compare against.
+    tagline: saved.tagline || null,
+    foundedYear: d?.founded_year ?? null,
+    priceRange: d?.price_range ?? null,
+    metaTitle: saved.meta_title || null,
+    metaDescription: saved.meta_description || null,
+    ctaType: d?.cta_type ?? null,
+    ctaUrl: d?.cta_url ?? null,
+    hasLogo: data.logoPath !== null,
+    serviceNames: data.services.map((s) => s.name),
+    faqQuestions: data.faqs.map((f) => f.question),
   }
 
   // What the edit page's preview adds below About (part C feedback): the
@@ -515,6 +551,7 @@ export function PageFinishView({
     facts:
       data.entityType !== 'creator' ? (
         <FactsSection
+          key={`facts-${mounts.facts}`}
           listingId={data.id}
           foundedYear={d?.founded_year ?? null}
           priceRange={d?.price_range ?? null}
@@ -540,6 +577,7 @@ export function PageFinishView({
       ) : null,
     photos: (
       <MediaGrid
+        key={`photos-${mounts.photos}`}
         media={data.media}
         supabaseStorageUrl={storageUrl}
         listingId={data.id}
@@ -563,6 +601,7 @@ export function PageFinishView({
     ),
     'main-button': (
       <CtaSection
+        key={`main-button-${mounts['main-button']}`}
         listingId={data.id}
         ctaType={d?.cta_type ?? null}
         ctaUrl={d?.cta_url ?? null}
@@ -578,7 +617,7 @@ export function PageFinishView({
       />
     ),
     services: (
-      <div className="flex flex-col gap-4">
+      <div key={`services-${mounts.services}`} className="flex flex-col gap-4">
         <div className="rounded-xl border border-charcoal/10 bg-white">
           <div className="border-b border-charcoal/8 px-5 py-4">
             <h2 className="font-headline text-base text-brand-black">Services and Offerings</h2>
@@ -653,6 +692,7 @@ export function PageFinishView({
     links: <LinksSection listingId={data.id} links={data.links} />,
     faq: (
       <FaqSection
+        key={`faq-${mounts.faq}`}
         listingId={data.id}
         faqs={data.faqs}
         limit={faqLimit(tier)}
@@ -812,7 +852,12 @@ export function PageFinishView({
                   aboutLimit: descriptionCharLimit(tier),
                   socialsAllowed: socialLinksAllowed(tier, data.entityType),
                   hasHours: data.entityType !== 'creator',
+                  // Ticket 398.
+                  hasFacts: data.entityType !== 'creator',
+                  faqRoom: faqRoom(faqLimit(tier), data.faqs.length),
+                  faqNone: faqLimit(tier) === 0,
                 }}
+                meterArgs={checklistArgs}
                 hasCover={data.coverImagePath !== null}
                 photoRoom={photoRoom(photoLimit(tier), data.media.length, MAX_MERGED_PHOTO_CANDIDATES)}
                 photoPlan={{

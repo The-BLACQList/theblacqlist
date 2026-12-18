@@ -9,7 +9,7 @@ import { revalidateOwnerEditors } from '@/lib/dashboard/revalidateEditors'
 import { MAX_PHOTOS_PER_IMPORT } from '@/lib/import/limits'
 import * as Sentry from '@sentry/nextjs'
 import { trackServerEvent } from '@/lib/analytics/server'
-import { importOutcome, importSurface, type ReadEnd } from '@/lib/import/importEvents'
+import { fillFoundCounts, importOutcome, importSurface, type ReadEnd } from '@/lib/import/importEvents'
 import type { SiteFindings } from '@/lib/import/read-site'
 import type { FoundButton } from '@/lib/import/bookingLinks'
 import { loadOwnerNames } from '@/lib/ai/ownerName'
@@ -77,6 +77,7 @@ interface OwnedListing {
   status: string | null
   entity_type: string
   cover_image_path: string | null
+  logo_path: string | null
   cities: unknown
 }
 
@@ -90,7 +91,7 @@ async function ownedListing(
   const supabase = await createClient()
   const { data: listing } = await supabase
     .from('listings')
-    .select('id, name, slug, status, entity_type, cover_image_path, cities(slug)')
+    .select('id, name, slug, status, entity_type, cover_image_path, logo_path, cities(slug)')
     .eq('id', listingId)
     .eq('owner_user_id', owner.user.id)
     .is('deleted_at', null)
@@ -105,6 +106,8 @@ export type ReadMySiteResult =
       findings: SiteFindings
       /** Ticket 397, behind FEATURE_IMPORT_FULL_FILL: draft rows, or null when there are none. */
       fill?: SiteFill | null
+      /** Ticket 398: the sheet shows the full-fill rows (and the logo row). */
+      fullFill?: true
     }
   | { ok: false; error: string }
 
@@ -154,13 +157,17 @@ export async function readMySiteAction(input: {
   const owned = await ownedListing(input?.listingId)
   if (!owned.ok) return { ok: false, error: owned.error }
 
-  const track = (end: ReadEnd) =>
-    trackServerEvent({
-      ...importOutcome(importSurface(input?.surface, 'edit'), end),
+  const track = (end: ReadEnd, found?: Record<string, number>) => {
+    const outcome = importOutcome(importSurface(input?.surface, 'edit'), end)
+    return trackServerEvent({
+      ...outcome,
+      // Ticket 398: how much of each kind the read found. Counts only.
+      properties: found ? { ...outcome.properties, ...found } : outcome.properties,
       entity_type: 'listing',
       entity_id: owned.listing.id,
       user_id: owned.userId,
     })
+  }
 
   const fullFill = isFeatureEnabled('importFullFill')
   let result: Awaited<ReturnType<typeof readSiteFor>>
@@ -171,24 +178,34 @@ export async function readMySiteAction(input: {
     track({ ok: false, reason: 'error' })
     return { ok: false, error: READ_ERRORS.failed }
   }
-  track(result.ok ? { ok: true } : { ok: false, reason: result.reason })
-  if (!result.ok) return { ok: false, error: READ_ERRORS[result.reason] }
-  if (!fullFill) return { ok: true, findings: result.findings }
-  return { ok: true, findings: result.findings, fill: await fillFor(owned, result.findings, result.mainButton ?? null) }
+  if (!result.ok) {
+    track({ ok: false, reason: result.reason })
+    return { ok: false, error: READ_ERRORS[result.reason] }
+  }
+  if (!fullFill) {
+    track({ ok: true })
+    return { ok: true, findings: result.findings }
+  }
+  const fill = await fillFor(owned, result.findings, result.mainButton ?? null)
+  track({ ok: true }, fillFoundCounts(fill))
+  return { ok: true, findings: result.findings, fill, fullFill: true }
 }
 
 export type ImportMyPhotosResult =
-  | { ok: true; photos: PhotoImportOutcome[]; coverSet: boolean }
+  | { ok: true; photos: PhotoImportOutcome[]; coverSet: boolean; logoSet: boolean }
   | { ok: false; error: string }
 
 /**
  * Brings in the ticked photos as gallery photos. `coverUrl`, one of them, also
- * becomes the cover, but only on a page with no cover yet.
+ * becomes the cover, but only on a page with no cover yet. `logoUrl` (ticket
+ * 398) comes in as the logo, again only on a page with none: no media row, so
+ * it never counts against the plan's photos.
  */
 export async function importMySitePhotosAction(input: {
   listingId: unknown
   urls: unknown
   coverUrl?: unknown
+  logoUrl?: unknown
   rightsConfirmed: unknown
 }): Promise<ImportMyPhotosResult> {
   const owned = await ownedListing(input?.listingId)
@@ -196,7 +213,9 @@ export async function importMySitePhotosAction(input: {
   const { supabase, userId, listing } = owned
 
   if (!Array.isArray(input.urls)) return { ok: false, error: PHOTO_ERRORS.invalid }
-  const picks = input.urls.map((url) => ({ url, role: 'gallery' }))
+  const picks: { url: unknown; role: string }[] = input.urls.map((url) => ({ url, role: 'gallery' }))
+  const wantLogo = typeof input.logoUrl === 'string' && !listing.logo_path
+  if (wantLogo) picks.push({ url: input.logoUrl, role: 'logo' })
 
   const result = await importPhotosFor({
     supabase,
@@ -210,7 +229,7 @@ export async function importMySitePhotosAction(input: {
   let coverSet = false
   const cover =
     !listing.cover_image_path && typeof input.coverUrl === 'string'
-      ? result.photos.find((p) => p.ok && p.url === input.coverUrl)
+      ? result.photos.find((p) => p.ok && p.role === 'gallery' && p.url === input.coverUrl)
       : undefined
   if (cover?.ok) {
     const { error } = await supabase
@@ -221,6 +240,17 @@ export async function importMySitePhotosAction(input: {
     coverSet = !error
   }
 
+  let logoSet = false
+  const logo = wantLogo ? result.photos.find((p) => p.ok && p.role === 'logo') : undefined
+  if (logo?.ok) {
+    const { error } = await supabase
+      .from('listings')
+      .update({ logo_path: logo.path })
+      .eq('id', listing.id)
+      .is('logo_path', null)
+    logoSet = !error
+  }
+
   if (result.photos.some((p) => p.ok)) {
     if (listing.status === 'published') {
       const citySlug = (listing.cities as { slug: string } | null)?.slug
@@ -229,5 +259,5 @@ export async function importMySitePhotosAction(input: {
     revalidateOwnerEditors(listing.id)
   }
 
-  return { ok: true, photos: result.photos, coverSet }
+  return { ok: true, photos: result.photos, coverSet, logoSet }
 }
