@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowLeft, ChevronRight, MapPin, Package, Palmtree, RotateCcw, Store, Truck } from 'lucide-react'
+import { ArrowLeft, ChevronRight, MapPin, Package, RotateCcw, Store, Truck } from 'lucide-react'
 
 import { createServiceClient } from '@/lib/supabase/server'
 import { sellsPublicly } from '@/lib/marketplace/visibility'
@@ -21,6 +21,7 @@ import { ServiceCard } from '@/components/marketplace/ServiceCard'
 import { itemCountLabel } from '@/components/marketplace/home/ShopTileCard'
 import { STOREFRONT_COPY as COPY } from '@/components/marketplace/storefront/copy'
 import { ShareShopButton } from '@/components/marketplace/storefront/ShareShopButton'
+import { AwayNote } from '@/components/marketplace/storefront/AwayNote'
 import {
   cleanSort,
   sectionsByDepartment,
@@ -284,13 +285,7 @@ export default async function VendorStorefrontPage({ params, searchParams }: Pro
 
       <div className="mx-auto max-w-7xl space-y-14 px-4 py-10 md:px-6 lg:px-8">
         {away && (
-          <div className="flex items-start gap-3 rounded-2xl border border-amber-gold/60 bg-amber-50 p-5" role="status" data-testid="storefront-away">
-            <Palmtree className="mt-0.5 size-5 shrink-0 text-amber" aria-hidden="true" />
-            <div>
-              <p className="font-subhead text-sm font-bold text-brand-black">{COPY.awayTitle}</p>
-              <p className="mt-0.5 font-body text-sm text-charcoal">{away}</p>
-            </div>
-          </div>
+          <AwayNote shopName={listing.name} note={away} testId="storefront-away" />
         )}
 
         {hasProducts && (

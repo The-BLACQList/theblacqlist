@@ -22,6 +22,8 @@ function serviceClient(): SupabaseClient {
 
 const RUN_ID = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
 const SLUG = `e2e-shop-settings-${RUN_ID}`
+const SHOP_NAME = `E2E Shop Settings ${RUN_ID}`
+const MUG_SLUG = `e2e-ss-mug-${RUN_ID}`
 
 let svc: SupabaseClient
 let listingId: string
@@ -49,7 +51,7 @@ test.beforeAll(async () => {
   const { data: listing, error: listingError } = await svc
     .from('listings')
     .insert({
-      name: `E2E Shop Settings ${RUN_ID}`,
+      name: SHOP_NAME,
       slug: SLUG,
       entity_type: 'vendor',
       tier: 'growth',
@@ -80,7 +82,7 @@ test.beforeAll(async () => {
     profiles[key] = (data as { id: string }).id
   }
 
-  const slug = `e2e-ss-mug-${RUN_ID}`
+  const slug = MUG_SLUG
   const { data: product, error: productError } = await svc
     .from('marketplace_products')
     .insert({
@@ -217,8 +219,28 @@ test.describe('shop settings', () => {
     expect(viewShop.y).toBeLessThan(vacationCard.y)
 
     await page.goto(`/vendors/${SLUG}`)
-    await expect(page.getByTestId('storefront-away')).toContainText('This Shop Is Away Right Now')
-    await expect(page.getByTestId('storefront-away')).toContainText('Back on January 5.')
+    // Founder pick 2026-12-18 (look C): the note as a card from the owner.
+    const away = page.getByTestId('storefront-away')
+    await expect(away).toHaveAttribute('role', 'status')
+    await expect(away).toHaveAttribute('aria-label', 'This Shop Is Away Right Now')
+    await expect(away).toContainText(`A Note From ${SHOP_NAME}`)
+    await expect(away).toContainText('Back on January 5.')
+    await expect(away).toContainText('Away Right Now')
+
+    // The product page's away view uses the same card. Approve the mug for a
+    // moment so its page exists, then put it back to draft for later tests.
+    const { data: before } = await svc.from('marketplace_products').select('status, review_status, approved_at').eq('id', productId).single()
+    const approved = { status: 'active', review_status: 'approved', approved_at: new Date().toISOString() }
+    await svc.from('marketplace_products').update(approved).eq('id', productId)
+    try {
+      await page.goto(`/marketplace/products/${MUG_SLUG}`)
+      await expect(page.getByTestId('product-unavailable')).toBeVisible()
+      const note = page.getByTestId('product-away')
+      await expect(note).toContainText(`A Note From ${SHOP_NAME}`)
+      await expect(note).toContainText('Back on January 5.')
+    } finally {
+      await svc.from('marketplace_products').update(before!).eq('id', productId)
+    }
 
     await page.goto(settingsUrl())
     await page.getByTestId('settings-vacation-off').getByRole('button', { name: 'Turn Off Vacation Mode' }).click()

@@ -219,6 +219,8 @@ describe('Track 3c storefront copy rules', () => {
     STOREFRONT_COPY.about,
     STOREFRONT_COPY.policies,
     STOREFRONT_COPY.awayTitle,
+    STOREFRONT_COPY.awayFrom('Kola'),
+    STOREFRONT_COPY.awayChip,
     STOREFRONT_COPY.emptyTitle,
     STOREFRONT_COPY.back,
     OPENING_SOON,
@@ -231,7 +233,7 @@ describe('Track 3c storefront copy rules', () => {
   })
 
   it('uses none of the banned words, em dashes or parentheses', () => {
-    for (const line of [...fixed, STOREFRONT_COPY.copyFailed, STOREFRONT_COPY.emptyBody('Kola')]) {
+    for (const line of [...fixed, STOREFRONT_COPY.copyFailed, STOREFRONT_COPY.emptyBody('Kola'), STOREFRONT_COPY.awayBuy]) {
       expect(line, line).not.toMatch(BANNED)
     }
   })
