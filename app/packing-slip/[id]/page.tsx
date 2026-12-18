@@ -66,7 +66,7 @@ export default async function PackingSlipPage({ params }: Props) {
   const to = shipTo?.[0]
 
   return (
-    <div className="mx-auto max-w-2xl bg-white p-8 text-brand-black print:p-0" data-testid="packing-slip">
+    <div className="mx-auto max-w-2xl bg-white p-5 text-brand-black sm:p-8 print:p-0" data-testid="packing-slip">
       <div className="mb-6 flex items-center justify-between gap-3 print:hidden" data-testid="slip-toolbar">
         <Link
           href={`/dashboard/orders/${part.id}`}

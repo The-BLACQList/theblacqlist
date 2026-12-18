@@ -160,7 +160,8 @@ test.describe('seller order detail', () => {
   test('an order opens its own page with items, ship-to, steps and money', async ({ page }) => {
     await page.goto(ordersUrl())
     await page.getByTestId('order-open').filter({ hasText: parts.open.ref }).click()
-    await expect(page).toHaveURL(new RegExp(`/dashboard/orders/${parts.open.id}$`))
+    // The first visit compiles the order page on a dev server, which can pass 5 s.
+    await expect(page).toHaveURL(new RegExp(`/dashboard/orders/${parts.open.id}$`), { timeout: 30_000 })
 
     const detail = page.getByTestId('order-detail')
     await expect(detail.getByTestId('order-ref')).toHaveText(`Order ${parts.open.ref}`)
@@ -221,6 +222,8 @@ test.describe('seller order detail', () => {
 
     await page.goto(`/packing-slip/${parts.open.id}`)
     await expect(page.getByTestId('packing-slip')).toContainText(parts.open.ref)
+    // Look A, Plain Slip: the shop leads, The BLACQList sits small at the foot.
+    await expect(page.getByTestId('slip-sold-on')).toHaveText('Sold on The BLACQList')
     await expect(page.locator('footer')).toHaveCount(0)
     await expect(page.getByTestId('slip-back')).toHaveAttribute('href', `/dashboard/orders/${parts.open.id}`)
     await expect(page.getByRole('button', { name: 'Print' })).toBeVisible()

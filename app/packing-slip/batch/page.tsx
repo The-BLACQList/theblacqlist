@@ -79,7 +79,7 @@ export default async function PackingSlipBatchPage({ searchParams }: Props) {
   const items = (itemRows ?? []) as (SlipItem & { seller_order_id: string })[]
 
   return (
-    <div className="mx-auto max-w-2xl bg-white p-8 text-brand-black print:p-0" data-testid="packing-slips">
+    <div className="mx-auto max-w-2xl bg-white p-5 text-brand-black sm:p-8 print:p-0" data-testid="packing-slips">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden" data-testid="slip-toolbar">
         <Link
           href={`/dashboard/orders?listing=${listing.id}`}

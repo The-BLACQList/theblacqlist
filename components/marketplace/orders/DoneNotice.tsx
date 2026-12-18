@@ -37,7 +37,7 @@ export function DoneNotice() {
     <div
       ref={ref}
       role="status"
-      className="flex scroll-mt-24 items-start gap-3 rounded-xl border border-amber-gold bg-amber-50 p-4"
+      className="flex scroll-mt-36 items-start gap-3 rounded-xl border border-amber-gold bg-amber-50 p-4"
       data-testid="order-done-notice"
     >
       <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-brand-black" aria-hidden="true" />
