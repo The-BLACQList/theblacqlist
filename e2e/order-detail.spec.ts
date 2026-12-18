@@ -168,6 +168,9 @@ test.describe('seller order detail', () => {
     await expect(detail.getByTestId('order-items')).toContainText('$25.00')
     await expect(detail.getByTestId('order-ship-to')).toContainText(SHOPPER)
     await expect(detail.getByTestId('order-ship-to')).toContainText('Atlanta, GA 30303')
+    // The fee line names its base, items plus shipping, at the order's own rate (vetting piece 4).
+    await expect(detail.getByTestId('order-money')).toContainText('The BLACQList Fee: 5% of $30.00')
+    await expect(detail.getByTestId('order-fee-hint')).toContainText('5% of items and shipping, never tax')
     await expect(detail.locator('[data-step="placed"]')).toHaveAttribute('data-done', 'true')
     await expect(detail.locator('[data-step="shipped"]')).toHaveAttribute('data-done', 'false')
     await expect(detail.getByTestId('mark-shipped-form')).toBeVisible()

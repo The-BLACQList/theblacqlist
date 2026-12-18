@@ -8,12 +8,11 @@ import { ArrowLeft, Check, MessageCircle, Printer } from 'lucide-react'
 import { requireOwner } from '@/lib/dashboard/guard'
 import { formatCartCents } from '@/lib/marketplace/cart/build'
 import { easternDate, formatShipBy } from '@/lib/marketplace/orders/businessDays'
-import { MARKETPLACE_FEE_BPS } from '@/lib/marketplace/fees'
 import { addCalendarDays, latestRevisedDate, payoutLabel, shipByCountdown } from '@/lib/marketplace/fulfilment'
 import { orderTimeline, refundLeft, shipToLines } from '@/lib/marketplace/orders/sellerOrderView'
 import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { Money, Tracking } from '@/components/marketplace/orders/OrderBits'
+import { CARD_FEE_LABEL, Money, Tracking, feeHint, feeLabel } from '@/components/marketplace/orders/OrderBits'
 import { MarkShippedForm, RevisedShipByForm } from '@/components/marketplace/orders/PartForms'
 import { SellerRefundForm } from '@/components/marketplace/orders/ProtectionForms'
 
@@ -33,8 +32,6 @@ export const dynamic = 'force-dynamic'
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const CARD = 'rounded-xl border border-charcoal/10 bg-white p-5'
 const H2 = 'font-subhead text-sm font-bold text-brand-black'
-const FEE_LABEL = `The BLACQList Fee (${MARKETPLACE_FEE_BPS / 100}%)`
-
 interface PartRow {
   id: string
   listing_id: string
@@ -42,6 +39,7 @@ interface PartRow {
   items_cents: number
   shipping_cents: number
   tax_cents: number
+  fee_bps: number
   fee_cents: number
   stripe_fee_share_cents: number
   transfer_amount_cents: number
@@ -94,7 +92,7 @@ export default async function ShopOrderPage({ params }: Props) {
   const { data: partData } = await service
     .from('seller_orders')
     .select(
-      'id, listing_id, order_id, items_cents, shipping_cents, tax_cents, fee_cents, stripe_fee_share_cents, transfer_amount_cents, transfer_status, fulfillment_status, ship_by, revised_ship_by, release_after, transferred_at, carrier, tracking_number, shipped_at, delivered_at, canceled_at, refunded_cents, orders!inner(public_ref, paid_at, status, profile_id)'
+      'id, listing_id, order_id, items_cents, shipping_cents, tax_cents, fee_bps, fee_cents, stripe_fee_share_cents, transfer_amount_cents, transfer_status, fulfillment_status, ship_by, revised_ship_by, release_after, transferred_at, carrier, tracking_number, shipped_at, delivered_at, canceled_at, refunded_cents, orders!inner(public_ref, paid_at, status, profile_id)'
     )
     .eq('id', id)
     .neq('orders.status', 'pending')
@@ -306,8 +304,8 @@ export default async function ShopOrderPage({ params }: Props) {
             <dl className="mt-3 space-y-1 font-body text-sm" data-testid="order-money">
               <Money label="Items" cents={part.items_cents} />
               {part.shipping_cents > 0 && <Money label="Shipping Paid" cents={part.shipping_cents} />}
-              <Money label={FEE_LABEL} cents={-part.fee_cents} />
-              <Money label="Card Processing" cents={-part.stripe_fee_share_cents} />
+              <Money label={feeLabel(part.fee_bps, part.items_cents, part.shipping_cents)} cents={-part.fee_cents} />
+              <Money label={CARD_FEE_LABEL} cents={-part.stripe_fee_share_cents} />
               <Money label="Your Payout" cents={part.transfer_amount_cents} strong />
               {part.refunded_cents > 0 && <Money label="Refunded to the Shopper" cents={part.refunded_cents} />}
             </dl>
@@ -316,6 +314,9 @@ export default async function ShopOrderPage({ params }: Props) {
                 Owed Back: {formatCartCents(owed)}, taken from your next payout.
               </p>
             )}
+            <p className="mt-2 font-body text-xs text-charcoal" data-testid="order-fee-hint">
+              {feeHint(part.fee_bps)}
+            </p>
             <p className="mt-2 font-subhead text-xs font-semibold text-charcoal" data-testid="order-payout-state">
               {openCase || openDispute ? `On Hold: Open ${openCase ? 'Request' : 'Card Dispute'}` : payoutLabel(part, now)}
             </p>
