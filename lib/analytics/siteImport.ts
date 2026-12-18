@@ -8,7 +8,7 @@
 
 import { track } from '@/lib/analytics/client'
 import { ANALYTICS_EVENTS } from '@/lib/analytics/constants'
-import type { ImportSurface } from '@/lib/import/importEvents'
+import type { ImportSavedCounts, ImportSurface } from '@/lib/import/importEvents'
 
 export type ImportStep = 'shown' | 'started' | 'skipped'
 /** What the owner saw or used (ticket 392): the slim bar, the Fill card, or the claim email's link. */
@@ -30,5 +30,15 @@ export function trackSiteImport(
     event_name: EVENT_BY_STEP[step],
     ...(listingId ? { entity_type: 'listing', entity_id: listingId } : {}),
     properties: trigger ? { surface, trigger } : { surface },
+  })
+}
+
+/** Ticket 398: what one review brought in, as counts. */
+export function trackImportSaved(surface: ImportSurface, listingId: string, counts: ImportSavedCounts): void {
+  track({
+    event_name: ANALYTICS_EVENTS.SITE_IMPORT_SAVED,
+    entity_type: 'listing',
+    entity_id: listingId,
+    properties: { surface, ...counts },
   })
 }

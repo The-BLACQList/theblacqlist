@@ -27,6 +27,20 @@ export interface PageNow {
   socials: Record<SocialKey, string | null>
   /** "Atlanta, GA": the page's city, which an import never changes. */
   locationLabel: string | null
+  // Ticket 398: what the fill rows compare against. Optional so the rows
+  // above work without them.
+  tagline?: string | null
+  foundedYear?: number | null
+  priceRange?: string | null
+  metaTitle?: string | null
+  metaDescription?: string | null
+  ctaType?: string | null
+  ctaUrl?: string | null
+  hasLogo?: boolean
+  /** Names of the services the page lists now. */
+  serviceNames?: readonly string[]
+  /** Questions the page answers now. */
+  faqQuestions?: readonly string[]
 }
 
 export interface ImportOptions {
@@ -36,10 +50,36 @@ export interface ImportOptions {
   socialsAllowed: boolean
   /** False on creator pages, which have no hours card. */
   hasHours: boolean
+  // Ticket 398.
+  /** False on creator pages, which have no facts line (founded, price range). */
+  hasFacts?: boolean
+  /** Questions the plan has room for now, or null for no cap. 0 on Free. */
+  faqRoom?: number | null
+  /** True when the plan has no questions at all (Free). */
+  faqNone?: boolean
 }
 
 /** The card a row lands in, by anchor id, so it can be refreshed after saving. */
-export type ImportCard = 'basics' | 'about' | 'contact' | 'hours' | 'social'
+export type ImportCard =
+  | 'basics'
+  | 'about'
+  | 'contact'
+  | 'hours'
+  | 'social'
+  // Ticket 398.
+  | 'facts'
+  | 'main-button'
+  | 'services'
+  | 'faq'
+  | 'google'
+  | 'photos'
+
+/**
+ * How a ticked row saves (ticket 398). `content` rows go together to
+ * updateListingContentAction; each service and question is its own add; the
+ * button goes to updateCtaAction; the logo comes in with the photos.
+ */
+export type ImportRowKind = 'content' | 'service' | 'faq' | 'button' | 'logo'
 
 export interface ImportRow {
   key: string
@@ -57,6 +97,10 @@ export interface ImportRow {
   note: string | null
   /** Name only: other names the site gives, for the owner to pick from. */
   options?: string[]
+  /** How it saves; `content` when absent. */
+  kind?: ImportRowKind
+  /** Logo only: the image to show beside the row. */
+  imageUrl?: string
 }
 
 export const SOCIAL_FIELDS: Record<SocialKey, string> = {
@@ -256,9 +300,16 @@ export function withNameChoice(rows: readonly ImportRow[], value: string): Impor
   return rows.map((r) => (r.key === 'name' ? { ...r, found: name, pairs: name ? [['name', name]] : [] } : r))
 }
 
-/** The form fields for the ticked rows. A locked row is never sent. */
+/** The form fields for the ticked content rows. A locked row is never sent. */
 export function pairsFor(rows: readonly ImportRow[], ticked: ReadonlySet<string>): [string, string][] {
-  return rows.filter((r) => ticked.has(r.key) && r.locked === null).flatMap((r) => r.pairs)
+  return rows
+    .filter((r) => ticked.has(r.key) && r.locked === null && (r.kind ?? 'content') === 'content')
+    .flatMap((r) => r.pairs)
+}
+
+/** The ticked, unlocked rows of one kind other than content (ticket 398). */
+export function rowsOfKind(rows: readonly ImportRow[], ticked: ReadonlySet<string>, kind: ImportRowKind): ImportRow[] {
+  return rows.filter((r) => ticked.has(r.key) && r.locked === null && (r.kind ?? 'content') === kind)
 }
 
 /** The cards the ticked rows land in, to refresh after saving. */
@@ -270,12 +321,18 @@ export function cardsFor(rows: readonly ImportRow[], ticked: ReadonlySet<string>
  * Photos worth offering, the site's suggested cover first, then its photos,
  * then logos, without repeats.
  */
-export function photoChoices(f: SiteFindings): PhotoCandidate[] {
+export function photoChoices(f: SiteFindings, skip: string | null = null): PhotoCandidate[] {
   const rank = (p: PhotoCandidate) => (p.url === f.suggestedCover ? 0 : p.kind === 'photo' ? 1 : 2)
-  const seen = new Set<string>()
+  // Ticket 398: the logo offered as the logo isn't offered again as a photo.
+  const seen = new Set<string>(skip ? [skip] : [])
   return [...f.photos]
     .sort((a, b) => rank(a) - rank(b))
     .filter((p) => (seen.has(p.url) ? false : (seen.add(p.url), true)))
+}
+
+/** Questions the plan has room for now, or null for no cap (ticket 398). */
+export function faqRoom(limit: number | null, count: number): number | null {
+  return limit === null ? null : Math.max(0, limit - count)
 }
 
 /**

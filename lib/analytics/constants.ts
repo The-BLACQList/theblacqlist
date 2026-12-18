@@ -68,6 +68,10 @@ export const ANALYTICS_EVENTS = {
   SITE_IMPORT_SHOWN: 'site_import_shown',
   SITE_IMPORT_STARTED: 'site_import_started',
   SITE_IMPORT_SKIPPED: 'site_import_skipped',
+  // Ticket 398: what the owner brought in from one review, as counts
+  // ({ surface, fields, services, faqs, photos, logo, button, before, after };
+  // before and after are the strength meter, 0 to 100). Never text.
+  SITE_IMPORT_SAVED: 'site_import_saved',
 } as const
 
 /**

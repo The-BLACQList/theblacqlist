@@ -1,6 +1,6 @@
 # Ticket 397: Import AI Fill Pass
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, PR open
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #625 `f09da915` 2026-12-18
 **Depends on:** 396.
 **Gates:** `FEATURE_IMPORT_FULL_FILL`. No migration.
 **Decision record:** founder, 2026-12-18, editor and import workshop (`docs/blacqlist/product/editor-todo-full-fill-plan.md`).

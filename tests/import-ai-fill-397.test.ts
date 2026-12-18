@@ -445,7 +445,8 @@ describe('wiring', () => {
   it('runs the fill only on the owner’s own page, behind the flag', () => {
     const owner = read('lib/actions/dashboard/siteImport.ts')
     expect(owner).toContain("const fullFill = isFeatureEnabled('importFullFill')")
-    expect(owner).toContain('if (!fullFill) return { ok: true, findings: result.findings }')
+    // Ticket 398 split the return so the success event carries found counts.
+    expect(owner).toMatch(/if \(!fullFill\) \{\s*track\(\{ ok: true \}\)\s*return \{ ok: true, findings: result\.findings \}/)
     expect(owner).toContain('generateSiteFill(')
     expect(read('lib/actions/listings/siteImport.ts')).not.toContain('generateSiteFill')
   })

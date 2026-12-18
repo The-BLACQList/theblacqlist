@@ -377,6 +377,6 @@
 | [394](394-fill-card-all-page-types.md) | Fill card on every page type except jobs and events (392 showed it on business and creator only) | V1.5 | P1 | 392 | PR open | Found setting up the 392 Preview walk |
 | [395](395-editor-todo-first.md) | Editor To Do First: no tabs; edit page opens on Still to Fill cards, the rest folds into Everything Else | V1.5 | P1 | none | Planned | Founder 18 Dec workshop; flag FEATURE_EDIT_TODO_FIRST |
 | [396](396-import-more-pages.md) | Import reads the home page plus up to 4 same-host pages (about, services, menu, contact…) | V1.5 | P1 | 390–392 | Merged #624 `2f31ee12` | Founder 18 Dec; flag FEATURE_IMPORT_FULL_FILL |
-| [397](397-import-ai-fill.md) | Import AI fill: services, text hours, tagline, founded, price range, FAQs, search text, main button; all plans | V1.5 | P1 | 396 | PR open | Founder 18 Dec: AI drafts on all plans |
-| [398](398-import-review-new-fields.md) | Import review rows and saves for the new fields, logo as logo, meter preview | V1.5 | P1 | 397 | Planned | Founder 18 Dec |
+| [397](397-import-ai-fill.md) | Import AI fill: services, text hours, tagline, founded, price range, FAQs, search text, main button; all plans | V1.5 | P1 | 396 | Merged #625 `f09da915` | Founder 18 Dec: AI drafts on all plans |
+| [398](398-import-review-new-fields.md) | Import review rows and saves for the new fields, logo as logo, meter preview | V1.5 | P1 | 397 | Built, PR open | Founder 18 Dec |
 | [399](399-import-kept-for-upgrade.md) | Kept for After Upgrade: over-plan finds held in import_held, one-tap add after upgrade | V1.5 | P1 | 398 (migration) | Planned | Founder 18 Dec: save for after upgrade |
