@@ -79,6 +79,11 @@ interface Api {
   register: (id: string, entry: Omit<Entry, 'snapshot'>) => () => void
   refresh: () => void
   saveAll: (opts?: SaveAllOptions) => Promise<boolean>
+  /**
+   * Ticket 400: saves one card even when nothing in it changed, so sample
+   * values (the Hours card's starting week) can be saved as they are.
+   */
+  saveOne: (id: string) => Promise<boolean>
   hasChanges: () => boolean
   /** Callback ref for the save bar, so focused fields can clear it. */
   setBar: (el: HTMLDivElement | null) => void
@@ -208,12 +213,14 @@ export function ProfileSaveProvider({ live, rootRef, reveal, children }: Provide
   const running = useRef<Promise<boolean> | null>(null)
   const failure = useRef<Failure | null>(null)
 
-  const saveAll = useCallback<Api['saveAll']>(
-    ({ focus = true } = {}) => {
+  // Saves the given cards one after another. saveAll passes the changed ones;
+  // saveOne (ticket 400) passes one card whether or not it changed.
+  const runSave = useCallback(
+    (pick: () => [string, Entry][], { focus = true }: SaveAllOptions = {}): Promise<boolean> => {
       if (running.current) return running.current
       const run = (async (): Promise<boolean> => {
         failure.current = null
-        const dirty = dirtyEntries()
+        const dirty = pick()
         if (dirty.length === 0) return true
 
         for (const [, entry] of dirty) {
@@ -267,7 +274,19 @@ export function ProfileSaveProvider({ live, rootRef, reveal, children }: Provide
       })
       return run
     },
-    [dirtyEntries, refresh]
+    [refresh]
+  )
+
+  const saveAll = useCallback<Api['saveAll']>((opts) => runSave(dirtyEntries, opts), [runSave, dirtyEntries])
+
+  const saveOne = useCallback<Api['saveOne']>(
+    (id) =>
+      runSave(() => {
+        const entry = entries.current.get(id)
+        const form = entry?.getForm()
+        return entry && form?.isConnected ? [[id, entry]] : []
+      }),
+    [runSave]
   )
 
   const hasChanges = useCallback(() => dirtyEntries().length > 0, [dirtyEntries])
@@ -321,8 +340,8 @@ export function ProfileSaveProvider({ live, rootRef, reveal, children }: Provide
   }
 
   const api = useMemo<Api>(
-    () => ({ live, register, refresh, saveAll, hasChanges, setBar }),
-    [live, register, refresh, saveAll, hasChanges, setBar]
+    () => ({ live, register, refresh, saveAll, saveOne, hasChanges, setBar }),
+    [live, register, refresh, saveAll, saveOne, hasChanges, setBar]
   )
   const status = useMemo<Status>(
     () => ({ dirtyCount: dirtyIds.length, dirtyIds, saving, result }),
@@ -461,6 +480,11 @@ interface SectionSave<S> {
   /** True inside the profile editor: hide the card's own Save and "Saved." note. */
   collective: boolean
   formProps: ComponentPropsWithRef<'form'> & { 'data-profile-save'?: string }
+  /**
+   * Ticket 400: inside the profile editor, saves this card even when nothing
+   * changed. Undefined outside it, where the card's own Save button works.
+   */
+  saveNow?: () => void
 }
 
 /**
@@ -534,6 +558,7 @@ export function useSectionSave<S extends object>({
       },
       'data-profile-save': '',
     },
+    saveNow: () => void api.saveOne(id),
   }
 }
 
