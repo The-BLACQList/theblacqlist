@@ -13,7 +13,8 @@ import { fillFoundCounts, importOutcome, importSurface, type ReadEnd } from '@/l
 import type { SiteFindings } from '@/lib/import/read-site'
 import type { FoundButton } from '@/lib/import/bookingLinks'
 import { loadOwnerNames } from '@/lib/ai/ownerName'
-import { EMPTY_SITE_FILL, hasFillRows, withPrecedence, type SiteFill } from '@/lib/ai/siteFill'
+import { EMPTY_SITE_FILL, hasFillRows, withPrecedence, type SiteFill, type SiteFillService } from '@/lib/ai/siteFill'
+import { newFoundServices } from '@/lib/import/fillRows'
 import { generateSiteFill } from '@/lib/ai/siteFillRun'
 import {
   importPhotosFor,
@@ -189,6 +190,70 @@ export async function readMySiteAction(input: {
   const fill = await fillFor(owned, result.findings, result.mainButton ?? null)
   track({ ok: true }, fillFoundCounts(fill))
   return { ok: true, findings: result.findings, fill, fullFill: true }
+}
+
+export type FindMyServicesResult =
+  | { ok: true; host: string; services: SiteFillService[] }
+  | { ok: false; reason: 'off' | 'no_site' | 'limited' | 'failed' }
+
+function hostOf(url: string): string {
+  try {
+    return new URL(/^https?:\/\//i.test(url) ? url : `https://${url}`).host.replace(/^www\./, '')
+  } catch {
+    return url
+  }
+}
+
+/**
+ * Ticket 401: the Services card reads the page's own saved website for
+ * services, so an owner whose site lists them never types them. Nothing is
+ * saved here; the card adds the ones the owner keeps with addServiceAction.
+ * Same reader, limits and fill pass as readMySiteAction. Behind
+ * FEATURE_IMPORT_FULL_FILL, since the services come from the fill pass.
+ */
+export async function findMyServicesAction(input: { listingId: unknown }): Promise<FindMyServicesResult> {
+  if (!isFeatureEnabled('importFullFill')) return { ok: false, reason: 'off' }
+  const owned = await ownedListing(input?.listingId)
+  if (!owned.ok) return { ok: false, reason: 'failed' }
+
+  const [{ data: details }, { data: have }] = await Promise.all([
+    owned.supabase
+      .from('listing_details_business')
+      .select('website_url')
+      .eq('listing_id', owned.listing.id)
+      .maybeSingle(),
+    owned.supabase.from('services').select('name').eq('listing_id', owned.listing.id),
+  ])
+  const site = (details as { website_url: string | null } | null)?.website_url?.trim()
+  if (!site) return { ok: false, reason: 'no_site' }
+
+  const track = (end: ReadEnd, found?: Record<string, number>) => {
+    const outcome = importOutcome('services', end)
+    return trackServerEvent({
+      ...outcome,
+      properties: found ? { ...outcome.properties, ...found } : outcome.properties,
+      entity_type: 'listing',
+      entity_id: owned.listing.id,
+      user_id: owned.userId,
+    })
+  }
+
+  let result: Awaited<ReturnType<typeof readSiteFor>>
+  try {
+    result = await readSiteFor(owned.userId, site, { morePages: true })
+  } catch (err) {
+    Sentry.captureException(err)
+    track({ ok: false, reason: 'error' })
+    return { ok: false, reason: 'failed' }
+  }
+  if (!result.ok) {
+    track({ ok: false, reason: result.reason })
+    return { ok: false, reason: result.reason === 'busy' ? 'limited' : 'failed' }
+  }
+  const fill = await fillFor(owned, result.findings, result.mainButton ?? null)
+  track({ ok: true }, fillFoundCounts(fill))
+  const haveNames = ((have ?? []) as { name: string }[]).map((r) => r.name)
+  return { ok: true, host: hostOf(site), services: newFoundServices(fill?.services ?? [], haveNames) }
 }
 
 export type ImportMyPhotosResult =

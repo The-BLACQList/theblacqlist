@@ -42,6 +42,7 @@ import { offersGrowth } from '@/lib/stripe/downgrade'
 import { PublishSection } from '@/components/dashboard/PublishSection'
 import { SaveLabelProvider } from '@/components/dashboard/SaveLabel'
 import { StrengthMeter, itemLabel } from './finish/StrengthMeter'
+import { FoundServices } from './finish/FoundServices'
 import { GoogleCard } from './finish/GoogleCard'
 import { FinishSubmit } from './finish/FinishSubmit'
 import { ProfileSaveProvider, SaveBar } from './finish/ProfileSave'
@@ -124,6 +125,8 @@ interface Props {
    * (flag `fillFromSite` on; on a new page, only when step 0 wasn't used).
    */
   fillCard?: boolean
+  /** Ticket 401, FEATURE_IMPORT_FULL_FILL: the Services card reads the page's website for services. */
+  findServices?: boolean
   /** Open the import sheet on load (`?fill=1`, the claim email's link). Edit mode only. */
   openImport?: boolean
 }
@@ -209,6 +212,7 @@ export function PageFinishView({
   whereSold,
   pageLook,
   fillCard = false,
+  findServices = false,
   openImport = false,
 }: Props) {
   const d = data.details
@@ -227,6 +231,8 @@ export function PageFinishView({
   // The sections read their props once, so a saved draft card remounts the
   // section that shows it.
   const [mounts, setMounts] = useState<Mounts>(NO_MOUNTS)
+  // Ticket 401: found services waiting to be added, for the meter's hint.
+  const [waitingServices, setWaitingServices] = useState(0)
   const saved = { ...fromProps }
   for (const key of Object.keys(applied) as (keyof Draft)[]) {
     const a = applied[key]
@@ -361,6 +367,20 @@ export function PageFinishView({
     data.entityType === 'creator' ? creatorChecklistFacts(data) : null,
   ]
   const checklist = computePageChecklist(...checklistArgs)
+  // Ticket 401: the meter counts services once added; until then its hint points at the found ones.
+  const meterChecklist =
+    waitingServices > 0
+      ? {
+          ...checklist,
+          items: checklist.items.map((i) =>
+            i.id === 'service' && !i.passed
+              ? { ...i, hint: `We found ${waitingServices} on your site. Add them in one tap.` }
+              : i
+          ),
+        }
+      : checklist
+  // Ticket 401: only a page with a website and no services yet.
+  const findOnSite = findServices && data.services.length === 0 && !!d?.website_url?.trim()
   const missing = checklist.items.filter((i) => !i.passed).map((i) => itemLabel(i.id, i.label))
 
   const ctaLabel = d?.cta_type ? getCtaLabel(d.cta_type as CTAType, d.cta_label_override) : null
@@ -619,17 +639,28 @@ export function PageFinishView({
     services: (
       <div key={`services-${mounts.services}`} className="flex flex-col gap-4">
         <div className="rounded-xl border border-charcoal/10 bg-white">
-          <div className="border-b border-charcoal/8 px-5 py-4">
+          <div className={findOnSite ? 'px-5 py-4' : 'border-b border-charcoal/8 px-5 py-4'}>
             <h2 className="font-headline text-base text-brand-black">Services and Offerings</h2>
             <p className="mt-0.5 font-body text-xs text-charcoal-soft">
               What you offer: services, products, or classes.
             </p>
           </div>
-          <div className="px-5 py-4">
-            <OfferingsList services={data.services} listingId={data.id} aiHelp={offeringHelp} />
-          </div>
+          {!findOnSite && (
+            <div className="px-5 py-4">
+              <OfferingsList services={data.services} listingId={data.id} aiHelp={offeringHelp} />
+            </div>
+          )}
         </div>
-        <AddOfferingForm listingId={data.id} aiHelp={offeringHelp} />
+        {findOnSite && d?.website_url ? (
+          <FoundServices
+            listingId={data.id}
+            websiteUrl={d.website_url}
+            form={<AddOfferingForm listingId={data.id} aiHelp={offeringHelp} />}
+            onWaiting={setWaitingServices}
+          />
+        ) : (
+          <AddOfferingForm listingId={data.id} aiHelp={offeringHelp} />
+        )}
       </div>
     ),
     role:
@@ -823,7 +854,7 @@ export function PageFinishView({
               />
             )}
 
-            <StrengthMeter checklist={checklist} showSection={reveal} />
+            <StrengthMeter checklist={meterChecklist} showSection={reveal} />
 
             {onboardingDrafts && (
               <OnboardingDrafts

@@ -1,4 +1,4 @@
-import type { SiteFill } from '@/lib/ai/siteFill'
+import type { SiteFill, SiteFillService } from '@/lib/ai/siteFill'
 import type { SiteFindings } from '@/lib/import/read-site'
 import { getCtaLabel, type CTAType } from '@/types'
 import { importRows, type ImportOptions, type ImportRow, type PageNow } from './ownerImport'
@@ -17,6 +17,19 @@ import { importRows, type ImportOptions, type ImportRow, type PageNow } from './
 const blank = (v: string | null | undefined): boolean => !v || !v.trim()
 const norm = (v: string | null | undefined): string => (v ?? '').trim().toLowerCase().replace(/\s+/g, ' ')
 const same = (a: string | null | undefined, b: string | null | undefined): boolean => norm(a) === norm(b)
+
+/** A found service the page doesn't already have, by name (case and spacing ignored). */
+export function serviceIsNew(name: string, haveNames: readonly string[]): boolean {
+  return !haveNames.some((n) => same(n, name))
+}
+
+/** Ticket 401: the found services the page doesn't have yet, in site order. */
+export function newFoundServices(
+  found: readonly SiteFillService[],
+  haveNames: readonly string[]
+): SiteFillService[] {
+  return found.filter((s) => serviceIsNew(s.name, haveNames))
+}
 
 /** Drafted rows say so, since the owner hasn't written them. */
 export const DRAFTED_NOTE = 'Drafted from your site. Check it before you bring it in.'
@@ -134,7 +147,7 @@ export function fillRows(f: SiteFindings, fill: SiteFill | null, now: PageNow, o
 
   const haveServices = now.serviceNames ?? []
   fill.services.forEach((s, i) => {
-    if (haveServices.some((n) => same(n, s.name))) return
+    if (!serviceIsNew(s.name, haveServices)) return
     add({
       key: `service:${i}`,
       kind: 'service',

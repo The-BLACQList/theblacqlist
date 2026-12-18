@@ -421,6 +421,7 @@ export default async function EditPage({ params, searchParams }: Props) {
         data={data}
         mode="edit"
         fillCard={isFeatureEnabled('fillFromSite')}
+        findServices={isFeatureEnabled('importFullFill')}
         openImport={fill === '1'}
         storageUrl={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public`}
         writingHelp={writingHelp}
