@@ -415,7 +415,7 @@ function SuggestedPhotos({
           These Look Like Your Real Item
         </h3>
         <p className="font-body text-xs text-charcoal-soft">
-          From your import. Tick each photo that is real, then move them in one step.
+          From your import. Check each photo that is real, then move them in one step.
         </p>
       </div>
       <ul className="space-y-2">
