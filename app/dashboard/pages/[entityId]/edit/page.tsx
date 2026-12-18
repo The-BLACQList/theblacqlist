@@ -21,6 +21,7 @@ import { PublishSection } from '@/components/dashboard/PublishSection'
 import { isEventOver } from '@/lib/events/eventOver'
 import { loadFinishData } from '@/lib/listings/finishData'
 import { PageFinishView } from '@/components/listings/PageFinishView'
+import { loadHeldFinds } from '@/lib/import/heldServer'
 import { getWritingAllowance } from '@/lib/ai/allowance'
 import { loadOpenSuggestions } from '@/lib/ai/openSuggestions'
 import { growthIsOpen, offerPremiumTo, premiumIsOpen } from '@/lib/marketplace/entitlements'
@@ -287,6 +288,7 @@ export default async function EditPage({ params, searchParams }: Props) {
     premiumForDeals,
     whereSold,
     pageLook,
+    heldFinds,
   ] = await Promise.all([
     loadFinishData(supabase, listing.id, owner.user.id),
     getWritingAllowance(listing.id, listing.tier),
@@ -332,6 +334,8 @@ export default async function EditPage({ params, searchParams }: Props) {
     // Page Look picker (ticket 325): wherever the full page can show. null
     // hides it (events and jobs, or the read failed).
     fullPageOn ? loadPageLookPanel(supabase, listing.id) : Promise.resolve(null),
+    // Ticket 399: what the import kept for after an upgrade. [] hides the card.
+    isFeatureEnabled('importFullFill') ? loadHeldFinds(listing.id) : Promise.resolve([]),
   ])
   if (!data) notFound()
   // Writing help sits inside the fields (ticket 138). Off means the switch is
@@ -422,6 +426,7 @@ export default async function EditPage({ params, searchParams }: Props) {
         mode="edit"
         fillCard={isFeatureEnabled('fillFromSite')}
         findServices={isFeatureEnabled('importFullFill')}
+        heldFinds={heldFinds}
         openImport={fill === '1'}
         storageUrl={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public`}
         writingHelp={writingHelp}

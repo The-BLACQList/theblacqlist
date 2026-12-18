@@ -101,6 +101,8 @@ export interface ImportRow {
   kind?: ImportRowKind
   /** Logo only: the image to show beside the row. */
   imageUrl?: string
+  /** About only: the whole text when the plan's limit shortened it (ticket 399 keeps it). */
+  full?: string
 }
 
 export const SOCIAL_FIELDS: Record<SocialKey, string> = {
@@ -182,6 +184,7 @@ export function importRows(f: SiteFindings, now: PageNow, opts: ImportOptions): 
           about.length < f.about.trim().length && opts.aboutLimit !== null
             ? `Shortened to fit your plan’s ${opts.aboutLimit} characters.`
             : null,
+        ...(about.length < f.about.trim().length ? { full: f.about.trim() } : {}),
       })
     }
   }
@@ -283,6 +286,7 @@ export function withAboutDraft(
       text.length < draft.trim().length && aboutLimit !== null
         ? `Shortened to fit your plan’s ${aboutLimit} characters.`
         : null,
+    ...(text.length < draft.trim().length ? { full: draft.replace(/\r\n?/g, '\n').trim() } : {}),
   }
   const at = rows.findIndex((r) => r.key === 'about')
   if (at >= 0) return rows.map((r, i) => (i === at ? row : r))
