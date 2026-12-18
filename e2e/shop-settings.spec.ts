@@ -183,6 +183,23 @@ test.describe('shop settings', () => {
     await expect(page.getByTestId('storefront-away')).toHaveCount(0)
   })
 
+  test('a slow link tap on Shop Home shows the gold bar and Loading at once', async ({ page }) => {
+    // Founder walk 2026-12-18: Continue Setup showed nothing while the next page
+    // loaded. Hold the next page so the tap is slow on purpose, prefetch too.
+    await page.goto(`/dashboard/shop?listing=${listingId}`)
+    await page.route(/\/dashboard\/products\/new/, async (route) => {
+      await new Promise((r) => setTimeout(r, 2_500))
+      await route.continue()
+    })
+    await page.getByTestId('shop-add-product').click()
+    const pending = page.locator('[data-nav-pending]')
+    await expect(pending).toBeVisible({ timeout: 1_000 })
+    await expect(pending.getByRole('status')).toHaveText('Loading')
+    await page.waitForURL(/\/dashboard\/products\/new/, { timeout: 30_000 })
+    await expect(pending).toHaveCount(0)
+    await page.unroute(/\/dashboard\/products\/new/)
+  })
+
   test('Vacation Mode on shows on Shop Home and the storefront, then off', async ({ page }) => {
     await page.goto(settingsUrl())
     const on = page.getByTestId('settings-vacation-on')
