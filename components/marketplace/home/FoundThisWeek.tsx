@@ -86,15 +86,17 @@ export function FoundThisWeek({ shops, className }: { shops: FoundShop[]; classN
           ).map(([dir, label, Icon]) => {
             const to = current + dir
             const canGo = 0 <= to && to < shops.length
+            // aria-disabled, not disabled: a disabled button drops keyboard
+            // focus the moment Next reaches the last slide.
             return (
               <button
                 key={label}
                 type="button"
                 aria-label={label}
-                disabled={!canGo}
-                onClick={() => go(to)}
+                aria-disabled={!canGo}
+                onClick={() => canGo && go(to)}
                 className={cn(
-                  'inline-flex size-11 items-center justify-center rounded-full border-[1.5px] border-brand-black text-brand-black hover:bg-brand-black hover:text-white disabled:border-charcoal/20 disabled:text-charcoal/30 disabled:hover:bg-transparent',
+                  'inline-flex size-11 items-center justify-center rounded-full border-[1.5px] border-brand-black text-brand-black hover:bg-brand-black hover:text-white aria-disabled:cursor-default aria-disabled:border-charcoal/20 aria-disabled:text-charcoal/30 aria-disabled:hover:bg-transparent',
                   focusRing
                 )}
               >

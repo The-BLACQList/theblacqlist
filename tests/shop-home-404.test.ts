@@ -113,7 +113,7 @@ describe('the page', () => {
   })
 
   it('puts the carousel in 8 of 12 columns beside the side list, which goes full width alone', () => {
-    expect(page).toContain('lg:col-span-8')
+    expect(page).toContain("side.length > 0 ? 'lg:col-span-8' : 'lg:col-span-12'")
     expect(page).toContain("carousel ? 'lg:col-span-4' : 'lg:col-span-12'")
   })
 
@@ -137,6 +137,9 @@ describe('the page', () => {
     expect(c).toContain('aria-label={label}')
     expect(c).toContain("behavior: reduce ? 'auto' : 'smooth'")
     expect(c).not.toMatch(/setInterval|autoplay/i)
+    // aria-disabled keeps keyboard focus on Next at the last slide.
+    expect(c).toContain('aria-disabled={!canGo}')
+    expect(c).not.toMatch(/\sdisabled=\{/)
     // Gold only on the dark scrim; the scrim is at least 90% near-black under the words.
     expect(c).toContain('rgba(8,8,10,0.9)')
   })

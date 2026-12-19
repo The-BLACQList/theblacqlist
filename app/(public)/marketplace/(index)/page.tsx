@@ -79,7 +79,7 @@ async function ShopHomePage() {
         <ShopListCard cueReady={cueReady} />
         {(carousel || side.length > 0) && (
           <div className="grid gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
-            {carousel && <FoundThisWeek shops={home.found} className="lg:col-span-8" />}
+            {carousel && <FoundThisWeek shops={home.found} className={side.length > 0 ? 'lg:col-span-8' : 'lg:col-span-12'} />}
             <FoundSideList
               items={side}
               shipsBy={home.featured.shipsBy}
