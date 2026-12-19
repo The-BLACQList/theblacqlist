@@ -353,9 +353,12 @@ describe('the route', () => {
     expect(loader).toContain('PURCHASABLE_PRODUCTS_VIEW')
   })
 
-  it('keeps the map off phones and never flies', () => {
-    expect(read('components/marketplace/product/StoresMap.tsx')).toContain('(min-width: 1024px)')
-    expect(read('components/marketplace/product/StoresMapCanvas.tsx')).not.toMatch(/flyTo|easeTo/)
+  // 406 moved the map to components/marketplace/map and put it on phones too,
+  // loaded only when it scrolls near the screen.
+  it('loads the map lazily and never flies', () => {
+    expect(read('components/marketplace/product/ProductWhereToBuy.tsx')).toContain('<ProductMap')
+    expect(read('components/marketplace/map/ProductMap.tsx')).toContain('IntersectionObserver')
+    expect(read('components/marketplace/map/ProductMapCanvas.tsx')).not.toMatch(/flyTo|easeTo/)
   })
 
   it('keeps client modules off the server-only stockists module', () => {

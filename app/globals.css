@@ -366,6 +366,49 @@
   }
 }
 
+/* ─── Product map: store pins (ticket 406) ──────────────────────────────────
+   Round 8b (founder 2026-12-18): one teardrop per store, the plain size. The
+   shopper's stores are ink with a white dot; other stores are white with an
+   ink edge and dot. Selecting keeps the size and shows the name tag, with a
+   gold edge, so it never shows by colour alone. */
+.blacq-store-pin .blacq-pin-body {
+  width: 34px;
+  height: 42px;
+}
+.blacq-store-pin-mine .blacq-pin-shape path {
+  fill: var(--color-ink);
+}
+.blacq-store-pin-other .blacq-pin-shape path {
+  fill: #fff;
+  stroke: var(--color-ink);
+  stroke-width: 2.5;
+}
+.blacq-store-pin-dot {
+  position: absolute;
+  left: 50%;
+  top: 38.9%;
+  transform: translate(-50%, -50%);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #fff;
+}
+.blacq-store-pin-other .blacq-store-pin-dot {
+  background: var(--color-ink);
+}
+.blacq-store-pin.blacq-pin-selected .blacq-pin-shape path {
+  stroke: var(--color-gold);
+  stroke-width: 3;
+}
+.blacq-store-pin:not(.blacq-pin-selected) .blacq-pin-name {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .blacq-store-pin .blacq-pin-body {
+    transition: none;
+  }
+}
+
 /* Preview card (maplibre popup). Scoped to our own wrapper class. */
 .blacq-map-popup-wrap .maplibregl-popup-content {
   padding: 0;
