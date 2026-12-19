@@ -20,7 +20,7 @@ export default function ShopMyListPage() {
   if (!isFeatureEnabled('marketplaceOpen') || !isFeatureEnabled('aiAssistant')) notFound()
   return (
     <div className="min-h-screen bg-cream">
-      <div className="mx-auto max-w-3xl px-4 py-6 md:px-6 md:py-8">
+      <div className="mx-auto max-w-6xl px-4 py-6 md:px-6 md:py-8">
         <nav aria-label="Breadcrumb" className="mb-4">
           <ol className="flex flex-wrap items-center gap-1.5 font-body text-sm text-charcoal-soft">
             <li>

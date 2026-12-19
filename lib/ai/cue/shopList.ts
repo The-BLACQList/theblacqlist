@@ -55,9 +55,21 @@ export interface ListShop {
 }
 
 export type ListTag =
-  | { kind: 'in_your_stores'; storeId: string; brandUpdatedAt: string | null }
+  | {
+      kind: 'in_your_stores'
+      storeId: string
+      brandUpdatedAt: string | null
+      /** The stockist row, for Tell Us It's Not There (407). */
+      stockistId?: string
+      reportedAt?: string | null
+    }
   | { kind: 'ships' }
-  | { kind: 'near_you'; miles: number }
+  | {
+      kind: 'near_you'
+      miles: number
+      /** The shop's point, for its pin on the map (407). */
+      point?: LatLng
+    }
 
 /** A product as the list page and Cue see it. Public fields only. */
 export interface ListProduct {
@@ -89,6 +101,8 @@ export interface CatalogItem {
   otherWords: ReadonlySet<string>
   /** Approved stockists at active stores: store id → brand_updated_at. */
   stockists: ReadonlyMap<string, string | null>
+  /** The same stockists' rows: store id → row id and report date (407). */
+  stockistRows?: ReadonlyMap<string, { id: string; reportedAt: string | null }>
   /** Seller items with pickup: the shop's point. */
   pickupPoint: LatLng | null
   pickup: boolean
@@ -193,13 +207,19 @@ const TAG_RANK: Record<ListTag['kind'], number> = { in_your_stores: 0, ships: 1,
 export function tagsFor(item: CatalogItem, ctx: MatchContext): ListTag[] {
   const tags: ListTag[] = []
   for (const [storeId, updated] of item.stockists) {
-    if (ctx.storeIds.has(storeId)) tags.push({ kind: 'in_your_stores', storeId, brandUpdatedAt: updated })
+    if (!ctx.storeIds.has(storeId)) continue
+    const row = item.stockistRows?.get(storeId)
+    tags.push(
+      row
+        ? { kind: 'in_your_stores', storeId, brandUpdatedAt: updated, stockistId: row.id, reportedAt: row.reportedAt }
+        : { kind: 'in_your_stores', storeId, brandUpdatedAt: updated }
+    )
   }
   const p = item.product
   if (p.kind === 'seller' && (p.how === 'ships' || p.how === 'download')) tags.push({ kind: 'ships' })
   if (p.kind === 'seller' && item.pickup && item.pickupPoint && ctx.point) {
     const miles = distanceMiles(ctx.point, item.pickupPoint)
-    if (miles <= NEAR_MILES) tags.push({ kind: 'near_you', miles: Math.round(miles * 10) / 10 })
+    if (miles <= NEAR_MILES) tags.push({ kind: 'near_you', miles: Math.round(miles * 10) / 10, point: item.pickupPoint })
   }
   return tags.sort((a, b) => TAG_RANK[a.kind] - TAG_RANK[b.kind])
 }
@@ -305,6 +325,9 @@ export function searchCatalog(
 
 export type ListGroup = 'stores' | 'ships' | 'near' | 'open'
 
+/** The page's group order (407, round 8b): the stops first, then what ships, then what we don't have. */
+export const LIST_GROUP_ORDER: readonly ListGroup[] = ['stores', 'near', 'ships', 'open']
+
 /** The product a row shows now: its pick for a choice row, else its swap index. */
 export function currentProduct(row: ListRow, pick: number | undefined): ListProduct | null {
   if (row.status === 'matched') return row.options[(pick ?? 0) % row.options.length] ?? null
@@ -378,15 +401,62 @@ export function groupCounts(g: GroupedList): { stores: number; ships: number; ne
   }
 }
 
-/** "1 at your stores · 2 ship to you · 1 nearby · 2 still open". Empty groups drop out. */
+/** Stores and shops to stop at: one per In Your Stores block, one per Near You shop. */
+export function stopCount(g: GroupedList): number {
+  return g.stores.length + nearStops(g.near).length
+}
+
+/**
+ * "5 of 6 Found · 2 Stops Near You · 4 Can Ship to You" (407). The found
+ * part always shows; stops and ships drop out at 0. Stops count stores, not
+ * items.
+ */
 export function summaryLine(g: GroupedList): string {
   const c = groupCounts(g)
-  const parts: string[] = []
-  if (c.stores) parts.push(`${c.stores} at your stores`)
-  if (c.ships) parts.push(`${c.ships} ${c.ships === 1 ? 'ships' : 'ship'} to you`)
-  if (c.near) parts.push(`${c.near} nearby`)
-  if (c.open) parts.push(`${c.open} still open`)
+  const total = c.stores + c.ships + c.near + c.open
+  const stops = stopCount(g)
+  const parts = [`${total - c.open} of ${total} Found`]
+  if (stops) parts.push(`${stops} ${stops === 1 ? 'Stop' : 'Stops'} Near You`)
+  if (c.ships) parts.push(`${c.ships} Can Ship to You`)
   return parts.join(' · ')
+}
+
+/** We Don't Have These Yet shows this many rows before "Show N More". */
+export const OPEN_VISIBLE = 2
+
+/** The open rows to draw, and how many wait behind Show N More. */
+export function openShown<T>(rows: readonly T[], expanded: boolean): { shown: T[]; more: number } {
+  if (expanded || rows.length <= OPEN_VISIBLE) return { shown: [...rows], more: 0 }
+  return { shown: rows.slice(0, OPEN_VISIBLE), more: rows.length - OPEN_VISIBLE }
+}
+
+/** One Near You shop and the list items it has. */
+export interface NearStop {
+  shop: ListShop
+  miles: number | null
+  point: LatLng | null
+  items: PlacedItem[]
+}
+
+/**
+ * Near You by shop, in the 406 order: the fewest stops first (the shop with
+ * the most items leads), nearer on a tie. Each item has one shop, so this is
+ * the same as 406's greedy cover.
+ */
+export function nearStops(items: readonly PlacedItem[]): NearStop[] {
+  const byShop = new Map<string, NearStop>()
+  for (const item of items) {
+    const shop = item.product.shop
+    if (!shop) continue
+    const tag = bestTag(item.product)
+    const near = tag?.kind === 'near_you' ? tag : null
+    const stop = byShop.get(shop.id) ?? { shop, miles: near?.miles ?? null, point: near?.point ?? null, items: [] }
+    stop.items.push(item)
+    byShop.set(shop.id, stop)
+  }
+  return [...byShop.values()].sort(
+    (a, b) => b.items.length - a.items.length || (a.miles ?? Infinity) - (b.miles ?? Infinity) || a.shop.name.localeCompare(b.shop.name)
+  )
 }
 
 /** "2 shops · one cart, one payment" */

@@ -208,7 +208,8 @@ export const SHOP_REPLY_NAMES: readonly string[] = [
   'Pick Your Stores',
   'In Your Stores',
   'Near You',
-  'Still Open',
+  'We Don’t Have These Yet',
+  'Tell Us It’s Not There',
   'Add These',
   'Suggest a Brand',
 ]
