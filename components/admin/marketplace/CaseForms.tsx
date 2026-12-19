@@ -1,12 +1,13 @@
 'use client'
 
-import { useState, type ComponentProps } from 'react'
+import { useEffect, useRef, useState, type ComponentProps } from 'react'
 
 import {
   adminRefundAction,
   decideCaseAction,
   resetDownloadsAction,
   submitEvidenceAction,
+  type AdminCaseState,
 } from '@/lib/actions/admin/shopCases'
 import { ActionForm, INPUT, LABEL, RefundFields } from '@/components/marketplace/orders/ProtectionForms'
 
@@ -17,6 +18,43 @@ type FormAction = ComponentProps<typeof ActionForm>['action']
 // The admin actions return { ok: false, error } where the shared form reads
 // { error }; the shapes line up at run time.
 const as = (a: unknown) => a as FormAction
+
+// A decision closes the case, so the page re-renders without its card and the
+// form's own status line goes with it. The result goes to CaseFlash at the top
+// of the page instead, which stays (piece 5, as on Product Review).
+const FLASH_EVENT = 'shop-case-done'
+
+async function decideAndAnnounce(prev: AdminCaseState, fd: FormData): Promise<AdminCaseState> {
+  const state = await decideCaseAction(prev, fd)
+  if (state?.ok && typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(FLASH_EVENT, { detail: state.message }))
+  }
+  return state
+}
+
+export function CaseFlash() {
+  const [message, setMessage] = useState<string | null>(null)
+  const ref = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    const onDone = (e: Event) => setMessage((e as CustomEvent<string>).detail)
+    window.addEventListener(FLASH_EVENT, onDone)
+    return () => window.removeEventListener(FLASH_EVENT, onDone)
+  }, [])
+  useEffect(() => {
+    if (message) ref.current?.scrollIntoView({ block: 'nearest' })
+  }, [message])
+  if (!message) return null
+  return (
+    <p
+      ref={ref}
+      role="status"
+      className="scroll-mt-24 rounded-lg bg-green-50 px-4 py-3 font-body text-sm text-green-800"
+      data-testid="case-flash"
+    >
+      {message}
+    </p>
+  )
+}
 
 function WhoPays() {
   return (
@@ -34,7 +72,7 @@ export function DecideCaseForm({ caseId, leftCents, cancel }: { caseId: string; 
   const [decision, setDecision] = useState<'refund' | 'no_refund'>('refund')
   return (
     <ActionForm
-      action={as(decideCaseAction)}
+      action={as(decideAndAnnounce)}
       hidden={{ case_id: caseId }}
       submit={decision === 'refund' ? 'Refund and Close' : 'Close Without a Refund'}
       confirm="Send this decision? Both sides are emailed and it can't be undone."
