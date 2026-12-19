@@ -12,6 +12,7 @@ import { PUBLIC_REF_PATTERN } from '@/lib/marketplace/orders/publicRef'
 import { createServiceClient } from '@/lib/supabase/server'
 import {
   AdminRefundForm,
+  CaseFlash,
   DecideCaseForm,
   ResetDownloadsForm,
   SubmitEvidenceForm,
@@ -160,6 +161,8 @@ export default async function AdminShopCasesPage({ searchParams }: { searchParam
           open request or dispute.
         </p>
       </div>
+
+      <CaseFlash />
 
       <section aria-labelledby="decide-heading" className="space-y-3">
         <h2 id="decide-heading" className={H2}>
