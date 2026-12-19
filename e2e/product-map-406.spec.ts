@@ -6,7 +6,7 @@ import { createClient } from '@supabase/supabase-js'
  *
  *   1. Phone: the map shows under the store rows, a pin opens the bottom
  *      sheet, × closes it and focus goes back to the pin.
- *   2. Desktop: the pin opens the card over the map; Escape closes it and
+ *   2. Desktop: the pin opens the card under the map; Escape closes it and
  *      focus goes back to the pin.
  *   3. Neither width scrolls sideways.
  *
@@ -84,12 +84,13 @@ test.describe('product map (406)', () => {
     await expect(pin).toHaveAttribute('aria-pressed', 'false')
   })
 
-  test('desktop: pin opens the card over the map, Escape returns focus', async ({ page }) => {
+  test('desktop: pin opens the card under the map, Escape returns focus', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 })
-    const { map, pin } = await openMap(page)
+    const { pin } = await openMap(page)
 
     await pin.click()
-    const card = map.getByRole('dialog')
+    // The product page's map column is narrow, so the card sits under the map.
+    const card = page.getByTestId('product-map').getByRole('dialog')
     await expect(card).toBeVisible()
     await expect(card.getByRole('link', { name: 'Directions' })).toBeVisible()
     await noSideScroll(page)

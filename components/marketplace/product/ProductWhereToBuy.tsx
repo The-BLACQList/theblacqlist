@@ -571,6 +571,7 @@ export function ProductWhereToBuy(props: ProductWhereToBuyProps) {
             stockNote={false}
             className="lg:sticky lg:top-24 lg:self-start"
             mapClassName="h-[260px] lg:h-[420px]"
+            sheetPlacement="below"
           />
         </div>
       )}

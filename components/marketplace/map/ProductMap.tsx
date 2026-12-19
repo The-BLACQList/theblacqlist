@@ -63,9 +63,21 @@ export interface ProductMapProps {
   className?: string
   /** The map box's size and stickiness. */
   mapClassName?: string
+  /**
+   * From 1024px, where the store card sits: over the map's lower left, or
+   * under it when the map is too narrow for a card not to cover the pins.
+   */
+  sheetPlacement?: 'over' | 'below'
 }
 
-export function ProductMap({ stores, onAdd, stockNote = true, className = '', mapClassName = 'h-[300px]' }: ProductMapProps) {
+export function ProductMap({
+  stores,
+  onAdd,
+  stockNote = true,
+  className = '',
+  mapClassName = 'h-[300px]',
+  sheetPlacement = 'over',
+}: ProductMapProps) {
   const mine = useMyStores()
   const wide = useWide()
   const pickedIds = useMemo(() => mine.stores.map((s) => s.id), [mine.stores])
@@ -134,8 +146,13 @@ export function ProductMap({ stores, onAdd, stockNote = true, className = '', ma
         ) : (
           <div className="h-full w-full bg-[#f5f5f7]" />
         )}
-        {wide && <StoreSheet store={selected} wide onClose={close} returnFocus={returnFocus} onAdd={onAdd} />}
+        {wide && sheetPlacement === 'over' && (
+          <StoreSheet store={selected} wide onClose={close} returnFocus={returnFocus} onAdd={onAdd} />
+        )}
       </div>
+      {wide && sheetPlacement === 'below' && (
+        <StoreSheet store={selected} wide placement="below" onClose={close} returnFocus={returnFocus} onAdd={onAdd} />
+      )}
       {!wide && <StoreSheet store={selected} wide={false} onClose={close} returnFocus={returnFocus} onAdd={onAdd} />}
 
       <p className="mt-2 font-body text-xs text-charcoal-soft">{MAP_COPY.rule}</p>

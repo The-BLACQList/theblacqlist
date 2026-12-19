@@ -13,7 +13,9 @@ import { MAP_COPY } from './copy'
 
 // Ticket 406: a store's sheet. On a phone it is a bottom sheet (Radix Dialog:
 // focus trap, Escape and ×); from 1024px it is a card over the map's lower
-// left, so the map stays in view. Either way focus goes back to the pin.
+// left, so the map stays in view, or right under a narrow map (the product
+// page's 380px column), where a card would cover the pins. Either way focus
+// goes back to the pin.
 
 export type AddItem = (item: MapItem) => Promise<void>
 
@@ -202,15 +204,18 @@ export interface StoreSheetProps {
   store: PlacedStore | null
   /** 1024px and up: a card over the map instead of a bottom sheet. */
   wide: boolean
+  /** Where the wide card sits: over the map's lower left, or under the map. */
+  placement?: 'over' | 'below'
   onClose: () => void
   /** Focus goes back here when the sheet closes (the store's pin). */
   returnFocus: () => void
   onAdd?: AddItem
 }
 
-export function StoreSheet({ store, wide, onClose, returnFocus, onAdd }: StoreSheetProps) {
+export function StoreSheet({ store, wide, placement = 'over', onClose, returnFocus, onAdd }: StoreSheetProps) {
   const titleId = useId()
   const cardRef = useRef<HTMLDivElement>(null)
+  const sheetRef = useRef<HTMLDivElement>(null)
   const storeId = store?.id ?? null
 
   // The card: focus moves in when a store opens; Escape closes it.
@@ -236,7 +241,11 @@ export function StoreSheet({ store, wide, onClose, returnFocus, onAdd }: StoreSh
         aria-modal="false"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="absolute bottom-3 left-3 z-10 max-h-[calc(100%-1.5rem)] w-[340px] max-w-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl bg-white p-4 shadow-xl ring-1 ring-charcoal/10 focus:outline-none"
+        className={
+          placement === 'over'
+            ? 'absolute bottom-3 left-3 z-10 max-h-[calc(100%-1.5rem)] w-[340px] max-w-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl bg-white p-4 shadow-xl ring-1 ring-charcoal/10 focus:outline-none'
+            : 'relative mt-3 rounded-2xl bg-white p-4 ring-1 ring-charcoal/10 focus:outline-none'
+        }
       >
         <SheetBody store={store} titleId={titleId} onAdd={onAdd} />
         <button
@@ -259,12 +268,19 @@ export function StoreSheet({ store, wide, onClose, returnFocus, onAdd }: StoreSh
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-[60] bg-black/60" />
         <Dialog.Content
+          ref={sheetRef}
           aria-describedby={undefined}
+          // The sheet itself takes focus, not its first button.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault()
+            sheetRef.current?.focus()
+          }}
           onCloseAutoFocus={(e) => {
             e.preventDefault()
             returnFocus()
           }}
-          className="fixed inset-x-0 bottom-0 z-[60] mx-auto max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-xl"
+          tabIndex={-1}
+          className="fixed inset-x-0 bottom-0 z-[60] mx-auto max-h-[85dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-white px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3 shadow-xl focus:outline-none"
         >
           <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-charcoal/20" aria-hidden="true" />
           {store && (
