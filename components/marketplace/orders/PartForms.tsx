@@ -134,7 +134,7 @@ export function MarkShippedForm({ partId }: { partId: string }) {
     <PartForm action={markShippedAction} partId={partId} submit="Mark Shipped"
       pendingLabel="Marking Shipped"
       done="shipped"
-      note="Tapping Mark Shipped emails the shopper your carrier and tracking number."
+      note="Clicking Mark Shipped emails the shopper your carrier and tracking number."
       testId="mark-shipped-form"
     >
       <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">

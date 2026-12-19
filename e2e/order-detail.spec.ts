@@ -177,7 +177,7 @@ test.describe('seller order detail', () => {
     await expect(detail.getByTestId('mark-shipped-form')).toBeVisible()
     // Piece 4 note 4: the seller sees that Mark Shipped emails the shopper.
     await expect(detail.getByTestId('mark-shipped-form-note')).toHaveText(
-      'Tapping Mark Shipped emails the shopper your carrier and tracking number.'
+      'Clicking Mark Shipped emails the shopper your carrier and tracking number.'
     )
     await expect(detail.getByTestId('mark-shipped-form-submit')).toHaveAttribute('aria-describedby', 'mark-shipped-form-note')
     await expect(detail.getByTestId('order-slip')).toHaveAttribute('href', `/packing-slip/${parts.open.id}`)
