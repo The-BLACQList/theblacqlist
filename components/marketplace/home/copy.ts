@@ -42,12 +42,30 @@ export const NEW_ROW = {
   title: 'New in the Shop',
 } as const
 
-export const NEAR_YOU = {
+// Ticket 405: Find It Near You. Replaces Track 3's Shop Near You.
+export const FIND_NEAR = {
   eyebrow: 'Shop Near You',
-  title: 'Find Black-Owned Near You',
-  body: 'Pick the stores you shop at and we show which brands they carry. Or open the map to find shops, farms and markets wherever you are.',
+  title: 'Find It Near You',
+  /** Chips measured from the shopper's stores. */
+  chipsYours: 'Stocked Near You:',
+  /** No stores picked: the newest rows anywhere, and the label says so. */
+  chipsAnywhere: 'Stocked in Stores:',
+  anywhereNote: 'Pick your stores to see what is on their shelves near you.',
+  showing: 'Showing Stores For',
+  yourStore: 'Your Store',
+  directions: 'Directions',
+  notThere: 'Tell Us It’s Not There',
+  sending: 'Sending…',
+  failed: 'We couldn’t send that. Try again.',
+  shipsTitle: 'Ships to You',
+  addToCart: 'Add to Cart',
+  adding: 'Adding…',
+  added: 'Added',
+  addFailed: 'We couldn’t add that. Try again.',
+  chooseOptions: 'Choose Options',
+  emptyTitle: 'No Stock Lists Near You Yet.',
+  emptyBody: 'Pick the stores you shop at and we show what they carry. Know a store we should list? Tell us.',
   stores: 'Pick Your Stores',
-  map: 'Open the Map',
 } as const
 
 export const MAKERS_ROW = {

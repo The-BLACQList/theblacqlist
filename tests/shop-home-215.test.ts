@@ -318,7 +318,7 @@ describe('the Shop home is behind FEATURE_MARKETPLACE_OPEN', () => {
       'shop-row-new',
       'shop-row-shops',
       'shop-row-stores',
-      '<ShopNearYou',
+      '<FindItNearYou',
       '<MakersByCity',
     ]
     const at = order.map((s) => page.indexOf(s))

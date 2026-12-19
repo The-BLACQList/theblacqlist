@@ -87,6 +87,7 @@ export const WHERE_COPY = {
 export const SUGGEST_STORE_COPY = {
   title: 'Suggest a Store',
   intro: (product: string) => `Tell us a store that carries ${product}.`,
+  introAny: 'Tell us a store near you that carries a brand you love.',
   name: 'Store Name',
   where: 'Where Is It',
   whereHint: 'The street, or the city and state.',

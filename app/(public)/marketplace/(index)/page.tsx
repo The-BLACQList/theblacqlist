@@ -17,7 +17,7 @@ import { FoundSideList } from '@/components/marketplace/home/FoundSideList'
 import { FoundThisWeek } from '@/components/marketplace/home/FoundThisWeek'
 import { KeepShopping } from '@/components/marketplace/home/KeepShopping'
 import { MakersByCity } from '@/components/marketplace/home/MakersByCity'
-import { ShopNearYou } from '@/components/marketplace/home/ShopNearYou'
+import { FindItNearYou } from '@/components/marketplace/home/FindItNearYou'
 import { ShopItemCard } from '@/components/marketplace/home/ShopItemCard'
 import { ShopListCard } from '@/components/marketplace/home/ShopListCard'
 import { ShopRow } from '@/components/marketplace/home/ShopRow'
@@ -25,6 +25,7 @@ import { ShopTileCard } from '@/components/marketplace/home/ShopTileCard'
 import { Reveal } from '@/components/motion/Reveal'
 import { isFeatureEnabled } from '@/lib/env'
 import { DEPARTMENT_LABELS } from '@/lib/marketplace/departments'
+import { loadNearYou } from '@/lib/marketplace/nearYou'
 import { FEATURED_DEPARTMENT, loadShopHome, SIDE_LIST_SIZE } from '@/lib/marketplace/shopHome'
 import { departmentHref } from '@/lib/marketplace/shopItem'
 import { LIST_MATCHING_READY } from '@/lib/marketplace/workingList'
@@ -57,13 +58,14 @@ export default async function MarketplacePage() {
  *   3. Keep Shopping, signed in only (read in the browser).
  *   4. The featured department, New in the Shop, Shops to Know and At Stores
  *      Near You.
- *   5. Find It Near You: ticket 405 fills this slot (Shop Near You for now).
+ *   5. Find It Near You (405): products stocked at the shopper's stores, their
+ *      store rows and the 406 map, narrowed in the browser.
  *   6. Makers by City, last.
  * The dark band and the department tiles are gone: the departments stay in
  * the header bar. The page's h1 is for screen readers only.
  */
 async function ShopHomePage() {
-  const home = await loadShopHome(DEPARTMENT_LABELS[FEATURED_DEPARTMENT])
+  const [home, nearYou] = await Promise.all([loadShopHome(DEPARTMENT_LABELS[FEATURED_DEPARTMENT]), loadNearYou()])
   // Shop My List needs list matching (218).
   const cueReady = isFeatureEnabled('aiAssistant') && LIST_MATCHING_READY
   const carousel = home.found.length > 0
@@ -147,9 +149,8 @@ async function ShopHomePage() {
             </ShopRow>
           </Reveal>
         )}
-        {/* Ticket 405: Find It Near You takes this slot. */}
         <Reveal>
-          <ShopNearYou />
+          <FindItNearYou data={nearYou} />
         </Reveal>
         {home.cities.length > 0 && (
           <Reveal>
