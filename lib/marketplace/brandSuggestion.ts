@@ -83,10 +83,12 @@ export const STORE_WHERE_MAX = 200
 export const STORE_SUGGESTION_PREFIX = 'Store suggestion'
 
 export const storeSuggestionSchema = z.object({
+  // Empty from the Shop home's Find It Near You (405): a store for no one product.
   product_slug: z
     .string()
     .trim()
-    .regex(/^[a-z0-9][a-z0-9-]{0,199}$/, 'Please reload the page and try again.'),
+    .regex(/^(?:[a-z0-9][a-z0-9-]{0,199})?$/, 'Please reload the page and try again.')
+    .transform((v) => (v ? v : null)),
   store_name: z
     .string()
     .trim()
@@ -108,8 +110,13 @@ export const storeSuggestionSchema = z.object({
 export type StoreSuggestion = z.infer<typeof storeSuggestionSchema>
 
 /** The problem_reports body for a store suggestion. */
-export function storeSuggestionBody(s: { product_name: string; store_name: string; where: string; note: string | null }): string {
-  const lines = [STORE_SUGGESTION_PREFIX, `Product: ${s.product_name}`, `Store: ${s.store_name}`, `Where: ${s.where}`]
+export function storeSuggestionBody(s: { product_name: string | null; store_name: string; where: string; note: string | null }): string {
+  const lines = [
+    STORE_SUGGESTION_PREFIX,
+    s.product_name ? `Product: ${s.product_name}` : 'From: Shop Home, Find It Near You',
+    `Store: ${s.store_name}`,
+    `Where: ${s.where}`,
+  ]
   if (s.note) lines.push(`Note: ${s.note}`)
   return lines.join('\n').slice(0, PROBLEM_REPORT_MAX)
 }

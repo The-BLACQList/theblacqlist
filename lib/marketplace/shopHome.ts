@@ -159,8 +159,8 @@ async function loadFeatured(db: Service, label: string, now: Date): Promise<Shop
   }
 }
 
-/** Ships By for the side list's items that ship, from each shipping profile's longest processing time. */
-async function loadShipsBy(
+/** Ships By for items that ship, from each shipping profile's longest processing time. Find It Near You (405) reads it too. */
+export async function loadShipsBy(
   db: Service,
   rows: ReadonlyArray<{ id: string; shipping_profile_id: string | null }>,
   items: readonly ShopItem[],

@@ -14,7 +14,8 @@ import { checkRateLimit, getClientIp } from '@/lib/security/rate-limit'
 import { TURNSTILE_ERROR, verifyTurnstileFormData } from '@/lib/security/turnstile'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 
-// Ticket 217: Suggest a Store, from a product page with no stores reported.
+// Ticket 217: Suggest a Store, from a product page with no stores reported,
+// and (405) from the Shop home's Find It Near You with no product.
 // The same guards and inbox as Suggest a Brand (216): honeypot, Turnstile,
 // 5 per 10 minutes, one problem_reports row and one email to support@. The
 // product's name in the body is read here from the slug, never taken from
@@ -67,17 +68,22 @@ export async function suggestStoreAction(_prev: SuggestStoreState, formData: For
   }
 
   const db = createServiceClient()
-  const { data: product, error: readError } = await db
-    .from('directory_products')
-    .select('name, global_slug')
-    .eq('global_slug', parsed.data.product_slug)
-    .eq('status', 'listed')
-    .maybeSingle()
-  if (readError) return { ok: false, error: 'We couldn’t send that just now. Please try again.' }
-  if (!product) return { ok: false, error: 'Please reload the page and try again.' }
+  // No slug: sent from the Shop home (405), for no one product.
+  let product: { name: string; global_slug: string } | null = null
+  if (parsed.data.product_slug) {
+    const { data, error: readError } = await db
+      .from('directory_products')
+      .select('name, global_slug')
+      .eq('global_slug', parsed.data.product_slug)
+      .eq('status', 'listed')
+      .maybeSingle()
+    if (readError) return { ok: false, error: 'We couldn’t send that just now. Please try again.' }
+    if (!data) return { ok: false, error: 'Please reload the page and try again.' }
+    product = data
+  }
 
-  const pagePath = productHref(product.global_slug)
-  const body = storeSuggestionBody({ product_name: product.name, ...parsed.data })
+  const pagePath = product ? productHref(product.global_slug) : '/marketplace'
+  const body = storeSuggestionBody({ ...parsed.data, product_name: product?.name ?? null })
   const userAgent = (await headers()).get('user-agent')?.slice(0, 512) ?? null
 
   const { error } = await db.from('problem_reports').insert({
@@ -93,7 +99,7 @@ export async function suggestStoreAction(_prev: SuggestStoreState, formData: For
   after(() =>
     sendEmail({
       to: SUPPORT_EMAIL,
-      subject: `New Store Suggestion: ${product.name}`,
+      subject: product ? `New Store Suggestion: ${product.name}` : 'New Store Suggestion: Shop Home',
       react: ProblemReportNotificationEmail({
         kind: 'store_suggestion',
         pagePath,

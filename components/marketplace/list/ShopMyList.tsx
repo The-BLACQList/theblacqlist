@@ -38,7 +38,7 @@ import {
 import { directionsUrl } from '@/lib/listings/directions'
 import { isOpenNow } from '@/lib/listings/openStatus'
 import { CART_PATH } from '@/lib/marketplace/cart/constants'
-import { announceCartCount, readLocalCart, setLocalLine } from '@/lib/marketplace/cart/localCart'
+import { addVariant } from '@/lib/marketplace/cart/addVariant'
 import { askForMyStores, openMyStoresSheet, useMyStores } from '@/lib/marketplace/myStores/client'
 import { itemsFromRows, savedPick, savedVariantPicks } from '@/lib/marketplace/savedLists/fromRows'
 import { activeFor, readActiveList } from '@/lib/marketplace/savedLists/shared'
@@ -113,34 +113,6 @@ async function runCheck(
     return 'error'
   }
   return outcome
-}
-
-/** Add one variant, the way the product page's Buy Box does. */
-async function addVariant(
-  variantId: string,
-  signedIn: boolean
-): Promise<{ ok: true; lowered: boolean; quantity: number } | { ok: false; message: string }> {
-  const local = signedIn ? [] : readLocalCart()
-  const current = local.find((l) => l.variantId === variantId)?.quantity ?? 0
-  try {
-    const res = await fetch('/api/cart/items', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(
-        signedIn ? { variantId, quantity: 1 } : { variantId, quantity: 1, current, lineCount: local.length }
-      ),
-    })
-    const json = (await res.json().catch(() => null)) as {
-      data?: { quantity: number; lowered: boolean; count: number | null }
-      error?: string
-    } | null
-    if (!res.ok || !json?.data) return { ok: false, message: json?.error ?? ITEM_COPY.failed }
-    if (signedIn) announceCartCount(json.data.count ?? 0)
-    else setLocalLine(variantId, json.data.quantity)
-    return { ok: true, lowered: json.data.lowered, quantity: json.data.quantity }
-  } catch {
-    return { ok: false, message: ITEM_COPY.failed }
-  }
 }
 
 const noSubscribe = () => () => {}
@@ -581,7 +553,7 @@ function ShipsGroup({
     if (!v) return
     setBusy(product.id)
     setMessage(null)
-    const r = await addVariant(v.id, signedIn)
+    const r = await addVariant(v.id, signedIn, ITEM_COPY.failed)
     setBusy(null)
     if (r.ok) {
       setAdded((s) => new Set(s).add(v.id))
@@ -601,7 +573,7 @@ function ShipsGroup({
         continue
       }
       // One at a time, so a guest cart's line count stays right.
-      const r = await addVariant(v.id, signedIn)
+      const r = await addVariant(v.id, signedIn, ITEM_COPY.failed)
       if (r.ok) {
         ok += 1
         setAdded((s) => new Set(s).add(v.id))

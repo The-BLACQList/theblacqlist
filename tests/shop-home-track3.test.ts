@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { MAKERS_ROW, NEAR_YOU, NEW_ROW } from '@/components/marketplace/home/copy'
+import { FIND_NEAR, MAKERS_ROW, NEW_ROW } from '@/components/marketplace/home/copy'
 import {
   ALL_DEPARTMENTS,
   DEPARTMENT_LABELS,
@@ -135,10 +135,16 @@ describe('Track 3b copy rules', () => {
   it('puts headings and buttons in Title Case', () => {
     for (const h of [
       NEW_ROW.title,
-      NEAR_YOU.eyebrow,
-      NEAR_YOU.title,
-      NEAR_YOU.stores,
-      NEAR_YOU.map,
+      FIND_NEAR.title,
+      FIND_NEAR.showing,
+      FIND_NEAR.yourStore,
+      FIND_NEAR.directions,
+      FIND_NEAR.notThere,
+      FIND_NEAR.shipsTitle,
+      FIND_NEAR.addToCart,
+      FIND_NEAR.chooseOptions,
+      FIND_NEAR.emptyTitle,
+      FIND_NEAR.stores,
       MAKERS_ROW.title,
       MAKERS_ROW.invite,
       MAKERS_ROW.inviteCta,
@@ -159,7 +165,7 @@ describe('Track 3b copy rules', () => {
   it('uses none of the banned words, em dashes or parentheses', () => {
     for (const line of [
       ...Object.values(NEW_ROW),
-      ...Object.values(NEAR_YOU),
+      ...Object.values(FIND_NEAR),
       ...Object.values(MAKERS_ROW),
       ...Object.values(FRESH_COPY),
     ]) {

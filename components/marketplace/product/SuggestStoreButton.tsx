@@ -54,7 +54,7 @@ function Field({ id, label, hint, error, children }: { id: string; label: string
   )
 }
 
-function SuggestForm({ productSlug, productName }: { productSlug: string; productName: string }) {
+function SuggestForm({ productSlug, productName }: { productSlug: string; productName: string | null }) {
   const [state, formAction, isPending] = useActionState(suggestStoreAction, null)
 
   if (state?.ok) {
@@ -79,7 +79,7 @@ function SuggestForm({ productSlug, productName }: { productSlug: string; produc
     <form action={formAction} className="relative space-y-4 px-5 py-4" noValidate data-testid="suggest-store-form">
       <input type="hidden" name="product_slug" value={productSlug} />
       <HoneypotField />
-      <p className="font-body text-sm text-charcoal-soft">{COPY.intro(productName)}</p>
+      <p className="font-body text-sm text-charcoal-soft">{productName ? COPY.intro(productName) : COPY.introAny}</p>
 
       {error && (
         <div role="alert" className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-4 py-3">
@@ -142,20 +142,32 @@ function SuggestForm({ productSlug, productName }: { productSlug: string; produc
   )
 }
 
-export function SuggestStoreButton({ productSlug, productName }: { productSlug: string; productName: string }) {
+/** With no product (the Shop home, 405) it asks for any store that carries Black-owned brands. */
+export function SuggestStoreButton({
+  productSlug = '',
+  productName = null,
+  className,
+}: {
+  productSlug?: string
+  productName?: string | null
+  className?: string
+}) {
   const [open, setOpen] = useState(false)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         data-testid="suggest-store-button"
-        className={`inline-flex min-h-[44px] items-center justify-center rounded-full bg-brand-black px-6 font-subhead text-sm font-bold text-white hover:bg-charcoal ${focusRing}`}
+        className={
+          className ??
+          `inline-flex min-h-[44px] items-center justify-center rounded-full bg-brand-black px-6 font-subhead text-sm font-bold text-white hover:bg-charcoal ${focusRing}`
+        }
       >
         {COPY.title}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader className="border-b border-charcoal/10 px-5 py-4 pr-12">
           <DialogTitle>{COPY.title}</DialogTitle>
-          <DialogDescription className="sr-only">{COPY.intro(productName)}</DialogDescription>
+          <DialogDescription className="sr-only">{productName ? COPY.intro(productName) : COPY.introAny}</DialogDescription>
         </DialogHeader>
         {open && <SuggestForm productSlug={productSlug} productName={productName} />}
       </DialogContent>
