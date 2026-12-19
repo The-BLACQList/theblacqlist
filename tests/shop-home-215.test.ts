@@ -9,7 +9,7 @@ import path from 'node:path'
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn(), createServiceClient: vi.fn() }))
 
 import { activeDepartment } from '@/components/marketplace/home/DepartmentBar'
-import { AT_STORES_ROW, FEATURED_BAND, LOAD_ERROR, SHOPS_ROW } from '@/components/marketplace/home/copy'
+import { AT_STORES_ROW, LOAD_ERROR, SHOPS_ROW } from '@/components/marketplace/home/copy'
 import { CUE_AI_NOTE, listCountLine } from '@/components/marketplace/home/ShopListCard'
 import { itemCountLabel } from '@/components/marketplace/home/ShopTileCard'
 import { ALL_DEPARTMENTS, DEPARTMENT_LABELS } from '@/lib/marketplace/departments'
@@ -52,7 +52,9 @@ const HOME_FILES = [
   'app/(public)/marketplace/layout.tsx',
   'components/marketplace/home/copy.ts',
   'components/marketplace/home/DepartmentBar.tsx',
-  'components/marketplace/home/FeaturedBand.tsx',
+  'components/marketplace/home/FoundSideList.tsx',
+  'components/marketplace/home/FoundThisWeek.tsx',
+  'components/marketplace/home/KeepShopping.tsx',
   'components/marketplace/home/ShopItemCard.tsx',
   'components/marketplace/home/ShopListCard.tsx',
   'components/marketplace/home/ShopRow.tsx',
@@ -159,8 +161,8 @@ describe('the working list on this device', () => {
 
   it('counts lines in words', () => {
     expect(listCountLine(0)).toBe('Your list stays on this device.')
-    expect(listCountLine(1)).toBe('1 of 30 line saved on this device')
-    expect(listCountLine(3)).toBe('3 of 30 lines saved on this device')
+    expect(listCountLine(1)).toBe('1 of 30 line saved on this device.')
+    expect(listCountLine(3)).toBe('3 of 30 lines saved on this device.')
   })
 })
 
@@ -306,9 +308,19 @@ describe('the Shop home is behind FEATURE_MARKETPLACE_OPEN', () => {
     expect(code('app/(public)/marketplace/layout.tsx')).toMatch(/isFeatureEnabled\('marketplaceOpen'\)/)
   })
 
-  it('draws R7-1 B in order: list card, band, then the three rows', () => {
+  it('draws round 8b in order: list card, Found This Week, Keep Shopping, the rows, Makers by City last', () => {
     const page = code('app/(public)/marketplace/(index)/page.tsx')
-    const order = ['<ShopListCard', '<FeaturedBand', 'shop-row-featured', 'shop-row-shops', 'shop-row-stores']
+    const order = [
+      '<ShopListCard',
+      '<FoundThisWeek',
+      '<KeepShopping',
+      'shop-row-featured',
+      'shop-row-new',
+      'shop-row-shops',
+      'shop-row-stores',
+      '<ShopNearYou',
+      '<MakersByCity',
+    ]
     const at = order.map((s) => page.indexOf(s))
     expect(at.every((i) => i > 0)).toBe(true)
     expect([...at].sort((a, b) => a - b)).toEqual(at)
@@ -322,7 +334,7 @@ describe('the Shop home is behind FEATURE_MARKETPLACE_OPEN', () => {
     )
     const card = code('components/marketplace/home/ShopListCard.tsx')
     // Every Cue surface sits behind cueReady and carries the AI note.
-    expect(card.match(/\{cueReady && \(/g)?.length).toBe(3)
+    expect(card.match(/\{cueReady && /g)?.length).toBe(3)
     expect(card).toContain('{CUE_AI_NOTE}')
     expect(card).toContain('GoldBrandMark')
     expect(card).not.toMatch(/sparkle/i)
@@ -345,7 +357,7 @@ describe('the Shop home is behind FEATURE_MARKETPLACE_OPEN', () => {
       // the card's has-[a:focus-visible] ring around a stretched link).
       const tags = src.match(/<(Link|button|textarea)\b(?:=>|[^>])*>/g) ?? []
       for (const tag of tags) {
-        const ok = /outline-amber|focusRing|focus-visible:outline-none/.test(tag)
+        const ok = /outline-amber|outline-gold|focusRing|lineLink|focus-visible:outline-none/.test(tag)
         expect(ok, `${f}: ${tag.slice(0, 80)}`).toBe(true)
       }
     }
@@ -358,10 +370,6 @@ describe('the Shop home is behind FEATURE_MARKETPLACE_OPEN', () => {
 
 describe('copy rules', () => {
   const headings = [
-    FEATURED_BAND.eyebrow,
-    FEATURED_BAND.title,
-    FEATURED_BAND.primary,
-    FEATURED_BAND.secondary,
     SHOPS_ROW.title,
     SHOPS_ROW.more,
     AT_STORES_ROW.title,
@@ -381,7 +389,6 @@ describe('copy rules', () => {
 
   it('uses none of the banned words, em dashes or parentheses', () => {
     const copy = [
-      ...Object.values(FEATURED_BAND),
       ...Object.values(SHOPS_ROW),
       ...Object.values(AT_STORES_ROW),
       ...Object.values(LOAD_ERROR),

@@ -2,13 +2,30 @@
 // can read it (Title Case headings, no em dashes or parentheses, none of the
 // banned words).
 
-export const FEATURED_BAND = {
-  eyebrow: 'This Week in the Shop',
-  title: 'Black-Owned, Starting with Dinner',
-  body: 'Sauces, spices and pantry goods, then clothes, beauty and home.',
-  primary: 'Shop Grocery & Pantry',
-  secondary: 'See New Arrivals',
+// Ticket 404 (round 8b "B, Mapped", founder 2026-12-18).
+export const LIST_CARD = {
+  title: 'Paste Your List.',
+  titleNoCue: 'Your List',
+  label: "What's on Your List?",
+  shop: 'Shop My List',
+  yourLists: (n: number) => `Your Lists · ${n}`,
+  chat: 'Chat With Cue Instead',
 } as const
+
+export const FOUND_ROW = {
+  title: 'Found This Week',
+  visit: 'Visit Shop',
+  previous: 'Previous Shop',
+  next: 'Next Shop',
+  slide: (i: number, n: number) => `${i} of ${n}`,
+  sideTitle: 'In the Shop Now',
+} as const
+
+export const KEEP_SHOPPING = {
+  title: 'Keep Shopping',
+} as const
+
+export const NO_PHOTO = 'No Photo Yet'
 
 export const SHOPS_ROW = {
   title: 'Shops to Know',
@@ -21,10 +38,6 @@ export const AT_STORES_ROW = {
 } as const
 
 // Track 3 (C base, B on top, founder 2026-12-15).
-export const DEPARTMENTS_ROW = {
-  title: 'Shop by Department',
-} as const
-
 export const NEW_ROW = {
   title: 'New in the Shop',
 } as const
