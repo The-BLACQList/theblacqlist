@@ -33,11 +33,12 @@ The founder asked for "a version of the map that shows where to find specific pr
 
 ## Copy
 
-All Title Case, "The BLACQList", no em dashes or parentheses in visible strings. New strings live in `components/marketplace/map/copy.ts`.
+Title Case for headings, buttons, labels and the freshness lines; "The BLACQList"; no em dashes or parentheses in visible strings. Two notes stay in sentence case on purpose, because they are running sentences and the stock note is an R1 to R7 copy fact: "Map rule: your stores first, then the fewest stops nearby." and "Stock lists come from the brand and can be out of date." New strings live in `components/marketplace/map/copy.ts`.
 
 ## Not in this ticket
 
 - Map tints beyond today's Calm Map style: Brand Studio's call.
+- Amber for the stale and reported status lines: Brand Studio to confirm, because `#8F6600` is also the interactive colour on light. Build with amber plus the icon, as the States board does, and swap the token if Brand Studio says so.
 - Real chain names in seed data: wait for counsel. Test data uses made-up names.
 - Live shelf checks.
 

@@ -24,5 +24,5 @@ The founder wants the map to show where to find products, not only where busines
 
 - Staging today (5 approved rows, 3 stores, 2 with an address) shows the section with real rows.
 - Changing the selected chip changes the strip, rows and pins without a page load.
-- Tell Us It's Not There thanks the shopper ("Thanks. We'll check with {brand}.") and the row's line turns amber.
+- Tell Us It's Not There thanks the shopper ("Thanks. We'll check with {brand}.") and the row's line becomes the reported line from 406.
 - No geolocation prompt. 390px and 1440px screenshots on the PR.

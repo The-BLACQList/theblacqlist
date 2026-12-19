@@ -14,7 +14,7 @@ Round 8 complaints: flat, too few big photos, the list box before any products, 
 
 New order of `app/(public)/marketplace/(index)/page.tsx`:
 
-1. **Paste Your List.** `ShopListCard` slims to one compact card: the heading "Paste Your List.", the list box, the amber **Shop My List** button with the Cue mark, Try chips and the AI note. Your Lists · {N} and Chat With Cue Instead move to one line under it. With `aiAssistant` off it stays the working list alone, as today.
+1. **Paste Your List.** `ShopListCard` slims to one compact card: the heading "Paste Your List.", the list box, the amber **Shop My List** button with the Cue mark, and the AI note. No Try chips: today's `QUICK_STARTS` come off the card, because with the current catalog they find almost nothing (board v4). Your Lists · {N} and Chat With Cue Instead move to one line under it. With `aiAssistant` off it stays the working list alone, as today.
 2. **Found This Week.** A carousel of owner cards: a big shop photo (banner, else the best product photo), a `#08080A` scrim under the words, shop name, city, one line from About This Shop, and **Visit Shop**. Swipe on phones, arrows on desktop; no autoplay.
    - **Desktop:** the carousel takes 8 of 12 columns. Beside it, a priced side list of 3 rows from the featured department (photo, name, shop, price, Ships By).
    - **Which shops:** selling shops with a banner or at least 3 product photos, rotated every Thursday (US Eastern) by a stable order, up to 6. No new table. Fewer than 2 such shops: the carousel hides and the side list goes full width.

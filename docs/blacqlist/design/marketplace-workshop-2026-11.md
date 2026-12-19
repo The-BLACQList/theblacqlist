@@ -109,7 +109,7 @@ What it changes:
 
 | Screen | Picked | What it is |
 |---|---|---|
-| Shop home, arrival | **B, Mapped** | A compact **Paste Your List.** card (list box, the Cue mark on an amber Shop My List button, Try chips, the AI note). Then the owner carousel **Found This Week**: big shop photos with a dark scrim under the words. On desktop the carousel takes 8 of 12 columns, with a priced side list of 3 rows beside it. Then rails, with **Keep Shopping** first for a signed-in shopper. Then **Find It Near You** (below) |
+| Shop home, arrival | **B, Mapped** | A compact **Paste Your List.** card (list box, the Cue mark on an amber Shop My List button, the AI note; no Try chips, see below). Then the owner carousel **Found This Week**: big shop photos with a dark scrim under the words. On desktop the carousel takes 8 of 12 columns, with a priced side list of 3 rows beside it. Then rails, with **Keep Shopping** first for a signed-in shopper. Then **Find It Near You** (below) |
 | Find It Near You | **Products on the map** | "Stocked Near You:" chips name products, not shops. Tapping one fills a **Showing Stores For** strip with that product, then store rows (name, distance, address, the freshness line, Directions, Tell Us It's Not There), then a **Ships to You** row when the shop also sells it in our cart, then the map |
 | List results | **Option 2: their own page** | Shop My List opens `/marketplace/list`, as S2 B already said. A summary line ("5 of 6 Found · 2 Stops Near You · 4 Can Ship to You"), then the groups in this order: **In Your Stores**, **Near You**, **Ships to You**, **We Don't Have These Yet**. The last group shows 2 rows, then "Show N More". Add N to Cart and Save List sit under the summary. On a phone the map comes right after the store groups; on desktop it sits in the right column |
 | One item | **Works like a search** | A single item skips the groups: the product strip, then its stores, then the map |
@@ -130,10 +130,11 @@ Not picked: Option 1, results on the home under the paste card. Creative Studio 
 **Settled while drawing it:**
 - **Pick Your Stores (S4 B, the 25th mark on Creative's list):** the one-time sheet stays where 214 and 218 put it, before the first list check for a shopper with no stores. On the home, "Change" on the ZIP line opens the same sheet. No new prompt.
 - **Empty results are the normal case for now.** Staging has 5 approved stock entries at 3 stores, 2 with an address, covering 1 seller item and 1 directory brand. So most grocery lists will land in We Don't Have These Yet. That group says so, offers Suggest a Brand (216's form) and Remove from List, and the page still shows what ships.
+- **No Try chips on the paste card.** The board dropped them in its v4 after Creative's v3 recheck: with today's catalog, starters like "Wash Day" would find almost nothing.
 - **No photo:** a product without a photo shows a "No Photo Yet" card, never a grey box.
 - **Not counted:** unmatched lines are still not stored (Q3). Suggest a Brand is the shopper's own send.
 
-**Flagged, no decision needed yet:** map tints (Brand Studio), counsel before naming real chains, the Verified pill still in old code, the retired `#FFD867` token (`light-gold`), gold text on light grounds, rights-clear seed photos, a duplicated `product_images` fixture, and whether a seller item may point to another online store.
+**Flagged, no decision needed yet:** map tints (Brand Studio), amber for the stale and reported status lines on the map and store sheet (Brand Studio to confirm; the R1 to R7 States board already uses amber, with an icon as the non-colour signal), counsel before naming real chains, the Verified pill still in old code, the retired `#FFD867` token (`light-gold`), gold text on light grounds, rights-clear seed photos, a duplicated `product_images` fixture, and whether a seller item may point to another online store.
 
 What it changes:
 - **Ticket 215** (Shop home): R7-1 B's full-width list band becomes the compact Paste Your List card, and products come before the list's right-hand panel. The dark text band, the icon tiles and the Shop Near You drawing (`ShopNearYou`, an illustration with no data) are replaced. Tickets [404](../tickets/404-shop-home-found-this-week.md) and [405](../tickets/405-find-it-near-you.md).
