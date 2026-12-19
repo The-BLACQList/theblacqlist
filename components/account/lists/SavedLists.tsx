@@ -240,7 +240,7 @@ function ListCard({
     }
     writeWorkingList(r.data.list.items.map((i) => i.text))
     writeActiveList(r.data.list)
-    router.push(cueReady ? '/marketplace/list' : '/marketplace#shop-list')
+    router.push(cueReady ? `/marketplace/list?saved=${list.id}` : '/marketplace#shop-list')
   }
 
   const addToCart = async () => {
