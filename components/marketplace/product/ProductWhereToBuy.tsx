@@ -32,8 +32,8 @@ import { FRESHNESS_LABEL } from '@/lib/marketplace/stockistFreshness'
 
 import { countClick } from './countClick'
 import { BUY_COPY, WHERE_COPY } from './copy'
-import { StoresMap } from './StoresMap'
-import type { StorePin } from './StoresMapCanvas'
+import { ProductMap } from '@/components/marketplace/map/ProductMap'
+import type { MapStore } from '@/lib/marketplace/map/storeMap'
 import { SuggestStoreButton } from './SuggestStoreButton'
 
 // =============================================================================
@@ -74,6 +74,8 @@ export interface ProductWhereToBuyProps {
   online: PageOnlineStore[]
   seller: SellerOnline | null
   pickup: PagePlace | null
+  /** The product's first photo, for the store sheet (406). */
+  photo?: string | null
 }
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber'
@@ -86,10 +88,34 @@ function toPicked(stores: ReturnType<typeof useMyStores>['stores']): PickedPlace
   return stores.map((s) => ({ id: s.id, name: s.name, address: s.address, city: s.city, state: s.state, lat: s.lat, lng: s.lng }))
 }
 
-function pinOf(place: Pick<PagePlace, 'id' | 'name' | 'lat' | 'lng'>, picked: boolean): StorePin | null {
-  return typeof place.lat === 'number' && typeof place.lng === 'number'
-    ? { id: place.id, lat: place.lat, lng: place.lng, label: place.name, picked }
-    : null
+/** A store on the product map (406), with this product as its one item. */
+function mapStoreOf(
+  place: PagePlace,
+  item: { id: string; name: string; photo: string | null; priceText: string | null },
+  stockist: PageStockist | null,
+  distance: Distance | null
+): MapStore {
+  return {
+    id: place.id,
+    name: place.name,
+    street: place.street,
+    city: place.city,
+    state: place.state,
+    zip: place.zip,
+    lat: place.lat,
+    lng: place.lng,
+    distanceMi: distance?.miles ?? null,
+    items: [
+      {
+        ...item,
+        href: null,
+        variantId: null,
+        brandUpdatedAt: stockist?.brandUpdatedAt ?? null,
+        reportedAt: stockist?.reportedAt ?? null,
+        pickup: stockist === null,
+      },
+    ],
+  }
 }
 
 // ─── Rows ────────────────────────────────────────────────────────────────────
@@ -236,7 +262,7 @@ function PickupRow({ row }: { row: NearbyRow }) {
 // ─── The section ─────────────────────────────────────────────────────────────
 
 export function ProductWhereToBuy(props: ProductWhereToBuyProps) {
-  const { kind, productId, productSlug, productName, brandName, stockists, online, seller, pickup } = props
+  const { kind, productId, productSlug, productName, brandName, stockists, online, seller, pickup, photo = null } = props
   const myStores = useMyStores()
   const baseId = useId()
   const tabRefs = useRef<Partial<Record<WhereTab, HTMLButtonElement | null>>>({})
@@ -310,20 +336,16 @@ export function ProductWhereToBuy(props: ProductWhereToBuyProps) {
     }
   }
 
-  // Map: picked stores that stock it filled, the rest hollow.
-  const pins: StorePin[] = []
-  const seen = new Set<string>()
-  const addPin = (p: StorePin | null) => {
-    if (p && !seen.has(p.id)) {
-      seen.add(p.id)
-      pins.push(p)
-    }
-  }
-  for (const r of yours) if (r.kind === 'listed') addPin(pinOf(r.stockist.store, true))
-  if (measurable) for (const r of nearby) addPin(pinOf(r.place, false))
+  // Map (406): the shopper's stores that stock it, then the nearby ones, or
+  // every store when there is nothing to measure from. ProductMap fills the
+  // shopper's own and orders them.
+  const item = { id: productId, name: productName, photo, priceText: seller?.priceText ?? null }
+  const mapStores: MapStore[] = []
+  for (const r of yours) if (r.kind === 'listed') mapStores.push(mapStoreOf(r.stockist.store, item, r.stockist, r.distance))
+  if (measurable) for (const r of nearby) mapStores.push(mapStoreOf(r.place, item, r.stockist, r.distance))
   else {
-    if (pickup) addPin(pinOf(pickup, false))
-    for (const s of stockists) addPin(pinOf(s.store, false))
+    if (pickup) mapStores.push(mapStoreOf(pickup, item, null, null))
+    for (const s of stockists) mapStores.push(mapStoreOf(s.store, item, s, null))
   }
 
   const noStockists = stockists.length === 0 && !pickup
@@ -544,7 +566,12 @@ export function ProductWhereToBuy(props: ProductWhereToBuyProps) {
               </div>
             )}
           </div>
-          <StoresMap pins={pins} />
+          <ProductMap
+            stores={mapStores}
+            stockNote={false}
+            className="lg:sticky lg:top-24 lg:self-start"
+            mapClassName="h-[260px] lg:h-[420px]"
+          />
         </div>
       )}
 

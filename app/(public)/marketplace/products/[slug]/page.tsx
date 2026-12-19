@@ -231,6 +231,7 @@ function SellerProduct({ product, signedIn, pageUrl }: { product: SellerPage; si
           online={[]}
           seller={{ shopName: product.shop.name, priceText: fromPrice(product.variants), digital, ships }}
           pickup={product.pickup}
+          photo={product.images[0]?.image.src ?? null}
         />
       </div>
       <ProductRows
@@ -295,6 +296,7 @@ function DirectoryProduct({ product, pageUrl }: { product: DirectoryPage; pageUr
           online={product.online}
           seller={null}
           pickup={null}
+          photo={product.image?.src ?? null}
         />
       </div>
       <ProductRows

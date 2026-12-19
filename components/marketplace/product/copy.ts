@@ -82,7 +82,6 @@ export const WHERE_COPY = {
   instantDownload: 'Instant Download',
   buyHere: 'Buy Here',
   pickupOnlineNote: 'This one is pickup at the shop. See Nearby.',
-  map: 'Store Map',
 } as const
 
 export const SUGGEST_STORE_COPY = {
