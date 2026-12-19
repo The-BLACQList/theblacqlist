@@ -39,6 +39,16 @@ export async function loadSavedItems(supabase: UserClient, profileId: string): P
 
   const sellerIds = saves.map((r) => r.product_id).filter((id): id is string => Boolean(id))
   const directoryIds = saves.map((r) => r.directory_product_id).filter((id): id is string => Boolean(id))
+  return inSaveOrder(keysFromRows(saves), await loadShopCards(sellerIds, directoryIds))
+}
+
+/**
+ * Shop cards for these items, through the Shop's public filters: a seller item
+ * must be in the purchasable view, a directory item listed by a listed brand.
+ * Items the Shop no longer shows are left out. In no set order. Ticket 404's
+ * Keep Shopping reads its cards here too.
+ */
+export async function loadShopCards(sellerIds: readonly string[], directoryIds: readonly string[]): Promise<ShopItem[]> {
   const db = createServiceClient()
 
   const sellerRead = async (): Promise<ShopItem[]> => {
@@ -48,7 +58,7 @@ export async function loadSavedItems(supabase: UserClient, profileId: string): P
       .select(
         'id, name, global_slug, department, cover_image_url, min_price_cents, compare_at_price_cents, shipping_options, product_kind, created_at, listing_id, listings!inner(name, cities!listings_city_id_fkey(name))'
       )
-      .in('id', sellerIds)
+      .in('id', [...sellerIds])
       .overrideTypes<Array<PurchasableNonNull>>()
     if (e) throw new Error('saved items: seller')
     return (data ?? []).map((r) => {
@@ -63,11 +73,12 @@ export async function loadSavedItems(supabase: UserClient, profileId: string): P
       .select(DIRECTORY_CARD_SELECT)
       .eq('status', 'listed')
       .eq('directory_brands.status', 'listed')
-      .in('id', directoryIds)
+      .in('id', [...directoryIds])
     if (e) throw new Error('saved items: directory')
     return (data ?? []).map((r) => directoryItem(r, resolveMediaPath(r.image_path)))
   }
 
   const [seller, directory] = await Promise.all([sellerRead(), directoryRead()])
-  return inSaveOrder(keysFromRows(saves), [...seller, ...directory])
+  return [...seller, ...directory]
 }
+

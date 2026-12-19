@@ -6,8 +6,7 @@ import { describe, expect, it } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { DEPARTMENTS_ROW, FEATURED_BAND, MAKERS_ROW, NEAR_YOU, NEW_ROW } from '@/components/marketplace/home/copy'
-import { DEPARTMENT_ICONS } from '@/components/marketplace/home/ShopDepartmentTiles'
+import { MAKERS_ROW, NEAR_YOU, NEW_ROW } from '@/components/marketplace/home/copy'
 import {
   ALL_DEPARTMENTS,
   DEPARTMENT_LABELS,
@@ -78,7 +77,7 @@ describe('Fresh Near You', () => {
   })
 
   it('no longer promises produce or meat on Shop Home', () => {
-    expect(FEATURED_BAND.body).not.toMatch(/produce|meat|seafood/i)
+    expect(fs.readFileSync(path.join(root, 'components/marketplace/home/copy.ts'), 'utf8')).not.toMatch(/produce|meat|seafood/i)
   })
 })
 
@@ -132,16 +131,9 @@ describe('New in the Shop', () => {
   })
 })
 
-describe('Shop by Department', () => {
-  it('has an icon for each department', () => {
-    for (const d of ALL_DEPARTMENTS) expect(DEPARTMENT_ICONS[d], d).toBeTruthy()
-  })
-})
-
 describe('Track 3b copy rules', () => {
   it('puts headings and buttons in Title Case', () => {
     for (const h of [
-      DEPARTMENTS_ROW.title,
       NEW_ROW.title,
       NEAR_YOU.eyebrow,
       NEAR_YOU.title,
@@ -166,12 +158,10 @@ describe('Track 3b copy rules', () => {
 
   it('uses none of the banned words, em dashes or parentheses', () => {
     for (const line of [
-      ...Object.values(DEPARTMENTS_ROW),
       ...Object.values(NEW_ROW),
       ...Object.values(NEAR_YOU),
       ...Object.values(MAKERS_ROW),
       ...Object.values(FRESH_COPY),
-      FEATURED_BAND.body,
     ]) {
       expect(line, line).not.toMatch(BANNED)
     }

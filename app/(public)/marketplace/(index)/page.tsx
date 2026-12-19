@@ -13,9 +13,10 @@ import { getPlanAvailability, isTierOpen } from '@/lib/stripe/availability'
 import { ProductCard } from '@/components/marketplace/ProductCard'
 import { ServiceCard } from '@/components/marketplace/ServiceCard'
 import { AT_STORES_ROW, NEW_ROW, SHOPS_ROW } from '@/components/marketplace/home/copy'
-import { FeaturedBand } from '@/components/marketplace/home/FeaturedBand'
+import { FoundSideList } from '@/components/marketplace/home/FoundSideList'
+import { FoundThisWeek } from '@/components/marketplace/home/FoundThisWeek'
+import { KeepShopping } from '@/components/marketplace/home/KeepShopping'
 import { MakersByCity } from '@/components/marketplace/home/MakersByCity'
-import { ShopDepartmentTiles } from '@/components/marketplace/home/ShopDepartmentTiles'
 import { ShopNearYou } from '@/components/marketplace/home/ShopNearYou'
 import { ShopItemCard } from '@/components/marketplace/home/ShopItemCard'
 import { ShopListCard } from '@/components/marketplace/home/ShopListCard'
@@ -24,7 +25,7 @@ import { ShopTileCard } from '@/components/marketplace/home/ShopTileCard'
 import { Reveal } from '@/components/motion/Reveal'
 import { isFeatureEnabled } from '@/lib/env'
 import { DEPARTMENT_LABELS } from '@/lib/marketplace/departments'
-import { FEATURED_DEPARTMENT, loadShopHome } from '@/lib/marketplace/shopHome'
+import { FEATURED_DEPARTMENT, loadShopHome, SIDE_LIST_SIZE } from '@/lib/marketplace/shopHome'
 import { departmentHref } from '@/lib/marketplace/shopItem'
 import { LIST_MATCHING_READY } from '@/lib/marketplace/workingList'
 
@@ -42,38 +43,65 @@ export default async function MarketplacePage() {
 }
 
 /**
- * Ticket 215: the Shop home, R7-1 B "list first" (founder 2026-12-11). The
- * list card, then the dark band with the h1, then full-width rows five across.
- * No side tray, and no bottom bar on a phone. A read that fails throws to
- * (index)/error.tsx; an empty row isn't drawn.
+ * Ticket 215: the Shop home. Rows are full width, five across; no side tray
+ * and no bottom bar on a phone. A read that fails throws to
+ * (index)/error.tsx; an empty row isn't drawn. Rows rise in as they scroll
+ * into view.
  *
- * Track 3 (founder "mix of b and c", 2026-12-15): Shop by Department tiles
- * under the band, New in the Shop, the Shop Near You strip and Makers by City.
- * The list card stays first. Rows rise in as they scroll into view.
+ * Ticket 404 (round 8b "B, Mapped", founder 2026-12-18), top to bottom:
+ *   1. Paste Your List., the compact list card.
+ *   2. Found This Week, the owner carousel, and a priced side list of three
+ *      from the featured department: under the carousel on a phone, beside it
+ *      from 1024px (8 + 4 of 12 columns). With fewer than 2 shops the
+ *      carousel hides and the side list goes full width.
+ *   3. Keep Shopping, signed in only (read in the browser).
+ *   4. The featured department, New in the Shop, Shops to Know and At Stores
+ *      Near You.
+ *   5. Find It Near You: ticket 405 fills this slot (Shop Near You for now).
+ *   6. Makers by City, last.
+ * The dark band and the department tiles are gone: the departments stay in
+ * the header bar. The page's h1 is for screen readers only.
  */
 async function ShopHomePage() {
   const home = await loadShopHome(DEPARTMENT_LABELS[FEATURED_DEPARTMENT])
-  // Shop My List and the Try chips need list matching (218).
+  // Shop My List needs list matching (218).
   const cueReady = isFeatureEnabled('aiAssistant') && LIST_MATCHING_READY
+  const carousel = home.found.length > 0
+  const side = home.featured.items.slice(0, SIDE_LIST_SIZE)
+  // The side list already shows a short featured department, so its row
+  // would only repeat it.
+  const featuredRow = side.length === 0 || home.featured.items.length > SIDE_LIST_SIZE
 
   return (
     <div className="min-h-screen bg-cream">
-      <div className="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 md:gap-12 md:px-6 md:py-8 lg:px-8">
+      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-4 md:gap-12 md:px-6 md:py-8 lg:px-8">
+        <h1 className="sr-only">The BLACQList Shop</h1>
         <ShopListCard cueReady={cueReady} />
-        <FeaturedBand />
-        <Reveal>
-          <ShopDepartmentTiles />
-        </Reveal>
-        <ShopRow
-          id="shop-row-featured"
-          title={home.featured.title}
-          moreHref={departmentHref(home.featured.department)}
-          count={home.featured.items.length}
-        >
-          {home.featured.items.map((item) => (
-            <ShopItemCard key={item.id} item={item} />
-          ))}
-        </ShopRow>
+        {(carousel || side.length > 0) && (
+          <div className="grid gap-4 lg:grid-cols-12 lg:items-start lg:gap-6">
+            {carousel && <FoundThisWeek shops={home.found} className={side.length > 0 ? 'lg:col-span-8' : 'lg:col-span-12'} />}
+            <FoundSideList
+              items={side}
+              shipsBy={home.featured.shipsBy}
+              moreHref={departmentHref(home.featured.department)}
+              wide={!carousel}
+              className={carousel ? 'lg:col-span-4' : 'lg:col-span-12'}
+            />
+          </div>
+        )}
+        <KeepShopping />
+        {featuredRow && (
+          <ShopRow
+            id="shop-row-featured"
+            title={home.featured.title}
+            moreHref={departmentHref(home.featured.department)}
+            count={home.featured.items.length}
+          >
+            {home.featured.items.map((item) => (
+              <ShopItemCard key={item.id} item={item} />
+            ))}
+          </ShopRow>
+        )}
         {home.newest.length > 0 && (
           <Reveal>
             <ShopRow
@@ -86,14 +114,6 @@ async function ShopHomePage() {
                 <ShopItemCard key={`${item.kind}:${item.id}`} item={item} />
               ))}
             </ShopRow>
-          </Reveal>
-        )}
-        <Reveal>
-          <ShopNearYou />
-        </Reveal>
-        {home.cities.length > 0 && (
-          <Reveal>
-            <MakersByCity cities={home.cities} />
           </Reveal>
         )}
         {home.shops.length > 0 && (
@@ -125,6 +145,15 @@ async function ShopHomePage() {
                 <ShopItemCard key={item.id} item={item} />
               ))}
             </ShopRow>
+          </Reveal>
+        )}
+        {/* Ticket 405: Find It Near You takes this slot. */}
+        <Reveal>
+          <ShopNearYou />
+        </Reveal>
+        {home.cities.length > 0 && (
+          <Reveal>
+            <MakersByCity cities={home.cities} />
           </Reveal>
         )}
       </div>

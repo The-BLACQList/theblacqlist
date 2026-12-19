@@ -13,26 +13,10 @@ export const WORKING_LIST_MAX_LINE_LENGTH = 120
 
 /**
  * List matching (218) is built: with FEATURE_AI_ASSISTANT on, the card shows
- * Shop My List (→ /marketplace/list), the Try chips and Chat with Cue
- * Instead. With the flag off the card is the working list alone.
+ * Shop My List (→ /marketplace/list) and Chat With Cue Instead. With the
+ * flag off the card is the working list alone.
  */
 export const LIST_MATCHING_READY = true
-
-/** The Try chips: each one prefills the list box. */
-export const QUICK_STARTS: ReadonlyArray<{ label: string; lines: readonly string[] }> = [
-  {
-    label: 'Cookout for 12',
-    lines: ['burger patties', 'hot dogs', 'buns', 'bbq sauce', 'seasoning', 'potato salad', 'lemonade', 'charcoal'],
-  },
-  {
-    label: "This Week's Groceries",
-    lines: ['eggs', 'milk', 'bread', 'chicken', 'rice', 'greens', 'hot sauce', 'coffee'],
-  },
-  {
-    label: 'Wash Day',
-    lines: ['shampoo', 'deep conditioner', 'leave-in conditioner', 'hair oil', 'edge control', 'satin bonnet'],
-  },
-]
 
 type Stored = { v: 1; lines: string[] }
 

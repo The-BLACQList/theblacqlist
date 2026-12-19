@@ -4,9 +4,11 @@ import { resolveMediaPath } from '@/lib/listings/coverImage'
 import { createServiceClient } from '@/lib/supabase/server'
 
 import { isProductDepartment, type ProductDepartment } from './departments'
+import { canBeFound, foundLine, foundWeek, FOUND_MIN, rotateShops, type FoundShop } from './foundThisWeek'
 import { groupMakersByCity, withoutShown, type MakerCity } from './makersByCity'
 import { loadShopProducts } from './productSearch'
 import { isShopSelling, PURCHASABLE_PRODUCTS_VIEW, type PurchasableNonNull } from './purchasable'
+import { shipsByLine } from './shipsBy'
 import { sellerItem, type ShopItem } from './shopItem'
 
 // =============================================================================
@@ -22,6 +24,10 @@ import { sellerItem, type ShopItem } from './shopItem'
 // Track 3 (C base, B on top) adds New in the Shop (the newest items not
 // already in a row above it) and Makers by City (seller shops and directory
 // brands grouped by their city).
+//
+// Ticket 404 (round 8b, founder 2026-12-18) adds Found This Week (the owner
+// carousel, foundThisWeek.ts) and a Ships By line for the featured items,
+// which the desktop side list shows.
 //
 // Seller items come from the purchasable view only (ticket 221), so a sold-out
 // item never shows, and none show until the cart is on. Every read uses the
@@ -47,8 +53,18 @@ export interface ShopTile {
   itemCount: number
 }
 
+/** The desktop side list beside Found This Week: the featured row's first items. */
+export const SIDE_LIST_SIZE = 3
+
 export interface ShopHome {
-  featured: { title: string; department: ProductDepartment; items: ShopItem[] }
+  featured: {
+    title: string
+    department: ProductDepartment
+    items: ShopItem[]
+    /** "Ships by Fri, Dec 18" by item id, for items that ship. */
+    shipsBy: Record<string, string>
+  }
+  found: FoundShop[]
   shops: ShopTile[]
   atStores: ShopItem[]
   newest: ShopItem[]
@@ -102,19 +118,19 @@ export function shopsByItemCount(rows: ReadonlyArray<{ listing_id: string | null
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, limit)
 }
 
-async function loadFeatured(db: Service, label: string): Promise<ShopHome['featured']> {
-  const empty = { title: `New in ${label}`, department: FEATURED_DEPARTMENT, items: [] }
+async function loadFeatured(db: Service, label: string, now: Date): Promise<ShopHome['featured']> {
+  const empty = { title: `New in ${label}`, department: FEATURED_DEPARTMENT, items: [], shipsBy: {} }
   if (!isShopSelling()) return empty
 
   const { data, error } = await db
     .from(PURCHASABLE_PRODUCTS_VIEW)
     .select(
-      'id, name, global_slug, department, cover_image_url, min_price_cents, compare_at_price_cents, shipping_options, product_kind, created_at, listing_id, listings!inner(name, slug, cities!listings_city_id_fkey(name))'
+      'id, name, global_slug, department, cover_image_url, min_price_cents, compare_at_price_cents, shipping_options, product_kind, shipping_profile_id, created_at, listing_id, listings!inner(name, slug, cities!listings_city_id_fkey(name))'
     )
     .eq('department', FEATURED_DEPARTMENT)
     .order('created_at', { ascending: false })
     .limit(40)
-    .overrideTypes<Array<PurchasableNonNull & { created_at: string }>>()
+    .overrideTypes<Array<PurchasableNonNull & { created_at: string; shipping_profile_id: string | null }>>()
   if (error) throw new ShopHomeLoadError('featured')
   const rows = data ?? []
   if (rows.length === 0) return empty
@@ -139,7 +155,99 @@ async function loadFeatured(db: Service, label: string): Promise<ShopHome['featu
     title: ranked.title,
     department: FEATURED_DEPARTMENT,
     items: ranked.items,
+    shipsBy: await loadShipsBy(db, rows, ranked.items.slice(0, SIDE_LIST_SIZE), now),
   }
+}
+
+/** Ships By for the side list's items that ship, from each shipping profile's longest processing time. */
+async function loadShipsBy(
+  db: Service,
+  rows: ReadonlyArray<{ id: string; shipping_profile_id: string | null }>,
+  items: readonly ShopItem[],
+  now: Date
+): Promise<Record<string, string>> {
+  const profileOf = new Map(rows.map((r) => [r.id, r.shipping_profile_id]))
+  const shipping = items.filter((i) => i.how.kind === 'ships' && profileOf.get(i.id))
+  const profileIds = [...new Set(shipping.map((i) => profileOf.get(i.id)!))]
+  if (profileIds.length === 0) return {}
+  const { data, error } = await db.from('shipping_profiles').select('id, processing_days_max').in('id', profileIds)
+  if (error) throw new ShopHomeLoadError('shipping')
+  const days = new Map((data ?? []).map((p) => [p.id, p.processing_days_max]))
+  const out: Record<string, string> = {}
+  for (const i of shipping) {
+    const d = days.get(profileOf.get(i.id)!)
+    if (typeof d === 'number') out[i.id] = shipsByLine(now, d)
+  }
+  return out
+}
+
+/**
+ * Found This Week: selling shops with a banner or enough real product photos,
+ * in this week's order. Fewer than FOUND_MIN and the carousel hides, so this
+ * returns none.
+ */
+async function loadFound(db: Service, now: Date): Promise<FoundShop[]> {
+  if (!isShopSelling()) return []
+  const { data, error } = await db
+    .from(PURCHASABLE_PRODUCTS_VIEW)
+    .select('id, listing_id, cover_image_url, created_at')
+    .order('created_at', { ascending: false })
+    .limit(2000)
+  if (error) throw new ShopHomeLoadError('found')
+  const byShop = new Map<string, { ids: string[]; photo: string | null }>()
+  for (const r of data ?? []) {
+    if (!r.listing_id || !r.id) continue
+    const s = byShop.get(r.listing_id) ?? { ids: [], photo: null }
+    s.ids.push(r.id)
+    s.photo ??= r.cover_image_url
+    byShop.set(r.listing_id, s)
+  }
+  if (byShop.size < FOUND_MIN) return []
+
+  const { data: listings, error: listingError } = await db
+    .from('listings')
+    .select('id, name, slug, cover_image_path, tagline, cities!listings_city_id_fkey(name)')
+    .in('id', [...byShop.keys()])
+  if (listingError) throw new ShopHomeLoadError('found pages')
+
+  // Photos are counted only for shops without a banner.
+  const unbannered = (listings ?? []).filter((l) => !l.cover_image_path).flatMap((l) => byShop.get(l.id)?.ids ?? [])
+  const photos = new Map<string, number>()
+  if (unbannered.length > 0) {
+    const { data: images, error: imageError } = await db
+      .from('product_images')
+      .select('product_id')
+      .eq('review_status', 'ok')
+      .in('product_id', unbannered)
+      .limit(5000)
+    if (imageError) throw new ShopHomeLoadError('found photos')
+    const shopOf = new Map([...byShop].flatMap(([shop, s]) => s.ids.map((id) => [id, shop] as const)))
+    for (const img of images ?? []) {
+      const shop = shopOf.get(img.product_id)
+      if (shop) photos.set(shop, (photos.get(shop) ?? 0) + 1)
+    }
+  }
+
+  const candidates = (listings ?? []).flatMap((l) => {
+    const banner = resolveMediaPath(l.cover_image_path)
+    const photoUrl = banner ?? byShop.get(l.id)?.photo ?? null
+    if (!photoUrl || !canBeFound({ banner: Boolean(banner), photos: photos.get(l.id) ?? 0 })) return []
+    const city = l.cities as unknown as CityRef
+    return [{ id: l.id, slug: l.slug, name: l.name, city: city?.name ?? null, photoUrl, tagline: l.tagline }]
+  })
+  const week = rotateShops(candidates, foundWeek(now))
+  if (week.length < FOUND_MIN) return []
+
+  const { data: accounts, error: aboutError } = await db
+    .from('seller_accounts')
+    .select('listing_id, shop_about')
+    .in(
+      'listing_id',
+      week.map((s) => s.id)
+    )
+  if (aboutError) throw new ShopHomeLoadError('found about')
+  const about = new Map((accounts ?? []).map((a) => [a.listing_id, a.shop_about]))
+  return week.map(({ tagline, ...s }) => ({ ...s, line: foundLine(about.get(s.id), tagline) }))
 }
 
 async function loadShops(db: Service): Promise<ShopTile[]> {
@@ -232,15 +340,16 @@ async function loadMakerCities(db: Service): Promise<MakerCity[]> {
 }
 
 /** Everything the Shop home shows. Throws ShopHomeLoadError when a read fails. */
-export async function loadShopHome(label: string): Promise<ShopHome> {
+export async function loadShopHome(label: string, now: Date = new Date()): Promise<ShopHome> {
   const db = createServiceClient()
-  const [featured, shops, atStores, latest, cities] = await Promise.all([
-    loadFeatured(db, label),
+  const [featured, found, shops, atStores, latest, cities] = await Promise.all([
+    loadFeatured(db, label, now),
+    loadFound(db, now),
     loadShops(db),
     loadAtStores(db),
     loadShopProducts({ limit: ROW_SIZE * 3 }),
     loadMakerCities(db),
   ])
   const newest = withoutShown(latest, [...featured.items, ...atStores], ROW_SIZE)
-  return { featured, shops, atStores, newest, cities }
+  return { featured, found, shops, atStores, newest, cities }
 }

@@ -9,11 +9,13 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { Download, MapPin, Package, Store, Truck } from 'lucide-react'
+import { Download, MapPin, Store, Truck } from 'lucide-react'
 
 import { SaveItemButton } from '@/components/marketplace/saves/SaveItemButton'
 import { resolveRemoteImage } from '@/lib/listings/coverImage'
 import { cardPrice, isNewItem, productHref, wayLine, type ShopItem } from '@/lib/marketplace/shopItem'
+
+import { NO_PHOTO } from './copy'
 
 /** The grid Shop cards sit in on full pages: two across on a phone, five on a wide screen. */
 export const SHOP_GRID_CLASS = 'grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5'
@@ -42,8 +44,12 @@ export function ShopItemCard({ item, now }: { item: ShopItem; now?: Date }) {
             className="object-cover transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center">
-            <Package className="size-10 text-charcoal/20" aria-hidden="true" />
+          // Ticket 404: a sand card with the first letter, never a grey box.
+          <div data-testid="shop-card-no-photo" className="flex h-full w-full flex-col items-center justify-center gap-1">
+            <span className="font-headline text-5xl leading-none text-charcoal/40" aria-hidden="true">
+              {item.name.trim().charAt(0).toUpperCase()}
+            </span>
+            <span className="font-body text-xs font-semibold text-charcoal">{NO_PHOTO}</span>
           </div>
         )}
         {fresh && (
