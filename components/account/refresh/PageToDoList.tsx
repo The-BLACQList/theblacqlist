@@ -18,12 +18,15 @@ export function PageToDoList({
   title,
   pageName,
   todos,
+  bar = true,
 }: {
   id: string
   title: string
   /** Carried in each link's name, so two pages' lists never sound the same (A5). */
   pageName: string
   todos: PageToDos
+  /** False where the bar already shows nearby (the no-cover slot, 412). */
+  bar?: boolean
 }) {
   const left = todos.open.length
   const sub =
@@ -38,7 +41,7 @@ export function PageToDoList({
       className={`grid gap-4 border border-[#E7E6EB] bg-white p-5 md:p-8 ${CARD_RADIUS}`}
     >
       <SectionHeading id={id} title={title} sub={sub} action={{ href: todos.editHref, label: 'Edit Page' }} />
-      <ProgressBar done={todos.doneCount} total={todos.total} label="Your Page" />
+      {bar && <ProgressBar done={todos.doneCount} total={todos.total} label="Your Page" />}
 
       {left > 0 && (
         <ul className="grid gap-2" data-testid="page-todos-open">

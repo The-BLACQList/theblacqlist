@@ -162,3 +162,82 @@ export function accountOneThing(input: AccountOneThingInput): AccountOneThing {
   const tip = oneThingToday({ pageId: input.pageId, checklist: [], canPost: false, hasActivePost: true, now: input.now })
   return { key: 'photo', label: tip.label, why: tip.detail, href: tip.href }
 }
+
+// ---------------------------------------------------------------------------
+// Ticket 412: the owner page, Blend 1.
+// ---------------------------------------------------------------------------
+
+/** True when a compareText change is up on last time. */
+export function isUp(change: string | null): boolean {
+  return Boolean(change?.endsWith(' More'))
+}
+
+const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`
+
+const NOTE_PARTS: Record<NeedsYouItem['key'], (n: NeedsYouItem) => string> = {
+  review: () => 'Your Page Is in Review',
+  reviews: (n) => `${many(n.count ?? 1, 'Review', 'Reviews')} to Answer`,
+  messages: (n) => `${many(n.count ?? 1, 'Message', 'Messages')} Waiting`,
+  receipts: (n) => `${many(n.count ?? 1, 'Receipt', 'Receipts')} to Verify`,
+}
+
+/**
+ * The greeting's one line from their data: what's waiting (two at most), then
+ * a good week when a number is up. Never a "0", never a slow-week line here.
+ * With O2 hidden it says nothing about the week (D3).
+ */
+export function ownerNote({ needs, week }: { needs: readonly NeedsYouItem[]; week: WeekVsLast | null }): string {
+  const parts = needs.slice(0, 2).map((n) => NOTE_PARTS[n.key](n))
+  if (week && [...week.week.map((s) => s.change), week.posts?.change ?? null].some(isUp)) {
+    parts.push('Your Page Had a Good Week')
+  }
+  return parts.length > 0 ? `${parts.join(' · ')}.` : 'All Caught Up.'
+}
+
+/**
+ * O2 guard: a slow week says what to try next. Shown under the numbers when
+ * nothing is up and something is fewer. Never red, never "down".
+ */
+export function slowWeekLine(week: WeekVsLast): string | null {
+  const changes = [...week.week.map((s) => s.change), week.posts?.change ?? null]
+  if (changes.some(isUp)) return null
+  if (!changes.some((c) => c?.endsWith(' Fewer'))) return null
+  return 'A quiet week. A new post or a fresh photo gives people a reason to look again.'
+}
+
+/** Needs You items under Then, When You Have Time: all but the one in One Thing Today. */
+export function thenItems(needs: readonly NeedsYouItem[], oneThing: AccountOneThing): NeedsYouItem[] {
+  return oneThing.key === 'reply' ? needs.filter((n) => n.key !== 'reviews') : [...needs]
+}
+
+/** The One Thing Today button. */
+export const ONE_THING_BUTTON: Record<AccountOneThing['key'], string> = {
+  reply: 'Reply Now',
+  step: 'Start Now',
+  post: 'Write a Post',
+  photo: 'Add Photos',
+}
+
+/** Why This Tip?: how the one thing is picked. */
+export const ONE_THING_HOW =
+  'We pick one thing a day: reviews waiting for a reply first, then the biggest step left on your page, then a post or a photo idea.'
+
+// Off switches on /account (412). The named switches (Hide Setup Checklist,
+// Weekly Snapshot) don't exist yet, so each block carries its own Hide and
+// Show, kept in a cookie: no migration.
+
+export type OwnerBlock = 'o1' | 'o2'
+export const OWNER_HIDE_COOKIE = 'blacq-account-hide'
+const BLOCKS: readonly OwnerBlock[] = ['o1', 'o2']
+
+export function isOwnerBlock(v: unknown): v is OwnerBlock {
+  return typeof v === 'string' && (BLOCKS as readonly string[]).includes(v)
+}
+
+export function parseHidden(raw: string | null | undefined): Set<OwnerBlock> {
+  return new Set((raw ?? '').split(',').filter(isOwnerBlock))
+}
+
+export function serializeHidden(hidden: ReadonlySet<OwnerBlock>): string {
+  return BLOCKS.filter((b) => hidden.has(b)).join(',')
+}

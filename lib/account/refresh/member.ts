@@ -95,14 +95,17 @@ export interface AccountRowInput {
   receipts: { count: number; pending: number; totalCents: number } | null
   /** Their newest claim, or null. */
   claim: { pending: boolean; status: string } | null
+  /** Owners (412): how many pages they run. Business Home leads the rows. */
+  pages?: number
 }
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-/** Your Account: Saved Places, Reviews, Receipts, (Claims), Settings. */
+/** Your Account: (Business Home), Saved Places, Reviews, Receipts, (Claims), Settings. */
 export function accountRows(i: AccountRowInput): AccountRow[] {
   const r = i.receipts
   const rows: AccountRow[] = [
+    ...(i.pages ? [{ href: '/dashboard', title: 'Business Home', meta: count(i.pages, 'Page', 'Pages') }] : []),
     { href: '/account/saved', title: 'Saved Places', meta: i.savedCount ? count(i.savedCount, 'Place', 'Places') : 'None Yet' },
     { href: '/account/reviews', title: 'Reviews', meta: i.reviewsCount ? `${i.reviewsCount} Published` : 'None Yet' },
     {
