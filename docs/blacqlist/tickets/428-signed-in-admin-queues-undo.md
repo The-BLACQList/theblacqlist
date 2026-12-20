@@ -1,7 +1,7 @@
 # Ticket 428: Signed-In Refresh, Admin Queues, Review Pages and Undo
 
 **Phase:** V1.5 · **Priority:** P1 · **Status:** Not started
-**Depends on:** 426. **Waits for the founder's answer on DR-007.**
+**Depends on:** 426. DR-007 confirmed by the founder on 2026-12-20.
 **Branch:** main.
 **Gates:** none. No migration.
 **Flag:** `FEATURE_SIGNED_IN_REFRESH`.
@@ -18,7 +18,7 @@ C Ops Calm for the queues (F2), with Creative's fixes T04, T05, T07 and T11, and
 2. **Receipts:** the receipt at 240×320 beside the list on desktop. On phone, tapping opens the receipt full width with the decision bar under it (T07). The receipt has alt text "Receipt from {Place}, {Amount}, {Date}". Buttons read "Approve Receipt" and "Reject Receipt". "Open Full Size: {Place} Receipt".
 3. **Decision bar:** Approve and Reject only. It sticks on desktop with `scroll-padding-bottom`, and never on short screens (T04). Reject uses the Danger outline (N3).
 4. **Shortcuts:** "A Approve · R Reject · J Next, when the list is focused". Keys work only while the list has focus. "Shortcuts: On · Turn Off" sits on every queue, as one saved setting (T05, U03).
-5. **Undo (F4, DR-007, still awaiting the founder):** the same toast on Claims, Receipts and Reviews. The row leaves Pending and the counts and rail badge drop at once. Undo puts both back. It is a real button named for what it undoes ("Undo Approval: Rock Steady Atlanta"). Focus moves to the next row. The toast is fixed to the viewport, above the decision bar on phone (v3 note e), in a `role="status"` region that is on the page from load. Proposed timing: 10 seconds that pause on hover and focus.
+5. **Undo (F4 as amended by DR-007, founder 2026-12-20):** the same toast on Claims, Receipts and Reviews. The row leaves Pending and the counts and rail badge drop at once. Undo puts both back. It is a real button named for what it undoes ("Undo Approval: Rock Steady Atlanta"). Focus moves to the next row. The toast is fixed to the viewport, above the decision bar on phone (v3 note e), in a `role="status"` region that is on the page from load. Timing: 10 seconds, paused while the toast is hovered or focused.
 6. **Move Back to Pending** on both Approved and Rejected items (v3 note b), so the timer is never the only way back.
 7. Keep `receipt-lifecycle-293` (`role="status"`, never "verified") and `admin-pending-counts`.
 
