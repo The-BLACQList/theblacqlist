@@ -169,6 +169,15 @@ test.describe('product review', () => {
 
     const waiting = page.locator(`[data-product-id="${waitingId}"]`)
     await expect(waiting).toHaveAttribute('data-review-card', 'new_seller')
+    // Piece 5: full-size photos pushed Approve a screen or more below the name.
+    await expect(waiting.locator('[data-review-hint]')).toHaveText(
+      'One of this seller’s first 3 products. Approve it to put it in the Shop.'
+    )
+    const thumbs = waiting.locator('[data-review-photo]')
+    await expect(thumbs).toHaveCount(2)
+    for (const box of await thumbs.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) {
+      expect(box).toBeLessThanOrEqual(320)
+    }
     await waiting.getByRole('button', { name: 'Approve', exact: true }).click()
     // The answered card leaves the queue; the result shows in the page flash.
     await expect(page.locator('[data-review-flash]')).toContainText('Approved')
