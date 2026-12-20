@@ -42,6 +42,8 @@ test.describe('owner page, Blend 1 (412)', () => {
     await expect(then.getByText("That's everything for today.")).toBeVisible()
     // Every open to-do is a link into the editor (founder 12-19).
     const todos = then.getByTestId('page-todos-open').getByRole('link')
+    // Not overwhelming (founder 12-20): at most 3 out, the rest fold away.
+    expect(await todos.count()).toBeLessThanOrEqual(3)
     for (const href of await todos.evaluateAll((as) => as.map((a) => a.getAttribute('href')))) {
       expect(href).toMatch(/^\/dashboard\/pages\/[0-9a-f-]+\/edit/)
     }

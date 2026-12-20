@@ -28,6 +28,7 @@ import { accountRows } from '@/lib/account/refresh/member'
 import {
   ONE_THING_BUTTON,
   isUp,
+  oneThingStepId,
   ownerNote,
   parseHidden,
   serializeHidden,
@@ -188,6 +189,49 @@ describe('Then, When You Have Time', () => {
     )
     expect(out).toContain('data-testid="page-todos"')
     expect(out).not.toContain('role="progressbar"')
+  })
+
+  it('not overwhelming: One Thing step left out, next 3 out, the rest fold (founder 12-20)', () => {
+    const many: PageToDos = {
+      ...TODOS,
+      open: Array.from({ length: 9 }, (_, i) => ({
+        id: `s${i}`,
+        label: `Step ${i}`,
+        done: false,
+        weight: 9 - i,
+        area: 'Basics',
+        href: `/dashboard/pages/p1/edit#s${i}`,
+      })),
+      total: 10,
+    }
+    const one: AccountOneThing = { key: 'step', label: 'Step 0', why: '', href: '/dashboard/pages/p1/edit#s0' }
+    expect(oneThingStepId(one, many)).toBe('s0')
+    expect(oneThingStepId(ONE_REPLY, many)).toBeUndefined()
+    const out = html(
+      createElement(ThenWhenYouHaveTime, { pageName: PAGE.name, items: [], todos: many, o1Hidden: false, coverShown: true, leaveOut: 's0' })
+    )
+    const open = out.slice(out.indexOf('data-testid="page-todos-open"'), out.indexOf('data-testid="page-todos-more"'))
+    expect((open.match(/<li[ >]/g) ?? []).length).toBe(3)
+    expect(open).not.toContain('#s0"')
+    expect(open).toContain('#s1"')
+    expect(out).toContain('See 5 More Steps')
+    expect(out).toContain('9 left. Today&#x27;s is above. Here are the next 3.')
+    // Folded rows are still links into the editor.
+    for (const i of [4, 5, 6, 7, 8]) expect(hrefs(out)).toContain(`/dashboard/pages/p1/edit#s${i}`)
+  })
+
+  it('only the One Thing step left: no list under it', () => {
+    const out = html(
+      createElement(ThenWhenYouHaveTime, {
+        pageName: PAGE.name,
+        items: [],
+        todos: { ...TODOS, open: TODOS.open.slice(0, 1) },
+        o1Hidden: false,
+        coverShown: true,
+        leaveOut: 'hours',
+      })
+    )
+    expect(out).not.toContain('data-testid="page-todos"')
   })
 
   it('O1 hidden or complete: no list; hidden offers Show', () => {

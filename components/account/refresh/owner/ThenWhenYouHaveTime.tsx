@@ -13,13 +13,19 @@ import type { PageToDos } from '@/lib/listings/pageToDos'
  * aren't One Thing Today, each linked to its area page; then Your Page, every
  * open item linked to its edit card (founder 12-19: no guessing what's left).
  * It ends, with a Business Home link.
+ *
+ * Founder 12-20: not too long. The step One Thing Today names is left out,
+ * the next THEN_SHOW show, and the rest fold under "See N More Steps".
  */
+export const THEN_SHOW = 3
+
 export function ThenWhenYouHaveTime({
   pageName,
   items,
   todos,
   o1Hidden,
   coverShown,
+  leaveOut,
 }: {
   pageName: string
   items: NeedsYouItem[]
@@ -28,8 +34,10 @@ export function ThenWhenYouHaveTime({
   o1Hidden: boolean
   /** With a cover, the O1 bar shows here; with none it is in the cover slot. */
   coverShown: boolean
+  /** The to-do One Thing Today already names, so it isn't said twice. */
+  leaveOut?: string
 }) {
-  const showList = !o1Hidden && todos !== null && todos.open.length > 0
+  const showList = !o1Hidden && todos !== null && todos.open.some((t) => t.id !== leaveOut)
   return (
     <section aria-labelledby="then-heading" className="grid gap-4" data-testid="then-when">
       <SectionHeading id="then-heading" title="Then, When You Have Time" />
@@ -50,7 +58,7 @@ export function ThenWhenYouHaveTime({
       )}
       {showList && (
         <div className="grid gap-1">
-          <PageToDoList id="your-page" title="Your Page" pageName={pageName} todos={todos} bar={coverShown} />
+          <PageToDoList id="your-page" title="Your Page" pageName={pageName} todos={todos} bar={coverShown} show={THEN_SHOW} leaveOut={leaveOut} />
           <div className="flex justify-end">
             <OwnerSwitch block="o1" hide label="Hide the Checklist" />
           </div>

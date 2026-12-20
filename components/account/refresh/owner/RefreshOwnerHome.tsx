@@ -10,7 +10,7 @@ import { ThenWhenYouHaveTime } from '@/components/account/refresh/owner/ThenWhen
 import { greetingDate, greetingLine } from '@/lib/account/greeting'
 import { memberTimezone } from '@/lib/account/memberReads'
 import type { AccountRow } from '@/lib/account/refresh/member'
-import { ownerNote, thenItems, type OwnerBlock } from '@/lib/account/refresh/owner'
+import { oneThingStepId, ownerNote, thenItems, type OwnerBlock } from '@/lib/account/refresh/owner'
 import type { OwnerHome } from '@/lib/account/refresh/ownerData'
 import type { createClient } from '@/lib/supabase/server'
 
@@ -74,6 +74,7 @@ export async function RefreshOwnerHome({
         todos={home.todos}
         o1Hidden={o1Hidden}
         coverShown={Boolean(home.page.coverSrc)}
+        leaveOut={oneThingStepId(home.oneThing, home.todos)}
       />
       <div id="picks" className="scroll-mt-24 empty:hidden">
         <Suspense fallback={<PicksSkeleton />}>

@@ -167,6 +167,12 @@ export function accountOneThing(input: AccountOneThingInput): AccountOneThing {
 // Ticket 412: the owner page, Blend 1.
 // ---------------------------------------------------------------------------
 
+/** The to-do One Thing Today names (its biggest open step), if it names one. */
+export function oneThingStepId(oneThing: AccountOneThing, todos: PageToDos | null): string | undefined {
+  if (oneThing.key !== 'step') return undefined
+  return todos?.open.find((t) => t.href === oneThing.href && t.label === oneThing.label)?.id
+}
+
 /** True when a compareText change is up on last time. */
 export function isUp(change: string | null): boolean {
   return Boolean(change?.endsWith(' More'))
