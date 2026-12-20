@@ -1472,6 +1472,19 @@ body:has([data-assistant='on']) .stack-over-assistant {
 @custom-variant map-short (@media (width < 64rem) and (height < 760px));
 @custom-variant map-tiny (@media (width < 64rem) and (height < 500px));
 
+/* Signed-In Refresh (ticket 417): the new look for signed-in and admin pages.
+   SignedInFrame and the admin layout put data-look="new" on their root while
+   FEATURE_SIGNED_IN_REFRESH is on. The kit's plain classes are today's look,
+   and its look-new: classes carry the new one, so a page can move onto the kit
+   with nothing changing while the flag is off. */
+@custom-variant look-new (&:where([data-look=new], [data-look=new] *));
+
+/* Build rule 3 (U05, N1): weights stop at 600 in the new look, b and strong
+   included. Inter is loaded 400 to 600, so "bolder" would be faked. */
+:where([data-look='new']) :where(b, strong) {
+  font-weight: 600;
+}
+
 /* On /map, a phone's card sheet (MapBottomSheet) fills the bottom edge, so the
    Ask button rides just above it and moves with it when the list opens. The
    sheet writes its height to --map-sheet-h; 22rem is the closed strip. */

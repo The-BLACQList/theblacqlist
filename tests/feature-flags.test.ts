@@ -254,6 +254,7 @@ describe('getEnabledFeatures', () => {
       'orderWhereSold',
       'paidPostings',
       'postingSubmissions',
+      'signedInRefresh',
       'siteImport',
       'testerTour',
     ])

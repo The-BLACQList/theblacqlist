@@ -10,6 +10,7 @@ import { ProgressBar } from '@/components/account/refresh/ProgressBar'
 import { Scrim } from '@/components/account/refresh/Scrim'
 import { SectionHeading } from '@/components/account/refresh/SectionHeading'
 import { TypeLedFind } from '@/components/account/refresh/TypeLedFind'
+import { KitGallery } from '@/components/signed-in/gallery/KitGallery'
 import type { ChecklistItem } from '@/lib/ai/checklist'
 import { pageToDos } from '@/lib/listings/pageToDos'
 
@@ -152,6 +153,9 @@ export default function LookPreviewPage() {
           </div>
         </article>
       </section>
+
+      {/* Ticket 417: the signed-in kit, only while FEATURE_SIGNED_IN_REFRESH is on. */}
+      {isFeatureEnabled('signedInRefresh') && <KitGallery />}
     </div>
   )
 }
