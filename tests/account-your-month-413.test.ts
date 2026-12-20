@@ -333,3 +333,19 @@ describe('R7: no holiday content, no red or green', () => {
     }
   })
 })
+
+describe('placement (founder 12-20): above More Finds', () => {
+  it('renders between the Found for You hero and More Finds, for members and owners alike', () => {
+    const src = read('components/account/refresh/member/RefreshMemberHome.tsx')
+    const island = src.slice(src.indexOf('export async function FindsIsland'))
+    const hero = island.indexOf('<FoundForYou')
+    const month = island.indexOf('<YourMonth ')
+    const more = island.indexOf('<MoreFinds')
+    expect(hero).toBeGreaterThan(-1)
+    expect(month).toBeGreaterThan(hero)
+    expect(more).toBeGreaterThan(month)
+    // One place only: the owner page gets it through FindsIsland.
+    expect(src.match(/<YourMonth /g)).toHaveLength(1)
+    expect(read('components/account/refresh/owner/RefreshOwnerHome.tsx')).not.toMatch(/<YourMonth/)
+  })
+})

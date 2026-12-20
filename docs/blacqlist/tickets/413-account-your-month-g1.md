@@ -27,7 +27,7 @@
 - **Where Been There shows:** on the Found for You hero and on the record only, not on More Finds, so there's one stamp a week.
 - **Which month:** a tried pick sits in the month it was tried; an untried one in its pick date's month. "Your Pick, Dec 3" is that week's Thursday.
 - **Off:** when the switch is off, before the first Thursday, or when any read fails, there's no record, no hero button and nothing kept.
-- **Owners** see Your {Month} on their page too, after the finds.
+- **Placement (founder 12-20):** Your {Month} sits between the Found for You hero and More Finds, on the member page and the owner page alike.
 - **Migration:** `20270114000000_pick_visits.sql`. Members can read and add their own rows and update `tapped_at` only. No delete.
 
 ## Rules

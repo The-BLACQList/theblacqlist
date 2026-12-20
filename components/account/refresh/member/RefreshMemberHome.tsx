@@ -48,8 +48,8 @@ interface Reads {
  *   Tune Your Picks (under 3 interests) · Pick Up Where You Left Off as
  *   squares · This Week Near You · Your Account rows · footer.
  * Built on the round 2 reads (forYouReads), each block behind its own
- * Suspense boundary. 413: Your {Month} below Pick Up, and Been There on the
- * hero. 414 (Plan Your Saturday) fills in later.
+ * Suspense boundary. 413: Your {Month} between the hero and More Finds
+ * (founder 12-20), and Been There on the hero. 414 (Plan Your Saturday) fills in later.
  * Ticket 410: a member with no home place and no saves gets NewMemberHome
  * instead, until a city is saved.
  */
@@ -107,9 +107,6 @@ export async function RefreshMemberHome({
       )}
       <Suspense fallback={null}>
         <PickUpIsland {...reads} />
-      </Suspense>
-      <Suspense fallback={null}>
-        <YourMonthIsland {...reads} />
       </Suspense>
       <div id="this-week" className="scroll-mt-24 empty:hidden">
         <Suspense fallback={<WeekSkeleton />}>
@@ -183,6 +180,8 @@ export async function FindsIsland({ now, ...reads }: Reads & { now: Date }) {
         side={{ ...side, items: sideItems }}
         been={month.on ? { pickWeek: month.pickWeek, stamp: month.currentStamp } : null}
       />
+      {/* 413: Your {Month} above More Finds (founder 12-20). Not rendered when G1 is off. */}
+      {month.on && <YourMonth record={month.record} />}
       <MoreFinds picks={more} dropLine={dropLine(now, reads.timezone)} />
     </div>
   )
@@ -191,12 +190,6 @@ export async function FindsIsland({ now, ...reads }: Reads & { now: Date }) {
 export async function PickUpIsland(reads: Reads) {
   const looked = await lookedFor(reads.supabase, reads.userId, interestsKey(reads.interests))
   return <PickUpSquares places={looked.viewed} />
-}
-
-/** Your {Month} (413): private, after the member's first Thursday, unless they turned it off. */
-export async function YourMonthIsland(reads: Reads) {
-  const month = await monthFor(reads.supabase, reads.userId, interestsKey(reads.interests))
-  return month.on ? <YourMonth record={month.record} /> : null
 }
 
 /** This Week Near You, unless it already went beside the hero. */

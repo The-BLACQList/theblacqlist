@@ -22,6 +22,12 @@ test.describe('Your Month (413)', () => {
     await expect(month.getByText('Private to You')).toBeVisible()
     const rows = month.getByTestId('your-month-row')
     expect(await rows.count()).toBeLessThanOrEqual(5)
+    // Founder 12-20: above More Finds.
+    const more = page.getByTestId('more-finds')
+    if (await more.count()) {
+      const [m, f] = [await month.boundingBox(), await more.boundingBox()]
+      expect(m!.y).toBeLessThan(f!.y)
+    }
 
     // The newest row is this week's pick.
     const button = rows.last().getByTestId('been-there')
