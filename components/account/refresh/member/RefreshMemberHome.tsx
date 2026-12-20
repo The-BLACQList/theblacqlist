@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { Suspense, type ReactNode } from 'react'
 import { after } from 'next/server'
 
@@ -10,16 +9,17 @@ import { WeekSkeleton } from '@/components/account/AccountHomeIslands'
 import { WeeklyEditCard } from '@/components/account/WeeklyEditCard'
 import { AccountRows } from '@/components/account/refresh/member/AccountRows'
 import { FoundForYou } from '@/components/account/refresh/member/FoundForYou'
+import { MemberFooter } from '@/components/account/refresh/member/MemberFooter'
 import { MoreFinds } from '@/components/account/refresh/member/MoreFinds'
+import { NewMemberHome } from '@/components/account/refresh/member/NewMemberHome'
 import { PickUpSquares } from '@/components/account/refresh/member/PickUpSquares'
-import { FOCUS_RING } from '@/components/account/refresh/look'
-import { signOutAction } from '@/lib/actions/auth/signOut'
 import { dayOf, greetingDate, greetingLine } from '@/lib/account/greeting'
 import { interestsKey, lookedFor, picksFor, placesFor, weekFor } from '@/lib/account/forYouReads'
 import { memberHome, memberSavedIds, memberTimezone } from '@/lib/account/memberReads'
 import { TUNE_UNTIL } from '@/lib/account/picks'
 import {
   dropLine,
+  isNewMember,
   memberNote,
   onePhotoEach,
   sidePlan,
@@ -28,7 +28,6 @@ import {
 } from '@/lib/account/refresh/member'
 import { bumpVisit } from '@/lib/account/sinceLastCameData'
 import { WEEK_CARD_LABEL } from '@/lib/account/yourWeek'
-import { isFeatureEnabled } from '@/lib/env'
 import { createServiceClient, type createClient } from '@/lib/supabase/server'
 
 type Client = Awaited<ReturnType<typeof createClient>>
@@ -49,6 +48,8 @@ interface Reads {
  * Built on the round 2 reads (forYouReads), each block behind its own
  * Suspense boundary. 413 (Your {Month}) and 414 (Plan Your Saturday) fill in
  * below Pick Up later.
+ * Ticket 410: a member with no home place and no saves gets NewMemberHome
+ * instead, until a city is saved.
  */
 export async function RefreshMemberHome({
   supabase,
@@ -58,6 +59,7 @@ export async function RefreshMemberHome({
   notice,
   rows,
   offerEdit,
+  savedCount,
 }: {
   supabase: Client
   userId: string
@@ -66,6 +68,7 @@ export async function RefreshMemberHome({
   notice?: ReactNode
   rows: AccountRow[]
   offerEdit: boolean
+  savedCount: number
 }) {
   const [timezone, home] = await Promise.all([
     memberTimezone(supabase, userId).catch(() => null),
@@ -73,7 +76,9 @@ export async function RefreshMemberHome({
   ])
   const now = new Date()
   const reads: Reads = { supabase, userId, interests, timezone }
-  const habitsOn = isFeatureEnabled('habits')
+  if (isNewMember({ hasPlace: home.hasPlace, savedCount })) {
+    return <NewMemberHome supabase={supabase} displayName={displayName} timezone={timezone} notice={notice} rows={rows} />
+  }
 
   return (
     <main className="flex max-w-[1080px] flex-col gap-12" data-testid="account-refresh-member">
@@ -107,24 +112,7 @@ export async function RefreshMemberHome({
         </Suspense>
       </div>
       <AccountRows rows={rows} />
-      <footer className="flex flex-wrap items-center gap-x-6 border-t border-hairline pt-4">
-        {habitsOn && (
-          <Link
-            href="/account/notifications"
-            className={`inline-flex min-h-11 items-center font-subhead text-sm font-semibold text-charcoal underline underline-offset-2 hover:text-ink ${FOCUS_RING}`}
-          >
-            Notifications
-          </Link>
-        )}
-        <form action={signOutAction}>
-          <button
-            type="submit"
-            className={`inline-flex min-h-11 items-center font-subhead text-sm font-semibold text-red-800 underline underline-offset-2 hover:text-red-900 ${FOCUS_RING}`}
-          >
-            Sign Out
-          </button>
-        </form>
-      </footer>
+      <MemberFooter />
     </main>
   )
 }
