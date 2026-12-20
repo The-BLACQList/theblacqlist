@@ -28,3 +28,11 @@ No $0 counters. With no orders to ship, the card isn't there.
 
 - e2e covers a seller with 2 orders to ship and with none.
 - Owners who don't sell are unchanged.
+
+## Creative Notes (v2 review, 12-19)
+
+Source: Creative review notes, `creative-studio/projects/blacqlist-my-account/reviews/2026-12-19-r3-v2-notes-for-software.md` (12-19). Folded in as build requirements; DR-012/013/014 stay PROPOSED until Creative confirms.
+
+- **C1:** "No Photo" tiles fit their box on desktop (no overflow).
+- **C2:** on phone, the seller's Reply sits on the first screen.
+- **D1:** Next Payout sits outside the week-vs-last strip.

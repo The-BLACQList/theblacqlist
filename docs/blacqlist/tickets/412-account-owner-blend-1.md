@@ -35,3 +35,13 @@ With `accountRefresh` on, owners (`shell.isOwner`) get this order in place of to
 - e2e covers an owner with and without a cover photo.
 - With the flag off, the old owner page is unchanged.
 - The member pages are unchanged.
+
+## Creative Notes (v2 review, 12-19)
+
+Source: Creative review notes, `creative-studio/projects/blacqlist-my-account/reviews/2026-12-19-r3-v2-notes-for-software.md` (12-19). Folded in as build requirements; DR-012/013/014 stay PROPOSED until Creative confirms.
+
+- **B1 No cover photo (proposed DR-014):** the cover slot is drawn from type (`TypeLedFind` style), never a grey panel. One primary button per card: Reply stays primary, Add a Cover Photo is an amber link. The strip's height is capped on phone.
+- **B2:** in None mode, drop "Members see a map card until you do". Any line about what members see follows what the page can actually show.
+- **D3 (proposed DR-013):** an off switch hides its mechanic everywhere: turning off the Weekly Snapshot hides the O2 numbers on My Account too, not just the alert.
+- **D2 (proposed DR-013):** owner alerts share the 2-a-week cap.
+- **Can follow:** One Thing Today on the dark treatment, so owners keep C's one dark moment.

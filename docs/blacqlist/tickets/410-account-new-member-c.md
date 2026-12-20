@@ -25,3 +25,10 @@ Found This Week (the Shop's own pick) comes in 416 on `staging/shop`.
 
 - e2e covers a fresh sign-up with no city name anywhere on the page.
 - Once a city is saved, the page becomes 409.
+
+## Creative Notes (v2 review, 12-19)
+
+Source: Creative review notes, `creative-studio/projects/blacqlist-my-account/reviews/2026-12-19-r3-v2-notes-for-software.md` (12-19). Folded in as build requirements; DR-012/013/014 stay PROPOSED until Creative confirms.
+
+- **E3:** a new member with few photos never sees grey icon tiles. Use `TypeLedFind` cards or a plain list.
+- **E1:** any fact card uses the place's own city.

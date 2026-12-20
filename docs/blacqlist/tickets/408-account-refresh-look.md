@@ -25,3 +25,13 @@ The round 3 pages share a few pieces, and Creative's review (R01, R03, Y01, DR-0
 
 - The components have unit or render tests.
 - Nothing changes on any page while the flag is off.
+
+## Creative Notes (v2 review, 12-19)
+
+Source: Creative review notes, `creative-studio/projects/blacqlist-my-account/reviews/2026-12-19-r3-v2-notes-for-software.md` (12-19). Folded in as build requirements; DR-012/013/014 stay PROPOSED until Creative confirms.
+
+- **A1 Focus ring:** two-tone, so it holds on #08080A and on gold buttons. Built as `FOCUS_RING`.
+- **A2 Targets:** every target is at least 44px (`TARGET`). Today Save is 32px and small buttons 36px; 409–416 use `TARGET`.
+- **A3 Photo alt rule:** empty alt when the place is named right beside the photo; otherwise the owner's caption; otherwise "Photo From {Place}". Built as `photoAlt`.
+- **A4 Headings:** each section opens with a real h2 (`SectionHeading`), the no-cover O1 slot included.
+- **A5 Action names:** repeated actions carry their item ("Mark Shipped, {Item}", "See More: {Section}"). Built as `actionName`.
