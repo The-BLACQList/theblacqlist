@@ -102,7 +102,8 @@ const SaveInput = z.object({
   stops: z
     .array(
       z.object({
-        id: z.uuid(),
+        // Any 8-4-4-4-12 id: seeded listings (version 0) fail z.uuid().
+        id: z.guid(),
         minutes: z.number().int().min(MIN_MINUTES).max(MAX_MINUTES),
         at: z.string().regex(HHMM).optional(),
       })

@@ -123,6 +123,8 @@ describe('travel', () => {
     const unknown = travelBetween(a, { lat: null, lng: null }, 'walk')
     expect(unknown).toEqual({ mode: 'walk', minutes: 15, miles: null })
     expect(travelLabel(unknown)).toBe('Travel Time Unknown')
+    // Same spot by car: still time to park, but no "0.0 mi".
+    expect(travelLabel(travelBetween(a, a, 'drive'))).toBe('Next Door')
   })
 })
 

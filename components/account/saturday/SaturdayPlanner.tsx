@@ -574,12 +574,12 @@ function Stop({
   const icon = `${TARGET} justify-center border border-ground/20 bg-white text-ink hover:border-ground disabled:opacity-40 ${PILL_RADIUS} ${FOCUS_RING}`
   return (
     <article className={`grid gap-3 border border-[#E7E6EB] bg-white p-4 ${CARD_RADIUS}`} data-testid="saturday-stop" data-place={p.id}>
-      <div className="grid grid-cols-[72px_minmax(0,1fr)] gap-3 md:grid-cols-[96px_minmax(0,1fr)]">
+      <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-3 md:grid-cols-[104px_minmax(0,1fr)]">
         <p className="grid content-start">
-          <span className="font-headline text-[19px] leading-tight tabular-nums text-ink" data-testid="saturday-stop-time">
+          <span className="whitespace-nowrap font-headline text-[19px] leading-tight tabular-nums text-ink" data-testid="saturday-stop-time">
             {clock(t.starts)}
           </span>
-          <span className="font-subhead text-sm tabular-nums text-charcoal">to {clock(t.ends)}</span>
+          <span className="whitespace-nowrap font-subhead text-sm tabular-nums text-charcoal">to {clock(t.ends)}</span>
         </p>
         <div className="grid min-w-0 gap-1">
           <h3 className="font-subhead text-[17px] font-semibold leading-snug text-ink">{p.name}</h3>

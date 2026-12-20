@@ -56,7 +56,8 @@ import { claimSend } from '@/lib/notify/send'
 import type { DayHours, WeeklyHours } from '@/types'
 
 const NY = 'America/New_York'
-const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
+// Seeded-style ids (version 0), as many listings have: the save must take them.
+const id = (n: number) => `00000000-0000-0000-0000-${String(n).padStart(12, '0')}`
 const USER = id(1)
 const KILN = id(10)
 const LOOM = id(11)

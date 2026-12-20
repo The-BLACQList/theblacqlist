@@ -273,7 +273,8 @@ export function travelBetween(
 /** "About 12 min drive · 4.1 mi", or "Travel Time Unknown". */
 export function travelLabel(t: Travel): string {
   if (t.miles === null) return 'Travel Time Unknown'
-  if (t.minutes === 0) return 'Next Door'
+  // Same spot (a market hall, a shared address): no "0.0 mi".
+  if (t.minutes === 0 || t.miles < 0.05) return 'Next Door'
   return `About ${t.minutes} min ${t.mode === 'walk' ? 'walk' : 'drive'} · ${formatMiles(t.miles)}`
 }
 
