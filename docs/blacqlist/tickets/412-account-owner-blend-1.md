@@ -14,11 +14,12 @@ With `accountRefresh` on, owners (`shell.isOwner`) get this order in place of to
 
 1. **Greeting:** light, with one line from their data ("1 review to answer. Your page had a good week.").
 2. **Cover card:**
-   - **Photo slot:** the page's cover photo. With no cover, the slot shows "No Cover Photo Yet", the O1 bar ("Your Page · 5 of 8 Done") and Add a Cover Photo.
+   - **Photo slot:** the page's cover photo. With no cover, the slot shows "No Cover Photo Yet", the O1 bar ("Your Page · {done} of {total} Done") and Add a Cover Photo, linked to `/dashboard/pages/{id}/edit#photos`.
    - **One Thing Today:** eyebrow "One Thing Today · {Page}", the item, why, the button and Why This Tip?.
    - **This Week vs Last:** three numbers from 411.
 3. **Then, When You Have Time:**
-   - The other Needs You items, plus an O1 row with Continue when there is a cover.
+   - The other Needs You items, each linked to its area page (Messages, Receipts, reviews).
+   - A Your Page block: `PageToDoList` (408) with every open item linked to its edit card, done items below. No guessing what's left (founder, 12-19).
    - Ends with "That's everything for today." and a Business Home link.
 4. **The member half:** Found for You and More Finds (409).
 5. **Your Account rows,** with Business Home ("1 Page" or "{n} Pages").
@@ -33,6 +34,7 @@ With `accountRefresh` on, owners (`shell.isOwner`) get this order in place of to
 ## Done When
 
 - e2e covers an owner with and without a cover photo.
+- Every to-do row on the page is a link that opens the right edit tab (no plain-text to-dos).
 - With the flag off, the old owner page is unchanged.
 - The member pages are unchanged.
 

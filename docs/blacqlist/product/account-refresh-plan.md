@@ -111,12 +111,12 @@
    - Each order to ship gets the product photo, name, price and where it's going, plus Mark Shipped.
    - Shows the soonest ship-by date.
 3. **The cover card:**
-   - **Photo slot:** the page's cover photo. With no cover, the slot becomes O1: "Your Page · 5 of 8 Done", the bar, and Add a Cover Photo.
+   - **Photo slot:** the page's cover photo. With no cover, the slot becomes O1: "Your Page · {done} of {total} Done", the bar, and Add a Cover Photo (a link to the Photos card).
    - **One Thing Today:** one item, with why, a button and Why This Tip?.
    - **This Week vs Last (O2):** three numbers (see Numbers by Plan).
 4. **Then, When You Have Time:**
    - Needs You items that aren't One Thing Today.
-   - With a cover photo, an O1 row.
+   - Your Page: every item left on the page's Page Strength list, each a link to the card it is filled in (founder, 12-19: "I don't want to have to guess what else is left").
    - Sellers get Finish Shop Setup while it's unfinished.
    - It ends with "That's everything for today." and a Business Home link.
 5. **The owner's member half:** Found for You, then More Finds, as for members.
@@ -145,7 +145,7 @@ The plan rules in `lib/stripe/features.ts` don't change. The Free plan has no an
 |---|---|---|---|
 | G0 | Thursday drop that names the next date; lists that end | Never "0 New"; fall back to This Week Near You | Settings, Alerts: the Weekly Edit and the Friday reminder each turn off |
 | G1 | Your {Month}: picks, stamped on Been There | Private; plain counts; closes quietly on the 1st; untried picks drop out | Hide Progress and Stamps, in Settings, Privacy |
-| O1 | Page checklist, pre-credited with the 3 sign-up steps (name, category, location) plus the 5 Business Home steps = 8 | At 8 of 8, offer the next real goal (a first post), not another bar; DR-010 bars | Hide Setup Checklist, in Business Home |
+| O1 | The plan-aware Page Strength list, every item linked to its edit card (12-19); what sign-up filled counts as done | At 8 of 8, offer the next real goal (a first post), not another bar; DR-010 bars | Hide Setup Checklist, in Business Home |
 | O2 | This Week vs Last | No red numbers; slow week says what to try | Weekly Snapshot, in Business Settings, Alerts |
 
 **Bars (DR-010):** ink #08080A on a #DDDCE2 track with a 1px #8A8890 inset outline, with the value in words. Never gold on light.
@@ -164,7 +164,7 @@ The plan rules in `lib/stripe/features.ts` don't change. The Free plan has no an
 | 408 | main | The flag, and the shared look pieces: one radius family, the 12px floor, `ProgressBar` (DR-010), type-led find (DR-011), scrims | none |
 | 409 | main | Members, C: Found for You hero, Your Places beside it, More Finds with reasons and the next Thursday date, lists that end, Your Account rows | none |
 | 410 | main | New members, C: one setup card, city first; A Few Places to Start (ships anywhere only, no city names) | none |
-| 411 | main | Owner reads: O1 pre-credited steps, O2 week vs last by plan, One Thing Today on /account | none |
+| 411 | main | Owner reads: O1 linked page to-dos, O2 week vs last by plan, One Thing Today on /account | none |
 | 412 | main | The owner page, Blend 1: greeting, cover card, Then, When You Have Time, member half | none |
 | 413 | main | G1 Your {Month}: Been There, the private record, Hide Progress and Stamps | GATE-DATA (new table and a profile column) |
 | 414 | main | Plan Your Saturday, with one Friday reminder | GATE-DATA (plan row), GATE-COMMS (reminder copy) |
