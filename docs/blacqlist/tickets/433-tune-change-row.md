@@ -1,6 +1,6 @@
 # Ticket 433: Tune Your Picks Stays Past 3, Then a Change Row
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, PR open, waiting for the founder's OK
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged (founder OK 2026-12-20, "ok 433")
 **Depends on:** 387 (Tune Your Picks), 389, 408.
 **Branch:** main.
 **Gates:** none. No migration, no new flag. This is a fix to live pages: `FEATURE_ACCOUNT_FOR_YOU` and `FEATURE_ACCOUNT_REFRESH` are both on in prod.
