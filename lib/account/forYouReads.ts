@@ -5,6 +5,7 @@ import { cache } from 'react'
 import { loadLookedAt } from '@/lib/account/lookedAtData'
 import { loadPicks } from '@/lib/account/picksData'
 import { loadYourPlaces } from '@/lib/account/yourPlacesData'
+import { loadYourMonth } from '@/lib/account/yourMonthData'
 import { loadYourWeek } from '@/lib/account/yourWeekData'
 import type { createClient } from '@/lib/supabase/server'
 
@@ -35,4 +36,10 @@ export const lookedFor = cache(async (supabase: Client, userId: string, key: str
   const picks = await picksFor(supabase, userId, key)
   const exclude = new Set([picks.cover, ...picks.more].flatMap((p) => (p ? [p.listingId] : [])))
   return loadLookedAt(supabase, userId, { exclude })
+})
+
+/** Your {Month} and this week's Been There stamp (413), for this week's cover pick. */
+export const monthFor = cache(async (supabase: Client, userId: string, key: string) => {
+  const picks = await picksFor(supabase, userId, key)
+  return loadYourMonth(supabase, userId, { cover: picks.cover })
 })

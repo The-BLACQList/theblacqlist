@@ -5,13 +5,17 @@ import { isFeatureEnabled } from '@/lib/env'
 import { createClient } from '@/lib/supabase/server'
 import { getRequestUser } from '@/lib/supabase/requestUser'
 import { wantsCountedEmail } from '@/lib/spend/receipt-emails'
+import { readShowProgress } from '@/lib/account/yourMonthData'
 import { AccountSettingsForm } from './AccountSettingsForm'
+import { PrivacySection } from './PrivacySection'
 import { ReceiptEmailsSection } from './ReceiptEmailsSection'
 
 /**
  * Account settings. The profile form and the danger zone are client-side; this
  * server shell reads the receipt email switch (ticket 165) so it opens in the
  * right position. The account layout has already sent signed-out visitors away.
+ * Ticket 413: Privacy holds Progress and Stamps, with FEATURE_ACCOUNT_REFRESH
+ * on; a failed read leaves the section out rather than show a wrong state.
  */
 export default async function AccountSettingsPage() {
   const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
@@ -26,10 +30,12 @@ export default async function AccountSettingsPage() {
     // Same rule as the send: a failed read shows the switch on.
     countedEmailsOn = wantsCountedEmail(error ? null : data)
   }
+  const progress = user && isFeatureEnabled('accountRefresh') ? await readShowProgress(supabase, user.id) : null
 
   return (
     <AccountSettingsForm>
       <ReceiptEmailsSection initialOn={countedEmailsOn} />
+      {progress && <PrivacySection initialOn={progress.show} />}
       {/* Ticket 361: the habit email switches live on their own page. */}
       {isFeatureEnabled('habits') && (
         <Link

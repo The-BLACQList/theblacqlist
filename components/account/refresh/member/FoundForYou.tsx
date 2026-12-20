@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { ArrowRight, ChevronRight } from 'lucide-react'
 
 import { actionName, CARD_RADIUS, FOCUS_RING, TARGET, TILE_RADIUS } from '@/components/account/refresh/look'
+import { BeenThere } from '@/components/account/refresh/member/BeenThere'
 import { Scrim } from '@/components/account/refresh/Scrim'
 import { TypeLedFind } from '@/components/account/refresh/TypeLedFind'
 import { SaveIconButton } from '@/components/ui/save-icon-button'
@@ -16,7 +17,13 @@ import { findFact, type SidePlan } from '@/lib/account/refresh/member'
  * when no saved place has news); on phone that comes next as a row with an
  * end card. Save sits beside the link, never inside it.
  */
-export function FoundForYou({ pick, side }: { pick: Pick | null; side: SidePlan }) {
+/** This week's pick week and its stamp (413); null when Progress and Stamps is off. */
+export interface HeroBeen {
+  pickWeek: string
+  stamp: string | null
+}
+
+export function FoundForYou({ pick, side, been = null }: { pick: Pick | null; side: SidePlan; been?: HeroBeen | null }) {
   if (!pick && side.kind === 'none') return null
   return (
     <section aria-labelledby="found-heading" className="grid gap-4">
@@ -24,7 +31,7 @@ export function FoundForYou({ pick, side }: { pick: Pick | null; side: SidePlan 
         Found for You
       </h2>
       <div className={`grid gap-6 ${pick && side.kind !== 'none' ? 'lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]' : ''}`}>
-        {pick && <FindHero pick={pick} />}
+        {pick && <FindHero pick={pick} been={been} />}
         {side.kind !== 'none' && <SideStack side={side} />}
       </div>
     </section>
@@ -33,7 +40,7 @@ export function FoundForYou({ pick, side }: { pick: Pick | null; side: SidePlan 
 
 const VIEW_PAGE = `${TARGET} gap-2 justify-center rounded-full px-5 font-subhead text-[15px] font-semibold ${FOCUS_RING}`
 
-export function FindHero({ pick }: { pick: Pick }) {
+export function FindHero({ pick, been = null }: { pick: Pick; been?: HeroBeen | null }) {
   const fact = findFact(pick)
   if (!pick.imageSrc) {
     return (
@@ -46,10 +53,13 @@ export function FindHero({ pick }: { pick: Pick }) {
           fact={fact}
           className="h-full pr-16 md:pr-16"
         >
-          <Link href={pick.href} aria-label={actionName('View Page', pick.name)} className={`${VIEW_PAGE} bg-ground text-white`}>
-            View Page
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
+          <div className="flex flex-wrap items-start gap-3">
+            <Link href={pick.href} aria-label={actionName('View Page', pick.name)} className={`${VIEW_PAGE} bg-ground text-white`}>
+              View Page
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </Link>
+            {been && <BeenThere listingId={pick.listingId} name={pick.name} pickWeek={been.pickWeek} stamp={been.stamp} />}
+          </div>
         </TypeLedFind>
         <SaveIconButton listingId={pick.listingId} listingName={pick.name} className="top-4 right-4" />
       </div>
@@ -72,11 +82,12 @@ export function FindHero({ pick }: { pick: Pick }) {
           </Link>
         </h3>
         {fact && <p className="font-subhead text-sm text-white/90">{fact}</p>}
-        <div className="mt-1">
+        <div className="mt-1 flex flex-wrap items-start gap-3">
           <Link href={pick.href} aria-label={actionName('View Page', pick.name)} className={`${VIEW_PAGE} bg-gold text-ground hover:bg-gold/90`}>
             View Page
             <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
+          {been && <BeenThere listingId={pick.listingId} name={pick.name} pickWeek={been.pickWeek} stamp={been.stamp} tone="photo" />}
         </div>
       </div>
       <SaveIconButton listingId={pick.listingId} listingName={pick.name} className="top-4 right-4" />

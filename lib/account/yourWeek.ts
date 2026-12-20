@@ -107,7 +107,7 @@ function offsetMs(at: Date, tz: string): number {
 }
 
 /** The UTC instant of local midnight on a local calendar date (y, m 1-based, d may overflow). */
-function localMidnight(y: number, m: number, d: number, tz: string): Date {
+export function localMidnight(y: number, m: number, d: number, tz: string): Date {
   const guess = Date.UTC(y, m - 1, d)
   const first = guess - offsetMs(new Date(guess), tz)
   // Across a DST change the offset at midnight differs from the guess's.
