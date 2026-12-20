@@ -2,11 +2,13 @@
 
 import { useEffect, useMemo, useState, useTransition } from 'react'
 import Link from 'next/link'
-import { ArrowDown, ArrowUp, CalendarPlus, Car, Footprints, Info, Map as MapIcon, Plus, Repeat2, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarPlus, Car, Footprints, Info, Map as MapIcon, Plus, Repeat2, Sparkles, X } from 'lucide-react'
 
 import { actionName, CARD_RADIUS, FOCUS_RING, PILL_RADIUS, TARGET, TILE_RADIUS } from '@/components/account/refresh/look'
 import { ReminderLine } from '@/components/account/refresh/member/PlanSaturday'
 import { saturdayPlanAction, saveSaturdayAction } from '@/lib/actions/account/saturdayPlan'
+import { tellUsYourDayAction } from '@/lib/actions/account/tellUsYourDay'
+import { SATURDAY_AI_MAX_INPUT } from '@/lib/ai/saturdayPlan'
 import type { ReminderState } from '@/lib/account/saturday'
 import {
   addOptions,
@@ -55,6 +57,8 @@ export interface SaturdayPlannerProps {
   reminder: ReminderState
   /** From the card's One Stop / Half Day / Full Day: build that day on arrival. */
   length: DayLength | null
+  /** Show Tell Us Your Day (FEATURE_SATURDAY_AI). */
+  ai?: boolean
 }
 
 type Panel = { kind: 'swap'; index: number } | { kind: 'add' } | null
@@ -108,6 +112,8 @@ export function SaturdayPlanner(props: SaturdayPlannerProps) {
   const [error, setError] = useState('')
   const [confirmClear, setConfirmClear] = useState(false)
   const [pending, startTransition] = useTransition()
+  const [wish, setWish] = useState('')
+  const [asking, startAsking] = useTransition()
 
   const timed = useMemo(() => retime(stops, places, { start, mode }), [stops, places, start, mode])
   const route = useMemo(() => routeUrl(timed.map((t) => t.place), mode), [timed, mode])
@@ -141,6 +147,41 @@ export function SaturdayPlanner(props: SaturdayPlannerProps) {
     setError('')
     setNote(said)
     setAnnounce(said)
+  }
+
+  /** Tell Us Your Day: the helper picks, buildDay builds; on any "no", the plain build. */
+  function askHelper() {
+    const text = wish.trim()
+    if (!text) return
+    setError('')
+    startAsking(async () => {
+      const result = await tellUsYourDayAction({ text })
+      if (result.kind === 'fallback' && result.reason === 'sign_in') {
+        setError('Please sign in again to do that.')
+        return
+      }
+      const plan = result.kind === 'plan' ? result : null
+      const nextLength = plan?.length ?? length
+      const nextStart = plan?.start ?? start
+      const nextMode = plan?.mode ?? mode
+      const built = buildDay(props.pool, { length: nextLength, start: nextStart, mode: nextMode, origin: props.origin, prefer: plan?.prefer ?? [] })
+      const n = built.stops.length
+      const label = DAY_LENGTHS[nextLength].label
+      const said =
+        n === 0
+          ? builtNote(0, nextLength)
+          : plan
+            ? `Here's a ${label} from what you told us: ${n} ${n === 1 ? 'Stop' : 'Stops'}. Change anything you like.`
+            : `Our helper couldn't plan that one, so we built your ${label} the usual way.`
+      setLength(nextLength)
+      setStart(nextStart)
+      setMode(nextMode)
+      setStops(built.stops)
+      setDirty(n > 0 || stops.length > 0)
+      setPanel(null)
+      setNote(said)
+      setAnnounce(said)
+    })
   }
 
   function save() {
@@ -265,6 +306,47 @@ export function SaturdayPlanner(props: SaturdayPlannerProps) {
           </button>
           {timed.length > 0 && <p className="font-subhead text-sm text-charcoal">Building again replaces the stops below.</p>}
         </div>
+        {props.ai && ableToBuild && (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault()
+              askHelper()
+            }}
+            data-testid="saturday-ai"
+            className="grid gap-2 border-t border-[#E7E6EB] pt-4"
+          >
+            <label htmlFor="saturday-ai-text" className="flex items-center gap-2 font-subhead text-sm font-semibold text-charcoal">
+              <Sparkles className="size-4" aria-hidden="true" />
+              Tell Us Your Day
+            </label>
+            <textarea
+              id="saturday-ai-text"
+              value={wish}
+              onChange={(e) => setWish(e.target.value.slice(0, SATURDAY_AI_MAX_INPUT))}
+              maxLength={SATURDAY_AI_MAX_INPUT}
+              rows={2}
+              placeholder="Brunch, a gallery, then something fun for the kids"
+              aria-describedby="saturday-ai-fine"
+              className={`min-h-11 w-full resize-y border border-ground/30 bg-white px-3 py-2 font-subhead text-[15px] text-ink ${TILE_RADIUS} ${FOCUS_RING}`}
+            />
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <button
+                type="submit"
+                disabled={asking || !wish.trim()}
+                data-testid="saturday-ai-submit"
+                className={`${TARGET} border border-ground bg-white px-5 font-subhead text-[15px] font-semibold text-ink hover:bg-ground/5 disabled:opacity-70 ${PILL_RADIUS} ${FOCUS_RING}`}
+              >
+                {asking ? 'Planning…' : 'Plan It for Me'}
+              </button>
+              <p className="font-subhead text-sm tabular-nums text-charcoal" aria-hidden="true">
+                {wish.length}/{SATURDAY_AI_MAX_INPUT}
+              </p>
+            </div>
+            <p id="saturday-ai-fine" className="font-subhead text-sm text-charcoal">
+              Our AI helper drafts from places near you. We don&apos;t keep what you type.
+            </p>
+          </form>
+        )}
         {!ableToBuild && timed.length === 0 && (
           <p className="font-subhead text-[15px] text-ink">
             Save a few places you&apos;d like to go, or add your city, and we&apos;ll plan from those.{' '}

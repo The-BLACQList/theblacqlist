@@ -66,6 +66,7 @@ export default async function SaturdayPage({ searchParams }: Props) {
         origin={day.origin}
         reminder={day.reminder}
         length={lengthOf(Array.isArray(length) ? length[0] : length)}
+        ai={isFeatureEnabled('saturdayAi')}
       />
     </main>
   )

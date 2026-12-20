@@ -306,6 +306,26 @@ export const OWNER_CUE_AGENT: AgentDefinition = {
   maxOutputChars: 1600,
 }
 
+/**
+ * Tell Us Your Day on the Saturday planner (ticket 414). A member says what
+ * they want from Saturday; the model picks a day length, a start, Drive or
+ * Walk and stops from a numbered list of places near them. Our own code builds
+ * the times and writes every word shown. Behind FEATURE_SATURDAY_AI.
+ */
+export const SATURDAY_AGENT: AgentDefinition = {
+  agentType: 'saturday_planner',
+  templateKey: 'SATURDAY_PLAN',
+  suggestionType: 'none',
+  label: 'Saturday planner',
+  blurb: "Picks stops for a member's Saturday from places near them.",
+  modelTier: 'fast',
+  applyTarget: null,
+  maxOutputChars: 400,
+}
+
+/** Written to `ai_generation_requests.prompt_version` for Tell Us Your Day. */
+export const SATURDAY_PROMPT_VERSION = 'SATURDAY_PLAN@1'
+
 export function findAgent(agentType: string): AgentDefinition | undefined {
   return AI_AGENTS.find((a) => a.agentType === agentType)
 }
@@ -356,7 +376,7 @@ const PROMPT_VERSION_OVERRIDES: Partial<Record<AgentDefinition['templateKey'], n
 // Fails the build (via the test suite) if an agent names a template that the
 // prompt map does not route. The map is the contract prompts.ts documents.
 export function agentsWithUnroutedTemplates(): string[] {
-  return [...AI_AGENTS, ONBOARDING_AGENT, GUIDE_AGENT, ASSISTANT_AGENT, OWNER_CUE_AGENT, SITE_FILL_AGENT].filter((a) => AGENT_PROMPT_MAP[a.agentType] !== a.templateKey).map(
+  return [...AI_AGENTS, ONBOARDING_AGENT, GUIDE_AGENT, ASSISTANT_AGENT, OWNER_CUE_AGENT, SITE_FILL_AGENT, SATURDAY_AGENT].filter((a) => AGENT_PROMPT_MAP[a.agentType] !== a.templateKey).map(
     (a) => a.agentType
   )
 }

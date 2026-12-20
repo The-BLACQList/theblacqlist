@@ -91,6 +91,7 @@ export type FeatureFlag =
   | 'paidPostings'
   | 'postingSubmissions'
   | 'receiptRead'
+  | 'saturdayAi'
   | 'semanticSearch'
   | 'siteImport'
   | 'siteTour'
@@ -294,6 +295,13 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // the flag off. Evidence rows and any granted trials remain — trials are real
   // Stripe subscriptions and must be cancelled deliberately, not by flag.
   testerTour: 'FEATURE_TESTER_TOUR',
+  // Gates Tell Us Your Day on the Saturday planner (ticket 414, founder
+  // 12-20): a box where a member says what they want from Saturday and a model
+  // picks stops from places near them; our own code builds the times and
+  // writes every word shown. Off, the box is not shown and the action refuses.
+  // Closed by default on EVERY deployment (see CLOSED_BY_DEFAULT), because it
+  // sends member words to a model.
+  saturdayAi: 'FEATURE_SATURDAY_AI',
 }
 
 // Flags that default to off on EVERY deployment, not just production. The
@@ -317,6 +325,7 @@ const CLOSED_BY_DEFAULT: ReadonlySet<FeatureFlag> = new Set<FeatureFlag>([
   'ownerCue',
   'ownerReceiptReview',
   'receiptRead',
+  'saturdayAi',
   'semanticSearch',
   'siteTour',
 ])
