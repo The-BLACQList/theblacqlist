@@ -25,7 +25,8 @@ export interface OneThingInput {
   now: Date
 }
 
-const STEP_WHY: Record<keyof ChecklistInput, string> = {
+/** Why each Business Home step matters. Shared with My Account's One Thing Today (411). */
+export const STEP_WHY: Record<keyof ChecklistInput, string> = {
   cover: 'It is the first thing people see on your page and in search.',
   tagline: 'One short line that says what makes your business yours.',
   description: 'A few sentences on what you offer and who you serve.',
@@ -34,6 +35,9 @@ const STEP_WHY: Record<keyof ChecklistInput, string> = {
 }
 
 const DAY_MS = 86_400_000
+
+/** Why a post. Shared with My Account's One Thing Today (411). */
+export const POST_WHY = `Share a special, an event or something new. It stays on your page for up to ${POST_MAX_DAYS} days.`
 
 /** One suggestion for today. Never empty: a photo tip is always there. */
 export function oneThingToday(input: OneThingInput): OneThing {
@@ -54,7 +58,7 @@ export function oneThingToday(input: OneThingInput): OneThing {
     options.push({
       key: 'post',
       label: 'Post an Update',
-      detail: `Share a special, an event or something new. It stays on your page for up to ${POST_MAX_DAYS} days.`,
+      detail: POST_WHY,
       href: `/dashboard/pages/${input.pageId}/posts`,
     })
   }
