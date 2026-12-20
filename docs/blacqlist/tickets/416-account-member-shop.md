@@ -17,7 +17,7 @@
    - The Shop's own pick, from the 404 Found This Week choice.
    - Labelled as ours ("Found This Week"), not "for you".
 3. **Orders row:** "{n} On Its Way", or None Yet.
-4. **Plan Your Saturday:** an Open the Map strip, using the shared product map (406).
+4. **Plan Your Day:** an Open the Map strip, using the shared product map (406).
 5. **Saved Lists row:** reads "Private · {n}".
 
 ## Done When

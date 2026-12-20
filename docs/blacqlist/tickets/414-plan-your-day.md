@@ -1,0 +1,315 @@
+# Ticket 414: Plan Your Day
+
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Founder picked the Plan Your Day rework (12-20); building on PR #666
+**Depends on:** 409.
+**Branch:** main (PR #666).
+**Gates:**
+- **GATE-DATA:** the `day_plans` table, and the pref and kind rename.
+- **GATE-COMMS:** the reminder copy, and the AI box's fine print.
+
+**Flags:**
+- `FEATURE_ACCOUNT_REFRESH` is on in prod, so merging makes this live.
+- `FEATURE_PLAN_AI` (renamed from `FEATURE_SATURDAY_AI`) covers Tell Us Your Day. It is off by default everywhere.
+
+**Decision records:**
+- Founder, 2026-12-19, My Account round 3: C for members, Blend 1 for owners and sellers, habits G0, G1, O1, O2 ([plan](../product/account-refresh-plan.md)). Board: https://claude.ai/artifact/Q1TEJEJaPuz1Rhbdr3W7Df
+- Founder, 2026-12-20, the Plan Your Day workshop. Board v2 (Creative Studio and Brand Studio folded in): https://claude.ai/artifact/MWYrjphzjxeVidWxF5L9mo
+  - The workshop folder holds board-v1, board-v2 and `brand-studio-audit.md`.
+  - Creative's notes: `creative-studio/projects/blacqlist-my-account/reviews/2026-12-20-plan-your-day-v1-notes-for-software.md`.
+
+## Founder Feedback and Picks
+
+### Round 1 (12-20, the Saturday planner)
+- **Feedback** on the first build, which offered one place from three: "plan your saturday doesn't have any times or any kind of itinerary or travel info or help. Needs work to help generate a real plan and schedule. That could range anywhere from 1 item to an entire day's plan including travel times, etc."
+- **What came out of it:**
+  - a timeline with times, travel estimates (Drive or Walk), hours and help lines;
+  - edits;
+  - Open Route in Google Maps;
+  - an .ics file;
+  - Tell Us Your Day.
+- That build was walked clean at 6b7a2407.
+
+### Round 2 (12-20, any day and any schedule)
+- **Ask:** "I would like the planner to be able to plan around any day and or schedule". Then: workshop it with Creative and Design.
+- **First picks:**
+  - any day in the next 30 days, one plan per date;
+  - a From–Until window plus Busy times;
+  - the name **Plan Your Day** at `/account/plan`, with `/account/saturday` redirecting;
+  - the card shows the next saved plan, otherwise This Saturday.
+- **Workshop picks (all as recommended):**
+  - **D1 A: choosing the day.**
+    - Up to 3 date chips: Today, Tomorrow, then the next weekend day not already shown.
+    - "Pick a Date" opens a month sheet. It reads "Pick a Date · 2 More Planned" when there are other plans.
+  - **D2 C, amended: the window.**
+    - Window chips that show their times. These replace Half Day and Full Day.
+    - From and Until selects.
+    - A status line.
+    - A Just One Stop switch.
+  - **D3 A: Busy in the timeline.**
+    - A flat Busy band with 15 minutes allowed before and after.
+    - Route Before Busy and Route After Busy appear only when Busy splits the day.
+  - **D4 B: the card.**
+    - The next plan, then up to 2 more-plan rows, then Plan Another Day.
+  - **D5 A:** Your Plans is a list on top of the planner.
+  - **D6 A:** what fills a window follows the clock, so evenings get dinner and drinks.
+- **Pick 2:** time windows replace Half Day and Full Day. Just One Stop stays, as a switch.
+- **Pick 3:** Busy shows only as "Busy". There are no labels: nothing is typed, stored, emailed, exported or sent to the AI.
+- **Pick 4: reminder precedence (the DR-016 lean).**
+  - The 2-a-week cap holds.
+  - Only the first plan of each week gets an email.
+  - The plan reminder outranks other capped alerts, except The Edit.
+- **Settled by the studio:**
+  - **Until can be Midnight.** It is stored as `24:00`, and From runs to 11:30 PM.
+  - **Brand Studio** still has to confirm the selected-chip style (white, a 2px ink border, a check). This doesn't block the build.
+
+## Scope
+
+1. **Dates.**
+   - A member can plan any date from Today to Today + 30 in their own time zone. That makes 31 dates, with one plan per date.
+   - The device time zone is sent to the server and rechecked at midnight.
+   - A date outside the window is refused.
+2. **Choosing the day (D1 A).**
+   - Up to 3 chips: Today, Tomorrow, and the next weekend day not already shown.
+   - The link "Pick a Date" opens a dialog with a `role=grid` month view, Today to +30.
+     - **Planned days:** they get an ink underline.
+     - **Legend:** "Underlined Days Have a Plan. You Can Plan Through {Tue, Jan 19}."
+     - **Cells:** at least 44×44 at full card width.
+     - **Other plans:** the link reads "Pick a Date · N More Planned" when there are plans outside the chips.
+3. **The window (D2 C, amended).**
+   - **Window chips** are radios in a fieldset. Each shows its times:
+     - Morning, 8 AM to 12 PM;
+     - Afternoon, 12 PM to 5 PM;
+     - Evening, 5 PM to 10 PM;
+     - Daytime, 10 AM to 6 PM.
+   - **Chip defaults:**
+     - On a new date, no chip is chosen.
+     - The last-used window is offered, but never one that has already passed today.
+     - Editing a select by hand clears the chip.
+   - **The selects:**
+     - From runs from 6:00 AM to 11:30 PM in 30-minute steps, which is 36 options.
+     - Until runs from 6:30 AM to Midnight.
+     - Labels read like "12:00 PM Noon" and "12:00 AM Midnight".
+   - **The status line:** "{N} Hours · {M} Hours to Plan Around Busy". The second part shows only when there are Busy times.
+   - **The Just One Stop switch:** its subline is "One place in this window".
+4. **Busy Times (D3 A).**
+   - **Entry:** up to 4 Busy times, each a From and Until inside the window, with no overlaps.
+   - **In the timeline:** each shows as a flat band:
+     - #ECEBEF fill;
+     - eyebrow "Busy";
+     - meta "Allowing 15 Min Before and After";
+     - an Edit link.
+   - **The buffer:** 15 minutes on both sides.
+   - **Rules:** Busy never counts as a stop and never takes a card row.
+   - **Routes:** Route Before Busy and Route After Busy appear only when Busy splits the day. Otherwise there is one Open Route in Google Maps.
+5. **The engine.**
+   - It builds stops that start at or after From and end by Until.
+   - Stops never land inside Busy or its buffer.
+   - Visit kinds follow the clock (D6 A):
+     - coffee in the morning;
+     - lunch from 11:30;
+     - dinner from 5 PM;
+     - drinks and events in the evening.
+   - So an Evening window gives dinner and then a drink or an event.
+   - Just One Stop gives one place in the window.
+   - A window under 45 minutes, after Busy, has no room: "Not Enough Time for a Stop".
+   - A stop that would run past Until gets the help line "Runs Past {6 PM}".
+   - Retime keeps to Busy and Until after every edit.
+6. **Hours.**
+   - Stops are built from the hours for that date: the owner's Holiday Hours (a one-off override) win over the weekly hours, and places marked closed are skipped.
+   - Some dates carry a hours line. These are:
+     - Dec 24, 25 and 31;
+     - Jan 1;
+     - US federal holidays (including MLK Day, Jan 18 2027).
+   - On those dates, a stop with no hours for that date shows "Hours May Differ {Dec 25} · Check Before You Go".
+   - The email repeats the line.
+7. **Holidays.**
+   - No holiday or Kwanzaa content, markers or greetings anywhere in the planner, card or email.
+   - The AI never names a holiday or infers faith from a date. The date list above only adds the hours line.
+8. **Your Plans (D5 A).**
+   - A list on top of the planner: 5 rows, then "Show N More Plans".
+   - Each row shows the date, the times and the stop count.
+9. **The card (D4 B), on both homes.**
+   - **With a plan:**
+     - the eyebrow "Your Next Plan", a heading such as "Saturday, Dec 26", and the meta "10 AM to 6 PM · 5 Stops";
+     - two stop rows, then "+3 More Stops", then Open My Plan;
+     - up to 2 more-plan rows, which always show times (e.g. "6 to 10 PM · 2 Stops"), each with a chevron and at least 44px tall;
+     - Plan Another Day;
+     - Hide This Card, with the line "It comes back after {Sat, Dec 26}.";
+     - a lock line: "Your plans stay private."
+   - **With no plan:**
+     - the eyebrow "Plan Your Day";
+     - a heading, "This Saturday, Dec 26", that follows the chosen chip;
+     - the D1 chip row;
+     - Plan This Day;
+     - Hide This Card.
+10. **Routes.**
+    - `/account/plan?date=YYYY-MM-DD` is the planner.
+    - `/account/saturday` redirects to `/account/plan`.
+    - `/account/saturday/calendar` redirects to `/account/plan/calendar`.
+    - The .ics route takes `?date=`.
+    - **Busy in the .ics:** included only as "Busy", and only when Include Busy Times is ticked.
+11. **Tell Us Your Day** (behind `FEATURE_PLAN_AI`).
+    - It gets the date, the window and the Busy times as times only.
+    - The allow-list, the rate limits and the fallback stay as built.
+12. **The reminder** (Pick 4).
+    - **When:** from 6 PM the evening before a planned day, ref `plan:<date>`.
+    - **Which plans:** only the first planned day of each week gets an email.
+    - **Rules:**
+      - opt-in;
+      - capped (2 a week);
+      - sent once;
+      - it outranks other capped alerts except The Edit.
+    - **The switch:** "Remind Me the Evening Before My Next Plan".
+    - **The email:** a plain-text part, and real `<a>` buttons.
+13. **The map** comes in 416, where the Shop's map lives.
+
+## Edge States
+
+Each edge state is a heading plus buttons. Nothing is shown by colour alone.
+
+| State | Heading | Buttons |
+|---|---|---|
+| No places open in the window | Nothing Open Then Near You | Change Window · Pick Another Day |
+| Busy fills the window | No Time Left to Plan | Change Window · Edit Busy Times |
+| Room under 45 min | Not Enough Time for a Stop | Change Window |
+| Date already planned | You Have a Plan for {Sat, Dec 26} | Open It · Start Over |
+| Today's window is over | Today's Window Has Passed | Change Window · Plan Tomorrow |
+| No home area | Add Your Area to Plan a Day | Set My Area |
+| Hours changed since saving | Hours Changed · Now Opens {11 AM} | Rebuild Around It |
+| A saved date is past | That Day Has Passed | Plan Another Day |
+| A Busy time overlaps another | Overlaps Your {1:00 to 3:00 PM} Busy Time | Edit Times |
+| Until before From | Pick an Until Time After {10:00 AM} | (inline error) |
+| Outside the 30 days | Not Yet Open · Plans Open 30 Days Ahead | none |
+
+## Accessibility (Creative Q4, Verbatim Rules)
+
+- **Busy Times**
+  - The fieldset is "Busy Time".
+  - A Busy row is named "1:00 PM to 3:00 PM, Busy".
+  - Its Remove is named "Remove Busy Time, 1:00 PM to 3:00 PM".
+  - After Add, focus goes to the new row's From.
+  - After Remove, focus goes to the next row, or to Add Busy Time if there is none.
+  - At 4: "4 of 4 Busy Times. Remove One to Add Another."
+- **Until errors** are inline, use `aria-invalid`, and move focus to the Until select.
+- **The month grid**
+  - One tab stop, with roving focus.
+  - Keys: arrows, Home and End, Enter and Space, Escape.
+  - Days are named in full, e.g. "Saturday, December 26, Planned".
+  - Today has `aria-current="date"`, and the chosen day has `aria-selected`.
+  - Days outside the window use `aria-disabled` and read "Not Yet Open" or "Plans Open 30 Days Ahead".
+  - The sheet is a dialog.
+- **Chips** are radios in a fieldset.
+- **Focus and targets:** the two-tone focus ring, and 44px targets.
+- **Page language:** `<html lang>` is set.
+- **Words, not colour:** every state, every planned day and Busy all carry words.
+
+## Copy (GATE-COMMS Draft)
+
+- **Reminder email**
+  - **Subject:** "Tomorrow, {Tue, Dec 29}: {Ember Supper Club} and {1} More Stop".
+  - **Heading:** "Your Plan for {Tue, Dec 29} Starts at {6:00 PM}".
+  - **From:** The BLACQList.
+  - **Each stop:**
+    - the time, name, travel and hours;
+    - "Check Before You Go";
+    - the holiday hours line where it applies.
+  - **Busy:** a "Busy" row with times and no label.
+  - **Buttons:** Open My Plan, and Open Route in Google Maps.
+  - **Footer:** "Travel times are estimates. Your plan stays private."
+  - **Off link:** "Turn Off Plan Reminders".
+- **Settings switch:** "Remind Me the Evening Before My Next Plan".
+- **AI fine print** (unchanged): "Our AI helper drafts from places near you. We don't keep what you type."
+
+## Data (GATE-DATA)
+
+The migration `20270115000000_saturday_plans.sql` is rewritten in place as `day_plans`. It was never on prod, and staging has 0 rows.
+
+- **Columns:**
+  - `user_id`;
+  - `plan_date date`;
+  - `status` (planned or skipped);
+  - `start_time`;
+  - `end_time` (up to `24:00`);
+  - `busy jsonb`, at most 4 entries of `{starts 'HH:MM', ends 'HH:MM'}` (no label field);
+  - `travel_mode`;
+  - `stops`;
+  - `created_at` and `updated_at`.
+- **Keys and CHECKs:**
+  - PK `(user_id, plan_date)`;
+  - `end_time > start_time`;
+  - the stop CHECKs as before;
+  - no weekday CHECK.
+- **Access:**
+  - RLS limits members to their own rows.
+  - The member UPDATE grant adds `end_time` and `busy`.
+  - Saves go update → insert → 23505, never upsert.
+- **Renames:**
+  - the pref `notification_prefs.saturday_plan` → `day_plan`;
+  - the send kind `saturday_plan` → `day_plan`.
+- **Staging:** DOWN, then re-apply and verify.
+- **Prod:** the migration runs only on the founder's OK, before the merge.
+
+## Done When
+
+- **Unit tests cover:**
+  - **Dates and hours:**
+    - the date window: today, +30, +31 refused, and the zone edge;
+    - weekday hours and Holiday Hours overrides;
+    - the holiday hours line.
+  - **The engine:**
+    - window presets;
+    - busy fitting with the 15-minute buffer;
+    - no overlap;
+    - Until respected;
+    - an Evening template;
+    - retime with Busy;
+    - split routes;
+    - Runs Past Until.
+  - **zod refusals:** overlap, Until at or before From, a date outside the window, and more than 4 Busy times.
+  - **The reminder:**
+    - sent the evening before;
+    - the first plan of the week only;
+    - precedence over other capped alerts, except The Edit;
+    - the plain-text part.
+  - **Privacy:** no Busy label field exists anywhere, and the AI gets times only.
+- **Migration tests** on scratch Postgres cover the CHECKs, the grants, the refused upsert and DOWN.
+- **Tooling and CI:** vitest, tsc and eslint on the changed files; CI green.
+- **e2e:** a weekday evening plan; a Saturday with Busy; then save, reload, .ics and route.
+- **A Preview walk** at 390 and 1280. Staging `day_plans` goes back to 0 afterwards.
+- **Sign-off:** the founder OKs Plan Your Day. The prod migration runs before the merge.
+
+## Carried Over From the Saturday Build (Round 1, 6b7a2407)
+
+These stay as built, with Saturday generalised to the plan date:
+
+- **Where the places come from** (now `lib/account/dayPlanData.ts`):
+  - saves (the newest 30);
+  - this week's picks;
+  - up to 60 places within 10 mi of home;
+  - that date's events.
+  - All are visitable only. A place with no hours reads "Hours Not Listed · Check Before You Go".
+- **The engine pieces** (now `lib/account/dayPlanner.ts`):
+  - visit kinds and usual lengths;
+  - services left out;
+  - events keep their times;
+  - the fill order is saved, then picks, then nearby;
+  - the nearest place within 20 mi by car or 1.5 mi on foot;
+  - never the same place twice.
+- **Travel estimate:**
+  - Drive: miles × 1.3 at 25 mph, plus 5 minutes to park.
+  - Walk: miles × 1.2 at 3 mph.
+  - With no coordinates it reads "Travel Time Unknown" and allows 15 minutes.
+- **Route:** a Google Maps link, with up to 8 stops per route.
+- **Saving checks:** each place is checked against the member's pool or a published visitable listing. The server retimes before it writes.
+- **Tell Us Your Day:**
+  - PII is stripped from the input;
+  - the model sees at most 40 of the member's own places;
+  - the JSON answer is allow-listed;
+  - limits are 5 a minute and 20 a day;
+  - the kill switch, the monthly ceiling and the 20% share all hold;
+  - nothing typed is stored;
+  - with no key it runs in mock mode.
+
+## As Built
+
+To follow once Phase B is built.
