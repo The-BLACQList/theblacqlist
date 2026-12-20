@@ -41,7 +41,7 @@
 | F1 | **Members and owners: M1 Quiet Header.** Insights also gets one summary card. |
 | F2 | **Admin: C Ops Calm,** with Creative's fixes T04, T05, T07 and T11. B is dropped. The Claims queue is a real table. |
 | F3 | **Every signed-in page moves to the cool ground #F4F4F7** when the flag flips, including the live My Account home. |
-| F4 | **Admin decisions get a 10-second Undo** on Approve and Reject, for claims, receipts and reviews. |
+| F4 | **Admin decisions get a 10-second Undo** on Approve and Reject, for claims, receipts and reviews. Amended by DR-007 (founder, 2026-12-20): the 10 seconds pause on hover and focus, and decided items can be moved back to Pending. |
 | F5 | **The board is the build reference.** The founder sees the real pages on Preview before the flip. |
 
 - **Scores:** Brand Studio's v2 re-check scored M1 4.3 and C 4.4, both "Ship with exceptions". Creative's v3 check found that nothing blocks the build.
@@ -60,7 +60,7 @@ Creative's decision records stay PROPOSED until their operator confirms them. No
 | DR-004 | Creative | Admin builds on A's tables inside C. | Superseded by DR-006 once confirmed |
 | DR-005 | Creative | Chrome is not the dark moment. At most one dark content block per screen. | Proposed, built into 417 and 418 |
 | DR-006 | Creative | Admin is C with fixes. | Proposed, matches F2 |
-| DR-007 | Creative | Undo pauses on hover and focus, and decided items can be moved back to Pending. This amends F4. | **Waits for the founder.** 428 waits too. |
+| DR-007 | Creative | Undo pauses on hover and focus, and decided items can be moved back to Pending. This amends F4. | **Founder confirmed 2026-12-20:** 10 seconds that pause on hover and focus, plus Move Back to Pending. |
 | DR-008 | Creative | The Insights summary card states counts and periods only, never people, reach or causes. | Proposed, built into 424 |
 
 **Studio rulings, settled:**
@@ -236,7 +236,7 @@ Keep these names, or change the test in the same PR.
 | [425](../tickets/425-signed-in-owner-inbox-receipts-catalog.md) | Owner messages, receipts, products and services | main | 420, 423 |
 | [426](../tickets/426-signed-in-admin-onto-kit.md) | Admin onto the kit, no change with the flag off | main | 417 |
 | [427](../tickets/427-signed-in-admin-overview-analytics.md) | Admin Overview and Analytics | main | 426 |
-| [428](../tickets/428-signed-in-admin-queues-undo.md) | Admin queues and review pages, Undo | main | 426, DR-007 |
+| [428](../tickets/428-signed-in-admin-queues-undo.md) | Admin queues and review pages, Undo | main | 426 |
 | [429](../tickets/429-signed-in-admin-tables-forms.md) | Admin content tables, forms, users, Testers, Email Preview | main | 426 |
 | [430](../tickets/430-signed-in-seller-pages.md) | Seller pages | staging/shop | sync, 423 |
 | [431](../tickets/431-signed-in-shopper-pages.md) | Shopper pages | staging/shop | sync, 419 |
