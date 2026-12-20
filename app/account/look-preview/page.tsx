@@ -5,10 +5,13 @@ import type { Metadata } from 'next'
 
 import { isFeatureEnabled } from '@/lib/env'
 import { actionName, CARD_RADIUS, FOCUS_RING, photoAlt, TARGET } from '@/components/account/refresh/look'
+import { PageToDoList } from '@/components/account/refresh/PageToDoList'
 import { ProgressBar } from '@/components/account/refresh/ProgressBar'
 import { Scrim } from '@/components/account/refresh/Scrim'
 import { SectionHeading } from '@/components/account/refresh/SectionHeading'
 import { TypeLedFind } from '@/components/account/refresh/TypeLedFind'
+import type { ChecklistItem } from '@/lib/ai/checklist'
+import { pageToDos } from '@/lib/listings/pageToDos'
 
 export const metadata: Metadata = {
   title: 'Round 3 Look Preview | Account',
@@ -20,10 +23,40 @@ export const metadata: Metadata = {
  * can see them before 409–412 place them on real pages. Sample names are made
  * up. Behind FEATURE_ACCOUNT_REFRESH, so Production answers 404.
  */
+/** A made-up page with 6 items left and 9 done, as the editor's meter scores them. */
+const SAMPLE_CHECKLIST: ChecklistItem[] = (
+  [
+    ['tagline', 10, true],
+    ['description', 15, true],
+    ['logo', 8, true],
+    ['cover', 8, false],
+    ['gallery', 6, false],
+    ['cta', 10, true],
+    ['extra_button', 5, false],
+    ['contact', 10, true],
+    ['hours', 10, false],
+    ['where', 8, true],
+    ['founded_year', 4, true],
+    ['price_range', 4, false],
+    ['social', 6, true],
+    ['service', 8, true],
+    ['meta_description', 5, false],
+  ] as const
+).map(([id, weight, passed]) => ({ id, label: id, hint: '', category: 'recommended', weight, passed }))
+
 export default function LookPreviewPage() {
   if (!isFeatureEnabled('accountRefresh')) notFound()
 
   const placeName = 'Peach & Rye Kitchen'
+  // Sample rows have no real page to open, so they go to My Business.
+  const sample = pageToDos(SAMPLE_CHECKLIST, 'sample')
+  const toMyBusiness = (t: (typeof sample.open)[number]) => ({ ...t, href: '/dashboard' })
+  const sampleToDos = {
+    ...sample,
+    open: sample.open.map(toMyBusiness),
+    done: sample.done.map(toMyBusiness),
+    editHref: '/dashboard',
+  }
   const pill = `${TARGET} justify-center rounded-full px-5 font-subhead text-sm font-semibold ${FOCUS_RING}`
 
   return (
@@ -36,14 +69,14 @@ export default function LookPreviewPage() {
         </p>
       </header>
 
-      <section aria-labelledby="your-page" className={`grid gap-4 border border-[#E7E6EB] bg-white p-5 md:p-8 ${CARD_RADIUS}`}>
-        <SectionHeading
-          id="your-page"
-          title="Your Page"
-          sub="Three steps left. Each one helps members find you."
-          action={{ href: '/dashboard', label: 'See All' }}
-        />
-        <ProgressBar done={5} total={8} label="Your Page" />
+      <PageToDoList id="your-page" title="Your Page" pageName="Kiln & Clay Studio" todos={sampleToDos} />
+      <p className="-mt-6 font-subhead text-sm text-charcoal">
+        Sample rows go to My Business, where the same list shows your real page and each row opens its spot in the
+        editor.
+      </p>
+
+      <section aria-labelledby="done-bar" className={`grid gap-4 border border-[#E7E6EB] bg-white p-5 md:p-8 ${CARD_RADIUS}`}>
+        <SectionHeading id="done-bar" title="When It's All Done" />
         <ProgressBar done={8} total={8} label="Profile" />
       </section>
 

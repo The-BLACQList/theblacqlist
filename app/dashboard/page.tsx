@@ -24,6 +24,9 @@ import { BusinessHeader } from '@/components/dashboard/home/BusinessHeader'
 import { NeedsYou } from '@/components/dashboard/home/NeedsYou'
 import { LockedSnapshot, Snapshot } from '@/components/dashboard/home/Snapshot'
 import { FinishYourPage } from '@/components/dashboard/home/FinishYourPage'
+import { PageToDoList } from '@/components/account/refresh/PageToDoList'
+import { loadFinishData } from '@/lib/listings/finishData'
+import { checklistForPage, pageToDos } from '@/lib/listings/pageToDos'
 import { SharePageCard } from '@/components/dashboard/home/SharePageCard'
 import { shareCardCookieName, showShareCard } from '@/lib/dashboard/shareCard'
 import { QuickActions } from '@/components/dashboard/home/QuickActions'
@@ -124,8 +127,13 @@ export default async function DashboardPage({
     canAccess(listing.tier, 'ai_suggestions') &&
     (quota === null || quota > 0)
 
+  // Founder 12-19: with the round 3 refresh on, Home lists everything left on
+  // the page (the editor's plan-aware Page Strength list), each item a link to
+  // where it is filled in. Events and jobs load null and keep the old card.
+  const refresh = isFeatureEnabled('accountRefresh')
+
   // Ticket 237: the owner's plan. Free pages read no analytics at all.
-  const [ownerPlan, snapshot, reviewsToAnswer, messagesUnread, receiptsToVerify, allowance] =
+  const [ownerPlan, snapshot, reviewsToAnswer, messagesUnread, receiptsToVerify, allowance, finish] =
     await Promise.all([
       getOwnerPlan(supabase, owner.user.id, listings),
       hasNumbers ? loadHomeSnapshot(supabase, listing.id) : Promise.resolve(null),
@@ -135,6 +143,7 @@ export default async function DashboardPage({
       messagingOn ? getUnreadMessageCount(supabase) : Promise.resolve(undefined),
       receiptsOn ? countReceiptsToVerify(owner.user.id, [listing.id]) : Promise.resolve(undefined),
       hasNumbers ? getWritingAllowance(listing.id, listing.tier) : Promise.resolve(null),
+      refresh ? loadFinishData(supabase, listing.id, owner.user.id) : Promise.resolve(null),
     ])
 
   const needs = needsYouItems({
@@ -153,6 +162,10 @@ export default async function DashboardPage({
     contact: !!details?.phone || !!details?.website_url,
     cta: !!details?.cta_type,
   })
+
+  const todos = finish
+    ? pageToDos(checklistForPage(finish, isFeatureEnabled('orderWhereSold')).items, listing.id)
+    : null
 
   // Ticket 359: once the page is complete and live, invite the owner to share
   // it. The card goes after a share from the dashboard or a Not Now.
@@ -199,7 +212,11 @@ export default async function DashboardPage({
         <ExplainNumbers listingId={listing.id} allowance={allowance} />
       )}
 
-      <FinishYourPage pageId={listing.id} items={checklist} />
+      {todos ? (
+        <PageToDoList id="whats-left" title="What's Left on Your Page" pageName={listing.name} todos={todos} />
+      ) : (
+        <FinishYourPage pageId={listing.id} items={checklist} />
+      )}
 
       {shareProps && showShareCard({ checklistDone, status: listing.status, shared, closed }) && (
         <SharePageCard {...shareProps} />
