@@ -135,7 +135,7 @@ The plan rules in `lib/stripe/features.ts` don't change. The Free plan has no an
 
 - **Guards:** no red numbers, and no "down". A slow week says what to try next.
 - **Off switch:** Weekly Snapshot. The numbers stay on Business Home.
-- **Open question for the founder:** should Free owners see their page views on My Account? Default: no, as today.
+- **Founder decision, 2026-12-19:** Free owners do not see their page views on My Account. Free gets reviews and posts only.
 
 ---
 
