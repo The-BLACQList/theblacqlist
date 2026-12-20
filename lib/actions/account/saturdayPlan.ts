@@ -51,12 +51,32 @@ export async function saturdayPlanAction(input: {
     const { error } = await table.delete().eq('user_id', user.id).eq('saturday', saturday)
     if (error) return FAILED
   } else {
-    const row =
-      action === 'plan'
-        ? { user_id: user.id, saturday, status: 'planned', listing_id: listingId, updated_at: new Date().toISOString() }
-        : { user_id: user.id, saturday, status: 'skipped', listing_id: null, updated_at: new Date().toISOString() }
-    const { error } = await table.upsert(row as never, { onConflict: 'user_id,saturday' })
-    if (error) return FAILED
+    // Not an upsert: PostgREST's ON CONFLICT DO UPDATE sets every column, and
+    // members may only change status, listing_id and updated_at (the grant
+    // that keeps a plan from moving to someone else or another week). So
+    // change this Saturday's row if there is one, else add it; a second tab
+    // adding it first (23505) means change it after all.
+    const change = {
+      status: action === 'plan' ? 'planned' : 'skipped',
+      listing_id: action === 'plan' ? listingId : null,
+      updated_at: new Date().toISOString(),
+    }
+    const update = () =>
+      supabase
+        .from('saturday_plans' as never)
+        .update(change as never)
+        .eq('user_id', user.id)
+        .eq('saturday', saturday)
+        .select('saturday')
+    const first = await update()
+    if (first.error) return FAILED
+    if (!first.data || (first.data as unknown[]).length === 0) {
+      const { error } = await supabase.from('saturday_plans' as never).insert({ user_id: user.id, saturday, ...change } as never)
+      if (error?.code === '23505') {
+        const again = await update()
+        if (again.error || !again.data || (again.data as unknown[]).length === 0) return FAILED
+      } else if (error) return FAILED
+    }
   }
 
   // Not This Week is shown on the card itself (with Undo) until the next visit;

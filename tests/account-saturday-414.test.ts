@@ -372,15 +372,46 @@ describe('saturdayPlanAction', () => {
 
   it('saves a plan as the member’s own row', async () => {
     expect(await saturdayPlanAction({ action: 'plan', saturday: SAT, listingId: KILN })).toEqual({ success: true })
-    const q = f.queries.find((x) => x.table === 'saturday_plans')!
-    expect(q.op).toBe('upsert')
-    expect(q.rows).toMatchObject({ user_id: USER, saturday: SAT, status: 'planned', listing_id: KILN })
+    const ops = f.queries.filter((x) => x.table === 'saturday_plans')
+    // Never an upsert: members may not update user_id or saturday (the column grant).
+    expect(ops.map((q) => q.op)).toEqual(['update', 'insert'])
+    expect(ops[0]).toMatchObject({ filters: [['eq', 'user_id', USER], ['eq', 'saturday', SAT]] })
+    expect(Object.keys(ops[0]!.values as object).sort()).toEqual(['listing_id', 'status', 'updated_at'])
+    expect(ops[1]!.rows).toMatchObject({ user_id: USER, saturday: SAT, status: 'planned', listing_id: KILN })
     expect(revalidatePath).toHaveBeenCalledWith('/account')
+  })
+
+  it('changes this Saturday’s row in place when there is one', async () => {
+    f = fakeService({ answer: (q) => (q.op === 'update' ? { data: [{ saturday: SAT }] } : undefined) })
+    h.client = { ...f.client, auth: { getUser: async () => ({ data: { user: h.user } }) } }
+    expect(await saturdayPlanAction({ action: 'plan', saturday: SAT, listingId: LOOM })).toEqual({ success: true })
+    expect(f.queries.map((q) => q.op)).toEqual(['update'])
+    expect(f.queries[0]!.values).toMatchObject({ status: 'planned', listing_id: LOOM })
+  })
+
+  it('changes the row when another tab added it first', async () => {
+    let updates = 0
+    f = fakeService({
+      answer: (q) => {
+        if (q.op === 'update') return { data: updates++ === 0 ? [] : [{ saturday: SAT }] }
+        if (q.op === 'insert') return { error: { code: '23505' } }
+      },
+    })
+    h.client = { ...f.client, auth: { getUser: async () => ({ data: { user: h.user } }) } }
+    expect(await saturdayPlanAction({ action: 'plan', saturday: SAT, listingId: KILN })).toEqual({ success: true })
+    expect(f.queries.map((q) => q.op)).toEqual(['update', 'insert', 'update'])
+  })
+
+  it('says so when the save fails', async () => {
+    f = fakeService({ answer: (q) => (q.op === 'insert' ? { error: { code: '42501' } } : undefined) })
+    h.client = { ...f.client, auth: { getUser: async () => ({ data: { user: h.user } }) } }
+    expect(await saturdayPlanAction({ action: 'plan', saturday: SAT, listingId: KILN })).toEqual({ error: "We couldn't save that. Please try again." })
   })
 
   it('skips without a fresh render, so the Undo stays', async () => {
     expect(await saturdayPlanAction({ action: 'skip', saturday: SAT })).toEqual({ success: true })
-    expect(f.queries[0]!.rows).toMatchObject({ status: 'skipped', listing_id: null })
+    expect(f.queries[0]!.values).toMatchObject({ status: 'skipped', listing_id: null })
+    expect(f.queries[1]!.rows).toMatchObject({ status: 'skipped', listing_id: null })
     expect(revalidatePath).not.toHaveBeenCalled()
   })
 

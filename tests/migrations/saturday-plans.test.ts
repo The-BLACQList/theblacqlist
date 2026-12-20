@@ -124,6 +124,20 @@ describe.skipIf(!DB_REACHABLE)('migration 20270115000000 saturday plans', () => 
     })
   })
 
+  it('refuses the PostgREST upsert, so the action updates then inserts', async () => {
+    await withMigrated('t414_upsert', (url) => {
+      // What supabase-js upsert sends: every column in DO UPDATE SET. Refused by the column grant.
+      const upsert = `INSERT INTO saturday_plans (user_id, saturday, status, listing_id) VALUES ('${CARA}', '${SAT}', 'planned', '${LOOM}')
+        ON CONFLICT (user_id, saturday) DO UPDATE SET user_id = EXCLUDED.user_id, saturday = EXCLUDED.saturday, status = EXCLUDED.status, listing_id = EXCLUDED.listing_id;`
+      expect(raises(url, as('authenticated', CARA, upsert))).toBe(true)
+      // What saturdayPlanAction sends: update this Saturday's row, insert when none.
+      exec(url, as('authenticated', CARA, `UPDATE saturday_plans SET status = 'planned', listing_id = '${LOOM}', updated_at = now() WHERE user_id = '${CARA}' AND saturday = '${SAT}';`))
+      exec(url, as('authenticated', CARA, plan(CARA, SAT, 'planned', LOOM)))
+      exec(url, as('authenticated', CARA, `UPDATE saturday_plans SET status = 'skipped', listing_id = NULL, updated_at = now() WHERE user_id = '${CARA}' AND saturday = '${SAT}';`))
+      expect(last(exec(url, `SELECT status FROM saturday_plans WHERE user_id = '${CARA}';`))).toBe('skipped')
+    })
+  })
+
   it('gives signed out nothing', async () => {
     await withMigrated('t414_anon', (url) => {
       expect(raises(url, as('anon', '', `SELECT count(*) FROM saturday_plans;`))).toBe(true)
