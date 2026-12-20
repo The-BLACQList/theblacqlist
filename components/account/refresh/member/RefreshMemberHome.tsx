@@ -17,7 +17,6 @@ import { YourMonth } from '@/components/account/refresh/member/YourMonth'
 import { dayOf, greetingDate, greetingLine } from '@/lib/account/greeting'
 import { interestsKey, lookedFor, monthFor, picksFor, placesFor, weekFor } from '@/lib/account/forYouReads'
 import { memberHome, memberSavedIds, memberTimezone } from '@/lib/account/memberReads'
-import { TUNE_UNTIL } from '@/lib/account/picks'
 import {
   dropLine,
   isNewMember,
@@ -45,7 +44,7 @@ interface Reads {
  * FEATURE_ACCOUNT_REFRESH on, active members get, in order:
  *   greeting (one line from their data) · Found for You, with Your Places,
  *   Updated beside it · More Finds (next Thursday named, the list ends) ·
- *   Tune Your Picks (under 3 interests) · Pick Up Where You Left Off as
+ *   Tune Your Picks (a Your Interests row with Change at 3 or more, 433) · Pick Up Where You Left Off as
  *   squares · This Week Near You · Your Account rows · footer.
  * Built on the round 2 reads (forYouReads), each block behind its own
  * Suspense boundary. 413: Your {Month} between the hero and More Finds
@@ -100,11 +99,9 @@ export async function RefreshMemberHome({
           <FindsIsland {...reads} now={now} />
         </Suspense>
       </div>
-      {interests.length < TUNE_UNTIL && (
-        <div id="tune-picks" className="scroll-mt-24">
-          <TuneChips initial={interests} />
-        </div>
-      )}
+      <div id="tune-picks" className="scroll-mt-24">
+        <TuneChips initial={interests} />
+      </div>
       <Suspense fallback={null}>
         <PickUpIsland {...reads} />
       </Suspense>
