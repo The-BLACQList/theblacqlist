@@ -4,6 +4,8 @@ import { render } from '@react-email/components'
 import {
   BusinessRepliedEmail,
   NewPostEmail,
+  SaturdayPlanEmail,
+  saturdayPlanSubject,
   businessRepliedSubject,
   newPostSubject,
   type HabitFooter,
@@ -51,6 +53,18 @@ export const HABIT_PREVIEWS: { key: string; subject: string; email: ReactElement
         businessName="Sweet Auburn Bakery"
         buttonUrl={`${SITE}/account/messages`}
         footer={footer('business_replied')}
+      />
+    ),
+  },
+  {
+    key: 'saturday-plan',
+    subject: saturdayPlanSubject('Kiln & Clay Studio'),
+    email: (
+      <SaturdayPlanEmail
+        placeName="Kiln & Clay Studio"
+        hours="Open 10 AM to 4 PM"
+        buttonUrl={`${SITE}/atlanta/business/kiln-and-clay-studio`}
+        footer={footer('saturday_plan')}
       />
     ),
   },

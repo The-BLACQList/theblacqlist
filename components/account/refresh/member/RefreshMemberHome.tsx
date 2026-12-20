@@ -13,6 +13,7 @@ import { MemberFooter } from '@/components/account/refresh/member/MemberFooter'
 import { MoreFinds } from '@/components/account/refresh/member/MoreFinds'
 import { NewMemberHome } from '@/components/account/refresh/member/NewMemberHome'
 import { PickUpSquares } from '@/components/account/refresh/member/PickUpSquares'
+import { PlanSaturday } from '@/components/account/refresh/member/PlanSaturday'
 import { YourMonth } from '@/components/account/refresh/member/YourMonth'
 import { dayOf, greetingDate, greetingLine } from '@/lib/account/greeting'
 import { interestsKey, lookedFor, monthFor, picksFor, placesFor, weekFor } from '@/lib/account/forYouReads'
@@ -28,6 +29,7 @@ import {
   type SideItem,
 } from '@/lib/account/refresh/member'
 import { bumpVisit } from '@/lib/account/sinceLastCameData'
+import { loadSaturday } from '@/lib/account/saturdayData'
 import { keepPick } from '@/lib/account/yourMonthData'
 import { WEEK_CARD_LABEL } from '@/lib/account/yourWeek'
 import { createServiceClient, type createClient } from '@/lib/supabase/server'
@@ -49,7 +51,8 @@ interface Reads {
  *   squares · This Week Near You · Your Account rows · footer.
  * Built on the round 2 reads (forYouReads), each block behind its own
  * Suspense boundary. 413: Your {Month} between the hero and More Finds
- * (founder 12-20), and Been There on the hero. 414 (Plan Your Saturday) fills in later.
+ * (founder 12-20), and Been There on the hero. 414: Plan Your Saturday after
+ * Pick Up, before This Week Near You (Creative's board, r3 v2).
  * Ticket 410: a member with no home place and no saves gets NewMemberHome
  * instead, until a city is saved.
  */
@@ -108,6 +111,11 @@ export async function RefreshMemberHome({
       <Suspense fallback={null}>
         <PickUpIsland {...reads} />
       </Suspense>
+      <div id="plan-saturday-slot" className="scroll-mt-24 empty:hidden">
+        <Suspense fallback={null}>
+          <SaturdayIsland {...reads} />
+        </Suspense>
+      </div>
       <div id="this-week" className="scroll-mt-24 empty:hidden">
         <Suspense fallback={<WeekSkeleton />}>
           <WeekBelowIsland {...reads} offerEdit={offerEdit} />
@@ -190,6 +198,13 @@ export async function FindsIsland({ now, ...reads }: Reads & { now: Date }) {
 export async function PickUpIsland(reads: Reads) {
   const looked = await lookedFor(reads.supabase, reads.userId, interestsKey(reads.interests))
   return <PickUpSquares places={looked.viewed} />
+}
+
+/** Plan Your Saturday (414): three places open that Saturday, from this week's picks and saves. */
+export async function SaturdayIsland(reads: Reads) {
+  const picks = await picksFor(reads.supabase, reads.userId, interestsKey(reads.interests))
+  const card = await loadSaturday(reads.supabase, reads.userId, { cover: picks.cover, more: picks.more })
+  return card.show ? <PlanSaturday card={card} /> : null
 }
 
 /** This Week Near You, unless it already went beside the hero. */

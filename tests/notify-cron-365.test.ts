@@ -119,7 +119,7 @@ describe('runNotifyJob gates', () => {
   it('only reads members with the switch on', async () => {
     const f = world({ prefs: [] })
     const out = await runNotifyJob(f.client as never, THU_830_NY, deps)
-    const read = f.queries.find((q) => q.table === 'notification_prefs')
+    const read = f.queries.find((q) => q.table === 'notification_prefs' && !!q.cols?.includes('list_alerts'))
     expect(read?.filters).toContainEqual(['eq', 'list_alerts', true])
     expect(out.recipients).toBe(0)
     expect(f.queries.some((q) => q.table === 'listing_posts')).toBe(false)

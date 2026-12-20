@@ -134,7 +134,7 @@ describe('canSend', () => {
   })
 
   it('caps alerts at 2 in 7 days and leaves the Edit, owner note and reorder uncapped', async () => {
-    const all = { weekly_edit: true, owner_weekly: true, list_alerts: true, back_in_stock: true, business_replied: true, reorder: true }
+    const all = { weekly_edit: true, owner_weekly: true, list_alerts: true, back_in_stock: true, business_replied: true, reorder: true, saturday_plan: true }
     expect(ALERT_CAP).toBe(2)
     for (const kind of SEND_KINDS) {
       const full = gateService({ prefs: all, sentLast7: 2 })
@@ -143,7 +143,7 @@ describe('canSend', () => {
     }
     expect(await canSend(gateService({ prefs: all, sentLast7: 1 }).client, USER, 'back_in_stock', NOW)).toBe('ok')
     expect(await canSend(gateService({ prefs: all, countError: true }).client, USER, 'back_in_stock', NOW)).toBe('error')
-    expect([...CAPPED_KINDS].sort()).toEqual(['back_in_stock', 'business_replied', 'new_match', 'new_post'])
+    expect([...CAPPED_KINDS].sort()).toEqual(['back_in_stock', 'business_replied', 'new_match', 'new_post', 'saturday_plan'])
   })
 
   it('maps each send kind to its switch', () => {

@@ -3112,6 +3112,7 @@ export type Database = {
           list_alerts: boolean
           owner_weekly: boolean
           reorder: boolean
+          saturday_plan: boolean
           timezone: string | null
           updated_at: string
           user_id: string
@@ -3125,6 +3126,7 @@ export type Database = {
           list_alerts?: boolean
           owner_weekly?: boolean
           reorder?: boolean
+          saturday_plan?: boolean
           timezone?: string | null
           updated_at?: string
           user_id: string
@@ -3137,6 +3139,7 @@ export type Database = {
           list_alerts?: boolean
           owner_weekly?: boolean
           reorder?: boolean
+          saturday_plan?: boolean
           timezone?: string | null
           updated_at?: string
           user_id?: string

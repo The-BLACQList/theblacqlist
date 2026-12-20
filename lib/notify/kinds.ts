@@ -8,6 +8,7 @@ export const NOTIFY_PREFS = [
   'weekly_edit',
   'owner_weekly',
   'list_alerts',
+  'saturday_plan',
   'back_in_stock',
   'business_replied',
   'reorder',
@@ -22,6 +23,7 @@ export const SEND_KINDS = [
   'back_in_stock',
   'business_replied',
   'reorder',
+  'saturday_plan',
 ] as const
 export type SendKind = (typeof SEND_KINDS)[number]
 
@@ -33,18 +35,21 @@ export const PREF_FOR_KIND: Record<SendKind, NotifyPref> = {
   back_in_stock: 'back_in_stock',
   business_replied: 'business_replied',
   reorder: 'reorder',
+  saturday_plan: 'saturday_plan',
 }
 
 /**
  * The alerts the 2-a-week cap counts (habit plan D5, founder 2026-12-14). The
  * Weekly Edit and the owner note are their own weekly emails, and a reorder
- * reminder lands on the day the member picked, so none of those count.
+ * reminder lands on the day the member picked, so none of those count. The
+ * Friday reminder for a Saturday plan (414) does count.
  */
 export const CAPPED_KINDS: ReadonlySet<SendKind> = new Set<SendKind>([
   'new_match',
   'new_post',
   'back_in_stock',
   'business_replied',
+  'saturday_plan',
 ])
 export const ALERT_CAP = 2
 export const CAP_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
@@ -74,6 +79,11 @@ export const PREF_COPY: Record<NotifyPref, { label: string; hint: string; ownerO
     label: 'New from Places You Saved',
     hint: 'When a business you saved posts something new.',
   },
+  // Ticket 414: off until turned on, like every habit email.
+  saturday_plan: {
+    label: 'Your Saturday Plan',
+    hint: 'One reminder Friday at 6 PM when you planned Saturday on My Account, then nothing.',
+  },
   back_in_stock: {
     label: 'Back in Stock',
     hint: 'When an item on one of your saved lists can be bought again.',
@@ -95,6 +105,7 @@ export const PREF_NOUN: Record<NotifyPref, string> = {
   weekly_edit: 'the Weekly Edit',
   owner_weekly: 'your weekly business note',
   list_alerts: 'emails about new posts from places you saved',
+  saturday_plan: 'Saturday plan reminders',
   back_in_stock: 'back-in-stock emails',
   business_replied: 'business reply emails',
   reorder: 'reorder reminders',

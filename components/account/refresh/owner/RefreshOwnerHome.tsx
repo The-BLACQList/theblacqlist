@@ -4,7 +4,7 @@ import { ForYouGreeting } from '@/components/account/forYou/ForYouGreeting'
 import { PicksSkeleton } from '@/components/account/forYou/PicksIsland'
 import { AccountRows } from '@/components/account/refresh/member/AccountRows'
 import { MemberFooter } from '@/components/account/refresh/member/MemberFooter'
-import { FindsIsland } from '@/components/account/refresh/member/RefreshMemberHome'
+import { FindsIsland, SaturdayIsland } from '@/components/account/refresh/member/RefreshMemberHome'
 import { OwnerCoverCard } from '@/components/account/refresh/owner/OwnerCoverCard'
 import { ThenWhenYouHaveTime } from '@/components/account/refresh/owner/ThenWhenYouHaveTime'
 import { greetingDate, greetingLine } from '@/lib/account/greeting'
@@ -79,6 +79,12 @@ export async function RefreshOwnerHome({
       <div id="picks" className="scroll-mt-24 empty:hidden">
         <Suspense fallback={<PicksSkeleton />}>
           <FindsIsland supabase={supabase} userId={userId} interests={interests} timezone={timezone} now={now} />
+        </Suspense>
+      </div>
+      {/* 414: owners plan Saturdays too, under their finds, as on the member page. */}
+      <div id="plan-saturday-slot" className="scroll-mt-24 empty:hidden">
+        <Suspense fallback={null}>
+          <SaturdayIsland supabase={supabase} userId={userId} interests={interests} timezone={timezone} />
         </Suspense>
       </div>
       <AccountRows rows={rows} />

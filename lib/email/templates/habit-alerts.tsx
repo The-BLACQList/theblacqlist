@@ -148,6 +148,38 @@ export function BusinessRepliedEmail({
   )
 }
 
+// ─── Your Saturday Plan (ticket 414) ────────────────────────────────────────
+// GATE-COMMS: draft copy, for the founder's OK before FEATURE_HABITS goes on.
+
+export const saturdayPlanSubject = (placeName: string) => `Tomorrow: ${placeName}`
+
+export function SaturdayPlanEmail({
+  placeName,
+  hours,
+  buttonUrl,
+  footer,
+}: {
+  placeName: string
+  /** "Open 10 AM to 4 PM", or null when the place has no hours for that day. */
+  hours: string | null
+  buttonUrl: string
+  footer: HabitFooter
+}) {
+  return (
+    <HabitLayout
+      preview={`Your Saturday plan: ${placeName}${hours ? `, ${hours.replace(/^Open/, 'open')}` : ''}.`}
+      eyebrow="Your Saturday Plan"
+      heading={`Tomorrow: ${placeName}`}
+      buttonLabel="See Their Page"
+      buttonUrl={buttonUrl}
+      footer={footer}
+    >
+      <P>You planned Saturday at {placeName}.{hours ? ` ${hours} tomorrow.` : ''}</P>
+      <P>This is the only reminder we&apos;ll send for it. Your plan stays private.</P>
+    </HabitLayout>
+  )
+}
+
 // ─── Styles ─────────────────────────────────────────────────────────────────
 
 const body: React.CSSProperties = {
