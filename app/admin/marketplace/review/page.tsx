@@ -80,6 +80,11 @@ function Card({ card }: { card: ReviewCard }) {
             {p.madeWithAi ? <Tag>Made with AI</Tag> : null}
           </div>
           <h2 className="font-subhead text-base font-semibold text-brand-black">{p.name}</h2>
+          {card.kind === 'new_seller' ? (
+            <p className="font-body text-sm text-charcoal" data-review-hint>
+              One of this seller’s first 3 products. Approve it to put it in the Shop.
+            </p>
+          ) : null}
           <p className="font-body text-xs text-charcoal-soft">
             {card.seller.shopName} · Sent {when(card.createdAt)}
             {p.status === 'active' && p.reviewStatus === 'approved' ? (
@@ -153,15 +158,29 @@ function Card({ card }: { card: ReviewCard }) {
         <h3 className="font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide">
           {card.heldPhotoId ? 'Held Photo' : 'Photos'}
         </h3>
+        {!card.heldPhotoId && photos.length > 0 ? (
+          <p className="font-body text-xs text-charcoal-soft">Click a photo to open it full size.</p>
+        ) : null}
         {photos.length === 0 ? (
           <p className="font-body text-sm text-charcoal-soft">No photos.</p>
         ) : (
-          <div className="space-y-4">
+          <div className={card.heldPhotoId ? 'space-y-4' : 'grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4'}>
             {photos.map((ph) => (
-              <figure key={ph.id} className="space-y-1">
+              <figure key={ph.id} className="min-w-0 space-y-1">
                 {ph.url ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- full size, as uploaded, for the reviewer
-                  <img src={ph.url} alt="" className="max-w-full h-auto rounded-lg border border-charcoal/10" />
+                  <a href={ph.url} target="_blank" rel="noopener noreferrer" className="block" aria-label="Open Photo Full Size">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- the uploaded file itself; the link opens it full size */}
+                    <img
+                      src={ph.url}
+                      alt=""
+                      data-review-photo
+                      className={
+                        card.heldPhotoId
+                          ? 'max-h-[28rem] w-auto max-w-full rounded-lg border border-charcoal/10'
+                          : 'aspect-square w-full rounded-lg border border-charcoal/10 bg-[#f5f5f7] object-contain'
+                      }
+                    />
+                  </a>
                 ) : null}
                 <figcaption className="flex flex-wrap gap-1.5 font-body text-xs text-charcoal-soft">
                   <Tag>{isPhotoSlot(ph.kind) ? SLOT_LABELS[ph.kind] : ph.kind}</Tag>
