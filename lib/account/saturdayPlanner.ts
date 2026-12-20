@@ -20,7 +20,7 @@
 // Everything here is pure and runs on the server and in the browser.
 // =============================================================================
 
-import { CHECK_HOURS } from '@/lib/account/saturday'
+import { CHECK_HOURS, saturdayLabel, type ReminderState } from '@/lib/account/saturday'
 import { formatTime } from '@/lib/listings/openStatus'
 import { distanceMiles, formatMiles, type LatLng } from '@/lib/map/distance'
 
@@ -706,4 +706,93 @@ export function daySummary(timed: readonly TimedStop[]): string {
   if (timed.length === 0) return ''
   const n = timed.length
   return `${clock(timed[0]!.starts)} to ${clock(timed[n - 1]!.ends)} · ${n} ${n === 1 ? 'Stop' : 'Stops'}`
+}
+
+/**
+ * That Saturday's hours in minutes from the HH:MM day: the same open and
+ * close is open all day; a close at or before the open is after midnight.
+ */
+export function hoursMinutes(day: { open: string; close: string }): { open: number; close: number } | null {
+  const open = fromHHMM(day.open)
+  const close = fromHHMM(day.close)
+  if (open === null || close === null) return null
+  if (open === close) return { open: 0, close: 1440 }
+  return { open, close: close <= open ? close + 1440 : close }
+}
+
+// ─── The card on My Account ──────────────────────────────────────────────────
+
+/** Rows the card shows before "+N More". */
+export const CARD_ROWS = 4
+
+export interface SaturdayCardRow {
+  key: string
+  /** "10:00 AM" */
+  time: string
+  name: string
+  href: string
+  /** The trip into this stop; null on the first. */
+  travel: string | null
+}
+
+export type SaturdayCard =
+  | { show: false }
+  | {
+      show: true
+      /** start: no plan yet, offer One Stop, Half Day and Full Day. */
+      mode: 'start' | 'planned'
+      saturday: string
+      /** "Dec 26" */
+      label: string
+      rows: SaturdayCardRow[]
+      /** Stops past the rows shown. */
+      more: number
+      /** "10:00 AM to 1:35 PM · 3 Stops" */
+      summary: string
+      route: string | null
+      reminder: ReminderState
+    }
+
+/**
+ * The card for this week. Not This Week hides it. A plan shows its first
+ * stops with their times and travel; with no plan (or every planned place
+ * gone) it offers to build one, when there's somewhere to go.
+ */
+export function composeSaturdayCard(input: {
+  saturday: string
+  status: 'none' | 'planned' | 'skipped'
+  timed: readonly TimedStop[]
+  mode: TravelMode
+  /** The pool has at least one place Build My Day could use. */
+  canBuild: boolean
+  reminder: ReminderState
+}): SaturdayCard {
+  if (input.status === 'skipped') return { show: false }
+  const base = { show: true as const, saturday: input.saturday, label: saturdayLabel(input.saturday), reminder: input.reminder }
+  if (input.status === 'planned' && input.timed.length > 0) {
+    return {
+      ...base,
+      mode: 'planned',
+      rows: input.timed.slice(0, CARD_ROWS).map((t, i) => ({
+        key: `${i}:${t.place.id}`,
+        time: clock(t.starts),
+        name: t.place.name,
+        href: t.place.href,
+        travel: t.travel ? travelLabel(t.travel) : null,
+      })),
+      more: Math.max(0, input.timed.length - CARD_ROWS),
+      summary: daySummary(input.timed),
+      route: routeUrl(
+        input.timed.map((t) => t.place),
+        input.mode
+      ),
+    }
+  }
+  if (!input.canBuild) return { show: false }
+  return { ...base, mode: 'start', rows: [], more: 0, summary: '', route: null }
+}
+
+/** True when Build My Day has at least one place to use. */
+export function canBuild(pool: readonly PlannerPlace[]): boolean {
+  return pool.some((p) => !p.closed && (p.event || p.kind !== 'service'))
 }

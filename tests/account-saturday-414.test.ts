@@ -38,20 +38,14 @@ import { PlanSaturday, ReminderLine, REMINDER_SWITCH_HREF } from '@/components/a
 import { memberHome, memberSavedIds } from '@/lib/account/memberReads'
 import {
   CHECK_HOURS,
-  composeSaturday,
   hoursLabel,
   isSaturday,
-  pickSaturdayPlaces,
   reminderSaturday,
   saturdayHours,
   saturdayLabel,
   saturdayOf,
-  type SaturdayCandidate,
-  type SaturdayCard,
-  type SaturdayOption,
 } from '@/lib/account/saturday'
-import { loadSaturday } from '@/lib/account/saturdayData'
-import { saturdayPlanAction } from '@/lib/actions/account/saturdayPlan'
+import { saturdayPlanAction, saveSaturdayAction } from '@/lib/actions/account/saturdayPlan'
 import { runNotifyJob } from '@/lib/notify/notifyJob'
 import { claimSend } from '@/lib/notify/send'
 import type { DayHours, WeeklyHours } from '@/types'
@@ -81,21 +75,6 @@ const week = (saturday: DayHours = day('10:00', '16:00')): WeeklyHours => ({
   saturday,
   sunday: day('00:00', '00:00', true),
 })
-
-function candidate(listingId: string, over: Partial<SaturdayCandidate> = {}): SaturdayCandidate {
-  return {
-    listingId,
-    name: `Place ${listingId.slice(-2)}`,
-    href: `/atlanta/business/place-${listingId.slice(-2)}`,
-    imageSrc: null,
-    area: 'Ceramics',
-    cityId: 'atl',
-    locationType: 'physical',
-    hours: week(),
-    override: null,
-    ...over,
-  }
-}
 
 describe('the coming Saturday', () => {
   it('is this week’s Saturday in the member’s zone, and today on a Saturday', () => {
@@ -137,186 +116,6 @@ describe('Saturday hours', () => {
     expect(saturdayHours(week(day('00:00', '00:00', true)), null)).toBeNull()
     expect(saturdayHours(week(day('00:00', '00:00', true)), late)).toEqual(day('12:00', '20:00'))
     expect(saturdayHours(null, null)).toBeNull()
-  })
-})
-
-describe('picking three places open Saturday', () => {
-  it('keeps three, in the order given', () => {
-    const out = pickSaturdayPlaces([candidate(KILN), candidate(LOOM), candidate(PRESS), candidate(MARKET)])
-    expect(out.map((o) => o.listingId)).toEqual([KILN, LOOM, PRESS])
-    expect(out[0]).toMatchObject({ hours: 'Open 10 AM to 4 PM', area: 'Ceramics' })
-  })
-
-  it('leaves out closed, online and come-to-you places', () => {
-    const out = pickSaturdayPlaces([
-      candidate(KILN, { hours: week(day('00:00', '00:00', true)) }),
-      candidate(ONLINE, { locationType: 'online' }),
-      candidate(LOOM, { locationType: 'mobile' }),
-      candidate(MARKET, { locationType: 'hybrid' }),
-    ])
-    expect(out.map((o) => o.listingId)).toEqual([MARKET])
-  })
-
-  it('fills with places that list no hours, after the known-open ones, saying to check', () => {
-    const out = pickSaturdayPlaces([candidate(PRESS, { hours: null }), candidate(KILN), candidate(LOOM, { hours: null }), candidate(MARKET)])
-    expect(out.map((o) => o.listingId)).toEqual([KILN, MARKET, PRESS])
-    expect(out[2]).toMatchObject({ hours: CHECK_HOURS, checkHours: true })
-    expect(out[0]!.checkHours).toBeUndefined()
-    expect(CHECK_HOURS).toBe('Hours Not Listed · Check Before You Go')
-  })
-
-  it('shows the card from saves with no hours at all (founder 12-20)', () => {
-    const out = pickSaturdayPlaces([candidate(KILN, { hours: null }), candidate(LOOM, { hours: null, cityId: 'nyc' }), candidate(PRESS, { hours: null })], {
-      homeCityId: 'atl',
-    })
-    expect(out.map((o) => o.listingId)).toEqual([KILN, PRESS, LOOM])
-    expect(composeSaturday({ saturday: SAT, row: null, options: out, planned: null, reminder: 'none' })).toMatchObject({ show: true, mode: 'pick' })
-  })
-
-  it('trusts an override over missing weekly hours', () => {
-    const closed = { date: SAT, closed: true, open: null, close: null, label: 'Inventory' }
-    const opened = { date: SAT, closed: false, open: '11:00', close: '15:00', label: null }
-    const out = pickSaturdayPlaces([candidate(KILN, { hours: null, override: closed }), candidate(LOOM, { hours: null, override: opened })])
-    expect(out).toMatchObject([{ listingId: LOOM, hours: 'Open 11 AM to 3 PM' }])
-  })
-
-  it('counts a place closed for a holiday as closed, and one open by override as open', () => {
-    const closed = { date: SAT, closed: true, open: null, close: null, label: 'Inventory' }
-    const opened = { date: SAT, closed: false, open: '11:00', close: '15:00', label: null }
-    const out = pickSaturdayPlaces([
-      candidate(KILN, { override: closed }),
-      candidate(LOOM, { hours: week(day('00:00', '00:00', true)), override: opened }),
-    ])
-    expect(out).toMatchObject([{ listingId: LOOM, hours: 'Open 11 AM to 3 PM' }])
-  })
-
-  it('never shows one place twice', () => {
-    const out = pickSaturdayPlaces([candidate(KILN), candidate(KILN), candidate(LOOM)])
-    expect(out.map((o) => o.listingId)).toEqual([KILN, LOOM])
-  })
-
-  it('puts the home city first and keeps the order within each', () => {
-    const out = pickSaturdayPlaces(
-      [candidate(KILN, { cityId: 'nyc' }), candidate(LOOM), candidate(PRESS, { cityId: 'nyc' }), candidate(MARKET)],
-      { homeCityId: 'atl' }
-    )
-    expect(out.map((o) => o.listingId)).toEqual([LOOM, MARKET, KILN])
-  })
-})
-
-describe('the card', () => {
-  const options: SaturdayOption[] = [KILN, LOOM, PRESS].map((l) => ({
-    listingId: l,
-    name: `Place ${l.slice(-2)}`,
-    href: `/p/${l}`,
-    imageSrc: null,
-    area: 'Ceramics',
-    hours: 'Open 10 AM to 4 PM',
-  }))
-  const base = { saturday: SAT, options, planned: null, reminder: 'none' as const }
-
-  it('offers the places with no row, and hides with none open', () => {
-    expect(composeSaturday({ ...base, row: null })).toMatchObject({ show: true, mode: 'pick', label: 'Dec 19', plan: null })
-    expect(composeSaturday({ ...base, row: null, options: [] })).toEqual({ show: false })
-  })
-
-  it('shows a plan, even with nothing else open', () => {
-    const card = composeSaturday({ ...base, options: [], row: { status: 'planned', listingId: KILN }, planned: options[0]! })
-    expect(card).toMatchObject({ show: true, mode: 'planned', plan: { listingId: KILN } })
-  })
-
-  it('hides on Not This Week', () => {
-    expect(composeSaturday({ ...base, row: { status: 'skipped', listingId: null } })).toEqual({ show: false })
-  })
-})
-
-// ─── The reads ───────────────────────────────────────────────────────────────
-
-const listingRow = (listingId: string, over: Record<string, unknown> = {}) => ({
-  id: listingId,
-  name: `Place ${listingId.slice(-2)}`,
-  slug: `place-${listingId.slice(-2)}`,
-  entity_type: 'business',
-  cover_image_path: null,
-  city_id: 'atl',
-  location_type: 'physical',
-  categories: { name: 'Ceramics' },
-  cities: { name: 'Atlanta', slug: 'atlanta' },
-  listing_details_business: { hours: week() },
-  ...over,
-})
-
-function memberWorld(opts: { plan?: unknown; planError?: boolean; listings?: unknown[]; overrides?: unknown[] }) {
-  return fakeService({
-    answer: (q: FakeQuery): Answer | undefined => {
-      if (q.table === 'saturday_plans') return opts.planError ? { error: { message: 'relation does not exist' } } : { data: opts.plan ?? null }
-      if (q.table === 'listings') return { data: opts.listings ?? [] }
-      if (q.table === 'listing_hours_overrides') return { data: opts.overrides ?? [] }
-      return undefined
-    },
-  })
-}
-
-const pick = (listingId: string) => ({ listingId }) as never
-
-describe('loadSaturday', () => {
-  beforeEach(() => {
-    vi.mocked(memberSavedIds).mockResolvedValue([])
-    vi.mocked(memberHome).mockResolvedValue({ hasPlace: false, city: null } as never)
-  })
-
-  it('reads the pick, saves and other picks, for this Saturday', async () => {
-    vi.mocked(memberSavedIds).mockResolvedValue([LOOM])
-    const f = memberWorld({ listings: [listingRow(PRESS), listingRow(LOOM), listingRow(KILN)] })
-    const card = await loadSaturday(f.client as never, USER, { cover: pick(KILN), more: [pick(PRESS)], now: THU })
-    expect(card).toMatchObject({ show: true, mode: 'pick', saturday: SAT, reminder: 'none' })
-    expect((card as Extract<SaturdayCard, { show: true }>).options.map((o) => o.listingId)).toEqual([KILN, LOOM, PRESS])
-    const listings = f.queries.find((q) => q.table === 'listings')!
-    expect(listings.filters).toContainEqual(['in', 'id', [KILN, LOOM, PRESS]])
-    expect(listings.filters).toContainEqual(['eq', 'status', 'published'])
-    expect(f.queries.find((q) => q.table === 'listing_hours_overrides')!.filters).toContainEqual(['eq', 'date', SAT])
-  })
-
-  it('applies that Saturday’s override', async () => {
-    const f = memberWorld({
-      listings: [listingRow(KILN), listingRow(LOOM)],
-      overrides: [{ listing_id: KILN, date: SAT, closed: true, open: null, close: null, label: null }],
-    })
-    const card = await loadSaturday(f.client as never, USER, { cover: pick(KILN), more: [pick(LOOM)], now: THU })
-    expect((card as Extract<SaturdayCard, { show: true }>).options.map((o) => o.listingId)).toEqual([LOOM])
-  })
-
-  it('shows the plan, saying so when the place has closed for the day', async () => {
-    const f = memberWorld({
-      plan: { status: 'planned', listing_id: KILN },
-      listings: [listingRow(KILN, { listing_details_business: { hours: week(day('00:00', '00:00', true)) } })],
-    })
-    const card = await loadSaturday(f.client as never, USER, { cover: null, more: [], now: THU })
-    expect(card).toMatchObject({ show: true, mode: 'planned', plan: { listingId: KILN, hours: 'Closed This Saturday' } })
-  })
-
-  it('is hidden after Not This Week, and when the table is missing', async () => {
-    const skipped = memberWorld({ plan: { status: 'skipped', listing_id: null }, listings: [listingRow(KILN)] })
-    expect(await loadSaturday(skipped.client as never, USER, { cover: pick(KILN), more: [], now: THU })).toEqual({ show: false })
-    expect(skipped.queries.some((q) => q.table === 'listings')).toBe(false)
-    const missing = memberWorld({ planError: true, listings: [listingRow(KILN)] })
-    expect(await loadSaturday(missing.client as never, USER, { cover: pick(KILN), more: [], now: THU })).toEqual({ show: false })
-  })
-
-  it('shows the reminder switch state only with alerts on, and not on the Saturday', async () => {
-    vi.stubEnv('FEATURE_HABITS', 'true')
-    const f = fakeService({
-      answer: (q) => {
-        if (q.table === 'notification_prefs') return { data: { saturday_plan: true } }
-        if (q.table === 'listings') return { data: [listingRow(KILN)] }
-        return undefined
-      },
-    })
-    expect(await loadSaturday(f.client as never, USER, { cover: pick(KILN), more: [], now: THU })).toMatchObject({ reminder: 'on' })
-    expect(await loadSaturday(f.client as never, USER, { cover: pick(KILN), more: [], now: nyAt(SAT, '09:00') })).toMatchObject({
-      reminder: 'none',
-    })
-    vi.unstubAllEnvs()
   })
 })
 
@@ -377,15 +176,44 @@ describe('PlanSaturday', () => {
 
 // ─── The action ──────────────────────────────────────────────────────────────
 
-describe('saturdayPlanAction', () => {
+const placeRow = (listingId: string, lat: number) => ({
+  id: listingId,
+  name: `Place ${listingId.slice(-2)}`,
+  slug: `place-${listingId.slice(-2)}`,
+  entity_type: 'business',
+  cover_image_path: null,
+  location_type: 'physical',
+  categories: { name: 'Museums & Galleries', parent_id: null },
+  cities: { name: 'Atlanta', slug: 'atlanta' },
+  listing_details_business: { hours: null, lat, lng: -84.39, address_line_1: null, city_text: null, state: null, zip: null },
+})
+
+describe('the plan actions', () => {
   let f: ReturnType<typeof fakeService>
+  const listings = () => ({ data: [placeRow(KILN, 33.75), placeRow(LOOM, 33.76)] })
+  const use = (answer: Parameters<typeof fakeService>[0]['answer']) => {
+    f = fakeService({ answer })
+    h.client = { ...f.client, auth: { getUser: async () => ({ data: { user: h.user } }) } }
+  }
+  const save = (over: Record<string, unknown> = {}) =>
+    saveSaturdayAction({
+      saturday: SAT,
+      start: '10:00',
+      mode: 'drive',
+      stops: [
+        { id: KILN, minutes: 60 },
+        { id: LOOM, minutes: 45, at: '11:30' },
+      ],
+      ...over,
+    })
+  const plans = () => f.queries.filter((x) => x.table === 'saturday_plans')
+
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(THU)
     vi.stubEnv('FEATURE_ACCOUNT_REFRESH', 'true')
-    f = fakeService({})
     h.user = { id: USER }
-    h.client = { ...f.client, auth: { getUser: async () => ({ data: { user: h.user } }) } }
+    use((q) => (q.table === 'listings' ? listings() : undefined))
     vi.mocked(revalidatePath).mockClear()
   })
   afterEach(() => {
@@ -393,66 +221,97 @@ describe('saturdayPlanAction', () => {
     vi.unstubAllEnvs()
   })
 
-  it('saves a plan as the member’s own row', async () => {
-    expect(await saturdayPlanAction({ action: 'plan', saturday: SAT, listingId: KILN })).toEqual({ success: true })
-    const ops = f.queries.filter((x) => x.table === 'saturday_plans')
+  it('saves the day as the member’s own row, timed on the server', async () => {
+    expect(await save()).toEqual({ success: true, saved: 2, dropped: 0 })
+    const ops = plans()
     // Never an upsert: members may not update user_id or saturday (the column grant).
     expect(ops.map((q) => q.op)).toEqual(['update', 'insert'])
     expect(ops[0]).toMatchObject({ filters: [['eq', 'user_id', USER], ['eq', 'saturday', SAT]] })
-    expect(Object.keys(ops[0]!.values as object).sort()).toEqual(['listing_id', 'status', 'updated_at'])
-    expect(ops[1]!.rows).toMatchObject({ user_id: USER, saturday: SAT, status: 'planned', listing_id: KILN })
+    expect(Object.keys(ops[0]!.values as object).sort()).toEqual(['start_time', 'status', 'stops', 'travel_mode', 'updated_at'])
+    expect(ops[1]!.rows).toMatchObject({
+      user_id: USER,
+      saturday: SAT,
+      status: 'planned',
+      start_time: '10:00',
+      travel_mode: 'drive',
+      stops: [
+        { listing_id: KILN, starts: '10:00', minutes: 60, kind: 'place' },
+        // Held for its set time, not the browser's say-so on anything else.
+        { listing_id: LOOM, starts: '11:30', minutes: 45, kind: 'place' },
+      ],
+    })
     expect(revalidatePath).toHaveBeenCalledWith('/account')
+    expect(revalidatePath).toHaveBeenCalledWith('/account/saturday')
+  })
+
+  it('drops a place no longer listed, and refuses a day with none left', async () => {
+    use((q) => (q.table === 'listings' ? { data: [placeRow(KILN, 33.75)] } : undefined))
+    expect(await save()).toEqual({ success: true, saved: 1, dropped: 1 })
+    use(() => undefined)
+    expect(await save()).toEqual({ error: 'Those places are no longer listed. Build your day again.' })
+    expect(plans()).toHaveLength(0)
   })
 
   it('changes this Saturday’s row in place when there is one', async () => {
-    f = fakeService({ answer: (q) => (q.op === 'update' ? { data: [{ saturday: SAT }] } : undefined) })
-    h.client = { ...f.client, auth: { getUser: async () => ({ data: { user: h.user } }) } }
-    expect(await saturdayPlanAction({ action: 'plan', saturday: SAT, listingId: LOOM })).toEqual({ success: true })
-    expect(f.queries.map((q) => q.op)).toEqual(['update'])
-    expect(f.queries[0]!.values).toMatchObject({ status: 'planned', listing_id: LOOM })
+    use((q) => (q.table === 'listings' ? listings() : q.op === 'update' ? { data: [{ saturday: SAT }] } : undefined))
+    expect(await save()).toMatchObject({ success: true })
+    expect(plans().map((q) => q.op)).toEqual(['update'])
   })
 
   it('changes the row when another tab added it first', async () => {
     let updates = 0
-    f = fakeService({
-      answer: (q) => {
-        if (q.op === 'update') return { data: updates++ === 0 ? [] : [{ saturday: SAT }] }
-        if (q.op === 'insert') return { error: { code: '23505' } }
-      },
+    use((q) => {
+      if (q.table === 'listings') return listings()
+      if (q.op === 'update') return { data: updates++ === 0 ? [] : [{ saturday: SAT }] }
+      if (q.op === 'insert') return { error: { code: '23505' } }
     })
-    h.client = { ...f.client, auth: { getUser: async () => ({ data: { user: h.user } }) } }
-    expect(await saturdayPlanAction({ action: 'plan', saturday: SAT, listingId: KILN })).toEqual({ success: true })
-    expect(f.queries.map((q) => q.op)).toEqual(['update', 'insert', 'update'])
+    expect(await save()).toMatchObject({ success: true })
+    expect(plans().map((q) => q.op)).toEqual(['update', 'insert', 'update'])
   })
 
   it('says so when the save fails', async () => {
-    f = fakeService({ answer: (q) => (q.op === 'insert' ? { error: { code: '42501' } } : undefined) })
-    h.client = { ...f.client, auth: { getUser: async () => ({ data: { user: h.user } }) } }
-    expect(await saturdayPlanAction({ action: 'plan', saturday: SAT, listingId: KILN })).toEqual({ error: "We couldn't save that. Please try again." })
+    use((q) => (q.table === 'listings' ? listings() : q.op === 'insert' ? { error: { code: '42501' } } : undefined))
+    expect(await save()).toEqual({ error: "We couldn't save that. Please try again." })
+  })
+
+  it('turns away a bad day: too many stops, bad times and lengths, repeats, foreign ids', async () => {
+    const nine = Array.from({ length: 9 }, (_, i) => ({ id: id(100 + i), minutes: 45 }))
+    expect(await save({ stops: nine })).toHaveProperty('error')
+    expect(await save({ stops: [] })).toHaveProperty('error')
+    expect(await save({ start: '25:00' })).toHaveProperty('error')
+    expect(await save({ mode: 'fly' })).toHaveProperty('error')
+    expect(await save({ stops: [{ id: KILN, minutes: 5 }] })).toHaveProperty('error')
+    expect(await save({ stops: [{ id: KILN, minutes: 300 }] })).toHaveProperty('error')
+    expect(await save({ stops: [{ id: 'not-a-uuid', minutes: 45 }] })).toHaveProperty('error')
+    expect(await save({ stops: [{ id: KILN, minutes: 45 }, { id: KILN, minutes: 45 }] })).toHaveProperty('error')
+    expect(await save({ saturday: '2026-12-18' })).toHaveProperty('error')
+    expect(f.queries).toHaveLength(0)
   })
 
   it('skips without a fresh render, so the Undo stays', async () => {
     expect(await saturdayPlanAction({ action: 'skip', saturday: SAT })).toEqual({ success: true })
-    expect(f.queries[0]!.values).toMatchObject({ status: 'skipped', listing_id: null })
-    expect(f.queries[1]!.rows).toMatchObject({ status: 'skipped', listing_id: null })
+    expect(plans()[0]!.values).toMatchObject({ status: 'skipped', stops: [] })
+    expect(plans()[1]!.rows).toMatchObject({ user_id: USER, saturday: SAT, status: 'skipped', stops: [] })
     expect(revalidatePath).not.toHaveBeenCalled()
   })
 
   it('clears only the member’s own row', async () => {
     await saturdayPlanAction({ action: 'clear', saturday: SAT })
-    expect(f.queries[0]).toMatchObject({ op: 'delete', filters: [['eq', 'user_id', USER], ['eq', 'saturday', SAT]] })
+    expect(plans()[0]).toMatchObject({ op: 'delete', filters: [['eq', 'user_id', USER], ['eq', 'saturday', SAT]] })
   })
 
   it('turns away bad input, a passed Saturday, signed out and the flag off', async () => {
-    expect(await saturdayPlanAction({ action: 'delete', saturday: SAT })).toHaveProperty('error')
-    expect(await saturdayPlanAction({ action: 'plan', saturday: '2026-12-18', listingId: KILN })).toHaveProperty('error')
-    expect(await saturdayPlanAction({ action: 'plan', saturday: SAT, listingId: 'not-a-uuid' })).toHaveProperty('error')
-    expect(await saturdayPlanAction({ action: 'plan', saturday: '2026-11-28', listingId: KILN })).toEqual({ error: 'That Saturday has passed.' })
+    expect(await saturdayPlanAction({ action: 'plan', saturday: SAT })).toHaveProperty('error')
+    expect(await saturdayPlanAction({ action: 'skip', saturday: '2026-12-18' })).toHaveProperty('error')
+    expect(await saturdayPlanAction({ action: 'skip', saturday: '2026-11-28' })).toEqual({ error: 'That Saturday has passed.' })
+    expect(await save({ saturday: '2026-11-28' })).toEqual({ error: 'That Saturday has passed.' })
     h.user = null
     expect(await saturdayPlanAction({ action: 'skip', saturday: SAT })).toEqual({ error: 'Please sign in again to do that.' })
+    expect(await save()).toEqual({ error: 'Please sign in again to do that.' })
     h.user = { id: USER }
     vi.stubEnv('FEATURE_ACCOUNT_REFRESH', 'false')
     expect(await saturdayPlanAction({ action: 'skip', saturday: SAT })).toHaveProperty('error')
+    expect(await save()).toHaveProperty('error')
     expect(f.queries).toHaveLength(0)
   })
 })
