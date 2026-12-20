@@ -6,9 +6,10 @@
 //   * A member reads, adds, changes and removes only their own plans, and a
 //     change never moves a plan to another member or another Saturday.
 //   * Signed out gets nothing.
-//   * A plan is for a Saturday, is planned or skipped, and a plan names its
-//     place while a skip names none. One row per member per Saturday.
-//   * Deleting the profile or the listing removes the rows (CASCADE).
+//   * A plan is for a Saturday, is planned or skipped, drives or walks, and
+//     holds up to 8 well-formed stops: a plan has at least one, a skip none.
+//     One row per member per Saturday.
+//   * Deleting the profile removes the rows (CASCADE).
 //   * notification_prefs.saturday_plan arrives off for everyone, and
 //     notification_sends takes the 'saturday_plan' kind.
 //   * Without the 361 tables the table still lands.
@@ -76,8 +77,15 @@ function as(role: 'anon' | 'authenticated', uid: string, sql: string): string {
 
 const last = (out: string) => out.trim().split('\n').pop()
 
-const plan = (user: string, saturday: string, status: string, listing: string | null) =>
-  `INSERT INTO saturday_plans (user_id, saturday, status, listing_id) VALUES ('${user}', '${saturday}', '${status}', ${listing ? `'${listing}'` : 'NULL'});`
+const stop = (listing: string, starts = '10:00', minutes = 45, kind = 'place') => ({ listing_id: listing, starts, minutes, kind })
+const json = (v: unknown) => `'${JSON.stringify(v)}'::jsonb`
+
+/** A plan with these stops (a listing id is one 45-minute stop at 10:00); no stops when skipped. */
+const plan = (user: string, saturday: string, status: string, stops: string | unknown[] | null) => {
+  const list = stops === null ? [] : typeof stops === 'string' ? [stop(stops)] : stops
+  return `INSERT INTO saturday_plans (user_id, saturday, status, start_time, stops) VALUES ('${user}', '${saturday}', '${status}', '10:00', ${json(list)});`
+}
+const setStops = (stops: unknown[]) => `stops = ${json(stops)}`
 
 async function withMigrated(name: string, fn: (url: string) => void): Promise<void> {
   await withScratchDb(name, (url) => {
@@ -99,9 +107,12 @@ describe.skipIf(!DB_REACHABLE)('migration 20270115000000 saturday plans', () => 
   it('lets a member plan, change, skip and clear their own', async () => {
     await withMigrated('t414_cycle', (url) => {
       exec(url, as('authenticated', CARA, plan(CARA, SAT, 'planned', LOOM)))
-      exec(url, as('authenticated', CARA, `UPDATE saturday_plans SET listing_id = '${KILN}', updated_at = now();`))
-      expect(last(exec(url, `SELECT listing_id FROM saturday_plans WHERE user_id = '${CARA}';`))).toBe(KILN)
-      exec(url, as('authenticated', CARA, `UPDATE saturday_plans SET status = 'skipped', listing_id = NULL;`))
+      exec(
+        url,
+        as('authenticated', CARA, `UPDATE saturday_plans SET ${setStops([stop(KILN), stop(LOOM, '11:00', 60)])}, start_time = '09:30', travel_mode = 'walk', updated_at = now();`)
+      )
+      expect(last(exec(url, `SELECT stops->1->>'listing_id' || ' ' || travel_mode FROM saturday_plans WHERE user_id = '${CARA}';`))).toBe(`${LOOM} walk`)
+      exec(url, as('authenticated', CARA, `UPDATE saturday_plans SET status = 'skipped', ${setStops([])};`))
       expect(last(exec(url, `SELECT status FROM saturday_plans WHERE user_id = '${CARA}';`))).toBe('skipped')
       exec(url, as('authenticated', CARA, `DELETE FROM saturday_plans;`))
       expect(last(exec(url, `SELECT count(*) FROM saturday_plans;`))).toBe('1')
@@ -111,9 +122,9 @@ describe.skipIf(!DB_REACHABLE)('migration 20270115000000 saturday plans', () => 
   it('keeps a member off anyone else’s plans', async () => {
     await withMigrated('t414_others', (url) => {
       expect(raises(url, as('authenticated', CARA, plan(BEN, NEXT_SAT, 'planned', LOOM)))).toBe(true)
-      exec(url, as('authenticated', CARA, `UPDATE saturday_plans SET listing_id = '${LOOM}';`))
+      exec(url, as('authenticated', CARA, `UPDATE saturday_plans SET ${setStops([stop(LOOM)])};`))
       exec(url, as('authenticated', CARA, `DELETE FROM saturday_plans;`))
-      expect(last(exec(url, `SELECT listing_id FROM saturday_plans WHERE user_id = '${BEN}';`))).toBe(KILN)
+      expect(last(exec(url, `SELECT stops->0->>'listing_id' FROM saturday_plans WHERE user_id = '${BEN}';`))).toBe(KILN)
     })
   })
 
@@ -127,13 +138,16 @@ describe.skipIf(!DB_REACHABLE)('migration 20270115000000 saturday plans', () => 
   it('refuses the PostgREST upsert, so the action updates then inserts', async () => {
     await withMigrated('t414_upsert', (url) => {
       // What supabase-js upsert sends: every column in DO UPDATE SET. Refused by the column grant.
-      const upsert = `INSERT INTO saturday_plans (user_id, saturday, status, listing_id) VALUES ('${CARA}', '${SAT}', 'planned', '${LOOM}')
-        ON CONFLICT (user_id, saturday) DO UPDATE SET user_id = EXCLUDED.user_id, saturday = EXCLUDED.saturday, status = EXCLUDED.status, listing_id = EXCLUDED.listing_id;`
+      const upsert = `INSERT INTO saturday_plans (user_id, saturday, status, start_time, travel_mode, stops) VALUES ('${CARA}', '${SAT}', 'planned', '10:00', 'drive', ${json([stop(LOOM)])})
+        ON CONFLICT (user_id, saturday) DO UPDATE SET user_id = EXCLUDED.user_id, saturday = EXCLUDED.saturday, status = EXCLUDED.status, stops = EXCLUDED.stops;`
       expect(raises(url, as('authenticated', CARA, upsert))).toBe(true)
-      // What saturdayPlanAction sends: update this Saturday's row, insert when none.
-      exec(url, as('authenticated', CARA, `UPDATE saturday_plans SET status = 'planned', listing_id = '${LOOM}', updated_at = now() WHERE user_id = '${CARA}' AND saturday = '${SAT}';`))
+      // What the save action sends: update this Saturday's row, insert when none.
+      exec(
+        url,
+        as('authenticated', CARA, `UPDATE saturday_plans SET status = 'planned', start_time = '10:00', travel_mode = 'drive', ${setStops([stop(LOOM)])}, updated_at = now() WHERE user_id = '${CARA}' AND saturday = '${SAT}';`)
+      )
       exec(url, as('authenticated', CARA, plan(CARA, SAT, 'planned', LOOM)))
-      exec(url, as('authenticated', CARA, `UPDATE saturday_plans SET status = 'skipped', listing_id = NULL, updated_at = now() WHERE user_id = '${CARA}' AND saturday = '${SAT}';`))
+      exec(url, as('authenticated', CARA, `UPDATE saturday_plans SET status = 'skipped', ${setStops([])}, updated_at = now() WHERE user_id = '${CARA}' AND saturday = '${SAT}';`))
       expect(last(exec(url, `SELECT status FROM saturday_plans WHERE user_id = '${CARA}';`))).toBe('skipped')
     })
   })
@@ -145,7 +159,7 @@ describe.skipIf(!DB_REACHABLE)('migration 20270115000000 saturday plans', () => 
     })
   })
 
-  it('holds the shape: a Saturday, a status, a place only when planned, one a week', async () => {
+  it('holds the shape: a Saturday, a status, stops only when planned, one a week', async () => {
     await withMigrated('t414_shape', (url) => {
       expect(raises(url, plan(CARA, '2026-12-18', 'planned', LOOM))).toBe(true)
       expect(raises(url, plan(CARA, SAT, 'maybe', LOOM))).toBe(true)
@@ -153,16 +167,38 @@ describe.skipIf(!DB_REACHABLE)('migration 20270115000000 saturday plans', () => 
       expect(raises(url, plan(CARA, SAT, 'skipped', LOOM))).toBe(true)
       expect(raises(url, plan(BEN, SAT, 'skipped', null))).toBe(true)
       expect(raises(url, plan(BEN, NEXT_SAT, 'skipped', null))).toBe(false)
+      expect(raises(url, `UPDATE saturday_plans SET travel_mode = 'fly' WHERE user_id = '${BEN}' AND saturday = '${SAT}';`)).toBe(true)
     })
   })
 
-  it('cascades from the profile and the listing', async () => {
+  it('holds each stop to its shape, up to 8', async () => {
+    await withMigrated('t414_stops', (url) => {
+      const day = (stops: unknown[]) => plan(CARA, SAT, 'planned', stops)
+      expect(raises(url, day([stop(KILN), stop(LOOM, '11:15', 90, 'event')]))).toBe(false)
+      exec(url, `DELETE FROM saturday_plans WHERE user_id = '${CARA}';`)
+      expect(raises(url, day(Array.from({ length: 9 }, () => stop(KILN))))).toBe(true)
+      expect(raises(url, day([stop('not-a-uuid')]))).toBe(true)
+      expect(raises(url, day([stop(KILN, '25:00')]))).toBe(true)
+      expect(raises(url, day([stop(KILN, '9:00')]))).toBe(true)
+      expect(raises(url, day([stop(KILN, '10:00', 10)]))).toBe(true)
+      expect(raises(url, day([stop(KILN, '10:00', 300)]))).toBe(true)
+      expect(raises(url, day([stop(KILN, '10:00', 45, 'party')]))).toBe(true)
+      expect(raises(url, day([{ listing_id: KILN, starts: '10:00', minutes: '45', kind: 'place' }]))).toBe(true)
+      expect(raises(url, day([{ listing_id: KILN, starts: '10:00', kind: 'place' }]))).toBe(true)
+      expect(raises(url, day(['x']))).toBe(true)
+      expect(
+        raises(url, `INSERT INTO saturday_plans (user_id, saturday, status, stops) VALUES ('${CARA}', '${SAT}', 'planned', '{"a":1}'::jsonb);`)
+      ).toBe(true)
+      // A member's own write is checked the same way.
+      expect(raises(url, as('authenticated', BEN, `UPDATE saturday_plans SET ${setStops([stop(KILN, '10:00', 5)])};`))).toBe(true)
+    })
+  })
+
+  it('cascades from the profile', async () => {
     await withMigrated('t414_cascade', (url) => {
       exec(url, plan(CARA, SAT, 'planned', LOOM))
       exec(url, `DELETE FROM notification_prefs WHERE user_id = '${BEN}'; DELETE FROM profiles WHERE id = '${BEN}';`)
       expect(last(exec(url, `SELECT count(*) FROM saturday_plans;`))).toBe('1')
-      exec(url, `DELETE FROM listings WHERE id = '${LOOM}';`)
-      expect(last(exec(url, `SELECT count(*) FROM saturday_plans;`))).toBe('0')
     })
   })
 
@@ -190,11 +226,12 @@ describe.skipIf(!DB_REACHABLE)('migration 20270115000000 saturday plans', () => 
       const down = fs
         .readFileSync(MIGRATION, 'utf8')
         .split('\n')
-        .filter((l) => /^--\s+(DROP TABLE|DELETE FROM|ALTER TABLE)/.test(l))
+        .filter((l) => /^--\s+(DROP TABLE|DROP FUNCTION|DELETE FROM|ALTER TABLE)/.test(l))
         .map((l) => l.replace(/^--\s+/, ''))
         .join('\n')
       exec(url, down)
       expect(last(exec(url, `SELECT count(*) FROM pg_tables WHERE tablename = 'saturday_plans';`))).toBe('0')
+      expect(last(exec(url, `SELECT count(*) FROM pg_proc WHERE proname = 'saturday_stops_ok';`))).toBe('0')
       expect(
         last(exec(url, `SELECT count(*) FROM information_schema.columns WHERE table_name = 'notification_prefs' AND column_name = 'saturday_plan';`))
       ).toBe('0')
