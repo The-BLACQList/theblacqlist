@@ -39,7 +39,7 @@ export function TypeLedFind({
         {reason}
       </p>
       <Heading className="font-headline text-[20px] leading-tight text-ink">
-        <Link href={href} className={`underline-offset-4 hover:underline ${FOCUS_RING}`}>
+        <Link href={href} className={`inline-flex min-h-11 items-center underline-offset-4 hover:underline ${FOCUS_RING}`}>
           {name}
         </Link>
       </Heading>

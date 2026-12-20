@@ -103,6 +103,7 @@ describe('TypeLedFind (DR-011)', () => {
     expect(out.split('Sable &amp; Steam')).toHaveLength(2)
     expect(out).toContain('href="/atlanta/b/sable"')
     expect(out).toContain('Open 7 AM to 3 PM')
+    expect(out).toMatch(/<a[^>]*class="[^"]*min-h-11/)
   })
 
   it('has no image, no scrim and no overlay', () => {
