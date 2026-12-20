@@ -241,6 +241,7 @@ describe('getEnabledFeatures', () => {
     expect(getEnabledFeatures().sort()).toEqual([
       'accountForYou',
       'accountHome',
+      'accountRefresh',
       'aiBeta',
       'coupons',
       'earnedFeatured',
