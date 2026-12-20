@@ -30,6 +30,8 @@ import { isFeatureEnabled } from '@/lib/env'
 import { NotesIsland, NotesSkeleton, WeekIsland, WeekSkeleton } from '@/components/account/AccountHomeIslands'
 import { ForYouHome } from '@/components/account/forYou/ForYouHome'
 import { accountTiles } from '@/lib/account/tiles'
+import { RefreshMemberHome } from '@/components/account/refresh/member/RefreshMemberHome'
+import { accountRows } from '@/lib/account/refresh/member'
 import { getShellData } from '@/lib/account/shellData'
 import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
 
@@ -52,6 +54,11 @@ export const metadata: Metadata = { title: 'My Account' }
 // chips, the week's picks, Tune Your Picks, Your Places Updated, Pick Up and
 // Because You Looked at, This Week Near You, the account tiles. Owners are
 // unchanged.
+//
+// Ticket 409 (My Account round 3, C): with FEATURE_ACCOUNT_REFRESH on as well,
+// members get RefreshMemberHome: Found for You with Your Places beside it,
+// More Finds that name the next Thursday and end, Pick Up squares, This Week
+// Near You and Your Account rows.
 
 interface RecentSave {
   id: string
@@ -315,14 +322,30 @@ export default async function AccountOverviewPage() {
         </Link>
       </div>
     ) : null
+    const receiptsLine = spend
+      ? { count: receiptsCount ?? 0, pending: spend.pendingReceiptCount, totalCents: spend.totalCents }
+      : null
+    const claimLine = latestClaim ? { pending: Boolean(pendingClaim), status: latestClaim.status } : null
+    // Round 3 (409): C for members, behind FEATURE_ACCOUNT_REFRESH.
+    if (isFeatureEnabled('accountRefresh')) {
+      return (
+        <RefreshMemberHome
+          supabase={supabase}
+          userId={user.id}
+          displayName={displayName}
+          interests={interests}
+          notice={notice}
+          offerEdit={offerEdit}
+          rows={accountRows({ savedCount, reviewsCount, collectiveSoon, receipts: receiptsLine, claim: claimLine })}
+        />
+      )
+    }
     const tiles = accountTiles({
       savedCount,
       reviewsCount,
       collectiveSoon,
-      receipts: spend
-        ? { count: receiptsCount ?? 0, pending: spend.pendingReceiptCount, totalCents: spend.totalCents }
-        : null,
-      claim: latestClaim ? { pending: Boolean(pendingClaim), status: latestClaim.status } : null,
+      receipts: receiptsLine,
+      claim: claimLine,
     })
     return (
       <ForYouHome

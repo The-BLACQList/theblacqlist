@@ -16,6 +16,7 @@ export function TypeLedFind({
   href,
   fact,
   headingLevel = 'h3',
+  className = '',
   children,
 }: {
   eyebrow: string
@@ -25,13 +26,15 @@ export function TypeLedFind({
   /** One fact: "5.2 mi", "Ships Anywhere", "Open 7 AM to 3 PM". */
   fact?: string
   headingLevel?: 'h2' | 'h3'
+  /** Extra room, e.g. right padding for a bookmark in the corner (E2). */
+  className?: string
   /** Save, Been There and the like, as siblings of the link. */
   children?: ReactNode
 }) {
   const Heading = headingLevel
   return (
     <article
-      className={`grid content-start gap-2.5 border border-[#E7E6EB] bg-white p-5 md:p-8 ${CARD_RADIUS}`}
+      className={`grid content-start gap-2.5 border border-[#E7E6EB] bg-white p-5 md:p-8 ${CARD_RADIUS} ${className}`.trim()}
       data-type-led="true"
     >
       <p className="font-subhead text-xs font-bold uppercase tracking-[0.14em] text-charcoal">{eyebrow}</p>

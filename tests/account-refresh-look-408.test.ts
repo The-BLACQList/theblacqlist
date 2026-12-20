@@ -162,7 +162,8 @@ describe('photoAlt (A3) and actionName (A5)', () => {
 })
 
 describe('round 3 look guard', () => {
-  const files = readdirSync(DIR).filter((f) => /\.(tsx?|ts)$/.test(f))
+  // Recursive, so the page blocks built on the look (409 on) are held to it too.
+  const files = (readdirSync(DIR, { recursive: true }) as string[]).filter((f) => /\.(tsx?|ts)$/.test(f))
   const src = files.map((f) => [f, readFileSync(path.join(DIR, f), 'utf8')] as const)
 
   it.each(src)('%s has no text under 12px', (_f, text) => {
