@@ -160,6 +160,20 @@ describe('Build My Day', () => {
     expect(new Set(timed.map((t) => t.place.id)).size).toBe(6)
   })
 
+  it('treats a place listed twice (same name, same city) as one place', () => {
+    const pool = town()
+    const twin = { ...pool[3]!, id: 'twin', name: ' paper & thread books ', lat: pool[3]!.lat! + 0.0001 }
+    pool.push(twin)
+    const { timed } = build(pool, 'full')
+    expect(timed.filter((t) => t.place.name.trim().toLowerCase() === 'paper & thread books').length).toBeLessThanOrEqual(1)
+    const names = (o: { place: PlannerPlace }[]) => o.map((x) => x.place.name.trim().toLowerCase())
+    const adds = names(addOptions(timed, pool, 'drive'))
+    expect(adds.length).toBe(new Set(adds).size)
+    if (timed.some((t) => t.place.id === pool[3]!.id || t.place.id === 'twin')) expect(adds).not.toContain('paper & thread books')
+    // A different city is a different place.
+    expect(addOptions([], [pool[3]!, { ...twin, city: 'Decatur' }], 'drive')).toHaveLength(2)
+  })
+
   it('never puts a place where it is closed, or past its closing time', () => {
     const pool = town()
     pool.push(place({ kind: 'culture', name: 'Closed Hall', closed: true, source: 'saved' }))

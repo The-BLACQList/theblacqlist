@@ -418,6 +418,20 @@ interface Choice {
  * that has one. Nearest wins, with saves ahead of picks ahead of places
  * nearby; a place with hours must be open for the whole visit.
  */
+/**
+ * One place, however many listings it has: some places are listed twice under
+ * the same name in the same city, and a day never shows a name twice.
+ */
+export function placeKey(p: Pick<PlannerPlace, 'name' | 'city'>): string {
+  return `${p.name.trim().toLowerCase()}|${(p.city ?? '').trim().toLowerCase()}`
+}
+
+/** First of each place, in order. */
+function onePerPlace<T extends { place: PlannerPlace }>(options: readonly T[]): T[] {
+  const seen = new Set<string>()
+  return options.filter((o) => !seen.has(placeKey(o.place)) && !!seen.add(placeKey(o.place)))
+}
+
 function choose(
   pool: readonly PlannerPlace[],
   used: ReadonlySet<string>,
@@ -438,7 +452,7 @@ function choose(
   for (const tier of tiers) {
     let best: Choice | null = null
     for (const p of pool) {
-      if (used.has(p.id) || p.event || p.closed || p.kind === 'service') continue
+      if (used.has(placeKey(p)) || p.event || p.closed || p.kind === 'service') continue
       const inTier = tier === 'preferred' ? ctx.prefer.has(p.id) : tier.includes(p.kind)
       if (!inTier) continue
       const travel = ctx.prev ? travelBetween(ctx.prev, p, ctx.mode) : null
@@ -552,7 +566,7 @@ export function buildDay(
       const after = choice ? choice.starts + choice.minutes + travelBetween(choice.place, next, opts.mode).minutes : Infinity
       if (!choice || after > next.event!.starts) {
         fixed.shift()
-        used.add(next.id)
+        used.add(placeKey(next))
         stops.push({ id: next.id, minutes: clampMinutes(next.event!.minutes) })
         prev = next
         ends = next.event!.starts + next.event!.minutes
@@ -560,7 +574,7 @@ export function buildDay(
       }
     }
     if (!choice) break
-    used.add(choice.place.id)
+    used.add(placeKey(choice.place))
     const arrive = arriveBase + (prev ? travelBetween(prev, choice.place, opts.mode).minutes : 0)
     const at = choice.starts > arrive ? choice.starts : undefined
     stops.push({ id: choice.place.id, minutes: choice.minutes, ...(at !== undefined ? { at } : {}) })
@@ -634,29 +648,29 @@ export function swapOptions(
 ): PlaceOption[] {
   const stop = timed[index]
   if (!stop) return []
-  const used = new Set(timed.map((t) => t.place.id))
+  const used = new Set(timed.map((t) => placeKey(t.place)))
   const prev = timed[index - 1]?.place ?? null
   const want = group(stop.place.kind)
-  return rankOptions(
+  return onePerPlace(rankOptions(
     pool.filter((p) => {
-      if (used.has(p.id) || p.event || p.closed || p.kind === 'service' || group(p.kind) !== want) return false
+      if (used.has(placeKey(p)) || p.event || p.closed || p.kind === 'service' || group(p.kind) !== want) return false
       if (p.hours && (stop.starts < p.hours.open - MAX_WAIT || stop.starts + 30 > p.hours.close)) return false
       return true
     }),
     prev,
     mode
-  ).slice(0, count)
+  )).slice(0, count)
 }
 
 /** Every place not already in the day, nearest the last stop first, saves first among equals. */
 export function addOptions(timed: readonly TimedStop[], pool: readonly PlannerPlace[], mode: TravelMode): PlaceOption[] {
-  const used = new Set(timed.map((t) => t.place.id))
+  const used = new Set(timed.map((t) => placeKey(t.place)))
   const last = timed[timed.length - 1]?.place ?? null
-  return rankOptions(
-    pool.filter((p) => !used.has(p.id) && !p.closed && (p.kind !== 'service' || p.source === 'saved')),
+  return onePerPlace(rankOptions(
+    pool.filter((p) => !used.has(placeKey(p)) && !p.closed && (p.kind !== 'service' || p.source === 'saved')),
     last,
     mode
-  )
+  ))
 }
 
 function rankOptions(places: PlannerPlace[], from: PlannerPlace | null, mode: TravelMode): PlaceOption[] {
