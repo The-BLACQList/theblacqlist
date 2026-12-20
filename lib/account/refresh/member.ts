@@ -189,3 +189,65 @@ export function sidePlan(input: {
   }
   return { kind: 'none', title: '', items: [], weekTaken: false, more: { href: '/discover', label: 'Discover More' } }
 }
+
+// ---------------------------------------------------------------------------
+// Ticket 410: a new member's first visit (no home place, no saves).
+// ---------------------------------------------------------------------------
+
+/** No home place picked and nothing saved: the first-visit page, until a city is saved. */
+export function isNewMember({ hasPlace, savedCount }: { hasPlace: boolean; savedCount: number }): boolean {
+  return !hasPlace && savedCount === 0
+}
+
+/** "Welcome, Ana." */
+export function welcomeLine(name: string | null): string {
+  const first = name?.trim()
+  return first ? `Welcome, ${first}.` : 'Welcome.'
+}
+
+/** How many places A Few Places to Start shows. */
+export const START_PLACES = 4
+
+/**
+ * The location_type values that reach anyone, wherever they live (as 403
+ * reads them): Online Only and Ships Nationwide. A storefront that also sells
+ * online (hybrid) has a city on its card, so it waits for theirs.
+ */
+export const SHIPS_ANYWHERE = ['virtual', 'national'] as const
+
+export interface StartPlace {
+  listingId: string
+  name: string
+  href: string
+  imageSrc: string | null
+  categoryId: string | null
+  categoryName: string | null
+  /** "Online Only" or "Ships Nationwide": how they get it, never a city (R04/R05). */
+  how: string
+}
+
+/** The one fact on a start card: how they get it, and what it is. No place names. */
+export function startFact(p: Pick<StartPlace, 'how' | 'categoryName'>): string {
+  return [p.how, p.categoryName].filter(Boolean).join(' · ')
+}
+
+/**
+ * Four start places from the most-saved list: one per category first, so the
+ * row is not four candle shops, then the rest in order. Places with a photo
+ * lead within that, since a first visit shows the site at its best.
+ */
+export function chooseStartPlaces(rows: readonly StartPlace[], n = START_PLACES): StartPlace[] {
+  const ordered = [...rows.filter((r) => r.imageSrc), ...rows.filter((r) => !r.imageSrc)]
+  const seenCats = new Set<string>()
+  const first: StartPlace[] = []
+  const rest: StartPlace[] = []
+  for (const r of ordered) {
+    const cat = r.categoryId ?? `none:${r.listingId}`
+    if (seenCats.has(cat)) rest.push(r)
+    else {
+      seenCats.add(cat)
+      first.push(r)
+    }
+  }
+  return [...first, ...rest].slice(0, n)
+}

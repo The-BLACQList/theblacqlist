@@ -59,6 +59,8 @@ export const metadata: Metadata = { title: 'My Account' }
 // members get RefreshMemberHome: Found for You with Your Places beside it,
 // More Finds that name the next Thursday and end, Pick Up squares, This Week
 // Near You and Your Account rows.
+// Ticket 410: a member with no home place and no saves gets the first-visit
+// page (Welcome, the City card, A Few Places to Start) until a city is saved.
 
 interface RecentSave {
   id: string
@@ -336,6 +338,7 @@ export default async function AccountOverviewPage() {
           interests={interests}
           notice={notice}
           offerEdit={offerEdit}
+          savedCount={savedCount}
           rows={accountRows({ savedCount, reviewsCount, collectiveSoon, receipts: receiptsLine, claim: claimLine })}
         />
       )
