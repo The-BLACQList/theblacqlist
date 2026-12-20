@@ -38,4 +38,4 @@ Source: Creative review notes, `creative-studio/projects/blacqlist-my-account/re
 - **D4 The switch:** a real, focusable switch labelled "Progress and Stamps", on by default, with its state announced. No "Hide … Off" double negative.
 - **D4:** a new stamp is announced once, then never again.
 - **D3:** turning it off hides progress and stamps everywhere.
-- **Before build:** the "Your December" wording runs through Kwanzaa. Creative offers a cultural check.
+- **Before build:** Creative's cultural check of "Your December" (Kwanzaa, 26 Dec–1 Jan) is underway. It covers stamps building up over those days, seven at once, the month closing on 1 Jan, kinara echoes, the Ujamaa reading and the wording. 413 waits for its rules file.

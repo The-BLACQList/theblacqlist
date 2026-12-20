@@ -35,3 +35,5 @@ Source: Creative review notes, `creative-studio/projects/blacqlist-my-account/re
 - **A3 Photo alt rule:** empty alt when the place is named right beside the photo; otherwise the owner's caption; otherwise "Photo From {Place}". Built as `photoAlt`.
 - **A4 Headings:** each section opens with a real h2 (`SectionHeading`), the no-cover O1 slot included.
 - **A5 Action names:** repeated actions carry their item ("Mark Shipped, {Item}", "See More: {Section}"). Built as `actionName`.
+- **Z01 (board fault, must not carry into build):** a label over a photo is white on `Scrim`, never grey. Scope any step or state colour rule to its own label so it can't reach photo labels.
+- **Z02 (board fault, must not carry into build):** a focused control is never hidden under a sticky bar. Any sticky header sets `scroll-padding-top` to its height plus 8px.
