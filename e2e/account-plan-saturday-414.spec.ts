@@ -4,7 +4,7 @@ import { loginAsOwner } from './helpers/auth'
 /**
  * Ticket 414 (My Account round 3, G0): Plan Your Saturday. Needs
  * FEATURE_ACCOUNT_REFRESH and the saturday_plans migration; skipped where the
- * card doesn't show (flag off, or no place open this Saturday). The owner page
+ * card doesn't show (flag off, or no saved or picked place to go this Saturday). The owner page
  * carries the card too. A plan that was there at the start is put back.
  */
 
@@ -42,7 +42,7 @@ test.describe('Plan Your Saturday (414)', () => {
     const options = card.getByTestId('plan-saturday-option')
     expect(await options.count()).toBeGreaterThan(0)
     expect(await options.count()).toBeLessThanOrEqual(3)
-    await expect(options.first()).toContainText(/Open (All Day|\d{1,2}(:\d\d)? [AP]M to \d{1,2}(:\d\d)? [AP]M)/)
+    await expect(options.first()).toContainText(/Open (All Day|\d{1,2}(:\d\d)? [AP]M to \d{1,2}(:\d\d)? [AP]M)|Hours Not Listed · Check Before You Go/)
 
     const target = options.last()
     const name = (await target.locator('span.truncate').textContent())!.trim()

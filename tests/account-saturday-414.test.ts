@@ -37,6 +37,7 @@ import { revalidatePath } from 'next/cache'
 import { PlanSaturday, ReminderLine, REMINDER_SWITCH_HREF } from '@/components/account/refresh/member/PlanSaturday'
 import { memberHome, memberSavedIds } from '@/lib/account/memberReads'
 import {
+  CHECK_HOURS,
   composeSaturday,
   hoursLabel,
   isSaturday,
@@ -146,15 +147,37 @@ describe('picking three places open Saturday', () => {
     expect(out[0]).toMatchObject({ hours: 'Open 10 AM to 4 PM', area: 'Ceramics' })
   })
 
-  it('leaves out closed, online, come-to-you and hourless places', () => {
+  it('leaves out closed, online and come-to-you places', () => {
     const out = pickSaturdayPlaces([
       candidate(KILN, { hours: week(day('00:00', '00:00', true)) }),
       candidate(ONLINE, { locationType: 'online' }),
       candidate(LOOM, { locationType: 'mobile' }),
-      candidate(PRESS, { hours: null }),
       candidate(MARKET, { locationType: 'hybrid' }),
     ])
     expect(out.map((o) => o.listingId)).toEqual([MARKET])
+  })
+
+  it('fills with places that list no hours, after the known-open ones, saying to check', () => {
+    const out = pickSaturdayPlaces([candidate(PRESS, { hours: null }), candidate(KILN), candidate(LOOM, { hours: null }), candidate(MARKET)])
+    expect(out.map((o) => o.listingId)).toEqual([KILN, MARKET, PRESS])
+    expect(out[2]).toMatchObject({ hours: CHECK_HOURS, checkHours: true })
+    expect(out[0]!.checkHours).toBeUndefined()
+    expect(CHECK_HOURS).toBe('Hours Not Listed · Check Before You Go')
+  })
+
+  it('shows the card from saves with no hours at all (founder 12-20)', () => {
+    const out = pickSaturdayPlaces([candidate(KILN, { hours: null }), candidate(LOOM, { hours: null, cityId: 'nyc' }), candidate(PRESS, { hours: null })], {
+      homeCityId: 'atl',
+    })
+    expect(out.map((o) => o.listingId)).toEqual([KILN, PRESS, LOOM])
+    expect(composeSaturday({ saturday: SAT, row: null, options: out, planned: null, reminder: 'none' })).toMatchObject({ show: true, mode: 'pick' })
+  })
+
+  it('trusts an override over missing weekly hours', () => {
+    const closed = { date: SAT, closed: true, open: null, close: null, label: 'Inventory' }
+    const opened = { date: SAT, closed: false, open: '11:00', close: '15:00', label: null }
+    const out = pickSaturdayPlaces([candidate(KILN, { hours: null, override: closed }), candidate(LOOM, { hours: null, override: opened })])
+    expect(out).toMatchObject([{ listingId: LOOM, hours: 'Open 11 AM to 3 PM' }])
   })
 
   it('counts a place closed for a holiday as closed, and one open by override as open', () => {

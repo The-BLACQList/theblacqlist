@@ -5,7 +5,10 @@
 // week's picks and the places the member saved. Each one shows its Saturday
 // hours ("Open 10 AM to 4 PM"), with a holiday or one-off override for that
 // date winning over the weekly hours. Only places you go to: online-only and
-// come-to-you businesses are left out, and so is any place without hours.
+// come-to-you businesses are left out, and so is a place closed that Saturday.
+// Few owners list hours yet (founder 12-20), so a place with none still fills
+// a spot after the known-open ones, labelled "Hours Not Listed · Check Before
+// You Go".
 //
 // Add to Saturday keeps one private plan; Not This Week hides the card until
 // the next Saturday's week. The Friday reminder (6 PM local, once) is
@@ -72,6 +75,9 @@ export function saturdayHours(hours: WeeklyHours | null, override: HoursOverride
   return day && !day.closed ? day : null
 }
 
+/** The line a place with no hours listed shows in place of its hours. */
+export const CHECK_HOURS = 'Hours Not Listed · Check Before You Go'
+
 /** "Open 10 AM to 4 PM"; the same open and close reads "Open All Day". */
 export function hoursLabel(day: DayHours): string {
   return day.open === day.close ? 'Open All Day' : `Open ${shortTime(day.open)} to ${shortTime(day.close)}`
@@ -98,20 +104,26 @@ export interface SaturdayOption {
   imageSrc: string | null
   area: string | null
   hours: string
+  /** No hours listed for that Saturday: open isn't known, so it ranks after the known-open places. */
+  checkHours?: boolean
 }
 
-/** The candidate as the card shows it, or null when it can't be planned for that Saturday. */
+/** The candidate as the card shows it, or null when it can't be planned for that Saturday (closed, or not a place to go). */
 export function saturdayOption(c: SaturdayCandidate): SaturdayOption | null {
   if (!c.locationType || !VISIT_TYPES.has(c.locationType)) return null
+  const base = { listingId: c.listingId, name: c.name, href: c.href, imageSrc: c.imageSrc, area: c.area }
+  // No override and no weekly hours: open isn't known, so say to check.
+  if (!c.override && !c.hours) return { ...base, hours: CHECK_HOURS, checkHours: true }
   const day = saturdayHours(c.hours, c.override)
   if (!day) return null
-  return { listingId: c.listingId, name: c.name, href: c.href, imageSrc: c.imageSrc, area: c.area, hours: hoursLabel(day) }
+  return { ...base, hours: hoursLabel(day) }
 }
 
 /**
- * Three places open on Saturday, in the order given (this week's pick, then
- * saved places newest first, then the other picks), with places in the
- * member's home city ahead of the rest. Never one place twice.
+ * Three places for Saturday, in the order given (this week's pick, then
+ * saved places newest first, then the other picks): known-open places first,
+ * then places with no hours listed; within each, the member's home city ahead
+ * of the rest. Never a place closed that Saturday, never one place twice.
  */
 export function pickSaturdayPlaces(
   candidates: readonly SaturdayCandidate[],
@@ -126,8 +138,9 @@ export function pickSaturdayPlaces(
     const option = saturdayOption(c)
     if (option) open.push({ option, home: !!opts.homeCityId && c.cityId === opts.homeCityId })
   }
-  // A stable sort: home city first, the given order kept within each group.
-  const ranked = [...open.filter((o) => o.home), ...open.filter((o) => !o.home)]
+  // A stable sort: known-open before check-hours, home city first, the given order kept within each group.
+  const rank = (o: (typeof open)[number]) => (o.option.checkHours ? 2 : 0) + (o.home ? 0 : 1)
+  const ranked = [...open].sort((a, b) => rank(a) - rank(b))
   return ranked.slice(0, count).map((o) => o.option)
 }
 
@@ -147,7 +160,7 @@ export type SaturdayCard =
       saturday: string
       /** "Dec 26" */
       label: string
-      /** Up to three places open that Saturday; also what Change Plan offers. */
+      /** Up to three places for that Saturday (known-open first); also what Change Plan offers. */
       options: SaturdayOption[]
       /** The planned place. Null in pick mode, or when the planned place has left the site. */
       plan: SaturdayOption | null
@@ -157,7 +170,7 @@ export type SaturdayCard =
 /**
  * The card for this week. Not This Week hides it. A plan shows its place (one
  * that has since closed for the day says so); otherwise three places, or no
- * card when none are open.
+ * card when there are none.
  */
 export function composeSaturday(input: {
   saturday: string
