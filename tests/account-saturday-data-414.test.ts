@@ -182,11 +182,11 @@ describe('places near home', () => {
 
 // ─── The pool and the card ───────────────────────────────────────────────────
 
-function world(opts: { plan?: unknown; planError?: boolean; byId?: ListingRow[]; nearby?: ListingRow[]; events?: EventRow[] }) {
+function world(opts: { plan?: unknown; planError?: boolean; byId?: ListingRow[]; nearby?: ListingRow[]; events?: EventRow[]; noHome?: boolean }) {
   return fakeService({
     answer: (q: FakeQuery) => {
       if (q.table === 'saturday_plans') return opts.planError ? { error: { message: 'relation does not exist' } } : { data: opts.plan ?? null }
-      if (q.table === 'profiles') return { data: { home_place_geoid: '1304000' } }
+      if (q.table === 'profiles') return { data: { home_place_geoid: opts.noHome ? null : '1304000' } }
       if (q.table === 'us_places') return { data: HOME }
       if (q.table === 'categories') return { data: [{ id: PARENT_FOOD, name: 'Food & Dining' }] }
       if (q.table === 'listings') {
@@ -248,6 +248,29 @@ describe('loadSaturdayDay', () => {
     expect(day).toMatchObject({ status: 'planned', start: 660, mode: 'walk', stops: [{ id: GALLERY, minutes: 60 }] })
     // The plan's places are read even when not saved or picked.
     expect(f.queries.find((q) => q.table === 'listings')!.filters).toContainEqual(['in', 'id', [GALLERY, FAR]])
+  })
+
+  it('with no home set, looks near the member\'s own places, and never says "from home"', async () => {
+    const { memberHome } = await import('@/lib/account/memberReads')
+    vi.mocked(memberHome).mockResolvedValueOnce({ hasPlace: false, city: null } as never)
+    vi.mocked(memberSavedIds).mockResolvedValue([CAFE])
+    const f = world({ noHome: true, byId: [row(GALLERY, { at: [33.9, -84.4] }), row(CAFE, { at: [33.8, -84.3] })], nearby: [row(TABLE, { at: [33.81, -84.3] })] })
+    const day = await loadSaturdayDay(f.client as never, USER, { cover: pick(GALLERY), more: [], now: THU })
+    expect(day!.origin).toBeNull()
+    expect(day!.pool.map((p) => p.id).sort()).toEqual([CAFE, GALLERY, TABLE].sort())
+    // Centred on the saved cafe (saves come before picks).
+    const near = f.queries.find((q) => q.table === 'listings' && q.filters.some((x) => x[1] === 'listing_details_business.lat'))!
+    const [lo, hi] = [near.filters.find((x) => x[0] === 'gte' && x[1] === 'listing_details_business.lat')![2], near.filters.find((x) => x[0] === 'lte' && x[1] === 'listing_details_business.lat')![2]] as [number, number]
+    expect((lo + hi) / 2).toBeCloseTo(33.8, 3)
+  })
+
+  it('reads nothing nearby with no home and no place on the map', async () => {
+    const { memberHome } = await import('@/lib/account/memberReads')
+    vi.mocked(memberHome).mockResolvedValueOnce({ hasPlace: false, city: null } as never)
+    const f = world({ noHome: true, byId: [], nearby: [row(TABLE)] })
+    const day = await loadSaturdayDay(f.client as never, USER, { cover: null, more: [], now: THU })
+    expect(day!.pool).toEqual([])
+    expect(f.queries.some((q) => q.table === 'listings' && q.filters.some((x) => x[1] === 'listing_details_business.lat'))).toBe(false)
   })
 
   it('is null when the plans table is missing', async () => {

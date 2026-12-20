@@ -243,6 +243,19 @@ async function readNearby(supabase: Client, home: LatLng): Promise<ListingRow[]>
   return nearestRows((data ?? []) as unknown as ListingRow[], home)
 }
 
+/**
+ * Where to look for places nearby when the member has no home place or city:
+ * the first of their own places (saved, then picks, then the plan) on the map.
+ */
+export function anchorPoint(rows: readonly ListingRow[], order: readonly string[]): LatLng | null {
+  const byId = new Map(rows.map((r) => [r.id, r]))
+  for (const id of order) {
+    const d = byId.get(id) ? detailsOf(byId.get(id)!) : null
+    if (d && typeof d.lat === 'number' && typeof d.lng === 'number') return { lat: d.lat, lng: d.lng }
+  }
+  return null
+}
+
 /** The rows within NEARBY_MILES of home, nearest first, NEARBY_KEEP at most. */
 export function nearestRows(rows: readonly ListingRow[], home: LatLng): ListingRow[] {
   return rows
@@ -417,9 +430,8 @@ export async function loadSaturdayDay(
     const pickIds = [...(opts.cover ? [opts.cover.listingId] : []), ...opts.more.map((p) => p.listingId)]
     const planIds = (row?.stops ?? []).map((s) => s.id)
     const [y, m, d] = saturday.split('-').map(Number) as [number, number, number]
-    const [listings, nearby, events] = await Promise.all([
+    const [listings, events] = await Promise.all([
       readListings(supabase, [...new Set([...savedIds, ...pickIds, ...planIds])]),
-      origin ? readNearby(supabase, origin) : Promise.resolve([] as ListingRow[]),
       readEvents(supabase, {
         cityId,
         ids: [...new Set([...savedIds, ...planIds])],
@@ -427,6 +439,10 @@ export async function loadSaturdayDay(
         until: localMidnight(y, m, d + 1, tz).toISOString(),
       }),
     ])
+    // No home set: look near the member's own places instead, so the day can
+    // still fill. `origin` stays null, so nothing says "from home".
+    const anchor = origin ?? anchorPoint(listings, [...savedIds, ...pickIds, ...planIds])
+    const nearby = anchor ? await readNearby(supabase, anchor).catch(() => [] as ListingRow[]) : []
 
     const rows = new Map<string, ListingRow>()
     for (const l of [...listings, ...nearby]) rows.set(l.id, l)
