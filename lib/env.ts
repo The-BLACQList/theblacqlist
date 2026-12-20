@@ -66,6 +66,7 @@ export const TESTER_FLYER_CODE = process.env.TESTER_FLYER_CODE ?? ''
 export type FeatureFlag =
   | 'accountForYou'
   | 'accountHome'
+  | 'accountRefresh'
   | 'aiAssistant'
   | 'aiBeta'
   | 'aiGuide'
@@ -152,6 +153,13 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // Production. No email, no model: the default (on in Preview, off in
   // Production until the founder says yes).
   accountForYou: 'FEATURE_ACCOUNT_FOR_YOU',
+  // My Account round 3 (tickets 408 on, account-refresh plan 2026-12-19): C's
+  // content for members, Blend 1 for owners and sellers, habits G0 G1 O1 O2.
+  // Off, members keep the For You page and owners keep today's page. Its own
+  // switch because accountForYou is already on in Production. No email, no
+  // model: the default (on in Preview, off in Production until the founder
+  // says yes).
+  accountRefresh: 'FEATURE_ACCOUNT_REFRESH',
   // The habit features (ticket 361 on, Shop launch plan 2026-12-15): the
   // Notifications page, the opt-in cards, and every habit email and alert
   // (Weekly Edit, owner weekly note, saved-list alerts, A Business Replied,
