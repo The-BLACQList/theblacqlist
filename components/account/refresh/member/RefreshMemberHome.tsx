@@ -200,7 +200,7 @@ export async function PickUpIsland(reads: Reads) {
   return <PickUpSquares places={looked.viewed} />
 }
 
-/** Plan Your Saturday (414): three places open that Saturday, from this week's picks and saves. */
+/** Plan Your Saturday (414): build a day, or this Saturday's plan with its times and travel. */
 export async function SaturdayIsland(reads: Reads) {
   const picks = await picksFor(reads.supabase, reads.userId, interestsKey(reads.interests))
   const card = await loadSaturday(reads.supabase, reads.userId, { cover: picks.cover, more: picks.more })

@@ -2,29 +2,28 @@ import { test, expect, type Page } from '@playwright/test'
 import { loginAsOwner } from './helpers/auth'
 
 /**
- * Ticket 414 (My Account round 3, G0): Plan Your Saturday. Needs
- * FEATURE_ACCOUNT_REFRESH and the saturday_plans migration; skipped where the
- * card doesn't show (flag off, or no saved or picked place to go this Saturday). The owner page
- * carries the card too. A plan that was there at the start is put back.
+ * Ticket 414 (My Account round 3, G0; the planner, founder 12-20): Plan Your
+ * Saturday. Needs FEATURE_ACCOUNT_REFRESH and the saturday_plans migration;
+ * skipped where the card doesn't show (flag off, or nowhere to plan from), and
+ * where the account already has a plan this week, so a real plan is never
+ * touched. Each test leaves the week with no plan, as it found it.
  */
 
-async function toPick(page: Page): Promise<string | null> {
-  const card = page.getByTestId('plan-saturday')
-  if ((await card.getAttribute('data-state')) !== 'planned') return null
-  const heading = (await card.getByRole('heading', { level: 2 }).textContent()) ?? ''
-  await card.getByRole('button', { name: 'Change Plan' }).click()
-  await expect(card).toHaveAttribute('data-state', 'pick')
-  return heading.replace(/^Saturday at /, '')
+async function day(page: Page): Promise<{ ids: string[]; times: string[] }> {
+  const stops = page.getByTestId('saturday-stop')
+  const ids: string[] = []
+  for (const s of await stops.all()) ids.push((await s.getAttribute('data-place')) ?? '')
+  const times = (await page.getByTestId('saturday-stop-time').allTextContents()).map((t) => t.trim())
+  return { ids, times }
 }
 
-async function putBack(page: Page, name: string | null) {
-  if (!name) return
-  const card = page.getByTestId('plan-saturday')
-  const option = card.getByTestId('plan-saturday-option').filter({ hasText: name })
-  if ((await option.count()) === 0) return
-  await option.getByRole('radio').check()
-  await card.getByRole('button', { name: 'Add to Saturday' }).click()
-  await expect(card).toHaveAttribute('data-state', 'planned')
+async function clearPlan(page: Page) {
+  await page.goto('/account/saturday')
+  const clear = page.getByRole('button', { name: 'Clear Plan' })
+  if ((await clear.count()) === 0) return
+  await clear.click()
+  await page.getByRole('button', { name: 'Yes, Clear It' }).click()
+  await expect(page.getByTestId('saturday-note')).toHaveText('Plan cleared.')
 }
 
 test.describe('Plan Your Saturday (414)', () => {
@@ -32,43 +31,56 @@ test.describe('Plan Your Saturday (414)', () => {
     await loginAsOwner(page)
     await page.goto('/account')
     test.skip((await page.getByTestId('account-refresh-owner').count()) === 0, 'FEATURE_ACCOUNT_REFRESH is off')
-    test.skip((await page.getByTestId('plan-saturday').count()) === 0, 'no Plan Your Saturday card on this account')
+    const card = page.getByTestId('plan-saturday')
+    test.skip((await card.count()) === 0, 'no Plan Your Saturday card on this account')
+    test.skip((await card.getAttribute('data-state')) !== 'start', 'this account already has a plan this week')
   })
 
-  test('a plan is saved, kept on reload and changed', async ({ page }) => {
-    const before = await toPick(page)
+  test('a Half Day is built with times and travel, saved, kept on reload, then edited', async ({ page }) => {
     const card = page.getByTestId('plan-saturday')
     await expect(card.getByText(/^Plan Your Saturday · [A-Z][a-z]{2} \d{1,2}$/)).toBeVisible()
-    const options = card.getByTestId('plan-saturday-option')
-    expect(await options.count()).toBeGreaterThan(0)
-    expect(await options.count()).toBeLessThanOrEqual(3)
-    await expect(options.first()).toContainText(/Open (All Day|\d{1,2}(:\d\d)? [AP]M to \d{1,2}(:\d\d)? [AP]M)|Hours Not Listed · Check Before You Go/)
+    await card.getByRole('link', { name: 'Half Day' }).click()
+    await expect(page).toHaveURL(/\/account\/saturday\?length=half$/)
 
-    const target = options.last()
-    const name = (await target.locator('span.truncate').textContent())!.trim()
-    await target.getByRole('radio').check()
-    await card.getByRole('button', { name: 'Add to Saturday' }).click()
-    await expect(card).toHaveAttribute('data-state', 'planned')
-    await expect(card.getByRole('heading', { level: 2 })).toHaveText(`Saturday at ${name}`)
-    await expect(card.getByTestId('plan-saturday-fine')).toContainText('Your plan stays private.')
+    const built = await day(page)
+    expect(built.ids.length).toBeGreaterThan(0)
+    expect(built.ids.length).toBeLessThanOrEqual(3)
+    expect(built.times[0]).toBe('10:00 AM')
+    await expect(page.getByTestId('saturday-summary')).toContainText(/^10:00 AM to \d{1,2}:\d\d [AP]M · \d Stops?/)
+    if (built.ids.length > 1) await expect(page.getByTestId('saturday-travel').first()).toContainText(/About \d+ min drive|Travel Time Unknown|Next Door/)
+    await expect(page.getByTestId('saturday-unsaved')).toBeVisible()
 
-    // Saved, not just on screen.
-    await page.reload()
+    await page.getByTestId('saturday-save').click()
+    await expect(page.getByTestId('saturday-save')).toHaveText('Saved')
+    await expect(page.getByTestId('saturday-calendar')).toBeVisible()
+
+    // Saved, not just on screen: the same stops at the same times.
+    await page.goto('/account/saturday')
+    expect(await day(page)).toEqual(built)
+
+    // The card on My Account shows the day.
+    await page.goto('/account')
     await expect(page.getByTestId('plan-saturday')).toHaveAttribute('data-state', 'planned')
-    await expect(page.getByTestId('plan-saturday').getByRole('heading', { level: 2 })).toHaveText(`Saturday at ${name}`)
+    await expect(page.getByTestId('plan-saturday-rows')).toContainText(built.times[0]!)
 
-    await page.getByTestId('plan-saturday').getByRole('button', { name: 'Change Plan' }).click()
-    await expect(page.getByTestId('plan-saturday')).toHaveAttribute('data-state', 'pick')
-    await page.reload()
-    await expect(page.getByTestId('plan-saturday')).toHaveAttribute('data-state', 'pick')
+    // Remove the first stop: the next one moves up to the start, unsaved.
+    await page.goto('/account/saturday')
+    if (built.ids.length > 1) {
+      await page.getByTestId('saturday-stop').first().getByRole('button', { name: /^Remove, / }).click()
+      const after = await day(page)
+      expect(after.ids).toEqual(built.ids.slice(1))
+      expect(after.times[0]).not.toBe(built.times[1])
+      await expect(page.getByTestId('saturday-unsaved')).toBeVisible()
+    }
 
-    await putBack(page, before)
+    await clearPlan(page)
+    await page.goto('/account')
+    await expect(page.getByTestId('plan-saturday')).toHaveAttribute('data-state', 'start')
   })
 
   test('Not This Week hides the card, Undo brings it back', async ({ page }) => {
-    const before = await toPick(page)
     const card = page.getByTestId('plan-saturday')
-    await card.getByRole('button', { name: 'Not This Week' }).click()
+    await card.getByRole('button', { name: /^Not This Week/ }).click()
     await expect(card).toHaveAttribute('data-state', 'hidden')
     await expect(card.getByText('Hidden Until Next Week.')).toBeVisible()
 
@@ -80,10 +92,8 @@ test.describe('Plan Your Saturday (414)', () => {
     await other.close()
 
     await card.getByRole('button', { name: 'Undo' }).click()
-    await expect(card).toHaveAttribute('data-state', 'pick')
+    await expect(card).toHaveAttribute('data-state', 'start')
     await page.reload()
-    await expect(page.getByTestId('plan-saturday')).toHaveAttribute('data-state', 'pick')
-
-    await putBack(page, before)
+    await expect(page.getByTestId('plan-saturday')).toHaveAttribute('data-state', 'start')
   })
 })

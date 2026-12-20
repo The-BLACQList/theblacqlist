@@ -1,10 +1,14 @@
 // =============================================================================
 // Ticket 414 (My Account round 3, G0): Plan Your Saturday.
 //   * the coming Saturday in the member's zone, and its label
-//   * three places open that Saturday: visitable, open (an override wins),
-//     never twice, the home city first
-//   * the card: pick, planned, hidden on Not This Week, none when nothing's open
-//   * the action: only this week's Saturday, flag on, signed in, own row
+//   * that Saturday's hours (an override wins)
+//   * the card: start (One Stop / Half Day / Full Day), planned with times and
+//     travel; the planner page: build, saved, nothing to plan from
+//   * Add to Calendar: the .ics file
+//   * the actions: only this week's Saturday, flag on, signed in, own row,
+//     times worked out again on the server
+// The engine is in account-saturday-planner-414, the reads in
+// account-saturday-data-414.
 //   * the Friday reminder: 6 PM local once, opt-in, held by the 2-a-week cap,
 //     and a member it reaches gets no other alert that run
 // The cap itself (2 in 7 days, saturday_plan counted) is in notify-361.
@@ -34,10 +38,9 @@ vi.mock('@/lib/account/memberReads', () => ({
 
 import { revalidatePath } from 'next/cache'
 
-import { PlanSaturday, ReminderLine, REMINDER_SWITCH_HREF } from '@/components/account/refresh/member/PlanSaturday'
-import { memberHome, memberSavedIds } from '@/lib/account/memberReads'
+import { PLANNER_HREF, PlanSaturday, ReminderLine, REMINDER_SWITCH_HREF } from '@/components/account/refresh/member/PlanSaturday'
+import { CALENDAR_HREF, SaturdayPlanner } from '@/components/account/saturday/SaturdayPlanner'
 import {
-  CHECK_HOURS,
   hoursLabel,
   isSaturday,
   reminderSaturday,
@@ -45,6 +48,8 @@ import {
   saturdayLabel,
   saturdayOf,
 } from '@/lib/account/saturday'
+import { foldLine, icsText, saturdayCalendar } from '@/lib/account/saturdayCalendar'
+import { retime, type PlannerPlace, type SaturdayCard } from '@/lib/account/saturdayPlanner'
 import { saturdayPlanAction, saveSaturdayAction } from '@/lib/actions/account/saturdayPlan'
 import { runNotifyJob } from '@/lib/notify/notifyJob'
 import { claimSend } from '@/lib/notify/send'
@@ -56,8 +61,6 @@ const USER = id(1)
 const KILN = id(10)
 const LOOM = id(11)
 const PRESS = id(12)
-const MARKET = id(13)
-const ONLINE = id(14)
 
 /** A UTC instant from a New York wall clock (December is EST, UTC-5). */
 const nyAt = (date: string, time: string) => new Date(`${date}T${time}:00-05:00`)
@@ -119,48 +122,65 @@ describe('Saturday hours', () => {
   })
 })
 
-// ─── The card on the page ────────────────────────────────────────────────────
+// ─── The card on the page, the planner, the calendar file ────────────────────
+
+const spot = (pid: string, name: string, over: Partial<PlannerPlace> = {}): PlannerPlace => ({
+  id: pid,
+  name,
+  href: `/atlanta/business/${name.toLowerCase().replace(/[^a-z]+/g, '-')}`,
+  imageSrc: null,
+  area: 'Museums & Galleries',
+  kind: 'culture',
+  source: 'saved',
+  lat: 33.75,
+  lng: -84.39,
+  street: '1 Peachtree St',
+  city: 'Atlanta',
+  state: 'GA',
+  zip: '30303',
+  hours: { open: 600, close: 1080 },
+  closed: false,
+  event: null,
+  ...over,
+})
 
 function shown(over: Partial<Extract<SaturdayCard, { show: true }>> = {}): Extract<SaturdayCard, { show: true }> {
-  return {
-    show: true,
-    mode: 'pick',
-    saturday: SAT,
-    label: 'Dec 19',
-    options: [
-      { listingId: KILN, name: 'Kiln & Clay Studio', href: '/atlanta/business/kiln-clay', imageSrc: null, area: 'Ceramics', hours: 'Open 10 AM to 4 PM' },
-      { listingId: LOOM, name: 'Loom Room', href: '/atlanta/business/loom-room', imageSrc: 'https://img.test/l.jpg', area: 'Textiles', hours: 'Open 11 AM to 5 PM' },
-    ],
-    plan: null,
-    reminder: 'none',
-    ...over,
-  }
+  return { show: true, mode: 'start', saturday: SAT, label: 'Dec 19', rows: [], more: 0, summary: '', route: null, reminder: 'none', ...over }
 }
 
 describe('PlanSaturday', () => {
-  it('offers the places as one radio group with their hours, and the two buttons', () => {
+  it('offers One Stop, Half Day and Full Day, each opening the planner, and Not This Week', () => {
     const html = renderToStaticMarkup(createElement(PlanSaturday, { card: shown() }))
+    expect(html).toContain('data-state="start"')
     expect(html).toContain('Plan Your Saturday · Dec 19')
-    expect(html).toContain('Pick One Place for Saturday')
-    expect(html.match(/type="radio"/g)).toHaveLength(2)
-    expect(html).toContain('Ceramics · Open 10 AM to 4 PM')
-    expect(html).toContain('Add to Saturday')
+    for (const k of ['one', 'half', 'full']) expect(html).toContain(`href="${PLANNER_HREF}?length=${k}"`)
+    expect(html).toContain('>One Stop<')
+    expect(html).toContain('>Half Day<')
+    expect(html).toContain('>Full Day<')
     expect(html).toContain('Not This Week')
-    expect(html).toContain('data-state="pick"')
-    // The first place is chosen; a place without a photo shows its letter, not a grey tile.
-    expect(html).toMatch(/<input[^>]*checked=""[^>]*value="[^"]*0010"/)
-    expect(html).not.toMatch(/<input[^>]*checked=""[^>]*value="[^"]*0011"/)
-    expect(html).toContain('>K</span>')
   })
 
-  it('shows a plan with its page link and Change Plan', () => {
-    const card = shown({ mode: 'planned', plan: shown().options[0]! })
+  it('shows a plan as times, names and the travel between, with Open My Plan and the route', () => {
+    const card = shown({
+      mode: 'planned',
+      rows: [
+        { key: '0', time: '10:00 AM', name: 'Kiln & Clay Studio', href: '/atlanta/business/kiln-clay', travel: null },
+        { key: '1', time: '11:15 AM', name: 'Loom Room', href: '/atlanta/business/loom-room', travel: 'About 10 min drive · 2.1 mi' },
+      ],
+      more: 2,
+      summary: '10:00 AM to 3:30 PM · 4 Stops',
+      route: 'https://www.google.com/maps/dir/?api=1&destination=x',
+    })
     const html = renderToStaticMarkup(createElement(PlanSaturday, { card }))
     expect(html).toContain('data-state="planned"')
-    expect(html).toContain('Saturday at Kiln &amp; Clay Studio')
-    expect(html).toContain('href="/atlanta/business/kiln-clay"')
-    expect(html).toContain('Change Plan')
-    expect(html).not.toContain('type="radio"')
+    expect(html).toContain('Your Saturday · Dec 19')
+    expect(html).toContain('10:00 AM to 3:30 PM · 4 Stops')
+    expect(html).toContain('Kiln &amp; Clay Studio')
+    expect(html).toContain('About 10 min drive · 2.1 mi')
+    expect(html).toContain('+2 More Stops')
+    expect(html).toContain(`href="${PLANNER_HREF}"`)
+    expect(html).toContain('Open Route in Google Maps')
+    expect(html).not.toContain('Not This Week')
   })
 
   it('keeps the plan private and offers the reminder only while alerts are live', () => {
@@ -171,6 +191,92 @@ describe('PlanSaturday', () => {
     expect(off).toContain(`href="${REMINDER_SWITCH_HREF}"`)
     expect(off).toContain('Remind Me Friday at 6 PM')
     expect(renderToStaticMarkup(createElement(ReminderLine, { reminder: 'on' }))).toContain('One reminder Friday at 6 PM, then nothing.')
+  })
+})
+
+describe('SaturdayPlanner', () => {
+  const pool = [
+    spot(KILN, 'Kiln Studio'),
+    spot(LOOM, 'Loom Room', { lat: 33.76, source: 'pick' }),
+    spot(PRESS, 'Press Coffee', { kind: 'coffee', area: 'Cafes & Coffee', lat: 33.751, hours: { open: 420, close: 900 } }),
+  ]
+  const base = { saturday: SAT, label: 'Saturday, December 19', status: 'none' as const, start: 600, mode: 'drive' as const, stops: [], pool, origin: null, reminder: 'none' as const, length: null }
+  const stopsIn = (html: string) => [...html.matchAll(/data-testid="saturday-stop" data-place="([^"]+)"/g)].map((m) => m[1])
+
+  it('with no plan and no length, offers Build My Day and nothing to save', () => {
+    const html = renderToStaticMarkup(createElement(SaturdayPlanner, base))
+    expect(html).toContain('Saturday, December 19')
+    expect(html).toContain('>Build My Day<')
+    expect(stopsIn(html)).toEqual([])
+    expect(html).not.toContain('data-testid="saturday-footer"')
+  })
+
+  it('arriving from Half Day builds the day: times, travel, Not Saved Yet and the route', () => {
+    const html = renderToStaticMarkup(createElement(SaturdayPlanner, { ...base, length: 'half' }))
+    expect(stopsIn(html)).toHaveLength(3)
+    expect(html).toContain('Built your Half Day: 3 Stops.')
+    expect(html).toContain('data-testid="saturday-travel"')
+    expect(html).toMatch(/About \d+ min drive/)
+    expect(html).toContain('Not Saved Yet')
+    expect(html).toContain('Open Route in Google Maps')
+    // Add to Calendar only once the day is saved.
+    expect(html).not.toContain(CALENDAR_HREF)
+    expect(html).toContain('Travel times are estimates from distance.')
+  })
+
+  it('a saved day shows as saved, with Add to Calendar and Clear Plan', () => {
+    const html = renderToStaticMarkup(
+      createElement(SaturdayPlanner, { ...base, status: 'planned', stops: [{ id: LOOM, minutes: 60 }, { id: KILN, minutes: 45 }] })
+    )
+    expect(stopsIn(html)).toEqual([LOOM, KILN])
+    expect(html).toContain('>Saved<')
+    expect(html).not.toContain('Not Saved Yet')
+    expect(html).toContain(`href="${CALENDAR_HREF}"`)
+    expect(html).toContain('Clear Plan')
+    expect(html).toContain('>to 11:00 AM<')
+    expect(html).toMatch(/10:00 AM to \d+:\d\d AM · 2 Stops/)
+    // Every repeated control names its place.
+    expect(html).toContain('aria-label="Move Up, Loom Room"')
+    expect(html).toContain('aria-label="Remove, Kiln Studio"')
+  })
+
+  it('says when nothing is in reach to plan from', () => {
+    const html = renderToStaticMarkup(createElement(SaturdayPlanner, { ...base, pool: [] }))
+    expect(html).toContain('Find Places')
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*data-testid="saturday-build"/)
+  })
+})
+
+describe('Add to Calendar', () => {
+  const kiln = spot(KILN, 'Kiln, Clay; Studio')
+  const loom = spot(LOOM, 'Loom Room', { lat: 33.76, street: null })
+  const timed = retime([{ id: KILN, minutes: 60 }, { id: LOOM, minutes: 45 }], new Map([kiln, loom].map((p) => [p.id, p])), { start: 600, mode: 'drive' })
+  const ics = saturdayCalendar({ saturday: SAT, tz: NY, timed, site: 'https://theblacqlist.com/', now: THU })
+
+  it('writes one event per stop in UTC from the member zone', () => {
+    expect(ics.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n')).toBe(true)
+    expect(ics.endsWith('END:VCALENDAR\r\n')).toBe(true)
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(2)
+    // 10 AM New York on 19 Dec is 15:00 UTC.
+    expect(ics).toContain('DTSTART:20261219T150000Z')
+    expect(ics).toContain('DTEND:20261219T160000Z')
+    expect(ics).toContain('DTSTAMP:20261217T140000Z')
+  })
+
+  it('escapes text, links the page, and gives the city when there is no street', () => {
+    const unfolded = ics.replace(/\r\n /g, '')
+    expect(unfolded).toContain('SUMMARY:Kiln\\, Clay\\; Studio')
+    expect(unfolded).toContain('LOCATION:1 Peachtree St\\, Atlanta\\, GA 30303')
+    expect(unfolded).toContain('URL:https://theblacqlist.com/atlanta/business/kiln-clay-studio')
+    expect(unfolded).toContain('Getting There: About')
+    // No street: the city only.
+    expect(unfolded).toContain('LOCATION:Atlanta\\, GA 30303\r\n')
+  })
+
+  it('folds long lines to 75 octets', () => {
+    for (const line of ics.split('\r\n')) expect(new TextEncoder().encode(line).length).toBeLessThanOrEqual(75)
+    expect(icsText('a\nb')).toBe('a\\nb')
+    expect(foldLine('x'.repeat(80))).toBe(`${'x'.repeat(75)}\r\n ${'x'.repeat(5)}`)
   })
 })
 
