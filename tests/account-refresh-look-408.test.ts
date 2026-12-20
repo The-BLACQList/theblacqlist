@@ -44,6 +44,17 @@ describe('FEATURE_ACCOUNT_REFRESH', () => {
     vi.resetModules()
     expect((await import('@/lib/env')).isFeatureEnabled('accountRefresh')).toBe(true)
   })
+
+  it('keeps the look preview page out of Production', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production')
+    vi.resetModules()
+    const Page = (await import('@/app/account/look-preview/page')).default
+    expect(() => Page()).toThrow()
+    vi.stubEnv('VERCEL_ENV', 'preview')
+    vi.resetModules()
+    const PreviewPage = (await import('@/app/account/look-preview/page')).default
+    expect(renderToStaticMarkup(PreviewPage())).toContain('data-testid="look-preview"')
+  })
 })
 
 describe('ProgressBar (DR-010)', () => {
