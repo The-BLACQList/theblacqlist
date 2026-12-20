@@ -191,16 +191,23 @@ function SuggestForm({
 export function SuggestBrandButton({
   department,
   departmentLabel,
+  tone = 'dark',
 }: {
   department: ProductDepartment | null
   departmentLabel: string | null
+  /** 'amber': an outlined amber button, for Shop My List's rows (407). */
+  tone?: 'dark' | 'amber'
 }) {
   const [open, setOpen] = useState(false)
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         data-testid="suggest-brand-button"
-        className={`inline-flex min-h-[44px] items-center justify-center rounded-full bg-brand-black px-6 font-subhead text-sm font-bold text-white hover:bg-charcoal ${focusRing}`}
+        className={
+          tone === 'amber'
+            ? `inline-flex min-h-[44px] items-center justify-center rounded-full border border-amber bg-white px-4 font-body text-sm font-semibold text-amber hover:bg-amber hover:text-white ${focusRing}`
+            : `inline-flex min-h-[44px] items-center justify-center rounded-full bg-brand-black px-6 font-subhead text-sm font-bold text-white hover:bg-charcoal ${focusRing}`
+        }
       >
         {SUGGEST_COPY.title}
       </DialogTrigger>

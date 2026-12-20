@@ -55,17 +55,25 @@ function deptLabel(d: string | null): string | null {
   return isProductDepartment(d) ? DEPARTMENT_LABELS[d] : null
 }
 
-/** Approved stockists at active stores: product id → (store id → brand date). */
+/** One product's approved stockists at active stores, by store id. */
+interface Stocked {
+  /** store id → brand_updated_at, for the matcher's tags. */
+  dates: Map<string, string | null>
+  /** store id → the stockist row and its report date (407: Tell Us It's Not There). */
+  rows: Map<string, { id: string; reportedAt: string | null }>
+}
+
+/** Approved stockists at active stores: product id → its rows by store. */
 async function loadStockists(
   db: Service,
   column: 'marketplace_product_id' | 'directory_product_id',
   ids: string[]
-): Promise<Map<string, Map<string, string | null>>> {
-  const out = new Map<string, Map<string, string | null>>()
+): Promise<Map<string, Stocked>> {
+  const out = new Map<string, Stocked>()
   for (const part of chunks(ids)) {
     const { data, error } = await db
       .from('stockists')
-      .select(`store_id, brand_updated_at, ${column}, stores!inner(status)`)
+      .select(`id, store_id, brand_updated_at, reported_missing_at, ${column}, stores!inner(status)`)
       .in(column, part)
       .eq('status', 'approved')
       .eq('stores.status', 'active')
@@ -73,8 +81,10 @@ async function loadStockists(
     for (const row of (data ?? []) as Array<Record<string, unknown>>) {
       const productId = row[column] as string | null
       if (!productId) continue
-      const m = out.get(productId) ?? new Map<string, string | null>()
-      m.set(row.store_id as string, (row.brand_updated_at as string | null) ?? null)
+      const m = out.get(productId) ?? { dates: new Map(), rows: new Map() }
+      const storeId = row.store_id as string
+      m.dates.set(storeId, (row.brand_updated_at as string | null) ?? null)
+      m.rows.set(storeId, { id: row.id as string, reportedAt: (row.reported_missing_at as string | null) ?? null })
       out.set(productId, m)
     }
   }
@@ -177,7 +187,8 @@ async function loadSellerItems(db: Service): Promise<CatalogItem[]> {
       },
       nameWords: wordSet(r.name, brand),
       otherWords: wordSet(r.product_type, deptLabel(r.department)),
-      stockists: stocked.get(r.id) ?? new Map(),
+      stockists: stocked.get(r.id)?.dates ?? new Map(),
+      stockistRows: stocked.get(r.id)?.rows,
       pickupPoint: place?.point ?? null,
       pickup,
     })
@@ -223,7 +234,8 @@ async function loadDirectoryItems(db: Service): Promise<CatalogItem[]> {
       },
       nameWords: wordSet(r.name, brand),
       otherWords: wordSet(r.product_type, deptLabel(r.department)),
-      stockists: stocked.get(r.id) ?? new Map(),
+      stockists: stocked.get(r.id)?.dates ?? new Map(),
+      stockistRows: stocked.get(r.id)?.rows,
       pickupPoint: null,
       pickup: false,
     }

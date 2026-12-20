@@ -1,51 +1,75 @@
 'use client'
 
 // Ticket 218: Shop My List. The working list (215) checked by Cue, one row at
-// a time, then grouped by where the shopper buys each item: In Your Stores,
-// Ships to You, Near You, Still Open (S2 B).
+// a time, then grouped by where the shopper buys each item.
 //
+// Ticket 407 (round 8b "B, Mapped"): the results read like a trip.
+//   * Groups in this order: In Your Stores, Near You, Ships to You, We Don't
+//     Have These Yet (LIST_GROUP_ORDER).
+//   * "{found} of {total} Found · {N} Stops Near You · {M} Can Ship to You"
+//     with Add {N} to Cart and Save This List under it.
+//   * In Your Stores rows carry the 406 freshness line and Tell Us It's Not
+//     There. Near You is one block per shop, fewest stops first.
+//   * The 406 map: pins are the stores in In Your Stores and Near You. On a
+//     phone it sits right after those two groups; from 1024px it is sticky in
+//     the right column.
+//   * We Don't Have These Yet shows 2 rows, then Show {N} More.
+//   * A one-item list reads like a search: the product, its stores, the map.
+//   * Back from a product page shows the same results (listResults, this
+//     tab only), and a saved list opens by its own link (?saved=<id>).
+//
+// Unchanged from 218/219:
 //   * Before the first check the My Stores sheet opens once, for a shopper
 //     with no stores who hasn't tapped Not Now (214's askForMyStores).
-//   * Cue never adds to the cart. Add to Cart and Add These to Cart are the
+//   * Cue never adds to the cart. Add to Cart and Add {N} to Cart are the
 //     shopper's taps, through the same /api/cart/items as the product page.
 //   * The list stays on this device whatever happens: a limit, the kill
 //     switch or an error only change what this page says.
-//   * Save This List (219) sits under the summary once the check is done.
-//     Shopping a saved list again picks its saved items where the check
-//     offers them, and the button becomes Update Saved List.
 
 import Image from 'next/image'
 import Link from 'next/link'
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
-import { MapPin, Store, Truck } from 'lucide-react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { AlertTriangle, MapPin, Store, Truck } from 'lucide-react'
 
+import { ProductMap } from '@/components/marketplace/map/ProductMap'
+import type { AddItem } from '@/components/marketplace/map/StoreSheet'
+import { useWide } from '@/components/marketplace/map/useWide'
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
 import { SuggestBrandButton } from '@/components/marketplace/department/SuggestBrandForm'
 import { NO_STORES } from '@/components/marketplace/department/copy'
+import { listMapStores, listPriceText } from '@/lib/ai/cue/listMap'
+import { readListResults, writeListResults, type KeptResults } from '@/lib/ai/cue/listResults'
 import {
   bestTag,
   chosenVariant,
+  currentProduct,
   decodeListEvent,
   groupRows,
+  LIST_GROUP_ORDER,
+  nearStops,
+  openShown,
   shipsHeader,
   shipsSubtotal,
   summaryLine,
   type ListFallback,
+  type ListGroup,
   type ListProduct,
   type ListRow,
+  type NearStop,
   type PlacedItem,
 } from '@/lib/ai/cue/shopList'
 import { directionsUrl } from '@/lib/listings/directions'
 import { isOpenNow } from '@/lib/listings/openStatus'
 import { CART_PATH } from '@/lib/marketplace/cart/constants'
 import { addVariant } from '@/lib/marketplace/cart/addVariant'
+import { freshnessLine, hasPoint } from '@/lib/marketplace/map/storeMap'
 import { askForMyStores, openMyStoresSheet, useMyStores } from '@/lib/marketplace/myStores/client'
+import { reportThanks } from '@/lib/marketplace/nearYouShared'
 import { itemsFromRows, savedPick, savedVariantPicks } from '@/lib/marketplace/savedLists/fromRows'
-import { activeFor, readActiveList } from '@/lib/marketplace/savedLists/shared'
+import { activeFor, readActiveList, writeActiveList, type ActiveList } from '@/lib/marketplace/savedLists/shared'
 import { distanceLabel, type MyStore } from '@/lib/marketplace/myStores/shared'
-import { rangeText, shortDate } from '@/lib/marketplace/productPageShared'
 import { productHref, sellerPrice } from '@/lib/marketplace/shopItem'
-import { removeFromWorkingList } from '@/lib/marketplace/workingList'
+import { removeFromWorkingList, writeWorkingList } from '@/lib/marketplace/workingList'
 import { useWorkingList } from '@/lib/marketplace/useWorkingList'
 import { cn } from '@/lib/utils'
 
@@ -58,12 +82,21 @@ const smallBtn = cn(
   'inline-flex min-h-[44px] items-center justify-center rounded-full border border-charcoal/15 bg-white px-4 font-body text-sm font-semibold text-brand-black hover:border-amber',
   focusRing
 )
+const amberBtn = cn(
+  'inline-flex min-h-[44px] items-center justify-center rounded-full border border-amber bg-white px-4 font-body text-sm font-semibold text-amber hover:bg-amber hover:text-white',
+  focusRing
+)
 const primaryBtn = cn(
   'inline-flex min-h-[44px] items-center justify-center rounded-full bg-amber px-5 font-body text-sm font-semibold text-white hover:bg-brand-black disabled:opacity-60',
   focusRing
 )
+const reportBtn = cn(
+  'inline-flex min-h-[44px] items-center rounded-full px-1 font-body text-xs font-semibold text-charcoal underline-offset-2 hover:underline disabled:opacity-60',
+  focusRing
+)
 
 type Phase = 'waiting' | 'checking' | 'done' | 'fallback'
+type SendState = 'sending' | 'done' | 'failed'
 
 /** One check of the list: POST /api/cue/list, read line by line. */
 async function runCheck(
@@ -130,10 +163,70 @@ function sameIds(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((id, i) => id === b[i])
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** The saved list in ?saved=<id> (407), or null. */
+function savedParam(): string | null {
+  if (typeof window === 'undefined') return null
+  const id = new URLSearchParams(window.location.search).get('saved')
+  return id && UUID.test(id) ? id : null
+}
+
+/** Ships to You's cart taps, shared by the row buttons and Add {N} to Cart. */
+function useListCart(items: readonly PlacedItem[], signedIn: boolean, variantPicks: Record<string, string>) {
+  const [busy, setBusy] = useState<string | null>(null)
+  const [added, setAdded] = useState<ReadonlySet<string>>(new Set())
+  const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string; where: 'top' | 'ships' } | null>(null)
+
+  const addOne = async (product: ListProduct) => {
+    const v = chosenVariant(product, variantPicks[product.id])
+    if (!v) return
+    setBusy(product.id)
+    setMessage(null)
+    const r = await addVariant(v.id, signedIn, ITEM_COPY.failed)
+    setBusy(null)
+    if (r.ok) {
+      setAdded((s) => new Set(s).add(v.id))
+      setMessage({ kind: 'ok', text: r.lowered ? ITEM_COPY.lowered(r.quantity) : ITEM_COPY.addedAll(1), where: 'ships' })
+    } else setMessage({ kind: 'error', text: r.message, where: 'ships' })
+  }
+
+  const addAll = async () => {
+    setBusy('all')
+    setMessage(null)
+    let ok = 0
+    let failed = 0
+    for (const { product } of items) {
+      const v = chosenVariant(product, variantPicks[product.id])
+      if (!v) {
+        failed += 1
+        continue
+      }
+      // One at a time, so a guest cart's line count stays right.
+      const r = await addVariant(v.id, signedIn, ITEM_COPY.failed)
+      if (r.ok) {
+        ok += 1
+        setAdded((s) => new Set(s).add(v.id))
+      } else failed += 1
+    }
+    setBusy(null)
+    setMessage(
+      failed ? { kind: 'error', text: ITEM_COPY.someFailed, where: 'top' } : { kind: 'ok', text: ITEM_COPY.addedAll(ok), where: 'top' }
+    )
+  }
+
+  const addable = items.filter(({ product }) => chosenVariant(product, variantPicks[product.id]) !== null).length
+  return { busy, added, message, addOne, addAll, addable }
+}
+
+type ListCart = ReturnType<typeof useListCart>
+
 export function ShopMyList() {
   const lines = useWorkingList()
   const myStores = useMyStores()
   const mounted = useInBrowser()
+  const wide = useWide()
+  const [savedLoad, setSavedLoad] = useState<'none' | 'loading'>(() => (savedParam() ? 'loading' : 'none'))
   const [asked, setAsked] = useState(false)
   const [phase, setPhase] = useState<Phase>('waiting')
   const [reason, setReason] = useState<ListFallback | null>(null)
@@ -145,7 +238,12 @@ export function ShopMyList() {
   const [skipped, setSkipped] = useState<ReadonlySet<number>>(new Set())
   const [removed, setRemoved] = useState<ReadonlySet<number>>(new Set())
   const [variantPicks, setVariantPicks] = useState<Record<string, string>>({})
+  const [openExpanded, setOpenExpanded] = useState(false)
+  // Stockist rows reported from this page: id → when. Sends: id → state.
+  const [reported, setReported] = useState<Record<string, string>>({})
+  const [sends, setSends] = useState<Record<string, SendState>>({})
   const abort = useRef<AbortController | null>(null)
+  const savedStarted = useRef(false)
 
   useEffect(() => () => abort.current?.abort(), [])
 
@@ -165,6 +263,7 @@ export function ShopMyList() {
       setPicks({})
       setSkipped(new Set())
       setRemoved(new Set())
+      setOpenExpanded(false)
       // A saved list shopped again (219): its picks, where the check offers them.
       const saved = activeFor(readActiveList(), list)
       setVariantPicks((v) => ({ ...v, ...savedVariantPicks(saved) }))
@@ -187,9 +286,56 @@ export function ShopMyList() {
     []
   )
 
-  // Before the first results: the My Stores sheet, once (214).
+  const restore = useCallback((kept: KeptResults) => {
+    setChecked(kept.checked)
+    setCheckedStores(kept.stores)
+    setTotal(kept.checked.length)
+    setRows(kept.rows)
+    setPicks(kept.picks)
+    setRemoved(new Set(kept.removed))
+    setSkipped(new Set(kept.skipped))
+    setVariantPicks(kept.variantPicks)
+    setReported(kept.reported)
+    setPhase('done')
+    setAsked(true)
+  }, [])
+
+  // A saved list opened by its link (407): load it into the working list,
+  // unless Shop Again on the account page already did.
   useEffect(() => {
-    if (!mounted || asked || lines.length === 0) return
+    if (savedLoad !== 'loading' || savedStarted.current) return
+    savedStarted.current = true
+    const id = savedParam()
+    void (async () => {
+      if (id && readActiveList()?.id !== id) {
+        try {
+          const res = await fetch(`/api/marketplace/lists/${encodeURIComponent(id)}/shop`, { method: 'POST' })
+          if (res.ok) {
+            const body = (await res.json()) as { data?: { list?: ActiveList } }
+            const list = body.data?.list
+            if (list && Array.isArray(list.items)) {
+              writeWorkingList(list.items.map((i) => i.text))
+              writeActiveList(list)
+            }
+          }
+        } catch {
+          // Not signed in or gone: the working list on this device stays.
+        }
+      }
+      setSavedLoad('none')
+    })()
+  }, [savedLoad])
+
+  // Before the first results: the same check kept from a moment ago (407),
+  // else the My Stores sheet, once (214).
+  useEffect(() => {
+    if (!mounted || asked || lines.length === 0 || savedLoad !== 'none') return
+    const kept = readListResults(lines)
+    if (kept) {
+      if (myStores.status !== 'ready') return
+      const t = setTimeout(() => restore(kept), 0)
+      return () => clearTimeout(t)
+    }
     let live = true
     void askForMyStores().finally(() => {
       if (live) setAsked(true)
@@ -197,7 +343,7 @@ export function ShopMyList() {
     return () => {
       live = false
     }
-  }, [mounted, asked, lines.length])
+  }, [mounted, asked, lines, savedLoad, myStores.status, restore])
 
   // Then the check, as soon as the sheet is closed.
   useEffect(() => {
@@ -208,17 +354,28 @@ export function ShopMyList() {
     return () => clearTimeout(t)
   }, [asked, phase, lines, myStores.status, myStores.sheetOpen, storeIds, start])
 
+  // Keep the finished check for Back (407).
+  useEffect(() => {
+    if (phase !== 'done' || rows.length === 0) return
+    writeListResults({
+      lines: [...lines],
+      checked: [...checked],
+      stores: [...checkedStores],
+      rows,
+      picks,
+      removed: [...removed],
+      skipped: [...skipped],
+      variantPicks,
+      reported,
+    })
+  }, [phase, lines, checked, checkedStores, rows, picks, removed, skipped, variantPicks, reported])
+
   const storeById = useMemo(() => new Map(myStores.stores.map((s) => [s.id, s])), [myStores.stores])
-  const grouped = useMemo(
-    () =>
-      groupRows(
-        rows,
-        picks,
-        removed,
-        storeIds
-      ),
-    [rows, picks, removed, storeIds]
-  )
+  const grouped = useMemo(() => groupRows(rows, picks, removed, storeIds), [rows, picks, removed, storeIds])
+  const stops = useMemo(() => nearStops(grouped.near), [grouped.near])
+  const mapStores = useMemo(() => listMapStores(grouped, myStores.stores), [grouped, myStores.stores])
+  const hasMap = mapStores.some(hasPoint)
+  const cart = useListCart(grouped.ships, myStores.signedIn, variantPicks)
   const checking = phase === 'checking'
   const saveItems = useMemo(
     () => (phase === 'done' ? itemsFromRows(rows, picks, removed, variantPicks) : []),
@@ -226,12 +383,10 @@ export function ShopMyList() {
   )
   const activeList = useMemo(() => (mounted && phase === 'done' ? activeFor(readActiveList(), checked) : null), [mounted, phase, checked])
 
-  if (!mounted) return <div className="min-h-[60vh]" aria-hidden="true" />
+  if (!mounted || savedLoad === 'loading') return <div className="min-h-[60vh]" aria-hidden="true" />
 
   if (lines.length === 0 && phase === 'waiting') {
-    return (
-      <EmptyState />
-    )
+    return <EmptyState />
   }
 
   const swap = (row: ListRow) => {
@@ -245,27 +400,162 @@ export function ShopMyList() {
     removeFromWorkingList(row.line)
     setRemoved((s) => new Set(s).add(row.index))
   }
+  const report = async (stockistId: string) => {
+    setSends((r) => ({ ...r, [stockistId]: 'sending' }))
+    try {
+      const res = await fetch(`/api/marketplace/stockists/${encodeURIComponent(stockistId)}/report`, { method: 'POST' })
+      // 429 means this device already told us about this row: thank them the same.
+      if (res.ok || res.status === 429) {
+        setSends((r) => ({ ...r, [stockistId]: 'done' }))
+        setReported((r) => ({ ...r, [stockistId]: new Date().toISOString() }))
+      } else setSends((r) => ({ ...r, [stockistId]: 'failed' }))
+    } catch {
+      setSends((r) => ({ ...r, [stockistId]: 'failed' }))
+    }
+  }
+  const addFromMap: AddItem = async (item) => {
+    if (!item.variantId) return
+    const r = await addVariant(item.variantId, myStores.signedIn, ITEM_COPY.failed)
+    if (!r.ok) throw new Error(r.message)
+  }
 
-  const storesChanged = phase === 'done' && !sameIds(storeIds, checkedStores)
+  const storesChanged = phase === 'done' && myStores.status === 'ready' && !sameIds(storeIds, checkedStores)
   const storeNames = myStores.stores.map((s) => s.name).join(', ')
   const done = rows.length
+  // A one-item list reads like a search (407): no group headings.
+  const single = checked.length === 1
+  const singleRow = single ? rows.find((r) => !removed.has(r.index)) : undefined
+  const singleProduct = singleRow ? currentProduct(singleRow, picks[singleRow.index]) : null
+  const twoCol = wide && hasMap && phase !== 'fallback'
+  const shipsCount = grouped.ships.length
+
+  const map = hasMap ? (
+    <ProductMap
+      stores={mapStores}
+      onAdd={addFromMap}
+      stockNote={grouped.stores.length === 0}
+      mapClassName={twoCol ? 'h-[min(560px,calc(100vh-11rem))]' : 'h-[300px]'}
+      sheetPlacement="below"
+    />
+  ) : null
+
+  const groupNode = (g: ListGroup) => {
+    if (g === 'stores' && grouped.stores.length > 0) {
+      return (
+        <Group key={g} id="stores" title={GROUP_COPY.stores} count={grouped.stores.reduce((n, s) => n + s.items.length, 0)} bare={single}>
+          <p className="font-body text-xs text-charcoal-soft">{ITEM_COPY.stockNote}</p>
+          {grouped.stores.map(({ storeId, items }) => (
+            <StoreBlock
+              key={storeId}
+              store={storeById.get(storeId) ?? null}
+              items={items}
+              onSwap={swap}
+              reported={reported}
+              sends={sends}
+              onReport={(id) => void report(id)}
+            />
+          ))}
+        </Group>
+      )
+    }
+    if (g === 'near' && stops.length > 0) {
+      return (
+        <Group key={g} id="near" title={GROUP_COPY.near} count={grouped.near.length} bare={single}>
+          {stops.map((stop) => (
+            <NearStopBlock key={stop.shop.id} stop={stop} onSwap={swap} />
+          ))}
+        </Group>
+      )
+    }
+    if (g === 'ships' && shipsCount > 0) {
+      return (
+        <ShipsGroup
+          key={g}
+          items={grouped.ships}
+          cart={cart}
+          bare={single}
+          variantPicks={variantPicks}
+          onVariant={(productId, variantId) => setVariantPicks((v) => ({ ...v, [productId]: variantId }))}
+          onSwap={swap}
+        />
+      )
+    }
+    if (g === 'open' && grouped.open.length > 0) {
+      const { shown, more } = openShown(grouped.open, openExpanded)
+      return (
+        <Group key={g} id="open" title={GROUP_COPY.open} count={grouped.open.length} bare={single}>
+          <ul className="flex flex-col divide-y divide-charcoal/10">
+            {shown.map((row) => (
+              <li key={row.index} className="py-3" data-testid="still-open-row">
+                <OpenRow
+                  row={row}
+                  skipped={skipped.has(row.index)}
+                  noStores={myStores.stores.length === 0}
+                  onPick={(i) => pick(row, i)}
+                  onSkip={() => skip(row)}
+                  onRemove={() => remove(row)}
+                />
+              </li>
+            ))}
+          </ul>
+          {more > 0 && (
+            <button type="button" className={cn(smallBtn, 'self-start')} onClick={() => setOpenExpanded(true)}>
+              {OPEN_COPY.showMore(more)}
+            </button>
+          )}
+        </Group>
+      )
+    }
+    return null
+  }
+
+  const results = (
+    <div className="flex min-w-0 flex-col gap-6">
+      {LIST_GROUP_ORDER.map((g) => (
+        <Fragment key={g}>
+          {groupNode(g)}
+          {/* On a phone the map follows the store groups (407). */}
+          {g === 'near' && !twoCol && map}
+        </Fragment>
+      ))}
+      {checking && done < total && <LoadingRows count={Math.min(total - done, 4)} />}
+      {(phase === 'done' || checking) && <p className="font-body text-xs text-charcoal-soft">{LIST_COPY.aiNote}</p>}
+    </div>
+  )
 
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-2">
+    <div className="flex w-full flex-col gap-6">
+      <header className="flex max-w-3xl flex-col gap-3">
         <div className="flex items-center gap-3">
           <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-black">
             <GoldBrandMark className="size-5" title="Cue" />
           </span>
           <h1 className="font-headline text-2xl text-brand-black md:text-3xl">{LIST_COPY.title}</h1>
         </div>
-        {phase === 'done' && (
-          <p className="font-body text-base text-brand-black" data-testid="list-summary">
+        {single && singleProduct && <ProductStrip product={singleProduct} />}
+        {phase === 'done' && !single && (
+          <p className="font-subhead text-lg font-semibold text-brand-black" data-testid="list-summary">
             {summaryLine(grouped)}
           </p>
         )}
         {phase === 'done' && myStores.status === 'ready' && (
-          <SaveListPanel items={saveItems} signedIn={myStores.signedIn} active={activeList} />
+          <div className="flex flex-wrap items-start gap-3" data-testid="list-actions">
+            {cart.addable > 0 && (
+              <button type="button" className={primaryBtn} disabled={cart.busy !== null} onClick={() => void cart.addAll()}>
+                {cart.busy === 'all' ? ITEM_COPY.adding : ITEM_COPY.addAll(cart.addable)}
+              </button>
+            )}
+            <div className="min-w-0 flex-1 basis-60">
+              <SaveListPanel items={saveItems} signedIn={myStores.signedIn} active={activeList} />
+            </div>
+            <p
+              role="status"
+              aria-live="polite"
+              className={cn('basis-full font-body text-sm', cart.message?.kind === 'error' ? 'text-red-700' : 'text-charcoal-soft')}
+            >
+              {cart.message?.where === 'top' ? cart.message.text : ''}
+            </p>
+          </div>
         )}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-body text-sm text-charcoal-soft">
           {storeNames && <span>{LIST_COPY.myStores(storeNames)}</span>}
@@ -289,7 +579,7 @@ export function ShopMyList() {
       {myStores.status === 'ready' && myStores.stores.length === 0 && phase !== 'fallback' && (
         <section
           aria-labelledby="list-no-stores"
-          className="flex flex-col items-start gap-2 rounded-2xl bg-white p-4 ring-1 ring-charcoal/10 sm:flex-row sm:items-center sm:justify-between"
+          className="flex max-w-3xl flex-col items-start gap-2 rounded-2xl bg-white p-4 ring-1 ring-charcoal/10 sm:flex-row sm:items-center sm:justify-between"
         >
           <div>
             <h2 id="list-no-stores" className="font-subhead text-base font-semibold text-brand-black">
@@ -305,59 +595,12 @@ export function ShopMyList() {
 
       {phase === 'fallback' && reason && <FallbackState reason={reason} lines={checked} onRetry={() => start(lines, storeIds)} />}
 
+      {/* From 1024px: the results on the left, the map sticky on the right. */}
       {phase !== 'fallback' && (
-        <>
-          {grouped.stores.length > 0 && (
-            <Group id="stores" title={GROUP_COPY.stores} count={grouped.stores.reduce((n, s) => n + s.items.length, 0)}>
-              <p className="font-body text-xs text-charcoal-soft">{ITEM_COPY.stockNote}</p>
-              {grouped.stores.map(({ storeId, items }) => (
-                <StoreBlock key={storeId} store={storeById.get(storeId) ?? null} items={items} onSwap={swap} />
-              ))}
-            </Group>
-          )}
-          {grouped.ships.length > 0 && (
-            <ShipsGroup
-              items={grouped.ships}
-              signedIn={myStores.signedIn}
-              variantPicks={variantPicks}
-              onVariant={(productId, variantId) => setVariantPicks((v) => ({ ...v, [productId]: variantId }))}
-              onSwap={swap}
-            />
-          )}
-          {grouped.near.length > 0 && (
-            <Group id="near" title={GROUP_COPY.near} count={grouped.near.length}>
-              <ul className="flex flex-col divide-y divide-charcoal/10">
-                {grouped.near.map((item) => (
-                  <li key={item.row.index} className="py-3">
-                    <ItemLine item={item} onSwap={swap}>
-                      <NearDetails product={item.product} />
-                    </ItemLine>
-                  </li>
-                ))}
-              </ul>
-            </Group>
-          )}
-          {grouped.open.length > 0 && (
-            <Group id="open" title={GROUP_COPY.open} count={grouped.open.length}>
-              <ul className="flex flex-col divide-y divide-charcoal/10">
-                {grouped.open.map((row) => (
-                  <li key={row.index} className="py-3" data-testid="still-open-row">
-                    <OpenRow
-                      row={row}
-                      skipped={skipped.has(row.index)}
-                      noStores={myStores.stores.length === 0}
-                      onPick={(i) => pick(row, i)}
-                      onSkip={() => skip(row)}
-                      onRemove={() => remove(row)}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </Group>
-          )}
-          {checking && done < total && <LoadingRows count={Math.min(total - done, 4)} />}
-          {(phase === 'done' || checking) && <p className="font-body text-xs text-charcoal-soft">{LIST_COPY.aiNote}</p>}
-        </>
+        <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+          <div className="min-w-0 lg:col-span-7">{results}</div>
+          {twoCol && <div className="sticky top-24 min-w-0 lg:col-span-5">{map}</div>}
+        </div>
       )}
     </div>
   )
@@ -365,7 +608,7 @@ export function ShopMyList() {
 
 function EmptyState() {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-2xl bg-white p-6 ring-1 ring-charcoal/10">
+    <div className="flex max-w-3xl flex-col items-start gap-3 rounded-2xl bg-white p-6 ring-1 ring-charcoal/10">
       <h1 className="font-headline text-2xl text-brand-black">{LIST_STATES.emptyTitle}</h1>
       <p className="font-body text-base text-charcoal-soft">{LIST_STATES.emptyBody}</p>
       <Link href="/marketplace#shop-list" className={primaryBtn}>
@@ -377,7 +620,7 @@ function EmptyState() {
 
 function FallbackState({ reason, lines, onRetry }: { reason: ListFallback; lines: readonly string[]; onRetry: () => void }) {
   return (
-    <section className="flex flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-charcoal/10" data-testid="list-fallback" data-reason={reason}>
+    <section className="flex max-w-3xl flex-col gap-4 rounded-2xl bg-white p-5 ring-1 ring-charcoal/10" data-testid="list-fallback" data-reason={reason}>
       <p className="font-body text-base text-brand-black">
         {reason === 'limited' ? LIST_STATES.limited : reason === 'off' ? LIST_STATES.off : LIST_STATES.error}
       </p>
@@ -421,8 +664,33 @@ function LoadingRows({ count }: { count: number }) {
   )
 }
 
-/** A group: open on load, and it folds away on a phone. */
-function Group({ id, title, count, header, children }: { id: string; title: string; count: number; header?: React.ReactNode; children: React.ReactNode }) {
+/**
+ * A group: open on load, and it folds away on a phone. Bare (a one-item
+ * list, 407): no heading, just the rows.
+ */
+function Group({
+  id,
+  title,
+  count,
+  header,
+  bare = false,
+  children,
+}: {
+  id: string
+  title: string
+  count: number
+  header?: React.ReactNode
+  bare?: boolean
+  children: React.ReactNode
+}) {
+  if (bare) {
+    return (
+      <div className="flex flex-col gap-3" data-testid={`group-${id}`}>
+        {header}
+        {children}
+      </div>
+    )
+  }
   return (
     <details open className="group rounded-2xl bg-white ring-1 ring-charcoal/10" data-testid={`group-${id}`}>
       <summary className={cn('flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-4 py-3', focusRing)}>
@@ -441,18 +709,37 @@ function Group({ id, title, count, header, children }: { id: string; title: stri
   )
 }
 
-function Thumb({ product }: { product: ListProduct }) {
+function Thumb({ product, size = 56 }: { product: ListProduct; size?: 56 | 80 }) {
+  const cls = size === 80 ? 'size-20' : 'size-14'
   return product.imageUrl ? (
     <Image
       src={product.imageUrl}
       alt=""
-      width={56}
-      height={56}
+      width={size}
+      height={size}
       unoptimized
-      className="size-14 shrink-0 rounded-lg bg-cream object-cover"
+      className={cn(cls, 'shrink-0 rounded-lg bg-cream object-cover')}
     />
   ) : (
-    <div className="size-14 shrink-0 rounded-lg bg-cream" aria-hidden="true" />
+    <div className={cn(cls, 'shrink-0 rounded-lg bg-cream')} aria-hidden="true" />
+  )
+}
+
+/** A one-item list's product, above its stores (407). */
+function ProductStrip({ product }: { product: ListProduct }) {
+  const price = listPriceText(product)
+  return (
+    <div className="flex items-center gap-4 rounded-2xl bg-white p-3 ring-1 ring-charcoal/10" data-testid="list-product-strip">
+      <Thumb product={product} size={80} />
+      <div className="min-w-0 flex-1">
+        <p className="font-body text-xs font-semibold uppercase tracking-wide text-charcoal-soft">{LIST_COPY.showing}</p>
+        <Link href={productHref(product.slug)} className={cn('font-subhead text-lg font-semibold text-brand-black hover:text-amber', focusRing)}>
+          {product.name}
+        </Link>
+        {product.brand && <p className="font-body text-sm text-charcoal-soft">{product.brand}</p>}
+      </div>
+      {price && <p className="shrink-0 font-body text-base font-semibold text-brand-black tabular-nums">{price}</p>}
+    </div>
   )
 }
 
@@ -487,12 +774,26 @@ function ItemLine({ item, onSwap, children }: { item: PlacedItem; onSwap: (row: 
   )
 }
 
-function StoreBlock({ store, items, onSwap }: { store: MyStore | null; items: PlacedItem[]; onSwap: (row: ListRow) => void }) {
+function StoreBlock({
+  store,
+  items,
+  onSwap,
+  reported,
+  sends,
+  onReport,
+}: {
+  store: MyStore | null
+  items: PlacedItem[]
+  onSwap: (row: ListRow) => void
+  reported: Record<string, string>
+  sends: Record<string, SendState>
+  onReport: (stockistId: string) => void
+}) {
   const href = store
     ? directionsUrl({ name: store.name, street: store.address, city: store.city, state: store.state, lat: store.lat, lng: store.lng })
     : null
   return (
-    <div className="rounded-xl ring-1 ring-charcoal/10" data-testid="store-block">
+    <div className="rounded-xl bg-white ring-1 ring-charcoal/10" data-testid="store-block">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-charcoal/10 px-3 py-2">
         <p className="flex items-center gap-2 font-subhead text-base font-semibold text-brand-black">
           <Store className="size-4 text-amber" aria-hidden="true" />
@@ -506,22 +807,46 @@ function StoreBlock({ store, items, onSwap }: { store: MyStore | null; items: Pl
       </div>
       <ul className="flex flex-col divide-y divide-charcoal/10 px-3">
         {items.map((item) => {
-          const tag = bestTag(item.product)
-          const updated = tag?.kind === 'in_your_stores' ? tag.brandUpdatedAt : null
           const p = item.product
-          const price =
-            p.lowCents !== null && p.highCents !== null
-              ? rangeText(p.lowCents, p.highCents)
-              : p.priceCents !== null
-                ? sellerPrice(p.priceCents)
-                : null
+          const tag = bestTag(p)
+          const t = tag?.kind === 'in_your_stores' ? tag : null
+          const stockistId = t?.stockistId ?? null
+          const reportedAt = (stockistId ? reported[stockistId] : undefined) ?? t?.reportedAt ?? null
+          const fresh = freshnessLine({ brandUpdatedAt: t?.brandUpdatedAt ?? null, reportedAt })
+          const warn = fresh.kind !== 'current'
+          const send = stockistId ? sends[stockistId] : undefined
+          const price = listPriceText(p)
           return (
-            <li key={item.row.index} className="py-3">
+            <li key={item.row.index} className="py-3" data-testid="store-row" data-freshness={fresh.kind}>
               <ItemLine item={item} onSwap={onSwap}>
-                <p className="font-body text-xs text-charcoal-soft">
-                  {updated ? ITEM_COPY.reported(shortDate(updated)) : ITEM_COPY.reportedNoDate}
+                <p className={cn('inline-flex items-center gap-1 font-body text-xs', warn ? 'font-semibold text-amber' : 'text-charcoal-soft')}>
+                  {warn && <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />}
+                  {fresh.text}
                 </p>
                 {price && <p className="font-body text-sm text-brand-black">{price}</p>}
+                {stockistId && send === 'done' ? (
+                  <p role="status" className="font-body text-xs text-charcoal-soft">
+                    {reportThanks(p.brand ?? p.name)}
+                  </p>
+                ) : (
+                  stockistId &&
+                  reportedAt === null && (
+                    <button
+                      type="button"
+                      className={cn(reportBtn, 'self-start')}
+                      disabled={send === 'sending'}
+                      onClick={() => onReport(stockistId)}
+                      aria-label={`${ITEM_COPY.notThere}: ${p.name}${store ? `, ${store.name}` : ''}`}
+                    >
+                      {send === 'sending' ? ITEM_COPY.sending : ITEM_COPY.notThere}
+                    </button>
+                  )
+                )}
+                {send === 'failed' && (
+                  <p role="alert" className="font-body text-xs text-red-700">
+                    {ITEM_COPY.reportFailed}
+                  </p>
+                )}
               </ItemLine>
             </li>
           )
@@ -531,65 +856,62 @@ function StoreBlock({ store, items, onSwap }: { store: MyStore | null; items: Pl
   )
 }
 
+/** One Near You shop and the list items it has (407). */
+function NearStopBlock({ stop, onSwap }: { stop: NearStop; onSwap: (row: ListRow) => void }) {
+  const hours = stop.shop.hours ? isOpenNow(stop.shop.hours).label : null
+  return (
+    <div className="rounded-xl bg-white ring-1 ring-charcoal/10" data-testid="near-stop">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-charcoal/10 px-3 py-2">
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 font-subhead text-base font-semibold text-brand-black">
+            <MapPin className="size-4 text-amber" aria-hidden="true" />
+            {stop.shop.name}
+          </p>
+          <p className="font-body text-xs text-charcoal-soft">
+            {[ITEM_COPY.pickupAtShop, stop.miles !== null ? distanceLabel(stop.miles) : null, hours].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+        <Link href={stop.shop.href} className={linkCls}>
+          {ITEM_COPY.visitShop}
+        </Link>
+      </div>
+      <ul className="flex flex-col divide-y divide-charcoal/10 px-3">
+        {stop.items.map((item) => (
+          <li key={item.row.index} className="py-3">
+            <ItemLine item={item} onSwap={onSwap}>
+              <p className="font-body text-xs text-charcoal-soft">{ITEM_COPY.seePrice}</p>
+            </ItemLine>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 function ShipsGroup({
   items,
-  signedIn,
+  cart,
+  bare,
   variantPicks,
   onVariant,
   onSwap,
 }: {
   items: PlacedItem[]
-  signedIn: boolean
+  cart: ListCart
+  bare: boolean
   variantPicks: Record<string, string>
   onVariant: (productId: string, variantId: string) => void
   onSwap: (row: ListRow) => void
 }) {
-  const [busy, setBusy] = useState<string | null>(null)
-  const [added, setAdded] = useState<ReadonlySet<string>>(new Set())
-  const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
-
-  const addOne = async (product: ListProduct) => {
-    const v = chosenVariant(product, variantPicks[product.id])
-    if (!v) return
-    setBusy(product.id)
-    setMessage(null)
-    const r = await addVariant(v.id, signedIn, ITEM_COPY.failed)
-    setBusy(null)
-    if (r.ok) {
-      setAdded((s) => new Set(s).add(v.id))
-      setMessage({ kind: 'ok', text: r.lowered ? ITEM_COPY.lowered(r.quantity) : ITEM_COPY.addedAll(1) })
-    } else setMessage({ kind: 'error', text: r.message })
-  }
-
-  const addAll = async () => {
-    setBusy('all')
-    setMessage(null)
-    let ok = 0
-    let failed = 0
-    for (const { product } of items) {
-      const v = chosenVariant(product, variantPicks[product.id])
-      if (!v) {
-        failed += 1
-        continue
-      }
-      // One at a time, so a guest cart's line count stays right.
-      const r = await addVariant(v.id, signedIn, ITEM_COPY.failed)
-      if (r.ok) {
-        ok += 1
-        setAdded((s) => new Set(s).add(v.id))
-      } else failed += 1
-    }
-    setBusy(null)
-    setMessage(failed ? { kind: 'error', text: ITEM_COPY.someFailed } : { kind: 'ok', text: ITEM_COPY.addedAll(ok) })
-  }
-
   const subtotal = shipsSubtotal(items, variantPicks)
+  const { busy, added, message } = cart
 
   return (
     <Group
       id="ships"
       title={GROUP_COPY.ships}
       count={items.length}
+      bare={bare}
       header={<p className="font-body text-sm text-charcoal-soft">{shipsHeader(items)}</p>}
     >
       <ul className="flex flex-col divide-y divide-charcoal/10">
@@ -621,12 +943,7 @@ function ShipsGroup({
                       </select>
                     </label>
                   )}
-                  <button
-                    type="button"
-                    className={primaryBtn}
-                    disabled={!v || busy !== null}
-                    onClick={() => void addOne(p)}
-                  >
+                  <button type="button" className={primaryBtn} disabled={!v || busy !== null} onClick={() => void cart.addOne(p)}>
                     {busy === p.id ? ITEM_COPY.adding : v && added.has(v.id) ? ITEM_COPY.inCart : ITEM_COPY.addToCart}
                   </button>
                 </div>
@@ -640,45 +957,14 @@ function ShipsGroup({
         <p className="font-body text-base text-brand-black">
           {ITEM_COPY.subtotal} <span className="font-semibold tabular-nums">{sellerPrice(subtotal)}</span>
         </p>
-        <div className="flex flex-wrap items-center gap-2">
-          <Link href={CART_PATH} className={linkCls}>
-            {ITEM_COPY.viewCart}
-          </Link>
-          <button type="button" className={primaryBtn} disabled={busy !== null} onClick={() => void addAll()}>
-            {busy === 'all' ? ITEM_COPY.adding : ITEM_COPY.addAll}
-          </button>
-        </div>
+        <Link href={CART_PATH} className={linkCls}>
+          {ITEM_COPY.viewCart}
+        </Link>
       </div>
       <p role="status" aria-live="polite" className={cn('font-body text-sm', message?.kind === 'error' ? 'text-red-700' : 'text-charcoal-soft')}>
-        {message?.text ?? ''}
+        {message?.where === 'ships' ? message.text : ''}
       </p>
     </Group>
-  )
-}
-
-function NearDetails({ product }: { product: ListProduct }) {
-  const tag = bestTag(product)
-  const miles = tag?.kind === 'near_you' ? tag.miles : null
-  const hours = product.shop?.hours ? isOpenNow(product.shop.hours).label : null
-  return (
-    <div className="flex flex-col gap-0.5 font-body text-sm text-charcoal-soft">
-      {product.shop && (
-        <p className="flex flex-wrap items-center gap-x-2">
-          <MapPin className="size-4 text-amber" aria-hidden="true" />
-          <span className="text-brand-black">{ITEM_COPY.pickupFrom(product.shop.name)}</span>
-          {miles !== null && <span>· {distanceLabel(miles)}</span>}
-        </p>
-      )}
-      {hours && <p>{hours}</p>}
-      <p className="flex flex-wrap items-center gap-x-3">
-        <span>{ITEM_COPY.seePrice}</span>
-        {product.shop && (
-          <Link href={product.shop.href} className={linkCls}>
-            {ITEM_COPY.visitShop}
-          </Link>
-        )}
-      </p>
-    </div>
   )
 }
 
@@ -698,7 +984,7 @@ function OpenRow({
   onRemove: () => void
 }) {
   const removeBtn = (
-    <button type="button" className={smallBtn} onClick={onRemove}>
+    <button type="button" className={amberBtn} onClick={onRemove}>
       {OPEN_COPY.remove}
     </button>
   )
@@ -756,7 +1042,7 @@ function OpenRow({
         {OPEN_COPY.noMatch} {OPEN_COPY.noMatchNote}
       </p>
       <div className="flex flex-wrap gap-2">
-        <SuggestBrandButton department={null} departmentLabel={null} />
+        <SuggestBrandButton department={null} departmentLabel={null} tone="amber" />
         {removeBtn}
       </div>
     </div>

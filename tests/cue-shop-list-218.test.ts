@@ -174,10 +174,11 @@ describe('groupRows and the summary', () => {
     const c = groupCounts(g)
     expect(c).toEqual({ stores: 1, ships: 1, near: 0, open: 3 })
     expect(c.stores + c.ships + c.near + c.open).toBe(5)
-    expect(summaryLine(g)).toBe('1 at your stores · 1 ships to you · 3 still open')
+    // Ticket 407's wording: found of total, stops, ships.
+    expect(summaryLine(g)).toBe('2 of 5 Found · 1 Stop Near You · 1 Can Ship to You')
   })
 
-  it('a picked choice moves out of Still Open; a removed line drops out', () => {
+  it('a picked choice moves out of the open group; a removed line drops out', () => {
     const rows = fiveRows()
     const g = groupRows(rows, { 3: 0 }, new Set([4]), [STORE])
     const c = groupCounts(g)
@@ -358,8 +359,8 @@ describe('Shop My List copy', () => {
     )
     expect(OPEN_COPY.noMatch).toBe('We don’t have this one yet.')
     expect(OPEN_COPY.noMatchNote).toBe('Cue shows items from our listings.')
-    expect(ITEM_COPY.addAll).toBe('Add These to Cart')
-    expect(GROUP_COPY).toEqual({ stores: 'In Your Stores', ships: 'Ships to You', near: 'Near You', open: 'Still Open' })
+    expect(ITEM_COPY.addAll(3)).toBe('Add 3 to Cart')
+    expect(GROUP_COPY).toEqual({ stores: 'In Your Stores', ships: 'Ships to You', near: 'Near You', open: 'We Don’t Have These Yet' })
   })
 
   it('the page announces progress politely and keeps loading bars still under reduced motion', () => {
