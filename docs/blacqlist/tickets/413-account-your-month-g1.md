@@ -30,3 +30,12 @@
 
 - RLS tests pass.
 - e2e covers the tap, the record, and the switch hiding it.
+
+## Creative Notes (v2 review, 12-19)
+
+Source: Creative review notes, `creative-studio/projects/blacqlist-my-account/reviews/2026-12-19-r3-v2-notes-for-software.md` (12-19). Folded in as build requirements; DR-012/013/014 stay PROPOSED until Creative confirms.
+
+- **D4 The switch:** a real, focusable switch labelled "Progress and Stamps", on by default, with its state announced. No "Hide … Off" double negative.
+- **D4:** a new stamp is announced once, then never again.
+- **D3:** turning it off hides progress and stamps everywhere.
+- **Before build:** Creative's cultural check of "Your December" (Kwanzaa, 26 Dec–1 Jan) is underway. It covers stamps building up over those days, seven at once, the month closing on 1 Jan, kinara echoes, the Ujamaa reading and the wording. 413 waits for its rules file.

@@ -33,3 +33,11 @@ With `accountRefresh` on, active members get this order, built on `ForYouHome` a
 
 - e2e covers the order and a member with no saves.
 - With the flag off, the round 2 page is unchanged.
+
+## Creative Notes (v2 review, 12-19)
+
+Source: Creative review notes, `creative-studio/projects/blacqlist-my-account/reviews/2026-12-19-r3-v2-notes-for-software.md` (12-19). Folded in as build requirements; DR-012/013/014 stay PROPOSED until Creative confirms.
+
+- **E1:** fact cards print each place's own city, never a fixed city (the board showed East Point as "Atlanta").
+- **E2:** the bookmark never covers the fact label, and fact cards size to their content (the hours card was cut by 8px).
+- **E3:** with no photos, no grey icon tiles. Use `TypeLedFind` cards or a plain list.

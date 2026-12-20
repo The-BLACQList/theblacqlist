@@ -27,3 +27,11 @@ These are pure functions plus soft-failing reads, with unit tests. Nothing shows
    - A review to answer comes before a page step when the plan allows replies.
    - It runs under `accountRefresh`, not `habits`.
 4. **Cover photo read:** `cover_image_path` → `resolveCoverImage` for the chosen page (`pickPageId`).
+
+## Creative Notes (v2 review, 12-19)
+
+Source: Creative review notes, `creative-studio/projects/blacqlist-my-account/reviews/2026-12-19-r3-v2-notes-for-software.md` (12-19). Folded in as build requirements; DR-012/013/014 stay PROPOSED until Creative confirms.
+
+- **D1:** one weekly stat set per plan, worded one way everywhere. Only week-on-week numbers go under "This Week vs Last". Monthly counts (Posts This Month) and Next Payout sit outside that strip.
+- **Founder question still open:** which stats Free owners get. Until answered, Free shows reviews and posts only (plan default).
+- **D2 (proposed DR-013):** the Weekly Snapshot counts toward the 2-a-week alert cap, shared with member alerts for anyone who is both.
