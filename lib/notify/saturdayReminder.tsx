@@ -1,11 +1,10 @@
 import 'server-only'
 
-import { reminderSaturday, saturdayHours, hoursLabel } from '@/lib/account/saturday'
+import { reminderSaturday } from '@/lib/account/saturday'
+import { loadPlannerPlaces, parsePlanRow } from '@/lib/account/saturdayData'
+import { clock, restore, retime, routeUrl, travelLabel, type TimedStop } from '@/lib/account/saturdayPlanner'
 import type { sendEmail } from '@/lib/email/resend'
-import { SaturdayPlanEmail, saturdayPlanSubject } from '@/lib/email/templates/habit-alerts'
-import { parseWeeklyHours } from '@/lib/listings/hours'
-import { HOURS_OVERRIDE_COLUMNS, toHoursOverrides } from '@/lib/listings/hoursOverrides'
-import { buildEntityUrl } from '@/lib/listings/url'
+import { SaturdayPlanEmail, saturdayPlanSubject, type SaturdayEmailStop } from '@/lib/email/templates/habit-alerts'
 import { habitFooter, habitLink } from '@/lib/notify/footer'
 import type { ClaimResult } from '@/lib/notify/send'
 import { claimSend } from '@/lib/notify/send'
@@ -14,10 +13,11 @@ import type { createServiceClient } from '@/lib/supabase/server'
 
 // =============================================================================
 // Ticket 414: the Friday reminder for a Saturday plan. One email, Friday from
-// 6 PM in the member's zone, only when:
+// 6 PM in the member's zone, listing the day as planned (times, travel,
+// hours) with Open My Plan and the route. Only when:
 //   * their Your Saturday Plan switch is on (off until they turn it on),
-//   * they added a place to that Saturday (a Not This Week row sends nothing),
-//   * the place is still published,
+//   * they planned that Saturday (a Not This Week row sends nothing),
+//   * at least one of its places is still listed,
 //   * claimSend says yes: FEATURE_HABITS on, a working unsubscribe link, and
 //     under the 2-a-week alert cap, which this reminder counts toward.
 // The ref "saturday:<date>" holds it to once; the 7 PM and 8 PM runs only
@@ -39,19 +39,17 @@ export interface SaturdayPassResult {
   skipped?: 'read_failed'
 }
 
-interface PlanRow {
-  user_id: string
-  saturday: string
-  listing_id: string | null
-  listings: {
-    name: string
-    slug: string
-    entity_type: string
-    status: string
-    deleted_at: string | null
-    cities: { slug: string } | null
-    listing_details_business: { hours: unknown } | { hours: unknown }[] | null
-  } | null
+/** Where Open My Plan goes. */
+export const PLAN_PATH = '/account/saturday'
+
+/** The email's rows from the timed day. */
+export function emailStops(timed: readonly TimedStop[]): SaturdayEmailStop[] {
+  return timed.map((t) => ({
+    time: clock(t.starts),
+    name: t.place.name,
+    travel: t.travel ? travelLabel(t.travel) : null,
+    hours: t.hoursLine,
+  }))
 }
 
 export const saturdayRef = (saturday: string) => `saturday:${saturday}`
@@ -72,42 +70,38 @@ export async function runSaturdayReminders(
     if (prefError) return { ...result, skipped: 'read_failed' }
 
     // Only members for whom it is Friday, 6 to 9 PM, now.
-    const due = new Map<string, string>()
+    const due = new Map<string, { saturday: string; timezone: string | null }>()
     for (const p of (prefData ?? []) as unknown as { user_id: string; timezone: string | null }[]) {
       const saturday = reminderSaturday(now, p.timezone)
-      if (saturday) due.set(p.user_id, saturday)
+      if (saturday) due.set(p.user_id, { saturday, timezone: p.timezone })
     }
     if (due.size === 0) return result
 
     const { data: planData, error: planError } = await service
       .from('saturday_plans' as never)
-      .select(
-        'user_id, saturday, listing_id, listings(name, slug, entity_type, status, deleted_at, cities!listings_city_id_fkey(slug), listing_details_business(hours))'
-      )
+      .select('user_id, saturday, status, start_time, travel_mode, stops')
       .in('user_id', [...due.keys()])
-      .in('saturday', [...new Set(due.values())])
+      .in('saturday', [...new Set([...due.values()].map((d) => d.saturday))])
       .eq('status', 'planned')
     if (planError) return { ...result, skipped: 'read_failed' }
-    const plans = ((planData ?? []) as unknown as PlanRow[]).filter(
-      (r) => due.get(r.user_id) === r.saturday && r.listings && r.listings.status === 'published' && !r.listings.deleted_at
+    const plans = ((planData ?? []) as unknown as { user_id: string; saturday: string }[]).filter(
+      (r) => due.get(r.user_id)?.saturday === r.saturday
     )
     if (plans.length === 0) return result
 
-    // That Saturday's holiday or one-off hours, where the owner set them.
-    const overrides = new Map<string, ReturnType<typeof toHoursOverrides>[number]>()
-    const { data: overrideData } = await service
-      .from('listing_hours_overrides')
-      .select(`listing_id, ${HOURS_OVERRIDE_COLUMNS}` as never)
-      .in('listing_id', [...new Set(plans.map((p) => p.listing_id!))])
-      .in('date', [...new Set(plans.map((p) => p.saturday))])
-    for (const o of (overrideData ?? []) as unknown as { listing_id: string; date: string }[]) {
-      const parsed = toHoursOverrides([o])[0]
-      if (parsed) overrides.set(`${o.listing_id}:${o.date}`, parsed)
-    }
-
     for (const plan of plans) {
       if (result.sent >= deps.budget) break
-      const listing = plan.listings!
+      const row = parsePlanRow(plan)
+      if (!row || row.status !== 'planned' || row.stops.length === 0) continue
+      // The day as the planner shows it: listed places only, that Saturday's hours.
+      const places = await loadPlannerPlaces(service, row.stops.map((s) => s.id), {
+        saturday: plan.saturday,
+        timezone: due.get(plan.user_id)?.timezone ?? null,
+      })
+      const opts = { start: row.start, mode: row.mode }
+      const timed = retime(restore(row.stops, places, opts), places, opts)
+      if (timed.length === 0) continue
+
       const footer = habitFooter(plan.user_id, SATURDAY_KIND)
       if (!footer) continue
       const address = await deps.emailOf(service, plan.user_id).catch(() => null)
@@ -120,20 +114,14 @@ export async function runSaturdayReminders(
         result.held[claim] = (result.held[claim] ?? 0) + 1
         continue
       }
-      const details = listing.listing_details_business
-      const day = saturdayHours(
-        parseWeeklyHours((Array.isArray(details) ? details[0]?.hours : details?.hours) ?? null),
-        overrides.get(`${plan.listing_id}:${plan.saturday}`) ?? null
-      )
-      const href = buildEntityUrl(listing.entity_type, listing.cities?.slug, listing.slug)
       await deps.send({
         to: address,
-        subject: saturdayPlanSubject(listing.name),
+        subject: saturdayPlanSubject(timed[0]!.place.name, timed.length),
         react: (
           <SaturdayPlanEmail
-            placeName={listing.name}
-            hours={day ? hoursLabel(day) : null}
-            buttonUrl={habitLink(href, SATURDAY_KIND)}
+            stops={emailStops(timed)}
+            planUrl={habitLink(PLAN_PATH, SATURDAY_KIND)}
+            routeUrl={routeUrl(timed.map((t) => t.place), row.mode)}
             footer={footer}
           />
         ),

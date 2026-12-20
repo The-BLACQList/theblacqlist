@@ -58,12 +58,16 @@ export const HABIT_PREVIEWS: { key: string; subject: string; email: ReactElement
   },
   {
     key: 'saturday-plan',
-    subject: saturdayPlanSubject('Kiln & Clay Studio'),
+    subject: saturdayPlanSubject('Morning Ritual Coffee', 3),
     email: (
       <SaturdayPlanEmail
-        placeName="Kiln & Clay Studio"
-        hours="Open 10 AM to 4 PM"
-        buttonUrl={`${SITE}/atlanta/business/kiln-and-clay-studio`}
+        stops={[
+          { time: '10:00 AM', name: 'Morning Ritual Coffee', travel: null, hours: 'Open 7 AM to 3 PM' },
+          { time: '11:05 AM', name: 'Kiln & Clay Studio', travel: 'About 12 min drive · 4.1 mi', hours: 'Open 10 AM to 4 PM' },
+          { time: '12:30 PM', name: 'Sweet Auburn Bakery', travel: 'About 10 min drive · 3.2 mi', hours: 'Hours Not Listed · Check Before You Go' },
+        ]}
+        planUrl={`${SITE}/account/saturday`}
+        routeUrl="https://www.google.com/maps/dir/?api=1"
         footer={footer('saturday_plan')}
       />
     ),

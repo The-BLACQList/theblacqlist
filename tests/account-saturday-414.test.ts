@@ -430,26 +430,34 @@ const FRI_630 = nyAt('2026-12-18', '18:30')
 const planRow = (over: Record<string, unknown> = {}) => ({
   user_id: USER,
   saturday: SAT,
-  listing_id: KILN,
-  listings: {
-    name: 'Kiln & Clay Studio',
-    slug: 'kiln-clay',
-    entity_type: 'business',
-    status: 'published',
-    deleted_at: null,
-    cities: { slug: 'atlanta' },
-    listing_details_business: { hours: week() },
-  },
+  status: 'planned',
+  start_time: '10:00:00',
+  travel_mode: 'drive',
+  stops: [{ listing_id: KILN, starts: '10:00', minutes: 60, kind: 'place' }],
   ...over,
 })
 
-function notifyWorld(opts: { saturdayPrefs?: unknown[]; saturdayError?: boolean; plans?: unknown[]; posts?: unknown[] }) {
+/** Kiln & Clay as the planner reads it (listings, details, category). */
+const kilnRow = {
+  id: KILN,
+  name: 'Kiln & Clay Studio',
+  slug: 'kiln-clay',
+  entity_type: 'business',
+  cover_image_path: null,
+  location_type: 'physical',
+  categories: { name: 'Museums & Galleries', parent_id: null },
+  cities: { name: 'Atlanta', slug: 'atlanta' },
+  listing_details_business: { hours: week(), lat: 33.75, lng: -84.39, address_line_1: '1 Main St', city_text: 'Atlanta', state: 'GA', zip: '30303' },
+}
+
+function notifyWorld(opts: { saturdayPrefs?: unknown[]; saturdayError?: boolean; plans?: unknown[]; posts?: unknown[]; listings?: unknown[] }) {
   return fakeService({
     answer: (q: FakeQuery): Answer | undefined => {
       if (q.table === 'notification_prefs' && q.cols?.includes('list_alerts')) return { data: [{ user_id: USER, timezone: NY, list_alerts: true }] }
       if (q.table === 'notification_prefs')
         return opts.saturdayError ? { error: { message: 'column saturday_plan does not exist' } } : { data: opts.saturdayPrefs ?? [{ user_id: USER, timezone: NY }] }
       if (q.table === 'saturday_plans') return { data: opts.plans ?? [planRow()] }
+      if (q.table === 'listings' && q.cols?.startsWith('id, name, slug')) return { data: opts.listings ?? [kilnRow] }
       if (q.table === 'listing_posts' && q.cols === 'listing_id') return { data: opts.posts?.length ? [{ listing_id: LOOM }] : [] }
       if (q.table === 'listing_posts') return { data: opts.posts ?? [] }
       if (q.table === 'saves') return { data: opts.posts?.length ? [{ user_id: USER, listing_id: LOOM }] : [] }
@@ -535,8 +543,8 @@ describe('the Friday reminder', () => {
   })
 
   it('sends nothing for a place that left the site', async () => {
-    const gone = planRow({ listings: { ...planRow().listings, status: 'unpublished' } })
-    await runNotifyJob(notifyWorld({ plans: [gone] }).client as never, FRI_630, deps)
+    // Unpublished or deleted: the planner's listings read (published only) comes back empty.
+    await runNotifyJob(notifyWorld({ listings: [] }).client as never, FRI_630, deps)
     expect(claimSend).not.toHaveBeenCalled()
   })
 

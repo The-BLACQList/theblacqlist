@@ -151,34 +151,78 @@ export function BusinessRepliedEmail({
 // ─── Your Saturday Plan (ticket 414) ────────────────────────────────────────
 // GATE-COMMS: draft copy, for the founder's OK before FEATURE_HABITS goes on.
 
-export const saturdayPlanSubject = (placeName: string) => `Tomorrow: ${placeName}`
+/** One stop as the email lists it. */
+export interface SaturdayEmailStop {
+  /** "10:00 AM" */
+  time: string
+  name: string
+  /** "About 12 min drive · 4.1 mi" from the stop before; null on the first. */
+  travel: string | null
+  /** "Open 10 AM to 4 PM", "Hours Not Listed · Check Before You Go". */
+  hours: string
+}
 
+/** "Tomorrow: Portrait Coffee", or "Tomorrow: Portrait Coffee and 2 More Stops". */
+export function saturdayPlanSubject(firstName: string, stops = 1): string {
+  const more = stops - 1
+  return more > 0 ? `Tomorrow: ${firstName} and ${more} More ${more === 1 ? 'Stop' : 'Stops'}` : `Tomorrow: ${firstName}`
+}
+
+/**
+ * Ticket 414: the Friday reminder for a planned Saturday. The day as planned:
+ * each stop's time, the travel before it and its hours, then Open My Plan and
+ * the route. GATE-COMMS: draft copy for the founder.
+ */
 export function SaturdayPlanEmail({
-  placeName,
-  hours,
-  buttonUrl,
+  stops,
+  planUrl,
+  routeUrl,
   footer,
 }: {
-  placeName: string
-  /** "Open 10 AM to 4 PM", or null when the place has no hours for that day. */
-  hours: string | null
-  buttonUrl: string
+  stops: readonly SaturdayEmailStop[]
+  planUrl: string
+  /** Google Maps with every stop, or null when the places have no map points. */
+  routeUrl: string | null
   footer: HabitFooter
 }) {
+  const first = stops[0]
+  const heading = first ? `Tomorrow Starts at ${first.time}` : 'Your Saturday Plan'
+  const names = stops.map((s) => s.name)
   return (
     <HabitLayout
-      preview={`Your Saturday plan: ${placeName}${hours ? `, ${hours.replace(/^Open/, 'open')}` : ''}.`}
+      preview={`Your Saturday: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}.`}
       eyebrow="Your Saturday Plan"
-      heading={`Tomorrow: ${placeName}`}
-      buttonLabel="See Their Page"
-      buttonUrl={buttonUrl}
+      heading={heading}
+      buttonLabel="Open My Plan"
+      buttonUrl={planUrl}
       footer={footer}
     >
-      <P>You planned Saturday at {placeName}.{hours ? ` ${hours} tomorrow.` : ''}</P>
-      <P>This is the only reminder we&apos;ll send for it. Your plan stays private.</P>
+      {stops.map((s, i) => (
+        <Section key={`${i}:${s.name}`} style={stopRow}>
+          {s.travel && <Text style={travelStyle}>{s.travel}</Text>}
+          <Text style={stopLine}>
+            <span style={stopTime}>{s.time}</span> {s.name}
+          </Text>
+          <Text style={stopHours}>{s.hours}</Text>
+        </Section>
+      ))}
+      {routeUrl && (
+        <P>
+          <a href={routeUrl} style={link}>
+            Open Route in Google Maps
+          </a>
+        </P>
+      )}
+      <P>Travel times are estimates. This is the only reminder we&apos;ll send for it. Your plan stays private.</P>
     </HabitLayout>
   )
 }
+
+const stopRow: React.CSSProperties = { borderLeft: '2px solid #E7E6EB', margin: '0 0 12px', padding: '0 0 0 12px' }
+const travelStyle: React.CSSProperties = { color: '#595758', fontSize: '13px', lineHeight: '18px', margin: '0 0 4px' }
+const stopLine: React.CSSProperties = { color: '#000000', fontSize: '16px', fontWeight: '600', lineHeight: '22px', margin: 0 }
+const stopTime: React.CSSProperties = { color: '#595758', fontWeight: '600', marginRight: '6px' }
+const stopHours: React.CSSProperties = { color: '#595758', fontSize: '14px', lineHeight: '20px', margin: '2px 0 0' }
 
 // ─── Styles ─────────────────────────────────────────────────────────────────
 
