@@ -5,7 +5,9 @@ interface Props {
   className?: string
 }
 
-const STATUS_MAP: Record<string, { label: string; className: string }> = {
+// Exported for the signed-in kit's StatusPill (ticket 417), which draws this
+// look until FEATURE_SIGNED_IN_REFRESH is on.
+export const ADMIN_STATUS: Record<string, { label: string; className: string }> = {
   // Listing statuses
   pending: { label: 'Pending', className: 'bg-amber-50 text-amber-700 border-amber-200' },
   published: { label: 'Published', className: 'bg-green-50 text-green-700 border-green-200' },
@@ -49,7 +51,7 @@ const STATUS_MAP: Record<string, { label: string; className: string }> = {
 }
 
 export function AdminStatusBadge({ status, className }: Props) {
-  const config = STATUS_MAP[status] ?? {
+  const config = ADMIN_STATUS[status] ?? {
     label: status,
     className: 'bg-charcoal/5 text-charcoal-soft border-charcoal/15',
   }

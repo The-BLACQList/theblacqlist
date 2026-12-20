@@ -1,5 +1,7 @@
 # BLACQList Page Design System
 
+> **Retired, 2026-12-20 (ticket 417).** Kept for history only. Parts of it are out of date (for example Amber `#E2A428` and "Images Are Mandatory"). For colour, type and imagery use the brand canon (`blacqlist-brand-refresh/09-color-system.md`, `10-typography-system.md` and the imagery canon). For signed-in pages, use the kit in `components/signed-in/kit/`, shown at `/account/look-preview`, and the build rules in `docs/blacqlist/product/signed-in-refresh-plan.md`.
+
 **Last updated:** 2026-05-07
 **Status:** Design direction — source of truth for BLACQList Page visual implementation
 **Owner:** Design / Frontend Architecture
