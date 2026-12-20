@@ -1,6 +1,6 @@
 # Ticket 413: Your {Month}, Private Progress (G1)
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Not started
+**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
 **Depends on:** 385, 409.
 **Branch:** main.
 **Gates:** **GATE-DATA:** a new table and a profile column. Migration to staging with the PR; to prod only on the founder's OK.
@@ -19,6 +19,16 @@
    - Closes quietly at 00:00 on the 1st (December: 00:00 on 2 Jan, rule R4), and untried picks drop out. A close never sends anything.
    - Starts after the member's first Thursday.
 3. **Hide Progress and Stamps:** a 44px switch in Settings, Privacy (`profiles.hide_progress`). It hides the record and the stamps, and stops anything being sent about them.
+
+## As Built (12-20)
+
+- **Picks are kept.** The weekly cover pick wasn't stored anywhere, so the page keeps it after rendering (`pick_visits.picked_at`, service client, as `bumpVisit` does). Been There sets `tapped_at`, and tapping again clears it. Rows can't be deleted; a row goes when its member or its place goes (CASCADE).
+- **One row a week.** If the cover changed mid-week, the tried row wins; otherwise this week's shown pick.
+- **Where Been There shows:** on the Found for You hero and on the record only, not on More Finds, so there's one stamp a week.
+- **Which month:** a tried pick sits in the month it was tried; an untried one in its pick date's month. "Your Pick, Dec 3" is that week's Thursday.
+- **Off:** when the switch is off, before the first Thursday, or when any read fails, there's no record, no hero button and nothing kept.
+- **Placement (founder 12-20):** Your {Month} sits between the Found for You hero and More Finds, on the member page and the owner page alike.
+- **Migration:** `20270114000000_pick_visits.sql`. Members can read and add their own rows and update `tapped_at` only. No delete.
 
 ## Rules
 

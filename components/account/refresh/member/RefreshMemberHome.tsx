@@ -13,8 +13,9 @@ import { MemberFooter } from '@/components/account/refresh/member/MemberFooter'
 import { MoreFinds } from '@/components/account/refresh/member/MoreFinds'
 import { NewMemberHome } from '@/components/account/refresh/member/NewMemberHome'
 import { PickUpSquares } from '@/components/account/refresh/member/PickUpSquares'
+import { YourMonth } from '@/components/account/refresh/member/YourMonth'
 import { dayOf, greetingDate, greetingLine } from '@/lib/account/greeting'
-import { interestsKey, lookedFor, picksFor, placesFor, weekFor } from '@/lib/account/forYouReads'
+import { interestsKey, lookedFor, monthFor, picksFor, placesFor, weekFor } from '@/lib/account/forYouReads'
 import { memberHome, memberSavedIds, memberTimezone } from '@/lib/account/memberReads'
 import { TUNE_UNTIL } from '@/lib/account/picks'
 import {
@@ -27,6 +28,7 @@ import {
   type SideItem,
 } from '@/lib/account/refresh/member'
 import { bumpVisit } from '@/lib/account/sinceLastCameData'
+import { keepPick } from '@/lib/account/yourMonthData'
 import { WEEK_CARD_LABEL } from '@/lib/account/yourWeek'
 import { createServiceClient, type createClient } from '@/lib/supabase/server'
 
@@ -46,8 +48,8 @@ interface Reads {
  *   Tune Your Picks (under 3 interests) · Pick Up Where You Left Off as
  *   squares · This Week Near You · Your Account rows · footer.
  * Built on the round 2 reads (forYouReads), each block behind its own
- * Suspense boundary. 413 (Your {Month}) and 414 (Plan Your Saturday) fill in
- * below Pick Up later.
+ * Suspense boundary. 413: Your {Month} between the hero and More Finds
+ * (founder 12-20), and Been There on the hero. 414 (Plan Your Saturday) fills in later.
  * Ticket 410: a member with no home place and no saves gets NewMemberHome
  * instead, until a city is saved.
  */
@@ -152,13 +154,20 @@ export async function MemberNoteIsland(reads: Reads) {
 }
 
 export async function FindsIsland({ now, ...reads }: Reads & { now: Date }) {
-  const [picks, { side }] = await Promise.all([
-    picksFor(reads.supabase, reads.userId, interestsKey(reads.interests)),
+  const key = interestsKey(reads.interests)
+  const [picks, { side }, month] = await Promise.all([
+    picksFor(reads.supabase, reads.userId, key),
     sideFor(reads),
+    monthFor(reads.supabase, reads.userId, key),
   ])
   // Your Places reads Since You Last Came, so this block moves the visit
   // window on after the response, as YourPlacesIsland did (388).
   after(() => bumpVisit(createServiceClient(), reads.userId))
+  // 413: keep this week's pick for Your {Month}, once, unless G1 is off.
+  const cover = picks.cover
+  if (month.on && cover && !month.currentKept) {
+    after(() => keepPick(createServiceClient(), reads.userId, cover.listingId, month.pickWeek))
+  }
   // R06: each photo once, in page order: the hero, beside it, then More Finds.
   const seen = new Set<string>()
   const hero = onePhotoEach(picks.cover ? [picks.cover] : [], seen)
@@ -166,7 +175,13 @@ export async function FindsIsland({ now, ...reads }: Reads & { now: Date }) {
   const more = onePhotoEach(picks.more, seen)
   return (
     <div className="flex flex-col gap-12 empty:hidden">
-      <FoundForYou pick={hero[0] ?? null} side={{ ...side, items: sideItems }} />
+      <FoundForYou
+        pick={hero[0] ?? null}
+        side={{ ...side, items: sideItems }}
+        been={month.on ? { pickWeek: month.pickWeek, stamp: month.currentStamp } : null}
+      />
+      {/* 413: Your {Month} above More Finds (founder 12-20). Not rendered when G1 is off. */}
+      {month.on && <YourMonth record={month.record} />}
       <MoreFinds picks={more} dropLine={dropLine(now, reads.timezone)} />
     </div>
   )
