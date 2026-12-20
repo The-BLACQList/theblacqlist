@@ -1,6 +1,6 @@
 # Ticket 418: Signed-In Refresh, the Shell
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, awaiting founder OK
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged (founder OK 2026-12-20)
 **Depends on:** 417.
 **Branch:** main.
 **Gates:** none. No migration.
@@ -15,7 +15,7 @@ Today the phone stacks two dark bars (116px) and the grounds differ: warm #F2F0E
 ## Scope
 
 1. `SignedInFrame` sets `data-look="new"` when the flag is on, and the ground becomes #F4F4F7 (F3). The My Account home then has one ground.
-2. One 56px phone bar holds the page name with an ellipsis, and the drawer opens from it (Q6, S12). The founder decides whether the bar title drops where an h1 exists (U15).
+2. One 56px phone bar holds the page name with an ellipsis, and the drawer opens from it (Q6, S12). The bar keeps the title where an h1 exists (U15: keep).
 3. The rail keeps its live look: Jost caps, gold group name and dot, chevron, no counts in Empty. Group order, `aria-expanded` and `Close Menu` stay.
 4. Page headers use `PageHeader`.
 
@@ -39,5 +39,5 @@ From the plan's numbered rules: 6, 8, 15, 16, 17, 32.
 - **Search.** The bar uses `HeaderSearch` (Cue when `aiAssistant` is on), the same as the site header.
 - **Admin** keeps its own bar until 426.
 - **PageHeader** is adopted page by page in 419+. 418 changes no page bodies.
-- **U15** is still open: the founder decides whether the bar title drops where the page has an h1.
+- **U15 settled, keep** (founder, 2026-12-20): the bar keeps the page name even where the page has its own h1. It stays at the top as you scroll, so it still says where you are.
 - **Walk:** `qa/walk-418-2026-12-20` (local, staging data). Flag on: ALL PASS at 320, 390, 768 and 1440 for member and owner. Flag off: ALL PASS, with today's 56+60 bars, the warm ground and no `data-look`.
