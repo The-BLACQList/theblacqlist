@@ -87,9 +87,10 @@
    - Headed "New on Thursdays. Next on {Date}.", and ends with "That's everything new this week."
 5. **Pick Up Where You Left Off:** squares.
 6. **Your {Month} (G1):** private. Hidden by Hide Progress and Stamps.
-7. **Plan Your Saturday:** pick one of three places open on Saturday.
-   - One private plan.
-   - One reminder Friday at 6 PM, which counts toward the alert cap.
+7. **Plan Your Saturday:** a card and a planner page, /account/saturday (founder 12-20).
+   - Build My Day: One Stop, Half Day or Full Day, with times, travel estimates (Drive or Walk) and hours. Then edit, save, Open Route in Google Maps and Add to Calendar.
+   - Tell Us Your Day: an AI box behind FEATURE_SATURDAY_AI. It picks from the member's own places; our planner builds the times.
+   - One private plan. One reminder Friday at 6 PM listing the day, which counts toward the alert cap.
 8. **This Week Near You:** events and deals.
 9. **Your Account rows:** Saved Places, Saved Lists (Private), Orders, Reviews, Receipts, Settings.
 
@@ -167,7 +168,7 @@ The plan rules in `lib/stripe/features.ts` don't change. The Free plan has no an
 | 411 | main | Owner reads: O1 linked page to-dos, O2 week vs last by plan, One Thing Today on /account | none |
 | 412 | main | The owner page, Blend 1: greeting, cover card, Then, When You Have Time, member half | none |
 | 413 | main | G1 Your {Month}: Been There, the private record, Hide Progress and Stamps | GATE-DATA (new table and a profile column) |
-| 414 | main | Plan Your Saturday, with one Friday reminder | GATE-DATA (plan row), GATE-COMMS (reminder copy) |
+| 414 | main | Plan Your Saturday: card, planner page, Tell Us Your Day, one Friday reminder | GATE-DATA (plan row), GATE-COMMS (reminder copy) |
 | 415 | staging/shop | Sellers: the To Ship card with product photos, sales vs last week, Next Payout, Finish Shop Setup row | none |
 | 416 | staging/shop | Members in the Shop: On Its Way line, Found This Week for new members, Orders row, Plan Your Saturday map | none |
 
