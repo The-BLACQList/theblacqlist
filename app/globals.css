@@ -1485,6 +1485,24 @@ body:has([data-assistant='on']) .stack-over-assistant {
   font-weight: 600;
 }
 
+/* Ticket 418 (S12, Q6): on signed-in pages with the new look, the rail's one
+   phone bar takes the site header's place below lg, so the phone shows one
+   56px black bar instead of two. Anchored targets clear the bar by 8px
+   (build rule 15): 56 + 8 on phones, 64 + 8 from md. */
+@media (width < 64rem) {
+  body:has([data-one-bar]) [data-site-header] {
+    display: none;
+  }
+}
+html:has([data-one-bar]) {
+  scroll-padding-top: 4rem;
+}
+@media (width >= 48rem) {
+  html:has([data-one-bar]) {
+    scroll-padding-top: 4.5rem;
+  }
+}
+
 /* On /map, a phone's card sheet (MapBottomSheet) fills the bottom edge, so the
    Ask button rides just above it and moves with it when the list opens. The
    sheet writes its height to --map-sheet-h; 22rem is the closed strip. */
