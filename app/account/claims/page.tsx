@@ -7,6 +7,8 @@ import { createClient } from '@/lib/supabase/server'
 import { getRequestUser } from '@/lib/supabase/requestUser'
 import { ClaimWithdrawButton } from '@/components/claim/ClaimWithdrawButton'
 import { buildEntityUrl } from '@/lib/listings/url'
+import { isFeatureEnabled } from '@/lib/env'
+import { ClaimsView, claimsShow } from '@/components/signed-in/member/ClaimsView'
 
 export const metadata: Metadata = {
   title: 'My Claims',
@@ -43,7 +45,11 @@ function formatDate(iso: string) {
   })
 }
 
-export default async function AccountClaimsPage() {
+export default async function AccountClaimsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ show?: string | string[] }>
+}) {
   const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
 
   if (!user) redirect('/sign-in?next=/account/claims')
@@ -69,6 +75,26 @@ export default async function AccountClaimsPage() {
       listing_details_business: { city_text: string | null } | null
     } | null
   }>
+
+  // Ticket 419: the new List template, only while FEATURE_SIGNED_IN_REFRESH is on.
+  if (isFeatureEnabled('signedInRefresh')) {
+    const show = claimsShow((await searchParams)?.show)
+    return (
+      <ClaimsView
+        show={show}
+        claims={claimList.map((c) => ({
+          id: c.id,
+          status: c.status,
+          createdAt: c.created_at,
+          listingName: c.listings?.name ?? null,
+          listingUrl: c.listings
+            ? buildEntityUrl(c.listings.entity_type, c.listings.cities?.slug, c.listings.slug)
+            : null,
+          city: c.listings?.listing_details_business?.city_text ?? null,
+        }))}
+      />
+    )
+  }
 
   return (
     <main>

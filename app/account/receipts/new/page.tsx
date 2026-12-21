@@ -10,6 +10,7 @@ import { getRequestUser } from '@/lib/supabase/requestUser'
 import { ReceiptSubmissionForm } from '@/components/spend/ReceiptSubmissionForm'
 import type { ReceiptFormDefaults } from '@/components/spend/ReceiptSubmissionForm'
 import { NON_SHOPPABLE_ENTITY_TYPES, parseListingParam } from '@/lib/spend/receipt-prefill'
+import { ReceiptFormView } from '@/components/signed-in/member/ReceiptSubpages'
 
 export const metadata: Metadata = { title: 'Add a Receipt' }
 
@@ -56,6 +57,22 @@ export default async function NewReceiptPage({
   }
 
   const prefillListing = await loadPrefill(supabase, listingId)
+
+  // Ticket 419: the light subpage look, only while the refresh flag is on.
+  if (isFeatureEnabled('signedInRefresh')) {
+    return (
+      <ReceiptFormView
+        title="Add a Receipt"
+        sub="Record a purchase at a business on the list to add your spend to The Collective."
+      >
+        <ReceiptSubmissionForm
+          prefillListing={prefillListing}
+          canReadReceipt={isFeatureEnabled('receiptRead') && !aiKillSwitchOn()}
+          ownerReview={isFeatureEnabled('ownerReceiptReview')}
+        />
+      </ReceiptFormView>
+    )
+  }
 
   return (
     <main className="min-h-screen bg-pale-lavender pt-16 pb-12 px-4">

@@ -15,6 +15,8 @@ import { ListPicker } from './ListPicker'
 import { SavedLoadError } from './SavedLoadError'
 import { WeeklyEditCard } from '@/components/account/WeeklyEditCard'
 import { showWeeklyEditOffer } from '@/lib/notify/offer'
+import { isFeatureEnabled } from '@/lib/env'
+import { SavedErrorView, SavedView } from '@/components/signed-in/member/SavedView'
 
 interface SavedPageProps {
   searchParams: Promise<{ list?: string }>
@@ -47,6 +49,8 @@ export default async function SavedListingsPage({ searchParams }: SavedPageProps
     .order('created_at', { ascending: false })
 
   if (savesError) {
+    // Ticket 419: the new List template, only while FEATURE_SIGNED_IN_REFRESH is on.
+    if (isFeatureEnabled('signedInRefresh')) return <SavedErrorView />
     return (
       <main>
         <div className="max-w-[960px] mx-auto">
@@ -142,6 +146,30 @@ export default async function SavedListingsPage({ searchParams }: SavedPageProps
   const pickerLists = rawLists.map((l) => ({ id: l.id, name: l.name }))
   // Ticket 361: the calm Weekly Edit offer, on the empty page only.
   const offerEdit = listings.length === 0 && (await showWeeklyEditOffer(supabase, user.id))
+
+  // Ticket 419: the new List template, only while FEATURE_SIGNED_IN_REFRESH is on.
+  if (isFeatureEnabled('signedInRefresh')) {
+    return (
+      <SavedView
+        places={visible.map((l) => ({
+          saveId: l.saveId,
+          listingId: l.listingId,
+          name: l.name,
+          href: buildEntityUrl(l.entity_type, l.citySlug, l.slug),
+          tagline: l.tagline,
+          city: l.city,
+          websiteUrl: l.website_url,
+          memberOf: listsBySave.get(l.saveId) ?? [],
+        }))}
+        total={listings.length}
+        lists={lists}
+        activeList={lists.find((l) => l.id === activeListId) ?? null}
+        pickerLists={pickerLists}
+        interests={interests}
+        offerEdit={offerEdit}
+      />
+    )
+  }
 
   return (
     <main>
