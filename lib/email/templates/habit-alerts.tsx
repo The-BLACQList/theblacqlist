@@ -286,14 +286,16 @@ export function dayPlanText({ day, items, planUrl, routes, footer }: DayPlanEmai
     lines.push(`${s.time}  ${s.purpose}: ${s.name}`, ...(s.where ? [`  ${s.where}`] : []), `  ${s.hours}`, '')
   }
   lines.push(`Open My Plan: ${planUrl}`)
-  for (const r of routes) lines.push(`${routes.length > 1 ? `Route ${routeWord(r.label, true)}` : r.label}: ${r.url}`)
+  // The same words as the HTML: "Route:" once, then each part of the day (founder OK 12-21).
+  if (routes.length > 1) lines.push('Route:')
+  for (const r of routes) lines.push(`${routes.length > 1 ? `  ${routeWord(r.label, true)}` : r.label}: ${r.url}`)
   lines.push(
     '',
     DAY_PLAN_FINE,
     '',
     `You're getting this because you turned on ${footer.switchLabel} in your notifications.`,
     `${DAY_PLAN_OFF}: ${footer.unsubscribeUrl}`,
-    `Manage your emails: ${footer.manageUrl}`,
+    `Manage Your Emails: ${footer.manageUrl}`,
     '',
     footer.postalAddress
   )
