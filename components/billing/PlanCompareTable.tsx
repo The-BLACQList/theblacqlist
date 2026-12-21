@@ -21,6 +21,8 @@ interface Props {
   jobsOpen: boolean
   /** FEATURE_MARKETPLACE_OPEN. Closed, no row sells a storefront (ticket 308). */
   marketplaceOpen: boolean
+  /** Ticket 422: the kit look (Line border, Inset shading, no gold on light), only while FEATURE_SIGNED_IN_REFRESH is on. */
+  fresh?: boolean
 }
 
 export function PlanCompareTable({
@@ -29,7 +31,9 @@ export function PlanCompareTable({
   className,
   jobsOpen,
   marketplaceOpen,
+  fresh = false,
 }: Props) {
+  const mark = fresh ? 'bg-[#ECEBEF]' : 'bg-amber-gold/10'
   const groups = visibleCompareGroups(open, { jobsOpen, marketplaceOpen })
   const names = Object.fromEntries(PLANS.map((p) => [p.slug, p.name])) as Record<PlanSlug, string>
 
@@ -38,14 +42,18 @@ export function PlanCompareTable({
       // `relative` keeps the cells' sr-only labels (position: absolute) inside
       // this scroll box; without it they pushed the phone page 200px wide.
       className={cn(
-        'relative overflow-x-auto rounded-xl border border-charcoal/15 bg-white',
+        fresh
+          ? 'relative overflow-x-auto rounded-xl border border-[#E7E6EB] bg-white'
+          : 'relative overflow-x-auto rounded-xl border border-charcoal/15 bg-white',
         className
       )}
       data-plan-compare=""
     >
       <table className="w-full min-w-[600px] border-collapse text-left">
         <caption className="sr-only">
-          What each plan includes. Gold marks what a plan adds over the plan before it.
+          {fresh
+            ? 'What each plan includes. Shading marks what a plan adds over the plan before it.'
+            : 'What each plan includes. Gold marks what a plan adds over the plan before it.'}
         </caption>
         <thead>
           <tr className="border-b border-charcoal/15">
@@ -61,7 +69,7 @@ export function PlanCompareTable({
                 scope="col"
                 className={cn(
                   'px-3 py-3 text-center align-bottom',
-                  tier === currentTier && 'bg-amber-gold/10'
+                  tier === currentTier && mark
                 )}
               >
                 <span className="block font-headline text-base text-brand-black">
@@ -72,7 +80,9 @@ export function PlanCompareTable({
                     Coming Soon
                   </span>
                 ) : tier === currentTier ? (
-                  <span className="block font-subhead text-sm text-amber">Your Plan</span>
+                  <span className={fresh ? 'block font-subhead text-sm font-semibold text-ink' : 'block font-subhead text-sm text-amber'}>
+                    Your Plan
+                  </span>
                 ) : null}
               </th>
             ))}
@@ -107,11 +117,11 @@ export function PlanCompareTable({
                     key={tier}
                     className={cn(
                       'px-3 py-2.5 text-center align-top',
-                      tier === currentTier && 'bg-amber-gold/10'
+                      tier === currentTier && mark
                     )}
                   >
                     {open[tier] ? (
-                      <Cell cell={row.cells[tier]} />
+                      <Cell cell={row.cells[tier]} fresh={fresh} />
                     ) : (
                       <span className="sr-only">Coming soon</span>
                     )}
@@ -126,7 +136,7 @@ export function PlanCompareTable({
   )
 }
 
-function Cell({ cell }: { cell: CompareCell }) {
+function Cell({ cell, fresh = false }: { cell: CompareCell; fresh?: boolean }) {
   if (cell.kind === 'no') {
     return (
       <>
@@ -146,7 +156,7 @@ function Cell({ cell }: { cell: CompareCell }) {
           height="18"
           viewBox="0 0 18 18"
           aria-hidden="true"
-          className={cn('mx-auto', cell.up ? 'text-amber' : 'text-charcoal-soft')}
+          className={cn('mx-auto', cell.up ? (fresh ? 'text-ink' : 'text-amber') : 'text-charcoal-soft')}
         >
           <path
             d="M3.5 9.5l3.6 3.4L14.5 5"
@@ -166,7 +176,11 @@ function Cell({ cell }: { cell: CompareCell }) {
     <span
       className={cn(
         'inline-block whitespace-nowrap rounded-full px-2 py-0.5 font-subhead text-sm',
-        cell.up ? 'bg-amber-gold/20 font-semibold text-brand-black' : 'text-charcoal-soft'
+        cell.up
+          ? fresh
+            ? 'bg-[#ECEBEF] font-semibold text-ink'
+            : 'bg-amber-gold/20 font-semibold text-brand-black'
+          : 'text-charcoal-soft'
       )}
     >
       {cell.text}

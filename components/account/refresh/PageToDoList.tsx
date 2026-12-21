@@ -26,6 +26,7 @@ export function PageToDoList({
   bar = true,
   show,
   leaveOut,
+  plusLabel = false,
 }: {
   id: string
   title: string
@@ -38,6 +39,8 @@ export function PageToDoList({
   show?: number
   /** An open item's id already shown elsewhere on the page (One Thing Today). */
   leaveOut?: string
+  /** Founder 12-21 (Owner Home): the fold reads "+N More", in ink. Old text when unset. */
+  plusLabel?: boolean
 }) {
   const left = todos.open.length
   const listed = todos.open.filter((t) => t.id !== leaveOut)
@@ -72,9 +75,9 @@ export function PageToDoList({
       {rest.length > 0 && (
         <details className="group" data-testid="page-todos-more">
           <summary
-            className={`${TARGET} cursor-pointer font-subhead text-sm font-semibold text-amber underline-offset-4 hover:underline ${FOCUS_RING}`}
+            className={`${TARGET} cursor-pointer font-subhead text-sm font-semibold ${plusLabel ? 'text-ink' : 'text-amber'} underline-offset-4 hover:underline ${FOCUS_RING}`}
           >
-            See {rest.length} More {rest.length === 1 ? 'Step' : 'Steps'}
+            {plusLabel ? `+${rest.length} More` : `See ${rest.length} More ${rest.length === 1 ? 'Step' : 'Steps'}`}
           </summary>
           <ul className="mt-2 grid gap-2">
             {rest.map((t) => (
