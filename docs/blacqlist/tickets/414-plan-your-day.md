@@ -62,6 +62,10 @@
   - **Until can be Midnight.** It is stored as `24:00`, and From runs to 11:30 PM.
   - **Brand Studio** still has to confirm the selected-chip style (white, a 2px ink border, a check). This doesn't block the build.
 
+### Round 3 (12-20, after the walk)
+- **Ask:** "looks good. Make sure it's taking the user's current location into account when creating this plan."
+- **Built:** a Starting From line on the planner. Details are under As Built.
+
 ## Scope
 
 1. **Dates.**
@@ -329,3 +333,27 @@ Commit 123063d9 on PR #666 (app, tests, migration), then the e2e and walk kit.
 - **Precedence:** the reminder runs first in the alerts job, and anyone it reaches gets no other capped alert that run. The Edit is its own weekly job and isn't capped.
 - **Plain text:** `sendEmail` takes an optional `text`, and the reminder sends a plain-text part with the HTML.
 - **Preference and kind:** `day_plan` everywhere (`lib/notify/kinds.ts`). The switch reads "Remind Me the Evening Before My Next Plan".
+- **Starting From (round 3):**
+  - **Where the day starts:**
+    - **Your Location** when the browser shares it.
+    - Otherwise **Your Area**: their home town (`profiles.home_place_geoid`), else their city centre.
+    - Otherwise **Not Set**.
+  - **What "from" changes:**
+    - which places are read nearby (within 10 miles);
+    - which stop comes first (the nearest);
+    - the travel to that first stop.
+  - **Maps routes** have no origin, so Google Maps already starts from the phone.
+  - **Asking:**
+    - The browser asks only when they tap **Use My Location**.
+    - If they already allowed location for this site, it's used on arrival. This matches Distance From You on a listing.
+    - **Stop Using My Location** goes back to their area, and it isn't used again on that tab until they ask.
+  - **Privacy:**
+    - The point is rounded to 2 decimals (about half a mile).
+    - It is kept in an httpOnly cookie, `bl_plan_near`, scoped to `/account/plan`, for 2 hours.
+    - It is never written to the database.
+    - The AI helper gets miles only, never a point.
+    - Files: `lib/account/planNear.ts`, `setPlanNearAction` in `lib/actions/account/dayPlan.ts`, and `components/account/plan/StartFrom.tsx`.
+  - **Rebuilding:**
+    - When the starting point changes and the plan hasn't been touched or saved, the planner builds the day again and says so to screen readers ("Built again from your location: 4 Stops.").
+    - An edited or saved plan is left alone.
+  - **The My Account card** still plans from their area. It never asks for location.

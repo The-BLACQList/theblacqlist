@@ -63,7 +63,8 @@ import { composeDayCard, retime, type Busy, type DayCard, type PlannerPlace } fr
 import { memberTimezone } from '@/lib/account/memberReads'
 import { chipHeading, chipLabel, dateChips, startChip } from '@/lib/account/planDay'
 import { PLAN_HIDE_COOKIE } from '@/lib/account/planHide'
-import { clearDayPlanAction, hideDayCardAction, saveDayPlanAction } from '@/lib/actions/account/dayPlan'
+import { PLAN_NEAR_COOKIE } from '@/lib/account/planNear'
+import { clearDayPlanAction, hideDayCardAction, saveDayPlanAction, setPlanNearAction } from '@/lib/actions/account/dayPlan'
 
 const NY = 'America/New_York'
 // Seeded-style ids (version 0), as many listings have: the save must take them.
@@ -269,6 +270,7 @@ describe('DayPlanner', () => {
     stops: [],
     pool,
     origin: null,
+    from: 'none',
     reminder: 'none',
     upcoming: [],
     build: false,
@@ -287,6 +289,27 @@ describe('DayPlanner', () => {
       { id: LOOM, minutes: 60, at: 14 * 60 + 15 },
     ],
   }
+
+  it("shows where the day starts from: their location, their area, or Not Set", () => {
+    const area = render({ from: 'area', origin: { lat: 33.75, lng: -84.39 } })
+    expect(area).toMatch(/data-testid="plan-from" data-from="area"/)
+    expect(area).toMatch(/Starting From/)
+    expect(area).toMatch(/data-testid="plan-from-label">.*Your Area<\/p>/)
+    expect(area).toMatch(/data-testid="plan-from-here">Use My Location<\/button>/)
+    expect(area).not.toContain('plan-from-area')
+
+    const none = render()
+    expect(none).toMatch(/data-testid="plan-from-label">.*Not Set<\/p>/)
+    expect(none).toContain('Use your location, or set your area on My Account.')
+
+    const here = render({ from: 'here', origin: { lat: 33.75, lng: -84.39 } })
+    expect(here).toMatch(/data-testid="plan-from" data-from="here"/)
+    expect(here).toMatch(/data-testid="plan-from-label">.*Your Location<\/p>/)
+    expect(here).toMatch(/data-testid="plan-from-area">Stop Using My Location<\/button>/)
+    expect(here).toContain('Rounded to about half a mile, never saved.')
+    expect(here).not.toContain('plan-from-here')
+    expect(here).not.toContain('plan-from-failure')
+  })
 
   it('shows the date, the date chips as radios, and the window chips as radios with their times', () => {
     const html = render()
@@ -499,6 +522,7 @@ describe('the calendar route', () => {
     stops: [{ id: KILN, minutes: 60 }],
     pool: [kiln],
     origin: null,
+    from: 'none',
     reminder: 'none',
     hoursChanged: null,
     upcoming: [],
@@ -852,6 +876,42 @@ describe('Hide This Card', () => {
 
   it('turns away anything but a date or null', async () => {
     for (const date of ['soon', '2026-13-01', undefined, 20261226]) expect(await hideDayCardAction({ date })).toEqual({ error: 'Something went wrong. Please try again.' })
+    expect(set).not.toHaveBeenCalled()
+    expect(del).not.toHaveBeenCalled()
+  })
+})
+
+describe('Use My Location', () => {
+  const set = vi.fn()
+  const del = vi.fn()
+
+  beforeEach(() => {
+    set.mockReset()
+    del.mockReset()
+    h.jar = { set, delete: del }
+  })
+
+  it('keeps a rounded point for two hours, on the planner only, on this browser', async () => {
+    expect(await setPlanNearAction({ lat: 33.748995, lng: -84.387982 })).toEqual({ success: true })
+    expect(PLAN_NEAR_COOKIE).toBe('bl_plan_near')
+    expect(set).toHaveBeenCalledWith(
+      'bl_plan_near',
+      '33.75,-84.39',
+      expect.objectContaining({ path: '/account/plan', maxAge: 2 * 60 * 60, sameSite: 'lax', httpOnly: true })
+    )
+    expect(del).not.toHaveBeenCalled()
+  })
+
+  it('Stop Using My Location forgets it', async () => {
+    expect(await setPlanNearAction(null)).toEqual({ success: true })
+    expect(del).toHaveBeenCalledWith({ name: 'bl_plan_near', path: '/account/plan' })
+    expect(set).not.toHaveBeenCalled()
+  })
+
+  it('turns away anything but a real point', async () => {
+    for (const p of [{ lat: '33.75', lng: -84.39 }, { lat: 120, lng: 0 }, { lat: NaN, lng: 0 }, { lat: undefined, lng: undefined }]) {
+      expect(await setPlanNearAction(p)).toEqual({ error: 'Something went wrong. Please try again.' })
+    }
     expect(set).not.toHaveBeenCalled()
     expect(del).not.toHaveBeenCalled()
   })

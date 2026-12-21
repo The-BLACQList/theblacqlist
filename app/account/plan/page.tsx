@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 
 import { DayPlanner } from '@/components/account/plan/DayPlanner'
@@ -6,6 +7,7 @@ import { CARD_RADIUS } from '@/components/account/refresh/look'
 import { interestsKey, picksFor } from '@/lib/account/forYouReads'
 import { loadPlanDay } from '@/lib/account/dayPlanData'
 import { daysBetween, isDateKey } from '@/lib/account/planDay'
+import { PLAN_NEAR_COOKIE, readPlanNear } from '@/lib/account/planNear'
 import { isFeatureEnabled } from '@/lib/env'
 import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
 import { createClient } from '@/lib/supabase/server'
@@ -37,7 +39,9 @@ export default async function PlanYourDayPage({ searchParams }: Props) {
 
   const interests = readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], 10).map((i) => i.slug)
   const picks = await picksFor(supabase, user.id, interestsKey(interests)).catch(() => ({ cover: null, more: [] }))
-  const day = await loadPlanDay(supabase, user.id, { date: wanted, cover: picks.cover ?? null, more: picks.more ?? [] })
+  // Where they are, when this browser shared it (founder 12-20); else their area.
+  const near = readPlanNear((await cookies()).get(PLAN_NEAR_COOKIE)?.value)
+  const day = await loadPlanDay(supabase, user.id, { date: wanted, cover: picks.cover ?? null, more: picks.more ?? [], near })
 
   if (!day) {
     return (
@@ -67,6 +71,7 @@ export default async function PlanYourDayPage({ searchParams }: Props) {
         stops={day.stops}
         pool={day.pool}
         origin={day.origin}
+        from={day.from}
         reminder={day.reminder}
         upcoming={day.upcoming}
         build={first(params.build) === '1' && wanted === day.date}

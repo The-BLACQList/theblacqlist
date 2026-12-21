@@ -145,8 +145,10 @@ export interface PlanDay {
   /** The saved day, back as stops (gone places dropped). Empty with no plan. */
   stops: PlanStop[]
   pool: PlannerPlace[]
-  /** Home, for the first stop's distance. Null when unknown. */
+  /** Where the day starts from, for the first stop's distance: where they are, else their area. Null when unknown. */
   origin: LatLng | null
+  /** What `origin` is: their location (from this browser), their area, or nothing known. */
+  from: PlanFrom
   reminder: ReminderState
   /** A saved stop now opens later than its saved time: "Now Opens 11 AM". */
   hoursChanged: string | null
@@ -477,19 +479,28 @@ export async function loadPlannerPlaces(
   return out
 }
 
-/** The pool for one date: saves, picks, the plan's places, places near home and events that day. */
+/** Where the day starts from: 'here' is the member's location from this browser; 'area' their home town or city. */
+export type PlanFrom = 'here' | 'area' | 'none'
+
+/**
+ * The pool for one date: saves, picks, the plan's places, places near where
+ * the member is (or their area) and events that day.
+ */
 async function readPool(
   supabase: Client,
   userId: string,
-  opts: { date: string; tz: string; cover: Pick | null; more: readonly Pick[]; planIds: readonly string[] }
-): Promise<{ pool: PlannerPlace[]; origin: LatLng | null }> {
+  opts: { date: string; tz: string; cover: Pick | null; more: readonly Pick[]; planIds: readonly string[]; near?: LatLng | null }
+): Promise<{ pool: PlannerPlace[]; origin: LatLng | null; from: PlanFrom }> {
   const [saved, home, parents] = await Promise.all([
     memberSavedIds(supabase, userId).catch(() => [] as string[]),
     memberHome(supabase, userId).catch(() => ({ hasPlace: false, city: null })),
     readParents(supabase).catch(() => new Map<string, string>()),
   ])
   const cityId = home.city?.id ?? null
-  const origin = await readHomePoint(supabase, userId, cityId).catch(() => null)
+  // Founder 12-20: where they are now wins over their area when the browser shared it.
+  const area = opts.near ? null : await readHomePoint(supabase, userId, cityId).catch(() => null)
+  const origin = opts.near ?? area
+  const from: PlanFrom = opts.near ? 'here' : area ? 'area' : 'none'
 
   const savedIds = saved.slice(0, SAVED_READ)
   const savedSet = new Set(saved)
@@ -518,7 +529,7 @@ async function readPool(
     const p = eventPlace(e, savedSet.has(e.listing_id) ? 'saved' : 'event', opts.tz)
     if (p) pool.push(p)
   }
-  return { pool, origin }
+  return { pool, origin, from }
 }
 
 /**
@@ -530,7 +541,7 @@ async function readPool(
 export async function loadPlanDay(
   supabase: Client,
   userId: string,
-  opts: { date?: string | null; cover: Pick | null; more: readonly Pick[]; now?: Date }
+  opts: { date?: string | null; cover: Pick | null; more: readonly Pick[]; now?: Date; near?: LatLng | null }
 ): Promise<PlanDay | null> {
   try {
     const now = opts.now ?? new Date()
@@ -543,7 +554,7 @@ export async function loadPlanDay(
       readUpcoming(supabase, userId, today, lastPlanDate(now, tz)),
     ])
     if (row === undefined || upcoming === undefined) return null
-    return await dayFor(supabase, userId, { date, today, now, tz, row, upcoming, cover: opts.cover, more: opts.more })
+    return await dayFor(supabase, userId, { date, today, now, tz, row, upcoming, cover: opts.cover, more: opts.more, near: opts.near ?? null })
   } catch {
     return null
   }
@@ -552,10 +563,28 @@ export async function loadPlanDay(
 async function dayFor(
   supabase: Client,
   userId: string,
-  o: { date: string; today: string; now: Date; tz: string; row: DayRow | null; upcoming: DayRow[]; cover: Pick | null; more: readonly Pick[] }
+  o: {
+    date: string
+    today: string
+    now: Date
+    tz: string
+    row: DayRow | null
+    upcoming: DayRow[]
+    cover: Pick | null
+    more: readonly Pick[]
+    /** The member's location from this browser; the card on My Account has none. */
+    near?: LatLng | null
+  }
 ): Promise<PlanDay> {
-  const [{ pool, origin }, reminder] = await Promise.all([
-    readPool(supabase, userId, { date: o.date, tz: o.tz, cover: o.cover, more: o.more, planIds: (o.row?.stops ?? []).map((s) => s.id) }),
+  const [{ pool, origin, from }, reminder] = await Promise.all([
+    readPool(supabase, userId, {
+      date: o.date,
+      tz: o.tz,
+      cover: o.cover,
+      more: o.more,
+      planIds: (o.row?.stops ?? []).map((s) => s.id),
+      near: o.near,
+    }),
     readReminder(supabase, userId, o.date, o.today).catch(() => 'none' as const),
   ])
   const places = new Map(pool.map((p) => [p.id, p]))
@@ -577,6 +606,7 @@ async function dayFor(
     stops,
     pool,
     origin,
+    from,
     reminder,
     hoursChanged: o.row ? hoursChanged(o.row.stops, places) : null,
     upcoming: o.upcoming.map(upcomingOf),

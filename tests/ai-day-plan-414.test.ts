@@ -25,9 +25,15 @@ const h = vi.hoisted(() => ({
   /** The date loadPlanDay returns; null means the one asked for. */
   dayDate: null as string | null,
   dayAsks: [] as Array<string | null | undefined>,
+  /** The Starting From cookie, and the point each loadPlanDay was given. */
+  nearCookie: undefined as string | undefined,
+  dayNears: [] as unknown[],
   callAnthropic: vi.fn(),
 }))
 
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ get: (name: string) => (name === 'bl_plan_near' && h.nearCookie ? { name, value: h.nearCookie } : undefined) }),
+}))
 vi.mock('@/lib/env', () => ({ isFeatureEnabled: (name: string) => !!h.flags[name] }))
 vi.mock('@/lib/ai/provider', () => ({
   aiKillSwitchOn: () => h.killSwitch,
@@ -54,8 +60,9 @@ vi.mock('@/lib/account/forYouReads', () => ({
   picksFor: async () => ({ cover: null, more: [] }),
 }))
 vi.mock('@/lib/account/dayPlanData', () => ({
-  loadPlanDay: async (_supabase: unknown, _userId: string, opts: { date?: string | null }) => {
+  loadPlanDay: async (_supabase: unknown, _userId: string, opts: { date?: string | null; near?: unknown }) => {
     h.dayAsks.push(opts.date)
+    h.dayNears.push(opts.near)
     if (h.dayNull) return null
     return {
       date: h.dayDate ?? opts.date ?? '2026-12-26',
@@ -70,6 +77,7 @@ vi.mock('@/lib/account/dayPlanData', () => ({
       stops: [],
       pool: h.pool,
       origin: { lat: 33.75, lng: -84.39 },
+      from: 'area',
       reminder: 'none',
       hoursChanged: null,
       upcoming: [],
@@ -177,6 +185,8 @@ beforeEach(() => {
   h.dayNull = false
   h.dayDate = null
   h.dayAsks = []
+  h.nearCookie = undefined
+  h.dayNears = []
   h.callAnthropic.mockReset()
 })
 
@@ -488,6 +498,22 @@ describe('tellUsYourDayAction', () => {
     expect(call.prompt).not.toContain('Shuttered Goods')
     expect(call.prompt.length).toBeLessThanOrEqual(PLAN_MAX_PROMPT_CHARS)
     expect(h.updates).toEqual([{ status: 'completed', request_tokens: 900, response_tokens: 30 }])
+  })
+
+  it("plans from the member's location when the planner has it, and never sends the AI where they are", async () => {
+    h.provider = 'anthropic'
+    h.nearCookie = '34.05,-84.1'
+    h.callAnthropic.mockResolvedValue({ text: '{"start":"18:00","until":"22:00","mode":"walk","stops":[]}', inputTokens: 900, outputTokens: 30 })
+    await tellUsYourDayAction(ask())
+    expect(h.dayNears).toEqual([{ lat: 34.05, lng: -84.1 }])
+    const call = h.callAnthropic.mock.calls[0]![0] as { prompt: string }
+    expect(call.prompt).not.toMatch(/34\.05|-84\.1|33\.75|-84\.39/)
+
+    // A junk cookie is no location: plan from their area.
+    h.nearCookie = 'here'
+    h.dayNears = []
+    await tellUsYourDayAction(ask())
+    expect(h.dayNears).toEqual([null])
   })
 
   it('falls back on junk output and records why', async () => {

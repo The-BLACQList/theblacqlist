@@ -33,6 +33,7 @@ import {
 } from '@/lib/account/dayPlanData'
 import type { DayCard } from '@/lib/account/dayPlanner'
 import { readPlanHide } from '@/lib/account/planHide'
+import { nearValue, readPlanNear, roundNear } from '@/lib/account/planNear'
 import type { DayHours, WeeklyHours } from '@/types'
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`
@@ -127,6 +128,7 @@ function world(
     nearby?: ListingRow[]
     events?: EventRow[]
     overrides?: Record<string, unknown>[]
+    noHome?: boolean
   } = {}
 ) {
   return fakeService({
@@ -139,7 +141,8 @@ function world(
         const until = filterOf(q, 'lte', 'plan_date') as string
         return { data: plans.filter((p) => p.plan_date >= from && p.plan_date <= until).sort((a, b) => a.plan_date.localeCompare(b.plan_date)) }
       }
-      if (q.table === 'profiles') return { data: { home_place_geoid: '1304000' } }
+      if (q.table === 'profiles') return { data: { home_place_geoid: opts.noHome ? null : '1304000' } }
+      if (q.table === 'cities') return { data: null }
       if (q.table === 'us_places') return { data: HOME }
       if (q.table === 'categories') return { data: [] }
       if (q.table === 'listings') {
@@ -451,6 +454,29 @@ describe('loadPlanDay', () => {
   it('is null when the plans cannot be read', async () => {
     expect(await loadPlanDay(world({ planError: true }).client as never, USER, { ...base, date: TUE })).toBeNull()
   })
+  // Founder 12-20: "make sure it's taking the user's current location into account".
+  it("plans from the member's location when the browser shared it, without reading their area", async () => {
+    const HERE = { lat: 34.05, lng: -84.1 }
+    const f = world({ nearby: [row(TABLE, { at: [HERE.lat + 0.01, HERE.lng] })] })
+    const d = await loadPlanDay(f.client as never, USER, { ...base, date: TUE, near: HERE })
+    expect(d).toMatchObject({ origin: HERE, from: 'here' })
+    expect(d!.pool.map((p) => p.id)).toContain(TABLE)
+    expect(f.queries.some((q) => q.table === 'profiles' || q.table === 'us_places')).toBe(false)
+    // Places nearby are read around where they are, not their home town.
+    const nearby = f.queries.find((q) => q.table === 'listings' && q.filters.some((x) => x[1] === 'listing_details_business.lat'))!
+    const south = filterOf(nearby, 'gte', 'listing_details_business.lat') as number
+    const north = filterOf(nearby, 'lte', 'listing_details_business.lat') as number
+    expect(south).toBeLessThan(HERE.lat)
+    expect(north).toBeGreaterThan(HERE.lat)
+    expect(south).toBeGreaterThan(HOME.lat)
+  })
+
+  it('plans from their area without a location, and says Not Set with neither', async () => {
+    const area = await loadPlanDay(world().client as never, USER, { ...base, date: TUE })
+    expect(area).toMatchObject({ origin: HOME, from: 'area' })
+    const none = await loadPlanDay(world({ noHome: true }).client as never, USER, { ...base, date: TUE, near: null })
+    expect(none).toMatchObject({ origin: null, from: 'none' })
+  })
 })
 
 // ─── The card ────────────────────────────────────────────────────────────────
@@ -556,6 +582,30 @@ describe('readPlanHide', () => {
     expect(readPlanHide(SAT)).toBe(SAT)
     for (const junk of [undefined, null, '', 'tomorrow', '2026-12-19x', '19-12-2026', '2026-1-9']) {
       expect(readPlanHide(junk)).toBeNull()
+    }
+  })
+})
+
+// ─── Starting From: the location cookie ──────────────────────────────────────
+
+describe('nearValue and readPlanNear', () => {
+  it('rounds a point to about half a mile', () => {
+    expect(nearValue({ lat: 33.748995, lng: -84.387982 })).toBe('33.75,-84.39')
+    expect(nearValue({ lat: 0, lng: 0 })).toBe('0,0')
+    expect(roundNear(-84.385)).toBeCloseTo(-84.38, 5)
+  })
+
+  it('refuses anything that is not a real point', () => {
+    for (const p of [null, undefined, { lat: '33', lng: -84 }, { lat: NaN, lng: 1 }, { lat: 91, lng: 0 }, { lat: 0, lng: 181 }, { lat: Infinity, lng: 0 }]) {
+      expect(nearValue(p as never)).toBeNull()
+    }
+  })
+
+  it('reads the cookie back, and nothing else', () => {
+    expect(readPlanNear('33.75,-84.39')).toEqual({ lat: 33.75, lng: -84.39 })
+    expect(readPlanNear('-33.8,151')).toEqual({ lat: -33.8, lng: 151 })
+    for (const v of [undefined, null, '', '33.748,-84.39', '33.75', '95,0', '0,190', '33.75,-84.39;x', 'a,b']) {
+      expect(readPlanNear(v)).toBeNull()
     }
   })
 })

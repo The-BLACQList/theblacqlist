@@ -6,10 +6,12 @@ import { useRouter } from 'next/navigation'
 import { ArrowDown, ArrowUp, CalendarDays, CalendarPlus, Car, ChevronRight, Footprints, Info, Map as MapIcon, Plus, Repeat2, Sparkles, X } from 'lucide-react'
 
 import { actionName, CARD_RADIUS, FOCUS_RING, PILL_RADIUS, TARGET, TILE_RADIUS } from '@/components/account/refresh/look'
+import { StartFrom } from '@/components/account/plan/StartFrom'
 import { ReminderLine } from '@/components/account/refresh/member/PlanYourDay'
 import { clearDayPlanAction, saveDayPlanAction } from '@/lib/actions/account/dayPlan'
 import { tellUsYourDayAction } from '@/lib/actions/account/tellUsYourDay'
 import { PLAN_AI_MAX_INPUT } from '@/lib/ai/dayPlan'
+import type { PlanFrom } from '@/lib/account/dayPlanData'
 import { addDays, chipLabel, dateChips, dayLabel, daysBetween, fullLabel, PLAN_AHEAD_DAYS, weekdayOf, type ReminderState } from '@/lib/account/planDay'
 import {
   addOptions,
@@ -78,6 +80,8 @@ export interface DayPlannerProps {
   stops: PlanStop[]
   pool: PlannerPlace[]
   origin: LatLng | null
+  /** Where `origin` is: their location (this browser), their area, or nothing known. */
+  from: PlanFrom
   reminder: ReminderState
   upcoming: UpcomingPlan[]
   /** Arrived from the card's Plan This Day: build on arrival (or say a plan is already there). */
@@ -141,7 +145,15 @@ function builtNote(timed: readonly TimedStop[], oneStop: boolean): string {
  */
 export function DayPlanner(props: DayPlannerProps) {
   const router = useRouter()
-  const places = useMemo(() => new Map(props.pool.map((p) => [p.id, p])), [props.pool])
+  // Every place seen on this visit: when Starting From changes, the pool is
+  // read again near the new point, and stops already on the page keep theirs.
+  const [seen, setSeen] = useState(() => new Map(props.pool.map((p) => [p.id, p])))
+  const [seenPool, setSeenPool] = useState(props.pool)
+  if (seenPool !== props.pool) {
+    setSeenPool(props.pool)
+    setSeen((m) => new Map([...m, ...props.pool.map((p) => [p.id, p] as const)]))
+  }
+  const places = seen
   const ableToBuild = useMemo(() => canBuild(props.pool), [props.pool])
   const isToday = props.date === props.today
 
@@ -161,6 +173,8 @@ export function DayPlanner(props: DayPlannerProps) {
     return { stops: built.stops, empty: built.empty, note }
   })
   const [stops, setStops] = useState<PlanStop[]>(first.stops)
+  // Built on arrival and not changed since: a new Starting From builds it again.
+  const [untouched, setUntouched] = useState(first.stops.length > 0 && !props.saved)
   const [saved, setSaved] = useState(props.saved)
   const [dirty, setDirty] = useState(first.stops.length > 0 && !props.saved)
   const [empty, setEmpty] = useState(first.empty)
@@ -218,9 +232,11 @@ export function DayPlanner(props: DayPlannerProps) {
 
   function edited() {
     if (stops.length) setDirty(true)
+    setUntouched(false)
   }
 
   function change(next: PlanStop[], said: string) {
+    setUntouched(false)
     setStops(next)
     setDirty(true)
     setPanel(null)
@@ -258,8 +274,11 @@ export function DayPlanner(props: DayPlannerProps) {
       mode: opts?.mode ?? mode,
     }
     const built = buildDay(props.pool, { ...s, origin: props.origin, prefer: opts?.prefer ?? [], oneStop })
-    const t = retime(built.stops, places, s)
+    // Built from this pool only, so time it against this pool (`places` may lag a pool just read).
+    const t = retime(built.stops, new Map(props.pool.map((p) => [p.id, p])), s)
     const said = built.empty ? 'Nothing Open Then Near You.' : (opts?.said?.(t.length) ?? builtNote(t, oneStop))
+    // A plain build can follow a new Starting From; the helper's picks are the member's words, so they stay.
+    setUntouched(built.stops.length > 0 && !opts?.prefer?.length)
     setStops(built.stops)
     setDirty(built.stops.length > 0 || stops.length > 0)
     setEmpty(built.empty)
@@ -328,6 +347,7 @@ export function DayPlanner(props: DayPlannerProps) {
       }
       setDirty(false)
       setSaved(true)
+      setUntouched(false)
       const said =
         result.dropped > 0
           ? `Plan saved. ${result.dropped} ${result.dropped === 1 ? 'place is' : 'places are'} no longer listed and came off.`
@@ -355,6 +375,18 @@ export function DayPlanner(props: DayPlannerProps) {
       setAnnounce('Plan cleared.')
       router.refresh()
     })
+  }
+
+  // Starting From changed (their location came in, or they stopped using it):
+  // a day built and not changed since is built again from the new start.
+  // Anything they changed or saved stays as it is.
+  const originKey = props.origin ? `${props.origin.lat},${props.origin.lng}` : ''
+  const [builtFrom, setBuiltFrom] = useState(originKey)
+  if (builtFrom !== originKey) {
+    setBuiltFrom(originKey)
+    if (untouched && !saved && stops.length > 0) {
+      build({ said: (n) => `Built again from ${props.from === 'here' ? 'your location' : 'your area'}: ${n} ${n === 1 ? 'Stop' : 'Stops'}.` })
+    }
   }
 
   const isSaved = saved && !dirty
@@ -617,6 +649,8 @@ export function DayPlanner(props: DayPlannerProps) {
             )}
           </div>
         </fieldset>
+
+        <StartFrom from={props.from} onAnnounce={setAnnounce} />
 
         <Chips
           legend="Getting Around"

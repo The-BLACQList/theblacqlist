@@ -19,6 +19,7 @@ import {
   untilHHMM,
 } from '@/lib/account/dayPlanner'
 import { PLAN_HIDE_COOKIE } from '@/lib/account/planHide'
+import { nearValue, PLAN_NEAR_COOKIE, PLAN_NEAR_MAX_AGE, PLAN_NEAR_PATH } from '@/lib/account/planNear'
 import { isFeatureEnabled } from '@/lib/env'
 import { createClient } from '@/lib/supabase/server'
 
@@ -120,6 +121,30 @@ export async function hideDayCardAction(input: { date: unknown }): Promise<DayPl
       secure: process.env.NODE_ENV === 'production',
     })
   }
+  return { success: true }
+}
+
+/**
+ * Start From (founder 12-20): where the member is, from their browser, so the
+ * planner finds places near them and ranks the first stop from there. The
+ * point is rounded to about half a mile and kept in a 2-hour cookie on this
+ * browser only; never written to the database. `null` goes back to their area.
+ */
+export async function setPlanNearAction(input: { lat: unknown; lng: unknown } | null): Promise<DayPlanState> {
+  const jar = await cookies()
+  if (input === null) {
+    jar.delete({ name: PLAN_NEAR_COOKIE, path: PLAN_NEAR_PATH })
+    return { success: true }
+  }
+  const value = nearValue(input)
+  if (!value) return WENT_WRONG
+  jar.set(PLAN_NEAR_COOKIE, value, {
+    path: PLAN_NEAR_PATH,
+    maxAge: PLAN_NEAR_MAX_AGE,
+    sameSite: 'lax',
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+  })
   return { success: true }
 }
 

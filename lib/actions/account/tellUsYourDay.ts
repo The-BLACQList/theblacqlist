@@ -28,8 +28,10 @@
  * purpose; please keep it that way.
  */
 
+import { cookies } from 'next/headers'
 import { interestsKey, picksFor } from '@/lib/account/forYouReads'
 import { loadPlanDay } from '@/lib/account/dayPlanData'
+import { PLAN_NEAR_COOKIE, readPlanNear } from '@/lib/account/planNear'
 import { fromHHMM, fromUntil, type TravelMode } from '@/lib/account/dayPlanner'
 import { PLAN_AGENT, PLAN_PROMPT_VERSION } from '@/lib/ai/agents'
 import { callAnthropic, ProviderCallError, type TokenUsage } from '@/lib/ai/anthropic'
@@ -126,7 +128,9 @@ export async function tellUsYourDayAction(input: unknown): Promise<TellUsYourDay
     // The same places the page offers for that date: saves, this week's picks, nearby, events.
     const interests = readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], 10).map((i) => i.slug)
     const picks = await picksFor(supabase, user.id, interestsKey(interests)).catch(() => ({ cover: null, more: [] }))
-    const day = await loadPlanDay(supabase, user.id, { date: parsed.data.date, cover: picks.cover ?? null, more: picks.more ?? [] })
+    // The same start as the page: where they are, when this browser shared it. The AI only sees miles.
+    const near = readPlanNear((await cookies()).get(PLAN_NEAR_COOKIE)?.value)
+    const day = await loadPlanDay(supabase, user.id, { date: parsed.data.date, cover: picks.cover ?? null, more: picks.more ?? [], near })
     // A date outside Today..+30 falls back to another day in loadPlanDay: refuse rather than plan the wrong one.
     if (!day || day.date !== parsed.data.date) return FALLBACK
     const built = buildPlanPrompt(words, day.pool, day.origin, {
