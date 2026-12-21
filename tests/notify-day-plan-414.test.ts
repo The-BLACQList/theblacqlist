@@ -279,7 +279,7 @@ describe('emailItems', () => {
     const rows = emailItems(timed, busy)
     // Kiln & Clay would run into Busy at 11-ish, so it goes after: the 20-minute drive from the coffee leaves at 1 PM.
     expect(rows.map((r) => r.type)).toEqual(['stop', 'busy', 'stop'])
-    expect(rows[0]).toEqual({ type: 'stop', time: '10:00 AM', purpose: 'A Visit', name: 'Morning Ritual Coffee', travel: null, hours: 'Open 9 AM to 5 PM' })
+    expect(rows[0]).toEqual({ type: 'stop', time: '10:00 AM', purpose: 'A Visit', name: 'Morning Ritual Coffee', where: null, travel: null, hours: 'Open 9 AM to 5 PM' })
     expect(rows[2]).toMatchObject({
       type: 'stop',
       time: '1:20 PM',
@@ -304,6 +304,25 @@ describe('emailItems', () => {
     expect(rows[2]).toMatchObject({ type: 'stop', time: '2:00 PM', travel: expect.any(String) })
   })
 
+  it('carries the street the listing shows, led by In Person for shopping (round 5)', () => {
+    const shop = new Map([
+      ['s', place('s', 'Corner Thread Co.', { kind: 'shop', category: 'Retail & Gifts', street: '204 Market Lane', zip: '30303' })],
+      ['k', place('k', 'Kiln Studio', { street: '9 Foundry St', lat: 33.76 })],
+      ['n', place('n', 'Back Room Prints', { lat: 33.77 })],
+    ])
+    const t = retime(
+      [
+        { id: 's', minutes: 45 },
+        { id: 'k', minutes: 60 },
+        { id: 'n', minutes: 45 },
+      ],
+      shop,
+      { start: 600, until: 1200, busy: [], mode: 'drive' }
+    )
+    const rows = emailItems(t, [])
+    expect(rows.map((r) => (r.type === 'stop' ? r.where : 'busy'))).toEqual(['In Person · 204 Market Lane', '9 Foundry St', null])
+  })
+
   it('shows Busy as its times only', () => {
     const row = emailItems(timed, busy).find((r) => r.type === 'busy')
     expect(row).toEqual({ type: 'busy', time: '12:00 PM to 1:00 PM' })
@@ -322,13 +341,14 @@ const footer: HabitFooter = {
 const email = {
   day: 'Tue, Dec 29',
   items: [
-    { type: 'stop', time: '10:00 AM', purpose: 'A Class', name: 'Kiln & Clay Studio', travel: null, hours: 'Open 9 AM to 5 PM' },
+    { type: 'stop', time: '10:00 AM', purpose: 'A Class', name: 'Kiln & Clay Studio', where: '9 Foundry St', travel: null, hours: 'Open 9 AM to 5 PM' },
     { type: 'busy', time: '1:00 PM to 3:00 PM' },
     {
       type: 'stop',
       time: '3:15 PM',
       purpose: 'Dinner',
       name: 'Ember Supper Club',
+      where: '77 Commons Ave',
       travel: 'Leave by 3:00 PM · About 12 min drive · 4.1 mi',
       hours: 'Hours Not Listed · Check Before You Go',
     },
@@ -354,10 +374,27 @@ describe('DayPlanEmail', () => {
     const links = anchors(html)
     const byText = (t: string) => links.find((a) => a.text === t)
     expect(byText('Open My Plan')?.href).toBe(email.planUrl)
-    expect(byText('Route Before Busy')?.href).toBe('https://www.google.com/maps/dir/before')
-    expect(byText('Route After Busy')?.href).toBe('https://www.google.com/maps/dir/after')
+    // One route line under Open My Plan (round 5): "Route: Before Busy · After Busy".
+    expect(byText('Before Busy')?.href).toBe('https://www.google.com/maps/dir/before')
+    expect(byText('After Busy')?.href).toBe('https://www.google.com/maps/dir/after')
     expect(byText('Turn Off Plan Reminders')?.href).toBe(footer.unsubscribeUrl)
     expect(html).toContain(POSTAL)
+    // Reading order: the stops, Open My Plan, the route line, Turn Off.
+    const at = (t: string) => html.indexOf(t)
+    expect(at('Ember Supper Club')).toBeLessThan(at('Open My Plan'))
+    expect(at('Open My Plan')).toBeLessThan(at('Before Busy'))
+    expect(at('Before Busy')).toBeLessThan(at('Turn Off Plan Reminders'))
+  })
+
+  it('shows each address and says in person only when each stop has one (round 5)', async () => {
+    const html = await render(createElement(DayPlanEmail, email))
+    expect(html).toContain('9 Foundry St')
+    expect(html).toContain('77 Commons Ave')
+    expect(html).toContain('You go to each stop in person.')
+    const missing = { ...email, items: email.items.map((i, n) => (n === 0 && i.type === 'stop' ? { ...i, where: null } : i)) }
+    expect(await render(createElement(DayPlanEmail, missing))).not.toContain('You go to each stop in person.')
+    expect(dayPlanText(missing)).not.toContain('You go to each stop in person.')
+    expect(dayPlanText(email)).toContain('  77 Commons Ave')
   })
 
   it('offers one Open Route when Busy does not split the day', async () => {
@@ -411,8 +448,8 @@ describe('runDayReminders', () => {
     const plan = links.find((a) => a.text === 'Open My Plan')!
     expect(plan.href.startsWith(`${APP}/api/email/go?to=`)).toBe(true)
     expect(decodeURIComponent(plan.href)).toContain(planPath(TUE))
-    expect(links.find((a) => a.text === 'Route Before Busy')?.href).toMatch(/^https:\/\/www\.google\.com\/maps\/dir\//)
-    expect(links.find((a) => a.text === 'Route After Busy')?.href).toMatch(/^https:\/\/www\.google\.com\/maps\/dir\//)
+    expect(links.find((a) => a.text === 'Before Busy')?.href).toMatch(/^https:\/\/www\.google\.com\/maps\/dir\//)
+    expect(links.find((a) => a.text === 'After Busy')?.href).toMatch(/^https:\/\/www\.google\.com\/maps\/dir\//)
     expect(links.find((a) => a.text === 'Turn Off Plan Reminders')?.href).toContain(`${APP}/email/unsubscribe?`)
 
     expect(msg.text).toEqual(expect.any(String))

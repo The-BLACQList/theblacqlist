@@ -506,7 +506,7 @@ describe('loadDayCard', () => {
     const card = (await loadDayCard(f.client as never, USER, base)) as Planned
     expect(card).toMatchObject({ show: true, mode: 'planned', date: SAT, heading: 'Saturday, Dec 19', more: 1, reminder: 'none' })
     expect(card.rows.map((r) => r.name)).toEqual(['Morning Ember Cafe', 'Quiet Fern Gallery'])
-    expect(card.rows[0]).toMatchObject({ time: '10:00 AM', travel: null })
+    expect(card.rows[0]).toMatchObject({ time: '10 AM', travel: null })
     expect(card.others).toEqual([
       { date: '2026-12-22', label: 'Tue, Dec 22', meta: expect.stringMatching(/ · 1 Stop$/) },
       { date: TUE, label: 'Tue, Dec 29', meta: expect.stringMatching(/ · 2 Stops$/) },

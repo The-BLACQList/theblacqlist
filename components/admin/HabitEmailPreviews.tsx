@@ -63,12 +63,13 @@ export const HABIT_PREVIEWS: { key: string; subject: string; email: ReactElement
       <DayPlanEmail
         day="Sat, Dec 26"
         items={[
-          { type: 'stop', time: '10:00 AM', purpose: 'Coffee', name: 'Morning Ritual Coffee', travel: null, hours: 'Open 7 AM to 3 PM' },
+          { type: 'stop', time: '10:00 AM', purpose: 'Coffee', name: 'Morning Ritual Coffee', where: '412 Auburn Ave', travel: null, hours: 'Open 7 AM to 3 PM' },
           {
             type: 'stop',
             time: '11:05 AM',
             purpose: 'A Class',
             name: 'Kiln & Clay Studio',
+            where: '88 Foundry St',
             travel: 'Leave by 10:50 AM · About 15 min drive · 4.1 mi',
             hours: 'Open 10 AM to 4 PM',
           },
@@ -78,6 +79,7 @@ export const HABIT_PREVIEWS: { key: string; subject: string; email: ReactElement
             time: '3:30 PM',
             purpose: 'Something Sweet',
             name: 'Honeycomb Row Bakery',
+            where: 'In Person · 15 Market Row',
             travel: 'Leave by 3:15 PM · No Map Pin · About 15 min',
             hours: 'Hours Not Listed · Check Before You Go',
           },

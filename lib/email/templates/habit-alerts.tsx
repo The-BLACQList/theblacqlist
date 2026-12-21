@@ -28,6 +28,7 @@ export function HabitLayout({
   footer,
   tinted = false,
   children,
+  after,
 }: {
   preview: string
   eyebrow: string
@@ -38,6 +39,8 @@ export function HabitLayout({
   /** A soft ground so white cards stand out (the owner note, Shop round 2). */
   tinted?: boolean
   children: ReactNode
+  /** Under the button, before the footer (Plan Your Day: the route line, then Turn Off). */
+  after?: ReactNode
 }) {
   return (
     <Html lang="en">
@@ -55,6 +58,7 @@ export function HabitLayout({
             <Button href={buttonUrl} style={button}>
               {buttonLabel}
             </Button>
+            {after}
             <Hr style={divider} />
             <Text style={small}>
               You&apos;re getting this because you turned on {footer.switchLabel} in your notifications.{' '}
@@ -160,6 +164,8 @@ export type DayEmailItem =
       /** "Lunch", "A Show": what the stop is for (round 4, S9). */
       purpose: string
       name: string
+      /** Round 5: "In Person · 204 Market Lane" for shopping, else the street; null when the listing shows none. */
+      where: string | null
       /** "Leave by 10:50 AM · About 12 min drive · 4.1 mi" from the stop before; null on the first. */
       travel: string | null
       /** "Open 10 AM to 4 PM", "Hours Not Listed · Check Before You Go", "Hours May Differ Dec 25 · Check Before You Go". */
@@ -182,6 +188,13 @@ export function dayPlanSubject(day: string, firstName: string, stops = 1): strin
 export const dayPlanHeading = (day: string, firstTime: string) => `Your Plan for ${day} Starts at ${firstTime}`
 
 export const DAY_PLAN_FINE = 'Travel times are estimates. Your plan stays private.'
+/** Round 5 (W1 A): said only when each stop has a street address. */
+export const DAY_PLAN_IN_PERSON = 'You go to each stop in person.'
+
+type StopItem = Extract<DayEmailItem, { type: 'stop' }>
+const inPerson = (stops: readonly StopItem[]) => stops.length > 0 && stops.every((s) => !!s.where)
+/** "Route: Before Busy · After Busy", or the one route. */
+const routeWord = (label: string, many: boolean) => (many ? label.replace(/^Route /, '') : label)
 export const DAY_PLAN_OFF = 'Turn Off Plan Reminders'
 
 interface DayPlanEmailProps {
@@ -211,7 +224,31 @@ export function DayPlanEmail({ day, items, planUrl, routes, footer }: DayPlanEma
       buttonLabel="Open My Plan"
       buttonUrl={planUrl}
       footer={footer}
+      after={
+        <>
+          {routes.length > 0 && (
+            <P>
+              {routes.length > 1 && 'Route: '}
+              {routes.map((r, i) => (
+                <span key={r.label}>
+                  {i > 0 && ' · '}
+                  <a href={r.url} style={link}>
+                    {routeWord(r.label, routes.length > 1)}
+                  </a>
+                </span>
+              ))}
+            </P>
+          )}
+          <P>{DAY_PLAN_FINE}</P>
+          <P>
+            <a href={footer.unsubscribeUrl} style={link}>
+              {DAY_PLAN_OFF}
+            </a>
+          </P>
+        </>
+      }
     >
+      {inPerson(stops) && <P>{DAY_PLAN_IN_PERSON}</P>}
       {items.map((s, i) =>
         s.type === 'busy' ? (
           <Section key={`busy:${i}`} style={busyRow}>
@@ -225,23 +262,11 @@ export function DayPlanEmail({ day, items, planUrl, routes, footer }: DayPlanEma
             <Text style={stopLine}>
               <span style={stopTime}>{s.time}</span> {s.purpose}: {s.name}
             </Text>
+            {s.where && <Text style={stopWhere}>{s.where}</Text>}
             <Text style={stopHours}>{s.hours}</Text>
           </Section>
         )
       )}
-      {routes.map((r) => (
-        <P key={r.label}>
-          <a href={r.url} style={link}>
-            {r.label}
-          </a>
-        </P>
-      ))}
-      <P>{DAY_PLAN_FINE}</P>
-      <P>
-        <a href={footer.unsubscribeUrl} style={link}>
-          {DAY_PLAN_OFF}
-        </a>
-      </P>
     </HabitLayout>
   )
 }
@@ -250,16 +275,18 @@ export function DayPlanEmail({ day, items, planUrl, routes, footer }: DayPlanEma
 export function dayPlanText({ day, items, planUrl, routes, footer }: DayPlanEmailProps): string {
   const first = items.find((i) => i.type === 'stop')
   const lines = [first ? dayPlanHeading(day, first.time) : `Your Plan for ${day}`, '']
+  const stops = items.filter((i): i is StopItem => i.type === 'stop')
+  if (inPerson(stops)) lines.push(DAY_PLAN_IN_PERSON, '')
   for (const s of items) {
     if (s.type === 'busy') {
       lines.push(`${s.time}  Busy`, '')
       continue
     }
     if (s.travel) lines.push(`  ${s.travel}`)
-    lines.push(`${s.time}  ${s.purpose}: ${s.name}`, `  ${s.hours}`, '')
+    lines.push(`${s.time}  ${s.purpose}: ${s.name}`, ...(s.where ? [`  ${s.where}`] : []), `  ${s.hours}`, '')
   }
   lines.push(`Open My Plan: ${planUrl}`)
-  for (const r of routes) lines.push(`${r.label}: ${r.url}`)
+  for (const r of routes) lines.push(`${routes.length > 1 ? `Route ${routeWord(r.label, true)}` : r.label}: ${r.url}`)
   lines.push(
     '',
     DAY_PLAN_FINE,
@@ -278,6 +305,7 @@ const busyRow: React.CSSProperties = { backgroundColor: '#ECEBEF', borderLeft: '
 const travelStyle: React.CSSProperties = { color: '#595758', fontSize: '13px', lineHeight: '18px', margin: '0 0 4px' }
 const stopLine: React.CSSProperties = { color: '#000000', fontSize: '16px', fontWeight: '600', lineHeight: '22px', margin: 0 }
 const stopTime: React.CSSProperties = { color: '#595758', fontWeight: '600', marginRight: '6px' }
+const stopWhere: React.CSSProperties = { color: '#000000', fontSize: '14px', lineHeight: '20px', margin: '2px 0 0' }
 const stopHours: React.CSSProperties = { color: '#595758', fontSize: '14px', lineHeight: '20px', margin: '2px 0 0' }
 
 // ─── Styles ─────────────────────────────────────────────────────────────────

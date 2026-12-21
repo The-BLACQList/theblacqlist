@@ -683,6 +683,8 @@ export async function loadDayCard(
     const schedule = { start: day.start, until: day.until, busy: day.busy, mode: day.mode }
     return composeDayCard({
       next: next ? { date: next.date, ...schedule, timed: retime(day.stops, places, schedule) } : null,
+      today,
+      now: day.now,
       others: upcoming.slice(1).map(upcomingOf),
       chips: chips.map((d, i) => ({
         date: d,

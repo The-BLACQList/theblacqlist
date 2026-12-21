@@ -117,13 +117,14 @@ function planned(over: Partial<Planned> = {}): Planned {
     heading: 'Saturday, Dec 26',
     meta: '10 AM to 6 PM · 5 Stops',
     rows: [
-      { key: `0:${KILN}`, time: '10:00 AM', name: 'Kiln & Clay Studio', href: '/atlanta/business/kiln-clay', travel: null },
-      { key: `1:${LOOM}`, time: '11:15 AM', name: 'Loom Room', href: '/atlanta/business/loom-room', travel: 'About 10 min drive · 2.1 mi' },
+      { key: `0:${KILN}`, time: '10 AM', purpose: 'Art', name: 'Kiln & Clay Studio', href: '/atlanta/business/kiln-clay', travel: null },
+      { key: `1:${LOOM}`, time: '11:15 AM', purpose: 'Shopping', name: 'Loom Room', href: '/atlanta/business/loom-room', travel: 'About 10 min drive · 2.1 mi' },
     ],
     more: 3,
     routes: [],
     others: [{ date: '2026-12-29', label: 'Tue, Dec 29', meta: '6 to 10 PM · 2 Stops' }],
     reminder: 'off',
+    nextUp: null,
     ...over,
   }
 }
@@ -514,6 +515,67 @@ describe('DayPlanner', () => {
       expect(html).toContain('lg:grid-cols-[minmax(0,1fr)_300px]')
     })
   })
+
+  describe('round 5: the whole experience (founder 12-21)', () => {
+    it('folds the setup to one line with Change once there are stops (W2 B)', () => {
+      const html = render(savedDay)
+      expect(html).toMatch(/data-testid="plan-setup" data-folded="yes"/)
+      // A window chip says its name; any other span says its times.
+      expect(html).toMatch(/data-testid="plan-setup-line">Daytime · Drive<\/p>/)
+      expect(render({ ...savedDay, start: 11 * 60, mode: 'walk' })).toMatch(/data-testid="plan-setup-line">11 AM to 6 PM · Walk<\/p>/)
+      expect(render({ ...savedDay, from: 'here', origin: { lat: 33.75, lng: -84.39 } })).toMatch(/plan-setup-line">Daytime · Your Location · Drive</)
+      expect(html).toMatch(/aria-expanded="false" aria-controls="plan-setup-full"[^>]*data-testid="plan-setup-change">/)
+      expect(html).toMatch(/<div id="plan-setup-full" hidden="" class="hidden">/)
+      // No stops yet: the setup is open, with no fold line.
+      const empty = render()
+      expect(empty).toMatch(/data-folded="no"/)
+      expect(empty).not.toContain('plan-setup-line')
+    })
+
+    it('reads first: where each stop is, Directions and Change; the controls wait behind Change (W1 A, W3 B)', () => {
+      const html = render(savedDay)
+      expect([...html.matchAll(/data-testid="plan-where" data-address="yes"><svg[^]*?<\/svg><span class="min-w-0">([^<]+)<\/span>/g)].map((m) => m[1])).toEqual([
+        '1 Peachtree St',
+        '1 Peachtree St',
+      ])
+      expect(html).toContain('aria-label="Directions to Kiln Studio"')
+      expect(html).toMatch(/aria-expanded="false" aria-controls="plan-change-[^"]+" aria-label="Change Stop 1"/)
+      expect(html).toMatch(/<div id="plan-change-[^"]+" hidden=""/)
+      expect(html).not.toContain('aria-label="Remove, Kiln Studio"')
+      expect(html).not.toContain('aria-label="Move Earlier, Kiln Studio"')
+      // Listed hours that the time already covers stay off the card.
+      expect(html).not.toContain('data-testid="plan-hours"')
+    })
+
+    it('says In Person for shopping, and No Public Address with no street', () => {
+      const shop = spot(PRESS, 'Thread Market', { kind: 'shop', area: 'Clothing Boutiques', category: 'Clothing Boutiques' })
+      const bare = spot(LOOM, 'Loom Room', { street: null })
+      const html = render({ ...savedDay, busy: [], pool: [shop, bare], stops: [{ id: PRESS, minutes: 60 }, { id: LOOM, minutes: 60 }] })
+      expect(html).toMatch(/<b class="font-semibold">In Person · <\/b>1 Peachtree St/)
+      expect(html).toMatch(/data-address="no">.*No Public Address · See Their Page/)
+    })
+
+    it('says Saved to My Account in words when saved, and nothing before', () => {
+      expect(render(savedDay)).toMatch(/data-testid="plan-saved-tag">.*Saved to My Account<\/p>/)
+      expect(render({ ...savedDay, saved: false })).not.toContain('plan-saved-tag')
+    })
+
+    it('marks Next Up on the saved plan on its own day only (W4 A)', () => {
+      const today = render({ ...savedDay, date: TODAY, now: 9 * 60 })
+      expect([...today.matchAll(/data-testid="plan-next-up"/g)]).toHaveLength(1)
+      expect(today).toMatch(/border-2 border-ink[^"]*" data-testid="plan-stop" data-place="[^"]+" data-open="no">/)
+      expect(render(savedDay)).not.toContain('plan-next-up')
+      expect(render({ ...savedDay, date: TODAY, saved: false })).not.toContain('plan-next-up')
+    })
+
+    it('labels the phone route row only at the end, not beside Show Map', () => {
+      const html = render(savedDay)
+      const top = /data-testid="plan-routes-top">(.*?)<\/p>/.exec(html)?.[1] ?? ''
+      const end = /data-testid="plan-routes-end">(.*?)<\/p>/.exec(html)?.[1] ?? ''
+      expect(top).not.toContain('Open Route:')
+      expect(end).toContain('Open Route:')
+    })
+  })
 })
 
 // ─── Add to Calendar ─────────────────────────────────────────────────────────
@@ -543,14 +605,16 @@ describe('Add to Calendar', () => {
     expect(file).toContain('DTSTAMP:20261220T140000Z')
   })
 
-  it('escapes text, links the page, and gives the city when there is no street', () => {
+  it('escapes text, links the page, and gives no LOCATION when there is no street (round 5)', () => {
     const unfolded = ics().replace(/\r\n /g, '')
     // Round 4 (S9): "A Visit: Kiln, Clay; Studio", what the stop is for, then the name.
     expect(unfolded).toMatch(/SUMMARY:[A-Za-z ]+: Kiln\\, Clay\\; Studio\r\n/)
     expect(unfolded).toContain('LOCATION:1 Peachtree St\\, Atlanta\\, GA 30303')
     expect(unfolded).toContain('URL:https://theblacqlist.com/atlanta/business/kiln-clay-studio')
     expect(unfolded).toContain('Getting There: Leave by ')
-    expect(unfolded).toContain('LOCATION:Atlanta\\, GA 30303\r\n')
+    // Round 5 (Same as Listing Page): only a full street address; a city alone is no place to go.
+    expect(unfolded.match(/^LOCATION:/gm)).toHaveLength(1)
+    expect(unfolded).not.toContain('LOCATION:Atlanta')
   })
 
   it('leaves Busy out by default, and puts it in only as "Busy" when asked', () => {

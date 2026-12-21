@@ -103,7 +103,7 @@ function place(over: Partial<PlannerPlace> & { kind: PlannerPlace['kind'] }): Pl
     source: 'nearby',
     lat: LAT + n * STEP,
     lng: LNG,
-    street: null,
+    street: '1 Example St',
     city: null,
     state: null,
     zip: null,
@@ -904,9 +904,9 @@ describe('routes', () => {
   it('sends every stop to Google Maps in order, the last as the destination', () => {
     n = 0
     const a = place({ kind: 'coffee', name: 'Kiln Coffee', street: '12 Auburn Ave', city: 'Atlanta', state: 'GA', zip: '30303' })
-    const b = place({ kind: 'culture', name: 'Loom', lat: 33.76, lng: -84.4 })
+    const b = place({ kind: 'culture', name: 'Loom', street: null, lat: 33.76, lng: -84.4 })
     const c = place({ kind: 'meal', name: 'Table', street: '9 Peach St', city: 'Atlanta', state: 'GA' })
-    const nowhere = place({ kind: 'shop', lat: null, lng: null })
+    const nowhere = place({ kind: 'shop', street: null, lat: null, lng: null })
     const parsed = new URL(routeUrl([a, b, nowhere, c], 'walk')!)
     expect(parsed.origin + parsed.pathname).toBe('https://www.google.com/maps/dir/')
     expect(parsed.searchParams.get('api')).toBe('1')
@@ -1032,7 +1032,7 @@ describe('the card', () => {
     expect(card.heading).toBe('Saturday, Dec 26')
     expect(card.meta).toBe('10 AM to 6 PM · 3 Stops')
     expect(card.rows).toHaveLength(2)
-    expect(card.rows[0]).toMatchObject({ time: '10:00 AM', name: 'Morning Kiln Coffee', travel: null })
+    expect(card.rows[0]).toMatchObject({ time: '10 AM', purpose: 'Coffee', name: 'Morning Kiln Coffee', travel: null })
     expect(card.rows[1]!.travel).toMatch(/^About \d+ min drive · [\d.]+ mi · from Morning Kiln Coffee$/)
     expect(card.more).toBe(1)
     expect(card.routes.map((r) => r.label)).toEqual(['Route Before Busy', 'Route After Busy'])

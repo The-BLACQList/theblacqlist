@@ -31,6 +31,8 @@
 // =============================================================================
 
 import { CHECK_HOURS, dayLabel, longLabel, type ReminderState } from '@/lib/account/planDay'
+import { purposeOf } from '@/lib/account/dayWords'
+import { directionsUrl } from '@/lib/listings/directions'
 import { formatTime } from '@/lib/listings/openStatus'
 import { distanceMiles, formatMiles, type LatLng } from '@/lib/map/distance'
 
@@ -213,6 +215,18 @@ const FOOD: ReadonlySet<VisitKind> = new Set(['coffee', 'meal', 'treat', 'drinks
 const OPEN_IF_LISTED: ReadonlySet<string> = new Set(['Farms & Farm Stands', 'Urban Farming & Community Gardens'])
 function buildable(p: PlannerPlace): boolean {
   return !OPEN_IF_LISTED.has(p.category ?? '') || p.hours !== null || p.source === 'saved'
+}
+/**
+ * Round 5 (founder 12-21, addresses as on the listing page): a place with no
+ * public street address is never an automatic pick. The member's own saves,
+ * and places the member asked for, still go in; their stop says "No Public
+ * Address · See Their Page".
+ */
+export function hasStreet(p: Pick<PlannerPlace, 'street'>): boolean {
+  return !!p.street?.trim()
+}
+function autoPickable(p: PlannerPlace, prefer?: ReadonlySet<string>): boolean {
+  return hasStreet(p) || p.source === 'saved' || !!prefer?.has(p.id)
 }
 const ACTIVITY: readonly VisitKind[] = ['culture', 'shop', 'class', 'general']
 const EVENING: readonly VisitKind[] = ['show', 'drinks', 'culture', 'shop', 'general']
@@ -772,7 +786,7 @@ function choose(
   for (const tier of tiers) {
     let best: Choice | null = null
     for (const p of pool) {
-      if (used.has(placeKey(p)) || p.event || p.closed || p.kind === 'service' || !buildable(p)) continue
+      if (used.has(placeKey(p)) || p.event || p.closed || p.kind === 'service' || !buildable(p) || !autoPickable(p, ctx.prefer)) continue
       const inTier = tier === 'preferred' ? ctx.prefer.has(p.id) : tier.includes(p.kind)
       if (!inTier) continue
       const travel = ctx.prev ? travelBetween(ctx.prev, p, ctx.mode) : null
@@ -1014,7 +1028,7 @@ export function swapOptions(
   const want = group(stop.place.kind)
   return onePerPlace(rankOptions(
     pool.filter((p) => {
-      if (used.has(placeKey(p)) || p.event || p.closed || p.kind === 'service' || !buildable(p) || group(p.kind) !== want) return false
+      if (used.has(placeKey(p)) || p.event || p.closed || p.kind === 'service' || !buildable(p) || !autoPickable(p) || group(p.kind) !== want) return false
       if (p.hours && (stop.starts < p.hours.open - MAX_WAIT || stop.starts + 30 > p.hours.close)) return false
       return true
     }),
@@ -1136,8 +1150,10 @@ export const CARD_OTHERS = 2
 
 export interface DayCardRow {
   key: string
-  /** "10:00 AM" */
+  /** "1 PM" */
   time: string
+  /** "Lunch" (round 5: the row says what: "1 PM Lunch · Long Table Kitchen"). */
+  purpose: Purpose
   name: string
   href: string
   /** The trip into this stop; null on the first. */
@@ -1193,6 +1209,8 @@ export type DayCard =
       routes: { label: string; url: string }[]
       others: PlanLine[]
       reminder: ReminderState
+      /** On the plan's date only (round 5, W4 A). */
+      nextUp: NextUp | null
     }
   | {
       show: true
@@ -1210,6 +1228,9 @@ export type DayCard =
  */
 export function composeDayCard(input: {
   next: { date: string; start: number; until: number; busy: readonly Busy[]; timed: readonly TimedStop[]; mode: TravelMode } | null
+  /** Today and the minutes past midnight now, in the member's zone: Next Up shows when the plan is today's. */
+  today?: string
+  now?: number
   others: readonly UpcomingPlan[]
   chips: readonly DateChip[]
   chosen: string
@@ -1227,7 +1248,8 @@ export function composeDayCard(input: {
       meta: planMeta({ start: next.start, until: next.until, stops: next.timed.length }),
       rows: next.timed.slice(0, CARD_ROWS).map((t, i) => ({
         key: `${i}:${t.place.id}`,
-        time: clock(t.starts),
+        time: shortClock(t.starts),
+        purpose: purposeOf(t.place, t.starts),
         name: t.place.name,
         href: t.place.href,
         // After Busy the label says where the trip is from ("· from Long Table Kitchen").
@@ -1237,10 +1259,57 @@ export function composeDayCard(input: {
       routes: dayRoutes(next.timed, next.busy, next.mode),
       others: input.others.slice(0, CARD_OTHERS).map(planLine),
       reminder: input.reminder,
+      nextUp: input.today === next.date && input.now !== undefined ? nextUp(next.timed, input.now) : null,
     }
   }
   if (!input.canBuild || input.chips.length === 0) return { show: false }
   return { show: true, mode: 'start', chips: [...input.chips], chosen: input.chosen, reminder: input.reminder }
+}
+
+/**
+ * Round 5, W4 A (founder 12-21): Next Up, on the plan's date only.
+ * - Before a stop's leave time: "Leave by 2:30 PM" (no trip known: "At 2:40 PM").
+ * - From its leave time to its start: "Leave Now".
+ * - Once it starts: that stop's own times ("2:40 PM to 3:55 PM"), never Leave Now.
+ * - After the last stop ends: "That's Your Day".
+ * `then` is the stop after it: "Then Something Sweet at 4:05 PM."
+ */
+export type NextUp =
+  | {
+      state: 'leave' | 'leave-now' | 'on'
+      /** The stop's index in the day. */
+      index: number
+      /** "Leave by 2:30 PM", "At 2:40 PM", "Leave Now", "2:40 PM to 3:55 PM" */
+      line: string
+      /** "Art · Kiln Studio" */
+      what: string
+      name: string
+      href: string
+      directions: string | null
+      then: string | null
+    }
+  | { state: 'done' }
+
+export function nextUp(timed: readonly TimedStop[], now: number, startLeave?: number | null): NextUp | null {
+  if (timed.length === 0) return null
+  const index = timed.findIndex((t) => now < t.ends)
+  if (index === -1) return { state: 'done' }
+  const t = timed[index]!
+  const leave = t.travel ? t.starts - t.travel.minutes : index === 0 && startLeave != null ? startLeave : null
+  const state = now >= t.starts ? 'on' : leave !== null && now >= leave ? 'leave-now' : 'leave'
+  const line =
+    state === 'on' ? `${clock(t.starts)} to ${clock(t.ends)}` : state === 'leave-now' ? 'Leave Now' : leave !== null ? `Leave by ${clock(leave)}` : `At ${clock(t.starts)}`
+  const after = timed[index + 1]
+  return {
+    state,
+    index,
+    line,
+    what: `${purposeOf(t.place, t.starts)} · ${t.place.name}`,
+    name: t.place.name,
+    href: t.place.href,
+    directions: directionsUrl(t.place),
+    then: after ? `Then ${purposeOf(after.place, after.starts)} at ${clock(after.starts)}.` : null,
+  }
 }
 
 /** True when Build My Day has at least one place to use. */

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowDown, ArrowUp, CalendarDays, CalendarPlus, Car, ChevronRight, Footprints, Info, LocateFixed, Map as MapIcon, MapPin, Plus, Repeat2, Sparkles, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarDays, CalendarPlus, Car, Check as Tick, ChevronRight, Footprints, Info, LocateFixed, Map as MapIcon, MapPin, Pencil, Plus, Repeat2, Sparkles, X } from 'lucide-react'
 
 import { actionName, CARD_RADIUS, FOCUS_RING, PILL_RADIUS, TARGET, TILE_RADIUS } from '@/components/account/refresh/look'
 import { DayMap } from '@/components/account/plan/DayMap'
@@ -34,6 +34,7 @@ import {
   MAX_STOPS,
   MIDNIGHT,
   moveStop,
+  nextUp,
   planMeta,
   rangeLabel,
   removeStop,
@@ -63,7 +64,7 @@ import {
   type UpcomingPlan,
 } from '@/lib/account/dayPlanner'
 import { dayStrip } from '@/lib/account/dayStrip'
-import { purposeOf, whyOf } from '@/lib/account/dayWords'
+import { kindLine, purposeOf, stopWhy, whereOf, whyOf } from '@/lib/account/dayWords'
 import { directionsUrl } from '@/lib/listings/directions'
 import { formatMiles, type LatLng } from '@/lib/map/distance'
 
@@ -211,6 +212,19 @@ export function DayPlanner(props: DayPlannerProps) {
   const startLeg = useMemo(() => startTravel(props.origin, timed[0], mode), [props.origin, timed, mode])
   const strip = useMemo(() => dayStrip(timed, schedule, startLeg), [timed, schedule, startLeg])
   const [showMap, setShowMap] = useState(false)
+  // Round 5 (W2 B, W3 B): the setup folds to one line once there are stops; each stop's Change panel opens on its own.
+  const [setupOpen, setSetupOpen] = useState(false)
+  const [openStop, setOpenStop] = useState<string | null>(null)
+  const [removed, setRemoved] = useState<{ before: PlanStop[]; id: string; name: string; index: number } | null>(null)
+  // The calendar file was taken this visit: a later save says it's out of date.
+  const [calendarTaken, setCalendarTaken] = useState(false)
+  const [calendarStale, setCalendarStale] = useState(false)
+  const noteRef = useRef<HTMLParagraphElement>(null)
+  const undoRef = useRef<HTMLButtonElement>(null)
+  const changeRefs = useRef(new Map<string, HTMLButtonElement>())
+  // Where focus goes once the next render is drawn (focus is never dropped after a change).
+  const focusAfter = useRef<(() => void) | null>(null)
+  const [focusNote, setFocusNote] = useState(0)
   const state = windowState(schedule, isToday ? props.now : null)
   const problem = busyProblem(busy, start, until)
   const plannedDates = useMemo(() => new Set(props.upcoming.map((p) => p.date)), [props.upcoming])
@@ -230,6 +244,29 @@ export function DayPlanner(props: DayPlannerProps) {
     return () => window.removeEventListener('beforeunload', warn)
   }, [dirty])
 
+  useEffect(() => {
+    const go = focusAfter.current
+    if (!go) return
+    focusAfter.current = null
+    go()
+  })
+
+  useEffect(() => {
+    if (focusNote > 0) noteRef.current?.focus()
+  }, [focusNote])
+
+  // The sticky Save bar never hides a focused control (round 5 build rule).
+  const hasStops = timed.length > 0
+  useEffect(() => {
+    if (!hasStops) return
+    const root = document.documentElement
+    const was = root.style.scrollPaddingBottom
+    root.style.scrollPaddingBottom = '96px'
+    return () => {
+      root.style.scrollPaddingBottom = was
+    }
+  }, [hasStops])
+
   // Busy focus rules (Creative Q4): after Add, the new row's From; after Remove, the next row or Add Busy Time.
   useEffect(() => {
     const to = focusBusy.current
@@ -245,6 +282,7 @@ export function DayPlanner(props: DayPlannerProps) {
   }
 
   function change(next: PlanStop[], said: string) {
+    setRemoved(null)
     setUntouched(false)
     setStops(next)
     setDirty(true)
@@ -272,7 +310,15 @@ export function DayPlanner(props: DayPlannerProps) {
     edited()
   }
 
-  function build(opts?: { prefer?: readonly string[]; start?: number; until?: number; mode?: TravelMode; said?: (n: number) => string }) {
+  function build(opts?: {
+    prefer?: readonly string[]
+    start?: number
+    until?: number
+    mode?: TravelMode
+    said?: (n: number) => string
+    /** Built again on its own (a new Starting From): focus stays where it is. */
+    quiet?: boolean
+  }) {
     const from = opts?.start ?? start
     const to = opts?.until ?? until
     const s = {
@@ -296,6 +342,11 @@ export function DayPlanner(props: DayPlannerProps) {
     setAlready(false)
     setNote(built.empty ? '' : said)
     setAnnounce(said)
+    setSetupOpen(false)
+    setOpenStop(null)
+    setRemoved(null)
+    // After Build, focus goes to the note that says what was built (state, not a ref: build can run in render).
+    if (!built.empty && !opts?.quiet) setFocusNote((n) => n + 1)
   }
 
   /** Tell Us Your Day: the helper picks, buildDay builds; on any "no", the plain build. */
@@ -361,7 +412,18 @@ export function DayPlanner(props: DayPlannerProps) {
       const dropped =
         result.dropped > 0 ? ` ${result.dropped} ${result.dropped === 1 ? 'place is' : 'places are'} no longer listed and came off.` : ''
       // Add to Calendar saved it: say the file is coming (Creative Q2). A failed save returns above, so nothing downloads.
-      const said = then ? `Plan saved.${dropped} Calendar file downloading.` : dropped ? `Plan saved.${dropped}` : 'Plan saved. It shows on My Account.'
+      const stale = !then && calendarTaken
+      const said = then
+        ? `Plan saved.${dropped} Calendar file downloading.`
+        : stale
+          ? `Plan saved.${dropped} Your calendar file is out of date. Add to Calendar again.`
+          : dropped
+            ? `Plan saved.${dropped}`
+            : 'Plan saved. It shows on My Account.'
+      if (then) {
+        setCalendarTaken(true)
+        setCalendarStale(false)
+      } else if (stale) setCalendarStale(true)
       setNote(said)
       setAnnounce(said)
       router.refresh()
@@ -396,13 +458,91 @@ export function DayPlanner(props: DayPlannerProps) {
   if (builtFrom !== originKey) {
     setBuiltFrom(originKey)
     if (untouched && !saved && stops.length > 0) {
-      build({ said: (n) => `Built again from ${props.from === 'here' ? 'your location' : 'your area'}: ${n} ${n === 1 ? 'Stop' : 'Stops'}.` })
+      build({ quiet: true, said: (n) => `Built again from ${props.from === 'here' ? 'your location' : 'your area'}: ${n} ${n === 1 ? 'Stop' : 'Stops'}.` })
     }
   }
 
   const isSaved = saved && !dirty
   const calendarHref = `${CALENDAR_HREF}?date=${props.date}${includeBusy && busy.length ? '&busy=1' : ''}`
   const untilInvalid = until <= start
+  const folded = timed.length > 0 && !setupOpen
+  const windowKey = windowOf(start, until)
+  const setupLine = [
+    windowKey ? WINDOWS[windowKey].label : rangeLabel(start, until),
+    props.from === 'here' ? 'Your Location' : props.from === 'area' ? 'Your Area' : null,
+    mode === 'walk' ? 'Walk' : 'Drive',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  // "Near Your Start" is said once, on the Starting From card, when it's true of most stops.
+  const nearCount = timed.filter((t) => whyOf(t.place, { starts: t.starts, added: t.added }) === 'Near Your Start').length
+  const nearMost = nearCount > 0 && nearCount * 2 >= timed.length
+  // W4 A: on the saved plan's own day, the stop that's next.
+  const up = isToday && isSaved ? nextUp(timed, props.now, startLeg?.leaveBy ?? null) : null
+  const upIndex = up && up.state !== 'done' ? up.index : -1
+
+  /** Open the setup (when folded), then run `go` once it's drawn. */
+  function withSetup(go: () => void) {
+    if (!folded) {
+      go()
+      return
+    }
+    focusAfter.current = go
+    setSetupOpen(true)
+  }
+
+  function toggleStop(id: string) {
+    if (openStop === id) {
+      setOpenStop(null)
+      return
+    }
+    setPanel(null)
+    setOpenStop(id)
+    focusAfter.current = () => document.getElementById(`plan-change-${id}`)?.querySelector<HTMLElement>('select:not(:disabled), button, a')?.focus()
+  }
+
+  function doneStop(id: string) {
+    setOpenStop(null)
+    setPanel(null)
+    focusAfter.current = () => changeRefs.current.get(id)?.focus()
+  }
+
+  function moveBy(index: number, by: -1 | 1) {
+    const name = timed[index]!.place.name
+    const to = index + by
+    if (to < 0 || to >= stops.length) {
+      setAnnounce(`${name} is already the ${to < 0 ? 'first' : 'last'} stop.`)
+      return
+    }
+    change(moveStop(stops, index, by), `${name} moved ${by < 0 ? 'earlier' : 'later'}. Now stop ${to + 1}.`)
+  }
+
+  function removeAt(index: number) {
+    const t = timed[index]!
+    const before = stops
+    change(removeStop(stops, index), `${t.place.name} removed. Undo is next.`)
+    setOpenStop(null)
+    setRemoved({ before, id: t.place.id, name: t.place.name, index })
+    focusAfter.current = () => undoRef.current?.focus()
+  }
+
+  function undoRemove() {
+    if (!removed) return
+    const r = removed
+    change(r.before, `${r.name} is back.`)
+    focusAfter.current = () => changeRefs.current.get(r.id)?.focus()
+  }
+
+  const undoRow = removed && (
+    <li className="grid py-2" data-testid="plan-removed">
+      <p className={`flex flex-wrap items-center gap-x-3 border border-dashed border-[#85838A] bg-white px-4 py-1 font-subhead text-[15px] text-ink ${CARD_RADIUS}`}>
+        <span>{removed.name} Removed.</span>
+        <button ref={undoRef} type="button" onClick={undoRemove} aria-label={`Undo, Put ${removed.name} Back`} className={linkLg}>
+          Undo
+        </button>
+      </p>
+    </li>
+  )
 
   return (
     <div className="grid gap-5 pb-24 md:pb-0">
@@ -411,6 +551,12 @@ export function DayPlanner(props: DayPlannerProps) {
         <h1 className="font-headline text-3xl leading-tight text-ink" data-testid="plan-day-heading">
           {fullLabel(props.date)}
         </h1>
+        {isSaved && (
+          <p className="flex items-center gap-1.5 font-subhead text-sm font-semibold text-ink" data-testid="plan-saved-tag">
+            <Tick className="size-4" aria-hidden="true" />
+            Saved to My Account
+          </p>
+        )}
       </header>
 
       {props.asked === 'passed' && (
@@ -438,7 +584,33 @@ export function DayPlanner(props: DayPlannerProps) {
         </Notice>
       )}
 
-      <section aria-label="Your Day" className={`grid gap-5 border border-[#E7E6EB] bg-white p-4 md:p-5 ${CARD_RADIUS}`}>
+      <section
+        aria-label="Your Day"
+        className={`grid border border-[#E7E6EB] bg-white ${folded ? 'px-4 py-1 md:px-5' : 'gap-5 p-4 md:p-5'} ${CARD_RADIUS}`}
+        data-testid="plan-setup"
+        data-folded={folded ? 'yes' : 'no'}
+      >
+        {/* Round 5, W2 B: once there are stops, the setup is one plain line with Change. */}
+        {timed.length > 0 && (
+          <div className={`flex flex-wrap items-center justify-between gap-x-4 ${folded ? '' : '-mb-2 border-b border-[#E7E6EB] pb-2'}`}>
+            <p className="min-w-0 font-subhead text-[15px] font-semibold text-ink" data-testid="plan-setup-line">
+              {setupLine}
+            </p>
+            <button
+              type="button"
+              aria-expanded={!folded}
+              aria-controls="plan-setup-full"
+              onClick={() => setSetupOpen(!setupOpen)}
+              className={`${link} gap-1.5`}
+              data-testid="plan-setup-change"
+            >
+              <Pencil className="size-4" aria-hidden="true" />
+              {folded ? 'Change' : 'Close'}
+              <span className="sr-only"> Your Day Setup</span>
+            </button>
+          </div>
+        )}
+        <div id="plan-setup-full" hidden={folded} className={folded ? 'hidden' : 'contents'}>
         {/* D1 A: the day. */}
         <fieldset className="m-0 grid min-w-0 gap-2 border-0 p-0">
           <legend className="mb-1 font-subhead text-base font-semibold text-ink">Day</legend>
@@ -721,12 +893,13 @@ export function DayPlanner(props: DayPlannerProps) {
             </p>
           </form>
         )}
+        </div>
       </section>
 
       {/* Edge states: a heading and buttons, never colour alone. */}
       {state === 'passed' && (
         <Notice heading="Today's Window Has Passed" testid="plan-edge-passed">
-          <button type="button" onClick={() => fromRef.current?.focus()} className={linkLg}>
+          <button type="button" onClick={() => withSetup(() => fromRef.current?.focus())} className={linkLg}>
             Change Window
           </button>
           <button type="button" onClick={() => goTo(addDays(props.today, 1))} className={linkLg}>
@@ -736,24 +909,24 @@ export function DayPlanner(props: DayPlannerProps) {
       )}
       {state === 'busy-full' && !problem && (
         <Notice heading="No Time Left to Plan" testid="plan-edge-busy-full">
-          <button type="button" onClick={() => fromRef.current?.focus()} className={linkLg}>
+          <button type="button" onClick={() => withSetup(() => fromRef.current?.focus())} className={linkLg}>
             Change Window
           </button>
-          <button type="button" onClick={() => busyFromRefs.current[0]?.focus()} className={linkLg}>
+          <button type="button" onClick={() => withSetup(() => busyFromRefs.current[0]?.focus())} className={linkLg}>
             Edit Busy Times
           </button>
         </Notice>
       )}
       {state === 'too-short' && !problem && (
         <Notice heading="Not Enough Time for a Stop" testid="plan-edge-too-short">
-          <button type="button" onClick={() => fromRef.current?.focus()} className={linkLg}>
+          <button type="button" onClick={() => withSetup(() => fromRef.current?.focus())} className={linkLg}>
             Change Window
           </button>
         </Notice>
       )}
       {state === 'ok' && empty && (
         <Notice heading="Nothing Open Then Near You" testid="plan-edge-empty">
-          <button type="button" onClick={() => fromRef.current?.focus()} className={linkLg}>
+          <button type="button" onClick={() => withSetup(() => fromRef.current?.focus())} className={linkLg}>
             Change Window
           </button>
           <button type="button" onClick={() => dialogRef.current?.showModal()} className={linkLg}>
@@ -796,7 +969,7 @@ export function DayPlanner(props: DayPlannerProps) {
         {announce}
       </span>
       {note && (
-        <p className="font-subhead text-[15px] text-ink" data-testid="plan-note">
+        <p ref={noteRef} tabIndex={-1} className={`font-subhead text-[15px] text-ink ${FOCUS_RING}`} data-testid="plan-note">
           {note}
         </p>
       )}
@@ -831,39 +1004,55 @@ export function DayPlanner(props: DayPlannerProps) {
             <ol className="m-0 grid min-w-0 list-none gap-0 p-0" data-testid="plan-timeline">
               {startLeg && (
                 <li className="grid">
-                  <StartLegCard leg={startLeg} from={props.from} />
+                  <StartLegCard leg={startLeg} from={props.from} near={nearMost} />
                 </li>
               )}
               {items.map((item) =>
                 item.type === 'busy' ? (
                   <li key={`busy:${item.index}`} className="grid py-2">
-                    <BusyBand busy={item.busy} onEdit={() => busyFromRefs.current[item.index]?.focus()} />
+                    <BusyBand busy={item.busy} onEdit={() => withSetup(() => busyFromRefs.current[item.index]?.focus())} />
                   </li>
                 ) : (
-                  <li key={`${item.index}:${item.stop.place.id}`} className="grid">
+                  <StopItem key={`stop:${item.stop.place.id}`} undo={removed?.index === item.index ? undoRow : null}>
                     {(item.index > 0 || startLeg) && <LegRow stop={item.stop} first={item.index === 0} />}
                     <Stop
                       stop={item.stop}
                       index={item.index}
                       count={timed.length}
                       mode={mode}
+                      open={openStop === item.stop.place.id}
+                      nextUp={item.index === upIndex}
+                      changeRef={(el) => {
+                        if (el) changeRefs.current.set(item.stop.place.id, el)
+                        else changeRefs.current.delete(item.stop.place.id)
+                      }}
+                      onToggle={() => toggleStop(item.stop.place.id)}
+                      onDone={() => doneStop(item.stop.place.id)}
                       swapping={panel?.kind === 'swap' && panel.index === item.index}
-                      onMinutes={(m) => change(stops.map((s, j) => (j === item.index ? { ...s, minutes: m } : s)), `${item.stop.place.name}: ${durationLabel(m)}.`)}
-                      onMove={(by) => change(moveStop(stops, item.index, by), `${item.stop.place.name} moved ${by < 0 ? 'up' : 'down'}.`)}
-                      onRemove={() => change(removeStop(stops, item.index), `${item.stop.place.name} removed.`)}
+                      onMinutes={(m) => {
+                        change(stops.map((s, j) => (j === item.index ? { ...s, minutes: m } : s)), `${item.stop.place.name}: ${durationLabel(m)}.`)
+                      }}
+                      onMove={(by) => moveBy(item.index, by)}
+                      onRemove={() => removeAt(item.index)}
                       onSwap={() => setPanel(panel?.kind === 'swap' && panel.index === item.index ? null : { kind: 'swap', index: item.index })}
-                    />
-                    {panel?.kind === 'swap' && panel.index === item.index && (
-                      <SwapPanel
-                        options={swapOptions(timed, item.index, props.pool, mode)}
-                        name={item.stop.place.name}
-                        onPick={(p) => change(swapStop(stops, item.index, p.place, item.stop.starts), `${p.place.name} in place of ${item.stop.place.name}.`)}
-                        onClose={() => setPanel(null)}
-                      />
-                    )}
-                  </li>
+                    >
+                      {panel?.kind === 'swap' && panel.index === item.index && (
+                        <SwapPanel
+                          options={swapOptions(timed, item.index, props.pool, mode)}
+                          name={item.stop.place.name}
+                          onPick={(p) => {
+                            change(swapStop(stops, item.index, p.place, item.stop.starts), `${p.place.name} in place of ${item.stop.place.name}.`)
+                            setOpenStop(null)
+                            focusAfter.current = () => changeRefs.current.get(p.place.id)?.focus()
+                          }}
+                          onClose={() => setPanel(null)}
+                        />
+                      )}
+                    </Stop>
+                  </StopItem>
                 )
               )}
+              {removed && removed.index >= timed.length && undoRow}
             </ol>
           </div>
         </section>
@@ -911,11 +1100,28 @@ export function DayPlanner(props: DayPlannerProps) {
             data-quick-bar="shown"
           >
             <button type="button" onClick={() => save()} disabled={pending || stops.length === 0 || isSaved} data-testid="plan-save" className={primary}>
-              {isSaved ? 'Saved' : pending ? 'Saving…' : 'Save Plan'}
+              {isSaved ? (
+                <>
+                  <Tick className="mr-1.5 size-4" aria-hidden="true" />
+                  Saved
+                </>
+              ) : pending ? (
+                'Saving…'
+              ) : (
+                'Save Plan'
+              )}
             </button>
             {/* Always shown (founder 12-20): before the plan is saved, one tap saves it, then the file comes. */}
             {isSaved ? (
-              <a href={calendarHref} className={`${linkLg} gap-2`} data-testid="plan-calendar">
+              <a
+                href={calendarHref}
+                onClick={() => {
+                  setCalendarTaken(true)
+                  setCalendarStale(false)
+                }}
+                className={`${linkLg} gap-2`}
+                data-testid="plan-calendar"
+              >
                 <CalendarPlus className="size-4" aria-hidden="true" />
                 Add to Calendar
               </a>
@@ -933,6 +1139,11 @@ export function DayPlanner(props: DayPlannerProps) {
                 <CalendarPlus className="size-4" aria-hidden="true" />
                 Add to Calendar
               </button>
+            )}
+            {isSaved && calendarStale && (
+              <p className="font-subhead text-sm font-semibold text-ink" data-testid="plan-calendar-stale">
+                Calendar File Out of Date
+              </p>
             )}
             {/* On a phone the Save button's own "Saved" says it. */}
             {dirty && stops.length > 0 && (
@@ -1184,7 +1395,7 @@ function BusyBand({ busy, onEdit }: { busy: Busy; onEdit: () => void }) {
       </p>
       <div className="grid min-w-0 gap-0.5">
         <p className={eyebrow.replace('text-charcoal', 'text-ink')}>Busy</p>
-        <p className="font-subhead text-sm text-ink">Allowing {BUSY_BUFFER} Min Before and After</p>
+        <p className="font-subhead text-sm text-ink">Allowing {BUSY_BUFFER} min Before and After</p>
         <div>
           <button type="button" onClick={onEdit} className={link}>
             Edit
@@ -1199,7 +1410,7 @@ function BusyBand({ busy, onEdit }: { busy: Busy; onEdit: () => void }) {
  * Round 4, V6: the first leg, above stop 1, as a Starting From card.
  * "From Your Location · Leave by about 9:55 AM · About 5 min drive · Under 1 mi".
  */
-function StartLegCard({ leg, from }: { leg: StartLeg; from: PlanFrom }) {
+function StartLegCard({ leg, from, near }: { leg: StartLeg; from: PlanFrom; near: boolean }) {
   const Icon = from === 'here' ? LocateFixed : MapPin
   return (
     <div className={`grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 border border-[#E7E6EB] bg-[#F4F4F7] px-4 py-3 ${CARD_RADIUS}`} data-testid="plan-start-leg">
@@ -1210,6 +1421,7 @@ function StartLegCard({ leg, from }: { leg: StartLeg; from: PlanFrom }) {
           Leave by about <span className="tabular-nums">{clock(leg.leaveBy)}</span>
           <span className="text-charcoal"> · {leg.label}</span>
         </p>
+        {near && <p className="font-subhead text-sm text-charcoal">Most Stops Are Near Your Start</p>}
       </div>
     </div>
   )
@@ -1230,7 +1442,8 @@ function RouteLinks({ routes, where }: { routes: readonly { label: string; url: 
   return (
     <p className="flex flex-wrap items-center gap-x-3 font-subhead text-[15px] text-ink" data-testid={`plan-routes-${where}`}>
       <MapIcon className="size-4" aria-hidden="true" />
-      {!one && <span className="font-semibold">Open Route:</span>}
+      {/* At the top it shares a row with Show Map, so the label goes (first screen at 390, Creative v3). */}
+      {!one && where === 'end' && <span className="font-semibold">Open Route:</span>}
       {routes.map((r, i) => (
         <span key={r.label} className="flex items-center gap-x-3">
           {i > 0 && <span aria-hidden="true">·</span>}
@@ -1266,34 +1479,74 @@ function LegRow({ stop, first }: { stop: TimedStop; first: boolean }) {
   )
 }
 
+/** A stop's list item, with the Undo row before it when the stop just removed sat here. */
+function StopItem({ undo, children }: { undo: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <>
+      {undo}
+      <li className="grid">{children}</li>
+    </>
+  )
+}
+
+/**
+ * Round 5, W3 B: a stop reads first (time, purpose, name, where, why, Directions),
+ * and the controls sit behind Change, one stop at a time.
+ */
 function Stop({
   stop: t,
   index,
   count,
   mode,
+  open,
+  nextUp,
+  changeRef,
   swapping,
+  onToggle,
+  onDone,
   onMinutes,
   onMove,
   onRemove,
   onSwap,
+  children,
 }: {
   stop: TimedStop
   index: number
   count: number
   mode: TravelMode
+  open: boolean
+  nextUp: boolean
+  changeRef: (el: HTMLButtonElement | null) => void
   swapping: boolean
+  onToggle: () => void
+  onDone: () => void
   onMinutes: (m: number) => void
   onMove: (by: -1 | 1) => void
   onRemove: () => void
   onSwap: () => void
+  children?: React.ReactNode
 }) {
   const p = t.place
   const n = index + 1
+  const purpose = purposeOf(p, t.starts)
+  const where = whereOf(p, purpose)
+  const kind = kindLine(p, purpose)
+  const why = stopWhy(p, { starts: t.starts, added: t.added })
+  // Hours only when they say something the time doesn't: none listed, or a note.
+  const showHours = !p.event && (!p.hours || !!p.note)
   const directions = directionsUrl(p)
   const lengths = LENGTH_CHOICES.includes(t.minutes) ? LENGTH_CHOICES : [...LENGTH_CHOICES, t.minutes].sort((a, b) => a - b)
-  const icon = `${TARGET} justify-center border border-ground/20 bg-white text-ink hover:border-ground disabled:opacity-40 ${PILL_RADIUS} ${FOCUS_RING}`
+  const panelId = `plan-change-${p.id}`
+  const first = index === 0
+  const last = index === count - 1
+  const icon = `${TARGET} gap-1.5 border border-ground/20 bg-white px-3 font-subhead text-sm font-semibold text-ink hover:border-ground aria-disabled:opacity-40 ${PILL_RADIUS} ${FOCUS_RING}`
   return (
-    <article className={`grid gap-3 border border-[#E7E6EB] bg-white p-4 ${CARD_RADIUS}`} data-testid="plan-stop" data-place={p.id}>
+    <article
+      className={`grid gap-3 border bg-white p-4 ${nextUp ? 'border-2 border-ink' : 'border-[#E7E6EB]'} ${CARD_RADIUS}`}
+      data-testid="plan-stop"
+      data-place={p.id}
+      data-open={open ? 'yes' : 'no'}
+    >
       <div className="grid grid-cols-[88px_minmax(0,1fr)] gap-3 md:grid-cols-[104px_minmax(0,1fr)]">
         <p className="grid content-start">
           <span className="whitespace-nowrap font-headline text-[19px] leading-tight tabular-nums text-ink" data-testid="plan-stop-time">
@@ -1302,10 +1555,15 @@ function Stop({
           <span className="whitespace-nowrap font-subhead text-sm tabular-nums text-charcoal">to {clock(t.ends)}</span>
           {/* V3 B: what the stop is for, under its time. */}
           <span className="mt-1 font-subhead text-[13px] font-semibold leading-tight text-ink" data-testid="plan-stop-purpose">
-            {purposeOf(p, t.starts)}
+            {purpose}
           </span>
         </p>
-        <div className="grid min-w-0 gap-1">
+        <div className="grid min-w-0 content-start gap-1">
+          {nextUp && (
+            <p className="font-subhead text-[13px] font-semibold uppercase tracking-[0.08em] text-ink" data-testid="plan-next-up">
+              Next Up
+            </p>
+          )}
           <h3 className="flex items-start gap-2 font-subhead text-[17px] font-semibold leading-snug text-ink">
             <span
               aria-hidden="true"
@@ -1319,65 +1577,115 @@ function Stop({
               {p.name}
             </span>
           </h3>
-          <p className="font-subhead text-sm text-ink" data-testid="plan-why">
-            {whyOf(p, { starts: t.starts, added: t.added })}
+          {/* W1 A: where it is, the street the listing page shows; "In Person" for shopping. */}
+          <p className="flex items-start gap-1.5 font-subhead text-sm text-ink" data-testid="plan-where" data-address={where.address ? 'yes' : 'no'}>
+            <MapPin className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0">
+              {where.lead && <b className="font-semibold">{where.lead} · </b>}
+              {where.text}
+            </span>
           </p>
-          {p.area && <p className="font-subhead text-sm text-charcoal">{p.area}</p>}
-          <p className="font-subhead text-sm text-ink">{t.hoursLine}</p>
+          {kind && (
+            <p className="font-subhead text-sm text-charcoal" data-testid="plan-kind">
+              {kind}
+            </p>
+          )}
+          {showHours && (
+            <p className="font-subhead text-sm text-ink" data-testid="plan-hours">
+              {t.hoursLine}
+            </p>
+          )}
+          {why && (
+            <p className="font-subhead text-sm text-charcoal" data-testid="plan-why">
+              {why}
+            </p>
+          )}
           {t.help.map((h) => (
             <p key={h} className="flex items-start gap-1.5 font-subhead text-sm font-semibold text-ink" data-testid="plan-help">
               <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
               {h}
             </p>
           ))}
+          <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+            {directions && (
+              <a
+                href={directions.replace('?api=1', `?api=1&travelmode=${mode === 'walk' ? 'walking' : 'driving'}`)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Directions to ${p.name}`}
+                className={`${link} gap-1.5`}
+                data-testid="plan-directions"
+              >
+                <MapPin className="size-4" aria-hidden="true" />
+                Directions
+              </a>
+            )}
+            <button
+              ref={changeRef}
+              type="button"
+              onClick={onToggle}
+              aria-expanded={open}
+              aria-controls={panelId}
+              aria-label={`Change Stop ${n}`}
+              className={`${link} gap-1.5`}
+              data-testid="plan-stop-change"
+            >
+              <Pencil className="size-4" aria-hidden="true" />
+              Change
+            </button>
+          </div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <label className="flex items-center gap-2 font-subhead text-sm font-semibold text-charcoal">
-          Stay
-          <select
-            value={t.minutes}
-            disabled={!!p.event}
-            onChange={(e) => onMinutes(Number(e.target.value))}
-            aria-label={actionName('How Long', p.name)}
-            className={`min-h-11 border border-ground/30 bg-white px-2 font-subhead text-[15px] font-normal text-ink disabled:opacity-70 ${TILE_RADIUS} ${FOCUS_RING}`}
-          >
-            {lengths.map((m) => (
-              <option key={m} value={m}>
-                {durationLabel(m)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button type="button" onClick={() => onMove(-1)} disabled={index === 0} aria-label={actionName('Move Up', p.name)} className={icon}>
-          <ArrowUp className="size-4" aria-hidden="true" />
-        </button>
-        <button type="button" onClick={() => onMove(1)} disabled={index === count - 1} aria-label={actionName('Move Down', p.name)} className={icon}>
-          <ArrowDown className="size-4" aria-hidden="true" />
-        </button>
-        {!p.event && (
-          <button type="button" onClick={onSwap} aria-expanded={swapping} aria-label={actionName('Swap', p.name)} className={`${link} gap-1.5`}>
-            <Repeat2 className="size-4" aria-hidden="true" />
-            Swap
-          </button>
-        )}
-        <button type="button" onClick={onRemove} aria-label={actionName('Remove', p.name)} className={`${link} gap-1.5`}>
-          <X className="size-4" aria-hidden="true" />
-          Remove
-        </button>
-        <Link href={p.href} aria-label={actionName('See Their Page', p.name)} className={link}>
-          See Their Page
-        </Link>
-        {directions && (
-          <a
-            href={directions.replace('?api=1', `?api=1&travelmode=${mode === 'walk' ? 'walking' : 'driving'}`)}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={actionName('Directions', p.name)}
-            className={link}
-          >
-            Directions
-          </a>
+      <div id={panelId} hidden={!open} className="grid gap-3 border-t border-[#E7E6EB] pt-3" data-testid="plan-change">
+        {open && (
+          <>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <label className="flex items-center gap-2 font-subhead text-sm font-semibold text-charcoal">
+                Stay
+                <select
+                  value={t.minutes}
+                  disabled={!!p.event}
+                  onChange={(e) => onMinutes(Number(e.target.value))}
+                  aria-label={actionName('How Long', p.name)}
+                  className={`min-h-11 border border-ground/30 bg-white px-2 font-subhead text-[15px] font-normal text-ink disabled:opacity-70 ${TILE_RADIUS} ${FOCUS_RING}`}
+                >
+                  {lengths.map((m) => (
+                    <option key={m} value={m}>
+                      {durationLabel(m)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {/* aria-disabled, not disabled: focus stays put and the end says why (round 5 build rule). */}
+              <button type="button" onClick={() => onMove(-1)} aria-disabled={first} aria-label={actionName('Move Earlier', p.name)} className={icon}>
+                <ArrowUp className="size-4" aria-hidden="true" />
+                Earlier
+              </button>
+              <button type="button" onClick={() => onMove(1)} aria-disabled={last} aria-label={actionName('Move Later', p.name)} className={icon}>
+                <ArrowDown className="size-4" aria-hidden="true" />
+                Later
+              </button>
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              {!p.event && (
+                <button type="button" onClick={onSwap} aria-expanded={swapping} aria-label={actionName('Swap', p.name)} className={`${link} gap-1.5`}>
+                  <Repeat2 className="size-4" aria-hidden="true" />
+                  Swap
+                </button>
+              )}
+              <button type="button" onClick={onRemove} aria-label={actionName('Remove', p.name)} className={`${link} gap-1.5`}>
+                <X className="size-4" aria-hidden="true" />
+                Remove
+              </button>
+              <Link href={p.href} aria-label={actionName('See Their Page', p.name)} className={link}>
+                See Their Page
+              </Link>
+              <button type="button" onClick={onDone} aria-label={actionName('Done', `Stop ${n}`)} className={`${link} ml-auto`} data-testid="plan-change-done">
+                Done
+              </button>
+            </div>
+            {children}
+          </>
         )}
       </div>
     </article>

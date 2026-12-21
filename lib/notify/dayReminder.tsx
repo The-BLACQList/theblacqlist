@@ -3,7 +3,7 @@ import 'server-only'
 import { dayLabel, reminderDate, weekStartOf } from '@/lib/account/planDay'
 import { loadPlannerPlaces, parsePlanRow } from '@/lib/account/dayPlanData'
 import { busyLabel, clock, dayRoutes, legLine, restore, retime, timelineItems, type Busy, type TimedStop } from '@/lib/account/dayPlanner'
-import { purposeOf } from '@/lib/account/dayWords'
+import { purposeOf, whereOf } from '@/lib/account/dayWords'
 import type { sendEmail } from '@/lib/email/resend'
 import { DayPlanEmail, dayPlanSubject, dayPlanText, type DayEmailItem } from '@/lib/email/templates/habit-alerts'
 import { habitFooter, habitLink } from '@/lib/notify/footer'
@@ -48,6 +48,12 @@ export const planPath = (date: string) => `/account/plan?date=${date}`
 
 export const planRef = (date: string) => `plan:${date}`
 
+/** Round 5: "In Person · 204 Market Lane", the street, or null when the listing shows no address. */
+function emailWhere(p: Parameters<typeof whereOf>[0], purpose: Parameters<typeof whereOf>[1]): string | null {
+  const w = whereOf(p, purpose)
+  return w.address ? (w.lead ? `${w.lead} · ${w.text}` : w.text) : null
+}
+
 /** The email's rows: the stops and Busy times in time order. */
 export function emailItems(timed: readonly TimedStop[], busy: readonly Busy[]): DayEmailItem[] {
   return timelineItems(timed, busy).map((i) =>
@@ -58,6 +64,7 @@ export function emailItems(timed: readonly TimedStop[], busy: readonly Busy[]): 
           time: clock(i.stop.starts),
           purpose: purposeOf(i.stop.place, i.stop.starts),
           name: i.stop.place.name,
+          where: emailWhere(i.stop.place, purposeOf(i.stop.place, i.stop.starts)),
           travel: legLine(i.stop),
           hours: i.stop.hoursLine,
         }

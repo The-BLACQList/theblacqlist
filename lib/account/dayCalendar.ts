@@ -1,6 +1,6 @@
 import { localMidnight } from '@/lib/account/yourWeek'
 import { legLine, type Busy, type TimedStop } from '@/lib/account/dayPlanner'
-import { purposeOf } from '@/lib/account/dayWords'
+import { fullAddress, purposeOf } from '@/lib/account/dayWords'
 
 // Ticket 414: Add to Calendar. One event per stop of a saved day, as an .ics
 // file (RFC 5545) any calendar app opens. Times are written in UTC from the
@@ -43,12 +43,6 @@ function utcStamp(at: Date): string {
   return at.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
 }
 
-function addressOf(t: TimedStop): string {
-  const p = t.place
-  const stateZip = [p.state?.trim(), p.zip?.trim()].filter(Boolean).join(' ')
-  return [p.street?.trim(), p.city?.trim(), stateZip].filter(Boolean).join(', ')
-}
-
 /**
  * The day as a calendar file. `date` is YYYY-MM-DD in the member's zone `tz`;
  * `site` is the absolute origin for place links. `busy` is left out unless
@@ -75,7 +69,8 @@ export function dayCalendar(input: {
     const notes = [t.hoursLine, leg ? `Getting There: ${leg}` : null, ...t.help, url]
       .filter((v): v is string => !!v)
       .join('\n')
-    const where = addressOf(t)
+    // Round 5: the street address the listing page shows, or no LOCATION at all.
+    const where = fullAddress(t.place)
     lines.push(
       'BEGIN:VEVENT',
       `UID:${input.date}-${i + 1}-${t.place.id}@theblacqlist.com`,

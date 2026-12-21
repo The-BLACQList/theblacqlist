@@ -41,7 +41,7 @@ function place(id: string, over: Partial<PlannerPlace> = {}): PlannerPlace {
     source: 'nearby',
     lat: LAT,
     lng: LNG,
-    street: null,
+    street: '1 Example St',
     city: 'Atlanta',
     state: 'GA',
     zip: null,

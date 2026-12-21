@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
-import { Car, ChevronRight, Lock } from 'lucide-react'
+import { Car, ChevronRight, Lock, MapPin } from 'lucide-react'
 
 import { CARD_RADIUS, FOCUS_RING, PILL_RADIUS, TARGET } from '@/components/account/refresh/look'
 import { hideDayCardAction } from '@/lib/actions/account/dayPlan'
@@ -95,6 +95,55 @@ export function PlanYourDay({ card }: { card: Shown }) {
     )
   }
 
+  if (card.mode === 'planned' && card.nextUp) {
+    const nu = card.nextUp
+    return (
+      <section aria-labelledby="plan-day" data-testid="plan-day" data-state="next-up" className={shell}>
+        <p className={eyebrow}>Your Day · Today</p>
+        <div className="grid gap-2 border-l-4 border-ground bg-[#F4F4F7] py-3 pl-4 pr-3" data-testid="plan-day-next" data-next={nu.state}>
+          <h2 id="plan-day" className="font-subhead text-[13px] font-semibold uppercase tracking-[0.08em] text-ink">
+            {nu.state === 'done' ? "That's Your Day" : 'Next Up'}
+          </h2>
+          {nu.state !== 'done' && (
+            <>
+              <p className="font-headline text-[22px] leading-tight tabular-nums text-ink" data-testid="plan-day-next-line">
+                {nu.line}
+              </p>
+              <p className="font-subhead text-[15px] font-semibold text-ink">{nu.what}</p>
+            </>
+          )}
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {nu.state !== 'done' && nu.directions && (
+              <a
+                href={nu.directions}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Directions to ${nu.name}`}
+                className={`${TARGET} gap-2 border border-ground/30 bg-white px-4 font-subhead text-[15px] font-semibold text-ink hover:border-ground ${PILL_RADIUS} ${FOCUS_RING}`}
+                data-testid="plan-day-directions"
+              >
+                <MapPin className="size-4" aria-hidden="true" />
+                Directions
+              </a>
+            )}
+            <Link href={`${PLANNER_HREF}?date=${card.date}`} className={link} data-testid="plan-day-open">
+              Open My Plan
+            </Link>
+          </div>
+        </div>
+        {nu.state !== 'done' && nu.then && <p className="font-subhead text-sm text-charcoal">{nu.then}</p>}
+        <div>
+          <Link href={PLANNER_HREF} className={link} data-testid="plan-day-another">
+            Plan Another Day
+          </Link>
+        </div>
+        {hideRow}
+        <ReminderLine reminder={card.reminder} />
+        {live}
+      </section>
+    )
+  }
+
   if (card.mode === 'planned') {
     return (
       <section aria-labelledby="plan-day" data-testid="plan-day" data-state="planned" className={shell}>
@@ -116,14 +165,16 @@ export function PlanYourDay({ card }: { card: Shown }) {
                   {r.travel}
                 </p>
               )}
+              {/* Round 5: the row says what ("1 PM Lunch · Long Table Kitchen"). */}
               <p className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-3">
                 <span className="font-subhead text-sm font-semibold tabular-nums text-charcoal">{r.time}</span>
-                <Link
-                  href={r.href}
-                  className={`${TARGET} min-w-0 font-subhead text-[15px] font-semibold text-ink underline-offset-4 hover:underline ${FOCUS_RING}`}
-                >
-                  <span className="truncate">{r.name}</span>
-                </Link>
+                <span className="flex min-w-0 items-center gap-1.5 font-subhead text-[15px] text-ink">
+                  <span className="shrink-0 font-semibold">{r.purpose}</span>
+                  <span aria-hidden="true">·</span>
+                  <Link href={r.href} className={`${TARGET} min-w-0 text-ink underline-offset-4 hover:underline ${FOCUS_RING}`}>
+                    <span className="truncate">{r.name}</span>
+                  </Link>
+                </span>
               </p>
             </li>
           ))}

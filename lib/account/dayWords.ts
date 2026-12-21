@@ -124,3 +124,45 @@ export function pickWhy(kind: PickReasonKind, reason: string): string | null {
       return reason.trim() || null
   }
 }
+
+// ─── Round 5 (founder 12-21): In Person and the address ──────────────────────
+
+/** A saved place with no street address on its listing page. */
+export const NO_ADDRESS = 'No Public Address · See Their Page'
+
+/**
+ * Where a stop is, under its name (W1 A): the street the listing page shows,
+ * led by "In Person" for a shopping stop ("In Person · 204 Market Lane").
+ * No street: "No Public Address · See Their Page" (only saved or asked-for
+ * places get here; the engine never picks one on its own).
+ */
+export function whereOf(p: Pick<PlannerPlace, 'street'>, purpose: Purpose): { lead: 'In Person' | null; text: string; address: boolean } {
+  const street = p.street?.trim()
+  if (!street) return { lead: null, text: NO_ADDRESS, address: false }
+  return { lead: purpose === 'Shopping' ? 'In Person' : null, text: street, address: true }
+}
+
+/** The whole address for the email and the .ics LOCATION: "77 Commons Ave, Atlanta, GA 30303". Null with no street. */
+export function fullAddress(p: Pick<PlannerPlace, 'street' | 'city' | 'state' | 'zip'>): string | null {
+  const street = p.street?.trim()
+  if (!street) return null
+  const stateZip = [p.state?.trim(), p.zip?.trim()].filter(Boolean).join(' ')
+  return [street, p.city?.trim(), stateZip].filter(Boolean).join(', ')
+}
+
+/**
+ * The one kind line under the address (round 5 tidy): only where it adds to
+ * the purpose. Shopping and Something Sweet say what kind of place
+ * ("Clothing Boutique"); an event says where it is (its venue).
+ */
+export function kindLine(p: Pick<PlannerPlace, 'area' | 'category' | 'event'>, purpose: Purpose): string | null {
+  if (p.event) return p.area?.trim() || null
+  if (purpose === 'Shopping' || purpose === 'Something Sweet') return p.category?.trim() || p.area?.trim() || null
+  return null
+}
+
+/** The why line on a stop. "Near Your Start" is said once, on the Starting From card, so a stop shows none. */
+export function stopWhy(p: Pick<PlannerPlace, 'source' | 'event' | 'pickWhy'>, opts: { starts: number; added?: boolean }): string | null {
+  const why = whyOf(p, opts)
+  return why === 'Near Your Start' ? null : why
+}
