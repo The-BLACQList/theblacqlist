@@ -16,8 +16,9 @@
 // of Busy and flagged where it runs past Until.
 //
 // Busy (D3 A, founder pick 3): only ever "Busy", no labels. 15 minutes are
-// kept clear before and after each one, and the first stop after it shows
-// "Travel Time Unknown" (we don't know where Busy is).
+// kept clear before and after each one. Round 4 (founder 12-20): the trip
+// after Busy is measured from the stop before it and says so ("from Long
+// Table Kitchen"); Busy itself never has a place. Each leg has a Leave By.
 //
 // Travel is an estimate from straight-line distance, not a routing service
 // (founder pick): driving at 25 mph over 1.3x the distance plus 5 minutes to
@@ -119,7 +120,28 @@ export interface PlannerPlace {
   event: { starts: number; minutes: number } | null
   /** "Hours May Differ Dec 25 · Check Before You Go": on a date when hours often change and the owner set none for it. */
   note?: string | null
+  /** The category the owner picked (an event's subcategory), for the purpose word. */
+  category?: string | null
+  /** An event's purpose, from its subcategory and title (dayWords.eventPurpose). Places work theirs out by the clock. */
+  purpose?: Purpose | null
+  /** A pick's reason for the why line: "Like a Place You Saved", "Because You Chose Art". */
+  pickWhy?: string | null
 }
+
+/** Why a stop is in the day, under its time (founder 12-20, V3 B). Worked out, never typed or stored. */
+export type Purpose =
+  | 'Breakfast'
+  | 'Coffee'
+  | 'Lunch'
+  | 'Dinner'
+  | 'Drinks'
+  | 'Something Sweet'
+  | 'Art'
+  | 'A Visit'
+  | 'A Show'
+  | 'A Class'
+  | 'Shopping'
+  | 'An Event'
 
 /** A stop as the plan keeps it: the place, how long, and a start it waits for (lunch at 11:30, say). */
 export interface PlanStop {
@@ -127,6 +149,8 @@ export interface PlanStop {
   minutes: number
   /** Don't start before this. Set by Build My Day or a saved plan; cleared when the stop moves. */
   at?: number
+  /** Added by hand with Add a Stop: the why line says "You Added This". Not saved. */
+  added?: true
 }
 
 // Kinds from the category the owner picked. Appointment-only services (a
@@ -180,6 +204,16 @@ export function visitKind(category: string | null | undefined, parent: string | 
 }
 
 const FOOD: ReadonlySet<VisitKind> = new Set(['coffee', 'meal', 'treat', 'drinks'])
+
+/**
+ * Farms and community gardens are often private land (Creative B2): Build My
+ * Day and Swap use one only when it lists hours (a public stand) or the member
+ * saved it. Add a Stop still offers it.
+ */
+const OPEN_IF_LISTED: ReadonlySet<string> = new Set(['Farms & Farm Stands', 'Urban Farming & Community Gardens'])
+function buildable(p: PlannerPlace): boolean {
+  return !OPEN_IF_LISTED.has(p.category ?? '') || p.hours !== null || p.source === 'saved'
+}
 const ACTIVITY: readonly VisitKind[] = ['culture', 'shop', 'class', 'general']
 const EVENING: readonly VisitKind[] = ['show', 'drinks', 'culture', 'shop', 'general']
 
@@ -312,6 +346,8 @@ export interface Travel {
   minutes: number
   /** Straight-line miles; null when a place has no map point. */
   miles: number | null
+  /** After Busy: the stop the trip is measured from. */
+  from?: string
 }
 
 const pointOf = (p: Pick<PlannerPlace, 'lat' | 'lng'>): LatLng | null =>
@@ -338,12 +374,52 @@ export function travelBetween(
   return { mode, minutes: travelMinutes(miles, mode), miles }
 }
 
-/** "About 12 min drive · 4.1 mi", or "Travel Time Unknown". */
+/** "About 12 min drive · 4.1 mi", "… · from Long Table Kitchen" after Busy, or "No Map Pin · About 15 min". */
 export function travelLabel(t: Travel): string {
-  if (t.miles === null) return 'Travel Time Unknown'
+  if (t.miles === null) return `No Map Pin · About ${t.minutes} min`
   // Same spot (a market hall, a shared address): no "0.0 mi".
   if (t.minutes === 0 || t.miles < 0.05) return 'Next Door'
-  return `About ${t.minutes} min ${t.mode === 'walk' ? 'walk' : 'drive'} · ${formatMiles(t.miles)}`
+  const leg = `About ${t.minutes} min ${t.mode === 'walk' ? 'walk' : 'drive'} · ${formatMiles(t.miles)}`
+  return t.from ? `${leg} · from ${t.from}` : leg
+}
+
+/** The quiet leg line (founder 12-20, V2 A): "Leave by 10:50 AM · About 10 min drive · 1.4 mi". */
+export function legLine(stop: Pick<TimedStop, 'travel' | 'leaveBy'>): string | null {
+  if (!stop.travel || stop.leaveBy === null) return null
+  return `Leave by ${clock(stop.leaveBy)} · ${travelLabel(stop.travel)}`
+}
+
+/** The first leg, from where the day starts (founder 12-20, V6): miles rounded, as the start point is. */
+export interface StartLeg {
+  travel: Travel
+  /** The first stop's start less the trip. */
+  leaveBy: number
+  /** "About 5 min drive · Under 1 mi", or "No Map Pin · About 15 min". */
+  label: string
+}
+
+/** "Under 1 mi", "About 4 mi": the start point is rounded, so its miles are too. */
+export function roundMiles(miles: number): string {
+  return miles < 1 ? 'Under 1 mi' : `About ${Math.round(miles)} mi`
+}
+
+/**
+ * The trip from where the day starts to the first stop. A walking day may
+ * start a drive away (Build My Day allows it), so a start past the walk limit
+ * is a drive. Null with no start point or no stop.
+ */
+export function startTravel(origin: LatLng | null, first: Pick<TimedStop, 'place' | 'starts'> | undefined, mode: TravelMode): StartLeg | null {
+  if (!origin || !first) return null
+  const to = pointOf(first.place)
+  if (!to) {
+    const travel: Travel = { mode, minutes: UNKNOWN_TRAVEL_MINUTES, miles: null }
+    return { travel, leaveBy: first.starts - travel.minutes, label: travelLabel(travel) }
+  }
+  const miles = distanceMiles(origin, to)
+  const legMode: TravelMode = mode === 'walk' && miles > MAX_LEG_MILES.walk ? 'drive' : mode
+  const travel: Travel = { mode: legMode, minutes: travelMinutes(miles, legMode), miles }
+  const label = miles < 0.05 ? 'Next Door' : `About ${travel.minutes} min ${legMode === 'walk' ? 'walk' : 'drive'} · ${roundMiles(miles)}`
+  return { travel, leaveBy: first.starts - travel.minutes, label }
 }
 
 // ─── Timeline ────────────────────────────────────────────────────────────────
@@ -363,8 +439,12 @@ export interface TimedStop {
   hoursLine: string
   /** Words, never only colour: "Closes at 4 PM, you'd arrive 4:10 PM". */
   help: string[]
-  /** The first stop after a Busy time: its trip in is the 15-minute allowance. */
+  /** The first stop after a Busy time: its trip in is from the stop before Busy. */
   afterBusy?: true
+  /** The latest time to leave the stop before: the start less the trip. Null on the first stop. */
+  leaveBy: number | null
+  /** Added by hand (Add a Stop). */
+  added?: true
 }
 
 /** That day's hours as the stop shows them, with the "Hours May Differ" line on the dates it applies. */
@@ -491,9 +571,6 @@ export function startFrom(start: number, now: number | null): number {
   return now === null ? start : Math.max(start, Math.ceil(now / 15) * 15)
 }
 
-/** The trip into a stop after Busy: we don't know where Busy is, so 15 minutes are allowed. */
-const afterBusyTravel = (mode: TravelMode): Travel => ({ mode, minutes: BUSY_BUFFER, miles: null })
-
 /** One step of the day: when this stop starts and ends after `prev`, clear of Busy. */
 function place(
   p: PlannerPlace,
@@ -517,10 +594,22 @@ function place(
     else if (prev) help.push(`Starts at ${shortClock(p.event.starts)}, leave by ${shortClock(p.event.starts - travel!.minutes)}`)
   } else {
     if (p.hours && starts < p.hours.open) starts = p.hours.open
-    // Clear of each Busy time and its 15 minutes either side, in order.
-    for (const b of busy) {
-      if (starts < b.ends + BUSY_BUFFER && starts + length > b.starts - BUSY_BUFFER) starts = b.ends + BUSY_BUFFER
+    starts = clearOfBusy(starts, length, busy)
+  }
+  // Busy between the stop before (or the window's start) and this one: the
+  // trip in is measured from the stop before Busy and says so (founder
+  // 12-20). The trip starts when Busy ends; with no stop before, the 15
+  // minutes after Busy stand in for it.
+  const since = prev ? prev.ends : s.start
+  const between = busy.filter((b) => b.starts >= since && b.ends <= starts).pop()
+  if (between) {
+    if (travel && prev) travel = { ...travel, from: prev.place.name }
+    if (!p.event) {
+      arrive = between.ends + (travel ? travel.minutes : BUSY_BUFFER)
+      if (arrive > starts) starts = clearOfBusy(arrive, length, busy)
     }
+  }
+  if (!p.event) {
     if (p.closed) {
       help.push('Closed That Day. Swap it for another place.')
     } else if (p.hours) {
@@ -528,14 +617,6 @@ function place(
       else if (starts + length > p.hours.close)
         help.push(`Closes at ${shortClock(p.hours.close)}, so you'd have ${durationLabel(p.hours.close - starts)}`)
     }
-  }
-  // Busy between the stop before (or the window's start) and this one: the
-  // trip in comes from wherever Busy was.
-  const since = prev ? prev.ends : s.start
-  const between = busy.filter((b) => b.starts >= since && b.ends <= starts).pop()
-  if (between && !p.event) {
-    travel = afterBusyTravel(s.mode)
-    arrive = between.ends + BUSY_BUFFER
   }
   if (starts + length > s.until) help.push(`Runs Past ${windowClock(s.until)}`)
   if (starts > LAST_START) {
@@ -556,7 +637,17 @@ function place(
     hoursLine: hoursLine(p),
     help,
     ...(between && !p.event ? { afterBusy: true } : {}),
+    leaveBy: travel ? starts - travel.minutes : null,
   }
+}
+
+/** The first start at or after `starts` clear of each Busy time and its 15 minutes either side. */
+function clearOfBusy(starts: number, length: number, busy: readonly Busy[]): number {
+  let at = starts
+  for (const b of busy) {
+    if (at < b.ends + BUSY_BUFFER && at + length > b.starts - BUSY_BUFFER) at = b.ends + BUSY_BUFFER
+  }
+  return at
 }
 
 /**
@@ -571,7 +662,8 @@ export function retime(stops: readonly PlanStop[], places: ReadonlyMap<string, P
     const p = places.get(s.id)
     if (!p) continue
     const prev = out[out.length - 1] ?? null
-    out.push(place(p, clampMinutes(s.minutes), s.at, prev, opts))
+    const t = place(p, clampMinutes(s.minutes), s.at, prev, opts)
+    out.push(s.added ? { ...t, added: true } : t)
   }
   return out
 }
@@ -673,7 +765,7 @@ function choose(
   for (const tier of tiers) {
     let best: Choice | null = null
     for (const p of pool) {
-      if (used.has(placeKey(p)) || p.event || p.closed || p.kind === 'service') continue
+      if (used.has(placeKey(p)) || p.event || p.closed || p.kind === 'service' || !buildable(p)) continue
       const inTier = tier === 'preferred' ? ctx.prefer.has(p.id) : tier.includes(p.kind)
       if (!inTier) continue
       const travel = ctx.prev ? travelBetween(ctx.prev, p, ctx.mode) : null
@@ -780,6 +872,9 @@ export function buildDay(
   let span = 0
   let prev: PlannerPlace | null = null
   let ends = spans[0]?.start ?? opts.start
+  // After a Busy time: the trip is from the stop before it, starting when Busy
+  // ends, and nothing starts inside the 15 minutes after it.
+  let floor = 0
 
   while (stops.length < total && span < spans.length) {
     const deadline = spans[span]!.end
@@ -794,6 +889,7 @@ export function buildDay(
       prevEnds: ends,
       mode: opts.mode,
       prefer,
+      floor,
       deadline,
     }
     let choice: Choice | null = null
@@ -802,10 +898,10 @@ export function buildDay(
       // Just One Stop that waits for a meal: a preferred place at From comes first, and anything at From if no meal fits.
       const waitsForMeal = !!opts.oneStop && plan.floor != null
       if (waitsForMeal) choice = choose(pool, used, ['preferred'], ctx)
-      choice ??= choose(pool, used, plan.tiers, { ...ctx, floor: plan.floor, maxWait: plan.maxWait })
+      choice ??= choose(pool, used, plan.tiers, { ...ctx, floor: Math.max(floor, plan.floor ?? 0), maxWait: plan.maxWait })
       if (!choice && waitsForMeal) choice = choose(pool, used, [ANY], ctx)
       if (!choice && !day.dinner && !opts.oneStop && deadline >= DINNER_FROM + 60 && ends >= DINNER_FROM - DINNER_GAP && ends < DINNER_FROM) {
-        choice = choose(pool, used, DINNER_WAIT.tiers, { ...ctx, floor: DINNER_WAIT.floor, maxWait: DINNER_WAIT.maxWait })
+        choice = choose(pool, used, DINNER_WAIT.tiers, { ...ctx, floor: Math.max(floor, DINNER_WAIT.floor ?? 0), maxWait: DINNER_WAIT.maxWait })
         used_plan = DINNER_WAIT
       }
     }
@@ -817,27 +913,29 @@ export function buildDay(
         stops.push({ id: next.id, minutes: clampMinutes(next.event!.minutes) })
         prev = next
         ends = next.event!.starts + next.event!.minutes
+        floor = 0
         continue
       }
     }
     if (!choice) {
-      // Nothing more fits before Busy (or Until): carry on after it, from
-      // wherever Busy was, so no travel is counted from the stop before.
+      // Nothing more fits before Busy (or Until): carry on after it. With a
+      // stop before, the trip is from there and leaves when Busy ends.
       span += 1
       if (spans[span]) {
-        ends = spans[span]!.start
-        prev = null
+        floor = spans[span]!.start
+        ends = prev ? floor - BUSY_BUFFER : floor
       }
       continue
     }
     used.add(placeKey(choice.place))
-    const arrive = ends + (prev ? travelBetween(prev, choice.place, opts.mode).minutes : 0)
+    const arrive = Math.max(floor, ends + (prev ? travelBetween(prev, choice.place, opts.mode).minutes : 0))
     const at = choice.starts > arrive ? choice.starts : undefined
     stops.push({ id: choice.place.id, minutes: choice.minutes, ...(at !== undefined ? { at } : {}) })
     if (choice.place.kind === 'meal' && used_plan.meal) day[used_plan.meal] = true
     else if (choice.place.kind === 'meal') day[choice.starts >= DINNER_FROM ? 'dinner' : 'lunch'] = true
     prev = choice.place
     ends = choice.starts + choice.minutes
+    floor = 0
   }
   return { stops, empty: stops.length === 0 }
 }
@@ -877,13 +975,13 @@ export function addStop(stops: readonly PlanStop[], timed: readonly TimedStop[],
   const ends = timed[timed.length - 1]?.ends ?? start
   if (place.event) {
     const i = timed.findIndex((t) => t.starts > place.event!.starts)
-    const stop: PlanStop = { id: place.id, minutes: clampMinutes(place.event.minutes) }
+    const stop: PlanStop = { id: place.id, minutes: clampMinutes(place.event.minutes), added: true }
     if (i === -1) return [...stops, stop]
     const next: PlanStop[] = [...stops.slice(0, i), stop, ...stops.slice(i).map((s) => ({ ...s }))]
     if (next[i + 1]) delete next[i + 1]!.at
     return next
   }
-  return [...stops, { id: place.id, minutes: defaultMinutes(place.kind, ends) }]
+  return [...stops, { id: place.id, minutes: defaultMinutes(place.kind, ends), added: true }]
 }
 
 export interface PlaceOption {
@@ -909,7 +1007,7 @@ export function swapOptions(
   const want = group(stop.place.kind)
   return onePerPlace(rankOptions(
     pool.filter((p) => {
-      if (used.has(placeKey(p)) || p.event || p.closed || p.kind === 'service' || group(p.kind) !== want) return false
+      if (used.has(placeKey(p)) || p.event || p.closed || p.kind === 'service' || !buildable(p) || group(p.kind) !== want) return false
       if (p.hours && (stop.starts < p.hours.open - MAX_WAIT || stop.starts + 30 > p.hours.close)) return false
       return true
     }),
@@ -1002,11 +1100,12 @@ export function timelineItems(timed: readonly TimedStop[], busy: readonly Busy[]
   return items.sort((a, b) => at(a) - at(b) || (a.type === 'busy' ? -1 : 1))
 }
 
-/** "10:00 AM to 1:35 PM · 3 Stops". */
-export function daySummary(timed: readonly TimedStop[]): string {
+/** "5 Stops · 9:55 AM to 5 PM": from leaving for the first stop (when known) to the end of the last. */
+export function daySummary(timed: readonly TimedStop[], leaveBy?: number | null): string {
   if (timed.length === 0) return ''
   const n = timed.length
-  return `${clock(timed[0]!.starts)} to ${clock(timed[n - 1]!.ends)} · ${n} ${n === 1 ? 'Stop' : 'Stops'}`
+  const from = leaveBy ?? timed[0]!.starts
+  return `${n} ${n === 1 ? 'Stop' : 'Stops'} · ${shortClock(from)} to ${shortClock(timed[n - 1]!.ends)}`
 }
 
 /**
@@ -1124,8 +1223,8 @@ export function composeDayCard(input: {
         time: clock(t.starts),
         name: t.place.name,
         href: t.place.href,
-        // After Busy the card says so, as the planner does: the gap reads as Busy, not a slow trip.
-        travel: t.travel ? `${travelLabel(t.travel)}${t.afterBusy ? ' · After Busy' : ''}` : null,
+        // After Busy the label says where the trip is from ("· from Long Table Kitchen").
+        travel: t.travel ? travelLabel(t.travel) : null,
       })),
       more: Math.max(0, next.timed.length - CARD_ROWS),
       routes: dayRoutes(next.timed, next.busy, next.mode),

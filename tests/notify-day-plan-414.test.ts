@@ -277,10 +277,10 @@ describe('emailItems', () => {
 
   it('puts Busy among the stops in time order', () => {
     const rows = emailItems(timed, busy)
-    // Kiln & Clay would run into Busy at 11-ish, so it waits until 1:15 PM.
+    // Kiln & Clay would run into Busy at 11-ish, so it goes after: the 20-minute drive from the coffee leaves at 1 PM.
     expect(rows.map((r) => r.type)).toEqual(['stop', 'busy', 'stop'])
     expect(rows[0]).toEqual({ type: 'stop', time: '10:00 AM', name: 'Morning Ritual Coffee', travel: null, hours: 'Open 9 AM to 5 PM' })
-    expect(rows[2]).toMatchObject({ type: 'stop', time: '1:15 PM', name: 'Kiln & Clay Studio', hours: 'Open 9 AM to 5 PM' })
+    expect(rows[2]).toMatchObject({ type: 'stop', time: '1:20 PM', name: 'Kiln & Clay Studio', hours: 'Open 9 AM to 5 PM' })
   })
 
   it('puts a Busy time between the stops it falls between', () => {

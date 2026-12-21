@@ -511,8 +511,9 @@ describe('travel', () => {
     expect(travelLabel(t)).toBe(`About ${t.minutes} min drive · 3.5 mi`)
     const unknown = travelBetween(a, { lat: null, lng: null }, 'walk')
     expect(unknown).toEqual({ mode: 'walk', minutes: 15, miles: null })
-    expect(travelLabel(unknown)).toBe('Travel Time Unknown')
+    expect(travelLabel(unknown)).toBe('No Map Pin · About 15 min')
     expect(travelLabel(travelBetween(a, a, 'drive'))).toBe('Next Door')
+    expect(travelLabel({ ...t, from: 'Long Table Kitchen' })).toBe(`About ${t.minutes} min drive · 3.5 mi · from Long Table Kitchen`)
   })
 })
 
@@ -534,7 +535,7 @@ describe('Build My Day', () => {
     expect(lunch.starts).toBeGreaterThanOrEqual(11 * 60 + 30)
   })
 
-  it('keeps every stop clear of Busy and its 15 minutes, and allows 15 minutes into the first stop after it', () => {
+  it('keeps every stop clear of Busy and its 15 minutes, and measures the trip after it from the stop before', () => {
     const busy = [{ starts: 13 * 60, ends: 14 * 60 }]
     const { timed, s } = build(town(), { busy })
     expectFits(timed, s)
@@ -542,10 +543,13 @@ describe('Build My Day', () => {
     expect(after.length).toBeGreaterThan(0)
     expect(timed.filter((t) => t.ends <= 13 * 60).length).toBeGreaterThan(0)
     const first = after[0]!
+    const before = timed[timed.indexOf(first) - 1]!
     expect(first.afterBusy).toBe(true)
-    expect(first.travel).toEqual({ mode: 'drive', minutes: BUSY_BUFFER, miles: null })
-    expect(travelLabel(first.travel!)).toBe('Travel Time Unknown')
-    expect(first.starts).toBeGreaterThanOrEqual(14 * 60 + BUSY_BUFFER)
+    expect(first.travel).toEqual({ ...travelBetween(before.place, first.place, 'drive'), from: before.place.name })
+    expect(travelLabel(first.travel!)).toMatch(new RegExp(`· from ${before.place.name}$`))
+    expect(first.starts).toBeGreaterThanOrEqual(14 * 60 + Math.max(BUSY_BUFFER, first.travel!.minutes))
+    expect(first.leaveBy).toBe(first.starts - first.travel!.minutes)
+    expect(first.leaveBy).toBeGreaterThanOrEqual(14 * 60)
     expect(timed.filter((t) => t.afterBusy)).toHaveLength(1)
   })
 
@@ -701,14 +705,16 @@ describe('retime and edits', () => {
     { id: 'p4', minutes: 45 },
   ]
 
-  it('keeps clear of Busy after an edit, with the 15-minute allowance in', () => {
+  it('keeps clear of Busy after an edit, the trip in from the stop before Busy', () => {
     const busy = [{ starts: 11 * 60, ends: 12 * 60 }]
     const timed = retime(day, places, { ...opts, busy })
+    const leg = travelBetween(places.get('p1')!, places.get('p2')!, 'drive')
     expect(timed[0]!.starts).toBe(600)
-    expect(timed[1]!.starts).toBe(12 * 60 + BUSY_BUFFER)
+    expect(timed[0]!.leaveBy).toBeNull()
+    expect(timed[1]!.starts).toBe(12 * 60 + Math.max(BUSY_BUFFER, leg.minutes))
     expect(timed[1]!.afterBusy).toBe(true)
-    expect(timed[1]!.travel).toEqual({ mode: 'drive', minutes: 15, miles: null })
-    expect(timed[1]!.wait).toBe(0)
+    expect(timed[1]!.travel).toEqual({ ...leg, from: places.get('p1')!.name })
+    expect(timed[1]!.leaveBy).toBe(timed[1]!.starts - leg.minutes)
     expect(timed[2]!.afterBusy).toBeUndefined()
     expectFits(timed, { ...opts, busy })
     // A longer coffee would run into Busy's 15 minutes: it moves after Busy, and the rest follow.
@@ -979,7 +985,8 @@ describe('the timeline', () => {
 
   it('sums up the day', () => {
     const { timed } = build(town(), { start: 600, until: 720 })
-    expect(daySummary(timed)).toMatch(/^10:00 AM to \d{1,2}:\d\d (AM|PM) · \d Stops?$/)
+    expect(daySummary(timed)).toMatch(/^\d Stops? · 10 AM to \d{1,2}(:\d\d)? (AM|PM)$/)
+    expect(daySummary(timed, 595)).toMatch(/^\d Stops? · 9:55 AM to /)
     expect(daySummary([])).toBe('')
   })
 })
@@ -1019,7 +1026,7 @@ describe('the card', () => {
     expect(card.meta).toBe('10 AM to 6 PM · 3 Stops')
     expect(card.rows).toHaveLength(2)
     expect(card.rows[0]).toMatchObject({ time: '10:00 AM', name: 'Morning Kiln Coffee', travel: null })
-    expect(card.rows[1]!.travel).toBe('Travel Time Unknown · After Busy')
+    expect(card.rows[1]!.travel).toMatch(/^About \d+ min drive · [\d.]+ mi · from Morning Kiln Coffee$/)
     expect(card.more).toBe(1)
     expect(card.routes.map((r) => r.label)).toEqual(['Route Before Busy', 'Route After Busy'])
     expect(card.others).toEqual([

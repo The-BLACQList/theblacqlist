@@ -2,6 +2,7 @@ import 'server-only'
 
 import { memberHome, memberSavedIds, memberTimezone } from '@/lib/account/memberReads'
 import type { Pick } from '@/lib/account/picks'
+import { eventKind, eventPurpose, pickWhy } from '@/lib/account/dayWords'
 import {
   addDays,
   chipHeading,
@@ -105,6 +106,11 @@ export interface EventRow {
   ends_at: string | null
   venue_name: string | null
   venue_address: string | null
+  /** The venue's map point (414 round 4); null when online or not mapped. */
+  lat?: number | string | null
+  lng?: number | string | null
+  city_text?: string | null
+  state?: string | null
   listings: {
     id: string
     name: string
@@ -112,11 +118,13 @@ export interface EventRow {
     entity_type: string
     cover_image_path: string | null
     cities: { name: string; slug: string } | null
+    /** The event's subcategory, for its purpose. */
+    categories?: { name: string; parent_id: string | null } | null
   } | null
 }
 
 const EVENT_COLS =
-  'listing_id, starts_at, ends_at, venue_name, venue_address, listings!listing_details_event_listing_id_fkey!inner(id, name, slug, entity_type, cover_image_path, cities!listings_city_id_fkey(name, slug))'
+  'listing_id, starts_at, ends_at, venue_name, venue_address, lat, lng, city_text, state, listings!listing_details_event_listing_id_fkey!inner(id, name, slug, entity_type, cover_image_path, cities!listings_city_id_fkey(name, slug), categories!listings_category_id_fkey(name, parent_id))'
 
 /** A saved day: its window, Busy times, travel mode and the stops as kept. */
 export interface DayRow {
@@ -408,12 +416,24 @@ export function plannerPlace(
     hours: day ? hoursMinutes(day) : null,
     closed: known && !day,
     event: null,
+    category,
     ...(note ? { note } : {}),
   }
 }
 
-/** An event as the planner sees it: held at its time that day. */
-export function eventPlace(e: EventRow, source: PlaceSource, tz: string): PlannerPlace | null {
+/** A numeric column as a number: PostgREST sends `numeric` as a number or a string. */
+function num(v: number | string | null | undefined): number | null {
+  const n = typeof v === 'string' ? Number(v) : v
+  return typeof n === 'number' && Number.isFinite(n) ? n : null
+}
+
+/** An event as the planner sees it: held at its time that day, its purpose from its subcategory and title. */
+export function eventPlace(
+  e: EventRow,
+  source: PlaceSource,
+  tz: string,
+  parents: ReadonlyMap<string, string> = new Map()
+): PlannerPlace | null {
   const l = e.listings
   if (!l) return null
   const startsAt = new Date(e.starts_at)
@@ -421,23 +441,31 @@ export function eventPlace(e: EventRow, source: PlaceSource, tz: string): Planne
   const endsAt = e.ends_at ? new Date(e.ends_at) : null
   const length =
     endsAt && !Number.isNaN(endsAt.getTime()) ? Math.round((endsAt.getTime() - startsAt.getTime()) / 60000) : EVENT_MINUTES
+  const category = l.categories?.name ?? null
+  const parent = l.categories?.parent_id ? (parents.get(l.categories.parent_id) ?? null) : null
+  const purpose = eventPurpose(category, parent, l.name)
+  const lat = num(e.lat)
+  const lng = num(e.lng)
+  const point = lat !== null && lng !== null
   return {
     id: l.id,
     name: l.name,
     href: buildEntityUrl(l.entity_type, l.cities?.slug, l.slug),
     imageSrc: resolveMediaPath(l.cover_image_path),
     area: e.venue_name ?? l.cities?.name ?? null,
-    kind: 'show',
+    kind: eventKind(purpose),
     source,
-    lat: null,
-    lng: null,
+    lat: point ? lat : null,
+    lng: point ? lng : null,
     street: e.venue_address,
-    city: null,
-    state: null,
+    city: e.city_text ?? null,
+    state: e.state ?? null,
     zip: null,
     hours: null,
     closed: false,
     event: { starts: minutesOfDay(startsAt, tz), minutes: clampMinutes(length) },
+    category,
+    purpose,
   }
 }
 
@@ -473,7 +501,7 @@ export async function loadPlannerPlaces(
   const out = new Map<string, PlannerPlace>()
   for (const l of listings) out.set(l.id, plannerPlace(l, 'nearby', { date: opts.date, parents, override: overrides.get(l.id) }))
   for (const e of events) {
-    const p = eventPlace(e, 'event', tz)
+    const p = eventPlace(e, 'event', tz, parents)
     if (p) out.set(p.id, p)
   }
   return out
@@ -519,14 +547,20 @@ async function readPool(
   for (const l of [...listings, ...nearby]) rows.set(l.id, l)
   const overrides = await readOverrides(supabase, [...rows.keys()], opts.date)
   const picks = new Set(pickIds)
+  const whyById = new Map(
+    [...(opts.cover ? [opts.cover] : []), ...opts.more].map((p) => [p.listingId, pickWhy(p.reasonKind, p.reason)] as const)
+  )
   const sourceOf = (id: string): PlaceSource => (savedSet.has(id) ? 'saved' : picks.has(id) ? 'pick' : 'nearby')
 
   const pool: PlannerPlace[] = []
   for (const l of rows.values()) {
-    pool.push(plannerPlace(l, sourceOf(l.id), { date: opts.date, parents, override: overrides.get(l.id) }))
+    const source = sourceOf(l.id)
+    const place = plannerPlace(l, source, { date: opts.date, parents, override: overrides.get(l.id) })
+    const why = source === 'pick' ? whyById.get(l.id) : null
+    pool.push(why ? { ...place, pickWhy: why } : place)
   }
   for (const e of events) {
-    const p = eventPlace(e, savedSet.has(e.listing_id) ? 'saved' : 'event', opts.tz)
+    const p = eventPlace(e, savedSet.has(e.listing_id) ? 'saved' : 'event', opts.tz, parents)
     if (p) pool.push(p)
   }
   return { pool, origin, from }
