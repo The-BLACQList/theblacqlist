@@ -19,6 +19,7 @@ export function Switch({
   onCheckedChange,
   name,
   disabled = false,
+  testId,
 }: {
   id: string
   label: string
@@ -28,6 +29,8 @@ export function Switch({
   onCheckedChange?: (on: boolean) => void
   name?: string
   disabled?: boolean
+  /** A data-testid for e2e specs that already find a page's switch by it. */
+  testId?: string
 }) {
   const [own, setOwn] = useState(defaultChecked)
   const on = checked ?? own
@@ -42,6 +45,7 @@ export function Switch({
         aria-describedby={subId}
         disabled={disabled}
         data-kit="switch"
+        data-testid={testId}
         onClick={() => {
           const next = !on
           if (checked === undefined) setOwn(next)

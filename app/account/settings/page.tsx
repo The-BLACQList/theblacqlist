@@ -9,6 +9,15 @@ import { readShowProgress } from '@/lib/account/yourMonthData'
 import { AccountSettingsForm } from './AccountSettingsForm'
 import { PrivacySection } from './PrivacySection'
 import { ReceiptEmailsSection } from './ReceiptEmailsSection'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import {
+  DeleteAccountCard,
+  NotificationsLinkCard,
+  PrivacyCard,
+  ProfileForm,
+  ReceiptEmailsCard,
+  SETTINGS_PAGE,
+} from '@/components/signed-in/member/SettingsView'
 
 /**
  * Account settings. The profile form and the danger zone are client-side; this
@@ -31,6 +40,32 @@ export default async function AccountSettingsPage() {
     countedEmailsOn = wantsCountedEmail(error ? null : data)
   }
   const progress = user && isFeatureEnabled('accountRefresh') ? await readShowProgress(supabase, user.id) : null
+
+  // Ticket 420: the Forms template, only while FEATURE_SIGNED_IN_REFRESH is on.
+  // The new form opens filled in with what the member already saved.
+  if (isFeatureEnabled('signedInRefresh')) {
+    const { data: profile } = user
+      ? await supabase.from('profiles').select('display_name, bio, website_url').eq('id', user.id).maybeSingle()
+      : { data: null }
+    return (
+      <main>
+        <div className={SETTINGS_PAGE} data-testid="settings-view">
+          <PageHeader eyebrow="My Account" title="Account Settings" />
+          <ProfileForm
+            initial={{
+              displayName: profile?.display_name ?? '',
+              bio: profile?.bio ?? '',
+              websiteUrl: profile?.website_url ?? '',
+            }}
+          />
+          <ReceiptEmailsCard initialOn={countedEmailsOn} />
+          {progress && <PrivacyCard initialOn={progress.show} />}
+          {isFeatureEnabled('habits') && <NotificationsLinkCard />}
+          <DeleteAccountCard />
+        </div>
+      </main>
+    )
+  }
 
   return (
     <AccountSettingsForm>
