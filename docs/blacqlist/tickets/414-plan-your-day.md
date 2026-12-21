@@ -92,7 +92,11 @@
     - Open Route in Google Maps, split at Busy.
   - **First leg:** above stop 1, as a Starting From card: "From Your Location · Leave by about 9:55 AM · About 5 min drive · Under 1 mi". It is rounded because the location is rounded.
   - **Add to Calendar:** always shown, beside Save Plan. One tap saves the plan, then downloads the .ics.
-  - **Day strip:** "hard to read. workshop it". The strip board is out for a pick.
+  - **Day strip (12-21): S-A Hour Ruler + Key.** Workshopped on the strip board (v3; Creative and Brand found no blockers).
+    - The summary lines come first, outside the picture: "5 Stops · 9:55 AM to 5 PM" and "Busy 2 to 3 PM · 40 min Driving · 40 min Free".
+    - Hour ticks run above a taller bar. Stop blocks are numbered and sized to time, and Busy is written on its block.
+    - A numbered key (`<ol>`) sits under the bar: "1 Coffee 10:00 · 2 Art 11:00 …".
+    - The img sentence uses the plan's hours.
 - **Settled with Creative (B1–B5, S1–S11):**
   - **Numbering:** stops are numbered on one line down the list, with the same numbers on the strip and the pins.
   - **Lists and summaries:**
@@ -104,7 +108,7 @@
     - "Picked for You" says why ("Like a Place You Saved", "Because You Chose Art");
     - the free-time line is drawn;
     - the email rows read "Lunch: Kiln Café", and Busy shows its end time.
-  - **S7** (a 1px edge on Busy) is PROPOSED against Brand Q5 (flat grey). Both are shown on the strip board.
+  - **S7** (a 1px edge on Busy) stays PROPOSED. The build follows Brand Q5 (flat grey); the track outline is 1px #85838A.
 - **Purpose words:**
   - **Places:**
     - Breakfast, Coffee, Lunch, Dinner, Drinks, Something Sweet;
@@ -125,7 +129,7 @@
   - each stop shows its purpose under the time and a why line;
   - legs show Leave By;
   - the first leg is the Starting From card;
-  - the strip is built to the founder's strip pick;
+  - the strip is built as S-A Hour Ruler + Key;
   - the map sits beside the list on a computer and behind a button on a phone, with nothing focusable inside it;
   - Add to Calendar works before saving: it saves, then downloads the .ics;
   - the .ics titles and the email rows carry the purpose;
