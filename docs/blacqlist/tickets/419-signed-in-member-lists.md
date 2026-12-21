@@ -40,9 +40,9 @@ From the plan's numbered rules: 10–14, 18–20, 23, 24, 33–36, 39.
   - **My Receipts:** a Counted so Far tile; chips Counted, Waiting, Needs a Fix (`?show=`). The new, edit, counted and share subpages sit in a 640px column with "Back to Receipts". The reused `UnlistedInvite` and `ReceiptImageButton` keep their 12px lines. The edit form props are repeated in the flag branch.
   - **Recently Viewed** and **Recommended:** type-led rows. The website icon is dropped from these rows.
   - **My Claims:** chips All, In Review (pending and under review together), Approved, Rejected, Withdrawn. Header Primary "Claim a Page" → /claim. `ClaimWithdrawButton` takes optional `newLook` and `itemName` (a 44px Danger-outline button, aria-label from the place name). Without them it renders exactly as today. Withdraw still asks with `window.confirm`.
-- **Receipts and The Collective.** The proxy covers /account/receipts with Opening Soon while `FEATURE_COLLECTIVE_OPEN` is off (off in prod today). The new receipts look shows only once both flags are on.
+- **Receipts and The Collective.** The Collective is open in prod. The staging env file has `FEATURE_COLLECTIVE_OPEN` off, so a local server on staging settings shows Opening Soon on /account/receipts; the walk's `dev.sh` turns it on.
 - **Tests.** `tests/signed-in-member-reviews-419.test.ts`, `-saved-419`, `-receipts-419`, `-lists-419`. Full suite green, tsc clean.
-- **Walk** (`software-agent-bundle/projects/theblacqlist/qa/walk-419-2026-12-20`, local next dev on staging data, The Collective opened locally):
+- **Walk** (`software-agent-bundle/projects/theblacqlist/qa/walk-419-2026-12-20`, local next dev on staging data, The Collective on as in prod):
   - Flag on: Empty, Thin and Filled at 320, 390 and 1440, plus the filters and the 4 receipt subpages. 75 shots, all pass: `data-look=new`, one h1, no sideways scroll, nothing under 12px, targets of 44px or more, at most one header Primary.
   - Flag off: all 10 pages give the same HTML as main.
   - Every seeded row was removed; the member's counts match before.
