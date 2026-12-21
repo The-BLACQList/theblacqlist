@@ -104,12 +104,13 @@ describe('ReceiptsView: Filled', () => {
   const h = view()
   const t = text(h)
 
-  it('has the header, one Primary and the counted total', () => {
+  it('has the header and one Primary, and no summary card (only Insights has one)', () => {
     expect(h).toContain('My Account')
     expect(h).toContain('>My Receipts</h1>')
     expect(primaries(h)).toBe(1)
     expect(t).toContain('Add a Receipt')
-    expect(t).toContain('Counted so Far')
+    expect(t).not.toContain('Counted so Far')
+    expect(h).not.toContain('data-kit="stat-tile"')
     expect(t).toContain('$42.50')
   })
 

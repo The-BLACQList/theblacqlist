@@ -235,7 +235,7 @@ function SavedRow({
           </a>
         )}
         <ListPicker listingId={p.listingId} listingName={p.name} lists={pickerLists} memberOf={p.memberOf} />
-        <SaveButton listingId={p.listingId} initialSaved={true} refreshOnToggle className="size-11" />
+        <SaveButton listingId={p.listingId} initialSaved={true} refreshOnToggle surface="kit" className="size-11" />
       </div>
     </li>
   )

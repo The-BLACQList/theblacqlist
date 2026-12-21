@@ -46,3 +46,17 @@ From the plan's numbered rules: 10–14, 18–20, 23, 24, 33–36, 39.
   - Flag on: Empty, Thin and Filled at 320, 390 and 1440, plus the filters and the 4 receipt subpages. 75 shots, all pass: `data-look=new`, one h1, no sideways scroll, nothing under 12px, targets of 44px or more, at most one header Primary.
   - Flag off: all 10 pages give the same HTML as main.
   - Every seeded row was removed; the member's counts match before.
+
+### Board Misses Fixed (2026-12-20)
+
+The founder walked Preview and asked whether the pages matched the board. Four misses, fixed on this PR:
+
+1. **Saved:** the save button was gold on white. It now uses a new `kit` surface on SaveButton: Near-Black when saved, an Edge outline when not. Every other page keeps its surface.
+2. **Receipts:** the "Counted so Far" summary card is gone. On the board, only Insights has a summary card.
+3. **Receipts:** the invite line under an unlisted receipt was small orange text. UnlistedInvite gets a `newLook` option: 16px body text and the kit's Amber text link. Without it, the markup is unchanged.
+4. **Phones:** the floating Report pill covered row text.
+   - It now hides below lg whenever the one bar is on the page (`.report-pill` in globals.css).
+   - The Menu drawer offers **Report a Problem** instead, through the same report bridge The Collective uses. Focus goes to the dialog, then back to Menu when it closes.
+   - On desktop the pill is unchanged.
+
+The walk checks all four in the browser at 390 and 1440. The flag-off pages still match main's HTML.

@@ -145,7 +145,9 @@ export function ReportProblemButton() {
   return (
     <div
       className={cn(
-        'lift-over-quick-bar fixed bottom-4 left-4 z-40',
+        // report-pill: hidden on phones under the signed-in one bar, where
+        // the Menu drawer offers Report a Problem instead (ticket 419).
+        'report-pill lift-over-quick-bar fixed bottom-4 left-4 z-40',
         // The Collective's card sheet fills a phone's bottom edge (globals.css).
         pathname === '/flow-map' && 'lift-over-map-sheet report-on-collective',
         // The signed-in menu's black rail (w-68, lg and up) holds Sign Out in

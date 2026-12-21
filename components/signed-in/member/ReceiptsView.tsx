@@ -6,7 +6,6 @@ import { FilterTabs } from '@/components/signed-in/kit/FilterTabs'
 import { ListRows } from '@/components/signed-in/kit/ListRow'
 import { Notice } from '@/components/signed-in/kit/Notice'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
-import { StatTile } from '@/components/signed-in/kit/StatTile'
 import { StatusPill, type StatusKind } from '@/components/signed-in/kit/StatusPill'
 import { Tag } from '@/components/signed-in/kit/Tag'
 import { ReceiptImageButton } from '@/components/spend/ReceiptImageButton'
@@ -76,7 +75,8 @@ function receiptDay(day: string, now: Date): string {
  * Ticket 419: My Receipts on the List template. Shown only while
  * FEATURE_SIGNED_IN_REFRESH is on; the page keeps today's markup otherwise.
  * Every row keeps today's actions (Fix and Resend, View Receipt, the
- * Collective line, See It Counted, Share, Edit) and today's lines.
+ * Collective line, See It Counted, Share, Edit) and today's lines. No summary
+ * card: on the board only Insights has one.
  */
 export function ReceiptsView({
   receipts,
@@ -180,17 +180,11 @@ export function ReceiptsView({
   const count = (b: Bucket) => rows.filter((x) => x.b === b).length
   const shown = show === 'all' ? rows : rows.filter((x) => x.b === show)
   const current = show === 'all' ? BASE : `${BASE}?show=${show}`
-  const total = receipts.reduce((sum, r) => (r.status === 'approved' ? sum + r.amountCents : sum), 0)
 
   return (
     <div className={PAGE} data-testid="receipts-view">
       {header}
       {notice}
-      {total > 0 && (
-        <div className="max-w-xs">
-          <StatTile label="Counted so Far" value={formatDollarsExact(total)} />
-        </div>
-      )}
       <FilterTabs
         label="Show Receipts"
         all={{ label: 'All', href: BASE, count: receipts.length }}
@@ -287,7 +281,7 @@ function ReceiptRow({
         </p>
       )}
 
-      {!r.isMatched && wait !== 'stopped' && <UnlistedInvite origin={origin} businessName={r.businessName} />}
+      {!r.isMatched && wait !== 'stopped' && <UnlistedInvite origin={origin} businessName={r.businessName} newLook />}
 
       {hasActions && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
