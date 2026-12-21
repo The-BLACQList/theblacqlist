@@ -1,24 +1,26 @@
 'use server'
 
 /**
- * Tell Us Your Day on the Saturday planner (ticket 414, founder 12-20).
+ * Tell Us Your Day on Plan Your Day (ticket 414, founder 12-20).
  *
  * Checks, in order. Every "no" sends the member back to the plain Build My
  * Day, which the planner runs with the choices already on the page:
- *   1. the words are 1 to 300 characters after trimming
- *   2. FEATURE_ACCOUNT_REFRESH and FEATURE_SATURDAY_AI are on (read here, at
+ *   1. the words are 1 to 300 characters after trimming, and the day is a
+ *      date with a From, an Until after it and up to 4 Busy times
+ *   2. FEATURE_ACCOUNT_REFRESH and FEATURE_PLAN_AI are on (read here, at
  *      request time)
  *   3. signed in
  *   4. the AI kill switch is off
- *   5. rate limit per member: 5 a minute, 20 a day (bucket 'ai_saturday')
+ *   5. rate limit per member: 5 a minute, 20 a day (bucket 'ai_plan_day')
  *   6. paid calls only: the monthly AI ceiling (withinMonthlyCeiling)
  *   7. paid calls only: Tell Us Your Day's own share, 20% of the monthly budget
  *
  * Mock mode (no key, no ceiling) skips 6 and 7 the way generate() does: it
  * costs nothing. It still writes the audit row, with provider 'mock'.
  *
- * The model only picks from the member's own planner places (by code, checked
- * against what was offered). The page builds the times with buildDay and
+ * The model only picks from the member's own planner places for that date (by
+ * code, checked against what was offered). The day reaches it as clock times
+ * only: Busy is only ever "Busy". The page builds the times with buildDay and
  * writes every word shown.
  *
  * Nothing the member typed is stored or logged. The audit row keeps the agent,
@@ -27,24 +29,24 @@
  */
 
 import { interestsKey, picksFor } from '@/lib/account/forYouReads'
-import { loadSaturdayDay } from '@/lib/account/saturdayData'
-import type { DayLength, TravelMode } from '@/lib/account/saturdayPlanner'
-import { SATURDAY_AGENT, SATURDAY_PROMPT_VERSION } from '@/lib/ai/agents'
+import { loadPlanDay } from '@/lib/account/dayPlanData'
+import { fromHHMM, fromUntil, type TravelMode } from '@/lib/account/dayPlanner'
+import { PLAN_AGENT, PLAN_PROMPT_VERSION } from '@/lib/ai/agents'
 import { callAnthropic, ProviderCallError, type TokenUsage } from '@/lib/ai/anthropic'
 import { stripLinks } from '@/lib/ai/guide'
 import { aiKillSwitchOn, resolveProvider } from '@/lib/ai/provider'
 import { sanitizeForPrompt } from '@/lib/ai/sanitize'
 import {
-  SATURDAY_AI_MAX_INPUT,
-  SATURDAY_AI_PER_DAY,
-  SATURDAY_AI_PER_MINUTE,
-  SATURDAY_SYSTEM_PROMPT,
-  buildSaturdayPrompt,
-  mockSaturdayAnswer,
-  parseSaturdayAnswer,
+  PLAN_AI_MAX_INPUT,
+  PLAN_AI_PER_DAY,
+  PLAN_AI_PER_MINUTE,
+  PLAN_SYSTEM_PROMPT,
+  buildPlanPrompt,
+  mockPlanAnswer,
+  parsePlanAnswer,
   tellUsYourDaySchema,
-  withinSaturdayBudget,
-} from '@/lib/ai/saturdayPlan'
+  withinPlanBudget,
+} from '@/lib/ai/dayPlan'
 import { countAgentAttemptsThisMonth, monthlyCallBudget, monthlyCeilingUsd, withinMonthlyCeiling } from '@/lib/ai/spend'
 import { isFeatureEnabled } from '@/lib/env'
 import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
@@ -54,9 +56,10 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 export type TellUsYourDayResult =
   | {
       kind: 'plan'
-      length: DayLength | null
-      /** Minutes from midnight, 8 AM to 2 PM. */
+      /** From, in minutes from midnight, only when the member said when. */
       start: number | null
+      /** Until (1440 is Midnight), only when the member said. */
+      until: number | null
       mode: TravelMode | null
       /** Planner place ids to use first, best first. */
       prefer: string[]
@@ -74,9 +77,14 @@ export async function tellUsYourDayAction(input: unknown): Promise<TellUsYourDay
   // 1. Input.
   const parsed = tellUsYourDaySchema.safeParse(input)
   if (!parsed.success) return FALLBACK
+  const start = fromHHMM(parsed.data.start)
+  const until = fromUntil(parsed.data.until)
+  if (start === null || until === null || until <= start) return FALLBACK
+  const busy = parsed.data.busy.map((b) => ({ starts: fromHHMM(b.starts), ends: fromUntil(b.ends) }))
+  if (busy.some((b) => b.starts === null || b.ends === null || b.ends <= b.starts)) return FALLBACK
 
   // 2. Flags.
-  if (!isFeatureEnabled('accountRefresh') || !isFeatureEnabled('saturdayAi')) return FALLBACK
+  if (!isFeatureEnabled('accountRefresh') || !isFeatureEnabled('planAi')) return FALLBACK
 
   try {
     // 3. Signed in.
@@ -91,36 +99,42 @@ export async function tellUsYourDayAction(input: unknown): Promise<TellUsYourDay
 
     // 5. Rate limit per member. Both windows are charged on every ask.
     const [minuteOk, dayOk] = await Promise.all([
-      checkRateLimit({ bucket: 'ai_saturday', identifier: `min:${user.id}`, limit: SATURDAY_AI_PER_MINUTE, windowSeconds: 60 }),
-      checkRateLimit({ bucket: 'ai_saturday', identifier: `day:${user.id}`, limit: SATURDAY_AI_PER_DAY, windowSeconds: 86_400 }),
+      checkRateLimit({ bucket: 'ai_plan_day', identifier: `min:${user.id}`, limit: PLAN_AI_PER_MINUTE, windowSeconds: 60 }),
+      checkRateLimit({ bucket: 'ai_plan_day', identifier: `day:${user.id}`, limit: PLAN_AI_PER_DAY, windowSeconds: 86_400 }),
     ])
     if (!minuteOk || !dayOk) return FALLBACK
 
     // 6. and 7. Paid calls only.
-    const { provider, model } = resolveProvider(SATURDAY_AGENT)
+    const { provider, model } = resolveProvider(PLAN_AGENT)
     if (provider === 'anthropic') {
       if (!(await withinMonthlyCeiling())) return FALLBACK
       const ceiling = monthlyCeilingUsd()
       if (ceiling === null) return FALLBACK
-      const used = await countAgentAttemptsThisMonth(SATURDAY_AGENT.agentType)
-      if (!withinSaturdayBudget(used, monthlyCallBudget(ceiling))) return FALLBACK
+      const used = await countAgentAttemptsThisMonth(PLAN_AGENT.agentType)
+      if (!withinPlanBudget(used, monthlyCallBudget(ceiling))) return FALLBACK
     }
 
     // Emails, phone numbers, street addresses and links never reach the model.
     let words: string
     try {
-      words = stripLinks(sanitizeForPrompt(parsed.data.text, SATURDAY_AI_MAX_INPUT))
+      words = stripLinks(sanitizeForPrompt(parsed.data.text, PLAN_AI_MAX_INPUT))
     } catch {
       return FALLBACK
     }
     if (!words.trim()) return FALLBACK
 
-    // The same places the page offers: saves, this week's picks, nearby, events.
+    // The same places the page offers for that date: saves, this week's picks, nearby, events.
     const interests = readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], 10).map((i) => i.slug)
     const picks = await picksFor(supabase, user.id, interestsKey(interests)).catch(() => ({ cover: null, more: [] }))
-    const day = await loadSaturdayDay(supabase, user.id, { cover: picks.cover ?? null, more: picks.more ?? [] })
-    if (!day) return FALLBACK
-    const built = buildSaturdayPrompt(words, day.pool, day.origin)
+    const day = await loadPlanDay(supabase, user.id, { date: parsed.data.date, cover: picks.cover ?? null, more: picks.more ?? [] })
+    // A date outside Today..+30 falls back to another day in loadPlanDay: refuse rather than plan the wrong one.
+    if (!day || day.date !== parsed.data.date) return FALLBACK
+    const built = buildPlanPrompt(words, day.pool, day.origin, {
+      date: day.date,
+      start,
+      until,
+      busy: busy.map((b) => ({ starts: b.starts!, ends: b.ends! })),
+    })
     if (!built) return FALLBACK
 
     const service = createServiceClient()
@@ -128,8 +142,8 @@ export async function tellUsYourDayAction(input: unknown): Promise<TellUsYourDay
       .from('ai_generation_requests')
       .insert({
         listing_id: null,
-        agent_type: SATURDAY_AGENT.agentType,
-        prompt_version: SATURDAY_PROMPT_VERSION,
+        agent_type: PLAN_AGENT.agentType,
+        prompt_version: PLAN_PROMPT_VERSION,
         model,
         provider,
         status: 'pending',
@@ -155,13 +169,13 @@ export async function tellUsYourDayAction(input: unknown): Promise<TellUsYourDay
     let usage: TokenUsage | null = null
     try {
       if (provider === 'mock') {
-        answer = mockSaturdayAnswer(words, built.offered, day.pool)
+        answer = mockPlanAnswer(words, built.offered, day.pool)
       } else {
         const result = await callAnthropic({
           model,
           prompt: built.prompt,
-          maxOutputChars: SATURDAY_AGENT.maxOutputChars,
-          system: SATURDAY_SYSTEM_PROMPT,
+          maxOutputChars: PLAN_AGENT.maxOutputChars,
+          system: PLAN_SYSTEM_PROMPT,
         })
         answer = result.text
         usage = { inputTokens: result.inputTokens, outputTokens: result.outputTokens }
@@ -171,7 +185,7 @@ export async function tellUsYourDayAction(input: unknown): Promise<TellUsYourDay
       return FALLBACK
     }
 
-    const checked = parseSaturdayAnswer(answer, built.offered, SATURDAY_AGENT.maxOutputChars)
+    const checked = parsePlanAnswer(answer, built.offered, PLAN_AGENT.maxOutputChars)
     if (!checked.ok) {
       await close(`output_rejected:${checked.reason}`, usage)
       return FALLBACK

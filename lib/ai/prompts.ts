@@ -358,10 +358,10 @@ Never use a code that is not listed.`,
   // app/api/cue/owner/route.ts. The key keeps the owner_cue agent routed.
   OWNER_CUE: `The owner Cue writes its system prompt in lib/ai/cue/owner/prompt.ts. This template is never sent.`,
 
-  // Tell Us Your Day (ticket 414) builds its own prompt in lib/ai/saturdayPlan.ts
+  // Tell Us Your Day (ticket 414) builds its own prompt in lib/ai/dayPlan.ts
   // and runs through lib/actions/account/tellUsYourDay.ts. The key keeps the
-  // saturday_planner agent routed.
-  SATURDAY_PLAN: `Tell Us Your Day writes its prompt in lib/ai/saturdayPlan.ts. This template is never sent.`,
+  // day_planner agent routed.
+  DAY_PLAN: `Tell Us Your Day writes its prompt in lib/ai/dayPlan.ts. This template is never sent.`,
 } as const
 
 export type PromptTemplateKey = keyof typeof PROMPT_TEMPLATES
@@ -389,5 +389,5 @@ export const AGENT_PROMPT_MAP: Record<string, PromptTemplateKey> = {
   visitor_guide: 'VISITOR_GUIDE',
   visitor_assistant: 'VISITOR_ASSISTANT',
   owner_cue: 'OWNER_CUE',
-  saturday_planner: 'SATURDAY_PLAN',
+  day_planner: 'DAY_PLAN',
 }

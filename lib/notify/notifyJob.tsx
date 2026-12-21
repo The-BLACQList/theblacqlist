@@ -8,8 +8,8 @@ import { isFeatureEnabled } from '@/lib/env'
 import { POST_ROW_COLS, postsSince, type FreshPost, type PostRow } from '@/lib/listings/savedPosts'
 import { isWaking, localClock } from '@/lib/notify/clock'
 import { habitFooter, habitLink, postalAddress } from '@/lib/notify/footer'
+import { runDayReminders } from '@/lib/notify/dayReminder'
 import { PREF_FOR_KIND, type SendKind } from '@/lib/notify/kinds'
-import { runSaturdayReminders } from '@/lib/notify/saturdayReminder'
 import { claimSend, type ClaimResult } from '@/lib/notify/send'
 import { listUnsubscribeHeaders, unsubscribeReady } from '@/lib/notify/token'
 import type { createServiceClient } from '@/lib/supabase/server'
@@ -20,10 +20,10 @@ import type { createServiceClient } from '@/lib/supabase/server'
 //
 //   * new_post: a live post, started in the last day, from a business the
 //     member saved. Only with Happening Now on.
-//   * saturday_plan (ticket 414): the one Friday reminder, 6 PM local, for a
-//     member who planned Saturday on My Account and turned the reminder on.
-//     It runs first and needs only its own switch, not list_alerts; a member
-//     it reaches gets nothing else this run.
+//   * day_plan (ticket 414): the evening-before reminder, 6 PM local, for the
+//     first day a member planned in a week, when they turned it on. It runs
+//     first, so it outranks the other capped alerts, and needs only its own
+//     switch, not list_alerts; a member it reaches gets nothing else this run.
 //
 // The Shop's reorder, back-in-stock and list-match senders stay on
 // staging/shop and come back with the Shop.
@@ -149,11 +149,11 @@ export async function runNotifyJob(service: Service, now: Date = new Date(), dep
   const send = deps.send ?? sendEmail
   const emailOf = deps.emailOf ?? defaultEmailOf
 
-  // 414: the Friday reminder first. It never throws; a database without 414 just skips it.
-  const saturday = await runSaturdayReminders(service, now, { send, emailOf, budget: MAX_SENDS_PER_RUN })
-  if (saturday.sent > 0) summary.sent.saturday_plan = saturday.sent
-  for (const [k, n] of Object.entries(saturday.held) as [ClaimResult, number][]) summary.held[k] = (summary.held[k] ?? 0) + n
-  summary.noEmail += saturday.noEmail
+  // 414: the plan reminder first. It never throws; a database without 414 just skips it.
+  const plan = await runDayReminders(service, now, { send, emailOf, budget: MAX_SENDS_PER_RUN })
+  if (plan.sent > 0) summary.sent.day_plan = plan.sent
+  for (const [k, n] of Object.entries(plan.held) as [ClaimResult, number][]) summary.held[k] = (summary.held[k] ?? 0) + n
+  summary.noEmail += plan.noEmail
 
   const { data: prefData, error: prefError } = await service
     .from('notification_prefs')
@@ -171,10 +171,10 @@ export async function runNotifyJob(service: Service, now: Date = new Date(), dep
     now
   )
 
-  let sends = saturday.sent
+  let sends = plan.sent
   for (const pref of prefs) {
     if (sends >= MAX_SENDS_PER_RUN) break
-    if (saturday.sentTo.has(pref.user_id)) continue
+    if (plan.sentTo.has(pref.user_id)) continue
     if (!isWaking(localClock(now, pref.timezone))) continue
     const capped = postCandidates(postsByUser.get(pref.user_id) ?? [])
     if (capped.length === 0) continue

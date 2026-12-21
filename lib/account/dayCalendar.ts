@@ -1,12 +1,14 @@
 import { localMidnight } from '@/lib/account/yourWeek'
-import { travelLabel, type TimedStop } from '@/lib/account/saturdayPlanner'
+import { travelLabel, type Busy, type TimedStop } from '@/lib/account/dayPlanner'
 
-// Ticket 414: Add to Calendar. One event per stop of a saved Saturday, as an
-// .ics file (RFC 5545) any calendar app opens. Times are written in UTC from
-// the member's zone, so no time zone table is needed. Nothing else about the
+// Ticket 414: Add to Calendar. One event per stop of a saved day, as an .ics
+// file (RFC 5545) any calendar app opens. Times are written in UTC from the
+// member's zone, so no time zone table is needed. Nothing else about the
 // member goes in: the places, their addresses and links, and the travel.
+// Busy times go in only when Include Busy Times is ticked, and only as "Busy"
+// (founder pick 3).
 
-const PRODID = '-//The BLACQList//Plan Your Saturday//EN'
+const PRODID = '-//The BLACQList//Plan Your Day//EN'
 
 /** Escape a TEXT value: backslash, semicolon, comma and new lines. */
 export function icsText(value: string): string {
@@ -47,17 +49,19 @@ function addressOf(t: TimedStop): string {
 }
 
 /**
- * The day as a calendar file. `saturday` is YYYY-MM-DD in the member's zone
- * `tz`; `site` is the absolute origin for place links.
+ * The day as a calendar file. `date` is YYYY-MM-DD in the member's zone `tz`;
+ * `site` is the absolute origin for place links. `busy` is left out unless
+ * the member asked for it.
  */
-export function saturdayCalendar(input: {
-  saturday: string
+export function dayCalendar(input: {
+  date: string
   tz: string
   timed: readonly TimedStop[]
+  busy?: readonly Busy[]
   site: string
   now?: Date
 }): string {
-  const [y, m, d] = input.saturday.split('-').map(Number) as [number, number, number]
+  const [y, m, d] = input.date.split('-').map(Number) as [number, number, number]
   const midnight = localMidnight(y, m, d, input.tz).getTime()
   const at = (minutes: number) => new Date(midnight + minutes * 60_000)
   const stamp = utcStamp(input.now ?? new Date())
@@ -72,7 +76,7 @@ export function saturdayCalendar(input: {
     const where = addressOf(t)
     lines.push(
       'BEGIN:VEVENT',
-      `UID:${input.saturday}-${i + 1}-${t.place.id}@theblacqlist.com`,
+      `UID:${input.date}-${i + 1}-${t.place.id}@theblacqlist.com`,
       `DTSTAMP:${stamp}`,
       `DTSTART:${utcStamp(at(t.starts))}`,
       `DTEND:${utcStamp(at(t.ends))}`,
@@ -80,6 +84,18 @@ export function saturdayCalendar(input: {
       ...(where ? [`LOCATION:${icsText(where)}`] : []),
       `DESCRIPTION:${icsText(notes)}`,
       `URL:${url}`,
+      'END:VEVENT'
+    )
+  })
+  ;(input.busy ?? []).forEach((b, i) => {
+    lines.push(
+      'BEGIN:VEVENT',
+      `UID:${input.date}-busy-${i + 1}@theblacqlist.com`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART:${utcStamp(at(b.starts))}`,
+      `DTEND:${utcStamp(at(b.ends))}`,
+      'SUMMARY:Busy',
+      'TRANSP:OPAQUE',
       'END:VEVENT'
     )
   })

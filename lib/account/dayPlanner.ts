@@ -1,30 +1,38 @@
 // =============================================================================
-// Ticket 414 rework (founder 12-20): the Saturday planner, the pure part.
+// Ticket 414 (founder 12-20): Plan Your Day, the planner's pure part.
 //
 // "Needs work to help generate a real plan and schedule. That could range
-// anywhere from 1 item to an entire day's plan including travel times."
+// anywhere from 1 item to an entire day's plan including travel times." Then:
+// "plan around any day and or schedule".
 //
 // Build My Day turns the member's places (saves, this week's picks, places
-// near home, events that Saturday) into a timed day: One Stop, Half Day (3)
-// or Full Day (6). Each stop gets a time, a visit length from its kind
-// (coffee 45 min, lunch 75, a gallery 75 ...), and an estimated travel time
-// from the stop before it. Then the member edits it: change a length, move,
-// swap, add or remove, and every time after it shifts (retime).
+// near home, events that day) into a timed day inside their From-Until
+// window, around their Busy times. Each stop gets a time, a visit length from
+// its kind (coffee 45 min, lunch 75, a gallery 75 ...), and an estimated
+// travel time from the stop before it. What fills a window follows the clock
+// (D6 A): coffee in the morning, lunch from 11:30, dinner from 5 PM, drinks
+// and shows in the evening. Then the member edits it: change a length, move,
+// swap, add or remove, and every time after it shifts (retime), still clear
+// of Busy and flagged where it runs past Until.
+//
+// Busy (D3 A, founder pick 3): only ever "Busy", no labels. 15 minutes are
+// kept clear before and after each one, and the first stop after it shows
+// "Travel Time Unknown" (we don't know where Busy is).
 //
 // Travel is an estimate from straight-line distance, not a routing service
 // (founder pick): driving at 25 mph over 1.3x the distance plus 5 minutes to
 // park, walking at 3 mph over 1.2x, rounded up to 5 minutes. "Open Route in
 // Google Maps" hands the real route to Google, with every stop on it.
 //
-// Times are minutes from midnight, that Saturday, in the member's zone.
-// Everything here is pure and runs on the server and in the browser.
+// Times are minutes from midnight, that day, in the member's zone; Until may
+// be 1440 (Midnight). Everything here is pure and runs on the server and in
+// the browser.
 // =============================================================================
 
-import { CHECK_HOURS, saturdayLabel, type ReminderState } from '@/lib/account/saturday'
+import { CHECK_HOURS, dayLabel, longLabel, type ReminderState } from '@/lib/account/planDay'
 import { formatTime } from '@/lib/listings/openStatus'
 import { distanceMiles, formatMiles, type LatLng } from '@/lib/map/distance'
 
-export type DayLength = 'one' | 'half' | 'full'
 export type TravelMode = 'drive' | 'walk'
 export type PlaceSource = 'saved' | 'pick' | 'nearby' | 'event'
 export type VisitKind =
@@ -39,17 +47,34 @@ export type VisitKind =
   | 'general'
   | 'service'
 
-export const DAY_LENGTHS: Record<DayLength, { label: string; stops: number }> = {
-  one: { label: 'One Stop', stops: 1 },
-  half: { label: 'Half Day', stops: 3 },
-  full: { label: 'Full Day', stops: 6 },
+export type WindowKey = 'morning' | 'afternoon' | 'evening' | 'daytime'
+
+/** The window chips (D2 C, founder pick 2): each shows its times. They replace Half Day and Full Day. */
+export const WINDOWS: Record<WindowKey, { label: string; start: number; until: number }> = {
+  morning: { label: 'Morning', start: 8 * 60, until: 12 * 60 },
+  afternoon: { label: 'Afternoon', start: 12 * 60, until: 17 * 60 },
+  evening: { label: 'Evening', start: 17 * 60, until: 22 * 60 },
+  daytime: { label: 'Daytime', start: 10 * 60, until: 18 * 60 },
 }
-export const DAY_LENGTH_KEYS = ['one', 'half', 'full'] as const satisfies readonly DayLength[]
+export const WINDOW_KEYS = ['morning', 'afternoon', 'evening', 'daytime'] as const satisfies readonly WindowKey[]
 export const MAX_STOPS = 8
-/** 10 AM. */
-export const DEFAULT_START = 10 * 60
-/** 8 AM to 2 PM, every half hour. */
-export const START_CHOICES: readonly number[] = Array.from({ length: 13 }, (_, i) => 8 * 60 + i * 30)
+/** Build My Day fills a window with at most this many stops; Add takes it to MAX_STOPS. */
+export const BUILD_STOPS = 6
+/** A new day's window: Daytime, 10 AM to 6 PM. */
+export const DEFAULT_START = WINDOWS.daytime.start
+export const DEFAULT_UNTIL = WINDOWS.daytime.until
+/** Midnight, as an Until. */
+export const MIDNIGHT = 24 * 60
+/** From: 6:00 AM to 11:30 PM, every half hour (36). */
+export const FROM_CHOICES: readonly number[] = Array.from({ length: 36 }, (_, i) => 6 * 60 + i * 30)
+/** Until: 6:30 AM to Midnight, every half hour (36). */
+export const UNTIL_CHOICES: readonly number[] = Array.from({ length: 36 }, (_, i) => 6 * 60 + 30 + i * 30)
+/** Up to 4 Busy times a day. */
+export const MAX_BUSY = 4
+/** Kept clear before and after each Busy time. */
+export const BUSY_BUFFER = 15
+/** Less room than this (after Busy) is "Not Enough Time for a Stop". */
+export const MIN_ROOM = 45
 /** What a stop's length select offers, in minutes. The table allows 15 to 240. */
 export const LENGTH_CHOICES: readonly number[] = [15, 30, 45, 60, 75, 90, 120, 150, 180, 240]
 export const MIN_MINUTES = 15
@@ -62,8 +87,6 @@ export const LONG_LEG_MINUTES = 30
 export const UNKNOWN_TRAVEL_MINUTES = 15
 /** The table holds HH:MM, so no stop starts after 11:45 PM. */
 export const LAST_START = 23 * 60 + 45
-/** Build My Day adds no stop starting after 9:30 PM. */
-const BUILD_UNTIL = 21 * 60 + 30
 /** Build My Day waits at most this long for a place to open (or for lunch or dinner). */
 const MAX_WAIT = 45
 const LUNCH_FROM = 11 * 60 + 30
@@ -88,12 +111,14 @@ export interface PlannerPlace {
   city: string | null
   state: string | null
   zip: string | null
-  /** That Saturday's hours, the owner's override applied. Null when not listed. Close past midnight is over 1440. */
+  /** That day's hours, the owner's Holiday Hours applied. Null when not listed. Close past midnight is over 1440. */
   hours: { open: number; close: number } | null
-  /** Known closed that Saturday. */
+  /** Known closed that day. */
   closed: boolean
-  /** An event's fixed time that Saturday. */
+  /** An event's fixed time that day. */
   event: { starts: number; minutes: number } | null
+  /** "Hours May Differ Dec 25 · Check Before You Go": on a date when hours often change and the owner set none for it. */
+  note?: string | null
 }
 
 /** A stop as the plan keeps it: the place, how long, and a start it waits for (lunch at 11:30, say). */
@@ -228,6 +253,49 @@ export function fromHHMM(value: unknown): number | null {
   return m ? Number(m[1]) * 60 + Number(m[2]) : null
 }
 
+/** Minutes from an Until "HH:MM": as fromHHMM, plus "24:00" for Midnight. */
+export function fromUntil(value: unknown): number | null {
+  if (value === '24:00' || value === '24:00:00') return MIDNIGHT
+  return fromHHMM(value)
+}
+
+/** "24:00" for Midnight, else "HH:MM". */
+export function untilHHMM(minutes: number): string {
+  if (minutes >= MIDNIGHT) return '24:00'
+  const m = Math.max(0, Math.round(minutes))
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+}
+
+/** What a From or Until option says: "10:00 AM", "12:00 PM Noon", "12:00 AM Midnight". */
+export function timeOption(minutes: number): string {
+  if (minutes === 12 * 60) return '12:00 PM Noon'
+  if (minutes === 0 || minutes === MIDNIGHT) return '12:00 AM Midnight'
+  return clock(minutes)
+}
+
+/** "10 AM", with Midnight for 1440. */
+function windowClock(minutes: number): string {
+  return minutes >= MIDNIGHT ? 'Midnight' : shortClock(minutes)
+}
+
+/** "10 AM to 6 PM", "6 to 10 PM", "10 PM to Midnight". */
+export function rangeLabel(start: number, until: number): string {
+  const a = windowClock(start)
+  const b = windowClock(until)
+  const half = (m: number) => (m >= MIDNIGHT ? 'x' : m < 12 * 60 ? 'AM' : 'PM')
+  if (half(start) === half(until) && b !== 'Midnight') return `${a.replace(/ (AM|PM)$/, '')} to ${b}`
+  return `${a} to ${b}`
+}
+
+/** "8 Hours", "1 Hour", "3.5 Hours", "1 Hr 15 Min". */
+export function hoursPhrase(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes))
+  if (m % 60 === 0) return `${m / 60} ${m === 60 ? 'Hour' : 'Hours'}`
+  if (m % 30 === 0) return `${m / 60} Hours`
+  const h = Math.floor(m / 60)
+  return h === 0 ? `${m} Min` : `${h} Hr ${m % 60} Min`
+}
+
 /** "45 min", "1 hr", "1 hr 15 min". */
 export function durationLabel(minutes: number): string {
   const h = Math.floor(minutes / 60)
@@ -295,49 +363,186 @@ export interface TimedStop {
   hoursLine: string
   /** Words, never only colour: "Closes at 4 PM, you'd arrive 4:10 PM". */
   help: string[]
+  /** The first stop after a Busy time: its trip in is the 15-minute allowance. */
+  afterBusy?: true
 }
 
-/** That Saturday's hours as the stop shows them. */
+/** That day's hours as the stop shows them, with the "Hours May Differ" line on the dates it applies. */
 export function hoursLine(p: PlannerPlace): string {
   if (p.event) return `Event · ${shortClock(p.event.starts)} to ${shortClock(p.event.starts + p.event.minutes)}`
-  if (p.closed) return 'Closed This Saturday'
-  if (!p.hours) return CHECK_HOURS
-  if (p.hours.close - p.hours.open >= 1440) return 'Open All Day'
-  return `Open ${shortClock(p.hours.open)} to ${shortClock(p.hours.close)}`
+  if (p.closed) return 'Closed That Day'
+  if (!p.hours) return p.note ?? CHECK_HOURS
+  const open = p.hours.close - p.hours.open >= 1440 ? 'Open All Day' : `Open ${shortClock(p.hours.open)} to ${shortClock(p.hours.close)}`
+  return p.note ? `${open} · ${p.note}` : open
 }
 
-/** One step of the day: when this stop starts and ends after `prev`, ending at `prevEnd`. */
+// ─── The window and Busy ────────────────────────────────────────────────────
+
+/** A Busy time: only ever "Busy" (founder pick 3). Minutes from midnight; ends may be 1440. */
+export interface Busy {
+  starts: number
+  ends: number
+}
+
+/** When the day is planned for, and how travel is estimated. */
+export interface Schedule {
+  start: number
+  until: number
+  busy: readonly Busy[]
+  mode: TravelMode
+}
+
+/** "1:00 PM to 3:00 PM". */
+export function busyLabel(b: Busy): string {
+  return `${clock(b.starts)} to ${b.ends >= MIDNIGHT ? '12:00 AM' : clock(b.ends)}`
+}
+
+const byStart = (busy: readonly Busy[]) => [...busy].sort((a, b) => a.starts - b.starts)
+
+/** The chip a window matches, if any. */
+export function windowOf(start: number, until: number): WindowKey | null {
+  return WINDOW_KEYS.find((k) => WINDOWS[k].start === start && WINDOWS[k].until === until) ?? null
+}
+
+/** The window with Busy and its 15 minutes either side taken out: the spans stops can go in, in order. */
+export function freeSpans(w: { start: number; until: number; busy: readonly Busy[] }): { start: number; end: number }[] {
+  const out: { start: number; end: number }[] = []
+  let at = w.start
+  for (const b of byStart(w.busy)) {
+    const from = Math.max(w.start, b.starts - BUSY_BUFFER)
+    const to = Math.min(w.until, b.ends + BUSY_BUFFER)
+    if (to <= at) continue
+    if (from > at) out.push({ start: at, end: Math.min(from, w.until) })
+    at = Math.max(at, to)
+    if (at >= w.until) break
+  }
+  if (at < w.until) out.push({ start: at, end: w.until })
+  return out.filter((s) => s.end > s.start)
+}
+
+/** Minutes in the window that Busy doesn't take (the status line; no buffer). */
+export function freeMinutes(w: { start: number; until: number; busy: readonly Busy[] }): number {
+  let busy = 0
+  let at = w.start
+  for (const b of byStart(w.busy)) {
+    const from = Math.max(at, b.starts, w.start)
+    const to = Math.min(b.ends, w.until)
+    if (to > from) busy += to - from
+    at = Math.max(at, to)
+  }
+  return Math.max(0, w.until - w.start - busy)
+}
+
+/** "8 Hours · 6 Hours to Plan Around Busy". */
+export function statusLine(w: { start: number; until: number; busy: readonly Busy[] }): string {
+  const total = hoursPhrase(w.until - w.start)
+  return w.busy.length ? `${total} · ${hoursPhrase(freeMinutes(w))} to Plan Around Busy` : total
+}
+
+/** What's wrong with a window, before anything is built. */
+export type WindowState = 'ok' | 'until-before-from' | 'passed' | 'busy-full' | 'too-short'
+
+/**
+ * The window's edge state. `now` is minutes past midnight when the day is
+ * Today (the window starts no earlier than now), else null.
+ */
+export function windowState(w: { start: number; until: number; busy: readonly Busy[] }, now: number | null): WindowState {
+  if (w.until <= w.start) return 'until-before-from'
+  if (now !== null && now >= w.until) return 'passed'
+  const spans = freeSpans({ ...w, start: now !== null ? Math.max(w.start, now) : w.start })
+  if (spans.length === 0) return 'busy-full'
+  if (!spans.some((s) => s.end - s.start >= MIN_ROOM)) return 'too-short'
+  return 'ok'
+}
+
+/** A Busy time that breaks the rules: outside the window, ends before it starts, or overlaps another. */
+export type BusyProblem =
+  | { index: number; kind: 'order' }
+  | { index: number; kind: 'outside' }
+  | { index: number; kind: 'overlap'; other: Busy }
+
+/** The first problem with these Busy times in this window, or null. */
+export function busyProblem(busy: readonly Busy[], start: number, until: number): BusyProblem | null {
+  if (busy.length > MAX_BUSY) return { index: MAX_BUSY, kind: 'outside' }
+  for (let i = 0; i < busy.length; i++) {
+    const b = busy[i]!
+    if (b.ends <= b.starts) return { index: i, kind: 'order' }
+    if (b.starts < start || b.ends > until) return { index: i, kind: 'outside' }
+    for (let j = 0; j < i; j++) {
+      const o = busy[j]!
+      if (b.starts < o.ends && o.starts < b.ends) return { index: i, kind: 'overlap', other: o }
+    }
+  }
+  return null
+}
+
+/** What the page (and Save) says about a window and its Busy times; null when they're fine. */
+export function scheduleError(start: number, until: number, busy: readonly Busy[]): string | null {
+  if (until <= start) return `Pick an Until Time After ${clock(start)}.`
+  const problem = busyProblem(busy, start, until)
+  if (problem?.kind === 'overlap') return `Overlaps Your ${busyLabel(problem.other)} Busy Time.`
+  if (problem?.kind === 'order') return 'Pick a Busy End Time After Its Start.'
+  if (problem) return 'Keep Busy Times Inside Your Window.'
+  return null
+}
+
+/** Today's window starts no earlier than now, on the next quarter hour. */
+export function startFrom(start: number, now: number | null): number {
+  return now === null ? start : Math.max(start, Math.ceil(now / 15) * 15)
+}
+
+/** The trip into a stop after Busy: we don't know where Busy is, so 15 minutes are allowed. */
+const afterBusyTravel = (mode: TravelMode): Travel => ({ mode, minutes: BUSY_BUFFER, miles: null })
+
+/** One step of the day: when this stop starts and ends after `prev`, clear of Busy. */
 function place(
   p: PlannerPlace,
   minutes: number,
   at: number | undefined,
   prev: { place: PlannerPlace; ends: number } | null,
-  start: number,
-  mode: TravelMode
+  s: Schedule
 ): TimedStop {
-  const travel = prev ? travelBetween(prev.place, p, mode) : null
-  const arrive = prev ? prev.ends + travel!.minutes : start
+  const busy = byStart(s.busy)
+  let travel = prev ? travelBetween(prev.place, p, s.mode) : null
+  let arrive = prev ? prev.ends + travel!.minutes : s.start
   const help: string[] = []
   let starts = Math.max(arrive, at ?? 0)
   let length = minutes
   if (p.event) {
     starts = p.event.starts
     length = p.event.minutes
+    const clash = busy.find((b) => starts < b.ends && b.starts < starts + length)
+    if (clash) help.push(`Overlaps Your ${busyLabel(clash)} Busy Time`)
     if (arrive > p.event.starts) help.push(`Starts at ${shortClock(p.event.starts)}, you'd arrive ${shortClock(arrive)}`)
     else if (prev) help.push(`Starts at ${shortClock(p.event.starts)}, leave by ${shortClock(p.event.starts - travel!.minutes)}`)
-  } else if (p.closed) {
-    help.push('Closed This Saturday. Swap it for another place.')
-  } else if (p.hours) {
-    if (starts < p.hours.open) starts = p.hours.open
-    if (starts >= p.hours.close) help.push(`Closes at ${shortClock(p.hours.close)}, you'd arrive ${shortClock(starts)}`)
-    else if (starts + length > p.hours.close)
-      help.push(`Closes at ${shortClock(p.hours.close)}, so you'd have ${durationLabel(p.hours.close - starts)}`)
+  } else {
+    if (p.hours && starts < p.hours.open) starts = p.hours.open
+    // Clear of each Busy time and its 15 minutes either side, in order.
+    for (const b of busy) {
+      if (starts < b.ends + BUSY_BUFFER && starts + length > b.starts - BUSY_BUFFER) starts = b.ends + BUSY_BUFFER
+    }
+    if (p.closed) {
+      help.push('Closed That Day. Swap it for another place.')
+    } else if (p.hours) {
+      if (starts >= p.hours.close) help.push(`Closes at ${shortClock(p.hours.close)}, you'd arrive ${shortClock(starts)}`)
+      else if (starts + length > p.hours.close)
+        help.push(`Closes at ${shortClock(p.hours.close)}, so you'd have ${durationLabel(p.hours.close - starts)}`)
+    }
   }
+  // Busy between the stop before (or the window's start) and this one: the
+  // trip in comes from wherever Busy was.
+  const since = prev ? prev.ends : s.start
+  const between = busy.filter((b) => b.starts >= since && b.ends <= starts).pop()
+  if (between && !p.event) {
+    travel = afterBusyTravel(s.mode)
+    arrive = between.ends + BUSY_BUFFER
+  }
+  if (starts + length > s.until) help.push(`Runs Past ${windowClock(s.until)}`)
   if (starts > LAST_START) {
     starts = LAST_START
     help.push('Too Late in the Day. Remove a stop or start earlier.')
   }
-  if (travel && travel.minutes >= LONG_LEG_MINUTES) {
+  if (travel && travel.miles !== null && travel.minutes >= LONG_LEG_MINUTES) {
     help.push(`Long ${travel.mode === 'walk' ? 'Walk' : 'Drive'} (${durationLabel(travel.minutes)})`)
   }
   return {
@@ -350,25 +555,23 @@ function place(
     wait: Math.max(0, starts - arrive),
     hoursLine: hoursLine(p),
     help,
+    ...(between && !p.event ? { afterBusy: true } : {}),
   }
 }
 
 /**
  * The day's times after any change: each stop starts when the one before ends
- * plus the travel, or later when it waits to open or for its set time. An
- * event keeps its own time. Stops whose place is no longer in `places` go.
+ * plus the travel, or later when it waits to open, for its set time or for a
+ * Busy time to pass. An event keeps its own time. A stop past Until says so.
+ * Stops whose place is no longer in `places` go.
  */
-export function retime(
-  stops: readonly PlanStop[],
-  places: ReadonlyMap<string, PlannerPlace>,
-  opts: { start: number; mode: TravelMode }
-): TimedStop[] {
+export function retime(stops: readonly PlanStop[], places: ReadonlyMap<string, PlannerPlace>, opts: Schedule): TimedStop[] {
   const out: TimedStop[] = []
   for (const s of stops.slice(0, MAX_STOPS)) {
     const p = places.get(s.id)
     if (!p) continue
     const prev = out[out.length - 1] ?? null
-    out.push(place(p, clampMinutes(s.minutes), s.at, prev, opts.start, opts.mode))
+    out.push(place(p, clampMinutes(s.minutes), s.at, prev, opts))
   }
   return out
 }
@@ -381,20 +584,36 @@ export function retime(
 export function restore(
   saved: readonly { id: string; minutes: number; starts: number }[],
   places: ReadonlyMap<string, PlannerPlace>,
-  opts: { start: number; mode: TravelMode }
+  opts: Schedule
 ): PlanStop[] {
   const out: PlanStop[] = []
   let prev: TimedStop | null = null
   for (const s of saved.slice(0, MAX_STOPS)) {
     const p = places.get(s.id)
     if (!p) continue
-    const free = place(p, clampMinutes(s.minutes), undefined, prev, opts.start, opts.mode)
+    const free = place(p, clampMinutes(s.minutes), undefined, prev, opts)
     const at = !p.event && s.starts > free.starts ? s.starts : undefined
     const stop: PlanStop = { id: s.id, minutes: clampMinutes(s.minutes), ...(at !== undefined ? { at } : {}) }
-    prev = place(p, stop.minutes, at, prev, opts.start, opts.mode)
+    prev = place(p, stop.minutes, at, prev, opts)
     out.push(stop)
   }
   return out
+}
+
+/**
+ * The first saved stop that now opens after its saved time: "Now Opens 11 AM"
+ * for the Hours Changed notice. Null when every stop still fits its hours.
+ */
+export function hoursChanged(
+  saved: readonly { id: string; starts: number }[],
+  places: ReadonlyMap<string, PlannerPlace>
+): string | null {
+  for (const s of saved) {
+    const p = places.get(s.id)
+    if (!p || p.event || !p.hours) continue
+    if (s.starts < p.hours.open) return `Now Opens ${shortClock(p.hours.open)}`
+  }
+  return null
 }
 
 export function clampMinutes(m: number): number {
@@ -447,6 +666,8 @@ function choose(
     floor?: number
     /** Longest gap allowed before the visit starts (default MAX_WAIT). */
     maxWait?: number
+    /** The visit ends by this: the next Busy time's buffer, or Until. */
+    deadline: number
   }
 ): Choice | null {
   for (const tier of tiers) {
@@ -466,6 +687,7 @@ function choose(
         starts = Math.max(starts, p.hours.open)
         if (starts + minutes > p.hours.close) continue
       }
+      if (starts + minutes > ctx.deadline) continue
       const wait = starts - arrive
       if (wait > (ctx.maxWait ?? MAX_WAIT)) continue
       const score =
@@ -485,83 +707,100 @@ function choose(
 }
 
 /** What this stop of the day should be, by the time and what the day has had. */
-function tiersFor(
-  step: number,
-  total: number,
-  at: number,
-  day: { lunch: boolean; dinner: boolean }
-): { tiers: (readonly VisitKind[] | 'preferred')[]; floor?: number; meal?: 'lunch' | 'dinner'; maxWait?: number } {
-  const any: VisitKind[] = ['meal', 'coffee', 'culture', 'shop', 'show', 'class', 'treat', 'drinks', 'general']
-  if (total === 1) return { tiers: ['preferred', any] }
+type Plan = { tiers: (readonly VisitKind[] | 'preferred')[]; floor?: number; meal?: 'lunch' | 'dinner'; maxWait?: number }
+
+const ANY: readonly VisitKind[] = ['meal', 'coffee', 'culture', 'shop', 'show', 'class', 'treat', 'drinks', 'general']
+
+/** What this stop of the day should be, by the clock and what the day has had (D6 A). */
+function tiersFor(step: number, at: number, day: { lunch: boolean; dinner: boolean }, oneStop: boolean, deadline: number): Plan {
+  if (oneStop) {
+    // One place in the window: a meal when the window holds a mealtime.
+    const lunch = at <= 14 * 60 && deadline >= LUNCH_FROM + MIN_ROOM
+    const dinner = deadline >= DINNER_FROM + MIN_ROOM
+    if (at < 11 * 60 && deadline <= LUNCH_FROM) return { tiers: ['preferred', ['coffee'], ANY] }
+    return lunch || dinner ? { tiers: ['preferred', ['meal'], ANY] } : { tiers: ['preferred', ANY] }
+  }
   if (step === 0 && at < 11 * 60) return { tiers: ['preferred', ['coffee'], ACTIVITY] }
   if (!day.lunch && at >= 11 * 60 && at <= 14 * 60) return { tiers: ['preferred', ['meal'], ACTIVITY], floor: LUNCH_FROM, meal: 'lunch' }
-  const last = step === total - 1
   if (!day.dinner && at >= DINNER_FROM - 15) {
     return { tiers: ['preferred', ['meal'], EVENING], floor: DINNER_FROM, meal: 'dinner' }
-  }
-  // A Full Day ends with dinner: its last stop may wait up to two hours for it
-  // (time to head home and change), shown as a set time.
-  if (!day.dinner && last && total >= 6 && at >= DINNER_FROM - DINNER_GAP) {
-    return { tiers: ['preferred', ['meal'], EVENING, ACTIVITY], floor: DINNER_FROM, meal: 'dinner', maxWait: DINNER_GAP }
   }
   if (at >= DINNER_FROM) return { tiers: ['preferred', EVENING] }
   return { tiers: ['preferred', ACTIVITY, ['treat', 'show']] }
 }
 
+/** When nothing fits the afternoon, a day that runs into the evening may wait up to two hours for dinner (shown as a set time). */
+const DINNER_WAIT: Plan = { tiers: ['preferred', ['meal'], EVENING, ACTIVITY], floor: DINNER_FROM, meal: 'dinner', maxWait: DINNER_GAP }
+
 export interface BuildResult {
   stops: PlanStop[]
-  /** Fewer stops than asked for: the pool ran out within reach. */
-  short: boolean
+  /** Nothing in the pool fits the window: "Nothing Open Then Near You". */
+  empty: boolean
 }
 
 /**
- * Build My Day: a timed day of `length` stops from the pool, starting at
- * `start`. Events the member saved (or `prefer` names) that Saturday are held
- * at their times; other stops fill around them. Never one place twice.
+ * Build My Day: a timed day inside the window, around Busy, from the pool.
+ * Events the member saved (or `prefer` names) that day are held at their
+ * times; other stops fill around them, up to 6 (or one, with Just One Stop).
+ * Every stop starts at or after From and ends by Until, clear of Busy and its
+ * 15 minutes either side. Never one place twice.
  */
 export function buildDay(
   pool: readonly PlannerPlace[],
-  opts: {
-    length: DayLength
-    start: number
-    mode: TravelMode
+  opts: Schedule & {
     /** Where the day starts from (home), for the first stop's distance. */
     origin?: LatLng | null
     /** Places to use first (Tell Us Your Day). */
     prefer?: readonly string[]
+    /** Just One Stop: one place in the window. */
+    oneStop?: boolean
   }
 ): BuildResult {
-  const total = DAY_LENGTHS[opts.length].stops
+  const total = opts.oneStop ? 1 : BUILD_STOPS
   const prefer = new Set(opts.prefer ?? [])
   const used = new Set<string>()
+  const spans = freeSpans(opts)
+  const inSpan = (from: number, to: number) => spans.some((sp) => from >= sp.start && to <= sp.end)
   const fixed = pool
-    .filter((p) => p.event && (prefer.has(p.id) || p.source === 'saved') && p.event.starts >= opts.start && p.event.starts <= BUILD_UNTIL)
+    .filter(
+      (p) =>
+        p.event &&
+        (prefer.has(p.id) || p.source === 'saved') &&
+        inSpan(p.event.starts, p.event.starts + p.event.minutes)
+    )
     .sort((a, b) => a.event!.starts - b.event!.starts)
     .slice(0, total)
   const stops: PlanStop[] = []
   const day = { lunch: false, dinner: false }
-  let prev: PlannerPlace | null = null
-  let ends = opts.start
   const origin = opts.origin ? { lat: opts.origin.lat, lng: opts.origin.lng } : null
+  let span = 0
+  let prev: PlannerPlace | null = null
+  let ends = spans[0]?.start ?? opts.start
 
-  while (stops.length < total && stops.length < MAX_STOPS) {
-    const next = fixed[0]
-    const arriveBase = ends
-    const plan = tiersFor(stops.length, total, arriveBase, day)
+  while (stops.length < total && span < spans.length) {
+    const deadline = spans[span]!.end
+    const next = fixed[0] && fixed[0].event!.starts < deadline ? fixed[0] : null
+    const plan = tiersFor(stops.length, ends, day, !!opts.oneStop, deadline)
     // With only the held events left to fit, they go next.
     const room = total - stops.length > fixed.length
-    const choice: Choice | null = room && arriveBase <= BUILD_UNTIL
-      ? choose(pool, used, plan.tiers, {
-          prev: prev ?? origin,
-          fromHome: !prev,
-          prevKind: prev?.kind ?? null,
-          prevEnds: arriveBase,
-          mode: opts.mode,
-          prefer,
-          floor: plan.floor,
-          maxWait: plan.maxWait,
-        })
-      : null
+    const ctx = {
+      prev: prev ?? origin,
+      fromHome: !prev,
+      prevKind: prev?.kind ?? null,
+      prevEnds: ends,
+      mode: opts.mode,
+      prefer,
+      deadline,
+    }
+    let choice: Choice | null = null
+    let used_plan = plan
+    if (room) {
+      choice = choose(pool, used, plan.tiers, { ...ctx, floor: plan.floor, maxWait: plan.maxWait })
+      if (!choice && !day.dinner && !opts.oneStop && deadline >= DINNER_FROM + 60 && ends >= DINNER_FROM - DINNER_GAP && ends < DINNER_FROM) {
+        choice = choose(pool, used, DINNER_WAIT.tiers, { ...ctx, floor: DINNER_WAIT.floor, maxWait: DINNER_WAIT.maxWait })
+        used_plan = DINNER_WAIT
+      }
+    }
     if (next) {
       const after = choice ? choice.starts + choice.minutes + travelBetween(choice.place, next, opts.mode).minutes : Infinity
       if (!choice || after > next.event!.starts) {
@@ -573,17 +812,26 @@ export function buildDay(
         continue
       }
     }
-    if (!choice) break
+    if (!choice) {
+      // Nothing more fits before Busy (or Until): carry on after it, from
+      // wherever Busy was, so no travel is counted from the stop before.
+      span += 1
+      if (spans[span]) {
+        ends = spans[span]!.start
+        prev = null
+      }
+      continue
+    }
     used.add(placeKey(choice.place))
-    const arrive = arriveBase + (prev ? travelBetween(prev, choice.place, opts.mode).minutes : 0)
+    const arrive = ends + (prev ? travelBetween(prev, choice.place, opts.mode).minutes : 0)
     const at = choice.starts > arrive ? choice.starts : undefined
     stops.push({ id: choice.place.id, minutes: choice.minutes, ...(at !== undefined ? { at } : {}) })
-    if (choice.place.kind === 'meal' && plan.meal) day[plan.meal] = true
+    if (choice.place.kind === 'meal' && used_plan.meal) day[used_plan.meal] = true
     else if (choice.place.kind === 'meal') day[choice.starts >= DINNER_FROM ? 'dinner' : 'lunch'] = true
     prev = choice.place
     ends = choice.starts + choice.minutes
   }
-  return { stops, short: stops.length < total }
+  return { stops, empty: stops.length === 0 }
 }
 
 // ─── Editing ─────────────────────────────────────────────────────────────────
@@ -616,9 +864,9 @@ export function swapStop(stops: readonly PlanStop[], index: number, place: Plann
 }
 
 /** Add a place after the last stop (an event goes where its time puts it). */
-export function addStop(stops: readonly PlanStop[], timed: readonly TimedStop[], place: PlannerPlace): PlanStop[] {
+export function addStop(stops: readonly PlanStop[], timed: readonly TimedStop[], place: PlannerPlace, start: number): PlanStop[] {
   if (stops.length >= MAX_STOPS || stops.some((s) => s.id === place.id)) return [...stops]
-  const ends = timed[timed.length - 1]?.ends ?? DEFAULT_START
+  const ends = timed[timed.length - 1]?.ends ?? start
   if (place.event) {
     const i = timed.findIndex((t) => t.starts > place.event!.starts)
     const stop: PlanStop = { id: place.id, minutes: clampMinutes(place.event.minutes) }
@@ -716,6 +964,36 @@ export function routeUrl(places: readonly PlannerPlace[], mode: TravelMode): str
   )
 }
 
+/** One route per stretch between Busy times: one Open Route, or Route Before Busy and Route After Busy when Busy splits the day. */
+export function dayRoutes(timed: readonly TimedStop[], busy: readonly Busy[], mode: TravelMode): { label: string; url: string }[] {
+  const groups: TimedStop[][] = [[]]
+  for (let i = 0; i < timed.length; i++) {
+    const t = timed[i]!
+    const before = timed[i - 1]
+    if (before && busy.some((b) => b.starts >= before.ends && b.ends <= t.starts)) groups.push([])
+    groups[groups.length - 1]!.push(t)
+  }
+  const routes = groups.map((g) => routeUrl(g.map((t) => t.place), mode))
+  if (groups.length === 1) return routes[0] ? [{ label: 'Open Route in Google Maps', url: routes[0] }] : []
+  return routes.flatMap((url, i) => {
+    if (!url) return []
+    const label = i === 0 ? 'Route Before Busy' : i === groups.length - 1 ? 'Route After Busy' : 'Route Between Busy Times'
+    return [{ label, url }]
+  })
+}
+
+/** The day in time order: stops and Busy bands, for the timeline. */
+export type TimelineItem = { type: 'stop'; stop: TimedStop; index: number } | { type: 'busy'; busy: Busy; index: number }
+
+export function timelineItems(timed: readonly TimedStop[], busy: readonly Busy[]): TimelineItem[] {
+  const items: TimelineItem[] = [
+    ...timed.map((stop, index) => ({ type: 'stop' as const, stop, index })),
+    ...busy.map((b, index) => ({ type: 'busy' as const, busy: b, index })),
+  ]
+  const at = (i: TimelineItem) => (i.type === 'stop' ? i.stop.starts : i.busy.starts)
+  return items.sort((a, b) => at(a) - at(b) || (a.type === 'busy' ? -1 : 1))
+}
+
 /** "10:00 AM to 1:35 PM · 3 Stops". */
 export function daySummary(timed: readonly TimedStop[]): string {
   if (timed.length === 0) return ''
@@ -724,7 +1002,7 @@ export function daySummary(timed: readonly TimedStop[]): string {
 }
 
 /**
- * That Saturday's hours in minutes from the HH:MM day: the same open and
+ * That day's hours in minutes from the HH:MM day: the same open and
  * close is open all day; a close at or before the open is after midnight.
  */
 export function hoursMinutes(day: { open: string; close: string }): { open: number; close: number } | null {
@@ -735,12 +1013,14 @@ export function hoursMinutes(day: { open: string; close: string }): { open: numb
   return { open, close: close <= open ? close + 1440 : close }
 }
 
-// ─── The card on My Account ──────────────────────────────────────────────────
+// ─── The card on My Account (D4 B) ──────────────────────────────────────────
 
-/** Rows the card shows before "+N More". */
-export const CARD_ROWS = 4
+/** Stop rows the card shows before "+N More Stops". */
+export const CARD_ROWS = 2
+/** Other plans the card lists under the next one. */
+export const CARD_OTHERS = 2
 
-export interface SaturdayCardRow {
+export interface DayCardRow {
   key: string
   /** "10:00 AM" */
   time: string
@@ -750,61 +1030,102 @@ export interface SaturdayCardRow {
   travel: string | null
 }
 
-export type SaturdayCard =
+/** A saved plan as a line: the card's other plans and the planner's Your Plans list. */
+export interface PlanLine {
+  date: string
+  /** "Tue, Dec 29" */
+  label: string
+  /** "6 to 10 PM · 2 Stops" */
+  meta: string
+}
+
+export interface UpcomingPlan {
+  date: string
+  start: number
+  until: number
+  stops: number
+}
+
+/** "6 to 10 PM · 2 Stops". */
+export function planMeta(p: { start: number; until: number; stops: number }): string {
+  return `${rangeLabel(p.start, p.until)} · ${p.stops} ${p.stops === 1 ? 'Stop' : 'Stops'}`
+}
+
+export function planLine(p: UpcomingPlan): PlanLine {
+  return { date: p.date, label: dayLabel(p.date), meta: planMeta(p) }
+}
+
+export interface DateChip {
+  date: string
+  /** Today, Tomorrow, "Sat, Dec 26" */
+  label: string
+  /** The card's heading for it: "This Saturday, Dec 26", "Tomorrow, Dec 21". */
+  heading: string
+}
+
+export type DayCard =
   | { show: false }
   | {
       show: true
-      /** start: no plan yet, offer One Stop, Half Day and Full Day. */
-      mode: 'start' | 'planned'
-      saturday: string
-      /** "Dec 26" */
-      label: string
-      rows: SaturdayCardRow[]
+      mode: 'planned'
+      date: string
+      /** "Saturday, Dec 26" */
+      heading: string
+      /** "10 AM to 6 PM · 5 Stops" */
+      meta: string
+      rows: DayCardRow[]
       /** Stops past the rows shown. */
       more: number
-      /** "10:00 AM to 1:35 PM · 3 Stops" */
-      summary: string
-      route: string | null
+      routes: { label: string; url: string }[]
+      others: PlanLine[]
+      reminder: ReminderState
+    }
+  | {
+      show: true
+      mode: 'start'
+      chips: DateChip[]
+      /** The chip chosen to start: This Saturday when it's a chip. */
+      chosen: string
       reminder: ReminderState
     }
 
 /**
- * The card for this week. Not This Week hides it. A plan shows its first
- * stops with their times and travel; with no plan (or every planned place
- * gone) it offers to build one, when there's somewhere to go.
+ * The card. A plan: the next one, its first stops with their times and
+ * travel, then up to 2 more plans. No plan (or every planned place gone):
+ * date chips to plan a day, when there's somewhere to go.
  */
-export function composeSaturdayCard(input: {
-  saturday: string
-  status: 'none' | 'planned' | 'skipped'
-  timed: readonly TimedStop[]
-  mode: TravelMode
+export function composeDayCard(input: {
+  next: { date: string; start: number; until: number; busy: readonly Busy[]; timed: readonly TimedStop[]; mode: TravelMode } | null
+  others: readonly UpcomingPlan[]
+  chips: readonly DateChip[]
+  chosen: string
   /** The pool has at least one place Build My Day could use. */
   canBuild: boolean
   reminder: ReminderState
-}): SaturdayCard {
-  if (input.status === 'skipped') return { show: false }
-  const base = { show: true as const, saturday: input.saturday, label: saturdayLabel(input.saturday), reminder: input.reminder }
-  if (input.status === 'planned' && input.timed.length > 0) {
+}): DayCard {
+  const next = input.next
+  if (next && next.timed.length > 0) {
     return {
-      ...base,
+      show: true,
       mode: 'planned',
-      rows: input.timed.slice(0, CARD_ROWS).map((t, i) => ({
+      date: next.date,
+      heading: longLabel(next.date),
+      meta: planMeta({ start: next.start, until: next.until, stops: next.timed.length }),
+      rows: next.timed.slice(0, CARD_ROWS).map((t, i) => ({
         key: `${i}:${t.place.id}`,
         time: clock(t.starts),
         name: t.place.name,
         href: t.place.href,
         travel: t.travel ? travelLabel(t.travel) : null,
       })),
-      more: Math.max(0, input.timed.length - CARD_ROWS),
-      summary: daySummary(input.timed),
-      route: routeUrl(
-        input.timed.map((t) => t.place),
-        input.mode
-      ),
+      more: Math.max(0, next.timed.length - CARD_ROWS),
+      routes: dayRoutes(next.timed, next.busy, next.mode),
+      others: input.others.slice(0, CARD_OTHERS).map(planLine),
+      reminder: input.reminder,
     }
   }
-  if (!input.canBuild) return { show: false }
-  return { ...base, mode: 'start', rows: [], more: 0, summary: '', route: null }
+  if (!input.canBuild || input.chips.length === 0) return { show: false }
+  return { show: true, mode: 'start', chips: [...input.chips], chosen: input.chosen, reminder: input.reminder }
 }
 
 /** True when Build My Day has at least one place to use. */

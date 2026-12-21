@@ -148,77 +148,131 @@ export function BusinessRepliedEmail({
   )
 }
 
-// ─── Your Saturday Plan (ticket 414) ────────────────────────────────────────
+// ─── Plan Your Day (ticket 414) ─────────────────────────────────────────────
 // GATE-COMMS: draft copy, for the founder's OK before FEATURE_HABITS goes on.
 
-/** One stop as the email lists it. */
-export interface SaturdayEmailStop {
-  /** "10:00 AM" */
-  time: string
-  name: string
-  /** "About 12 min drive · 4.1 mi" from the stop before; null on the first. */
-  travel: string | null
-  /** "Open 10 AM to 4 PM", "Hours Not Listed · Check Before You Go". */
-  hours: string
+/** One row of the day as the email lists it: a stop, or a Busy time (never labelled, founder pick 3). */
+export type DayEmailItem =
+  | {
+      type: 'stop'
+      /** "10:00 AM" */
+      time: string
+      name: string
+      /** "About 12 min drive · 4.1 mi" from the stop before; null on the first. */
+      travel: string | null
+      /** "Open 10 AM to 4 PM", "Hours Not Listed · Check Before You Go", "Hours May Differ Dec 25 · Check Before You Go". */
+      hours: string
+    }
+  | {
+      type: 'busy'
+      /** "1:00 PM to 3:00 PM" */
+      time: string
+    }
+
+/** "Tomorrow, Tue, Dec 29: Ember Supper Club", or "... and 1 More Stop". */
+export function dayPlanSubject(day: string, firstName: string, stops = 1): string {
+  const more = stops - 1
+  const head = `Tomorrow, ${day}: ${firstName}`
+  return more > 0 ? `${head} and ${more} More ${more === 1 ? 'Stop' : 'Stops'}` : head
 }
 
-/** "Tomorrow: Portrait Coffee", or "Tomorrow: Portrait Coffee and 2 More Stops". */
-export function saturdayPlanSubject(firstName: string, stops = 1): string {
-  const more = stops - 1
-  return more > 0 ? `Tomorrow: ${firstName} and ${more} More ${more === 1 ? 'Stop' : 'Stops'}` : `Tomorrow: ${firstName}`
+/** "Your Plan for Tue, Dec 29 Starts at 6:00 PM". */
+export const dayPlanHeading = (day: string, firstTime: string) => `Your Plan for ${day} Starts at ${firstTime}`
+
+export const DAY_PLAN_FINE = 'Travel times are estimates. Your plan stays private.'
+export const DAY_PLAN_OFF = 'Turn Off Plan Reminders'
+
+interface DayPlanEmailProps {
+  /** "Tue, Dec 29" */
+  day: string
+  items: readonly DayEmailItem[]
+  planUrl: string
+  /** Open Route in Google Maps, or Route Before Busy and Route After Busy when Busy splits the day. */
+  routes: readonly { label: string; url: string }[]
+  footer: HabitFooter
 }
 
 /**
- * Ticket 414: the Friday reminder for a planned Saturday. The day as planned:
- * each stop's time, the travel before it and its hours, then Open My Plan and
- * the route. GATE-COMMS: draft copy for the founder.
+ * Ticket 414: the reminder the evening before the first planned day of a
+ * week. The day as planned: each stop's time, the travel before it and its
+ * hours, Busy as "Busy" with its times, then Open My Plan and the route.
  */
-export function SaturdayPlanEmail({
-  stops,
-  planUrl,
-  routeUrl,
-  footer,
-}: {
-  stops: readonly SaturdayEmailStop[]
-  planUrl: string
-  /** Google Maps with every stop, or null when the places have no map points. */
-  routeUrl: string | null
-  footer: HabitFooter
-}) {
+export function DayPlanEmail({ day, items, planUrl, routes, footer }: DayPlanEmailProps) {
+  const stops = items.filter((i): i is Extract<DayEmailItem, { type: 'stop' }> => i.type === 'stop')
   const first = stops[0]
-  const heading = first ? `Tomorrow Starts at ${first.time}` : 'Your Saturday Plan'
   const names = stops.map((s) => s.name)
   return (
     <HabitLayout
-      preview={`Your Saturday: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}.`}
-      eyebrow="Your Saturday Plan"
-      heading={heading}
+      preview={`Tomorrow: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}.`}
+      eyebrow="Your Plan"
+      heading={first ? dayPlanHeading(day, first.time) : `Your Plan for ${day}`}
       buttonLabel="Open My Plan"
       buttonUrl={planUrl}
       footer={footer}
     >
-      {stops.map((s, i) => (
-        <Section key={`${i}:${s.name}`} style={stopRow}>
-          {s.travel && <Text style={travelStyle}>{s.travel}</Text>}
-          <Text style={stopLine}>
-            <span style={stopTime}>{s.time}</span> {s.name}
-          </Text>
-          <Text style={stopHours}>{s.hours}</Text>
-        </Section>
-      ))}
-      {routeUrl && (
-        <P>
-          <a href={routeUrl} style={link}>
-            Open Route in Google Maps
+      {items.map((s, i) =>
+        s.type === 'busy' ? (
+          <Section key={`busy:${i}`} style={busyRow}>
+            <Text style={stopLine}>
+              <span style={stopTime}>{s.time}</span> Busy
+            </Text>
+          </Section>
+        ) : (
+          <Section key={`${i}:${s.name}`} style={stopRow}>
+            {s.travel && <Text style={travelStyle}>{s.travel}</Text>}
+            <Text style={stopLine}>
+              <span style={stopTime}>{s.time}</span> {s.name}
+            </Text>
+            <Text style={stopHours}>{s.hours}</Text>
+          </Section>
+        )
+      )}
+      {routes.map((r) => (
+        <P key={r.label}>
+          <a href={r.url} style={link}>
+            {r.label}
           </a>
         </P>
-      )}
-      <P>Travel times are estimates. This is the only reminder we&apos;ll send for it. Your plan stays private.</P>
+      ))}
+      <P>{DAY_PLAN_FINE}</P>
+      <P>
+        <a href={footer.unsubscribeUrl} style={link}>
+          {DAY_PLAN_OFF}
+        </a>
+      </P>
     </HabitLayout>
   )
 }
 
+/** The plain-text part: the same day, line by line. */
+export function dayPlanText({ day, items, planUrl, routes, footer }: DayPlanEmailProps): string {
+  const first = items.find((i) => i.type === 'stop')
+  const lines = [first ? dayPlanHeading(day, first.time) : `Your Plan for ${day}`, '']
+  for (const s of items) {
+    if (s.type === 'busy') {
+      lines.push(`${s.time}  Busy`, '')
+      continue
+    }
+    if (s.travel) lines.push(`  ${s.travel}`)
+    lines.push(`${s.time}  ${s.name}`, `  ${s.hours}`, '')
+  }
+  lines.push(`Open My Plan: ${planUrl}`)
+  for (const r of routes) lines.push(`${r.label}: ${r.url}`)
+  lines.push(
+    '',
+    DAY_PLAN_FINE,
+    '',
+    `You're getting this because you turned on ${footer.switchLabel} in your notifications.`,
+    `${DAY_PLAN_OFF}: ${footer.unsubscribeUrl}`,
+    `Manage your emails: ${footer.manageUrl}`,
+    '',
+    footer.postalAddress
+  )
+  return lines.join('\n')
+}
+
 const stopRow: React.CSSProperties = { borderLeft: '2px solid #E7E6EB', margin: '0 0 12px', padding: '0 0 0 12px' }
+const busyRow: React.CSSProperties = { backgroundColor: '#ECEBEF', borderLeft: '2px solid #85838A', margin: '0 0 12px', padding: '8px 12px' }
 const travelStyle: React.CSSProperties = { color: '#595758', fontSize: '13px', lineHeight: '18px', margin: '0 0 4px' }
 const stopLine: React.CSSProperties = { color: '#000000', fontSize: '16px', fontWeight: '600', lineHeight: '22px', margin: 0 }
 const stopTime: React.CSSProperties = { color: '#595758', fontWeight: '600', marginRight: '6px' }
