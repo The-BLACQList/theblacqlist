@@ -136,6 +136,74 @@
   - unit tests cover purposeOf/whyOf (with the title guard), Leave By, after-Busy from the stop before, the start leg, totals, and geocode on save;
   - the event lat/lng migration has run on staging, and runs on prod only on the founder's OK, before the merge.
 
+### Round 5 (12-21, the Whole Experience)
+- **Ask (after the Preview):** "should be clear if I'm shopping in person or online" and "has this gone through the design workshop pass for the whole page/experience?", then "yes, workshop the whole experience".
+- **Board:** https://claude.ai/artifact/5kyfGhvWvR9ehdMyiC4LFu (v3). Builder and copies are in `software-agent-bundle/projects/theblacqlist/plan-your-day-experience-workshop-2026-12-21/`.
+  - Creative's notes: `creative-studio/projects/blacqlist-my-account/reviews/2026-12-21-plan-your-day-r5-notes-for-software.md` (critic, accessibility and cultural reviews merged), plus the v3 check `2026-12-21-plan-your-day-r5-v3-check.md`. No BLOCKER is left.
+  - Brand's audit: no blocks; its fixes are on the board.
+- **Founder picks (12-21):**
+  - **W1 A, In Person:**
+    - each stop shows the street address under its name;
+    - shopping stops lead with **In Person** ("In Person · 204 Market Lane");
+    - the strip's first line reads "5 In-Person Stops · 9:50 AM to 4:35 PM";
+    - the email says "You go to each stop in person."
+  - **Addresses in the email and calendar:** the same address the listing page already shows. Nothing more.
+  - **W2 B and W3 B, read first:**
+    - once a day is built, the setup folds to one plain line ("Daytime · Your Location · Drive") with **Change**, which opens the full setup in place;
+    - each stop reads in one look (time, purpose, name, address, why), with **Directions** as its button and **Change** opening Stay, Move Earlier or Later, Swap, Remove and See Their Page for that stop only, closed by **Done**;
+    - a saved plan says **Saved to My Account** under the date, and the bar's button reads **Saved** until something changes.
+  - **W4 A, Next Up:** on the plan's date only, the My Account card shows the next stop: "Next Up · Leave by 2:30 PM · Art · Kiln Studio" with Directions and Open My Plan, then "Then Something Sweet at 4:05 PM." It shows no street address (Directions has it).
+- **Address rule (Creative B1, closed):**
+  - The planner reads only `physical` (Storefront) and `hybrid` (Storefront + Online) listings, never jobs, events as places, `traveling` (Mobile / Pop-Up), `service_area` (Comes to You), `virtual` or `national`. A pop-up comes in only as an event, at its venue address.
+  - The listing page shows the full street address whenever one is stored. There is no hide field and no by-appointment flag.
+  - So a stop, the email and the .ics `LOCATION` show the address only when the listing page does.
+  - A listing with no street address is never an automatic pick. If saved, its line reads "No Public Address · See Their Page".
+  - **Cautions (Creative):** we don't know whether some home-based sellers picked a storefront type. A light check with a few owners is still recommended. Owner control over this is a later founder decision.
+- **Words (settled with Creative):**
+  - "In Person", never "In Store" or "Shop in Person" ("Shop" is the online Shop).
+  - The Starting From card says "Most Stops Are Near Your Start". "Near Your Start" is no longer repeated on each stop.
+  - No "Your Setup" label. "Next Up" and "That's Your Day" stay.
+  - No "only", "all" or "every" in member copy.
+- **Next Up rules:**
+  - before the first stop it shows stop 1;
+  - "Leave Now" shows only between a stop's leave time and its start;
+  - once the stop starts, the card shows that stop's own time, so "Leave Now" never shows for a stop already under way;
+  - after the last stop, on that date only, it reads "That's Your Day" with a link to plan another;
+  - it uses the member's zone.
+- **Tidies (no pick needed):**
+  - one kind line under the name, and only where it adds to the purpose;
+  - "Hours Not Listed" on the stop, with "Check Before You Go" kept on that stop;
+  - prefer places with listed hours when two fit equally (Creative's note 2);
+  - the map sticks beside the list on a computer;
+  - the email runs in reading order: stops with purpose and address, then Open My Plan, then one route line, with Turn Off Plan Reminders at the foot (GATE-COMMS: exact copy goes to the founder before the merge);
+  - account rows say what: "1 PM Lunch · Long Table Kitchen";
+  - the calendar event's location is the address.
+- **First screen (Creative v3 SHOULD):** Show Map and the route links share one row under the strip, so stop 1 is on the first phone screen at 390×844.
+- **Build rules (Creative B2–B4 and SHOULDs):**
+  - **Focus:**
+    - focus is never lost after Done, Move, Remove or Build Again;
+    - the ends of the list use `aria-disabled`, not `disabled`;
+    - Remove leaves an Undo row that takes focus.
+  - **Announcements:** every Move, Remove, Stay or Swap is announced in the existing polite live region.
+  - **Sticky bar:** `scroll-padding-bottom` keeps it from hiding a focused control. Tab through at 390 in Preview.
+  - **Buttons:**
+    - each one is named for its stop ("Change Stop 2", "Directions to Kiln Studio");
+    - Change has `aria-expanded`, and focus moves into its panel;
+    - Swap's open state is clear;
+    - Saved is said in words, not only with a tick.
+  - **Reading order:** time, purpose, name, address, why. The time column wraps at 200% (carried from round 4).
+  - **Calendar:** when a saved plan changes, the page says the calendar file is out of date and offers it again.
+- **Round 5 Done When:**
+  - every stop shows its address (or "No Public Address · See Their Page" when saved without one), and shopping stops lead with In Person;
+  - the email rows and the .ics `LOCATION` carry the same address;
+  - the setup folds to one line once a day is built, and Change reopens it in place;
+  - stop cards read first, with Directions and a per-stop Change panel, and focus and announcements follow the build rules;
+  - stop 1 is on the first screen at 390×844;
+  - Next Up shows on My Account on the plan's date only, following the Next Up rules;
+  - unit tests cover the address rule (no-address listings never picked automatically), the Next Up state by time, and the email and .ics address;
+  - Preview walk at 390 and 1280 plus a tab-through at 390;
+  - the prod migrations (day_plans and event lat/lng) and the merge happen only on the founder's OK.
+
 ## Scope
 
 1. **Dates.**
