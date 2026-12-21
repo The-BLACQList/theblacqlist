@@ -1,6 +1,6 @@
 # Ticket 422: Signed-In Refresh, Owner Home Leftovers, Pages and Plan
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, waits founder OK
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, PR #675, waits founder OK
 **Depends on:** 418.
 **Branch:** main.
 **Gates:** none. No migration.
