@@ -980,7 +980,7 @@ export function DayPlanner(props: DayPlannerProps) {
             Your Day, Stop by Stop
           </h2>
           {strip && <DayStrip strip={strip} />}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 lg:hidden">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2 lg:hidden">
             <button
               type="button"
               aria-expanded={showMap}
@@ -1441,7 +1441,8 @@ function RouteLinks({ routes, where }: { routes: readonly { label: string; url: 
   const one = routes.length === 1
   return (
     <p className="flex flex-wrap items-center gap-x-3 font-subhead text-[15px] text-ink" data-testid={`plan-routes-${where}`}>
-      <MapIcon className="size-4" aria-hidden="true" />
+      {/* At the top, Show Map beside it already has the map icon: one row at 390 (Creative r5 SHOULD). */}
+      {where === 'end' && <MapIcon className="size-4" aria-hidden="true" />}
       {/* At the top it shares a row with Show Map, so the label goes (first screen at 390, Creative v3). */}
       {!one && where === 'end' && <span className="font-semibold">Open Route:</span>}
       {routes.map((r, i) => (
