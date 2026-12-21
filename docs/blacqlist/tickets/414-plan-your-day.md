@@ -94,7 +94,7 @@
   - **Add to Calendar:** always shown, beside Save Plan. One tap saves the plan, then downloads the .ics.
   - **Day strip (12-21): S-A Hour Ruler + Key.** Workshopped on the strip board (v3; Creative and Brand found no blockers).
     - The summary lines come first, outside the picture: "5 Stops · 9:55 AM to 5 PM" and "Busy 2 to 3 PM · 40 min Driving · 40 min Free".
-    - Hour ticks run above a taller bar. Stop blocks are numbered and sized to time, and Busy is written on its block.
+    - Hour ticks run above a taller bar. Stop blocks are numbered and sized to time. "Busy" sits under its flat grey block, never inside it (inside overflows at 320).
     - A numbered key (`<ol>`) sits under the bar: "1 Coffee 10:00 · 2 Art 11:00 …".
     - The img sentence uses the plan's hours.
 - **Settled with Creative (B1–B5, S1–S11):**
