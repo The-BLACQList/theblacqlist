@@ -1,6 +1,6 @@
 # Ticket 420: Signed-In Refresh, Member Settings, Notifications and Messages
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, waits for the founder's OK
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged (founder OK, 2026-12-21)
 **Depends on:** 418.
 **Branch:** main.
 **Gates:** none. No migration.
