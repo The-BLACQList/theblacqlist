@@ -111,26 +111,26 @@ export function StartFrom({ from, onAnnounce }: { from: PlanFrom; onAnnounce: (s
   const failure = state === 'denied' || state === 'unavailable' || state === 'unsupported' ? FAILURE[state] : null
 
   return (
-    <div className="grid gap-1" data-testid="plan-from" data-from={from}>
+    <div className="grid gap-1" data-testid="plan-start" data-from={from}>
       <p className="mb-1 font-subhead text-base font-semibold text-ink">Starting From</p>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <p className="flex items-center gap-2 font-subhead text-[15px] text-ink" data-testid="plan-from-label">
+        <p className="flex items-center gap-2 font-subhead text-[15px] text-ink" data-testid="plan-start-label">
           {from === 'here' ? <LocateFixed className="size-4" aria-hidden="true" /> : <MapPin className="size-4" aria-hidden="true" />}
           {from === 'here' ? 'Your Location' : from === 'area' ? 'Your Area' : 'Not Set'}
         </p>
         {from === 'here' ? (
-          <button type="button" onClick={stopUsing} disabled={busy} className={link} data-testid="plan-from-area">
+          <button type="button" onClick={stopUsing} disabled={busy} className={link} data-testid="plan-start-area">
             Stop Using My Location
           </button>
         ) : (
-          <button type="button" onClick={() => locate(true)} disabled={busy} className={link} data-testid="plan-from-here">
+          <button type="button" onClick={() => locate(true)} disabled={busy} className={link} data-testid="plan-start-here">
             {busy ? 'Finding You' : 'Use My Location'}
           </button>
         )}
       </div>
       <p className="font-subhead text-sm text-charcoal">{HELP[from]}</p>
       {failure && (
-        <p role="status" className="font-subhead text-sm text-ink" data-testid="plan-from-failure">
+        <p role="status" className="font-subhead text-sm text-ink" data-testid="plan-start-failure">
           {failure}
         </p>
       )}

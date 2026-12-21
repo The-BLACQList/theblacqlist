@@ -292,23 +292,23 @@ describe('DayPlanner', () => {
 
   it("shows where the day starts from: their location, their area, or Not Set", () => {
     const area = render({ from: 'area', origin: { lat: 33.75, lng: -84.39 } })
-    expect(area).toMatch(/data-testid="plan-from" data-from="area"/)
+    expect(area).toMatch(/data-testid="plan-start" data-from="area"/)
     expect(area).toMatch(/Starting From/)
-    expect(area).toMatch(/data-testid="plan-from-label">.*Your Area<\/p>/)
-    expect(area).toMatch(/data-testid="plan-from-here">Use My Location<\/button>/)
-    expect(area).not.toContain('plan-from-area')
+    expect(area).toMatch(/data-testid="plan-start-label">.*Your Area<\/p>/)
+    expect(area).toMatch(/data-testid="plan-start-here">Use My Location<\/button>/)
+    expect(area).not.toContain('plan-start-area')
 
     const none = render()
-    expect(none).toMatch(/data-testid="plan-from-label">.*Not Set<\/p>/)
+    expect(none).toMatch(/data-testid="plan-start-label">.*Not Set<\/p>/)
     expect(none).toContain('Use your location, or set your area on My Account.')
 
     const here = render({ from: 'here', origin: { lat: 33.75, lng: -84.39 } })
-    expect(here).toMatch(/data-testid="plan-from" data-from="here"/)
-    expect(here).toMatch(/data-testid="plan-from-label">.*Your Location<\/p>/)
-    expect(here).toMatch(/data-testid="plan-from-area">Stop Using My Location<\/button>/)
+    expect(here).toMatch(/data-testid="plan-start" data-from="here"/)
+    expect(here).toMatch(/data-testid="plan-start-label">.*Your Location<\/p>/)
+    expect(here).toMatch(/data-testid="plan-start-area">Stop Using My Location<\/button>/)
     expect(here).toContain('Rounded to about half a mile, never saved.')
-    expect(here).not.toContain('plan-from-here')
-    expect(here).not.toContain('plan-from-failure')
+    expect(here).not.toContain('plan-start-here')
+    expect(here).not.toContain('plan-start-failure')
   })
 
   it('shows the date, the date chips as radios, and the window chips as radios with their times', () => {
