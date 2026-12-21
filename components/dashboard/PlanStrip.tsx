@@ -9,8 +9,8 @@ import { ManageSubscriptionButton } from '@/app/dashboard/upgrade/ManageSubscrip
 // amber-gold: light-gold and gold belong to the Verified and Certified marks,
 // so a plan never reads as a trust signal.
 
-const FREE_HINT = 'Upgrade to Starter for analytics, review replies and more photos.'
-const DUE_HINT = "Your last payment didn't go through. Update your card to keep your plan."
+export const FREE_HINT = 'Upgrade to Starter for analytics, review replies and more photos.'
+export const DUE_HINT = "Your last payment didn't go through. Update your card to keep your plan."
 
 export function PlanStrip({ plan }: { plan: OwnerPlan }) {
   const meta = getPlanMeta(plan.tier)

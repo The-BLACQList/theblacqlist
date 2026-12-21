@@ -32,6 +32,18 @@ import { shareCardCookieName, showShareCard } from '@/lib/dashboard/shareCard'
 import { QuickActions } from '@/components/dashboard/home/QuickActions'
 import { WriteWithAi } from '@/components/dashboard/home/WriteWithAi'
 import { ExplainNumbers } from './pages/[entityId]/analytics/_components/ExplainNumbers'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { PAGE } from '@/components/signed-in/member/look'
+import {
+  OwnerFinish,
+  OwnerHomeHeader,
+  OwnerLockedSnapshot,
+  OwnerNeedsYou,
+  OwnerOtherPages,
+  OwnerPlanStrip,
+  OwnerSnapshot,
+  OwnerWriteWithAi,
+} from '@/components/signed-in/owner/OwnerHome'
 
 // Business Home (ticket 253). The founder, 2026-11-21: "The home page feels
 // useless since I'm switching between pages in the left panel. Make it more
@@ -81,6 +93,25 @@ export default async function DashboardPage({
   const quotaRead =
     postingReadiness?.state === 'live' ? await jobQuotaFor(supabase, owner.user.id) : null
   const postJobLine = postJobQuotaLine(quotaRead?.ok ? quotaRead.value : null)
+
+  // Ticket 422: Business Home on the kit, only while the refresh is on. Each
+  // block keeps its test ids and words; flag off, today's markup is untouched.
+  const fresh = isFeatureEnabled('signedInRefresh')
+
+  if (noPages && fresh) {
+    return (
+      <div className={PAGE}>
+        <PageHeader eyebrow="Your Business" title="My Business" />
+        <FreeMonthNotice fresh />
+        <PostJobCard readiness={postingReadiness} quotaLine={postJobLine} fresh />
+        <GetListedEmptyState
+          claimsInReview={openClaimNames(openClaims)}
+          forPlan={from === 'upgrade'}
+          fresh
+        />
+      </div>
+    )
+  }
 
   if (noPages) {
     return (
@@ -189,21 +220,37 @@ export default async function DashboardPage({
     : null
 
   return (
-    <div className="max-w-4xl space-y-6" data-testid="business-home" data-page-id={listing.id}>
-      <BusinessHeader
-        pageId={listing.id}
-        name={listing.name}
-        status={listing.status}
-        tier={listing.tier}
-        publicUrl={publicUrl}
-      />
+    <div className={fresh ? PAGE : 'max-w-4xl space-y-6'} data-testid="business-home" data-page-id={listing.id}>
+      {fresh ? (
+        <OwnerHomeHeader
+          pageId={listing.id}
+          name={listing.name}
+          status={listing.status}
+          tier={listing.tier}
+          publicUrl={publicUrl}
+        />
+      ) : (
+        <BusinessHeader
+          pageId={listing.id}
+          name={listing.name}
+          status={listing.status}
+          tier={listing.tier}
+          publicUrl={publicUrl}
+        />
+      )}
 
-      <FreeMonthNotice />
+      <FreeMonthNotice fresh={fresh} />
 
-      <NeedsYou items={needs} />
+      {fresh ? <OwnerNeedsYou items={needs} /> : <NeedsYou items={needs} />}
 
       {snapshot ? (
-        <Snapshot snapshot={snapshot} insightsHref={`/dashboard/pages/${listing.id}/analytics`} />
+        fresh ? (
+          <OwnerSnapshot snapshot={snapshot} insightsHref={`/dashboard/pages/${listing.id}/analytics`} />
+        ) : (
+          <Snapshot snapshot={snapshot} insightsHref={`/dashboard/pages/${listing.id}/analytics`} />
+        )
+      ) : fresh ? (
+        <OwnerLockedSnapshot />
       ) : (
         <LockedSnapshot />
       )}
@@ -214,12 +261,14 @@ export default async function DashboardPage({
 
       {todos ? (
         <PageToDoList id="whats-left" title="What's Left on Your Page" pageName={listing.name} todos={todos} />
+      ) : fresh ? (
+        <OwnerFinish pageId={listing.id} items={checklist} />
       ) : (
         <FinishYourPage pageId={listing.id} items={checklist} />
       )}
 
       {shareProps && showShareCard({ checklistDone, status: listing.status, shared, closed }) && (
-        <SharePageCard {...shareProps} />
+        <SharePageCard {...shareProps} fresh={fresh} />
       )}
 
       <QuickActions
@@ -227,15 +276,23 @@ export default async function DashboardPage({
         posts={isFeatureEnabled('happeningNow')}
         shop={isFeatureEnabled('marketplaceOpen')}
         share={shareProps && { ...shareProps, autoOpen: sharePage?.id === listing.id }}
+        fresh={fresh}
       />
 
-      {showAi && <WriteWithAi listingId={listing.id} listingName={listing.name} quota={quota} />}
+      {showAi &&
+        (fresh ? (
+          <OwnerWriteWithAi listingId={listing.id} listingName={listing.name} quota={quota} />
+        ) : (
+          <WriteWithAi listingId={listing.id} listingName={listing.name} quota={quota} />
+        ))}
 
-      <PostJobCard readiness={postingReadiness} quotaLine={postJobLine} />
+      <PostJobCard readiness={postingReadiness} quotaLine={postJobLine} fresh={fresh} />
 
-      {ownerPlan && <PlanStrip plan={ownerPlan} />}
+      {ownerPlan && (fresh ? <OwnerPlanStrip plan={ownerPlan} /> : <PlanStrip plan={ownerPlan} />)}
 
-      {others > 0 && (
+      {others > 0 && fresh && <OwnerOtherPages others={others} />}
+
+      {others > 0 && !fresh && (
         <p className="font-body text-sm text-charcoal-soft" data-testid="home-other-pages">
           You have {others} other {others === 1 ? 'page' : 'pages'}. Switch pages from the menu, or
           see{' '}

@@ -13,6 +13,7 @@ import { FreeMonthCard } from './FreeMonthCard'
 import { UpgradePlans } from './UpgradePlans'
 import { PlanCompareTable } from '@/components/billing/PlanCompareTable'
 import { compareOpen } from '@/lib/stripe/planCompare'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 export const metadata: Metadata = { title: 'Upgrade' }
 
@@ -60,6 +61,68 @@ export default async function UpgradePage({
   ])
   const currentTier: PlanSlug = ownerPlan.tier
   const canManage = ownerPlan.canManage
+
+  // Ticket 422: Plan on the kit, only while the refresh is on. The compare
+  // table and the cycle toggle are shared with /pricing, so they are wrapped,
+  // not restyled. Every word stays 14px or more (ticket 275).
+  if (isFeatureEnabled('signedInRefresh')) {
+    const showPlanPages =
+      !!ownerPlan.coverage &&
+      coverable.length > 0 &&
+      (coverable.length > 1 || ownerPlan.coverage.count === 0)
+    return (
+      <div className="mx-auto flex max-w-6xl flex-col gap-8" data-testid="owner-plan">
+        <PageHeader
+          title="Upgrade Your Plan"
+          sub="More photos, the full page layout, analytics, and more for your pages. Pay monthly or save with annual billing."
+        />
+        {freeMonth && (
+          <FreeMonthCard
+            state={freeMonth}
+            availability={availability}
+            primaryListingId={primaryListingId}
+            fresh
+          />
+        )}
+        {showPlanPages && (
+          <PlanPages
+            tier={currentTier}
+            cap={ownerPlan.coverage!.cap}
+            pages={coverable.map((l) => ({
+              id: l.id,
+              name: l.name,
+              covered: ownerPlan.coverage!.pageIds.includes(l.id),
+            }))}
+            fresh
+          />
+        )}
+        <UpgradePlans
+          primaryListingId={primaryListingId}
+          currentTier={currentTier}
+          canManage={canManage}
+          availability={availability}
+          jobsOpen={jobsOpen}
+          marketplaceOpen={marketplaceOpen}
+          freeMonthHold={freeMonthHold(freeMonth)}
+          fresh
+        />
+        <section
+          aria-labelledby="compare-h"
+          className="rounded-2xl border border-[#E7E6EB] bg-white p-5 md:p-6"
+        >
+          <h2 id="compare-h" className="mb-4 font-headline text-[20px] font-medium leading-[1.25] text-ink">
+            Compare Every Plan
+          </h2>
+          <PlanCompareTable
+            open={compareOpen(availability, currentTier)}
+            currentTier={currentTier}
+            jobsOpen={jobsOpen}
+            marketplaceOpen={marketplaceOpen}
+          />
+        </section>
+      </div>
+    )
+  }
 
   return (
     // Ticket 338 (founder, 8 Dec): wider plan columns for easier reading (was max-w-4xl).
