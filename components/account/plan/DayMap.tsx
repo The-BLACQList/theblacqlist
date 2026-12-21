@@ -21,7 +21,7 @@ const PAD = 40
 /** The pin is drawn at this size; its tip is the place. */
 const PIN = 0.62
 
-interface Point {
+export interface Point {
   x: number
   y: number
 }
@@ -40,6 +40,27 @@ function project(points: readonly LatLng[]): (p: LatLng) => Point {
   const cx = (Math.max(...xs) + Math.min(...xs)) / 2
   const cy = (Math.max(...ys) + Math.min(...ys)) / 2
   return (p) => ({ x: W / 2 + (p.lng * k - cx) * scale, y: H / 2 + 10 + (-p.lat - cy) * scale })
+}
+
+/** Pins closer than this (box units) would hide one another's numbers. */
+const CLEAR = 24
+
+/**
+ * Where each pin is drawn. A stop next door to an earlier one would sit right
+ * under it, so its number is lost (walk 12-21: stop 4 under stop 3). Such a pin
+ * steps sideways, right then left, until it's clear; lines go to where it's drawn.
+ */
+export function spreadPins(points: readonly Point[]): Point[] {
+  const out: Point[] = []
+  for (const p of points) {
+    let q = p
+    for (let k = 1; out.some((r) => Math.hypot(r.x - q.x, r.y - q.y) < CLEAR) && k <= 12; k++) {
+      const step = Math.ceil(k / 2) * CLEAR * (k % 2 ? 1 : -1)
+      q = { x: Math.min(W - 14, Math.max(14, p.x + step)), y: p.y }
+    }
+    out.push(q)
+  }
+  return out
 }
 
 const pointOf = (t: TimedStop): LatLng | null =>
@@ -82,12 +103,10 @@ export function DayMap({
   const xy = project([...pinned.map((s) => s.at), ...(start ? [start] : [])])
   // Busy between two stops splits the route: that stretch is dashed.
   const crossesBusy = (a: TimedStop, b: TimedStop) => busy.some((x) => x.starts >= a.ends && x.ends <= b.starts)
-  const legs = pinned.slice(1).map((s, i) => {
-    const prev = pinned[i]!
-    return { a: xy(prev.at), b: xy(s.at), dashed: crossesBusy(prev.t, s.t) }
-  })
+  const drawn = spreadPins(pinned.map((s) => xy(s.at)))
+  const legs = pinned.slice(1).map((s, i) => ({ a: drawn[i]!, b: drawn[i + 1]!, dashed: crossesBusy(pinned[i]!.t, s.t) }))
   const home = start ? xy(start) : null
-  const first = xy(pinned[0]!.at)
+  const first = drawn[0]!
   const missing = timed.length - pinned.length
 
   return (
@@ -124,8 +143,7 @@ export function DayMap({
           </g>
         )}
         {/* Drawn last to first, so stop 1 sits on top where pins meet. */}
-        {[...pinned].reverse().map((s) => {
-          const p = xy(s.at)
+        {pinned.map((s, i) => ({ s, p: drawn[i]! })).reverse().map(({ s, p }) => {
           return (
             <g key={s.n} transform={`translate(${p.x - 22 * PIN} ${p.y - 54 * PIN}) scale(${PIN})`} data-testid="plan-map-pin">
               <path d={PIN_PATH} fill="#1D1C1D" stroke="#FFFFFF" strokeWidth={2.5} />

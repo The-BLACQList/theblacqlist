@@ -20,7 +20,7 @@ import {
   type Schedule,
   type TimedStop,
 } from '@/lib/account/dayPlanner'
-import { mapSentence } from '@/components/account/plan/DayMap'
+import { mapSentence, spreadPins } from '@/components/account/plan/DayMap'
 import { dayCalendar } from '@/lib/account/dayCalendar'
 import { dayStrip, dayTotals } from '@/lib/account/dayStrip'
 import { eventKind, eventPurpose, pickWhy, purposeOf, whyOf } from '@/lib/account/dayWords'
@@ -457,5 +457,16 @@ describe('round 4 words in the calendar file and on the map', () => {
     expect(mapSentence(3, 3, 'here', true)).toBe('Map of your day: all 3 stops, numbered in order, starting from your location.')
     expect(mapSentence(1, 1, 'area', true)).toBe('Map of your day: all 1 stop, numbered in order, starting from your area.')
     expect(mapSentence(4, 3, 'none', false)).toBe('Map of your day: 3 of 4 stops, numbered in order. 1 stop has no map pin.')
+  })
+})
+
+describe('map pins never hide one another', () => {
+  it('steps a pin that lands on an earlier one sideways until its number shows; clear pins stay put', () => {
+    const out = spreadPins([{ x: 100, y: 100 }, { x: 101, y: 100 }, { x: 100, y: 101 }, { x: 250, y: 50 }])
+    expect(out[0]).toEqual({ x: 100, y: 100 })
+    expect(out[3]).toEqual({ x: 250, y: 50 })
+    for (let i = 0; i < out.length; i++)
+      for (let j = 0; j < i; j++) expect(Math.hypot(out[i]!.x - out[j]!.x, out[i]!.y - out[j]!.y)).toBeGreaterThanOrEqual(23.9)
+    expect(out.every((p) => p.x >= 14 && p.x <= 346)).toBe(true)
   })
 })
