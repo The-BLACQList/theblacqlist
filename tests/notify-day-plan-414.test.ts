@@ -279,8 +279,15 @@ describe('emailItems', () => {
     const rows = emailItems(timed, busy)
     // Kiln & Clay would run into Busy at 11-ish, so it goes after: the 20-minute drive from the coffee leaves at 1 PM.
     expect(rows.map((r) => r.type)).toEqual(['stop', 'busy', 'stop'])
-    expect(rows[0]).toEqual({ type: 'stop', time: '10:00 AM', name: 'Morning Ritual Coffee', travel: null, hours: 'Open 9 AM to 5 PM' })
-    expect(rows[2]).toMatchObject({ type: 'stop', time: '1:20 PM', name: 'Kiln & Clay Studio', hours: 'Open 9 AM to 5 PM' })
+    expect(rows[0]).toEqual({ type: 'stop', time: '10:00 AM', purpose: 'A Visit', name: 'Morning Ritual Coffee', travel: null, hours: 'Open 9 AM to 5 PM' })
+    expect(rows[2]).toMatchObject({
+      type: 'stop',
+      time: '1:20 PM',
+      name: 'Kiln & Clay Studio',
+      hours: 'Open 9 AM to 5 PM',
+      // The leg line, with Leave By and where the trip is from after Busy.
+      travel: expect.stringMatching(/^Leave by 1:00 PM · About 20 min drive · .+ · from Morning Ritual Coffee$/),
+    })
   })
 
   it('puts a Busy time between the stops it falls between', () => {
@@ -315,13 +322,14 @@ const footer: HabitFooter = {
 const email = {
   day: 'Tue, Dec 29',
   items: [
-    { type: 'stop', time: '10:00 AM', name: 'Kiln & Clay Studio', travel: null, hours: 'Open 9 AM to 5 PM' },
+    { type: 'stop', time: '10:00 AM', purpose: 'A Class', name: 'Kiln & Clay Studio', travel: null, hours: 'Open 9 AM to 5 PM' },
     { type: 'busy', time: '1:00 PM to 3:00 PM' },
     {
       type: 'stop',
       time: '3:15 PM',
+      purpose: 'Dinner',
       name: 'Ember Supper Club',
-      travel: 'About 12 min drive · 4.1 mi',
+      travel: 'Leave by 3:00 PM · About 12 min drive · 4.1 mi',
       hours: 'Hours Not Listed · Check Before You Go',
     },
   ] as DayEmailItem[],
@@ -364,9 +372,9 @@ describe('dayPlanText', () => {
   it('carries the heading, every stop, Busy, the links and the postal address', () => {
     const text = dayPlanText(email)
     expect(text.split('\n')[0]).toBe('Your Plan for Tue, Dec 29 Starts at 10:00 AM')
-    expect(text).toContain('10:00 AM  Kiln & Clay Studio')
-    expect(text).toContain('3:15 PM  Ember Supper Club')
-    expect(text).toContain('About 12 min drive · 4.1 mi')
+    expect(text).toContain('10:00 AM  A Class: Kiln & Clay Studio')
+    expect(text).toContain('3:15 PM  Dinner: Ember Supper Club')
+    expect(text).toContain('Leave by 3:00 PM · About 12 min drive · 4.1 mi')
     expect(text).toContain('Open 9 AM to 5 PM')
     expect(text).toContain('1:00 PM to 3:00 PM  Busy')
     expect(text).toContain(`Open My Plan: ${email.planUrl}`)

@@ -63,10 +63,24 @@ export const HABIT_PREVIEWS: { key: string; subject: string; email: ReactElement
       <DayPlanEmail
         day="Sat, Dec 26"
         items={[
-          { type: 'stop', time: '10:00 AM', name: 'Morning Ritual Coffee', travel: null, hours: 'Open 7 AM to 3 PM' },
-          { type: 'stop', time: '11:05 AM', name: 'Kiln & Clay Studio', travel: 'About 12 min drive · 4.1 mi', hours: 'Open 10 AM to 4 PM' },
+          { type: 'stop', time: '10:00 AM', purpose: 'Coffee', name: 'Morning Ritual Coffee', travel: null, hours: 'Open 7 AM to 3 PM' },
+          {
+            type: 'stop',
+            time: '11:05 AM',
+            purpose: 'A Class',
+            name: 'Kiln & Clay Studio',
+            travel: 'Leave by 10:50 AM · About 15 min drive · 4.1 mi',
+            hours: 'Open 10 AM to 4 PM',
+          },
           { type: 'busy', time: '1:00 PM to 3:00 PM' },
-          { type: 'stop', time: '3:15 PM', name: 'Sweet Auburn Bakery', travel: 'Travel Time Unknown', hours: 'Hours Not Listed · Check Before You Go' },
+          {
+            type: 'stop',
+            time: '3:30 PM',
+            purpose: 'Something Sweet',
+            name: 'Honeycomb Row Bakery',
+            travel: 'Leave by 3:15 PM · No Map Pin · About 15 min',
+            hours: 'Hours Not Listed · Check Before You Go',
+          },
         ]}
         planUrl={`${SITE}/account/plan?date=2026-12-26`}
         routes={[

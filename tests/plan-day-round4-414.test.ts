@@ -20,6 +20,8 @@ import {
   type Schedule,
   type TimedStop,
 } from '@/lib/account/dayPlanner'
+import { mapSentence } from '@/components/account/plan/DayMap'
+import { dayCalendar } from '@/lib/account/dayCalendar'
 import { dayStrip, dayTotals } from '@/lib/account/dayStrip'
 import { eventKind, eventPurpose, pickWhy, purposeOf, whyOf } from '@/lib/account/dayWords'
 import { eventPlace, type EventRow } from '@/lib/account/dayPlanData'
@@ -440,5 +442,20 @@ describe('event venues', () => {
     expect(String(log.mock.calls[0]![0])).toContain('event_venue_point')
     expect(String(log.mock.calls[0]![0])).not.toContain('Lantern')
     log.mockRestore()
+  })
+})
+
+describe('round 4 words in the calendar file and on the map', () => {
+  it('titles each calendar event by what the stop is for, then the place: "Lunch: Kiln Café"', () => {
+    const kiln = place('kiln', { name: 'Kiln Café', kind: 'meal' })
+    const timed = retime([{ id: 'kiln', minutes: 60, at: 12 * 60 }], new Map([[kiln.id, kiln]]), sched())
+    const file = dayCalendar({ date: '2026-12-26', tz: 'America/New_York', timed, site: 'https://theblacqlist.com', now: new Date('2026-12-20T14:00:00Z') })
+    expect(file.replace(/\r\n /g, '')).toContain('SUMMARY:Lunch: Kiln Café\r\n')
+  })
+
+  it('gives the map one sentence: how many stops it shows, where the day starts, and any without a pin', () => {
+    expect(mapSentence(3, 3, 'here', true)).toBe('Map of your day: all 3 stops, numbered in order, starting from your location.')
+    expect(mapSentence(1, 1, 'area', true)).toBe('Map of your day: all 1 stop, numbered in order, starting from your area.')
+    expect(mapSentence(4, 3, 'none', false)).toBe('Map of your day: 3 of 4 stops, numbered in order. 1 stop has no map pin.')
   })
 })

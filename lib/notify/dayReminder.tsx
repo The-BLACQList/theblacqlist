@@ -2,7 +2,8 @@ import 'server-only'
 
 import { dayLabel, reminderDate, weekStartOf } from '@/lib/account/planDay'
 import { loadPlannerPlaces, parsePlanRow } from '@/lib/account/dayPlanData'
-import { busyLabel, clock, dayRoutes, restore, retime, timelineItems, travelLabel, type Busy, type TimedStop } from '@/lib/account/dayPlanner'
+import { busyLabel, clock, dayRoutes, legLine, restore, retime, timelineItems, type Busy, type TimedStop } from '@/lib/account/dayPlanner'
+import { purposeOf } from '@/lib/account/dayWords'
 import type { sendEmail } from '@/lib/email/resend'
 import { DayPlanEmail, dayPlanSubject, dayPlanText, type DayEmailItem } from '@/lib/email/templates/habit-alerts'
 import { habitFooter, habitLink } from '@/lib/notify/footer'
@@ -55,8 +56,9 @@ export function emailItems(timed: readonly TimedStop[], busy: readonly Busy[]): 
       : {
           type: 'stop' as const,
           time: clock(i.stop.starts),
+          purpose: purposeOf(i.stop.place, i.stop.starts),
           name: i.stop.place.name,
-          travel: i.stop.travel ? travelLabel(i.stop.travel) : null,
+          travel: legLine(i.stop),
           hours: i.stop.hoursLine,
         }
   )

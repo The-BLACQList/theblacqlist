@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowDown, ArrowUp, CalendarDays, CalendarPlus, Car, ChevronRight, Footprints, Info, Map as MapIcon, Plus, Repeat2, Sparkles, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarDays, CalendarPlus, Car, ChevronRight, Footprints, Info, LocateFixed, Map as MapIcon, MapPin, Plus, Repeat2, Sparkles, X } from 'lucide-react'
 
 import { actionName, CARD_RADIUS, FOCUS_RING, PILL_RADIUS, TARGET, TILE_RADIUS } from '@/components/account/refresh/look'
+import { DayMap } from '@/components/account/plan/DayMap'
+import { DayStrip } from '@/components/account/plan/DayStrip'
 import { StartFrom } from '@/components/account/plan/StartFrom'
 import { ReminderLine } from '@/components/account/refresh/member/PlanYourDay'
 import { clearDayPlanAction, saveDayPlanAction } from '@/lib/actions/account/dayPlan'
@@ -22,7 +24,7 @@ import {
   busyProblem,
   canBuild,
   clock,
-  daySummary,
+  legLine,
   dayRoutes,
   durationLabel,
   FROM_CHOICES,
@@ -37,12 +39,12 @@ import {
   retime,
   startFrom,
   statusLine,
+  startTravel,
   swapOptions,
   swapStop,
   timelineItems,
   timeOption,
   toHHMM,
-  travelLabel,
   UNTIL_CHOICES,
   untilHHMM,
   windowOf,
@@ -53,11 +55,14 @@ import {
   type PlaceOption,
   type PlaceSource,
   type PlannerPlace,
+  type StartLeg,
   type PlanStop,
   type TimedStop,
   type TravelMode,
   type UpcomingPlan,
 } from '@/lib/account/dayPlanner'
+import { dayStrip } from '@/lib/account/dayStrip'
+import { purposeOf, whyOf } from '@/lib/account/dayWords'
 import { directionsUrl } from '@/lib/listings/directions'
 import { formatMiles, type LatLng } from '@/lib/map/distance'
 
@@ -201,7 +206,10 @@ export function DayPlanner(props: DayPlannerProps) {
   const timed = useMemo(() => retime(stops, places, schedule), [stops, places, schedule])
   const items = useMemo(() => timelineItems(timed, busy), [timed, busy])
   const routes = useMemo(() => dayRoutes(timed, busy, mode), [timed, busy, mode])
-  const travelTotal = timed.reduce((n, t) => n + (t.travel?.minutes ?? 0), 0)
+  // Round 4: the first leg from where the day starts, and the strip over the day.
+  const startLeg = useMemo(() => startTravel(props.origin, timed[0], mode), [props.origin, timed, mode])
+  const strip = useMemo(() => dayStrip(timed, schedule, startLeg), [timed, schedule, startLeg])
+  const [showMap, setShowMap] = useState(false)
   const state = windowState(schedule, isToday ? props.now : null)
   const problem = busyProblem(busy, start, until)
   const plannedDates = useMemo(() => new Set(props.upcoming.map((p) => p.date)), [props.upcoming])
@@ -326,7 +334,8 @@ export function DayPlanner(props: DayPlannerProps) {
     })
   }
 
-  function save() {
+  /** Save the plan; `then` runs once it's saved (Add to Calendar saves first). */
+  function save(then?: () => void) {
     setError('')
     if (problem || until <= start) {
       setError('Fix the times above, then save.')
@@ -355,6 +364,7 @@ export function DayPlanner(props: DayPlannerProps) {
       setNote(said)
       setAnnounce(said)
       router.refresh()
+      then?.()
     })
   }
 
@@ -390,6 +400,7 @@ export function DayPlanner(props: DayPlannerProps) {
   }
 
   const isSaved = saved && !dirty
+  const calendarHref = `${CALENDAR_HREF}?date=${props.date}${includeBusy && busy.length ? '&busy=1' : ''}`
   const untilInvalid = until <= start
 
   return (
@@ -399,12 +410,6 @@ export function DayPlanner(props: DayPlannerProps) {
         <h1 className="font-headline text-3xl leading-tight text-ink" data-testid="plan-day-heading">
           {fullLabel(props.date)}
         </h1>
-        {timed.length > 0 && (
-          <p className="font-subhead text-[15px] text-ink" data-testid="plan-summary">
-            {daySummary(timed)}
-            {travelTotal > 0 && ` · About ${durationLabel(travelTotal)} ${mode === 'walk' ? 'Walking' : 'Driving'}`}
-          </p>
-        )}
       </header>
 
       {props.asked === 'passed' && (
@@ -420,7 +425,7 @@ export function DayPlanner(props: DayPlannerProps) {
 
       {leaveTo && (
         <Notice heading="Your Changes Aren't Saved" testid="plan-leave">
-          <button type="button" onClick={save} disabled={pending} className={linkLg}>
+          <button type="button" onClick={() => save()} disabled={pending} className={linkLg}>
             Save Plan
           </button>
           <button type="button" onClick={() => router.push(leaveTo)} className={linkLg}>
@@ -796,38 +801,68 @@ export function DayPlanner(props: DayPlannerProps) {
       )}
 
       {timed.length > 0 && (
-        <ol className="m-0 grid list-none gap-0 p-0" data-testid="plan-timeline">
-          {items.map((item) =>
-            item.type === 'busy' ? (
-              <li key={`busy:${item.index}`} className="grid py-2">
-                <BusyBand busy={item.busy} onEdit={() => busyFromRefs.current[item.index]?.focus()} />
-              </li>
-            ) : (
-              <li key={`${item.index}:${item.stop.place.id}`} className="grid">
-                {item.stop.travel && <TravelRow stop={item.stop} />}
-                <Stop
-                  stop={item.stop}
-                  index={item.index}
-                  count={timed.length}
-                  mode={mode}
-                  swapping={panel?.kind === 'swap' && panel.index === item.index}
-                  onMinutes={(m) => change(stops.map((s, j) => (j === item.index ? { ...s, minutes: m } : s)), `${item.stop.place.name}: ${durationLabel(m)}.`)}
-                  onMove={(by) => change(moveStop(stops, item.index, by), `${item.stop.place.name} moved ${by < 0 ? 'up' : 'down'}.`)}
-                  onRemove={() => change(removeStop(stops, item.index), `${item.stop.place.name} removed.`)}
-                  onSwap={() => setPanel(panel?.kind === 'swap' && panel.index === item.index ? null : { kind: 'swap', index: item.index })}
-                />
-                {panel?.kind === 'swap' && panel.index === item.index && (
-                  <SwapPanel
-                    options={swapOptions(timed, item.index, props.pool, mode)}
-                    name={item.stop.place.name}
-                    onPick={(p) => change(swapStop(stops, item.index, p.place, item.stop.starts), `${p.place.name} in place of ${item.stop.place.name}.`)}
-                    onClose={() => setPanel(null)}
-                  />
-                )}
-              </li>
-            )
-          )}
-        </ol>
+        <section aria-labelledby="plan-day-list" className="grid gap-4" data-testid="plan-day">
+          <h2 id="plan-day-list" className="sr-only">
+            Your Day, Stop by Stop
+          </h2>
+          {strip && <DayStrip strip={strip} />}
+          <div className="lg:hidden">
+            <button
+              type="button"
+              aria-expanded={showMap}
+              aria-controls="plan-map-box"
+              onClick={() => setShowMap(!showMap)}
+              className={`${TARGET} gap-2 border border-ground/30 bg-white px-4 font-subhead text-[15px] font-semibold text-ink hover:border-ground ${PILL_RADIUS} ${FOCUS_RING}`}
+              data-testid="plan-map-toggle"
+            >
+              <MapIcon className="size-4" aria-hidden="true" />
+              {showMap ? 'Hide Map' : 'Show Map'}
+            </button>
+          </div>
+          {/* V5 C: the map beside the list on a computer, behind the button on a phone. */}
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
+            <div id="plan-map-box" className={`${showMap ? 'block' : 'hidden'} lg:sticky lg:top-4 lg:order-last lg:block`}>
+              <DayMap timed={timed} busy={busy} origin={props.origin} from={props.from} />
+            </div>
+            <ol className="m-0 grid min-w-0 list-none gap-0 p-0" data-testid="plan-timeline">
+              {startLeg && (
+                <li className="grid">
+                  <StartLegCard leg={startLeg} from={props.from} />
+                </li>
+              )}
+              {items.map((item) =>
+                item.type === 'busy' ? (
+                  <li key={`busy:${item.index}`} className="grid py-2">
+                    <BusyBand busy={item.busy} onEdit={() => busyFromRefs.current[item.index]?.focus()} />
+                  </li>
+                ) : (
+                  <li key={`${item.index}:${item.stop.place.id}`} className="grid">
+                    {(item.index > 0 || startLeg) && <LegRow stop={item.stop} first={item.index === 0} />}
+                    <Stop
+                      stop={item.stop}
+                      index={item.index}
+                      count={timed.length}
+                      mode={mode}
+                      swapping={panel?.kind === 'swap' && panel.index === item.index}
+                      onMinutes={(m) => change(stops.map((s, j) => (j === item.index ? { ...s, minutes: m } : s)), `${item.stop.place.name}: ${durationLabel(m)}.`)}
+                      onMove={(by) => change(moveStop(stops, item.index, by), `${item.stop.place.name} moved ${by < 0 ? 'up' : 'down'}.`)}
+                      onRemove={() => change(removeStop(stops, item.index), `${item.stop.place.name} removed.`)}
+                      onSwap={() => setPanel(panel?.kind === 'swap' && panel.index === item.index ? null : { kind: 'swap', index: item.index })}
+                    />
+                    {panel?.kind === 'swap' && panel.index === item.index && (
+                      <SwapPanel
+                        options={swapOptions(timed, item.index, props.pool, mode)}
+                        name={item.stop.place.name}
+                        onPick={(p) => change(swapStop(stops, item.index, p.place, item.stop.starts), `${p.place.name} in place of ${item.stop.place.name}.`)}
+                        onClose={() => setPanel(null)}
+                      />
+                    )}
+                  </li>
+                )
+              )}
+            </ol>
+          </div>
+        </section>
       )}
 
       {(timed.length > 0 || (ableToBuild && state === 'ok')) && (
@@ -865,9 +900,30 @@ export function DayPlanner(props: DayPlannerProps) {
       {(timed.length > 0 || saved) && (
         <div className="sticky bottom-0 z-10 -mx-4 grid gap-2 border-t border-[#E7E6EB] bg-white px-4 py-3 md:static md:mx-0 md:rounded-2xl md:border md:p-5" data-testid="plan-footer">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <button type="button" onClick={save} disabled={pending || stops.length === 0 || isSaved} data-testid="plan-save" className={primary}>
+            <button type="button" onClick={() => save()} disabled={pending || stops.length === 0 || isSaved} data-testid="plan-save" className={primary}>
               {isSaved ? 'Saved' : pending ? 'Saving…' : 'Save Plan'}
             </button>
+            {/* Always shown (founder 12-20): before the plan is saved, one tap saves it, then the file comes. */}
+            {isSaved ? (
+              <a href={calendarHref} className={`${linkLg} gap-2`} data-testid="plan-calendar">
+                <CalendarPlus className="size-4" aria-hidden="true" />
+                Add to Calendar
+              </a>
+            ) : (
+              <button
+                type="button"
+                // The calendar link is a route that downloads a .ics file, not a page: the router can't fetch it.
+                // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+                onClick={() => save(() => window.location.assign(calendarHref))}
+                disabled={pending || stops.length === 0}
+                aria-describedby="plan-calendar-saves"
+                className={`${linkLg} gap-2 disabled:opacity-70`}
+                data-testid="plan-calendar"
+              >
+                <CalendarPlus className="size-4" aria-hidden="true" />
+                Add to Calendar
+              </button>
+            )}
             {dirty && stops.length > 0 && (
               <p className="font-subhead text-sm font-semibold text-ink" data-testid="plan-unsaved">
                 Not Saved Yet
@@ -880,16 +936,13 @@ export function DayPlanner(props: DayPlannerProps) {
               </a>
             ))}
           </div>
-          {isSaved && (
+          {(!isSaved || busy.length > 0) && stops.length > 0 && (
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-              <a
-                href={`${CALENDAR_HREF}?date=${props.date}${includeBusy && busy.length ? '&busy=1' : ''}`}
-                className={`${linkLg} gap-2`}
-                data-testid="plan-calendar"
-              >
-                <CalendarPlus className="size-4" aria-hidden="true" />
-                Add to Calendar
-              </a>
+              {!isSaved && (
+                <p id="plan-calendar-saves" className="font-subhead text-sm text-charcoal">
+                  Add to Calendar saves your plan first.
+                </p>
+              )}
               {busy.length > 0 && (
                 <label className="flex min-h-11 cursor-pointer items-center gap-2 font-subhead text-sm text-ink">
                   <input type="checkbox" checked={includeBusy} onChange={(e) => setIncludeBusy(e.target.checked)} className={`size-5 accent-ground ${FOCUS_RING}`} />
@@ -1126,16 +1179,50 @@ function BusyBand({ busy, onEdit }: { busy: Busy; onEdit: () => void }) {
   )
 }
 
-function TravelRow({ stop }: { stop: TimedStop }) {
-  const t = stop.travel!
-  const Icon = t.mode === 'walk' ? Footprints : Car
+/**
+ * Round 4, V6: the first leg, above stop 1, as a Starting From card.
+ * "From Your Location · Leave by about 9:55 AM · About 5 min drive · Under 1 mi".
+ */
+function StartLegCard({ leg, from }: { leg: StartLeg; from: PlanFrom }) {
+  const Icon = from === 'here' ? LocateFixed : MapPin
   return (
-    <p className="ml-[28px] flex flex-wrap items-center gap-x-2 border-l-2 border-dashed border-ground/25 py-2 pl-[22px] font-subhead text-sm text-charcoal" data-testid="plan-travel">
-      <Icon className="size-3.5" aria-hidden="true" />
-      {travelLabel(t)}
-      {stop.afterBusy && <span>· After Busy</span>}
-      {stop.wait >= 10 && <span>· {durationLabel(stop.wait)} Free</span>}
-    </p>
+    <div className={`grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 border border-[#E7E6EB] bg-[#F4F4F7] px-4 py-3 ${CARD_RADIUS}`} data-testid="plan-start-leg">
+      <Icon className="mt-0.5 size-4 text-ink" aria-hidden="true" />
+      <div className="grid min-w-0 gap-0.5">
+        <p className="font-subhead text-[15px] font-semibold text-ink">{from === 'here' ? 'From Your Location' : 'From Your Area'}</p>
+        <p className="font-subhead text-sm text-ink">
+          Leave by about <span className="tabular-nums">{clock(leg.leaveBy)}</span>
+          <span className="text-charcoal"> · {leg.label}</span>
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The quiet line between two stops (founder 12-20, V2 A): any free time, then
+ * "Leave by 10:50 AM · About 10 min drive · 1.4 mi". After Busy the trip is
+ * from the stop before Busy, and the line says so.
+ */
+function LegRow({ stop, first }: { stop: TimedStop; first: boolean }) {
+  const line = legLine(stop)
+  const free = !first && stop.wait >= 10
+  if (!line && !free) return <span aria-hidden="true" className="ml-[13px] block h-3 border-l-2 border-dashed border-ground/25" />
+  const Icon = stop.travel?.mode === 'walk' ? Footprints : Car
+  return (
+    <div className="ml-[13px] grid gap-1 border-l-2 border-dashed border-ground/25 py-2 pl-[25px]">
+      {free && (
+        <p className="font-subhead text-sm text-charcoal" data-testid="plan-free">
+          {durationLabel(stop.wait)} Free
+        </p>
+      )}
+      {line && (
+        <p className="flex flex-wrap items-center gap-x-2 font-subhead text-sm text-charcoal" data-testid="plan-travel">
+          <Icon className="size-3.5" aria-hidden="true" />
+          {line}
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -1161,6 +1248,7 @@ function Stop({
   onSwap: () => void
 }) {
   const p = t.place
+  const n = index + 1
   const directions = directionsUrl(p)
   const lengths = LENGTH_CHOICES.includes(t.minutes) ? LENGTH_CHOICES : [...LENGTH_CHOICES, t.minutes].sort((a, b) => a - b)
   const icon = `${TARGET} justify-center border border-ground/20 bg-white text-ink hover:border-ground disabled:opacity-40 ${PILL_RADIUS} ${FOCUS_RING}`
@@ -1172,10 +1260,29 @@ function Stop({
             {clock(t.starts)}
           </span>
           <span className="whitespace-nowrap font-subhead text-sm tabular-nums text-charcoal">to {clock(t.ends)}</span>
+          {/* V3 B: what the stop is for, under its time. */}
+          <span className="mt-1 font-subhead text-[13px] font-semibold leading-tight text-ink" data-testid="plan-stop-purpose">
+            {purposeOf(p, t.starts)}
+          </span>
         </p>
         <div className="grid min-w-0 gap-1">
-          <h3 className="font-subhead text-[17px] font-semibold leading-snug text-ink">{p.name}</h3>
-          <p className="font-subhead text-sm text-charcoal">{[p.area, SOURCE_TAG[p.source]].filter(Boolean).join(' · ')}</p>
+          <h3 className="flex items-start gap-2 font-subhead text-[17px] font-semibold leading-snug text-ink">
+            <span
+              aria-hidden="true"
+              className="mt-px grid size-6 shrink-0 place-items-center rounded-full bg-[#1D1C1D] text-[13px] font-semibold leading-none text-white"
+              data-testid="plan-stop-number"
+            >
+              {n}
+            </span>
+            <span className="min-w-0">
+              <span className="sr-only">Stop {n}: </span>
+              {p.name}
+            </span>
+          </h3>
+          <p className="font-subhead text-sm text-ink" data-testid="plan-why">
+            {whyOf(p, { starts: t.starts, added: t.added })}
+          </p>
+          {p.area && <p className="font-subhead text-sm text-charcoal">{p.area}</p>}
           <p className="font-subhead text-sm text-ink">{t.hoursLine}</p>
           {t.help.map((h) => (
             <p key={h} className="flex items-start gap-1.5 font-subhead text-sm font-semibold text-ink" data-testid="plan-help">

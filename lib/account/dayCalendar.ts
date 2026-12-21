@@ -1,5 +1,6 @@
 import { localMidnight } from '@/lib/account/yourWeek'
-import { travelLabel, type Busy, type TimedStop } from '@/lib/account/dayPlanner'
+import { legLine, type Busy, type TimedStop } from '@/lib/account/dayPlanner'
+import { purposeOf } from '@/lib/account/dayWords'
 
 // Ticket 414: Add to Calendar. One event per stop of a saved day, as an .ics
 // file (RFC 5545) any calendar app opens. Times are written in UTC from the
@@ -70,7 +71,8 @@ export function dayCalendar(input: {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:${PRODID}`, 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH']
   input.timed.forEach((t, i) => {
     const url = t.place.href.startsWith('http') ? t.place.href : `${site}${t.place.href}`
-    const notes = [t.hoursLine, t.travel ? `Getting There: ${travelLabel(t.travel)}` : null, ...t.help, url]
+    const leg = legLine(t)
+    const notes = [t.hoursLine, leg ? `Getting There: ${leg}` : null, ...t.help, url]
       .filter((v): v is string => !!v)
       .join('\n')
     const where = addressOf(t)
@@ -80,7 +82,8 @@ export function dayCalendar(input: {
       `DTSTAMP:${stamp}`,
       `DTSTART:${utcStamp(at(t.starts))}`,
       `DTEND:${utcStamp(at(t.ends))}`,
-      `SUMMARY:${icsText(t.place.name)}`,
+      // "Lunch: Kiln Café" (round 4, S9): what the stop is for, then where.
+      `SUMMARY:${icsText(`${purposeOf(t.place, t.starts)}: ${t.place.name}`)}`,
       ...(where ? [`LOCATION:${icsText(where)}`] : []),
       `DESCRIPTION:${icsText(notes)}`,
       `URL:${url}`,

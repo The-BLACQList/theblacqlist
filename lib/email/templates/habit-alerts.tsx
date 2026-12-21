@@ -157,8 +157,10 @@ export type DayEmailItem =
       type: 'stop'
       /** "10:00 AM" */
       time: string
+      /** "Lunch", "A Show": what the stop is for (round 4, S9). */
+      purpose: string
       name: string
-      /** "About 12 min drive · 4.1 mi" from the stop before; null on the first. */
+      /** "Leave by 10:50 AM · About 12 min drive · 4.1 mi" from the stop before; null on the first. */
       travel: string | null
       /** "Open 10 AM to 4 PM", "Hours Not Listed · Check Before You Go", "Hours May Differ Dec 25 · Check Before You Go". */
       hours: string
@@ -221,7 +223,7 @@ export function DayPlanEmail({ day, items, planUrl, routes, footer }: DayPlanEma
           <Section key={`${i}:${s.name}`} style={stopRow}>
             {s.travel && <Text style={travelStyle}>{s.travel}</Text>}
             <Text style={stopLine}>
-              <span style={stopTime}>{s.time}</span> {s.name}
+              <span style={stopTime}>{s.time}</span> {s.purpose}: {s.name}
             </Text>
             <Text style={stopHours}>{s.hours}</Text>
           </Section>
@@ -254,7 +256,7 @@ export function dayPlanText({ day, items, planUrl, routes, footer }: DayPlanEmai
       continue
     }
     if (s.travel) lines.push(`  ${s.travel}`)
-    lines.push(`${s.time}  ${s.name}`, `  ${s.hours}`, '')
+    lines.push(`${s.time}  ${s.purpose}: ${s.name}`, `  ${s.hours}`, '')
   }
   lines.push(`Open My Plan: ${planUrl}`)
   for (const r of routes) lines.push(`${r.label}: ${r.url}`)

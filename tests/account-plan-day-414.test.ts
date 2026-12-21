@@ -187,7 +187,7 @@ describe('PlanYourDay, with a plan', () => {
   it('never gives Busy a card row', () => {
     const kiln = spot(KILN, 'Kiln Studio')
     const loom = spot(LOOM, 'Loom Room', { lat: 33.76 })
-    const press = spot(PRESS, 'Press Coffee', { lat: 33.751 })
+    const press = spot(PRESS, 'Kettle Hour Coffee', { lat: 33.751 })
     const schedule = { start: 600, until: 1080, busy: [BUSY], mode: 'drive' as const }
     const places = new Map([kiln, loom, press].map((p) => [p.id, p]))
     const timed = retime(
@@ -256,7 +256,7 @@ describe('DayPlanner', () => {
   const pool = [
     spot(KILN, 'Kiln Studio'),
     spot(LOOM, 'Loom Room', { lat: 33.76, source: 'pick' }),
-    spot(PRESS, 'Press Coffee', { kind: 'coffee', area: 'Cafes & Coffee', lat: 33.751, hours: { open: 420, close: 900 } }),
+    spot(PRESS, 'Kettle Hour Coffee', { kind: 'coffee', area: 'Cafes & Coffee', lat: 33.751, hours: { open: 420, close: 900 } }),
   ]
   const base: DayPlannerProps = {
     date: SAT,
@@ -397,12 +397,15 @@ describe('DayPlanner', () => {
     expect(html).toContain('Clear Plan')
   })
 
-  it('Plan This Day builds on arrival, not saved yet, with no calendar link', () => {
+  it('Plan This Day builds on arrival, not saved yet: Add to Calendar is a button that saves first', () => {
     const html = render({ build: true })
     expect(html.match(/data-testid="plan-stop"/g)?.length).toBeGreaterThan(0)
     expect(html).toMatch(/Built your day: \d Stops?\./)
     expect(html).toContain('Not Saved Yet')
+    // No link to the file yet: the button saves, then fetches it.
     expect(html).not.toContain(CALENDAR_HREF)
+    expect(html).toMatch(/<button type="button" aria-describedby="plan-calendar-saves"[^>]*data-testid="plan-calendar">.*Add to Calendar<\/button>/)
+    expect(html).toContain('Add to Calendar saves your plan first.')
   })
 
   it('arriving to build a date already planned asks first', () => {
@@ -444,6 +447,72 @@ describe('DayPlanner', () => {
     expect(html).toContain('Pick a Date · 2 More Planned')
     expect(html).toContain('Planned')
   })
+
+  describe('round 4: See the Day', () => {
+    const here = { ...savedDay, from: 'here' as const, origin: { lat: 33.745, lng: -84.39 } }
+    const text = (html: string) => html.replace(/<[^>]+>/g, '')
+
+    it('numbers the stops, says what each is for under its time and why it is in the day', () => {
+      const html = render(here)
+      expect([...html.matchAll(/data-testid="plan-stop-number">(\d+)</g)].map((m) => m[1])).toEqual(['1', '2'])
+      expect(html).toMatch(/<span class="sr-only">Stop 1: <\/span>Kiln Studio/)
+      expect([...html.matchAll(/data-testid="plan-stop-purpose">([^<]+)</g)].map((m) => m[1])).toEqual(['A Visit', 'A Visit'])
+      expect([...html.matchAll(/data-testid="plan-why">([^<]+)</g)].map((m) => m[1])).toEqual(['You Saved This', 'Picked for You'])
+      // The purpose sits in the time column, after the end time.
+      expect(html).toMatch(/to 11:00 AM<\/span><span[^>]*data-testid="plan-stop-purpose">A Visit</)
+    })
+
+    it('puts Leave By on every leg, from the stop before Busy, and never says After Busy', () => {
+      const html = render(here)
+      const legs = [...html.matchAll(/data-testid="plan-travel">(?:<svg.*?<\/svg>)?([^<]+)</g)].map((m) => m[1])
+      expect(legs).toHaveLength(1)
+      expect(legs[0]).toMatch(/^Leave by 2:\d\d PM · About \d+ min drive · [\d.]+ mi · from Kiln Studio$/)
+      // Only the route link says it.
+      expect(html.replaceAll('Route After Busy', '')).not.toContain('After Busy')
+    })
+
+    it('opens with the Starting From leg above stop 1', () => {
+      const html = render(here)
+      expect(html).toContain('data-testid="plan-start-leg"')
+      expect(text(html)).toMatch(/From Your LocationLeave by about 9:5\d AM · About \d+ min drive · Under 1 mi/)
+      // Before the first stop in the list.
+      expect(html.indexOf('plan-start-leg')).toBeLessThan(html.indexOf('data-testid="plan-stop"'))
+      // No start point, no start leg.
+      expect(render(savedDay)).not.toContain('plan-start-leg')
+    })
+
+    it('draws the strip: words outside the picture, Busy under its block, a numbered key', () => {
+      const html = render(here)
+      expect(html).toMatch(/data-testid="plan-summary">2 Stops · 9:5\d AM to 3:15 PM</)
+      expect(html).toMatch(/data-testid="plan-summary-detail">Busy 1 to 2 PM · \d+ min Driving · .+ Free</)
+      expect(html).toMatch(/<figure role="img" aria-label="Day strip, your plan 10 AM to 6 PM: 2 stops from 9:5\d AM to 3:15 PM, Busy 1 to 2 PM\."/)
+      // The summary is not inside the picture.
+      expect(html.indexOf('plan-summary"')).toBeLessThan(html.indexOf('plan-strip-img'))
+      expect([...html.matchAll(/data-testid="plan-strip-stop">(\d)</g)].map((m) => m[1])).toEqual(['1', '2'])
+      // "Busy" hangs under the bar, in the 18px kept for it, never in the grey block.
+      expect(html).toMatch(/style="padding-bottom:18px"/)
+      expect(html).toMatch(/<span class="absolute bottom-0 -translate-x-1\/2[^"]*"[^>]*data-testid="plan-strip-busy">Busy<\/span>/)
+      expect(html).toMatch(/<span class="absolute inset-y-0 bg-\[#DDDCE2\]"[^>]*><\/span>/)
+      expect(text(html)).toContain('Stop 1: A Visit10:00')
+    })
+
+    it('shows a picture of a map that takes no focus, with the stretch across Busy dashed', () => {
+      const html = render(here)
+      const map = /<figure class="m-0 grid gap-2" data-testid="plan-map">(.*?)<\/figure>/.exec(html)?.[1] ?? ''
+      expect(map).toMatch(/<svg[^>]*role="img" aria-label="Map of your day: all 2 stops, numbered in order, starting from your location\." focusable="false"/)
+      expect(map).not.toMatch(/<a |<button|tabindex/)
+      expect(map.match(/data-testid="plan-map-pin"/g)).toHaveLength(2)
+      expect(map).toContain('data-busy="true"')
+      expect(map).toContain('data-testid="plan-map-start"')
+    })
+
+    it('puts the map behind a real button on a phone and beside the list on a computer', () => {
+      const html = render(here)
+      expect(html).toMatch(/<button type="button" aria-expanded="false" aria-controls="plan-map-box"[^>]*data-testid="plan-map-toggle">.*Show Map<\/button>/)
+      expect(html).toMatch(/<div id="plan-map-box" class="hidden lg:sticky lg:top-4 lg:order-last lg:block">/)
+      expect(html).toContain('lg:grid-cols-[minmax(0,1fr)_300px]')
+    })
+  })
 })
 
 // ─── Add to Calendar ─────────────────────────────────────────────────────────
@@ -475,10 +544,11 @@ describe('Add to Calendar', () => {
 
   it('escapes text, links the page, and gives the city when there is no street', () => {
     const unfolded = ics().replace(/\r\n /g, '')
-    expect(unfolded).toContain('SUMMARY:Kiln\\, Clay\\; Studio')
+    // Round 4 (S9): "A Visit: Kiln, Clay; Studio", what the stop is for, then the name.
+    expect(unfolded).toMatch(/SUMMARY:[A-Za-z ]+: Kiln\\, Clay\\; Studio\r\n/)
     expect(unfolded).toContain('LOCATION:1 Peachtree St\\, Atlanta\\, GA 30303')
     expect(unfolded).toContain('URL:https://theblacqlist.com/atlanta/business/kiln-clay-studio')
-    expect(unfolded).toContain('Getting There: About')
+    expect(unfolded).toContain('Getting There: Leave by ')
     expect(unfolded).toContain('LOCATION:Atlanta\\, GA 30303\r\n')
   })
 
@@ -548,7 +618,7 @@ describe('the calendar route', () => {
     expect(res.headers.get('Content-Disposition')).toBe(`attachment; filename="plan-${SAT}.ics"`)
     expect(res.headers.get('Cache-Control')).toBe('private, no-store')
     const body = await res.text()
-    expect(body).toContain('SUMMARY:Kiln Studio')
+    expect(body).toMatch(/SUMMARY:[A-Za-z ]+: Kiln Studio\r\n/)
     expect(body).not.toContain('Busy')
     expect(loads).toHaveBeenCalledWith(h.client, USER, { date: SAT, cover: null, more: [] })
 
