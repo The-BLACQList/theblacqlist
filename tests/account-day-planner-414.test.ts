@@ -1019,7 +1019,7 @@ describe('the card', () => {
     expect(card.meta).toBe('10 AM to 6 PM · 3 Stops')
     expect(card.rows).toHaveLength(2)
     expect(card.rows[0]).toMatchObject({ time: '10:00 AM', name: 'Morning Kiln Coffee', travel: null })
-    expect(card.rows[1]!.travel).toBe('Travel Time Unknown') // after Busy
+    expect(card.rows[1]!.travel).toBe('Travel Time Unknown · After Busy')
     expect(card.more).toBe(1)
     expect(card.routes.map((r) => r.label)).toEqual(['Route Before Busy', 'Route After Busy'])
     expect(card.others).toEqual([

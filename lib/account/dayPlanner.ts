@@ -1124,7 +1124,8 @@ export function composeDayCard(input: {
         time: clock(t.starts),
         name: t.place.name,
         href: t.place.href,
-        travel: t.travel ? travelLabel(t.travel) : null,
+        // After Busy the card says so, as the planner does: the gap reads as Busy, not a slow trip.
+        travel: t.travel ? `${travelLabel(t.travel)}${t.afterBusy ? ' · After Busy' : ''}` : null,
       })),
       more: Math.max(0, next.timed.length - CARD_ROWS),
       routes: dayRoutes(next.timed, next.busy, next.mode),
