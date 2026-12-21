@@ -114,6 +114,7 @@ export default async function UpgradePage({
             Compare Every Plan
           </h2>
           <PlanCompareTable
+            fresh
             open={compareOpen(availability, currentTier)}
             currentTier={currentTier}
             jobsOpen={jobsOpen}
