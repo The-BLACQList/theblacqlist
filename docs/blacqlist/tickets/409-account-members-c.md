@@ -27,7 +27,7 @@ With `accountRefresh` on, active members get this order, built on `ForYouHome` a
 
 - **Never "0 New":** with no news, Your Places falls back to This Week Near You.
 - **Photos:** each photo shows once per page (R06). With no photo, a find uses a map or fact card, never twice in a row.
-- **Pages ending in slots:** 413 (G1) and 414 (Plan Your Saturday) fill their slots later.
+- **Pages ending in slots:** 413 (G1) and 414 (Plan Your Day) fill their slots later.
 
 ## Done When
 
