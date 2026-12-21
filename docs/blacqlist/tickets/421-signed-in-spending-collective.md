@@ -1,6 +1,6 @@
 # Ticket 421: Signed-In Refresh, My Spending and The Collective
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, waits founder OK (2026-12-21)
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged (founder OK, 2026-12-21)
 **Depends on:** 418.
 **Branch:** main.
 **Gates:** none. No migration.
