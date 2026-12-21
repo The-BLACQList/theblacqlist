@@ -510,7 +510,7 @@ describe('DayPlanner', () => {
 
     it('puts the map behind a real button on a phone and beside the list on a computer', () => {
       const html = render(here)
-      expect(html).toMatch(/<button type="button" aria-expanded="false" aria-controls="plan-map-box" aria-label="Show Map"[^>]*data-testid="plan-map-toggle">.*Map<\/button>/)
+      expect(html).toMatch(/<button type="button" aria-expanded="false" aria-controls="plan-map-box" class="[^"]*" data-testid="plan-map-toggle">.*Map<\/button>/)
       expect(html).toMatch(/<div id="plan-map-box" class="hidden lg:sticky lg:top-4 lg:order-last lg:block">/)
       expect(html).toContain('lg:grid-cols-[minmax(0,1fr)_300px]')
     })

@@ -7,6 +7,7 @@ import type { StripModel } from '@/lib/account/dayStrip'
  * word under the block, never inside it (Creative, 12-21).
  */
 export function DayStrip({ strip }: { strip: StripModel }) {
+  const stopAt = stopPlaces(strip.blocks)
   return (
     <div className="grid gap-2" data-testid="plan-strip">
       <div className="grid gap-0.5">
@@ -51,7 +52,7 @@ export function DayStrip({ strip }: { strip: StripModel }) {
                   key={i}
                   className="absolute bottom-[3px] top-[3px] z-[1] grid min-w-5 place-items-center overflow-hidden rounded-[5px] bg-[#1D1C1D] font-subhead text-[13px] font-semibold leading-none text-white"
                   // A short stay still fits its number (Creative r5 S5); the block sits over the leg line.
-                  style={{ left: `${b.left}%`, width: `${b.width}%` }}
+                  style={{ left: stopAt.get(i), width: `${b.width}%` }}
                   data-testid="plan-strip-stop"
                 >
                   {b.n}
@@ -89,4 +90,24 @@ export function DayStrip({ strip }: { strip: StripModel }) {
       </ol>
     </div>
   )
+}
+
+/** The gap kept between two stop blocks, so a short stay at its 20px minimum never touches the next (Creative r5 re-walk). */
+const STOP_GAP = '2px'
+const STOP_MIN = '20px'
+
+/**
+ * Each stop block's CSS left: where its time says, or just past the stop before
+ * when that one grew to its 20px minimum and would otherwise touch it.
+ */
+export function stopPlaces(blocks: StripModel['blocks']): Map<number, string> {
+  const at = new Map<number, string>()
+  let end: string | null = null
+  blocks.forEach((b, i) => {
+    if (b.kind !== 'stop') return
+    const left: string = end ? `max(${b.left}%, calc(${end} + ${STOP_GAP}))` : `${b.left}%`
+    at.set(i, left)
+    end = `${left} + max(${b.width}%, ${STOP_MIN})`
+  })
+  return at
 }

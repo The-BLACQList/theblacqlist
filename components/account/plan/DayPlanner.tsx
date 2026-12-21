@@ -990,12 +990,12 @@ export function DayPlanner(props: DayPlannerProps) {
           </h2>
           {strip && <DayStrip strip={strip} />}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 lg:hidden">
-            {/* "Map", not "Show Map": with "Route:" beside it, both still fit one row at 390, so stop 1 clears the Save bar. */}
+            {/* "Map", not "Show Map": with "Route:" beside it, both still fit one row at 390, so stop 1 clears the Save bar.
+                One fixed name; aria-expanded says whether it's open (Creative r5 re-walk). */}
             <button
               type="button"
               aria-expanded={showMap}
               aria-controls="plan-map-box"
-              aria-label={showMap ? 'Hide Map' : 'Show Map'}
               onClick={() => setShowMap(!showMap)}
               className={`${TARGET} gap-2 border border-ground/30 bg-white px-4 font-subhead text-[15px] font-semibold text-ink hover:border-ground ${PILL_RADIUS} ${FOCUS_RING}`}
               data-testid="plan-map-toggle"

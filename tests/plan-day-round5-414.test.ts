@@ -167,3 +167,19 @@ describe('the In-Person promise (Creative r5 S1)', () => {
     expect(dayStrip(retime(two, bare, sched()), w, null)?.summary).toMatch(/^2 Stops · /)
   })
 })
+
+describe('strip stop blocks keep a gap (Creative r5 re-walk)', () => {
+  it('puts the first stop at its time, and each next one past the one before plus 2px', async () => {
+    const { stopPlaces } = await import('@/components/account/plan/DayStrip')
+    const at = stopPlaces([
+      { kind: 'stop', left: 0, width: 3, n: 1 },
+      { kind: 'drive', left: 3, width: 2 },
+      { kind: 'stop', left: 5, width: 20, n: 2 },
+      { kind: 'busy', left: 25, width: 10 },
+    ])
+    expect(at.get(0)).toBe('0%')
+    expect(at.get(2)).toBe('max(5%, calc(0% + max(3%, 20px) + 2px))')
+    expect(at.has(1)).toBe(false)
+    expect(at.has(3)).toBe(false)
+  })
+})
