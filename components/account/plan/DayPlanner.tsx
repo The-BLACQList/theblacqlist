@@ -990,16 +990,18 @@ export function DayPlanner(props: DayPlannerProps) {
           </h2>
           {strip && <DayStrip strip={strip} />}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2 lg:hidden">
+            {/* "Map", not "Show Map": with "Route:" beside it, both still fit one row at 390, so stop 1 clears the Save bar. */}
             <button
               type="button"
               aria-expanded={showMap}
               aria-controls="plan-map-box"
+              aria-label={showMap ? 'Hide Map' : 'Show Map'}
               onClick={() => setShowMap(!showMap)}
               className={`${TARGET} gap-2 border border-ground/30 bg-white px-4 font-subhead text-[15px] font-semibold text-ink hover:border-ground ${PILL_RADIUS} ${FOCUS_RING}`}
               data-testid="plan-map-toggle"
             >
               <MapIcon className="size-4" aria-hidden="true" />
-              {showMap ? 'Hide Map' : 'Show Map'}
+              Map
             </button>
             <div className="md:hidden">
               <RouteLinks routes={routes} where="top" />
@@ -1452,14 +1454,14 @@ function RouteLinks({ routes, where }: { routes: readonly { label: string; url: 
   if (routes.length === 0) return null
   const one = routes.length === 1
   return (
-    <p className="flex flex-wrap items-center gap-x-3 font-subhead text-[15px] text-ink" data-testid={`plan-routes-${where}`}>
+    <p className="flex flex-wrap items-center gap-x-2 font-subhead text-[15px] text-ink" data-testid={`plan-routes-${where}`}>
       {/* At the top, Show Map beside it already has the map icon: one row at 390 (Creative r5 SHOULD). */}
       {where === 'end' && <MapIcon className="size-4" aria-hidden="true" />}
       {/* At the top it shares a row with Show Map, so the label goes (first screen at 390, Creative v3). */}
       {/* The route word at the top too (Creative r5 N6), short so it still shares Show Map's row at 390. */}
       {!one && <span className="font-semibold">{where === 'end' ? 'Open Route:' : 'Route:'}</span>}
       {routes.map((r, i) => (
-        <span key={r.label} className="flex items-center gap-x-3">
+        <span key={r.label} className="flex items-center gap-x-2">
           {i > 0 && <span aria-hidden="true">·</span>}
           <a href={r.url} target="_blank" rel="noopener noreferrer" aria-label={r.label} className={linkLg} data-testid="plan-route-phone">
             {one ? r.label : r.label.replace(/^Route /, '')}

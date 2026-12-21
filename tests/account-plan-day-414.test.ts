@@ -510,7 +510,7 @@ describe('DayPlanner', () => {
 
     it('puts the map behind a real button on a phone and beside the list on a computer', () => {
       const html = render(here)
-      expect(html).toMatch(/<button type="button" aria-expanded="false" aria-controls="plan-map-box"[^>]*data-testid="plan-map-toggle">.*Show Map<\/button>/)
+      expect(html).toMatch(/<button type="button" aria-expanded="false" aria-controls="plan-map-box" aria-label="Show Map"[^>]*data-testid="plan-map-toggle">.*Map<\/button>/)
       expect(html).toMatch(/<div id="plan-map-box" class="hidden lg:sticky lg:top-4 lg:order-last lg:block">/)
       expect(html).toContain('lg:grid-cols-[minmax(0,1fr)_300px]')
     })
@@ -568,10 +568,11 @@ describe('DayPlanner', () => {
       expect(render({ ...savedDay, date: TODAY, saved: false })).not.toContain('plan-next-up')
     })
 
-    it('labels the phone route row only at the end, not beside Show Map', () => {
+    it('says Route: beside the Map button and Open Route: at the end', () => {
       const html = render(savedDay)
       const top = /data-testid="plan-routes-top">(.*?)<\/p>/.exec(html)?.[1] ?? ''
       const end = /data-testid="plan-routes-end">(.*?)<\/p>/.exec(html)?.[1] ?? ''
+      expect(top).toContain('Route:')
       expect(top).not.toContain('Open Route:')
       expect(end).toContain('Open Route:')
     })

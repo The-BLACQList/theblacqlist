@@ -77,10 +77,10 @@ export const HABIT_PREVIEWS: { key: string; subject: string; email: ReactElement
           {
             type: 'stop',
             time: '3:30 PM',
-            purpose: 'Something Sweet',
-            name: 'Honeycomb Row Bakery',
+            purpose: 'Shopping',
+            name: 'Honeycomb Row Market',
             where: 'In Person · 15 Market Row',
-            travel: 'Leave by 3:15 PM · No Map Pin · About 15 min',
+            travel: 'Leave by 3:15 PM · About 15 min drive · 2.3 mi',
             hours: 'Hours Not Listed · Check Before You Go',
           },
         ]}
