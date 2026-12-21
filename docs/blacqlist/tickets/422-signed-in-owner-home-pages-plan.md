@@ -66,3 +66,9 @@ All of it is behind `FEATURE_SIGNED_IN_REFRESH`. With the flag off, every page r
 - Flag off: all 12 account × page HTML snapshots match `origin/main`.
 - Staging analytics counts match before and after.
 
+
+### Founder Walk Fixes (2026-12-21)
+
+- **What's Left on Your Page:** Home shows the next 3 open steps. The rest fold under "+N More" (PageToDoList `plusLabel`, ink, not gold). This is on the refresh only. My Account's When You Have Time keeps "See N More Steps".
+- **Quick Actions:** now sits right under the header, above Needs You. This is on the refresh only. With the flag off, the order is still main's.
+- **Walk:** on 36/36 (Quick Actions second, What's Left 3 rows + "+10 More" on the filled account). Off 12/12 identical to main. Staging events unchanged.
