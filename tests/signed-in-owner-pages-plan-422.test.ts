@@ -22,6 +22,8 @@ import { GetListedEmptyState } from '@/components/dashboard/GetListedEmptyState'
 import { PlanPages, type PlanPageRow } from '@/components/dashboard/PlanPages'
 import { UpgradePlans } from '@/app/dashboard/upgrade/UpgradePlans'
 import { BTN_PRIMARY } from '@/components/signed-in/member/look'
+import { PageToDoList } from '@/components/account/refresh/PageToDoList'
+import type { PageToDos } from '@/lib/listings/pageToDos'
 import type { OwnerPlan } from '@/lib/services/billing/ownerPlan'
 
 const read = (p: string) => readFileSync(p, 'utf8')
@@ -161,6 +163,51 @@ describe('Plan Pages', () => {
     const html = renderToStaticMarkup(createElement(PlanPages, { tier: 'growth', cap: 3, pages, fresh: true }))
     expect(html).toContain('On Your Plan')
     expect(html).not.toContain('amber-gold')
+  })
+})
+
+describe("What's Left on Home (founder 12-21)", () => {
+  const todo = (i: number) => ({
+    id: `t${i}`,
+    label: `Step ${i}`,
+    done: false,
+    weight: 1,
+    area: 'Basics',
+    href: `/dashboard/pages/p/edit#t${i}`,
+  })
+  const todos: PageToDos = {
+    open: [1, 2, 3, 4, 5, 6].map(todo),
+    done: [],
+    doneCount: 2,
+    total: 8,
+    editHref: '/dashboard/pages/p/edit',
+  }
+  const render = (extra: object = {}) =>
+    renderToStaticMarkup(
+      createElement(PageToDoList, { id: 'whats-left', title: "What's Left", pageName: 'Kiln', todos, ...extra })
+    )
+
+  it('shows 3 and folds the rest under +N More', () => {
+    const html = render({ show: 3, plusLabel: true })
+    const open = html.slice(html.indexOf('data-testid="page-todos-open"'), html.indexOf('data-testid="page-todos-more"'))
+    expect(open.match(/<li>/g)).toHaveLength(3)
+    expect(html).toContain('>+3 More<')
+    expect(html).not.toContain('See 3 More Steps')
+  })
+
+  it('keeps the old fold text when plusLabel is unset', () => {
+    expect(render({ show: 3 })).toContain('See 3 More Steps')
+    expect(render({ show: 3, plusLabel: false })).toBe(render({ show: 3 }))
+  })
+
+  it('Home folds only on the refresh, and puts Quick Actions first there', () => {
+    const src = read('app/dashboard/page.tsx')
+    expect(src).toContain('show={fresh ? 3 : undefined}')
+    expect(src).toContain('plusLabel={fresh}')
+    const top = src.indexOf('{fresh && quick}')
+    expect(top).toBeGreaterThan(src.lastIndexOf('<OwnerHomeHeader'))
+    expect(top).toBeLessThan(src.indexOf('<FreeMonthNotice fresh={fresh}'))
+    expect(src.indexOf('{!fresh && quick}')).toBeGreaterThan(src.indexOf('<PageToDoList'))
   })
 })
 

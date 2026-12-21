@@ -219,6 +219,16 @@ export default async function DashboardPage({
       }
     : null
 
+  const quick = (
+    <QuickActions
+      pageId={listing.id}
+      posts={isFeatureEnabled('happeningNow')}
+      shop={isFeatureEnabled('marketplaceOpen')}
+      share={shareProps && { ...shareProps, autoOpen: sharePage?.id === listing.id }}
+      fresh={fresh}
+    />
+  )
+
   return (
     <div className={fresh ? PAGE : 'max-w-4xl space-y-6'} data-testid="business-home" data-page-id={listing.id}>
       {fresh ? (
@@ -238,6 +248,9 @@ export default async function DashboardPage({
           publicUrl={publicUrl}
         />
       )}
+
+      {/* Founder 12-21: Quick Actions near the top on the refresh. */}
+      {fresh && quick}
 
       <FreeMonthNotice fresh={fresh} />
 
@@ -260,7 +273,14 @@ export default async function DashboardPage({
       )}
 
       {todos ? (
-        <PageToDoList id="whats-left" title="What's Left on Your Page" pageName={listing.name} todos={todos} />
+        <PageToDoList
+          id="whats-left"
+          title="What's Left on Your Page"
+          pageName={listing.name}
+          todos={todos}
+          show={fresh ? 3 : undefined}
+          plusLabel={fresh}
+        />
       ) : fresh ? (
         <OwnerFinish pageId={listing.id} items={checklist} />
       ) : (
@@ -271,13 +291,7 @@ export default async function DashboardPage({
         <SharePageCard {...shareProps} fresh={fresh} />
       )}
 
-      <QuickActions
-        pageId={listing.id}
-        posts={isFeatureEnabled('happeningNow')}
-        shop={isFeatureEnabled('marketplaceOpen')}
-        share={shareProps && { ...shareProps, autoOpen: sharePage?.id === listing.id }}
-        fresh={fresh}
-      />
+      {!fresh && quick}
 
       {showAi &&
         (fresh ? (
