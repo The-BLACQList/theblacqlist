@@ -100,7 +100,7 @@ export default async function DashboardPage({
 
   if (noPages && fresh) {
     return (
-      <div className={PAGE}>
+      <div className={PAGE} data-testid="business-home-empty">
         <PageHeader eyebrow="Your Business" title="My Business" />
         <FreeMonthNotice fresh />
         <PostJobCard readiness={postingReadiness} quotaLine={postJobLine} fresh />
