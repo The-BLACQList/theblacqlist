@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ChevronRight, Menu, X } from 'lucide-react'
+import { ChevronRight, Menu, MessageSquareWarning, X } from 'lucide-react'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { SoonPill } from '@/components/ui/soon-pill'
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
@@ -18,6 +18,7 @@ import {
   type RailGroup,
   type RailItem,
 } from '@/lib/nav/rail'
+import { useReportOpener } from '@/lib/feedback/reportBridge'
 import { cn } from '@/lib/utils'
 
 export interface NavRailProps {
@@ -176,7 +177,11 @@ export function RailTitle({ children, mark = true }: { children: ReactNode; mark
 }
 
 /** The menu itself. Drawn in the desktop rail and inside the phone drawer. */
-function RailPanel({ inDrawer = false, ...props }: NavRailProps & { inDrawer?: boolean }) {
+function RailPanel({
+  inDrawer = false,
+  onReport,
+  ...props
+}: NavRailProps & { inDrawer?: boolean; onReport?: () => void }) {
   const { navLabel, testIdPrefix, groups, lead, storageKey, defaultOpen } = props
   const pathname = usePathname()
   // The site's links only join the drawer (ticket 418). They never mark the
@@ -274,6 +279,19 @@ function RailPanel({ inDrawer = false, ...props }: NavRailProps & { inDrawer?: b
           )
         })}
         {props.afterGroups && <div className="mt-3">{props.afterGroups}</div>}
+        {onReport && (
+          <div className="mt-2 border-t border-white/10 pt-1">
+            <button
+              type="button"
+              onClick={onReport}
+              data-testid={`${testIdPrefix}-report`}
+              className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-2 text-left font-subhead text-[15px] text-ink-soft transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            >
+              <MessageSquareWarning className="size-4 shrink-0" aria-hidden="true" />
+              Report a Problem
+            </button>
+          </div>
+        )}
       </nav>
 
       {props.footer && <div className="border-t border-white/10 px-3 py-3">{props.footer}</div>}
@@ -292,6 +310,21 @@ export function NavRail(props: NavRailProps) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const prevPathname = useRef(pathname)
   const waiting = railTotal(props.groups, props.lead)
+  // Under the one bar on a phone the floating Report pill hides (globals.css,
+  // .report-pill), so the drawer offers the report instead (ticket 419). The
+  // opener is there exactly when the pill is mounted.
+  const openReport = useReportOpener()
+  const menuRef = useRef<HTMLButtonElement>(null)
+  const handingOff = useRef(false)
+  const onReport =
+    props.oneBar && openReport
+      ? () => {
+          handingOff.current = true
+          setDrawerOpen(false)
+          // Focus goes back to Menu when the report closes.
+          openReport(menuRef.current)
+        }
+      : undefined
 
   useEffect(() => {
     if (prevPathname.current !== pathname) {
@@ -340,6 +373,7 @@ export function NavRail(props: NavRailProps) {
         )}
         <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
           <button
+            ref={menuRef}
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-expanded={drawerOpen}
@@ -363,6 +397,13 @@ export function NavRail(props: NavRailProps) {
           <SheetContent
             side="left"
             className="w-80 max-w-[85vw] border-r-0 bg-deep-bg p-0 [&>button:last-child]:hidden"
+            onCloseAutoFocus={(e) => {
+              // Handing off to the report dialog: leave focus with it.
+              if (handingOff.current) {
+                handingOff.current = false
+                e.preventDefault()
+              }
+            }}
           >
             <SheetTitle className="sr-only">{props.drawerTitle}</SheetTitle>
             <SheetDescription className="sr-only">{props.drawerDescription}</SheetDescription>
@@ -374,7 +415,7 @@ export function NavRail(props: NavRailProps) {
             >
               <X className="size-5" aria-hidden="true" />
             </button>
-            <RailPanel {...props} inDrawer />
+            <RailPanel {...props} inDrawer onReport={onReport} />
           </SheetContent>
         </Sheet>
       </div>

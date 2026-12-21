@@ -125,7 +125,7 @@ function ActionDialog({
   )
 }
 
-function NewListButton() {
+export function NewListButton() {
   return (
     <ActionDialog
       title="New List"
@@ -145,7 +145,7 @@ function NewListButton() {
   )
 }
 
-function RenameListButton({ list }: { list: RailList }) {
+export function RenameListButton({ list }: { list: RailList }) {
   return (
     <ActionDialog
       title="Rename List"
@@ -174,7 +174,7 @@ function RenameListButton({ list }: { list: RailList }) {
   )
 }
 
-function DeleteListButton({ list }: { list: RailList }) {
+export function DeleteListButton({ list }: { list: RailList }) {
   return (
     <ActionDialog
       title={`Delete “${list.name}”?`}

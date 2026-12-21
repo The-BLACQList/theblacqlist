@@ -7,9 +7,10 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { getRequestUser } from '@/lib/supabase/requestUser'
 import { isReceiptId } from '@/lib/spend/counted-receipt'
 import { buildSupportPost, supportScreen, type SupportReceipt } from '@/lib/share/supportCard'
-import { getAppUrl } from '@/lib/env'
+import { getAppUrl, isFeatureEnabled } from '@/lib/env'
 import { CONNECTION_LABEL, yourLineHref } from '@/lib/spend/your-line'
 import { SupportPostStudio } from '@/components/support-share/SupportPostStudio'
+import { ReceiptLoadFailedView, ReceiptShareView } from '@/components/signed-in/member/ReceiptSubpages'
 
 export const metadata: Metadata = { title: 'Share Your Support' }
 
@@ -71,6 +72,8 @@ export default async function SupportSharePage({
     receipt && screen === 'show' ? buildSupportPost({ origin: getAppUrl(), receipt }) : null
 
   if (!post) {
+    // Ticket 419: the light subpage look, only while the refresh flag is on.
+    if (isFeatureEnabled('signedInRefresh')) return <ReceiptLoadFailedView />
     return (
       <main>
         <div className="max-w-[560px] mx-auto">
@@ -106,6 +109,29 @@ export default async function SupportSharePage({
     post.stage === 'verified'
       ? 'Share a post that you supported this business.'
       : 'Share a post that you supported this business. Your receipt is waiting for review.'
+
+  // Ticket 419: the light subpage look, only while the refresh flag is on. The
+  // headings go Title Case here (today's two sentence-case ones stay below).
+  if (isFeatureEnabled('signedInRefresh')) {
+    const title = isNew
+      ? post.collective
+        ? 'You Just Added to The Collective 🖤'
+        : 'Receipt Added 🖤'
+      : post.stage === 'verified'
+        ? 'Your Receipt Is Approved'
+        : 'Share Your Support'
+    return (
+      <ReceiptShareView
+        heading={title}
+        sub={sub}
+        lineHref={post.collective ? yourLineHref(post.listingId) : null}
+        leaveHref={isNew ? `/account/receipts?submitted=true&receipt=${id}` : '/account/receipts'}
+        leaveLabel={isNew ? 'Not Now' : 'Back to Receipts'}
+      >
+        <SupportPostStudio post={post} />
+      </ReceiptShareView>
+    )
+  }
 
   return (
     <main>

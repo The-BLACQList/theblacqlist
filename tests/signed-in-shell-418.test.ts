@@ -135,7 +135,7 @@ describe('NavRail phone bar', () => {
   it('the site group only joins the drawer', () => {
     const src = read('components/nav/NavRail.tsx')
     expect(src).toContain('const extra = inDrawer ? props.oneBar?.siteGroup : undefined')
-    expect(src).toContain('<RailPanel {...props} inDrawer />')
+    expect(src).toContain('<RailPanel {...props} inDrawer onReport={onReport} />')
     expect(src).toContain('activeHref(pathname, allItems(groups, lead))')
   })
 })

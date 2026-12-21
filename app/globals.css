@@ -1558,6 +1558,14 @@ body:has([data-map-side]) .stack-over-assistant {
     display: none;
   }
 }
+/* Under the signed-in one bar (ticket 418) on a phone the pill covered row
+   text, so it hides and the Menu drawer holds Report a Problem instead
+   (NavRail, via lib/feedback/reportBridge.ts). Ticket 419. */
+@media (width < 64rem) {
+  body:has([data-one-bar]) .report-pill {
+    display: none;
+  }
+}
 
 /* The owner Cue (ticket 203) takes the dashboard's bottom-right corner, like the
    visitor Cue. With the Tester Tour showing, the tour keeps the corner and the

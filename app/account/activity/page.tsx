@@ -7,6 +7,8 @@ import { createClient } from '@/lib/supabase/server'
 import { getRequestUser } from '@/lib/supabase/requestUser'
 import { ANALYTICS_EVENTS } from '@/lib/analytics/constants'
 import { buildEntityUrl } from '@/lib/listings/url'
+import { isFeatureEnabled } from '@/lib/env'
+import { ActivityView, placeLine } from '@/components/signed-in/member/ActivityView'
 
 export const metadata: Metadata = { title: 'Recently Viewed | Account' }
 
@@ -64,6 +66,21 @@ export default async function RecentlyViewedPage() {
     // Re-sort to match recency order from events
     const byId = new Map((data ?? []).map((l) => [l.id, l as unknown as ListingRow]))
     listings = recentIds.map((id) => byId.get(id)).filter((l): l is ListingRow => !!l)
+  }
+
+  // Ticket 419: the new List template, only while FEATURE_SIGNED_IN_REFRESH is on.
+  if (isFeatureEnabled('signedInRefresh')) {
+    return (
+      <ActivityView
+        places={listings.map((l) => ({
+          id: l.id,
+          name: l.name,
+          href: buildEntityUrl(l.entity_type, l.cities?.slug, l.slug),
+          tagline: l.tagline,
+          place: placeLine(l.cities),
+        }))}
+      />
+    )
   }
 
   return (
