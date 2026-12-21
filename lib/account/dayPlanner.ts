@@ -714,11 +714,15 @@ const ANY: readonly VisitKind[] = ['meal', 'coffee', 'culture', 'shop', 'show', 
 /** What this stop of the day should be, by the clock and what the day has had (D6 A). */
 function tiersFor(step: number, at: number, day: { lunch: boolean; dinner: boolean }, oneStop: boolean, deadline: number): Plan {
   if (oneStop) {
-    // One place in the window: a meal when the window holds a mealtime.
-    const lunch = at <= 14 * 60 && deadline >= LUNCH_FROM + MIN_ROOM
-    const dinner = deadline >= DINNER_FROM + MIN_ROOM
+    // One place in the window: a meal when the window holds a mealtime. The
+    // one stop can start anywhere in the window, so it waits for the meal
+    // (10 AM to 6 PM gives lunch at 11:30, not coffee at 10). buildDay tries
+    // a preferred place first and anything at From when no meal fits.
     if (at < 11 * 60 && deadline <= LUNCH_FROM) return { tiers: ['preferred', ['coffee'], ANY] }
-    return lunch || dinner ? { tiers: ['preferred', ['meal'], ANY] } : { tiers: ['preferred', ANY] }
+    const wait = deadline - at
+    if (at <= 14 * 60 && deadline >= LUNCH_FROM + MIN_ROOM) return { tiers: [['meal']], floor: Math.max(at, LUNCH_FROM), meal: 'lunch', maxWait: wait }
+    if (deadline >= DINNER_FROM + MIN_ROOM) return { tiers: [['meal']], floor: Math.max(at, DINNER_FROM), meal: 'dinner', maxWait: wait }
+    return { tiers: ['preferred', ANY] }
   }
   if (step === 0 && at < 11 * 60) return { tiers: ['preferred', ['coffee'], ACTIVITY] }
   if (!day.lunch && at >= 11 * 60 && at <= 14 * 60) return { tiers: ['preferred', ['meal'], ACTIVITY], floor: LUNCH_FROM, meal: 'lunch' }
@@ -795,7 +799,11 @@ export function buildDay(
     let choice: Choice | null = null
     let used_plan = plan
     if (room) {
-      choice = choose(pool, used, plan.tiers, { ...ctx, floor: plan.floor, maxWait: plan.maxWait })
+      // Just One Stop that waits for a meal: a preferred place at From comes first, and anything at From if no meal fits.
+      const waitsForMeal = !!opts.oneStop && plan.floor != null
+      if (waitsForMeal) choice = choose(pool, used, ['preferred'], ctx)
+      choice ??= choose(pool, used, plan.tiers, { ...ctx, floor: plan.floor, maxWait: plan.maxWait })
+      if (!choice && waitsForMeal) choice = choose(pool, used, [ANY], ctx)
       if (!choice && !day.dinner && !opts.oneStop && deadline >= DINNER_FROM + 60 && ends >= DINNER_FROM - DINNER_GAP && ends < DINNER_FROM) {
         choice = choose(pool, used, DINNER_WAIT.tiers, { ...ctx, floor: DINNER_WAIT.floor, maxWait: DINNER_WAIT.maxWait })
         used_plan = DINNER_WAIT

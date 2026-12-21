@@ -382,7 +382,7 @@ export function DayPlanner(props: DayPlannerProps) {
           </button>
         </Notice>
       )}
-      {props.asked === 'not-open' && <Notice heading="Not Yet Open · Plans Open 30 Days Ahead" testid="plan-edge-not-open" />}
+      {props.asked === 'not-open' && <Notice heading="Too Far Ahead · Plans Open 30 Days Ahead" testid="plan-edge-not-open" />}
 
       {props.upcoming.length > 0 && <YourPlans plans={props.upcoming} current={props.date} onOpen={(d) => goTo(d)} />}
 
@@ -1306,7 +1306,7 @@ const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 /**
  * D1 A: Pick a Date. A dialog with a month grid from this week to Today + 30:
  * one tab stop with roving focus (arrows, Home and End, Enter and Space,
- * Escape closes). Each day is named in full, with Planned or Not Yet Open.
+ * Escape closes). Each day is named in full, with Planned or Too Far Ahead.
  */
 function DateDialog({
   dialogRef,
@@ -1388,7 +1388,7 @@ function DateDialog({
                 const ok = open(d)
                 const isPlanned = planned.has(d)
                 const ahead = daysBetween(today, d)
-                const name = `${fullLabel(d)}${isPlanned ? ', Planned' : ''}${ahead < 0 ? ', Passed' : !ok ? ', Not Yet Open · Plans Open 30 Days Ahead' : ''}`
+                const name = `${fullLabel(d)}${isPlanned ? ', Planned' : ''}${ahead < 0 ? ', Passed' : !ok ? ', Too Far Ahead · Plans Open 30 Days Ahead' : ''}`
                 const day = Number(d.slice(8))
                 return (
                   <td key={d} role="gridcell" aria-selected={d === chosen} className="p-0.5 text-center">

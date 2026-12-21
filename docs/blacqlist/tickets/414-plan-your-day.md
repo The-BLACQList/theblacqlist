@@ -1,6 +1,6 @@
 # Ticket 414: Plan Your Day
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Founder picked the Plan Your Day rework (12-20); building on PR #666
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Built (12-20) on PR #666; waits for the founder's OK
 **Depends on:** 409.
 **Branch:** main (PR #666).
 **Gates:**
@@ -179,7 +179,7 @@ Each edge state is a heading plus buttons. Nothing is shown by colour alone.
 | A saved date is past | That Day Has Passed | Plan Another Day |
 | A Busy time overlaps another | Overlaps Your {1:00 to 3:00 PM} Busy Time | Edit Times |
 | Until before From | Pick an Until Time After {10:00 AM} | (inline error) |
-| Outside the 30 days | Not Yet Open · Plans Open 30 Days Ahead | none |
+| Outside the 30 days | Too Far Ahead · Plans Open 30 Days Ahead | none |
 
 ## Accessibility (Creative Q4, Verbatim Rules)
 
@@ -196,7 +196,7 @@ Each edge state is a heading plus buttons. Nothing is shown by colour alone.
   - Keys: arrows, Home and End, Enter and Space, Escape.
   - Days are named in full, e.g. "Saturday, December 26, Planned".
   - Today has `aria-current="date"`, and the chosen day has `aria-selected`.
-  - Days outside the window use `aria-disabled` and read "Not Yet Open" or "Plans Open 30 Days Ahead".
+  - Days outside the window use `aria-disabled` and read "Too Far Ahead" or "Plans Open 30 Days Ahead".
   - The sheet is a dialog.
 - **Chips** are radios in a fieldset.
 - **Focus and targets:** the two-tone focus ring, and 44px targets.
@@ -222,12 +222,11 @@ Each edge state is a heading plus buttons. Nothing is shown by colour alone.
 
 ## Data (GATE-DATA)
 
-The migration `20270115000000_saturday_plans.sql` is rewritten in place as `day_plans`. It was never on prod, and staging has 0 rows.
+The migration `20270115000000_saturday_plans.sql` is replaced by `20270115000000_day_plans.sql` (same version). The old one was never on prod, and staging had 0 rows.
 
 - **Columns:**
   - `user_id`;
   - `plan_date date`;
-  - `status` (planned or skipped);
   - `start_time`;
   - `end_time` (up to `24:00`);
   - `busy jsonb`, at most 4 entries of `{starts 'HH:MM', ends 'HH:MM'}` (no label field);
@@ -246,7 +245,8 @@ The migration `20270115000000_saturday_plans.sql` is rewritten in place as `day_
 - **Renames:**
   - the pref `notification_prefs.saturday_plan` → `day_plan`;
   - the send kind `saturday_plan` → `day_plan`.
-- **Staging:** DOWN, then re-apply and verify.
+- **No `status` column.** Hide This Card is a cookie (`bl_plan_hide`, the date it hides through), so hiding never writes a row and a hidden card is never a plan.
+- **Staging (12-20):** the old DOWN, then this migration, in one transaction. Verified: `saturday_plans` gone, RLS on, 4 policies, member UPDATE only on `start_time`, `end_time`, `busy`, `travel_mode`, `stops`, `updated_at`, anon has nothing, `notification_prefs.day_plan` present and `saturday_plan` gone, the send-kind CHECK has `day_plan`, 0 rows.
 - **Prod:** the migration runs only on the founder's OK, before the merge.
 
 ## Done When
@@ -312,4 +312,20 @@ These stay as built, with Saturday generalised to the plan date:
 
 ## As Built
 
-To follow once Phase B is built.
+Commit 123063d9 on PR #666 (app, tests, migration), then the e2e and walk kit.
+
+- **Files:**
+  - Dates and hours: `lib/account/planDay.ts` (was `saturday.ts`).
+  - Engine: `lib/account/dayPlanner.ts` (was `saturdayPlanner.ts`). Pure; times are minutes from midnight in the member's zone, and `1440` is Midnight (stored `24:00`).
+  - Reads: `lib/account/dayPlanData.ts`. Save, clear and hide: `lib/actions/account/dayPlan.ts`. The hide cookie: `lib/account/planHide.ts`.
+  - Page `app/account/plan/page.tsx` with `components/account/plan/DayPlanner.tsx`; the card `components/account/refresh/member/PlanYourDay.tsx`; the .ics at `/account/plan/calendar?date=` (`&busy=1` adds Busy rows that say only "Busy").
+  - `/account/saturday` and `/account/saturday/calendar` redirect (308) to the new routes.
+  - Reminder `lib/notify/dayReminder.tsx`; email `DayPlanEmail`, `dayPlanSubject` and `dayPlanText` in `lib/email/templates/habit-alerts.tsx`.
+- **The member's zone** is `notification_prefs.timezone`, falling back to the site default. Today, the 30-day window, a date's hours and events, and the reminder hour all use it.
+- **The window check** is one function, `scheduleError`, shared by the page (inline errors) and the save action (zod refine), so the two can't disagree.
+- **Hours changed:** when a saved stop now starts before its place opens (the owner changed hours after the save), the page shows "Hours Changed · Now Opens {time}" above the plan. Worked out in the data layer (`hoursChanged`), not stored.
+- **The AI** (FEATURE_PLAN_AI, off) gets the date, the window and Busy as times only. Busy has no label field anywhere, so there is nothing else to send.
+- **First plan of the week:** the reminder reads the member's plans from that week's Monday to tomorrow and sends only when none falls earlier in the week. If a member saves an earlier plan after the reminder for a later one has gone, nothing more is sent. That errs toward fewer emails.
+- **Precedence:** the reminder runs first in the alerts job, and anyone it reaches gets no other capped alert that run. The Edit is its own weekly job and isn't capped.
+- **Plain text:** `sendEmail` takes an optional `text`, and the reminder sends a plain-text part with the HTML.
+- **Preference and kind:** `day_plan` everywhere (`lib/notify/kinds.ts`). The switch reads "Remind Me the Evening Before My Next Plan".

@@ -29,7 +29,7 @@ const WENT_WRONG = { error: 'Something went wrong. Please try again.' }
 const FAILED = { error: "We couldn't save that. Please try again." }
 const SIGN_IN = { error: 'Please sign in again to do that.' }
 const PASSED = { error: 'That Day Has Passed.' }
-const NOT_OPEN = { error: 'Not Yet Open · Plans Open 30 Days Ahead.' }
+const NOT_OPEN = { error: 'Too Far Ahead · Plans Open 30 Days Ahead.' }
 
 type Client = Awaited<ReturnType<typeof createClient>>
 
