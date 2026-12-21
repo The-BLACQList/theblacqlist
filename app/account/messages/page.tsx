@@ -6,6 +6,7 @@ import { isFeatureEnabled } from '@/lib/env'
 import { listInbox, ownsAnyPage } from '@/lib/messaging/loaders'
 import { CUSTOMER_INBOX_PATH, OWNER_INBOX_PATH } from '@/lib/messaging/constants'
 import { ConversationList } from '@/components/messaging/ConversationList'
+import { MessagesView } from '@/components/signed-in/inbox/MessagesView'
 
 export const metadata: Metadata = { title: 'Messages' }
 
@@ -20,6 +21,15 @@ export default async function CustomerMessagesPage() {
   if (await ownsAnyPage(supabase, user.id)) redirect(`${OWNER_INBOX_PATH}?tab=businesses`)
 
   const { items, error } = await listInbox(supabase, user.id, 'businesses', null)
+
+  // Ticket 420: the Inbox template, only while FEATURE_SIGNED_IN_REFRESH is on.
+  if (isFeatureEnabled('signedInRefresh')) {
+    return (
+      <main>
+        <MessagesView items={items} error={Boolean(error)} />
+      </main>
+    )
+  }
 
   return (
     <main>
