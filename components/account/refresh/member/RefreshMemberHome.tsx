@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from 'react'
+import { cookies } from 'next/headers'
 import { after } from 'next/server'
 
 import { ForYouGreeting } from '@/components/account/forYou/ForYouGreeting'
@@ -13,6 +14,7 @@ import { MemberFooter } from '@/components/account/refresh/member/MemberFooter'
 import { MoreFinds } from '@/components/account/refresh/member/MoreFinds'
 import { NewMemberHome } from '@/components/account/refresh/member/NewMemberHome'
 import { PickUpSquares } from '@/components/account/refresh/member/PickUpSquares'
+import { PlanYourDay } from '@/components/account/refresh/member/PlanYourDay'
 import { YourMonth } from '@/components/account/refresh/member/YourMonth'
 import { dayOf, greetingDate, greetingLine } from '@/lib/account/greeting'
 import { interestsKey, lookedFor, monthFor, picksFor, placesFor, weekFor } from '@/lib/account/forYouReads'
@@ -27,6 +29,8 @@ import {
   type SideItem,
 } from '@/lib/account/refresh/member'
 import { bumpVisit } from '@/lib/account/sinceLastCameData'
+import { loadDayCard } from '@/lib/account/dayPlanData'
+import { PLAN_HIDE_COOKIE, readPlanHide } from '@/lib/account/planHide'
 import { keepPick } from '@/lib/account/yourMonthData'
 import { WEEK_CARD_LABEL } from '@/lib/account/yourWeek'
 import { createServiceClient, type createClient } from '@/lib/supabase/server'
@@ -48,7 +52,8 @@ interface Reads {
  *   squares · This Week Near You · Your Account rows · footer.
  * Built on the round 2 reads (forYouReads), each block behind its own
  * Suspense boundary. 413: Your {Month} between the hero and More Finds
- * (founder 12-20), and Been There on the hero. 414 (Plan Your Saturday) fills in later.
+ * (founder 12-20), and Been There on the hero. 414: Plan Your Day after
+ * Pick Up, before This Week Near You (Creative's board, r3 v2).
  * Ticket 410: a member with no home place and no saves gets NewMemberHome
  * instead, until a city is saved.
  */
@@ -105,6 +110,11 @@ export async function RefreshMemberHome({
       <Suspense fallback={null}>
         <PickUpIsland {...reads} />
       </Suspense>
+      <div id="plan-day-slot" className="scroll-mt-24 empty:hidden">
+        <Suspense fallback={null}>
+          <PlanDayIsland {...reads} />
+        </Suspense>
+      </div>
       <div id="this-week" className="scroll-mt-24 empty:hidden">
         <Suspense fallback={<WeekSkeleton />}>
           <WeekBelowIsland {...reads} offerEdit={offerEdit} />
@@ -187,6 +197,17 @@ export async function FindsIsland({ now, ...reads }: Reads & { now: Date }) {
 export async function PickUpIsland(reads: Reads) {
   const looked = await lookedFor(reads.supabase, reads.userId, interestsKey(reads.interests))
   return <PickUpSquares places={looked.viewed} />
+}
+
+/** Plan Your Day (414): the next plan and up to 2 more, or date chips to plan one. Hide This Card is a cookie. */
+export async function PlanDayIsland(reads: Reads) {
+  const [picks, jar] = await Promise.all([picksFor(reads.supabase, reads.userId, interestsKey(reads.interests)), cookies()])
+  const card = await loadDayCard(reads.supabase, reads.userId, {
+    cover: picks.cover,
+    more: picks.more,
+    hiddenUntil: readPlanHide(jar.get(PLAN_HIDE_COOKIE)?.value),
+  })
+  return card.show ? <PlanYourDay card={card} /> : null
 }
 
 /** This Week Near You, unless it already went beside the hero. */

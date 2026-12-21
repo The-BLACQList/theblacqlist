@@ -4,6 +4,8 @@ import { render } from '@react-email/components'
 import {
   BusinessRepliedEmail,
   NewPostEmail,
+  DayPlanEmail,
+  dayPlanSubject,
   businessRepliedSubject,
   newPostSubject,
   type HabitFooter,
@@ -51,6 +53,43 @@ export const HABIT_PREVIEWS: { key: string; subject: string; email: ReactElement
         businessName="Sweet Auburn Bakery"
         buttonUrl={`${SITE}/account/messages`}
         footer={footer('business_replied')}
+      />
+    ),
+  },
+  {
+    key: 'day-plan',
+    subject: dayPlanSubject('Sat, Dec 26', 'Morning Ritual Coffee', 3),
+    email: (
+      <DayPlanEmail
+        day="Sat, Dec 26"
+        items={[
+          { type: 'stop', time: '10:00 AM', purpose: 'Coffee', name: 'Morning Ritual Coffee', where: '412 Auburn Ave', travel: null, hours: 'Open 7 AM to 3 PM' },
+          {
+            type: 'stop',
+            time: '11:05 AM',
+            purpose: 'A Class',
+            name: 'Kiln & Clay Studio',
+            where: '88 Foundry St',
+            travel: 'Leave by 10:50 AM · About 15 min drive · 4.1 mi',
+            hours: 'Open 10 AM to 4 PM',
+          },
+          { type: 'busy', time: '1:00 PM to 3:00 PM' },
+          {
+            type: 'stop',
+            time: '3:30 PM',
+            purpose: 'Shopping',
+            name: 'Honeycomb Row Market',
+            where: 'In Person · 15 Market Row',
+            travel: 'Leave by 3:15 PM · About 15 min drive · 2.3 mi',
+            hours: 'Hours Not Listed · Check Before You Go',
+          },
+        ]}
+        planUrl={`${SITE}/account/plan?date=2026-12-26`}
+        routes={[
+          { label: 'Route Before Busy', url: 'https://www.google.com/maps/dir/?api=1' },
+          { label: 'Route After Busy', url: 'https://www.google.com/maps/dir/?api=1' },
+        ]}
+        footer={footer('day_plan')}
       />
     ),
   },

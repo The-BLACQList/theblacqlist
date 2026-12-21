@@ -7,6 +7,7 @@ import { isFeatureEnabled } from '@/lib/env'
 import { trackServerEvent } from '@/lib/analytics/server'
 import { checkDescription } from '@/lib/stripe/planChecks'
 import { geocodeAddress } from '@/lib/listings/geocode'
+import { mapEventVenue } from '@/lib/listings/eventGeocode'
 import { parseWeeklyHours } from '@/lib/listings/hours'
 import type { WeeklyHours } from '@/types'
 import type { Json } from '@/lib/supabase/types'
@@ -735,6 +736,16 @@ export async function createListingAction(
           ? 'Failed to save your page details. Please try again.'
           : 'Failed to save your business details. Please try again.',
     }
+  }
+
+  // Ticket 414: the venue's map point, for Plan Your Day. Best effort.
+  if (isEvent) {
+    await mapEventVenue(supabase as unknown as SupabaseClient, listing.id, {
+      isOnline,
+      venueAddress,
+      cityText,
+      state: stateText,
+    })
   }
 
   // Owners cannot write admin_notes (listings_owner_guard), so this note goes

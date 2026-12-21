@@ -46,8 +46,13 @@ export default async function NotificationsPage() {
   // Ticket 378: Shop-only switches wait for the Shop (a switch already on stays
   // visible, so it can be turned off).
   const shopOpen = isFeatureEnabled('marketplaceOpen')
+  // Ticket 414: the plan reminder comes with My Account round 3.
+  const refreshOn = isFeatureEnabled('accountRefresh')
   const prefs = NOTIFY_PREFS.filter(
-    (p) => (!PREF_COPY[p].ownerOnly || isOwner || initial[p]) && (!PREF_COPY[p].shopOnly || shopOpen || initial[p])
+    (p) =>
+      (!PREF_COPY[p].ownerOnly || isOwner || initial[p]) &&
+      (!PREF_COPY[p].shopOnly || shopOpen || initial[p]) &&
+      (p !== 'day_plan' || refreshOn || initial[p])
   )
 
   const countedOn = wantsCountedEmail(profileRead.error ? null : profileRead.data)
