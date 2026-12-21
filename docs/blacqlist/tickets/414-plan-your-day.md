@@ -66,6 +66,72 @@
 - **Ask:** "looks good. Make sure it's taking the user's current location into account when creating this plan."
 - **Built:** a Starting From line on the planner. Details are under As Built.
 
+### Round 4 (12-20, See the Day)
+- **Ask (after the Preview):**
+  - "Why is travel time unknown?"
+  - Distance and time markers between stops.
+  - The reason for each stop ("breakfast, coffee, lunch, a show…"), so the day is easy to picture.
+  - A workshop with Creative and Design.
+- **Why it said Unknown:**
+  - Events had no map point (`listing_details_event` has an address only).
+  - The leg after Busy had no known start.
+  - A few places have no pin.
+- **Boards** (`software-agent-bundle/projects/theblacqlist/plan-your-day-visual-workshop-2026-12-20/`):
+  - v1, frozen: https://claude.ai/artifact/RoD73Tg6LpRuoHnFJGNNLw
+  - strip board: https://claude.ai/artifact/QJPEP3ZrXiUfKgFBRGymbB
+  - Creative's notes: `creative-studio/projects/blacqlist-my-account/reviews/2026-12-20-plan-your-day-r4-notes-for-software.md`
+  - Brand's audit: `brand-studio-audit.md`
+- **Founder picks:**
+  - **Events:** venues are mapped when an event is saved, plus a one-time fill (GATE-DATA).
+  - **After Busy:** the leg is measured from the stop before Busy and says so ("from Long Table Kitchen"). Busy keeps no place.
+  - **Legs:** the quiet line between stops, with a Leave By time: "Leave by 10:50 AM · About 10 min drive · 1.4 mi".
+  - **Purpose:** under the time, plus a why line on the card.
+  - **Map:**
+    - beside the list on a computer, behind a button on a phone;
+    - static and non-focusable, with numbered pins (plan map only);
+    - Open Route in Google Maps, split at Busy.
+  - **First leg:** above stop 1, as a Starting From card: "From Your Location · Leave by about 9:55 AM · About 5 min drive · Under 1 mi". It is rounded because the location is rounded.
+  - **Add to Calendar:** always shown, beside Save Plan. One tap saves the plan, then downloads the .ics.
+  - **Day strip:** "hard to read. workshop it". The strip board is out for a pick.
+- **Settled with Creative (B1–B5, S1–S11):**
+  - **Numbering:** stops are numbered on one line down the list, with the same numbers on the strip and the pins.
+  - **Lists and summaries:**
+    - the plan is an ordered list with headings;
+    - the strip's summary sits outside its `role="img"`, and the img sentence is generated;
+    - totals add up to the span.
+  - **Words:**
+    - no miles on the why line;
+    - "Picked for You" says why ("Like a Place You Saved", "Because You Chose Art");
+    - the free-time line is drawn;
+    - the email rows read "Lunch: Kiln Café", and Busy shows its end time.
+  - **S7** (a 1px edge on Busy) is PROPOSED against Brand Q5 (flat grey). Both are shown on the strip board.
+- **Purpose words:**
+  - **Places:**
+    - Breakfast, Coffee, Lunch, Dinner, Drinks, Something Sweet;
+    - **Art** for Visual Art & Illustration;
+    - **A Visit** for Museums & Galleries and memorial sites;
+    - **Shopping** for retail and markets;
+    - farm places read Shopping only with a public stand or hours, or when saved or added;
+    - community, faith and service places only when saved, added, or from an event.
+  - **Events** (by the event listing's subcategory):
+    - **A Show** for Theater & Performing Arts, Poetry & Spoken Word, DJs & Live Music, Musicians & Singers, and Dancers & Choreographers;
+    - **A Class** for art, cooking and music classes, Education & Tutoring, and dance, fitness, yoga and martial arts studios;
+    - **Shopping** for Grocery & Markets, Retail & Gifts and Fashion & Apparel;
+    - **An Event** for everything else, including Museums & Galleries, farms, festivals, literary events, and Spiritual & Community.
+  - **Title guard:** a title with vigil, memorial, homegoing, funeral, remembrance, commemoration, prayer, worship, service, Watch Night, rally or town hall is always **An Event**.
+  - **Dropped:** "A Viewing" (it means a funeral viewing) and "Browse".
+- **Round 4 Done When:**
+  - every leg shows real miles, or "No Map Pin · About 15 min" when a place truly has none;
+  - each stop shows its purpose under the time and a why line;
+  - legs show Leave By;
+  - the first leg is the Starting From card;
+  - the strip is built to the founder's strip pick;
+  - the map sits beside the list on a computer and behind a button on a phone, with nothing focusable inside it;
+  - Add to Calendar works before saving: it saves, then downloads the .ics;
+  - the .ics titles and the email rows carry the purpose;
+  - unit tests cover purposeOf/whyOf (with the title guard), Leave By, after-Busy from the stop before, the start leg, totals, and geocode on save;
+  - the event lat/lng migration has run on staging, and runs on prod only on the founder's OK, before the merge.
+
 ## Scope
 
 1. **Dates.**
