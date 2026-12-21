@@ -941,7 +941,7 @@ export function DayPlanner(props: DayPlannerProps) {
               </p>
             )}
             {routes.map((r) => (
-              <a key={r.label} href={r.url} target="_blank" rel="noopener noreferrer" className={`${linkLg} hidden gap-2 md:inline-flex`} data-testid="plan-route">
+              <a key={r.label} href={r.url} target="_blank" rel="noopener noreferrer" className={`${linkLg} gap-2 max-md:hidden`} data-testid="plan-route">
                 <MapIcon className="size-4" aria-hidden="true" />
                 {r.label}
               </a>
