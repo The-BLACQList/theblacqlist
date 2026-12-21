@@ -114,7 +114,7 @@ export function SubmitEventForm({ categories, host }: Props) {
         </div>
       </div>
 
-      <label className="flex items-center gap-2.5 cursor-pointer">
+      <label className="flex items-center gap-2.5 cursor-pointer look-new:min-h-11">
         <input
           type="checkbox"
           name="is_online"
@@ -191,7 +191,7 @@ export function SubmitEventForm({ categories, host }: Props) {
         {fieldErr('description') && <p role="alert" className={errCls}>{fieldErr('description')}</p>}
       </div>
 
-      <label className="flex items-start gap-3 cursor-pointer">
+      <label className="flex items-start gap-3 cursor-pointer look-new:min-h-11">
         <input type="checkbox" name="ownership_attested" value="true" required className="mt-0.5 h-4 w-4 rounded border-charcoal/30 accent-brand-black" />
         <span className="font-subhead text-xs text-charcoal leading-relaxed">
           This event is hosted by or centers a Black-owned business or Black creator, consistent with The BLACQList&apos;s listing criteria.
@@ -208,7 +208,7 @@ export function SubmitEventForm({ categories, host }: Props) {
       <button
         type="submit"
         disabled={isPending}
-        className="inline-flex items-center justify-center gap-2 h-12 rounded-full bg-amber-gold text-brand-black font-subhead text-sm font-bold hover:bg-amber-gold/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+        className="inline-flex items-center justify-center gap-2 h-12 rounded-full bg-amber-gold text-brand-black font-subhead text-sm font-bold hover:bg-amber-gold/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink"
       >
         {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
         {isPending ? 'Creating…' : 'Create Event Draft'}

@@ -72,7 +72,7 @@ export function HoursSection({ listingId, hours: initialHours }: Props) {
             type="button"
             onClick={saveNow}
             data-hours-save-as-is=""
-            className="mt-2 inline-flex h-9 items-center rounded-lg bg-amber-gold px-4 font-subhead text-sm font-bold text-brand-black hover:bg-light-gold"
+            className="mt-2 inline-flex h-9 items-center rounded-lg bg-amber-gold px-4 font-subhead text-sm font-bold text-brand-black hover:bg-light-gold look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
           >
             Save These Hours
           </button>
@@ -158,7 +158,7 @@ export function HoursSection({ listingId, hours: initialHours }: Props) {
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
             >
               {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {isPending ? 'Saving…' : saveLabel}

@@ -986,7 +986,7 @@ export function PageFinishView({
                     const next = nextTab(t.id, shownTabs)
                     if (next) selectTab(next.id)
                   }}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-charcoal/20 bg-white px-4 font-subhead text-sm font-semibold text-brand-black hover:bg-charcoal/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-charcoal/20 bg-white px-4 font-subhead text-sm font-semibold text-brand-black hover:bg-charcoal/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 look-new:h-11"
                 >
                   Next: {nextTab(t.id, shownTabs)?.label}
                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -1021,7 +1021,7 @@ export function PageFinishView({
             {warning === 'request' && (
               <div
                 role="status"
-                className="flex gap-3 rounded-xl border border-amber-gold/40 bg-amber-gold/10 px-4 py-3"
+                className="flex gap-3 rounded-xl border border-amber-gold/40 bg-amber-gold/10 px-4 py-3 look-new:bg-[#ECEBEF] look-new:border-[#85838A]"
               >
                 <Info className="mt-0.5 size-4 shrink-0 text-amber" aria-hidden="true" />
                 <p className="font-body text-sm leading-relaxed text-brand-black">

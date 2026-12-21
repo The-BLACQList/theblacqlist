@@ -43,7 +43,7 @@ function DeleteServiceButton({ serviceId }: { serviceId: string }) {
             e.preventDefault()
           }
         }}
-        className="inline-flex items-center justify-center size-8 rounded-lg text-charcoal-faint hover:text-red-500 hover:bg-red-50 disabled:opacity-50 transition-colors"
+        className="inline-flex items-center justify-center size-8 rounded-lg text-charcoal-faint hover:text-red-500 hover:bg-red-50 disabled:opacity-50 transition-colors look-new:size-11"
       >
         {isPending ? (
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -72,7 +72,7 @@ function ServiceRow({
 
   if (editing) {
     return (
-      <li className="rounded-lg border border-amber-gold/30 bg-amber-50/30 px-4 py-3">
+      <li className="rounded-lg border border-amber-gold/30 bg-amber-50/30 px-4 py-3 look-new:border-[#85838A]">
         <form ref={formRef} action={formAction} className="space-y-2">
           <input type="hidden" name="service_id" value={service.id} />
           <div className="flex items-center gap-2">
@@ -89,7 +89,7 @@ function ServiceRow({
               type="button"
               onClick={() => setEditing(false)}
               aria-label="Cancel edit"
-              className="inline-flex items-center justify-center size-8 rounded-lg text-charcoal-faint hover:text-charcoal hover:bg-charcoal/5 transition-colors"
+              className="inline-flex items-center justify-center size-8 rounded-lg text-charcoal-faint hover:text-charcoal hover:bg-charcoal/5 transition-colors look-new:size-11"
             >
               <X className="size-4" aria-hidden="true" />
             </button>
@@ -101,7 +101,7 @@ function ServiceRow({
             defaultValue={service.description ?? ''}
             placeholder="Description (optional)"
             aria-label="Service description"
-            className="w-full px-2 py-1.5 rounded-md border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+            className="w-full px-2 py-1.5 rounded-md border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11"
           />
           {listingId && (
             <ItemWriteHelp
@@ -122,7 +122,7 @@ function ServiceRow({
             defaultValue={service.price_display ?? ''}
             placeholder="Price (optional)"
             aria-label="Service price"
-            className="w-full px-2 py-1.5 rounded-md border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+            className="w-full px-2 py-1.5 rounded-md border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11"
           />
           <input
             name="group_label"
@@ -130,9 +130,9 @@ function ServiceRow({
             defaultValue={service.group_label ?? ''}
             placeholder="Group / section (optional)"
             aria-label="Service group or section"
-            className="w-full px-2 py-1.5 rounded-md border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+            className="w-full px-2 py-1.5 rounded-md border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11"
           />
-          <label className="flex items-center gap-2 cursor-pointer">
+          <label className="flex items-center gap-2 cursor-pointer look-new:min-h-11">
             <input
               type="checkbox"
               name="is_featured"
@@ -160,7 +160,7 @@ function ServiceRow({
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-1.5 h-8 px-4 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-xs hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="inline-flex items-center gap-1.5 h-8 px-4 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-xs hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
             >
               {isPending && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
               {isPending ? 'Saving…' : saveLabel}
@@ -191,7 +191,7 @@ function ServiceRow({
           <p className="font-body text-xs text-charcoal-soft mt-1">{service.price_display}</p>
         )}
         {service.group_label && (
-          <p className="font-subhead text-[10px] uppercase tracking-wide text-charcoal-faint mt-1">
+          <p className="font-subhead text-[10px] uppercase tracking-wide text-charcoal-faint mt-1 look-new:text-xs">
             {service.group_label}
           </p>
         )}
@@ -201,7 +201,7 @@ function ServiceRow({
           type="button"
           onClick={() => setEditing(true)}
           aria-label="Edit service"
-          className="inline-flex items-center justify-center size-8 rounded-lg text-charcoal-faint hover:text-charcoal hover:bg-charcoal/5 transition-colors"
+          className="inline-flex items-center justify-center size-8 rounded-lg text-charcoal-faint hover:text-charcoal hover:bg-charcoal/5 transition-colors look-new:size-11"
         >
           <Pencil className="size-4" aria-hidden="true" />
         </button>

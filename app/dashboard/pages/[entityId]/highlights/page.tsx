@@ -5,6 +5,8 @@ import { requireOwner } from '@/lib/dashboard/guard'
 import { highlightLimit } from '@/lib/stripe/features'
 import { HIGHLIGHT_COLUMNS, toOwnerHighlights } from '@/lib/listings/highlights'
 import { HighlightsManager } from '@/components/dashboard/HighlightsManager'
+import { isFeatureEnabled } from '@/lib/env'
+import { ToolNote, ToolPage } from '@/components/signed-in/owner/ToolPage'
 
 // Highlights and process steps for one page (ticket 195). Business pages
 // only: a job or an event has no highlights block.
@@ -31,6 +33,14 @@ export default async function HighlightsPage({ params }: Props) {
     .is('deleted_at', null)
     .maybeSingle()
   if (!listing) notFound()
+  // Ticket 423: the ToolPage frame while the refresh is on; today's markup otherwise.
+  const fresh = isFeatureEnabled('signedInRefresh')
+  const tool = {
+    page: listing,
+    tool: 'highlights',
+    title: 'Highlights',
+    sub: 'A few icon bullets on why to choose you, or the steps of working with you. Your page shows them in the order you set here.',
+  }
 
   const heading = (
     <div>
@@ -40,6 +50,14 @@ export default async function HighlightsPage({ params }: Props) {
   )
 
   if (listing.entity_type === 'job' || listing.entity_type === 'event') {
+    if (fresh)
+      return (
+        <ToolPage {...tool}>
+          <ToolNote>
+            Highlights are for business pages. A {listing.entity_type} page doesn&rsquo;t show them.
+          </ToolNote>
+        </ToolPage>
+      )
     return (
       <div className="max-w-2xl space-y-4">
         {heading}
@@ -58,6 +76,27 @@ export default async function HighlightsPage({ params }: Props) {
     .order('created_at', { ascending: true })
 
   const limit = highlightLimit(listing.tier)
+
+  const manager = (
+    <HighlightsManager
+      listingId={listing.id}
+      initial={toOwnerHighlights(rows)}
+      limit={limit}
+      upgradeTo={limit === 0 ? 'Starter' : limit < 6 ? 'Growth' : null}
+    />
+  )
+  if (fresh)
+    return (
+      <ToolPage {...tool} hidden="These">
+        {error ? (
+          <ToolNote problem>
+            We couldn&rsquo;t load these right now. Try again in a moment.
+          </ToolNote>
+        ) : (
+          manager
+        )}
+      </ToolPage>
+    )
 
   return (
     <div className="max-w-2xl space-y-6">
@@ -84,12 +123,7 @@ export default async function HighlightsPage({ params }: Props) {
           We couldn&rsquo;t load these right now. Please try again in a moment.
         </p>
       ) : (
-        <HighlightsManager
-          listingId={listing.id}
-          initial={toOwnerHighlights(rows)}
-          limit={limit}
-          upgradeTo={limit === 0 ? 'Starter' : limit < 6 ? 'Growth' : null}
-        />
+        manager
       )}
     </div>
   )

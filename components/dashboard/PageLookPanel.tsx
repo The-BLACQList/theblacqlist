@@ -196,7 +196,7 @@ export function PageLookPanel({
                 href={`${previewUrl}${previewUrl.includes('?') ? '&' : '?'}look=${picked}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg px-4 font-subhead text-sm font-semibold text-charcoal hover:bg-charcoal/5"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg px-4 font-subhead text-sm font-semibold text-charcoal hover:bg-charcoal/5 look-new:h-11"
               >
                 Preview Page <ExternalLink className="size-3.5" aria-hidden="true" />
               </a>
@@ -205,7 +205,7 @@ export function PageLookPanel({
               type="button"
               onClick={save}
               disabled={saving || !changed}
-              className="inline-flex h-9 items-center rounded-lg bg-brand-black px-4 font-subhead text-sm font-semibold text-white hover:bg-charcoal disabled:opacity-50"
+              className="inline-flex h-9 items-center rounded-lg bg-brand-black px-4 font-subhead text-sm font-semibold text-white hover:bg-charcoal disabled:opacity-50 look-new:h-11"
             >
               {saving ? 'Saving…' : 'Save Look'}
             </button>
