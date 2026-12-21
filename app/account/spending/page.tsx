@@ -3,6 +3,8 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { Plus, Users } from 'lucide-react'
 
+import { SpendingView } from '@/components/signed-in/member/SpendingView'
+import { isFeatureEnabled } from '@/lib/env'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getRequestUser } from '@/lib/supabase/requestUser'
 import {
@@ -114,6 +116,20 @@ export default async function MySpendingPage() {
   const windowTotal = months.reduce((sum, m) => sum + m.amountCents, 0)
   const averagePerActiveMonth =
     monthsWithSpend.length > 0 ? Math.round(windowTotal / monthsWithSpend.length) : 0
+
+  // Ticket 421: the Data template, only while the refresh flag is on.
+  if (isFeatureEnabled('signedInRefresh')) {
+    return (
+      <SpendingView
+        totals={totals}
+        months={months}
+        categories={categories}
+        monthsWithSpend={monthsWithSpend.length}
+        averagePerActiveMonth={averagePerActiveMonth}
+        busiestMonth={busiestMonth}
+      />
+    )
+  }
 
   return (
     <main>
