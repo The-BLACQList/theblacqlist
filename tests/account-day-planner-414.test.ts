@@ -67,6 +67,7 @@ import {
   timeOption,
   toHHMM,
   travelBetween,
+  nextDoor,
   travelLabel,
   travelMinutes,
   UNTIL_CHOICES,
@@ -512,7 +513,13 @@ describe('travel', () => {
     const unknown = travelBetween(a, { lat: null, lng: null }, 'walk')
     expect(unknown).toEqual({ mode: 'walk', minutes: 15, miles: null })
     expect(travelLabel(unknown)).toBe('No Map Pin · About 15 min')
-    expect(travelLabel(travelBetween(a, a, 'drive'))).toBe('Next Door')
+    expect(travelLabel(travelBetween(a, a, 'drive'))).toBe('Next Door · About 5 min')
+    expect(travelLabel({ mode: 'walk', minutes: 0, miles: 0 })).toBe('Next Door')
+    // A few steps over is next door, not a drive (Creative 12-21).
+    const hop = { mode: 'drive' as const, minutes: 10, miles: 0.02 }
+    expect(travelLabel(hop)).toBe('Next Door · About 10 min')
+    expect(nextDoor(hop)).toBe(true)
+    expect(nextDoor({ minutes: 15, miles: null })).toBe(false)
     expect(travelLabel({ ...t, from: 'Long Table Kitchen' })).toBe(`About ${t.minutes} min drive · 3.5 mi · from Long Table Kitchen`)
   })
 })

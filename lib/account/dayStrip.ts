@@ -1,6 +1,7 @@
 import {
   clock,
   durationLabel,
+  nextDoor,
   rangeLabel,
   shortClock,
   type Busy,
@@ -50,7 +51,9 @@ export function dayTotals(timed: readonly TimedStop[], busy: readonly Busy[], st
   if (timed.length === 0) return null
   const raw: Segment[] = []
   timed.forEach((t, i) => {
-    const leg = i === 0 ? (start ? start.travel.minutes : 0) : (t.travel?.minutes ?? 0)
+    // A next-door hop isn't driving: its minutes count as free (Creative 12-21).
+    const trip = i === 0 ? start?.travel : t.travel
+    const leg = trip && !nextDoor(trip) ? trip.minutes : 0
     if (leg > 0) raw.push({ kind: 'drive', starts: t.starts - leg, ends: t.starts, n: i + 1 })
     raw.push({ kind: 'stop', starts: t.starts, ends: t.ends, n: i + 1 })
   })

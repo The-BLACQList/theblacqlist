@@ -468,7 +468,8 @@ describe('DayPlanner', () => {
       expect(legs).toHaveLength(1)
       expect(legs[0]).toMatch(/^Leave by 2:\d\d PM · About \d+ min drive · [\d.]+ mi · from Kiln Studio$/)
       // Only the route link says it.
-      expect(html.replaceAll('Route After Busy', '')).not.toContain('After Busy')
+      // The route links say it (phone text "After Busy", label "Route After Busy"); no leg line does.
+      expect(html.replaceAll('Route After Busy', '').replaceAll('>After Busy</a>', '')).not.toContain('After Busy')
     })
 
     it('opens with the Starting From leg above stop 1', () => {

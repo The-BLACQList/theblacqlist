@@ -319,6 +319,14 @@ describe('dayTotals', () => {
     expect(tot.stop + tot.drive + tot.free + tot.busy).toBe(tot.to - tot.from)
     expect(dayTotals([], [], null)).toBeNull()
   })
+
+  it('counts a next-door hop as free, not driving (Creative 12-21)', () => {
+    const { timed, busy } = boardDay()
+    timed[2] = { ...timed[2]!, travel: { mode: 'drive', minutes: 10, miles: 0.02 } }
+    const tot = dayTotals(timed, busy, null)!
+    expect(tot.drive).toBe(25)
+    expect(tot.stop + tot.drive + tot.free + tot.busy).toBe(tot.to - tot.from)
+  })
 })
 
 describe('dayStrip (S-A Hour Ruler + Key)', () => {

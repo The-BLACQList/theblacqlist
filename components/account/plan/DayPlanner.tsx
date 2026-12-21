@@ -25,6 +25,7 @@ import {
   canBuild,
   clock,
   legLine,
+  nextDoor,
   dayRoutes,
   durationLabel,
   FROM_CHOICES,
@@ -357,10 +358,10 @@ export function DayPlanner(props: DayPlannerProps) {
       setDirty(false)
       setSaved(true)
       setUntouched(false)
-      const said =
-        result.dropped > 0
-          ? `Plan saved. ${result.dropped} ${result.dropped === 1 ? 'place is' : 'places are'} no longer listed and came off.`
-          : 'Plan saved. It shows on My Account.'
+      const dropped =
+        result.dropped > 0 ? ` ${result.dropped} ${result.dropped === 1 ? 'place is' : 'places are'} no longer listed and came off.` : ''
+      // Add to Calendar saved it: say the file is coming (Creative Q2). A failed save returns above, so nothing downloads.
+      const said = then ? `Plan saved.${dropped} Calendar file downloading.` : dropped ? `Plan saved.${dropped}` : 'Plan saved. It shows on My Account.'
       setNote(said)
       setAnnounce(said)
       router.refresh()
@@ -806,7 +807,7 @@ export function DayPlanner(props: DayPlannerProps) {
             Your Day, Stop by Stop
           </h2>
           {strip && <DayStrip strip={strip} />}
-          <div className="lg:hidden">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 lg:hidden">
             <button
               type="button"
               aria-expanded={showMap}
@@ -818,6 +819,9 @@ export function DayPlanner(props: DayPlannerProps) {
               <MapIcon className="size-4" aria-hidden="true" />
               {showMap ? 'Hide Map' : 'Show Map'}
             </button>
+            <div className="md:hidden">
+              <RouteLinks routes={routes} where="top" />
+            </div>
           </div>
           {/* V5 C: the map beside the list on a computer, behind the button on a phone. */}
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
@@ -898,8 +902,14 @@ export function DayPlanner(props: DayPlannerProps) {
       )}
 
       {(timed.length > 0 || saved) && (
-        <div className="sticky bottom-0 z-10 -mx-4 grid gap-2 border-t border-[#E7E6EB] bg-white px-4 py-3 md:static md:mx-0 md:rounded-2xl md:border md:p-5" data-testid="plan-footer">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        // One card from md up. On a phone the card is `contents`: the bar is only Save Plan and Add to
+        // Calendar, sticky at the bottom; the rest falls under the list (Creative build check 12-21, Q1).
+        <div className="grid gap-2 max-md:contents md:rounded-2xl md:border md:border-[#E7E6EB] md:bg-white md:p-5" data-testid="plan-footer-card">
+          <div
+            className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#E7E6EB] bg-white px-4 py-3 md:static md:mx-0 md:border-0 md:bg-transparent md:p-0"
+            data-testid="plan-footer"
+            data-quick-bar="shown"
+          >
             <button type="button" onClick={() => save()} disabled={pending || stops.length === 0 || isSaved} data-testid="plan-save" className={primary}>
               {isSaved ? 'Saved' : pending ? 'Saving…' : 'Save Plan'}
             </button>
@@ -924,20 +934,25 @@ export function DayPlanner(props: DayPlannerProps) {
                 Add to Calendar
               </button>
             )}
+            {/* On a phone the Save button's own "Saved" says it. */}
             {dirty && stops.length > 0 && (
-              <p className="font-subhead text-sm font-semibold text-ink" data-testid="plan-unsaved">
+              <p className="hidden font-subhead text-sm font-semibold text-ink md:block" data-testid="plan-unsaved">
                 Not Saved Yet
               </p>
             )}
             {routes.map((r) => (
-              <a key={r.label} href={r.url} target="_blank" rel="noopener noreferrer" className={`${linkLg} gap-2`} data-testid="plan-route">
+              <a key={r.label} href={r.url} target="_blank" rel="noopener noreferrer" className={`${linkLg} hidden gap-2 md:inline-flex`} data-testid="plan-route">
                 <MapIcon className="size-4" aria-hidden="true" />
                 {r.label}
               </a>
             ))}
           </div>
+          {timed.length > 0 && (
+            <div className="md:hidden">
+              <RouteLinks routes={routes} where="end" />
+            </div>
+          )}
           {(!isSaved || busy.length > 0) && stops.length > 0 && (
-            // On a phone this bar is sticky, so the note stays the button's description only (walk 12-21: five lines was too tall).
             <div className={`${busy.length > 0 ? 'flex' : 'hidden md:flex'} flex-wrap items-center gap-x-4 gap-y-1`}>
               {!isSaved && (
                 <p id="plan-calendar-saves" className="hidden font-subhead text-sm text-charcoal md:block">
@@ -1205,11 +1220,35 @@ function StartLegCard({ leg, from }: { leg: StartLeg; from: PlanFrom }) {
  * "Leave by 10:50 AM · About 10 min drive · 1.4 mi". After Busy the trip is
  * from the stop before Busy, and the line says so.
  */
+/**
+ * The route links on a phone, where they're out of the sticky bar (Creative 12-21):
+ * "Open Route: Before Busy · After Busy" under the strip key and after the list.
+ */
+function RouteLinks({ routes, where }: { routes: readonly { label: string; url: string }[]; where: 'top' | 'end' }) {
+  if (routes.length === 0) return null
+  const one = routes.length === 1
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 font-subhead text-[15px] text-ink" data-testid={`plan-routes-${where}`}>
+      <MapIcon className="size-4" aria-hidden="true" />
+      {!one && <span className="font-semibold">Open Route:</span>}
+      {routes.map((r, i) => (
+        <span key={r.label} className="flex items-center gap-x-3">
+          {i > 0 && <span aria-hidden="true">·</span>}
+          <a href={r.url} target="_blank" rel="noopener noreferrer" aria-label={r.label} className={linkLg} data-testid="plan-route-phone">
+            {one ? r.label : r.label.replace(/^Route /, '')}
+          </a>
+        </span>
+      ))}
+    </p>
+  )
+}
+
 function LegRow({ stop, first }: { stop: TimedStop; first: boolean }) {
   const line = legLine(stop)
   const free = !first && stop.wait >= 10
   if (!line && !free) return <span aria-hidden="true" className="ml-[13px] block h-3 border-l-2 border-dashed border-ground/25" />
-  const Icon = stop.travel?.mode === 'walk' ? Footprints : Car
+  // Next door is a few steps: never the car (Creative 12-21).
+  const Icon = stop.travel?.mode === 'walk' || (stop.travel && nextDoor(stop.travel)) ? Footprints : Car
   return (
     <div className="ml-[13px] grid gap-1 border-l-2 border-dashed border-ground/25 py-2 pl-[25px]">
       {free && (

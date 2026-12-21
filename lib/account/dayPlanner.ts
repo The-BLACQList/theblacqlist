@@ -374,11 +374,18 @@ export function travelBetween(
   return { mode, minutes: travelMinutes(miles, mode), miles }
 }
 
-/** "About 12 min drive · 4.1 mi", "… · from Long Table Kitchen" after Busy, or "No Map Pin · About 15 min". */
+/** The same spot or next door (a market hall, a shared address): a few steps, not a drive. */
+export function nextDoor(t: Pick<Travel, 'minutes' | 'miles'>): boolean {
+  return t.miles !== null && (t.minutes === 0 || t.miles < 0.05)
+}
+
+/** The few steps next door: no "0.0 mi", and not a drive (Creative 12-21). */
+const nextDoorLabel = (minutes: number) => (minutes > 0 ? `Next Door · About ${minutes} min` : 'Next Door')
+
+/** "About 12 min drive · 4.1 mi", "… · from Long Table Kitchen" after Busy, "Next Door · About 5 min", or "No Map Pin · About 15 min". */
 export function travelLabel(t: Travel): string {
   if (t.miles === null) return `No Map Pin · About ${t.minutes} min`
-  // Same spot (a market hall, a shared address): no "0.0 mi".
-  if (t.minutes === 0 || t.miles < 0.05) return 'Next Door'
+  if (nextDoor(t)) return nextDoorLabel(t.minutes)
   const leg = `About ${t.minutes} min ${t.mode === 'walk' ? 'walk' : 'drive'} · ${formatMiles(t.miles)}`
   return t.from ? `${leg} · from ${t.from}` : leg
 }
@@ -418,7 +425,7 @@ export function startTravel(origin: LatLng | null, first: Pick<TimedStop, 'place
   const miles = distanceMiles(origin, to)
   const legMode: TravelMode = mode === 'walk' && miles > MAX_LEG_MILES.walk ? 'drive' : mode
   const travel: Travel = { mode: legMode, minutes: travelMinutes(miles, legMode), miles }
-  const label = miles < 0.05 ? 'Next Door' : `About ${travel.minutes} min ${legMode === 'walk' ? 'walk' : 'drive'} · ${roundMiles(miles)}`
+  const label = nextDoor(travel) ? nextDoorLabel(travel.minutes) : `About ${travel.minutes} min ${legMode === 'walk' ? 'walk' : 'drive'} · ${roundMiles(miles)}`
   return { travel, leaveBy: first.starts - travel.minutes, label }
 }
 
