@@ -937,9 +937,10 @@ export function DayPlanner(props: DayPlannerProps) {
             ))}
           </div>
           {(!isSaved || busy.length > 0) && stops.length > 0 && (
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            // On a phone this bar is sticky, so the note stays the button's description only (walk 12-21: five lines was too tall).
+            <div className={`${busy.length > 0 ? 'flex' : 'hidden md:flex'} flex-wrap items-center gap-x-4 gap-y-1`}>
               {!isSaved && (
-                <p id="plan-calendar-saves" className="font-subhead text-sm text-charcoal">
+                <p id="plan-calendar-saves" className="hidden font-subhead text-sm text-charcoal md:block">
                   Add to Calendar saves your plan first.
                 </p>
               )}
