@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowDown, ArrowUp, CalendarDays, CalendarPlus, Car, Check as Tick, ChevronRight, Footprints, Info, LocateFixed, Map as MapIcon, MapPin, Pencil, Plus, Repeat2, Sparkles, X } from 'lucide-react'
@@ -117,6 +117,8 @@ const PLANS_SHOWN = 5
 
 const link = `${TARGET} font-subhead text-sm font-semibold text-ink underline underline-offset-4 ${FOCUS_RING}`
 const linkLg = `${TARGET} font-subhead text-[15px] font-semibold text-ink underline underline-offset-4 ${FOCUS_RING}`
+/** DR-018: Directions is the button, Change a link (Creative r5 S6). */
+const directionsBtn = `${TARGET} gap-1.5 border px-4 font-subhead text-sm font-semibold ${PILL_RADIUS} ${FOCUS_RING}`
 const primary = `${TARGET} bg-ground px-5 font-subhead text-[15px] font-semibold text-white hover:bg-ground/90 disabled:opacity-70 ${PILL_RADIUS} ${FOCUS_RING}`
 const select = `min-h-11 border border-ground/30 bg-white px-3 font-subhead text-[15px] font-normal text-ink ${TILE_RADIUS} ${FOCUS_RING}`
 const eyebrow = 'font-subhead text-[13px] font-semibold uppercase tracking-[0.08em] text-charcoal'
@@ -215,7 +217,7 @@ export function DayPlanner(props: DayPlannerProps) {
   // Round 5 (W2 B, W3 B): the setup folds to one line once there are stops; each stop's Change panel opens on its own.
   const [setupOpen, setSetupOpen] = useState(false)
   const [openStop, setOpenStop] = useState<string | null>(null)
-  const [removed, setRemoved] = useState<{ before: PlanStop[]; id: string; name: string; index: number } | null>(null)
+  const [removed, setRemoved] = useState<{ before: PlanStop[]; id: string; name: string; index: number; starts: number } | null>(null)
   // The calendar file was taken this visit: a later save says it's out of date.
   const [calendarTaken, setCalendarTaken] = useState(false)
   const [calendarStale, setCalendarStale] = useState(false)
@@ -419,7 +421,7 @@ export function DayPlanner(props: DayPlannerProps) {
           ? `Plan saved.${dropped} Your calendar file is out of date. Add to Calendar again.`
           : dropped
             ? `Plan saved.${dropped}`
-            : 'Plan saved. It shows on My Account.'
+            : 'Plan saved.'
       if (then) {
         setCalendarTaken(true)
         setCalendarStale(false)
@@ -480,6 +482,7 @@ export function DayPlanner(props: DayPlannerProps) {
   // W4 A: on the saved plan's own day, the stop that's next.
   const up = isToday && isSaved ? nextUp(timed, props.now, startLeg?.leaveBy ?? null) : null
   const upIndex = up && up.state !== 'done' ? up.index : -1
+  const upLine = up && up.state !== 'done' ? up.line : null
 
   /** Open the setup (when folded), then run `go` once it's drawn. */
   function withSetup(go: () => void) {
@@ -522,7 +525,7 @@ export function DayPlanner(props: DayPlannerProps) {
     const before = stops
     change(removeStop(stops, index), `${t.place.name} removed. Undo is next.`)
     setOpenStop(null)
-    setRemoved({ before, id: t.place.id, name: t.place.name, index })
+    setRemoved({ before, id: t.place.id, name: t.place.name, index, starts: t.starts })
     focusAfter.current = () => undoRef.current?.focus()
   }
 
@@ -532,6 +535,12 @@ export function DayPlanner(props: DayPlannerProps) {
     change(r.before, `${r.name} is back.`)
     focusAfter.current = () => changeRefs.current.get(r.id)?.focus()
   }
+
+  // The Undo row sits where the removed stop was (Creative r5 N3): before the stop
+  // that followed it, or before a Busy that came after it, whichever is first.
+  const undoAt = removed
+    ? (items.find((i) => (i.type === 'busy' ? i.busy.starts > removed.starts : i.index >= removed.index)) ?? null)
+    : null
 
   const undoRow = removed && (
     <li className="grid py-2" data-testid="plan-removed">
@@ -1009,11 +1018,14 @@ export function DayPlanner(props: DayPlannerProps) {
               )}
               {items.map((item) =>
                 item.type === 'busy' ? (
-                  <li key={`busy:${item.index}`} className="grid py-2">
-                    <BusyBand busy={item.busy} onEdit={() => withSetup(() => busyFromRefs.current[item.index]?.focus())} />
-                  </li>
+                  <Fragment key={`busy:${item.index}`}>
+                    {item === undoAt && undoRow}
+                    <li className="grid py-2">
+                      <BusyBand busy={item.busy} onEdit={() => withSetup(() => busyFromRefs.current[item.index]?.focus())} />
+                    </li>
+                  </Fragment>
                 ) : (
-                  <StopItem key={`stop:${item.stop.place.id}`} undo={removed?.index === item.index ? undoRow : null}>
+                  <StopItem key={`stop:${item.stop.place.id}`} undo={item === undoAt ? undoRow : null}>
                     {(item.index > 0 || startLeg) && <LegRow stop={item.stop} first={item.index === 0} />}
                     <Stop
                       stop={item.stop}
@@ -1021,7 +1033,7 @@ export function DayPlanner(props: DayPlannerProps) {
                       count={timed.length}
                       mode={mode}
                       open={openStop === item.stop.place.id}
-                      nextUp={item.index === upIndex}
+                      nextUp={item.index === upIndex ? upLine : null}
                       changeRef={(el) => {
                         if (el) changeRefs.current.set(item.stop.place.id, el)
                         else changeRefs.current.delete(item.stop.place.id)
@@ -1052,7 +1064,7 @@ export function DayPlanner(props: DayPlannerProps) {
                   </StopItem>
                 )
               )}
-              {removed && removed.index >= timed.length && undoRow}
+              {removed && !undoAt && undoRow}
             </ol>
           </div>
         </section>
@@ -1359,7 +1371,7 @@ function YourPlans({ plans, current, onOpen }: { plans: UpcomingPlan[]; current:
                 <span className="grid min-w-0">
                   <span className="font-semibold">
                     {dayLabel(p.date)}
-                    {here && <span className="font-normal text-charcoal"> · Open Now</span>}
+                    {here && <span className="font-normal text-charcoal"> · Showing</span>}
                   </span>
                   <span className="text-sm text-charcoal">{planMeta(p)}</span>
                 </span>
@@ -1444,7 +1456,8 @@ function RouteLinks({ routes, where }: { routes: readonly { label: string; url: 
       {/* At the top, Show Map beside it already has the map icon: one row at 390 (Creative r5 SHOULD). */}
       {where === 'end' && <MapIcon className="size-4" aria-hidden="true" />}
       {/* At the top it shares a row with Show Map, so the label goes (first screen at 390, Creative v3). */}
-      {!one && where === 'end' && <span className="font-semibold">Open Route:</span>}
+      {/* The route word at the top too (Creative r5 N6), short so it still shares Show Map's row at 390. */}
+      {!one && <span className="font-semibold">{where === 'end' ? 'Open Route:' : 'Route:'}</span>}
       {routes.map((r, i) => (
         <span key={r.label} className="flex items-center gap-x-3">
           {i > 0 && <span aria-hidden="true">·</span>}
@@ -1480,7 +1493,7 @@ function LegRow({ stop, first }: { stop: TimedStop; first: boolean }) {
   )
 }
 
-/** A stop's list item, with the Undo row before it when the stop just removed sat here. */
+/** A stop's list item, with the Undo row before it when the removed stop sat just before it. */
 function StopItem({ undo, children }: { undo: React.ReactNode; children: React.ReactNode }) {
   return (
     <>
@@ -1516,7 +1529,8 @@ function Stop({
   count: number
   mode: TravelMode
   open: boolean
-  nextUp: boolean
+  /** On the plan's own day, this stop's Next Up line ("Leave by about 9:50 AM"), else null. */
+  nextUp: string | null
   changeRef: (el: HTMLButtonElement | null) => void
   swapping: boolean
   onToggle: () => void
@@ -1561,8 +1575,12 @@ function Stop({
         </p>
         <div className="grid min-w-0 content-start gap-1">
           {nextUp && (
-            <p className="font-subhead text-[13px] font-semibold uppercase tracking-[0.08em] text-ink" data-testid="plan-next-up">
-              Next Up
+            <p className="grid gap-0.5" data-testid="plan-next-up">
+              <span className="font-subhead text-[13px] font-semibold uppercase tracking-[0.08em] text-ink">Next Up</span>
+              {/* The same line as the My Account card (Creative r5 S2). */}
+              <span className="font-subhead text-[15px] font-semibold text-ink" data-testid="plan-next-up-line">
+                {nextUp}
+              </span>
             </p>
           )}
           <h3 className="flex items-start gap-2 font-subhead text-[17px] font-semibold leading-snug text-ink">
@@ -1614,7 +1632,7 @@ function Stop({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Directions to ${p.name}`}
-                className={`${link} gap-1.5`}
+                className={nextUp ? `${directionsBtn} border-ink bg-ink text-white hover:bg-ink/90` : `${directionsBtn} border-ground/30 bg-white text-ink hover:border-ground`}
                 data-testid="plan-directions"
               >
                 <MapPin className="size-4" aria-hidden="true" />
@@ -1647,7 +1665,7 @@ function Stop({
                   value={t.minutes}
                   disabled={!!p.event}
                   onChange={(e) => onMinutes(Number(e.target.value))}
-                  aria-label={actionName('How Long', p.name)}
+                  aria-label={actionName('Stay', p.name)}
                   className={`min-h-11 border border-ground/30 bg-white px-2 font-subhead text-[15px] font-normal text-ink disabled:opacity-70 ${TILE_RADIUS} ${FOCUS_RING}`}
                 >
                   {lengths.map((m) => (
@@ -1657,15 +1675,18 @@ function Stop({
                   ))}
                 </select>
               </label>
-              {/* aria-disabled, not disabled: focus stays put and the end says why (round 5 build rule). */}
-              <button type="button" onClick={() => onMove(-1)} aria-disabled={first} aria-label={actionName('Move Earlier', p.name)} className={icon}>
-                <ArrowUp className="size-4" aria-hidden="true" />
-                Earlier
-              </button>
-              <button type="button" onClick={() => onMove(1)} aria-disabled={last} aria-label={actionName('Move Later', p.name)} className={icon}>
-                <ArrowDown className="size-4" aria-hidden="true" />
-                Later
-              </button>
+              {/* aria-disabled, not disabled: focus stays put and the end says why (round 5 build rule).
+                  Earlier and Later stay together on one row (Creative r5 N4). */}
+              <span className="flex items-center gap-3">
+                <button type="button" onClick={() => onMove(-1)} aria-disabled={first} aria-label={actionName('Move Earlier', p.name)} className={icon}>
+                  <ArrowUp className="size-4" aria-hidden="true" />
+                  Earlier
+                </button>
+                <button type="button" onClick={() => onMove(1)} aria-disabled={last} aria-label={actionName('Move Later', p.name)} className={icon}>
+                  <ArrowDown className="size-4" aria-hidden="true" />
+                  Later
+                </button>
+              </span>
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               {!p.event && (

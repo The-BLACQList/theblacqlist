@@ -9,6 +9,7 @@ vi.mock('server-only', () => ({}))
 
 import { buildDay, composeDayCard, nextUp, retime, swapOptions, type PlannerPlace, type Schedule } from '@/lib/account/dayPlanner'
 import { dayCalendar } from '@/lib/account/dayCalendar'
+import { dayStrip } from '@/lib/account/dayStrip'
 import { fullAddress, kindLine, NO_ADDRESS, stopWhy, whereOf } from '@/lib/account/dayWords'
 
 const LAT = 33.75
@@ -99,7 +100,7 @@ describe('nextUp', () => {
 
   it('says when to leave for the first stop, from the start card', () => {
     const up = nextUp(timed, 9 * 60, one!.starts - 10)
-    expect(up).toMatchObject({ state: 'leave', index: 0, line: 'Leave by 9:50 AM', name: 'Kiln Studio' })
+    expect(up).toMatchObject({ state: 'leave', index: 0, line: 'Leave by about 9:50 AM', name: 'Kiln Studio' })
     expect(up && up.state !== 'done' && up.then).toMatch(/^Then .+ at \d+:\d\d (AM|PM)\.$/)
     // No trip known: the start time.
     expect(nextUp(timed, 9 * 60)).toMatchObject({ state: 'leave', line: 'At 10:00 AM' })
@@ -144,5 +145,25 @@ describe('the calendar LOCATION', () => {
       '',
     )
     expect(ics.match(/^LOCATION:.*$/gm)).toEqual(['LOCATION:1 Example St\\, Atlanta\\, GA 30303'])
+  })
+})
+
+describe('the In-Person promise (Creative r5 S1)', () => {
+  it('says In-Person only when every stop has a public street', () => {
+    const w = { start: 600, until: 1080, busy: [], mode: 'drive' as const }
+    const both = new Map([
+      ['a', place('a')],
+      ['b', place('b')],
+    ])
+    const two = [
+      { id: 'a', minutes: 60 },
+      { id: 'b', minutes: 60 },
+    ]
+    expect(dayStrip(retime(two, both, sched()), w, null)?.summary).toMatch(/^2 In-Person Stops · /)
+    const bare = new Map([
+      ['a', place('a')],
+      ['b', place('b', { street: null })],
+    ])
+    expect(dayStrip(retime(two, bare, sched()), w, null)?.summary).toMatch(/^2 Stops · /)
   })
 })

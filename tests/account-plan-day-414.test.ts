@@ -485,7 +485,7 @@ describe('DayPlanner', () => {
 
     it('draws the strip: words outside the picture, Busy under its block, a numbered key', () => {
       const html = render(here)
-      expect(html).toMatch(/data-testid="plan-summary">2 Stops · 9:5\d AM to 3:15 PM</)
+      expect(html).toMatch(/data-testid="plan-summary">2 In-Person Stops · 9:5\d AM to 3:15 PM</)
       expect(html).toMatch(/data-testid="plan-summary-detail">Busy 1 to 2 PM · \d+ min Driving · .+ Free</)
       expect(html).toMatch(/<figure role="img" aria-label="Day strip, your plan 10 AM to 6 PM: 2 stops from 9:5\d AM to 3:15 PM, Busy 1 to 2 PM\."/)
       // The summary is not inside the picture.

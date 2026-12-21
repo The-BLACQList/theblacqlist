@@ -1,6 +1,7 @@
 import {
   clock,
   durationLabel,
+  hasStreet,
   nextDoor,
   rangeLabel,
   shortClock,
@@ -89,7 +90,7 @@ export interface StripTick {
 }
 
 export interface StripModel {
-  /** "5 Stops · 9:55 AM to 5 PM" */
+  /** "5 In-Person Stops · 9:55 AM to 5 PM" ("In-Person" only when every stop has a street) */
   summary: string
   /** "Busy 2 to 3 PM · 40 min Driving · 40 min Free"; empty when there's nothing to add. */
   detail: string
@@ -117,7 +118,9 @@ export function dayStrip(
   if (!totals) return null
   const n = timed.length
   const busyIn = [...w.busy].filter((b) => b.ends > totals.from && b.starts < totals.to).sort((a, b) => a.starts - b.starts)
-  const summary = `${n} ${n === 1 ? 'Stop' : 'Stops'} · ${shortClock(totals.from)} to ${shortClock(totals.to)}`
+  // Round 5 promise (board v3, Creative S1): "In-Person" when every stop has a public street.
+  const inPerson = timed.every((t) => hasStreet(t.place)) ? 'In-Person ' : ''
+  const summary = `${n} ${inPerson}${n === 1 ? 'Stop' : 'Stops'} · ${shortClock(totals.from)} to ${shortClock(totals.to)}`
   const busyWords = busyIn.map((b) => rangeLabel(b.starts, b.ends))
   const detail = [
     busyWords.length ? `Busy ${busyWords.join(', ')}` : null,

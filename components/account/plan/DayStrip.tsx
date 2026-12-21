@@ -49,7 +49,8 @@ export function DayStrip({ strip }: { strip: StripModel }) {
               ) : (
                 <span
                   key={i}
-                  className="absolute bottom-[3px] top-[3px] grid place-items-center overflow-hidden rounded-[5px] bg-[#1D1C1D] font-subhead text-[13px] font-semibold leading-none text-white"
+                  className="absolute bottom-[3px] top-[3px] z-[1] grid min-w-5 place-items-center overflow-hidden rounded-[5px] bg-[#1D1C1D] font-subhead text-[13px] font-semibold leading-none text-white"
+                  // A short stay still fits its number (Creative r5 S5); the block sits over the leg line.
                   style={{ left: `${b.left}%`, width: `${b.width}%` }}
                   data-testid="plan-strip-stop"
                 >

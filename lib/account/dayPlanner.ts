@@ -1297,8 +1297,16 @@ export function nextUp(timed: readonly TimedStop[], now: number, startLeave?: nu
   const t = timed[index]!
   const leave = t.travel ? t.starts - t.travel.minutes : index === 0 && startLeave != null ? startLeave : null
   const state = now >= t.starts ? 'on' : leave !== null && now >= leave ? 'leave-now' : 'leave'
+  // From the start card the leave time is "about" (the start is approximate), as that card says.
+  const about = !t.travel && index === 0 && startLeave != null ? 'about ' : ''
   const line =
-    state === 'on' ? `${clock(t.starts)} to ${clock(t.ends)}` : state === 'leave-now' ? 'Leave Now' : leave !== null ? `Leave by ${clock(leave)}` : `At ${clock(t.starts)}`
+    state === 'on'
+      ? `${clock(t.starts)} to ${clock(t.ends)}`
+      : state === 'leave-now'
+        ? 'Leave Now'
+        : leave !== null
+          ? `Leave by ${about}${clock(leave)}`
+          : `At ${clock(t.starts)}`
   const after = timed[index + 1]
   return {
     state,

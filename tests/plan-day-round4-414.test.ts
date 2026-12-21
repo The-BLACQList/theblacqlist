@@ -334,7 +334,7 @@ describe('dayStrip (S-A Hour Ruler + Key)', () => {
     const { timed, busy } = boardDay()
     const start = { travel: { mode: 'drive' as const, minutes: 5, miles: 0.4 }, leaveBy: 595, label: '' }
     const strip = dayStrip(timed, { start: 600, until: 1080, busy, mode: 'drive' }, start)!
-    expect(strip.summary).toBe('5 Stops · 9:55 AM to 5 PM')
+    expect(strip.summary).toBe('5 In-Person Stops · 9:55 AM to 5 PM')
     expect(strip.detail).toBe('Busy 2 to 3 PM · 40 min Driving · 40 min Free')
     expect(strip.img).toBe('Day strip, your plan 10 AM to 6 PM: 5 stops from 9:55 AM to 5 PM, Busy 2 to 3 PM.')
     expect(strip.ticks.map((t) => t.label)).toEqual(['10 AM', '12 PM', '2 PM', '4 PM', '6 PM'])
@@ -358,7 +358,7 @@ describe('dayStrip (S-A Hour Ruler + Key)', () => {
   it('one stop, no Busy, no start point: one line of words', () => {
     const { timed } = boardDay()
     const strip = dayStrip(timed.slice(0, 1), { start: 600, until: 720, busy: [], mode: 'walk' }, null)!
-    expect(strip.summary).toBe('1 Stop · 10 AM to 10:45 AM')
+    expect(strip.summary).toBe('1 In-Person Stop · 10 AM to 10:45 AM')
     expect(strip.detail).toBe('')
     expect(strip.img).toBe('Day strip, your plan 10 AM to 12 PM: 1 stop from 10 AM to 10:45 AM.')
     expect(dayStrip([], { start: 600, until: 720, busy: [], mode: 'walk' }, null)).toBeNull()

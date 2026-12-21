@@ -100,7 +100,7 @@ export function PlanYourDay({ card }: { card: Shown }) {
     return (
       <section aria-labelledby="plan-day" data-testid="plan-day" data-state="next-up" className={shell}>
         <p className={eyebrow}>Your Day · Today</p>
-        <div className="grid gap-2 border-l-4 border-ground bg-[#F4F4F7] py-3 pl-4 pr-3" data-testid="plan-day-next" data-next={nu.state}>
+        <div className={`grid gap-2 border-2 border-ink bg-white p-4 ${CARD_RADIUS}`} data-testid="plan-day-next" data-next={nu.state}>
           <h2 id="plan-day" className="font-subhead text-[13px] font-semibold uppercase tracking-[0.08em] text-ink">
             {nu.state === 'done' ? "That's Your Day" : 'Next Up'}
           </h2>
