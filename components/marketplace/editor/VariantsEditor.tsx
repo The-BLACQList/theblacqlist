@@ -47,7 +47,7 @@ const optionLabelCls = cn('block font-subhead text-xs font-semibold text-brand-b
 const hintCls = cn('font-body text-xs text-charcoal-faint', N_HINT)
 /** On a phone each variant is its own block in the new look: no table to scroll. */
 const cellCls =
-  'look-new:px-3 look-new:max-md:block look-new:max-md:w-full look-new:max-md:p-0 look-new:max-md:before:mb-1 look-new:max-md:before:block look-new:max-md:before:font-subhead look-new:max-md:before:text-sm look-new:max-md:before:text-charcoal look-new:max-md:before:content-[attr(data-label)]'
+  'look-new:px-3 look-new:@max-2xl:block look-new:@max-2xl:w-full look-new:@max-2xl:p-0 look-new:@max-2xl:before:mb-1 look-new:@max-2xl:before:block look-new:@max-2xl:before:font-subhead look-new:@max-2xl:before:text-sm look-new:@max-2xl:before:text-charcoal look-new:@max-2xl:before:content-[attr(data-label)]'
 const tickCls = 'look-new:grid look-new:size-11 look-new:cursor-pointer look-new:place-items-center'
 
 const keyOf = (a: string | null, b: string | null) => `${a ?? ''}\u0000${b ?? ''}`
@@ -310,9 +310,9 @@ export function VariantsEditor({
       )}
 
       {!simple && (
-      <div className="overflow-x-auto rounded-lg border border-charcoal/10 look-new:rounded-xl look-new:border-[#E7E6EB]">
-        <table className="w-full min-w-[40rem] text-left look-new:min-w-0 look-new:max-md:block">
-          <thead className="bg-[#f5f5f7] font-subhead text-xs text-charcoal-soft look-new:bg-[#ECEBEF] look-new:text-charcoal look-new:max-md:hidden">
+      <div className="overflow-x-auto look-new:@container rounded-lg border border-charcoal/10 look-new:rounded-xl look-new:border-[#E7E6EB]">
+        <table className="w-full min-w-[40rem] text-left look-new:min-w-0 look-new:@max-2xl:block">
+          <thead className="bg-[#f5f5f7] font-subhead text-xs text-charcoal-soft look-new:bg-[#ECEBEF] look-new:text-charcoal look-new:@max-2xl:hidden">
             <tr>
               <th className="px-2 py-2 font-semibold look-new:px-3">Variant</th>
               <th className="px-2 py-2 font-semibold look-new:px-3">
@@ -332,13 +332,13 @@ export function VariantsEditor({
               )}
             </tr>
           </thead>
-          <tbody className="font-body text-sm look-new:text-base look-new:max-md:block">
+          <tbody className="font-body text-sm look-new:text-base look-new:@max-2xl:block">
             {variants.map((v, i) => {
               const label = variantLabel(v)
               const error = errors[`variants.${i}`]
               return (
-                <tr key={keyOf(v.option1_value, v.option2_value)} className="border-t border-charcoal/10 align-top look-new:border-[#E7E6EB] look-new:max-md:grid look-new:max-md:gap-4 look-new:max-md:p-4 look-new:max-md:first:border-t-0">
-                  <td className="px-2 py-2 text-brand-black look-new:px-3 look-new:font-semibold look-new:max-md:block look-new:max-md:p-0 look-new:md:pt-5">
+                <tr key={keyOf(v.option1_value, v.option2_value)} className="border-t border-charcoal/10 align-top look-new:border-[#E7E6EB] look-new:@max-2xl:grid look-new:@max-2xl:gap-4 look-new:@max-2xl:p-4 look-new:@max-2xl:first:border-t-0">
+                  <td className="px-2 py-2 text-brand-black look-new:px-3 look-new:font-semibold look-new:@max-2xl:block look-new:@max-2xl:p-0 look-new:@2xl:pt-5">
                     {label}
                   </td>
                   <td className={cn('px-2 py-2 w-32', cellCls)} data-label="Price in Dollars">
@@ -371,7 +371,7 @@ export function VariantsEditor({
                     <div className="flex items-center gap-2">
                       <select
                         aria-label={`Stock for ${label}`}
-                        className={inputCls}
+                        className={cn(inputCls, 'look-new:@2xl:min-w-32')}
                         value={v.stock_mode}
                         onChange={(e) => updateRow(i, { stock_mode: e.target.value as EditorVariant['stock_mode'] })}
                       >
@@ -481,6 +481,11 @@ export function VariantsEditor({
               <label htmlFor={`option-values-${i}`} className={optionLabelCls}>
                 Choices, Separated by Commas
               </label>
+              {lookNew && (
+                <p id={`option-values-${i}-hint`} className={hintCls}>
+                  Type a comma or press Enter after each choice. They show up above.
+                </p>
+              )}
               <input
                 id={`option-values-${i}`}
                 className={inputCls}
@@ -500,9 +505,11 @@ export function VariantsEditor({
                 }}
                 onBlur={(e) => applyChoices(i, e.target.value, true)}
               />
-              <p id={`option-values-${i}-hint`} className={hintCls}>
-                Type a comma or press Enter after each choice. They show up above.
-              </p>
+              {!lookNew && (
+                <p id={`option-values-${i}-hint`} className={hintCls}>
+                  Type a comma or press Enter after each choice. They show up above.
+                </p>
+              )}
             </div>
             <button
               type="button"

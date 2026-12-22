@@ -430,8 +430,11 @@ export function ProductEditor({
     })
   }
 
-  const savedText =
-    savedAt !== null
+  // A refused save keeps what they typed on screen, so the line can't still say Saved.
+  const refused = !isPending && state !== null && !('success' in state)
+  const savedText = refused
+    ? 'Changes Not Saved'
+    : savedAt !== null
       ? now - savedAt < 60_000
         ? 'Saved Just Now'
         : `Saved at ${new Date(savedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`
