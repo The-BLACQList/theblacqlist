@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import { EmailPreviewForm } from '@/components/admin/EmailPreviewForm'
 import { HabitEmailPreviews } from '@/components/admin/HabitEmailPreviews'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 export const metadata: Metadata = { title: 'Email Preview' }
 
@@ -21,15 +22,10 @@ export const metadata: Metadata = { title: 'Email Preview' }
 export default function AdminEmailPreviewPage() {
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-headline text-2xl text-brand-black">Email Preview</h1>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-          Pick the invite or the tester update, paste a one-tap link from the Testers page, and say
-          who it is for. See the email rendered, then copy it into a Gmail compose window. An invite
-          made with a Shared link can be forwarded until the tester spots are filled; every other
-          email goes to one person. Nothing is sent from this page.
-        </p>
-      </div>
+      <PageHeader
+        title="Email Preview"
+        sub="Pick the invite or the tester update, paste a one-tap link from the Testers page, and say who it is for. See the email rendered, then copy it into a Gmail compose window. An invite made with a Shared link can be forwarded until the tester spots are filled; every other email goes to one person. Nothing is sent from this page."
+      />
 
       <EmailPreviewForm />
 

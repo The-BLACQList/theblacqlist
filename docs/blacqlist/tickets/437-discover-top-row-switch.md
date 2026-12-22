@@ -1,6 +1,6 @@
 # Ticket 437: Top Row and Switch on Discover and the Map
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #685 `b1767433` 2026-12-22 (flag off in prod)
 **Depends on:** 434.
 **Branch:** main.
 **Gates:** none. No migration.

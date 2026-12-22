@@ -1,5 +1,7 @@
-import Link from 'next/link'
-import { ArrowLeft, Download } from 'lucide-react'
+import { Download } from 'lucide-react'
+import { AdminEmpty, AdminTable } from '@/components/admin/AdminKit'
+import { SECTION } from '@/components/admin/adminClasses'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { requireAdmin } from '@/lib/admin/guard'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/server'
@@ -14,12 +16,20 @@ type Period = (typeof VALID_PERIODS)[number]
 
 const PERIOD_DAYS: Record<Period, number> = { '7d': 7, '30d': 30, '90d': 90 }
 
+const PLAIN_TABLE = {
+  table: 'w-full text-sm min-w-[480px]',
+  panel: 'rounded-xl border border-charcoal/10 bg-white overflow-x-auto',
+  head: 'px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide',
+  cell: 'px-4 py-2.5',
+  row: 'hover:bg-[#f9f9fb]',
+}
+const PLAIN_EMPTY = 'rounded-xl border border-charcoal/10 bg-white overflow-hidden'
+const RANK = 'font-body text-xs text-charcoal-faint look-new:text-sm look-new:text-charcoal'
+const NUMBER =
+  'font-body text-sm text-charcoal-soft look-new:font-subhead look-new:tabular-nums look-new:text-charcoal'
+
 function SectionHeading({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide mb-3">
-      {children}
-    </h2>
-  )
+  return <h2 className={`${SECTION} mb-3`}>{children}</h2>
 }
 
 export default async function SearchAnalyticsPage({ searchParams }: Props) {
@@ -84,19 +94,12 @@ export default async function SearchAnalyticsPage({ searchParams }: Props) {
 
   return (
     <div className="space-y-8">
-      <div>
-        <Link
-          href="/admin/analytics"
-          className="inline-flex items-center gap-1 font-body text-xs text-charcoal-soft hover:text-brand-black transition-colors mb-3"
-        >
-          <ArrowLeft className="size-3" aria-hidden="true" /> Analytics
-        </Link>
-        <h1 className="font-headline text-2xl text-brand-black">Search Analytics</h1>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-          Searches that found nothing: the gaps in the directory. Logged without
-          who searched, and deleted after 90 days.
-        </p>
-      </div>
+      <PageHeader
+        title="Search Analytics"
+        sub="Searches that found nothing: the gaps in the directory. Logged without who searched, and deleted after 90 days."
+        back={{ href: '/admin/analytics', label: 'Analytics' }}
+        plain={{ back: 'small' }}
+      />
 
       {/* Filters */}
       <SearchFilters cities={cities} period={period} city={citySlug ?? ''} />
@@ -110,66 +113,87 @@ export default async function SearchAnalyticsPage({ searchParams }: Props) {
           </SectionHeading>
           <a
             href={`/api/admin/analytics/search/export?table=zero&${exportParams.toString()}`}
-            className="inline-flex items-center gap-1.5 font-subhead text-xs font-semibold text-charcoal-soft hover:text-brand-black transition-colors"
+            className="inline-flex items-center gap-1.5 font-subhead text-xs font-semibold text-charcoal-soft hover:text-brand-black transition-colors look-new:min-h-11 look-new:min-w-11 look-new:text-sm look-new:text-amber"
             aria-label="Download zero-result queries as CSV"
           >
             <Download className="size-3" aria-hidden="true" /> CSV
           </a>
         </div>
-        <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden">
-          {loadFailed ? (
-            <p role="alert" className="font-body text-sm text-charcoal-soft text-center py-8 px-4">
-              Couldn&apos;t load search data. Refresh the page to try again.
-            </p>
-          ) : zeroQueries.length === 0 ? (
-            <p className="font-body text-sm text-charcoal-soft text-center py-8 px-4">
-              No zero-result searches in this period.
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm min-w-[480px]">
-                <caption className="sr-only">
-                  Zero-result search queries in the last {PERIOD_DAYS[period]} days, sorted by frequency
-                </caption>
-                <thead>
-                  <tr className="border-b border-charcoal/10 bg-[#f9f9fb]">
-                    <th scope="col" className="text-left px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide w-8">#</th>
-                    <th scope="col" className="text-left px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">Query</th>
-                    <th scope="col" className="text-right px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">Count</th>
-                    <th scope="col" className="text-right px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide hidden md:table-cell">Last Searched</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-charcoal/5">
-                  {zeroQueries.map((row, i) => (
-                    <tr
-                      key={row.query}
-                      className={`hover:bg-[#f9f9fb] ${row.count > 10 ? 'bg-amber-50' : ''}`}
-                    >
-                      <td className="px-4 py-2.5 font-body text-xs text-charcoal-faint">{i + 1}</td>
-                      <td className="px-4 py-2.5 font-subhead text-sm text-brand-black max-w-xs truncate" title={row.query}>
-                        {row.query.length > 80 ? `${row.query.slice(0, 80)}…` : row.query}
-                        {row.count > 10 && (
-                          <span className="ml-2 font-body text-[10px] text-amber-700 font-semibold">
-                            High frequency
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-body text-sm text-charcoal-soft">
-                        {row.count.toLocaleString()}
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-body text-sm text-charcoal-soft hidden md:table-cell">
-                        {new Date(row.last_searched).toLocaleDateString('en-US', {
-                          month: 'short',
-                          day: 'numeric',
-                        })}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+        {loadFailed ? (
+          <p
+            role="alert"
+            className="rounded-xl border border-charcoal/10 bg-white overflow-hidden font-body text-sm text-charcoal-soft text-center py-8 px-4 look-new:rounded-2xl look-new:border-[#E7E6EB] look-new:text-left look-new:text-base look-new:text-charcoal"
+          >
+            Couldn&apos;t load search data. Refresh the page to try again.
+          </p>
+        ) : zeroQueries.length === 0 ? (
+          <AdminEmpty
+            heading="h3"
+            compact
+            title="No Empty Searches"
+            body="Every search in this period found something."
+            plain="No zero-result searches in this period."
+            plainBox={PLAIN_EMPTY}
+            plainBody="font-body text-sm text-charcoal-soft text-center py-8 px-4"
+          />
+        ) : (
+          <AdminTable
+            caption={`Zero-result search queries in the last ${PERIOD_DAYS[period]} days, sorted by frequency`}
+            showCaption={false}
+            rows={zeroQueries.map((r, i) => ({ ...r, rank: i + 1 }))}
+            rowKey={(r) => r.query}
+            rowClass={(r) => (r.count > 10 ? 'bg-amber-50 look-new:bg-white' : '')}
+            plain={PLAIN_TABLE}
+            columns={[
+              {
+                key: 'n',
+                head: '#',
+                headClass: 'w-8',
+                cell: (r) => <span className={RANK}>{r.rank}</span>,
+              },
+              {
+                key: 'query',
+                head: 'Query',
+                rowHeader: true,
+                cellClass:
+                  'font-subhead text-sm text-brand-black max-w-xs truncate look-new:max-w-none look-new:whitespace-normal look-new:text-ink',
+                cell: (r) => (
+                  <>
+                    <span title={r.query}>
+                      {r.query.length > 80 ? `${r.query.slice(0, 80)}…` : r.query}
+                    </span>
+                    {r.count > 10 && (
+                      <span className="ml-2 font-body text-[10px] text-amber-700 font-semibold look-new:inline-flex look-new:min-h-[26px] look-new:items-center look-new:rounded-full look-new:bg-[#ECEBEF] look-new:px-2.5 look-new:font-subhead look-new:text-[13px] look-new:font-medium look-new:text-ink">
+                        <span className="look-new:hidden">High frequency</span>
+                        <span className="hidden look-new:inline">Searched Often</span>
+                      </span>
+                    )}
+                  </>
+                ),
+              },
+              {
+                key: 'count',
+                head: 'Count',
+                align: 'right',
+                cell: (r) => <span className={NUMBER}>{r.count.toLocaleString()}</span>,
+              },
+              {
+                key: 'last',
+                head: 'Last Searched',
+                align: 'right',
+                hideBelow: 'md',
+                cell: (r) => (
+                  <span className={NUMBER}>
+                    {new Date(r.last_searched).toLocaleDateString('en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                    })}
+                  </span>
+                ),
+              },
+            ]}
+          />
+        )}
       </div>
     </div>
   )

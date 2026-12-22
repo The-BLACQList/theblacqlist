@@ -1,9 +1,19 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
 
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
+import { AdminEmpty, AdminPager, AdminTable, AdminTabs } from '@/components/admin/AdminKit'
+import { CELL } from '@/components/admin/adminClasses'
+import {
+  QueueRows,
+  QueueTabs,
+  queueCounts,
+  queueEyebrow,
+  ReviewLink,
+} from '@/components/admin/refresh/QueueShell'
+import { OPEN_KEYS } from '@/components/admin/refresh/QueueList'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 export const metadata: Metadata = { title: 'Verification' }
 
@@ -68,133 +78,124 @@ export default async function AdminVerificationPage({ searchParams }: PageProps)
     { value: 'dismissed', label: 'Dismissed' },
   ]
 
+  const counts = await queueCounts(
+    STATUS_TABS.map((t) => t.value),
+    (s) =>
+      serviceClient
+        .from('moderation_queue')
+        .select('id', { count: 'exact', head: true })
+        .eq('queue_type', 'verification')
+        .eq('status', s)
+  )
+
+  const statusLabel = STATUS_TABS.find((t) => t.value === status)?.label ?? ''
+  const itemRows = (items ?? []).map((item) => {
+    const listing = listingMap[item.entity_id]
+    return { item, listing }
+  })
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-headline text-2xl text-brand-black">Verification</h1>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-          Review and approve listing verification requests.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow={queueEyebrow()}
+        title="Verification"
+        sub="Review and approve listing verification requests."
+      />
 
       {/* Status tabs */}
-      <div className="flex gap-1 border-b border-charcoal/10">
-        {STATUS_TABS.map(({ value, label }) => (
-          <Link
-            key={value}
-            href={`/admin/verification?status=${value}`}
-            className={`px-4 py-2 font-subhead text-sm font-semibold border-b-2 -mb-px transition-colors ${
-              status === value
-                ? 'border-amber-gold text-amber'
-                : 'border-transparent text-charcoal-soft hover:text-brand-black'
-            }`}
-          >
-            {label}
-          </Link>
-        ))}
-      </div>
+      <QueueTabs hints={OPEN_KEYS}>
+        <AdminTabs
+          label="Verification Status"
+          current={`/admin/verification?status=${status}`}
+          tabs={STATUS_TABS.map(({ value, label }) => ({
+            label,
+            href: `/admin/verification?status=${value}`,
+            count: counts[value],
+          }))}
+        />
+      </QueueTabs>
 
       {/* Table */}
-      {!items || items.length === 0 ? (
-        <div className="rounded-xl border border-charcoal/10 bg-white px-6 py-12 text-center">
-          <p className="font-subhead text-sm text-charcoal-soft">
-            No {status} verification requests.
-          </p>
-        </div>
-      ) : (
-        <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-charcoal/10 bg-[#f9f9fb]">
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                  Listing
-                </th>
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide hidden md:table-cell">
-                  Trust Tier
-                </th>
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide hidden lg:table-cell">
-                  Verification
-                </th>
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide hidden md:table-cell">
-                  Requested
-                </th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-charcoal/5">
-              {items.map((item) => {
-                const listing = listingMap[item.entity_id]
-                return (
-                  <tr key={item.id} className="hover:bg-[#f9f9fb] transition-colors">
-                    <td className="px-4 py-3">
-                      <p className="font-subhead text-sm font-semibold text-brand-black">
-                        {listing?.name ?? 'Unknown listing'}
-                      </p>
-                      <p className="font-mono text-xs text-charcoal-faint mt-0.5">
-                        {item.entity_id.slice(0, 8)}…
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 hidden md:table-cell">
-                      {listing ? (
-                        <AdminStatusBadge status={listing.trust_tier} />
-                      ) : (
-                        <span className="text-charcoal-faint">—</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 hidden lg:table-cell">
-                      {listing?.verification_status ? (
-                        <AdminStatusBadge status={listing.verification_status} />
-                      ) : (
-                        <span className="font-body text-xs text-charcoal-faint">None</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 hidden md:table-cell">
-                      <span className="font-body text-xs text-charcoal-soft">
-                        {formatDate(item.created_at)}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-right">
-                      <Link
-                        href={`/admin/verification/${item.entity_id}`}
-                        className="font-subhead text-xs font-semibold text-amber hover:text-light-gold"
-                      >
-                        Review →
-                      </Link>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between px-4 py-3 border-t border-charcoal/10">
-              <p className="font-body text-xs text-charcoal-soft">
-                {count} total · page {pageNum} of {totalPages}
-              </p>
-              <div className="flex gap-2">
-                {pageNum > 1 && (
-                  <Link
-                    href={`/admin/verification?status=${status}&page=${pageNum - 1}`}
-                    className="px-3 py-1.5 rounded border border-charcoal/15 font-subhead text-xs text-brand-black hover:border-amber-gold/40"
-                  >
-                    ← Prev
-                  </Link>
-                )}
-                {pageNum < totalPages && (
-                  <Link
-                    href={`/admin/verification?status=${status}&page=${pageNum + 1}`}
-                    className="px-3 py-1.5 rounded border border-charcoal/15 font-subhead text-xs text-brand-black hover:border-amber-gold/40"
-                  >
-                    Next →
-                  </Link>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      <QueueRows>
+        {!items || items.length === 0 ? (
+          <AdminEmpty
+            title={`No ${statusLabel} Requests`}
+            plain={`No ${status} verification requests.`}
+          />
+        ) : (
+          <AdminTable
+            caption={`${statusLabel} Verification Requests`}
+            rows={itemRows}
+            rowKey={({ item }) => item.id}
+            columns={[
+              {
+                key: 'listing',
+                head: 'Listing',
+                rowHeader: true,
+                cell: ({ item, listing }) => (
+                  <>
+                    <p className={CELL.name}>{listing?.name ?? 'Unknown listing'}</p>
+                    <p className={CELL.id}>{item.entity_id.slice(0, 8)}…</p>
+                  </>
+                ),
+              },
+              {
+                key: 'trust',
+                head: 'Trust Tier',
+                hideBelow: 'md',
+                cell: ({ listing }) => (
+                  <>
+                    {listing ? (
+                      <AdminStatusBadge status={listing.trust_tier} />
+                    ) : (
+                      <span className="text-charcoal-faint">—</span>
+                    )}
+                  </>
+                ),
+              },
+              {
+                key: 'verification',
+                head: 'Verification',
+                hideBelow: 'lg',
+                cell: ({ listing }) => (
+                  <>
+                    {listing?.verification_status ? (
+                      <AdminStatusBadge status={listing.verification_status} />
+                    ) : (
+                      <span className={CELL.none}>None</span>
+                    )}
+                  </>
+                ),
+              },
+              {
+                key: 'requested',
+                head: 'Requested',
+                hideBelow: 'md',
+                cell: ({ item }) => (
+                  <span className={CELL.text}>{formatDate(item.created_at)}</span>
+                ),
+              },
+            ]}
+            action={{
+              head: 'Review',
+              cell: ({ item, listing }) => (
+                <ReviewLink
+                  href={`/admin/verification/${item.entity_id}`}
+                  item={listing?.name ?? 'Unknown listing'}
+                />
+              ),
+            }}
+            footer={
+              <AdminPager
+                page={pageNum}
+                pages={totalPages}
+                total={count}
+                href={(n) => `/admin/verification?status=${status}&page=${n}`}
+              />
+            }
+          />
+        )}
+      </QueueRows>
     </div>
   )
 }

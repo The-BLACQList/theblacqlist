@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
 
 import { requireAdmin } from '@/lib/admin/guard'
@@ -9,6 +8,15 @@ import {
   PROBLEM_REPORT_STATUSES,
   type ProblemReportStatus,
 } from '@/lib/feedback/problem-report'
+import { AdminEmpty, AdminPager, AdminTable, AdminTabs } from '@/components/admin/AdminKit'
+import {
+  QueueRows,
+  QueueTabs,
+  queueCounts,
+  queueEyebrow,
+} from '@/components/admin/refresh/QueueShell'
+import { MOVE_KEYS } from '@/components/admin/refresh/QueueList'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 export const metadata: Metadata = { title: 'Feedback' }
 
@@ -68,6 +76,15 @@ export default async function AdminFeedbackPage({ searchParams }: PageProps) {
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1)
 
+  const counts = await queueCounts(
+    STATUS_TABS.map((t) => t.value),
+    (s) =>
+      serviceClient
+        .from('problem_reports')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', s)
+  )
+
   const totalPages = Math.ceil((count ?? 0) / limit)
   const rows = reports ?? []
 
@@ -91,61 +108,56 @@ export default async function AdminFeedbackPage({ searchParams }: PageProps) {
     return emailMap[userId] ?? `${userId.slice(0, 8)}…`
   }
 
+  const statusLabel = STATUS_TABS.find((t) => t.value === status)?.label ?? ''
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-headline text-2xl text-brand-black">Feedback</h1>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-          Problem reports sent from the Report a Problem button. Newest first.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow={queueEyebrow()}
+        title="Feedback"
+        sub="Problem reports sent from the Report a Problem button. Newest first."
+      />
 
       {/* Status tabs */}
-      <div className="flex gap-1 border-b border-charcoal/10">
-        {STATUS_TABS.map(({ value, label }) => (
-          <Link
-            key={value}
-            href={`/admin/feedback?status=${value}`}
-            className={`px-4 py-2 font-subhead text-sm font-semibold border-b-2 -mb-px transition-colors ${
-              status === value
-                ? 'border-amber-gold text-amber'
-                : 'border-transparent text-charcoal-soft hover:text-brand-black'
-            }`}
-          >
-            {label}
-          </Link>
-        ))}
-      </div>
+      <QueueTabs hints={MOVE_KEYS}>
+        <AdminTabs
+          label="Report Status"
+          current={`/admin/feedback?status=${status}`}
+          tabs={STATUS_TABS.map(({ value, label }) => ({
+            label,
+            href: `/admin/feedback?status=${value}`,
+            count: counts[value],
+          }))}
+        />
+      </QueueTabs>
 
-      {rows.length === 0 ? (
-        <div className="rounded-xl border border-charcoal/10 bg-white px-6 py-12 text-center">
-          <p className="font-subhead text-sm text-charcoal-soft">
-            {status === 'new'
-              ? 'No new reports. Anything a signed-in user sends from the Report a Problem button lands here.'
-              : `No ${status} reports.`}
-          </p>
-        </div>
-      ) : (
-        <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-charcoal/10 bg-[#f9f9fb]">
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                  Report
-                </th>
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide hidden md:table-cell">
-                  From
-                </th>
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide hidden lg:table-cell">
-                  Sent
-                </th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-charcoal/5">
-              {rows.map((r) => (
-                <tr key={r.id} className="hover:bg-[#f9f9fb] transition-colors align-top">
-                  <td className="px-4 py-3">
+      <QueueRows>
+        {rows.length === 0 ? (
+          <AdminEmpty
+            title={`No ${statusLabel} Reports`}
+            plain={
+              status === 'new'
+                ? 'No new reports. Anything a signed-in user sends from the Report a Problem button lands here.'
+                : `No ${status} reports.`
+            }
+            body={
+              status === 'new'
+                ? 'Reports sent from the Report a Problem button show up here.'
+                : undefined
+            }
+          />
+        ) : (
+          <AdminTable
+            caption={`${statusLabel} Reports`}
+            rows={rows}
+            rowKey={(r) => r.id}
+            columns={[
+              {
+                key: 'report',
+                head: 'Report',
+                rowHeader: true,
+                cell: (r) => (
+                  <>
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs text-brand-black">{r.page_path}</span>
                       <AdminStatusBadge status={r.status} />
@@ -153,78 +165,78 @@ export default async function AdminFeedbackPage({ searchParams }: PageProps) {
                         <span className="font-mono text-xs text-charcoal-soft">{r.pr_ref}</span>
                       )}
                     </div>
-                    <p className="mt-2 max-w-xl whitespace-pre-wrap font-body text-sm text-charcoal">
+                    <p className="mt-2 max-w-xl whitespace-pre-wrap font-body text-sm text-charcoal look-new:text-base look-new:font-normal look-new:text-ink">
                       {r.body}
                     </p>
                     {r.user_agent && (
                       <p
-                        className="mt-2 max-w-xl truncate font-mono text-[11px] text-charcoal-faint"
+                        className="mt-2 max-w-xl truncate font-mono text-[11px] text-charcoal-faint look-new:text-xs look-new:font-normal look-new:text-charcoal"
                         title={r.user_agent}
                       >
                         {r.user_agent}
                       </p>
                     )}
-                    <p className="mt-2 font-body text-xs text-charcoal-soft md:hidden">
+                    <p className="mt-2 font-body text-xs text-charcoal-soft md:hidden look-new:hidden">
                       {reporterLabel(r.user_id)}
                       {r.role ? ` · ${ROLE_LABELS[r.role] ?? r.role}` : ''}
                       {` · ${formatDateTime(r.created_at)}`}
                     </p>
-                  </td>
-                  <td className="px-4 py-3 hidden md:table-cell">
-                    <p className="font-body text-xs text-charcoal">{reporterLabel(r.user_id)}</p>
+                  </>
+                ),
+              },
+              {
+                key: 'from',
+                head: 'From',
+                hideBelow: 'md',
+                cell: (r) => (
+                  <>
+                    <p className="font-body text-xs text-charcoal look-new:font-subhead look-new:text-sm">
+                      {reporterLabel(r.user_id)}
+                    </p>
                     {r.role && (
-                      <p className="font-subhead text-xs text-charcoal-soft mt-0.5">
+                      <p className="font-subhead text-xs text-charcoal-soft mt-0.5 look-new:text-sm look-new:text-charcoal">
                         {ROLE_LABELS[r.role] ?? r.role}
                       </p>
                     )}
-                  </td>
-                  <td className="px-4 py-3 hidden lg:table-cell">
-                    <span className="font-body text-xs text-charcoal-soft whitespace-nowrap">
-                      {formatDateTime(r.created_at)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex justify-end">
-                      <ProblemReportActions
-                        reportId={r.id}
-                        status={isStatus(r.status) ? r.status : 'new'}
-                        prRef={r.pr_ref}
-                      />
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+                  </>
+                ),
+              },
+              {
+                key: 'sent',
+                head: 'Sent',
+                hideBelow: 'lg',
+                cell: (r) => (
+                  <span className="font-body text-xs text-charcoal-soft whitespace-nowrap look-new:font-subhead look-new:text-sm look-new:text-charcoal">
+                    {formatDateTime(r.created_at)}
+                  </span>
+                ),
+              },
+            ]}
+            action={{
+              head: 'Decide',
+              cell: (r) => (
+                <div className="flex justify-end look-new:max-md:justify-start">
+                  <ProblemReportActions
+                    reportId={r.id}
+                    status={isStatus(r.status) ? r.status : 'new'}
+                    prRef={r.pr_ref}
+                    name={`Report on ${r.page_path}`}
+                  />
+                </div>
+              ),
+            }}
+            plain={{ row: 'hover:bg-[#f9f9fb] transition-colors align-top' }}
+          />
+        )}
+      </QueueRows>
 
-      {/* Pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="font-body text-xs text-charcoal-soft">
-            Page {pageNum} of {totalPages} · {count} total
-          </p>
-          <div className="flex gap-2">
-            {pageNum > 1 && (
-              <Link
-                href={`/admin/feedback?status=${status}&page=${pageNum - 1}`}
-                className="px-3 py-1.5 rounded-lg border border-charcoal/15 font-subhead text-xs font-semibold text-charcoal hover:bg-charcoal/5 transition-colors"
-              >
-                Previous
-              </Link>
-            )}
-            {pageNum < totalPages && (
-              <Link
-                href={`/admin/feedback?status=${status}&page=${pageNum + 1}`}
-                className="px-3 py-1.5 rounded-lg border border-charcoal/15 font-subhead text-xs font-semibold text-charcoal hover:bg-charcoal/5 transition-colors"
-              >
-                Next
-              </Link>
-            )}
-          </div>
-        </div>
-      )}
+      <AdminPager
+        plain="below"
+        page={pageNum}
+        pages={totalPages}
+        total={count}
+        href={(n) => `/admin/feedback?status=${status}&page=${n}`}
+      />
     </div>
   )
 }

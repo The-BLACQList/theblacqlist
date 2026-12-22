@@ -11,6 +11,13 @@ export interface ChartPoint {
   mark?: boolean
 }
 
+const PAGE_VIEW_WORDS = {
+  step: 'Day',
+  value: 'Page Views',
+  when: 'on',
+  none: 'No page views in this period yet.',
+}
+
 const W = 300
 const H = 100
 
@@ -30,16 +37,19 @@ export function PageViewsChart({
   points,
   caption,
   markNote,
+  words = PAGE_VIEW_WORDS,
 }: {
   points: ChartPoint[]
   /** The hidden table's caption: "Page Views per Day, Nov 22 to Dec 21". */
   caption: string
   /** "Saturdays are the dark bars." Shown only when some bars are marked. */
   markNote?: string | null
+  /** What a bar is and what it counts, for the admin's weekly charts (427). */
+  words?: { step: string; value: string; when: string; none: string }
 }) {
   const max = points.reduce((m, p) => Math.max(m, p.value), 0)
   if (points.length === 0 || max === 0) {
-    return <p className="font-body text-base text-charcoal">No page views in this period yet.</p>
+    return <p className="font-body text-base text-charcoal">{words.none}</p>
   }
   const top = axisTop(max)
   const bw = W / points.length
@@ -103,8 +113,8 @@ export function PageViewsChart({
         </div>
       </div>
       <p className="font-body text-base text-charcoal">
-        Highest: {hi.value.toLocaleString('en-US')} on {hi.short}. Lowest:{' '}
-        {lo.value.toLocaleString('en-US')} on {lo.short}.
+        Highest: {hi.value.toLocaleString('en-US')} {words.when} {hi.short}. Lowest:{' '}
+        {lo.value.toLocaleString('en-US')} {words.when} {lo.short}.
         {marked && markNote ? ` ${markNote}` : ''}
       </p>
       <VisuallyHidden>
@@ -112,8 +122,8 @@ export function PageViewsChart({
           <caption>{caption}</caption>
           <thead>
             <tr>
-              <th scope="col">Day</th>
-              <th scope="col">Page Views</th>
+              <th scope="col">{words.step}</th>
+              <th scope="col">{words.value}</th>
             </tr>
           </thead>
           <tbody>
