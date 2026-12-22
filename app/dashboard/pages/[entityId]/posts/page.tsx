@@ -9,6 +9,7 @@ import { toOwnerPosts } from '@/lib/listings/happeningNow'
 import { PostsManager } from '@/components/dashboard/PostsManager'
 import { toCreativeNear } from '@/components/dashboard/FindACreative'
 import { itemHelp } from '@/lib/ai/itemHelpServer'
+import { ToolNote, ToolPage } from '@/components/signed-in/owner/ToolPage'
 
 // Happening now posts for one page (owner-experience round 2, part F).
 // Business pages only: jobs and events are dated posts already.
@@ -35,7 +36,24 @@ export default async function PostsPage({ params }: Props) {
     .is('deleted_at', null)
     .maybeSingle()
   if (!listing) notFound()
+  // Ticket 423: the ToolPage frame while the refresh is on; today's markup otherwise.
+  const fresh = isFeatureEnabled('signedInRefresh')
+  const tool = {
+    page: listing,
+    tool: 'posts',
+    title: 'Happening Now',
+    sub: 'Short posts at the top of your page and on your city page.',
+  }
   if (listing.entity_type === 'job' || listing.entity_type === 'event') {
+    if (fresh)
+      return (
+        <ToolPage {...tool}>
+          <ToolNote>
+            Happening now posts are for business pages. A {listing.entity_type} already shows its
+            own dates.
+          </ToolNote>
+        </ToolPage>
+      )
     return (
       <div className="max-w-2xl space-y-4">
         <div>
@@ -73,6 +91,24 @@ export default async function PostsPage({ params }: Props) {
     near: toCreativeNear(pin?.lat, pin?.lng),
   }
 
+  const manager = (
+    <PostsManager
+      listingId={listing.id}
+      initial={toOwnerPosts(rows)}
+      tier={listing.tier}
+      upgradeTo={upgradeTarget(listing.tier, growthOpen, premiumOpen)}
+      initialNow={new Date().toISOString()}
+      aiHelp={aiHelp}
+      creativeArea={creativeArea}
+    />
+  )
+  if (fresh)
+    return (
+      <ToolPage {...tool} hidden="Posts">
+        {manager}
+      </ToolPage>
+    )
+
   return (
     <div className="max-w-2xl space-y-6">
       <div>
@@ -90,15 +126,7 @@ export default async function PostsPage({ params }: Props) {
           </p>
         )}
       </div>
-      <PostsManager
-        listingId={listing.id}
-        initial={toOwnerPosts(rows)}
-        tier={listing.tier}
-        upgradeTo={upgradeTarget(listing.tier, growthOpen, premiumOpen)}
-        initialNow={new Date().toISOString()}
-        aiHelp={aiHelp}
-        creativeArea={creativeArea}
-      />
+      {manager}
     </div>
   )
 }

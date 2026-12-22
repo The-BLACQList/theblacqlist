@@ -39,7 +39,7 @@ export function HiddenContentNotice({
         {offerGrowth && (
           <Link
             href="/dashboard/upgrade"
-            className="inline-flex items-center min-h-[44px] font-subhead font-bold text-sm text-brand-black underline underline-offset-4 decoration-amber-gold hover:decoration-brand-black"
+            className="inline-flex items-center min-h-[44px] font-subhead font-bold text-sm text-brand-black underline underline-offset-4 decoration-amber-gold hover:decoration-brand-black look-new:decoration-current look-new:min-h-11"
           >
             Upgrade to Growth to Show Them Again
           </Link>

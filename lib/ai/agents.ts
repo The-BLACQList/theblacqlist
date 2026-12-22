@@ -244,6 +244,28 @@ export const GUIDE_AGENT: AgentDefinition = {
 export const GUIDE_PROMPT_VERSION = 'VISITOR_GUIDE@2'
 
 /**
+ * The import's fill pass (ticket 397): reads the text of an owner's own site
+ * and returns services, hours, questions and the rest as draft rows for the
+ * review sheet. Runs through `generateSiteFill` (lib/ai/siteFillRun.ts), never
+ * `generate()`: no suggestion row, its own caps, every plan (founder pick
+ * 2026-12-18). Its prompt is far longer than a page agent's, so spend.ts
+ * prices it on its own and charges its rows in units, like Cue.
+ */
+export const SITE_FILL_AGENT: AgentDefinition = {
+  agentType: 'site_fill',
+  templateKey: 'SITE_FILL',
+  suggestionType: 'none',
+  label: 'Website fill',
+  blurb: "Reads the owner's own site for services, hours and questions to review.",
+  modelTier: 'fast',
+  applyTarget: null,
+  maxOutputChars: 6000,
+}
+
+/** Written to `ai_generation_requests.prompt_version` for the fill pass. */
+export const SITE_FILL_PROMPT_VERSION = 'SITE_FILL@2'
+
+/**
  * Cue, the site assistant (tickets 147, 148 and 169). Since ticket 169 it is a
  * streaming chat that searches with tools and answers in its own words; the
  * loop lives in `lib/ai/cue/` and runs through `app/api/cue/route.ts`. This
@@ -283,6 +305,27 @@ export const OWNER_CUE_AGENT: AgentDefinition = {
   applyTarget: null,
   maxOutputChars: 1600,
 }
+
+/**
+ * Tell Us Your Day on Plan Your Day (ticket 414). A member says what they
+ * want from their day; the model picks stops from a numbered list of places
+ * near them, and a From, an Until and Drive or Walk only when the member said
+ * so. Our own code builds the times and writes every word shown. Behind
+ * FEATURE_PLAN_AI.
+ */
+export const PLAN_AGENT: AgentDefinition = {
+  agentType: 'day_planner',
+  templateKey: 'DAY_PLAN',
+  suggestionType: 'none',
+  label: 'Day planner',
+  blurb: "Picks stops for a member's day from places near them.",
+  modelTier: 'fast',
+  applyTarget: null,
+  maxOutputChars: 400,
+}
+
+/** Written to `ai_generation_requests.prompt_version` for Tell Us Your Day. */
+export const PLAN_PROMPT_VERSION = 'DAY_PLAN@1'
 
 export function findAgent(agentType: string): AgentDefinition | undefined {
   return AI_AGENTS.find((a) => a.agentType === agentType)
@@ -334,7 +377,7 @@ const PROMPT_VERSION_OVERRIDES: Partial<Record<AgentDefinition['templateKey'], n
 // Fails the build (via the test suite) if an agent names a template that the
 // prompt map does not route. The map is the contract prompts.ts documents.
 export function agentsWithUnroutedTemplates(): string[] {
-  return [...AI_AGENTS, ONBOARDING_AGENT, GUIDE_AGENT, ASSISTANT_AGENT, OWNER_CUE_AGENT].filter((a) => AGENT_PROMPT_MAP[a.agentType] !== a.templateKey).map(
+  return [...AI_AGENTS, ONBOARDING_AGENT, GUIDE_AGENT, ASSISTANT_AGENT, OWNER_CUE_AGENT, SITE_FILL_AGENT, PLAN_AGENT].filter((a) => AGENT_PROMPT_MAP[a.agentType] !== a.templateKey).map(
     (a) => a.agentType
   )
 }

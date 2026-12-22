@@ -145,6 +145,15 @@ describe('runNotifyJob gates', () => {
     expect(f.queries).toHaveLength(0)
     expect(send).not.toHaveBeenCalled()
   })
+
+  it('only reads members with a switch on', async () => {
+    const f = world({ prefs: [] })
+    const out = await runNotifyJob(f.client as never, THU_830_NY, deps)
+    const read = f.queries.find((q) => q.table === 'notification_prefs' && !!q.cols?.includes('list_alerts'))
+    expect(read?.filters).toContainEqual(['or', '', 'list_alerts.eq.true,back_in_stock.eq.true,reorder.eq.true'])
+    expect(out.recipients).toBe(0)
+    expect(f.queries.some((q) => q.table === 'listing_posts')).toBe(false)
+  })
 })
 
 describe('reorder reminders', () => {

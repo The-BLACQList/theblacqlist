@@ -60,7 +60,7 @@ export async function readSiteAction(rawUrl: string): Promise<ReadSiteResult> {
   // Ticket 390: every read that gets this far is counted, never the address.
   let result: Awaited<ReturnType<typeof readSiteFor>>
   try {
-    result = await readSiteFor(user.id, rawUrl)
+    result = await readSiteFor(user.id, rawUrl, { morePages: isFeatureEnabled('importFullFill') })
   } catch (err) {
     Sentry.captureException(err)
     trackRead(user.id, { ok: false, reason: 'error' })

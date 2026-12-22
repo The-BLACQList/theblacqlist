@@ -1,7 +1,6 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
@@ -11,6 +10,8 @@ import {
   deleteGuideSectionAction,
 } from '@/lib/actions/editorial/guides'
 import { GuideAdminForm } from '@/components/editorial/AdminEditorialForm'
+import { DETAIL_TITLE, PANEL } from '@/components/admin/adminClasses'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 export const metadata: Metadata = { title: 'Edit Guide' }
 
@@ -48,21 +49,16 @@ export default async function EditGuidePage({ params }: Props) {
 
   return (
     <div className="max-w-[800px] space-y-8">
-      <div>
-        <Link
-          href="/admin/guides"
-          className="inline-flex items-center gap-1.5 font-subhead text-xs font-semibold text-charcoal-soft hover:text-amber mb-4 transition-colors"
-        >
-          <ArrowLeft className="size-3.5" aria-hidden="true" />
-          Guides
-        </Link>
-        <h1 className="font-headline text-2xl text-brand-black">Edit Guide</h1>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">{guide.title}</p>
-      </div>
+      <PageHeader
+        title="Edit Guide"
+        sub={guide.title}
+        back={{ href: '/admin/guides', label: 'Guides' }}
+        plain={{ back: 'arrow' }}
+      />
 
       {/* Guide details */}
-      <div className="rounded-xl border border-charcoal/10 bg-white p-6">
-        <h2 className="font-headline text-base text-brand-black mb-4">Details</h2>
+      <div className={`${PANEL} p-6`}>
+        <h2 className={`${DETAIL_TITLE} mb-4`}>Details</h2>
         <GuideAdminForm
           action={updateGuideAction}
           defaultValues={guide}
@@ -71,9 +67,9 @@ export default async function EditGuidePage({ params }: Props) {
       </div>
 
       {/* Sections */}
-      <div className="rounded-xl border border-charcoal/10 bg-white p-6 space-y-5">
+      <div className={`${PANEL} p-6 space-y-5`}>
         <div>
-          <h2 className="font-headline text-base text-brand-black">Sections</h2>
+          <h2 className={DETAIL_TITLE}>Sections</h2>
           <p className="font-subhead text-xs text-charcoal-soft mt-0.5">
             {sectionList.length} {sectionList.length === 1 ? 'section' : 'sections'}
           </p>
@@ -101,7 +97,7 @@ export default async function EditGuidePage({ params }: Props) {
                     <button
                       type="submit"
                       aria-label="Delete section"
-                      className="flex items-center justify-center size-7 rounded text-charcoal-faint hover:text-red-500 hover:bg-red-50 transition-colors"
+                      className="flex items-center justify-center size-7 rounded text-charcoal-faint hover:text-red-500 hover:bg-red-50 transition-colors look-new:size-11 look-new:text-charcoal"
                     >
                       <Trash2 className="size-3.5" aria-hidden="true" />
                     </button>

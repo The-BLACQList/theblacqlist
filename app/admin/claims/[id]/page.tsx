@@ -7,6 +7,9 @@ import { resolveUserLabels, UNKNOWN_USER_LABEL } from '@/lib/admin/userLabel'
 import { createServiceClient } from '@/lib/supabase/server'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { ClaimApprovalActions } from '@/components/admin/ClaimApprovalActions'
+import { AdminRow } from '@/components/admin/AdminKit'
+import { CELL, DETAIL_TITLE, ID_LINE, LINE, PANEL, QUIET_BOX, QUIET_TEXT } from '@/components/admin/adminClasses'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -22,17 +25,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     .maybeSingle()
   const listing = data?.listings as { name: string } | null
   return { title: listing?.name ? `Claim — ${listing.name}` : 'Claim Detail' }
-}
-
-function Row({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex gap-4 py-2 border-b border-charcoal/8 last:border-0">
-      <dt className="w-36 shrink-0 font-subhead text-xs text-charcoal-soft pt-0.5">{label}</dt>
-      <dd className="flex-1 font-body text-sm text-brand-black">
-        {value ?? <span className="text-charcoal-faint">—</span>}
-      </dd>
-    </div>
-  )
 }
 
 const ROLE_LABELS: Record<string, string> = {
@@ -72,9 +64,7 @@ export default async function AdminClaimDetailPage({ params }: PageProps) {
     claim.claimant_user_id,
     claim.reviewed_by,
   ])
-  const claimantLabel = claim.claimant_user_id
-    ? (userLabels[claim.claimant_user_id] ?? null)
-    : null
+  const claimantLabel = claim.claimant_user_id ? (userLabels[claim.claimant_user_id] ?? null) : null
   const reviewerLabel = claim.reviewed_by ? (userLabels[claim.reviewed_by] ?? null) : null
 
   const submittedDate = claim.submitted_at ?? claim.created_at
@@ -82,51 +72,42 @@ export default async function AdminClaimDetailPage({ params }: PageProps) {
 
   return (
     <div className="space-y-6">
-      {/* Back nav */}
-      <Link
-        href="/admin/claims"
-        className="inline-flex items-center gap-1 font-subhead text-xs text-charcoal-soft hover:text-charcoal"
-      >
-        ← Back to Claims
-      </Link>
-
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-start gap-4">
-        <div className="flex-1">
-          <h1 className="font-headline text-2xl text-brand-black">
-            Claim — {listing?.name ?? 'Unknown Business'}
-          </h1>
-          <div className="flex items-center gap-2 mt-1">
+      <PageHeader
+        title={`Claim — ${listing?.name ?? 'Unknown Business'}`}
+        back={{ href: '/admin/claims', label: 'Back to Claims' }}
+        meta={
+          <>
             <AdminStatusBadge status={claim.status} />
             {claim.role_at_business && (
               <span className="font-subhead text-xs text-charcoal-soft capitalize">
                 {ROLE_LABELS[claim.role_at_business] ?? claim.role_at_business}
               </span>
             )}
-          </div>
-        </div>
-      </div>
+          </>
+        }
+        plain={{
+          back: 'row',
+          wrap: 'flex flex-col md:flex-row md:items-start gap-4',
+          meta: 'flex items-center gap-2 mt-1',
+        }}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Claim + listing details */}
         <div className="lg:col-span-2 space-y-4">
           {/* Claimant info */}
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <h2 className="font-headline text-base text-brand-black mb-3">Claimant</h2>
+          <div className={`${PANEL} p-5`}>
+            <h2 className={`${DETAIL_TITLE} mb-3`}>Claimant</h2>
             <dl>
-              <Row
+              <AdminRow
                 label="Name"
                 value={claimantLabel ?? claim.verification_email ?? UNKNOWN_USER_LABEL}
               />
-              <Row
+              <AdminRow
                 label="User ID"
-                value={
-                  <span className="font-mono text-xs text-charcoal-soft break-all">
-                    {claim.claimant_user_id ?? '—'}
-                  </span>
-                }
+                value={<span className={ID_LINE}>{claim.claimant_user_id ?? '—'}</span>}
               />
-              <Row
+              <AdminRow
                 label="Role Claimed"
                 value={
                   claim.role_at_business ? (
@@ -136,9 +117,9 @@ export default async function AdminClaimDetailPage({ params }: PageProps) {
                   ) : null
                 }
               />
-              <Row label="Verification Email" value={claim.verification_email} />
-              <Row label="Verification Phone" value={claim.verification_phone} />
-              <Row
+              <AdminRow label="Verification Email" value={claim.verification_email} />
+              <AdminRow label="Verification Phone" value={claim.verification_phone} />
+              <AdminRow
                 label="Notes"
                 value={
                   claim.notes && (
@@ -146,59 +127,57 @@ export default async function AdminClaimDetailPage({ params }: PageProps) {
                   )
                 }
               />
-              <Row label="Submitted" value={new Date(submittedDate).toLocaleString()} />
+              <AdminRow label="Submitted" value={new Date(submittedDate).toLocaleString()} />
             </dl>
           </div>
 
           {/* Listing info */}
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <h2 className="font-headline text-base text-brand-black mb-3">
-              Business Being Claimed
-            </h2>
+          <div className={`${PANEL} p-5`}>
+            <h2 className={`${DETAIL_TITLE} mb-3`}>Business Being Claimed</h2>
             {listing ? (
               <dl>
-                <Row label="Name" value={listing.name} />
-                <Row
+                <AdminRow label="Name" value={listing.name} />
+                <AdminRow
                   label="Type"
                   value={
                     <span className="capitalize">{listing.entity_type.replace(/_/g, ' ')}</span>
                   }
                 />
-                <Row label="Category" value={category?.name} />
-                <Row label="Listing Status" value={<AdminStatusBadge status={listing.status} />} />
-                <Row label="Trust Tier" value={<AdminStatusBadge status={listing.trust_tier} />} />
-                <Row
+                <AdminRow label="Category" value={category?.name} />
+                <AdminRow
+                  label="Listing Status"
+                  value={<AdminStatusBadge status={listing.status} />}
+                />
+                <AdminRow
+                  label="Trust Tier"
+                  value={<AdminStatusBadge status={listing.trust_tier} />}
+                />
+                <AdminRow
                   label="View Listing"
                   value={
-                    <Link
-                      href={`/admin/entities/${listing.id}`}
-                      className="font-subhead text-xs font-semibold text-amber hover:text-light-gold"
-                    >
+                    <Link href={`/admin/entities/${listing.id}`} className={CELL.link}>
                       Open Entity Page →
                     </Link>
                   }
                 />
               </dl>
             ) : (
-              <p className="font-body text-sm text-charcoal-soft">Associated listing not found.</p>
+              <p className={LINE}>Associated listing not found.</p>
             )}
           </div>
 
           {/* Review info (shown if already decided) */}
           {!isReviewable && (
-            <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-              <h2 className="font-headline text-base text-brand-black mb-3">Review Decision</h2>
+            <div className={`${PANEL} p-5`}>
+              <h2 className={`${DETAIL_TITLE} mb-3`}>Review Decision</h2>
               <dl>
-                <Row
-                  label="Reviewed By"
-                  value={reviewerLabel ?? '—'}
-                />
-                <Row
+                <AdminRow label="Reviewed By" value={reviewerLabel ?? '—'} />
+                <AdminRow
                   label="Reviewed At"
                   value={claim.reviewed_at ? new Date(claim.reviewed_at).toLocaleString() : null}
                 />
                 {claim.rejection_reason && (
-                  <Row
+                  <AdminRow
                     label="Rejection Reason"
                     value={
                       <p className="whitespace-pre-wrap leading-relaxed">
@@ -214,16 +193,16 @@ export default async function AdminClaimDetailPage({ params }: PageProps) {
 
         {/* Action panel */}
         <div className="space-y-4">
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <h2 className="font-headline text-base text-brand-black mb-4">Admin Actions</h2>
+          <div className={`${PANEL} p-5`}>
+            <h2 className={`${DETAIL_TITLE} mb-4`}>Admin Actions</h2>
             {isReviewable ? (
               <ClaimApprovalActions
                 claimId={claim.id}
                 claimantName={claimantLabel ?? claim.verification_email ?? 'this user'}
               />
             ) : (
-              <div className="rounded-lg bg-[#f5f5f7] px-4 py-3">
-                <p className="font-subhead text-sm text-charcoal-soft">
+              <div className={QUIET_BOX}>
+                <p className={QUIET_TEXT}>
                   This claim is <strong>{claim.status.replace(/_/g, ' ')}</strong>. No further
                   action needed.
                 </p>
@@ -231,9 +210,9 @@ export default async function AdminClaimDetailPage({ params }: PageProps) {
             )}
           </div>
 
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <h2 className="font-headline text-base text-brand-black mb-3">Claim ID</h2>
-            <p className="font-mono text-xs text-charcoal-soft break-all">{claim.id}</p>
+          <div className={`${PANEL} p-5`}>
+            <h2 className={`${DETAIL_TITLE} mb-3`}>Claim ID</h2>
+            <p className={ID_LINE}>{claim.id}</p>
           </div>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { Suspense } from 'react'
+import { cookies } from 'next/headers'
 import Link from 'next/link'
 import Image from 'next/image'
 import { redirect } from 'next/navigation'
@@ -32,6 +33,12 @@ import { showWeeklyEditOffer } from '@/lib/notify/offer'
 import { NotesIsland, NotesSkeleton, WeekIsland, WeekSkeleton } from '@/components/account/AccountHomeIslands'
 import { ForYouHome } from '@/components/account/forYou/ForYouHome'
 import { accountTiles } from '@/lib/account/tiles'
+import { RefreshMemberHome } from '@/components/account/refresh/member/RefreshMemberHome'
+import { accountRows } from '@/lib/account/refresh/member'
+import { RefreshOwnerHome } from '@/components/account/refresh/owner/RefreshOwnerHome'
+import { OWNER_HIDE_COOKIE, parseHidden } from '@/lib/account/refresh/owner'
+import { loadOwnerHome } from '@/lib/account/refresh/ownerData'
+import { pickPageId } from '@/lib/account/shellNav'
 import { getShellData } from '@/lib/account/shellData'
 import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
 
@@ -54,6 +61,16 @@ export const metadata: Metadata = { title: 'My Account' }
 // chips, the week's picks, Tune Your Picks, Your Places Updated, Pick Up and
 // Because You Looked at, This Week Near You, the account tiles. Owners are
 // unchanged.
+//
+// Ticket 409 (My Account round 3, C): with FEATURE_ACCOUNT_REFRESH on as well,
+// members get RefreshMemberHome: Found for You with Your Places beside it,
+// More Finds that name the next Thursday and end, Pick Up squares, This Week
+// Near You and Your Account rows.
+// Ticket 410: a member with no home place and no saves gets the first-visit
+// page (Welcome, the City card, A Few Places to Start) until a city is saved.
+// Ticket 412: owners get Blend 1 (RefreshOwnerHome): greeting, the cover card
+// with One Thing Today and This Week vs Last, Then, When You Have Time, the
+// member half and Your Account rows with Business Home. Flag off: unchanged.
 
 interface RecentSave {
   id: string
@@ -304,35 +321,82 @@ export default async function AccountOverviewPage() {
   }
   const myStores = isFeatureEnabled('marketplaceOpen') ? <MyStoresAccountSection /> : null
 
-  if (forYou) {
-    const notice = latestClaimRes.error ? (
-      <SectionError />
-    ) : pendingClaim ? (
-      <div
-        role="region"
-        aria-label="Needs your attention"
-        className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[6px] border border-hairline bg-white px-4 py-3"
+  const notice = latestClaimRes.error ? (
+    <SectionError />
+  ) : pendingClaim ? (
+    <div
+      role="region"
+      aria-label="Needs your attention"
+      className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[6px] border border-hairline bg-white px-4 py-3"
+    >
+      <p className="min-w-[200px] flex-1 font-subhead text-[15px] font-semibold text-ink">
+        Your claim{pendingClaim.listings ? ` for ${pendingClaim.listings.name}` : ''} is in review.{' '}
+        <span className="font-normal text-charcoal">We&apos;ll email you as soon as it&apos;s decided.</span>
+      </p>
+      <Link
+        href="/account/claims"
+        className="inline-flex min-h-[44px] items-center font-subhead text-sm font-semibold text-amber underline underline-offset-2 hover:text-brand-black"
       >
-        <p className="min-w-[200px] flex-1 font-subhead text-[15px] font-semibold text-ink">
-          Your claim{pendingClaim.listings ? ` for ${pendingClaim.listings.name}` : ''} is in review.{' '}
-          <span className="font-normal text-charcoal">We&apos;ll email you as soon as it&apos;s decided.</span>
-        </p>
-        <Link
-          href="/account/claims"
-          className="inline-flex min-h-[44px] items-center font-subhead text-sm font-semibold text-amber underline underline-offset-2 hover:text-brand-black"
-        >
-          View Claim
-        </Link>
-      </div>
-    ) : null
+        View Claim
+      </Link>
+    </div>
+  ) : null
+  const receiptsLine = spend
+    ? { count: receiptsCount ?? 0, pending: spend.pendingReceiptCount, totalCents: spend.totalCents }
+    : null
+  const claimLine = latestClaim ? { pending: Boolean(pendingClaim), status: latestClaim.status } : null
+
+  // Round 3 (412): Blend 1 for owners, behind FEATURE_ACCOUNT_REFRESH. The
+  // page is the one picked in the menu. A failed read keeps the old page.
+  if (shell.isOwner && !ownedReadFailed && isFeatureEnabled('accountRefresh')) {
+    const pageId = pickPageId('/account', ownedPages, shell.cookiePageId)
+    const home = pageId ? await loadOwnerHome(supabase, user.id, pageId) : null
+    if (home) {
+      const jar = await cookies()
+      return (
+        <RefreshOwnerHome
+          supabase={supabase}
+          userId={user.id}
+          displayName={displayName}
+          interests={interests}
+          notice={notice}
+          home={home}
+          hidden={parseHidden(jar.get(OWNER_HIDE_COOKIE)?.value)}
+          rows={accountRows({
+            savedCount,
+            reviewsCount,
+            collectiveSoon,
+            receipts: receiptsLine,
+            claim: claimLine,
+            pages: ownedPages.length,
+          })}
+        />
+      )
+    }
+  }
+
+  if (forYou) {
+    // Round 3 (409): C for members, behind FEATURE_ACCOUNT_REFRESH.
+    if (isFeatureEnabled('accountRefresh')) {
+      return (
+        <RefreshMemberHome
+          supabase={supabase}
+          userId={user.id}
+          displayName={displayName}
+          interests={interests}
+          notice={notice}
+          offerEdit={offerEdit}
+          savedCount={savedCount}
+          rows={accountRows({ savedCount, reviewsCount, collectiveSoon, receipts: receiptsLine, claim: claimLine })}
+        />
+      )
+    }
     const tiles = accountTiles({
       savedCount,
       reviewsCount,
       collectiveSoon,
-      receipts: spend
-        ? { count: receiptsCount ?? 0, pending: spend.pendingReceiptCount, totalCents: spend.totalCents }
-        : null,
-      claim: latestClaim ? { pending: Boolean(pendingClaim), status: latestClaim.status } : null,
+      receipts: receiptsLine,
+      claim: claimLine,
     })
     return (
       <ForYouHome

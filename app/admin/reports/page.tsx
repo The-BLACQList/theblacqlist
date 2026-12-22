@@ -1,11 +1,14 @@
-import { Fragment } from 'react'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 
 import { requireAdmin } from '@/lib/admin/guard'
 import { isFeatureEnabled } from '@/lib/env'
 import { createServiceClient } from '@/lib/supabase/server'
+import { AdminEmpty, AdminPager, AdminTable, AdminTabs } from '@/components/admin/AdminKit'
+import { CELL, TAG } from '@/components/admin/adminClasses'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { statusWord } from '@/components/signed-in/kit/StatusPill'
 import { QueueItemActions } from '@/components/admin/QueueItemActions'
 import { RemoveReportedPhotoAction } from '@/components/admin/RemoveReportedPhotoAction'
 import { ISSUE_LABELS, type CorrectionIssueType } from '@/lib/constants/corrections'
@@ -58,6 +61,10 @@ function formatDate(iso: string) {
 interface PageProps {
   searchParams: Promise<{ status?: string; type?: string; page?: string }>
 }
+
+/** The two links to the other report queues. */
+const MORE =
+  'font-subhead text-xs font-semibold text-brand-black underline underline-offset-2 hover:text-charcoal look-new:m-0 look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:text-sm look-new:text-amber look-new:no-underline look-new:underline-offset-4 look-new:hover:text-amber look-new:hover:underline'
 
 export default async function AdminReportsPage({ searchParams }: PageProps) {
   await requireAdmin()
@@ -131,227 +138,187 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
     { value: PHOTO_REPORT_QUEUE_TYPE, label: 'Photo Reports' },
   ]
 
+  const statusLabel = STATUS_TABS.find((t) => t.value === status)?.label ?? ''
+  const rows = (items ?? []).map((item) => {
+    const isPhoto = item.queue_type === PHOTO_REPORT_QUEUE_TYPE
+    const photo = isPhoto ? readPhotoReport(item.details) : null
+    const { issues, notes } = photo
+      ? { issues: [photo.reason], notes: photo.note }
+      : readCorrectionDetails(item.details)
+    return {
+      item,
+      listing: listingMap[item.entity_id],
+      isPhoto,
+      photoSrc: photo?.mediaId ? (photoMap[photo.mediaId] ?? null) : null,
+      issues,
+      notes,
+      hasReport: issues.length > 0 || notes !== null,
+    }
+  })
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-headline text-2xl text-brand-black">Reports & Corrections</h1>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-          Handle user-submitted correction requests, flagged listings and photo reports.
-        </p>
-        {isFeatureEnabled('messaging') && (
-          <Link
-            href="/admin/reports/messages"
-            className="inline-block mt-2 font-subhead text-xs font-semibold text-brand-black underline underline-offset-2 hover:text-charcoal"
-          >
-            Message Reports →
-          </Link>
-        )}
-        <Link
-          href="/admin/reports/reviews"
-          className="inline-block mt-2 ml-4 font-subhead text-xs font-semibold text-brand-black underline underline-offset-2 hover:text-charcoal"
-        >
-          Review Reports →
-        </Link>
-      </div>
+      <PageHeader
+        title="Reports & Corrections"
+        sub="Handle user-submitted correction requests, flagged listings and photo reports."
+        plain={{ meta: 'block look-new:flex look-new:gap-6' }}
+        meta={
+          <>
+            {isFeatureEnabled('messaging') && (
+              <Link href="/admin/reports/messages" className={`inline-block mt-2 ${MORE}`}>
+                Message Reports →
+              </Link>
+            )}
+            <Link href="/admin/reports/reviews" className={`inline-block mt-2 ml-4 ${MORE}`}>
+              Review Reports →
+            </Link>
+          </>
+        }
+      />
 
-      {/* Status tabs */}
-      <div className="flex gap-1 border-b border-charcoal/10">
-        {STATUS_TABS.map(({ value, label }) => (
-          <Link
-            key={value}
-            href={`/admin/reports?status=${value}&type=${type}`}
-            className={`px-4 py-2 font-subhead text-sm font-semibold border-b-2 -mb-px transition-colors ${
-              status === value
-                ? 'border-amber-gold text-amber'
-                : 'border-transparent text-charcoal-soft hover:text-brand-black'
-            }`}
-          >
-            {label}
-          </Link>
-        ))}
-      </div>
+      <AdminTabs
+        label="Report Status"
+        current={`/admin/reports?status=${status}&type=${type}`}
+        tabs={STATUS_TABS.map(({ value, label }) => ({
+          label,
+          href: `/admin/reports?status=${value}&type=${type}`,
+        }))}
+      />
 
-      {/* Type filter */}
-      <div className="flex gap-2">
-        {TYPE_TABS.map(({ value, label }) => (
-          <Link
-            key={value}
-            href={`/admin/reports?status=${status}&type=${value}`}
-            className={`px-3 py-1 rounded-full border font-subhead text-xs font-semibold transition-colors ${
-              type === value
-                ? 'bg-brand-black text-white border-brand-black'
-                : 'border-charcoal/15 text-charcoal-soft hover:border-charcoal/30 hover:text-brand-black'
-            }`}
-          >
-            {label}
-          </Link>
-        ))}
-      </div>
+      <AdminTabs
+        label="Report Type"
+        current={`/admin/reports?status=${status}&type=${type}`}
+        tabs={TYPE_TABS.map(({ value, label }) => ({
+          label,
+          href: `/admin/reports?status=${status}&type=${value}`,
+        }))}
+        plain={{
+          list: 'flex gap-2',
+          tab: 'px-3 py-1 rounded-full border font-subhead text-xs font-semibold',
+          on: 'bg-brand-black text-white border-brand-black',
+          off: 'border-charcoal/15 text-charcoal-soft hover:border-charcoal/30 hover:text-brand-black',
+        }}
+      />
 
-      {/* Table */}
       {!items || items.length === 0 ? (
-        <div className="rounded-xl border border-charcoal/10 bg-white px-6 py-12 text-center">
-          <p className="font-subhead text-sm text-charcoal-soft">
-            No {status} {type !== 'all' ? type.replace('_', ' ') : ''} reports found.
-          </p>
-        </div>
+        <AdminEmpty
+          title={`No ${statusLabel} Reports`}
+          plain={`No ${status} ${type !== 'all' ? type.replace('_', ' ') : ''} reports found.`}
+        />
       ) : (
-        <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-charcoal/10 bg-[#f9f9fb]">
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                  Listing
-                </th>
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide hidden md:table-cell">
-                  Type
-                </th>
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                  Status
-                </th>
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide hidden md:table-cell">
-                  Submitted
-                </th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-charcoal/5">
-              {items.map((item) => {
-                const listing = listingMap[item.entity_id]
-                const isPhoto = item.queue_type === PHOTO_REPORT_QUEUE_TYPE
-                const photo = isPhoto ? readPhotoReport(item.details) : null
-                const { issues, notes } = isPhoto
-                  ? { issues: [photo!.reason], notes: photo!.note }
-                  : readCorrectionDetails(item.details)
-                const photoSrc = photo?.mediaId ? (photoMap[photo.mediaId] ?? null) : null
-                const hasReport = issues.length > 0 || notes !== null
-                return (
-                  <Fragment key={item.id}>
-                  <tr className={`hover:bg-[#f9f9fb] transition-colors ${hasReport ? 'border-b-0' : ''}`}>
-                    <td className="px-4 py-3">
-                      <p className="font-subhead text-sm font-semibold text-brand-black">
-                        {listing?.name ?? 'Unknown listing'}
-                      </p>
-                      <p className="font-mono text-xs text-charcoal-faint mt-0.5">
-                        {item.entity_id.slice(0, 8)}…
-                      </p>
-                    </td>
-                    <td className="px-4 py-3 hidden md:table-cell">
-                      <span className="font-subhead text-xs text-charcoal-soft">
-                        {TYPE_LABELS[item.queue_type] ?? item.queue_type}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <AdminStatusBadge status={item.status} />
-                    </td>
-                    <td className="px-4 py-3 hidden md:table-cell">
-                      <span className="font-body text-xs text-charcoal-soft">
-                        {formatDate(item.created_at)}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center justify-end gap-2">
-                        {listing && (
-                          <Link
-                            href={`/admin/entities/${item.entity_id}`}
-                            className="font-subhead text-xs font-semibold text-charcoal-soft hover:text-brand-black"
-                          >
-                            View Listing
-                          </Link>
-                        )}
-                        {(status === 'pending' || status === 'assigned') && isPhoto && photoSrc && (
-                          <RemoveReportedPhotoAction queueId={item.id} />
-                        )}
-                        {status === 'pending' || status === 'assigned' ? (
-                          <QueueItemActions queueId={item.id} revalidatePath="/admin/reports" />
-                        ) : null}
-                      </div>
-                    </td>
-                  </tr>
-
-                  {/* What the reporter actually selected and wrote. Rendered as
-                      its own row rather than inside the Listing cell because
-                      notes run to 500 characters and would crush the column.
-                      Absent for rows submitted before the details column
-                      existed, and for flagged_listing rows. */}
-                  {hasReport && (
-                    <tr>
-                      <td colSpan={5} className="px-4 pb-3 pt-0">
-                        <div className="rounded-lg bg-[#f9f9fb] border border-charcoal/8 px-3 py-2.5">
-                          {isPhoto && (
-                            <div className="mb-2">
-                              {photoSrc ? (
-                                // eslint-disable-next-line @next/next/no-img-element -- admin thumbnail, any storage host
-                                <img
-                                  src={photoSrc}
-                                  alt="The reported photo"
-                                  className="h-28 w-auto max-w-full rounded-md border border-charcoal/10 object-cover"
-                                />
-                              ) : (
-                                <p className="font-body text-xs text-charcoal-soft">Photo already removed.</p>
-                              )}
-                            </div>
-                          )}
-                          {issues.length > 0 && (
-                            <ul className="flex flex-wrap gap-1.5 mb-2">
-                              {issues.map((label) => (
-                                <li
-                                  key={label}
-                                  className="rounded-full border border-charcoal/15 px-2 py-0.5 font-subhead text-[11px] font-semibold text-charcoal"
-                                >
-                                  {label}
-                                </li>
-                              ))}
-                            </ul>
-                          )}
-                          {notes && (
-                            <p className="font-body text-sm text-charcoal whitespace-pre-wrap">
-                              {notes}
-                            </p>
-                          )}
-                          {/* By ID, never by name or email — see data-privacy.md. */}
-                          <p className="font-mono text-[11px] text-charcoal-faint mt-2">
-                            {item.submitted_by
-                              ? `Reported by ${item.submitted_by.slice(0, 8)}…`
-                              : 'Reported anonymously'}
-                          </p>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                  </Fragment>
-                )
-              })}
-            </tbody>
-          </table>
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between px-4 py-3 border-t border-charcoal/10">
-              <p className="font-body text-xs text-charcoal-soft">
-                {count} total · page {pageNum} of {totalPages}
-              </p>
-              <div className="flex gap-2">
-                {pageNum > 1 && (
+        <AdminTable
+          caption={`${statusLabel} Reports`}
+          rows={rows}
+          rowKey={({ item }) => item.id}
+          rowClass={({ hasReport }) => (hasReport ? 'border-b-0' : '')}
+          columns={[
+            {
+              key: 'listing',
+              head: 'Listing',
+              rowHeader: true,
+              cell: ({ item, listing }) => (
+                <>
+                  <p className={CELL.name}>{listing?.name ?? 'Unknown listing'}</p>
+                  <p className={CELL.id}>{item.entity_id.slice(0, 8)}…</p>
+                </>
+              ),
+            },
+            {
+              key: 'type',
+              head: 'Type',
+              hideBelow: 'md',
+              cell: ({ item }) => (
+                <span className="font-subhead text-xs text-charcoal-soft look-new:text-sm look-new:text-charcoal">
+                  {TYPE_LABELS[item.queue_type] ?? statusWord(item.queue_type)}
+                </span>
+              ),
+            },
+            {
+              key: 'status',
+              head: 'Status',
+              cell: ({ item }) => <AdminStatusBadge status={item.status} />,
+            },
+            {
+              key: 'submitted',
+              head: 'Submitted',
+              hideBelow: 'md',
+              cell: ({ item }) => <span className={CELL.text}>{formatDate(item.created_at)}</span>,
+            },
+          ]}
+          action={{
+            head: 'Action',
+            cell: ({ item, listing, isPhoto, photoSrc }) => (
+              <div className="flex items-center justify-end gap-2 look-new:gap-4 look-new:max-md:flex-wrap look-new:max-md:justify-start">
+                {listing && (
                   <Link
-                    href={`/admin/reports?status=${status}&type=${type}&page=${pageNum - 1}`}
-                    className="px-3 py-1.5 rounded border border-charcoal/15 font-subhead text-xs text-brand-black hover:border-amber-gold/40"
+                    href={`/admin/entities/${item.entity_id}`}
+                    className="font-subhead text-xs font-semibold text-charcoal-soft hover:text-brand-black look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:text-sm look-new:text-amber look-new:underline-offset-4 look-new:hover:text-amber look-new:hover:underline"
                   >
-                    ← Prev
+                    View Listing
                   </Link>
                 )}
-                {pageNum < totalPages && (
-                  <Link
-                    href={`/admin/reports?status=${status}&type=${type}&page=${pageNum + 1}`}
-                    className="px-3 py-1.5 rounded border border-charcoal/15 font-subhead text-xs text-brand-black hover:border-amber-gold/40"
-                  >
-                    Next →
-                  </Link>
+                {(status === 'pending' || status === 'assigned') && isPhoto && photoSrc && (
+                  <RemoveReportedPhotoAction queueId={item.id} />
                 )}
+                {status === 'pending' || status === 'assigned' ? (
+                  <QueueItemActions queueId={item.id} revalidatePath="/admin/reports" />
+                ) : null}
               </div>
-            </div>
-          )}
-        </div>
+            ),
+          }}
+          detail={({ item, isPhoto, photoSrc, issues, notes, hasReport }) =>
+            // What the reporter actually selected and wrote. Its own row, not
+            // the Listing cell, because notes run to 500 characters and would
+            // crush the column. Absent for rows submitted before the details
+            // column existed, and for flagged_listing rows.
+            hasReport && (
+              <div className="rounded-lg bg-[#f9f9fb] border border-charcoal/8 px-3 py-2.5 look-new:rounded-xl look-new:border-[#E7E6EB] look-new:bg-[#F4F4F7] look-new:p-4">
+                {isPhoto && (
+                  <div className="mb-2">
+                    {photoSrc ? (
+                      // eslint-disable-next-line @next/next/no-img-element -- admin thumbnail, any storage host
+                      <img
+                        src={photoSrc}
+                        alt="The reported photo"
+                        className="h-28 w-auto max-w-full rounded-md border border-charcoal/10 object-cover"
+                      />
+                    ) : (
+                      <p className={CELL.text}>Photo already removed.</p>
+                    )}
+                  </div>
+                )}
+                {issues.length > 0 && (
+                  <ul className="flex flex-wrap gap-1.5 mb-2">
+                    {issues.map((label) => (
+                      <li key={label} className={TAG}>
+                        {label}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                {notes && (
+                  <p className="font-body text-sm text-charcoal whitespace-pre-wrap look-new:break-words look-new:text-base look-new:text-ink">
+                    {notes}
+                  </p>
+                )}
+                {/* By ID, never by name or email — see data-privacy.md. */}
+                <p className={`mt-2 ${CELL.machine}`}>
+                  {item.submitted_by
+                    ? `Reported by ${item.submitted_by.slice(0, 8)}…`
+                    : 'Reported anonymously'}
+                </p>
+              </div>
+            )
+          }
+          footer={
+            <AdminPager
+              page={pageNum}
+              pages={totalPages}
+              total={count}
+              href={(page) => `/admin/reports?status=${status}&type=${type}&page=${page}`}
+            />
+          }
+        />
       )}
     </div>
   )

@@ -1,0 +1,42 @@
+# Ticket 439: Map Marks, Legend and Labels
+
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Not started
+**Depends on:** 434.
+**Branch:** main.
+**Gates:** none. No migration.
+**Flag:** `FEATURE_DISCOVER_REFRESH`.
+**Decision record:** founder, 2026-12-22, Discover and Map Refresh ([plan](../product/discover-map-refresh-plan.md)). Board v4: https://claude.ai/artifact/5Q5jTMoDAYkCyF3FzoP6e3 (version 1797948175-5b15)
+**Creative:** the dark outline on the gold pin holds (13.6:1 on the map); check it over a park and over water.
+
+## Why
+
+Dots nearly vanish on built-up areas, the legend shows a pin nobody has yet and leaves out one that is there, and road numbers look like our groups.
+
+## Scope
+
+1. **Dots (S3).** Dark with a white edge. Landmarks turn white, so gold only means a claimed business with a logo.
+2. **Selected (S8).** The pin or dot gets bigger, with a white ring, a thin dark edge and its name beside it.
+3. **Legend 5A (S2).** Only the marks in view, drawn like the marks on the map.
+4. **Labels (S9).** Place names get darker and road shields get quieter.
+5. **Keyboard (S4).** Groups can be reached and opened. Single dots are reached through the list.
+6. **Brand font on labels,** if the map can load the glyphs. Otherwise keep today's font and note it here.
+
+## Code Facts (main at be399efe)
+
+- `components/map/`: `mapStyle.ts` (SAND colors and labels), `photoPin.ts`, `usePinMarkers.ts`, `MapLegend.tsx`. Pin CSS is `.blacq-pin*` in `app/globals.css`.
+- The name beside a selected pin shows on phones only today.
+- The home map band shares the map style. It is out of scope, so check that it doesn't change by accident.
+- `tests/map-landmarks.test.ts` covers landmarks.
+
+## Build Rules
+
+From the plan: 1, 2, 4, 6, 10–12, 17.
+
+## Done When
+
+- With the flag off, every touched page gives the same HTML as main.
+- Dots reach 3:1 against land, buildings, parks and water.
+- The legend matches the marks on screen at country, city and street zoom.
+- A keyboard user can open a group, reach a business and get back out.
+- Zooming is no slower than on main (`map-zoom-perf`).
+- A walk at 320, 390 and 1280 shows no sideways scroll, nothing under 12px and targets of 44px or more.

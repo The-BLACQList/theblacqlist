@@ -59,7 +59,7 @@ export function TesterDetailPanel({ tester }: Props) {
           {tester.pageHref && tester.pageName ? (
             <Link
               href={tester.pageHref}
-              className="text-amber underline underline-offset-2 hover:text-ink"
+              className="text-amber underline underline-offset-2 hover:text-ink look-new:inline-flex look-new:min-h-11 look-new:items-center"
             >
               {tester.pageName}
             </Link>

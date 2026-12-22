@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase/server'
 import { requireOwner } from '@/lib/dashboard/guard'
 import { OfferingsList } from '@/components/dashboard/OfferingsList'
 import { AddOfferingForm } from '@/components/dashboard/AddOfferingForm'
+import { isFeatureEnabled } from '@/lib/env'
+import { ToolPage } from '@/components/signed-in/owner/ToolPage'
 
 interface Props {
   params: Promise<{ entityId: string }>
@@ -49,6 +51,31 @@ export default async function OfferingsPage({ params }: Props) {
     ...s,
     group_label: groupMap.get(s.id) ?? null,
   }))
+
+  // Ticket 423: the ToolPage frame while the refresh is on; today's markup otherwise.
+  if (isFeatureEnabled('signedInRefresh'))
+    return (
+      <ToolPage
+        page={listing}
+        tool="offerings"
+        title="Offerings"
+        sub="Add what you offer: services, products or classes."
+      >
+        <section
+          aria-labelledby="offerings-list"
+          className="grid gap-4 rounded-2xl border border-[#E7E6EB] bg-white p-5 md:p-6"
+        >
+          <h2
+            id="offerings-list"
+            className="font-headline text-[20px] font-medium leading-[1.25] text-ink"
+          >
+            Services &amp; Offerings
+          </h2>
+          <OfferingsList services={servicesWithGroups} />
+        </section>
+        <AddOfferingForm listingId={listing.id} />
+      </ToolPage>
+    )
 
   return (
     <div className="max-w-2xl space-y-6">

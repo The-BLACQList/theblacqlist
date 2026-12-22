@@ -21,11 +21,13 @@ import { PublishSection } from '@/components/dashboard/PublishSection'
 import { isEventOver } from '@/lib/events/eventOver'
 import { loadFinishData } from '@/lib/listings/finishData'
 import { PageFinishView } from '@/components/listings/PageFinishView'
+import { loadHeldFinds } from '@/lib/import/heldServer'
 import { getWritingAllowance } from '@/lib/ai/allowance'
 import { loadOpenSuggestions } from '@/lib/ai/openSuggestions'
 import { growthIsOpen, offerPremiumTo, premiumIsOpen } from '@/lib/marketplace/entitlements'
 import { OWNER_MANAGES_LINE, postJobInviteOpen } from '@/lib/listings/ownerLine'
 import { initialTab } from '@/lib/listings/editTabs'
+import { initialSection } from '@/lib/listings/sectionTiles'
 import { toOwnerPosts } from '@/lib/listings/happeningNow'
 import { dealsAllowed, toOwnerDeals } from '@/lib/listings/deals'
 import { OwnerShareButton } from '@/components/dashboard/OwnerShareButton'
@@ -33,14 +35,16 @@ import { loadOwnerWhereSold } from '@/lib/listings/whereSoldOwner'
 import { itemHelp } from '@/lib/ai/itemHelpServer'
 import { loadPageLookPanel } from '@/lib/entity-page/page-look'
 import { statusLabel } from '@/lib/dashboard/home'
+import { EditHeader } from '@/components/signed-in/owner/EditHeader'
+import { BTN_SECONDARY } from '@/components/signed-in/member/look'
 
 interface Props {
   params: Promise<{ entityId: string }>
-  searchParams: Promise<{ tab?: string | string[]; fill?: string | string[] }>
+  searchParams: Promise<{ tab?: string | string[]; section?: string | string[]; fill?: string | string[] }>
 }
 
 export default async function EditPage({ params, searchParams }: Props) {
-  const [{ entityId }, { tab, fill }] = await Promise.all([params, searchParams])
+  const [{ entityId }, { tab, section, fill }] = await Promise.all([params, searchParams])
   const owner = await requireOwner()
   const supabase = await createClient()
 
@@ -59,6 +63,9 @@ export default async function EditPage({ params, searchParams }: Props) {
     .maybeSingle()
 
   if (!listing) notFound()
+  // Ticket 423: the editor's header in the ToolPage frame while the refresh is on.
+  const fresh = isFeatureEnabled('signedInRefresh')
+  const freshAttrs = fresh ? { 'data-testid': 'tool-page', 'data-tool': 'edit' } : {}
 
   // Events use a dedicated editor — the business-shaped sections below don't apply.
   if (listing.entity_type === 'event') {
@@ -83,36 +90,44 @@ export default async function EditPage({ params, searchParams }: Props) {
     const publicUrlE = buildEntityUrl(listing.entity_type, cityE?.slug, listing.slug)
 
     return (
-      <div className="max-w-2xl space-y-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="font-headline text-2xl text-brand-black">{listing.name}</h1>
-            <div className="flex items-center gap-2 mt-1">
-              <span
-                className={`px-2 py-0.5 rounded-full font-subhead text-xs font-semibold ${
-                  listing.status === 'published'
-                    ? 'bg-green-100 text-green-700'
-                    : listing.status === 'pending'
-                      ? 'bg-amber-100 text-amber-700'
-                      : 'bg-charcoal/10 text-charcoal-soft'
-                }`}
-              >
-                {statusLabel(listing.status)}
-              </span>
-              <span className="font-subhead text-xs text-amber">Event</span>
+      <div className="max-w-2xl space-y-6" {...freshAttrs}>
+        {fresh ? (
+          <EditHeader
+            page={{ name: listing.name, status: listing.status ?? 'draft' }}
+            kind="Event"
+            viewHref={publicUrlE || null}
+          />
+        ) : (
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h1 className="font-headline text-2xl text-brand-black">{listing.name}</h1>
+              <div className="flex items-center gap-2 mt-1">
+                <span
+                  className={`px-2 py-0.5 rounded-full font-subhead text-xs font-semibold ${
+                    listing.status === 'published'
+                      ? 'bg-green-100 text-green-700'
+                      : listing.status === 'pending'
+                        ? 'bg-amber-100 text-amber-700'
+                        : 'bg-charcoal/10 text-charcoal-soft'
+                  }`}
+                >
+                  {statusLabel(listing.status)}
+                </span>
+                <span className="font-subhead text-xs text-amber">Event</span>
+              </div>
             </div>
+            {publicUrlE && (
+              <Link
+                href={publicUrlE}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 inline-flex items-center gap-1.5 font-subhead text-xs text-charcoal-soft hover:text-brand-black transition-colors"
+              >
+                Preview <ExternalLink className="size-3" aria-hidden="true" />
+              </Link>
+            )}
           </div>
-          {publicUrlE && (
-            <Link
-              href={publicUrlE}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="shrink-0 inline-flex items-center gap-1.5 font-subhead text-xs text-charcoal-soft hover:text-brand-black transition-colors"
-            >
-              Preview <ExternalLink className="size-3" aria-hidden="true" />
-            </Link>
-          )}
-        </div>
+        )}
 
         <PublishSection
           listingId={listing.id}
@@ -210,36 +225,44 @@ export default async function EditPage({ params, searchParams }: Props) {
     }
 
     return (
-      <div className="max-w-2xl space-y-6">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h1 className="font-headline text-2xl text-brand-black">{listing.name}</h1>
-            <div className="flex items-center gap-2 mt-1">
-              <span
-                className={`px-2 py-0.5 rounded-full font-subhead text-xs font-semibold ${
-                  listing.status === 'published'
-                    ? 'bg-green-100 text-green-700'
-                    : listing.status === 'pending'
-                      ? 'bg-amber-100 text-amber-700'
-                      : 'bg-charcoal/10 text-charcoal-soft'
-                }`}
-              >
-                {statusLabel(listing.status)}
-              </span>
-              <span className="font-subhead text-xs text-amber">Job</span>
+      <div className="max-w-2xl space-y-6" {...freshAttrs}>
+        {fresh ? (
+          <EditHeader
+            page={{ name: listing.name, status: listing.status ?? 'draft' }}
+            kind="Job"
+            viewHref={publicUrlJ || null}
+          />
+        ) : (
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h1 className="font-headline text-2xl text-brand-black">{listing.name}</h1>
+              <div className="flex items-center gap-2 mt-1">
+                <span
+                  className={`px-2 py-0.5 rounded-full font-subhead text-xs font-semibold ${
+                    listing.status === 'published'
+                      ? 'bg-green-100 text-green-700'
+                      : listing.status === 'pending'
+                        ? 'bg-amber-100 text-amber-700'
+                        : 'bg-charcoal/10 text-charcoal-soft'
+                  }`}
+                >
+                  {statusLabel(listing.status)}
+                </span>
+                <span className="font-subhead text-xs text-amber">Job</span>
+              </div>
             </div>
+            {publicUrlJ && (
+              <Link
+                href={publicUrlJ}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="shrink-0 inline-flex items-center gap-1.5 font-subhead text-xs text-charcoal-soft hover:text-brand-black transition-colors"
+              >
+                Preview <ExternalLink className="size-3" aria-hidden="true" />
+              </Link>
+            )}
           </div>
-          {publicUrlJ && (
-            <Link
-              href={publicUrlJ}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="shrink-0 inline-flex items-center gap-1.5 font-subhead text-xs text-charcoal-soft hover:text-brand-black transition-colors"
-            >
-              Preview <ExternalLink className="size-3" aria-hidden="true" />
-            </Link>
-          )}
-        </div>
+        )}
 
         <PublishSection
           listingId={listing.id}
@@ -287,6 +310,7 @@ export default async function EditPage({ params, searchParams }: Props) {
     premiumForDeals,
     whereSold,
     pageLook,
+    heldFinds,
   ] = await Promise.all([
     loadFinishData(supabase, listing.id, owner.user.id),
     getWritingAllowance(listing.id, listing.tier),
@@ -332,6 +356,8 @@ export default async function EditPage({ params, searchParams }: Props) {
     // Page Look picker (ticket 325): wherever the full page can show. null
     // hides it (events and jobs, or the read failed).
     fullPageOn ? loadPageLookPanel(supabase, listing.id) : Promise.resolve(null),
+    // Ticket 399: what the import kept for after an upgrade. [] hides the card.
+    isFeatureEnabled('importFullFill') ? loadHeldFinds(listing.id) : Promise.resolve([]),
   ])
   if (!data) notFound()
   // Writing help sits inside the fields (ticket 138). Off means the switch is
@@ -352,7 +378,49 @@ export default async function EditPage({ params, searchParams }: Props) {
   const ownerManages = listing.trust_tier !== 'unclaimed'
   const showPostJob = ownerManages && listing.status === 'published' && postJobInviteOpen()
   return (
-    <div className="max-w-[1100px] space-y-6">
+    <div className="max-w-[1100px] space-y-6" {...freshAttrs}>
+      {fresh ? (
+        <EditHeader
+          page={{ name: listing.name, status: listing.status ?? 'draft' }}
+          kind={cityB?.name ?? null}
+          viewHref={data.publicUrl || null}
+          share={
+            listing.status === 'published' &&
+            data.publicUrl && (
+              <OwnerShareButton
+                listingId={listing.id}
+                listingName={listing.name}
+                listingSlug={listing.slug}
+                publicPath={data.publicUrl}
+                categoryName={data.categoryName}
+                cityName={cityB?.name ?? null}
+                testId="edit-share-page"
+                className={BTN_SECONDARY}
+              >
+                Share Your Page <Share2 className="size-4" aria-hidden="true" />
+              </OwnerShareButton>
+            )
+          }
+          note={
+            ownerManages && (
+              <>
+                {OWNER_MANAGES_LINE}
+                {showPostJob && (
+                  <>
+                    {' '}
+                    <Link
+                      href="/add-job"
+                      className="font-subhead font-semibold text-amber underline underline-offset-4"
+                    >
+                      Post a Job
+                    </Link>
+                  </>
+                )}
+              </>
+            )
+          }
+        />
+      ) : (
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <h1 className="font-headline text-2xl text-brand-black">{listing.name}</h1>
@@ -416,11 +484,14 @@ export default async function EditPage({ params, searchParams }: Props) {
           )}
         </div>
       </div>
+      )}
 
       <PageFinishView
         data={data}
         mode="edit"
         fillCard={isFeatureEnabled('fillFromSite')}
+        findServices={isFeatureEnabled('importFullFill')}
+        heldFinds={heldFinds}
         openImport={fill === '1'}
         storageUrl={`${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public`}
         writingHelp={writingHelp}
@@ -428,6 +499,9 @@ export default async function EditPage({ params, searchParams }: Props) {
         premiumOpen={premiumOpen}
         inbox={inboxOpen === null ? undefined : { open: inboxOpen }}
         initialTab={initialTab(tab)}
+        // Ticket 395: section tiles; `?section=` (or the old `?tab=`) opens one.
+        sectionTiles={isFeatureEnabled('editSectionTiles')}
+        initialSection={initialSection(section, tab)}
         happeningNow={
           postRows ? { posts: toOwnerPosts(postRows), now: new Date().toISOString() } : undefined
         }

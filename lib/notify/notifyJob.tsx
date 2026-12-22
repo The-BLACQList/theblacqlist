@@ -22,6 +22,7 @@ import { itemKey, readItems, readSnapshot, type ListSnapshot, type SavedListItem
 import { productHref } from '@/lib/marketplace/shopItem'
 import { isReorderHour, isWaking, localClock, type LocalClock } from '@/lib/notify/clock'
 import { habitFooter, habitLink, postalAddress } from '@/lib/notify/footer'
+import { runDayReminders } from '@/lib/notify/dayReminder'
 import { PREF_FOR_KIND, type SendKind } from '@/lib/notify/kinds'
 import { claimSend, type ClaimResult } from '@/lib/notify/send'
 import { listUnsubscribeHeaders, unsubscribeReady } from '@/lib/notify/token'
@@ -29,7 +30,7 @@ import type { createServiceClient } from '@/lib/supabase/server'
 import type { Json } from '@/lib/supabase/types'
 
 // =============================================================================
-// Ticket 365: the hourly notify cron (habit plan B4). Four senders:
+// Ticket 365: the hourly notify cron (habit plan B4). Five senders:
 //
 //   * reorder: a list with Remind Me on, on its repeat day, 7:00 to 9:59
 //     local. Not capped: the member picked the day.
@@ -39,9 +40,13 @@ import type { Json } from '@/lib/supabase/types'
 //     alert. Then alert_snapshot moves on, so an item is never emailed twice.
 //   * new_post: a live post, started in the last day, from a business the
 //     member saved. Only with Happening Now on.
+//   * day_plan (ticket 414): the evening-before reminder, 6 PM local, for the
+//     first day a member planned in a week, when they turned it on. It runs
+//     first, so it outranks the other capped alerts, and needs only its own
+//     switch, not list_alerts; a member it reaches gets nothing else this run.
 //
-// The last three are capped alerts: 8:00 to 20:59 local, at most one a run
-// per member (in that order), and claimSend holds the 2-a-week cap. Every send
+// All but reorder are capped alerts: 8:00 to 20:59 local, at most one a run
+// per member (day_plan first, then in the order above), and claimSend holds the 2-a-week cap. Every send
 // is claimed first, so a run that repeats can't send twice. Nothing reaches
 // anyone with FEATURE_HABITS off, without EMAIL_PREFS_SECRET, without
 // SENDER_POSTAL_ADDRESS, or without the member's own switch on.
@@ -218,6 +223,12 @@ export async function runNotifyJob(service: Service, now: Date = new Date(), dep
   const send = deps.send ?? sendEmail
   const emailOf = deps.emailOf ?? defaultEmailOf
 
+  // 414: the plan reminder first. It never throws; a database without 414 just skips it.
+  const plan = await runDayReminders(service, now, { send, emailOf, budget: MAX_SENDS_PER_RUN })
+  if (plan.sent > 0) summary.sent.day_plan = plan.sent
+  for (const [k, n] of Object.entries(plan.held) as [ClaimResult, number][]) summary.held[k] = (summary.held[k] ?? 0) + n
+  summary.noEmail += plan.noEmail
+
   const { data: prefData, error: prefError } = await service
     .from('notification_prefs')
     .select('user_id, timezone, list_alerts, back_in_stock, reorder')
@@ -254,9 +265,10 @@ export async function runNotifyJob(service: Service, now: Date = new Date(), dep
   const events = (eventsRead.data ?? []) as StockEvent[]
   const index = new Map((catalog ?? []).map((c) => [itemKey(c.product.kind, c.product.id), c]))
 
-  let sends = 0
+  let sends = plan.sent
   for (const pref of prefs) {
     if (sends >= MAX_SENDS_PER_RUN) break
+    if (plan.sentTo.has(pref.user_id)) continue
     const clock = localClock(now, pref.timezone)
     const userLists = (lists.get(pref.user_id) ?? []).map((row) => ({ row, items: readItems(row.items) }))
 

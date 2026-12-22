@@ -31,6 +31,7 @@ export async function sendEmail({
   to,
   subject,
   react,
+  text,
   replyTo,
   headers,
 }: {
@@ -38,6 +39,8 @@ export async function sendEmail({
   to: string | string[]
   subject: string
   react: ReactElement
+  /** A plain-text part to send beside the HTML (the plan reminder, ticket 414). */
+  text?: string
   /**
    * Where replies go. Unset means the support inbox: mail comes from noreply@,
    * but a person who hits Reply should still reach someone (user feedback
@@ -75,6 +78,7 @@ export async function sendEmail({
       to,
       subject,
       react,
+      ...(text ? { text } : {}),
       replyTo: replyTo ?? SUPPORT_EMAIL,
       ...(headers ? { headers } : {}),
     })

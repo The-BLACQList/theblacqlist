@@ -196,7 +196,7 @@ export function CollectionAdminForm({
         />
       </Field>
 
-      <label className="flex items-center gap-3 cursor-pointer">
+      <label className="flex items-center gap-3 cursor-pointer look-new:min-h-11">
         <input
           type="checkbox"
           name="is_active"

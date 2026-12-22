@@ -3,13 +3,16 @@ import type { Metadata } from 'next'
 
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
+import { AdminEmpty, AdminPager, AdminReviewCard, AdminTabs } from '@/components/admin/AdminKit'
+import { CELL, CHIP_ALERT, CHIP_NOTE, EVIDENCE, TAG } from '@/components/admin/adminClasses'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { StatusPill } from '@/components/signed-in/kit/StatusPill'
 import { QueueItemActions } from '@/components/admin/QueueItemActions'
 import { RemoveReviewContentForm } from '@/components/admin/RemoveReviewContentForm'
 import { REPORT_REASON_LABELS, type ReportReason } from '@/lib/messaging/constants'
 import { formatMessageTime } from '@/lib/messaging/format'
 import { isUuid } from '@/lib/messaging/rules'
-import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = { title: 'Review Reports' }
 
@@ -78,7 +81,11 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
   const offset = (pageNum - 1) * PAGE_SIZE
 
   const service = createServiceClient()
-  const { data: items, count, error } = await service
+  const {
+    data: items,
+    count,
+    error,
+  } = await service
     .from('moderation_queue')
     .select('id, status, priority, created_at, details, submitted_by', { count: 'exact' })
     .eq('queue_type', 'review_report')
@@ -100,117 +107,122 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link href="/admin/reports" className="font-subhead text-xs font-semibold text-charcoal-soft hover:text-brand-black">
-          ← Reports &amp; Corrections
-        </Link>
-        <h1 className="font-headline text-2xl text-brand-black mt-1">Review Reports</h1>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-          Reports about published reviews and owner replies.
-        </p>
-      </div>
+      <PageHeader
+        back={{ href: '/admin/reports', label: 'Reports & Corrections' }}
+        title="Review Reports"
+        sub="Reports about published reviews and owner replies."
+        plain={{ back: 'tight', title: 'font-headline text-2xl text-brand-black mt-1' }}
+      />
 
-      <div className="flex gap-1 border-b border-charcoal/10">
-        {STATUS_TABS.map(({ value, label }) => (
-          <Link
-            key={value}
-            href={`${PATH}?status=${value}`}
-            className={cn(
-              'px-4 py-2 font-subhead text-sm font-semibold border-b-2 -mb-px transition-colors',
-              status === value
-                ? 'border-amber-gold text-amber'
-                : 'border-transparent text-charcoal-soft hover:text-brand-black'
-            )}
-          >
-            {label}
-          </Link>
-        ))}
-      </div>
+      <AdminTabs
+        label="Review Report Status"
+        current={`${PATH}?status=${status}`}
+        tabs={STATUS_TABS.map(({ value, label }) => ({
+          label,
+          href: `${PATH}?status=${value}`,
+        }))}
+      />
 
       {error ? (
-        <p role="alert" className="rounded-xl border border-charcoal/10 bg-white px-6 py-4 font-body text-sm text-red-700">
+        <p
+          role="alert"
+          className="rounded-xl border border-charcoal/10 bg-white px-6 py-4 font-body text-sm text-red-700"
+        >
           Couldn&apos;t load reports. Refresh to try again.
         </p>
       ) : reports.length === 0 ? (
-        <div className="rounded-xl border border-charcoal/10 bg-white px-6 py-12 text-center">
-          <p className="font-subhead text-sm text-charcoal-soft">No {status} review reports.</p>
-        </div>
+        <AdminEmpty
+          title={`No ${STATUS_TABS.find((t) => t.value === status)?.label ?? ''} Reports`}
+          plain={`No ${status} review reports.`}
+        />
       ) : (
-        <ul className="space-y-4">
+        <ul className="space-y-4 look-new:m-0 look-new:list-none look-new:p-0">
           {reports.map((r) => {
             const { d } = r
             const review = d.reviewId ? reviews.get(d.reviewId) : undefined
             const open = r.status === 'pending' || r.status === 'assigned'
             const isReply = d.target === 'reply'
-            const stillUp = isReply ? Boolean(review?.owner_response) : review?.status === 'published'
+            const stillUp = isReply
+              ? Boolean(review?.owner_response)
+              : review?.status === 'published'
             return (
-              <li key={r.id} className="rounded-xl border border-charcoal/10 bg-white p-4 space-y-3">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full border border-charcoal/15 px-2 py-0.5 font-subhead text-[11px] font-semibold text-charcoal">
-                        {d.reason ? (REPORT_REASON_LABELS[d.reason as ReportReason] ?? d.reason) : 'No reason'}
-                      </span>
-                      {r.priority >= 2 && (
-                        <span className="rounded-full bg-red-50 px-2 py-0.5 font-subhead text-[11px] font-semibold text-red-700">
-                          High Priority
-                        </span>
-                      )}
-                      <AdminStatusBadge status={r.status} />
-                      {!stillUp && (
-                        <span className="rounded-full bg-charcoal/8 px-2 py-0.5 font-subhead text-[11px] font-semibold text-charcoal">
-                          Already Down
-                        </span>
-                      )}
-                    </div>
-                    <p className="font-body text-xs text-charcoal-soft">
-                      {isReply ? 'Owner reply' : 'Review'} on {review?.listings?.name ?? 'unknown business'} ·{' '}
+              <AdminReviewCard
+                key={r.id}
+                plain={{
+                  card: 'rounded-xl border border-charcoal/10 bg-white p-4 space-y-3',
+                  row: 'flex flex-wrap items-start justify-between gap-3',
+                  lead: 'space-y-1',
+                }}
+                pills={
+                  <>
+                    <span className={TAG}>
+                      {d.reason
+                        ? (REPORT_REASON_LABELS[d.reason as ReportReason] ?? d.reason)
+                        : 'No reason'}
+                    </span>
+                    {r.priority >= 2 && (
+                      <StatusPill status="high_priority" kind="no" plain={CHIP_ALERT} />
+                    )}
+                    <AdminStatusBadge status={r.status} />
+                    {!stillUp && <StatusPill status="already_down" plain={CHIP_NOTE} />}
+                  </>
+                }
+                meta={
+                  <>
+                    <p className={CELL.text}>
+                      {isReply ? 'Owner reply' : 'Review'} on{' '}
+                      {review?.listings?.name ?? 'unknown business'} ·{' '}
                       {formatMessageTime(r.created_at)}
                     </p>
-                    <p className="font-mono text-[11px] text-charcoal-faint">
+                    <p className={CELL.machine}>
                       Reporter {shortId(r.submitted_by)} → reported {shortId(d.reportedUserId)}
                     </p>
-                  </div>
-                  <div className="flex items-center gap-3">
+                  </>
+                }
+                actions={
+                  <div className="flex items-center gap-3 look-new:flex-wrap">
                     {open && <QueueItemActions queueId={r.id} revalidatePath={PATH} />}
                     {d.reviewId && (
-                      <Link
-                        href={`/admin/reviews/${d.reviewId}`}
-                        className="font-subhead text-xs font-semibold text-amber hover:text-light-gold"
-                      >
+                      <Link href={`/admin/reviews/${d.reviewId}`} className={CELL.link}>
                         Open Review
                       </Link>
                     )}
                     {d.reportedUserId && (
                       <Link
                         href={`/admin/users/${d.reportedUserId}${open ? `?queue=${r.id}` : ''}`}
-                        className="font-subhead text-xs font-semibold text-red-700 hover:text-red-900"
+                        className={CELL.danger}
                       >
                         Restrict or Ban
                       </Link>
                     )}
                   </div>
-                </div>
-
-                {d.note && (
-                  <p className="rounded-lg bg-[#f9f9fb] border border-charcoal/8 px-3 py-2 font-body text-sm text-charcoal whitespace-pre-wrap">
-                    {d.note}
-                  </p>
-                )}
+                }
+              >
+                {d.note && <p className={EVIDENCE}>{d.note}</p>}
 
                 {review && (
-                  <div className="rounded-lg border border-charcoal/8 px-3 py-2.5 space-y-1">
+                  <div className="rounded-lg border border-charcoal/8 px-3 py-2.5 look-new:rounded-xl look-new:border-[#E7E6EB] look-new:p-4 space-y-1">
                     {isReply ? (
-                      <p className="font-body text-sm text-brand-black whitespace-pre-wrap break-words">
-                        {review.owner_response ?? <span className="italic text-charcoal-faint">Reply already removed.</span>}
+                      <p className="font-body text-sm text-brand-black whitespace-pre-wrap break-words look-new:text-base look-new:text-ink">
+                        {review.owner_response ?? (
+                          <span className="italic text-charcoal-faint look-new:text-charcoal">
+                            Reply already removed.
+                          </span>
+                        )}
                       </p>
                     ) : (
                       <>
                         {review.title && (
-                          <p className="font-subhead text-sm font-semibold text-brand-black">{review.title}</p>
+                          <p className="font-subhead text-sm font-semibold text-brand-black">
+                            {review.title}
+                          </p>
                         )}
-                        <p className="font-body text-sm text-brand-black whitespace-pre-wrap break-words">
-                          {review.body ?? <span className="italic text-charcoal-faint">No written text.</span>}
+                        <p className="font-body text-sm text-brand-black whitespace-pre-wrap break-words look-new:text-base look-new:text-ink">
+                          {review.body ?? (
+                            <span className="italic text-charcoal-faint look-new:text-charcoal">
+                              No written text.
+                            </span>
+                          )}
                         </p>
                       </>
                     )}
@@ -220,37 +232,19 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
                 {open && stillUp && d.reviewId && (
                   <RemoveReviewContentForm reviewId={d.reviewId} target={d.target} queueId={r.id} />
                 )}
-              </li>
+              </AdminReviewCard>
             )
           })}
         </ul>
       )}
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="font-subhead text-xs text-charcoal-soft">
-            Page {pageNum} of {totalPages}
-          </p>
-          <div className="flex gap-2">
-            {pageNum > 1 && (
-              <Link
-                href={`${PATH}?status=${status}&page=${pageNum - 1}`}
-                className="px-3 py-1.5 rounded-lg border border-charcoal/15 font-subhead text-xs font-semibold text-charcoal-soft hover:text-brand-black"
-              >
-                Previous
-              </Link>
-            )}
-            {pageNum < totalPages && (
-              <Link
-                href={`${PATH}?status=${status}&page=${pageNum + 1}`}
-                className="px-3 py-1.5 rounded-lg border border-charcoal/15 font-subhead text-xs font-semibold text-charcoal-soft hover:text-brand-black"
-              >
-                Next
-              </Link>
-            )}
-          </div>
-        </div>
-      )}
+      <AdminPager
+        page={pageNum}
+        pages={totalPages}
+        total={count}
+        href={(page) => `${PATH}?status=${status}&page=${page}`}
+        plain="quiet"
+      />
     </div>
   )
 }

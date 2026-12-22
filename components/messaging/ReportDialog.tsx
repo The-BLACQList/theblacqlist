@@ -6,6 +6,7 @@ import { reportConversationAction } from '@/lib/actions/messaging/reportConversa
 import { REPORT_NOTE_MAX_LENGTH, REPORT_REASONS, REPORT_REASON_LABELS } from '@/lib/messaging/constants'
 import type { ParticipantRole } from '@/lib/messaging/rules'
 import { cn } from '@/lib/utils'
+import { FOCUS_RING } from '@/components/account/refresh/look'
 import {
   Dialog,
   DialogClose,
@@ -25,8 +26,17 @@ interface Props {
   counterpartName: string
   /** Owner side: the customer is already blocked, so no "Also block" box. */
   alreadyBlocked?: boolean
-  variant?: 'button' | 'inline'
+  /**
+   * 'kit' and 'kit-inline' are ticket 420's Signed-In Refresh triggers (44px,
+   * nothing under 14px); 'button' and 'inline' stay as they are.
+   */
+  variant?: 'button' | 'inline' | 'kit' | 'kit-inline'
+  /** Kit triggers: the accessible name, starting with "Report" (rule 19). */
+  triggerLabel?: string
 }
+
+const KIT_TRIGGER = `inline-flex min-h-11 items-center gap-2 rounded-full border border-[#85838A] bg-white px-4 font-subhead text-base font-semibold text-ink transition-colors hover:border-ink ${FOCUS_RING}`
+const KIT_INLINE_TRIGGER = `inline-flex min-h-11 items-center px-1 font-subhead text-sm font-semibold text-charcoal underline underline-offset-4 hover:text-ink ${FOCUS_RING}`
 
 export function ReportDialog({
   conversationId,
@@ -35,6 +45,7 @@ export function ReportDialog({
   counterpartName,
   alreadyBlocked = false,
   variant = 'button',
+  triggerLabel,
 }: Props) {
   const [open, setOpen] = useState(false)
   const [round, setRound] = useState(0)
@@ -48,7 +59,16 @@ export function ReportDialog({
       }}
     >
       <DialogTrigger asChild>
-        {variant === 'inline' ? (
+        {variant === 'kit' ? (
+          <button type="button" aria-label={triggerLabel} className={KIT_TRIGGER}>
+            <Flag className="size-4" aria-hidden="true" />
+            Report
+          </button>
+        ) : variant === 'kit-inline' ? (
+          <button type="button" aria-label={triggerLabel} className={KIT_INLINE_TRIGGER}>
+            Report
+          </button>
+        ) : variant === 'inline' ? (
           <button
             type="button"
             className="font-body text-[11px] text-charcoal-soft hover:text-charcoal underline underline-offset-2"

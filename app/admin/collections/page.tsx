@@ -4,6 +4,10 @@ import { Plus } from 'lucide-react'
 
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
+import { AdminEmpty, AdminTable } from '@/components/admin/AdminKit'
+import { ADMIN_PRIMARY, CELL, CHIP } from '@/components/admin/adminClasses'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { StatusPill } from '@/components/signed-in/kit/StatusPill'
 
 export const metadata: Metadata = { title: 'Collections' }
 
@@ -35,104 +39,87 @@ export default async function AdminCollectionsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="font-headline text-2xl text-brand-black">Collections</h1>
-          <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-            Manage curated listing collections visible on the public site.
-          </p>
-        </div>
-        <Link
-          href="/admin/collections/new"
-          className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors shrink-0"
-        >
-          <Plus className="size-3.5" aria-hidden="true" />
-          New Collection
-        </Link>
-      </div>
-
-      {items.length === 0 ? (
-        <div className="rounded-xl border border-charcoal/10 bg-white px-6 py-12 text-center">
-          <p className="font-subhead text-sm font-semibold text-brand-black mb-1">
-            No collections yet
-          </p>
-          <p className="font-body text-sm text-charcoal-soft mb-4">
-            Create your first collection to curate listings for the public site.
-          </p>
+      <PageHeader
+        title="Collections"
+        sub="Manage curated listing collections visible on the public site."
+        actions={
           <Link
             href="/admin/collections/new"
-            className="inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors"
+            className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors shrink-0 ${ADMIN_PRIMARY}`}
           >
             <Plus className="size-3.5" aria-hidden="true" />
             New Collection
           </Link>
-        </div>
+        }
+      />
+
+      {items.length === 0 ? (
+        <AdminEmpty
+          title="No Collections Yet"
+          plainTitle="No Collections Yet"
+          plainBody="font-body text-sm text-charcoal-soft mb-4"
+          plain="Create your first collection to curate listings for the public site."
+          body="Create your first collection to curate listings for the public site."
+          actions={
+            <Link
+              href="/admin/collections/new"
+              className={`inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors ${ADMIN_PRIMARY}`}
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
+              New Collection
+            </Link>
+          }
+        />
       ) : (
-        <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-charcoal/10 bg-[#f9f9fb]">
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                  Title
-                </th>
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide hidden md:table-cell">
-                  Slug
-                </th>
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide hidden lg:table-cell">
-                  Listings
-                </th>
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                  Status
-                </th>
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide hidden md:table-cell">
-                  Created
-                </th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-charcoal/5">
-              {items.map((c) => (
-                <tr key={c.id} className="hover:bg-[#f9f9fb] transition-colors">
-                  <td className="px-4 py-3">
-                    <p className="font-subhead text-sm font-semibold text-brand-black">{c.title}</p>
-                  </td>
-                  <td className="px-4 py-3 hidden md:table-cell">
-                    <span className="font-body text-xs text-charcoal-soft">{c.slug}</span>
-                  </td>
-                  <td className="px-4 py-3 hidden lg:table-cell">
-                    <span className="font-body text-xs text-charcoal-soft">
-                      {countMap[c.id] ?? 0}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-subhead font-semibold ${
-                        c.is_active
-                          ? 'bg-green-50 text-green-700'
-                          : 'bg-charcoal/5 text-charcoal-soft'
-                      }`}
-                    >
-                      {c.is_active ? 'Active' : 'Inactive'}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 hidden md:table-cell">
-                    <span className="font-body text-xs text-charcoal-soft">
-                      {formatDate(c.created_at)}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <Link
-                      href={`/admin/collections/${c.id}/edit`}
-                      className="font-subhead text-xs font-semibold text-amber hover:text-light-gold"
-                    >
-                      Edit →
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AdminTable
+          caption={'All Collections'}
+          rows={items}
+          rowKey={(c) => c.id}
+          columns={[
+            {
+              key: 'title',
+              head: 'Title',
+              rowHeader: true,
+              cell: (c) => <p className={CELL.name}>{c.title}</p>,
+            },
+            {
+              key: 'slug',
+              head: 'Slug',
+              hideBelow: 'md',
+              cell: (c) => <span className={CELL.text}>{c.slug}</span>,
+            },
+            {
+              key: 'listings',
+              head: 'Listings',
+              hideBelow: 'lg',
+              cell: (c) => <span className={CELL.text}>{countMap[c.id] ?? 0}</span>,
+            },
+            {
+              key: 'status',
+              head: 'Status',
+              cell: (c) => (
+                <StatusPill
+                  status={c.is_active ? 'active' : 'inactive'}
+                  plain={CHIP(c.is_active)}
+                />
+              ),
+            },
+            {
+              key: 'created',
+              head: 'Created',
+              hideBelow: 'md',
+              cell: (c) => <span className={CELL.text}>{formatDate(c.created_at)}</span>,
+            },
+          ]}
+          action={{
+            head: 'Edit',
+            cell: (c) => (
+              <Link href={`/admin/collections/${c.id}/edit`} className={CELL.link}>
+                Edit →
+              </Link>
+            ),
+          }}
+        />
       )}
     </div>
   )

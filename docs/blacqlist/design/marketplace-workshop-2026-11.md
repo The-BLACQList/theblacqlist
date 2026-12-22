@@ -1,7 +1,7 @@
-# Shop workshop, rounds 1 to 7
+# Shop workshop, rounds 1 to 8
 
 **Audience:** the founder and whoever builds Shop next.
-**Last updated:** 2026-12-11 (round 7 picks: Shop home and storefront)
+**Last updated:** 2026-12-18 (round 8 pick: Shop home B, Mapped; the 12-15 pick recorded)
 **Canvas:** https://claude.ai/artifact/9ypmE6xcUjGU8miaVxWJBk (Version 46, private to the founder until shared)
 
 The founder's brief, 2026-11-07: Shop should be as easy and as wide as Amazon. Cue matches a shopping list to Black-owned options. Shoppers see the Black-owned brands on the shelves of the stores they already use. The goal is to be "your first shop for easy black owned shopping."
@@ -65,7 +65,7 @@ How E plays out by product type:
 | Seller item (a Growth or Premium storefront product) | From [$34.00] · Add to my list · See where to buy | **Online** | The seller's shop · price · **Buy** opens their site · Future · Add to cart |
 | Directory item (a brand we don't sell for) | Price range from the brand · Add to my list · See where to buy | **Your stores**, or Online if the shopper hasn't picked stores | The nearest picked store that carries it |
 
-## Rounds 3 to 7
+## Rounds 3 to 8
 
 **Round 3, one cart.** `[Decision — founder, 2026-11-18]`, relayed by Ops.
 - Picks: R3-1 buy box **B**, R3-2 cart **B**, R3-5 seller onboarding **A**.
@@ -90,6 +90,57 @@ What it changes:
 - **Ticket 215** builds R7-1 B instead of S1 B's search-first layout with a side tray. Its amendment line says so.
 - **The storefront** has no ticket yet. R7-2 is the design for it when the page tickets (215 to 219) are written up for build.
 - The "On Your List and Here" row reads the working list from 215 and the matches from 218. Unmatched items are still not stored (Q3).
+
+**Shopper redesign, 12-15: C with B.** `[Decision — founder, 2026-12-15]` "mix of b and c". Recorded here on 2026-12-18; it was only in the build notes before.
+- Three directions were drawn: A Editorial Market, B Smart Store, C Neighbourhood Market. Board: https://claude.ai/artifact/ND8mmampGZQsxgv3Ah4Vj6 (private).
+- **Picked:** C as the base (My Stores and Near You up front, a map strip, Makers by City), with B's utility (search first, dense grids, Ships By lines, sale prices, sticky filters, the buy box).
+- **Not picked:** A's editorial warmth, so no big photo heroes or gift guides. Round 8 lifts this, because the founder now asks for big photos.
+- **Built on staging/shop as Track 3:** 3a one product card and Shop search #581, 3b Fresh Near You, department tiles, New in the Shop, the Shop Near You map strip and Makers by City #583, 3c product page #585 and storefront #586, 3d Save Products #588.
+- Fresh food: "Fresh Near You" points to directory farms, grocers and markets, because sellers can't sell it fresh (founder 2026-12-16).
+
+**Round 8, Shop home again.** `[Decision — founder, 2026-12-18]` "Let's do a visual workshop of the shop page again. It's still not quite right. Not as engaging as other similar platforms."
+- **What felt wrong** (the founder ticked all four): feels flat or static, too few big photos, wrong order (the list box before any products), feels thin or empty.
+- **Benchmarks:** Amazon and Shop App. Their patterns were described in words; no screenshots of either were used.
+- **Departments:** Creative Studio critiqued the boards and gave the imagery direction. Brand Studio's audit ran inside Software, at the founder's choice, and is credited "Brand Studio audit (run by Software)".
+- **Three directions:** A Shop Feed (shop cards, a For You feed), B Market Aisles (products first, a photo carousel, dense rails, Keep Shopping), C Weekly Market (a Shop of the Week hero, a photo mosaic, the list near the end). Board: https://claude.ai/artifact/WjvubKLpvYLcNF9aCcrQhk (private).
+- **Feedback:** "Something Like B with an area for pasting the list and a version of the map that shows where to find specific products instead of just the locations of the businesses. Workshop this". That became round 8b.
+
+**Round 8b pick: B, Mapped.** `[Decision — founder, 2026-12-18]` "2", results on their own page. Board: https://claude.ai/artifact/CVnDdtcaJBLSkHB4FJ8SBk (Version 7, private).
+
+| Screen | Picked | What it is |
+|---|---|---|
+| Shop home, arrival | **B, Mapped** | A compact **Paste Your List.** card (list box, the Cue mark on an amber Shop My List button, the AI note; no Try chips, see below). Then the owner carousel **Found This Week**: big shop photos with a dark scrim under the words. On desktop the carousel takes 8 of 12 columns, with a priced side list of 3 rows beside it. Then rails, with **Keep Shopping** first for a signed-in shopper. Then **Find It Near You** (below) |
+| Find It Near You | **Products on the map** | "Stocked Near You:" chips name products, not shops. Tapping one fills a **Showing Stores For** strip with that product, then store rows (name, distance, address, the freshness line, Directions, Tell Us It's Not There), then a **Ships to You** row when the shop also sells it in our cart, then the map |
+| List results | **Option 2: their own page** | Shop My List opens `/marketplace/list`, as S2 B already said. A summary line ("5 of 6 Found · 2 Stops Near You · 4 Can Ship to You"), then the groups in this order: **In Your Stores**, **Near You**, **Ships to You**, **We Don't Have These Yet**. The last group shows 2 rows, then "Show N More". Add N to Cart and Save List sit under the summary. On a phone the map comes right after the store groups; on desktop it sits in the right column |
+| One item | **Works like a search** | A single item skips the groups: the product strip, then its stores, then the map |
+| Tap a pin | **Store sheet** | Phone: a bottom sheet with a handle and ×. Desktop: the same content as a floating card on the map. Store name and distance, **Directions** (primary), **Save as Your Store**, "N Items Listed on The BLACQList", then the item rows with prices, and **Add** on seller items |
+
+Not picked: Option 1, results on the home under the paste card. Creative Studio and Software leaned to option 2: it keeps S2 B, matches Search, and gives a saved list its own link and a working Back button.
+
+**Map rules** (Creative Studio asked that these go into the tickets as written):
+- One teardrop per store. No photos, counts or badges on pins. Picked stores filled, others hollow, as the 217 map does today.
+- The selected pin keeps its normal size and gets a name tag. Nothing grows or bounces.
+- Which stores show: "Map rule: your stores first, then the fewest stops nearby." That line sits under the map.
+- "Near 30303 · Change" sits above the map. Change opens the My Stores sheet (214). We never ask for the device location; the map uses the ZIP the shopper typed or the stores they picked.
+- "Stock lists come from the brand and can be out of date." sits under the map.
+- Freshness lines: "Reported by the Brand · Updated {date}", "Older · Not Updated in 3 Months" with a clock, and "A Shopper Said It's Not There · {date}" with a flag. Never "In Stock".
+- Map tints follow Brand Studio. The boards used the Calm Map look (244) with no new mark types.
+- Store names on the boards are made up. Real chain names wait for counsel.
+
+**Settled while drawing it:**
+- **Pick Your Stores (S4 B, the 25th mark on Creative's list):** the one-time sheet stays where 214 and 218 put it, before the first list check for a shopper with no stores. On the home, "Change" on the ZIP line opens the same sheet. No new prompt.
+- **Empty results are the normal case for now.** Staging has 5 approved stock entries at 3 stores, 2 with an address, covering 1 seller item and 1 directory brand. So most grocery lists will land in We Don't Have These Yet. That group says so, offers Suggest a Brand (216's form) and Remove from List, and the page still shows what ships.
+- **No Try chips on the paste card.** The board dropped them in its v4 after Creative's v3 recheck: with today's catalog, starters like "Wash Day" would find almost nothing.
+- **No photo:** a product without a photo shows a "No Photo Yet" card, never a grey box.
+- **Not counted:** unmatched lines are still not stored (Q3). Suggest a Brand is the shopper's own send.
+
+**Flagged, no decision needed yet:** map tints (Brand Studio), amber for the stale and reported status lines on the map and store sheet (Brand Studio to confirm; the R1 to R7 States board already uses amber, with an icon as the non-colour signal), counsel before naming real chains, the Verified pill still in old code, the retired `#FFD867` token (`light-gold`), gold text on light grounds, rights-clear seed photos, a duplicated `product_images` fixture, and whether a seller item may point to another online store.
+
+What it changes:
+- **Ticket 215** (Shop home): R7-1 B's full-width list band becomes the compact Paste Your List card, and products come before the list's right-hand panel. The dark text band, the icon tiles and the Shop Near You drawing (`ShopNearYou`, an illustration with no data) are replaced. Tickets [404](../tickets/404-shop-home-found-this-week.md) and [405](../tickets/405-find-it-near-you.md).
+- **Ticket 217** (product page map): the map component moves out of the product page so the home and the list share it, and it loads on phones too, after the content. Ticket [406](../tickets/406-product-map-and-store-sheet.md).
+- **Ticket 218** (Shop My List): the group order becomes In Your Stores, Near You, Ships to You, We Don't Have These Yet. "Still Open" is renamed, the summary line is rewritten, the not-found group collapses after 2 rows, and the map joins the page. Ticket [407](../tickets/407-list-results-mapped.md).
+- **Unchanged:** the round 7 storefront (R7-2), one cart, Q1 to Q9, and the copy facts below.
 
 ## Questions settled
 
@@ -201,3 +252,9 @@ Tickets 210 to 229 in [../tickets/](../tickets/). Workshop tickets 183 to 192 we
 9. 360, Bring Your Shopify Products. Needs 221 to 223; lands before the pages so sellers can arrive with full stores. Added 2026-12-11.
 10. 215 to 219, the pages and Cue.
 11. 229, the rehearsal and go-live gate.
+
+**Round 8 build order, added 2026-12-18.** Each PR goes to `staging/shop`, in a worktree from `origin/staging/shop`:
+1. [406](../tickets/406-product-map-and-store-sheet.md), the shared product map and store sheet. 405 and 407 use it.
+2. [404](../tickets/404-shop-home-found-this-week.md), the Shop home arrival. Can run beside 406.
+3. [405](../tickets/405-find-it-near-you.md), Find It Near You on the home.
+4. [407](../tickets/407-list-results-mapped.md), list results regrouped with the map.

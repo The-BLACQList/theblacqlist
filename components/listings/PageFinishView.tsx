@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { ArrowRight, Info, Radio } from 'lucide-react'
 import type { FinishData } from '@/lib/listings/finishData'
@@ -41,7 +41,8 @@ import { hiddenContent } from '@/lib/listings/hiddenContent'
 import { offersGrowth } from '@/lib/stripe/downgrade'
 import { PublishSection } from '@/components/dashboard/PublishSection'
 import { SaveLabelProvider } from '@/components/dashboard/SaveLabel'
-import { StrengthMeter, itemLabel } from './finish/StrengthMeter'
+import { StrengthMeter, goToSection, itemLabel } from './finish/StrengthMeter'
+import { FoundServices } from './finish/FoundServices'
 import { GoogleCard } from './finish/GoogleCard'
 import { FinishSubmit } from './finish/FinishSubmit'
 import { ProfileSaveProvider, SaveBar } from './finish/ProfileSave'
@@ -54,8 +55,12 @@ import { MoreBelow } from './finish/MoreBelow'
 import { ImportSheet, SiteImportBar, type ImportSaved, type ImportSheetState } from './finish/SiteImport'
 import { closeFillCard, FillCard, importDoors, useFillCardOpen } from './finish/FillCard'
 import type { ImportTrigger } from '@/lib/analytics/siteImport'
-import { photoRoom, previewContact, type ImportCard, type PageNow } from '@/lib/import/ownerImport'
-import { MAX_PHOTO_CANDIDATES } from '@/lib/import/limits'
+import { faqRoom, photoRoom, previewContact, type ImportCard, type PageNow } from '@/lib/import/ownerImport'
+import type { ChecklistArgs } from '@/lib/import/importMeter'
+import { placeAndButtons } from '@/lib/listings/meterFacts'
+import { MAX_MERGED_PHOTO_CANDIDATES } from '@/lib/import/limits'
+import { heldAddable, type HeldAllowance, type HeldRow } from '@/lib/import/held'
+import { KeptFromSite } from './finish/KeptFromSite'
 import type { WeeklyHours } from '@/types'
 import { HappeningNowCard } from '@/components/dashboard/HappeningNowCard'
 import type { OwnerPost } from '@/lib/listings/happeningNow'
@@ -73,9 +78,21 @@ import {
   SCROLL_ORDER,
   TAB_SECTIONS,
   tabForAnchor,
+  isEditTab,
   visibleTabs,
   type EditTabId,
 } from '@/lib/listings/editTabs'
+import { comesWith, nextSection, nextUp, tileStatus, tilePeek, type PeekInput } from '@/lib/listings/sectionTiles'
+import { parseWeeklyHours } from '@/lib/listings/hours'
+import {
+  NextUpButton,
+  SectionBar,
+  SectionHeading,
+  SectionOverview,
+  sectionPanelId,
+  tileId,
+  type TileInfo,
+} from './finish/SectionTiles'
 
 // The side-by-side finish view: every section of a business page on the left,
 // the page itself on the right. One component for both mounts (tickets 126 and
@@ -123,8 +140,16 @@ interface Props {
    * (flag `fillFromSite` on; on a new page, only when step 0 wasn't used).
    */
   fillCard?: boolean
+  /** Ticket 401, FEATURE_IMPORT_FULL_FILL: the Services card reads the page's website for services. */
+  findServices?: boolean
   /** Open the import sheet on load (`?fill=1`, the claim email's link). Edit mode only. */
   openImport?: boolean
+  /** Ticket 399, FEATURE_IMPORT_FULL_FILL: what the import kept for after an upgrade. Edit mode only. */
+  heldFinds?: HeldRow[]
+  /** Ticket 395, FEATURE_EDIT_SECTION_TILES: tiles and one section at a time, instead of tabs. Edit mode only. */
+  sectionTiles?: boolean
+  /** The section to open first (`?section=`, or the old `?tab=`). Null shows the tiles. */
+  initialSection?: EditTabId | null
 }
 
 // Which section shows each draft card's field, and that field's draft key.
@@ -160,13 +185,31 @@ const LAYOUT = {
   },
 } as const
 
-type Mounts = { basics: number; about: number; google: number; contact: number; hours: number; social: number }
+type Mounts = Record<ImportCard, number>
+
+const NO_MOUNTS: Mounts = {
+  basics: 0,
+  about: 0,
+  google: 0,
+  contact: 0,
+  hours: 0,
+  social: 0,
+  // Ticket 398: the cards the full-fill import also saves to.
+  facts: 0,
+  'main-button': 0,
+  services: 0,
+  faq: 0,
+  photos: 0,
+}
 
 function bumpCards(m: Mounts, cards: readonly ImportCard[]): Mounts {
   const next = { ...m }
   for (const c of cards) next[c] += 1
   return next
 }
+
+// Ticket 395: nothing to subscribe to; only server versus client matters.
+const noSubscribe = () => () => {}
 
 function Anchor({ id, children }: { id: string; children: React.ReactNode }) {
   return (
@@ -193,7 +236,11 @@ export function PageFinishView({
   whereSold,
   pageLook,
   fillCard = false,
+  findServices = false,
   openImport = false,
+  heldFinds = [],
+  sectionTiles = false,
+  initialSection = null,
 }: Props) {
   const d = data.details
   const fromProps: Draft = {
@@ -210,7 +257,9 @@ export function PageFinishView({
   >({})
   // The sections read their props once, so a saved draft card remounts the
   // section that shows it.
-  const [mounts, setMounts] = useState<Mounts>({ basics: 0, about: 0, google: 0, contact: 0, hours: 0, social: 0 })
+  const [mounts, setMounts] = useState<Mounts>(NO_MOUNTS)
+  // Ticket 401: found services waiting to be added, for the meter's hint.
+  const [waitingServices, setWaitingServices] = useState(0)
   const saved = { ...fromProps }
   for (const key of Object.keys(applied) as (keyof Draft)[]) {
     const a = applied[key]
@@ -250,14 +299,22 @@ export function PageFinishView({
       setMounts((m) => bumpCards(m, importWaiting))
       // The remounted Basics card starts from what is saved, tagline included.
       if (importWaiting.includes('basics')) setDraft((cur) => ({ ...cur, tagline: saved.tagline }))
+      // Ticket 398: and the Google card from the saved search title and description.
+      if (importWaiting.includes('google')) {
+        setDraft((cur) => ({ ...cur, meta_title: saved.meta_title, meta_description: saved.meta_description }))
+      }
       setImportWaiting([])
     }
   }
 
-  function onImported({ cards, name, description }: ImportSaved) {
+  function onImported({ cards, name, description, tagline, metaTitle, metaDescription }: ImportSaved) {
     const values: Partial<Draft> = {}
     if (name !== undefined) values.name = name
     if (description !== undefined) values.description = description
+    // Ticket 398: the drafted tagline and search lines bridge the same way.
+    if (tagline !== undefined) values.tagline = tagline
+    if (metaTitle !== undefined) values.meta_title = metaTitle
+    if (metaDescription !== undefined) values.meta_description = metaDescription
     setApplied((cur) => {
       const next = { ...cur }
       for (const [k, v] of Object.entries(values) as [keyof Draft, string][]) {
@@ -320,7 +377,7 @@ export function PageFinishView({
         }) ?? undefined)
       : undefined
 
-  const checklist = computePageChecklist(
+  const checklistArgs: ChecklistArgs = [
     {
       tagline: draft.tagline || null,
       meta_title: draft.meta_title || null,
@@ -334,8 +391,25 @@ export function PageFinishView({
     data.services.length,
     data.hoursCount,
     tier ?? undefined,
-    data.entityType === 'creator' ? creatorChecklistFacts(data) : null
-  )
+    data.entityType === 'creator' ? creatorChecklistFacts(data) : null,
+    // Ticket 403: the area served counts only where its card is (the location card below).
+    placeAndButtons(data, mode === 'edit' && !!whereSold),
+  ]
+  const checklist = computePageChecklist(...checklistArgs)
+  // Ticket 401: the meter counts services once added; until then its hint points at the found ones.
+  const meterChecklist =
+    waitingServices > 0
+      ? {
+          ...checklist,
+          items: checklist.items.map((i) =>
+            i.id === 'service' && !i.passed
+              ? { ...i, hint: `We found ${waitingServices} on your site. Add them in one tap.` }
+              : i
+          ),
+        }
+      : checklist
+  // Ticket 401: only a page with a website and no services yet.
+  const findOnSite = findServices && data.services.length === 0 && !!d?.website_url?.trim()
   const missing = checklist.items.filter((i) => !i.passed).map((i) => itemLabel(i.id, i.label))
 
   const ctaLabel = d?.cta_type ? getCtaLabel(d.cta_type as CTAType, d.cta_label_override) : null
@@ -393,6 +467,21 @@ export function PageFinishView({
       youtube: d?.social_youtube ?? null,
     },
     locationLabel: data.locationLabel,
+    // Ticket 398: what the full-fill rows compare against.
+    tagline: saved.tagline || null,
+    foundedYear: d?.founded_year ?? null,
+    priceRange: d?.price_range ?? null,
+    metaTitle: saved.meta_title || null,
+    metaDescription: saved.meta_description || null,
+    ctaType: d?.cta_type ?? null,
+    ctaUrl: d?.cta_url ?? null,
+    hasLogo: data.logoPath !== null,
+    serviceNames: data.services.map((s) => s.name),
+    faqQuestions: data.faqs.map((f) => f.question),
+    // Ticket 402.
+    categoryId: data.categoryId ?? null,
+    categoryName: data.categoryName,
+    categoryNeedsMove: data.categoryNeedsMove ?? false,
   }
 
   // What the edit page's preview adds below About (part C feedback): the
@@ -408,6 +497,20 @@ export function PageFinishView({
           contact: previewContact(importNow, data.entityType !== 'creator'),
         }
       : {}
+
+  const heldAllowance: HeldAllowance = {
+    socialsAllowed: socialLinksAllowed(tier, data.entityType),
+    faqRoom: faqRoom(faqLimit(tier), data.faqs.length),
+    photoRoom: photoRoom(
+      photoLimit(tier),
+      data.media.length,
+      heldFinds.filter((h) => h.kind === 'photo').length
+    ),
+    aboutLimit: descriptionCharLimit(tier),
+    description: importNow.description,
+    socials: importNow.socials,
+    faqQuestions: importNow.faqQuestions ?? [],
+  }
 
   const helpReady = writingHelp?.allowance.state === 'ready'
   const initial = writingHelp?.initial ?? {}
@@ -426,12 +529,97 @@ export function PageFinishView({
     const top = tabsTopRef.current
     if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' })
   }
-  // Opens the tab a card is in, before the strength meter or a failed save
-  // moves focus there. flushSync, so the card is visible by the next line.
-  const showSection = useCallback((anchorId: string) => {
-    const next = tabForAnchor(anchorId)
-    if (next) flushSync(() => setTab(next))
+
+  // Ticket 395: section tiles instead of tabs. Null shows the tiles. Opening a
+  // section from the tiles adds a history entry, so Back returns to them.
+  const tiles = mode === 'edit' && sectionTiles
+  const [section, setSectionState] = useState<EditTabId | null>(initialSection)
+  // The open section for handlers, ahead of the next render.
+  const sectionRef = useRef<EditTabId | null>(initialSection)
+  const setSection = useCallback((next: EditTabId | null) => {
+    sectionRef.current = next
+    setSectionState(next)
   }, [])
+  // True while the address's entry is one this page pushed (a tile tap).
+  const pushedRef = useRef(false)
+  // After a section opens or closes: focus its heading, or the tile it came from.
+  const focusAfter = useRef<{ heading: EditTabId } | { tile: EditTabId } | null>(null)
+
+  const writeSection = useCallback((next: EditTabId | null) => {
+    const url = new URL(window.location.href)
+    if (next) url.searchParams.set('section', next)
+    else url.searchParams.delete('section')
+    url.searchParams.delete('tab')
+    url.hash = ''
+    if (next && sectionRef.current === null) {
+      window.history.pushState(window.history.state, '', url)
+      pushedRef.current = true
+    } else {
+      window.history.replaceState(window.history.state, '', url)
+    }
+  }, [])
+
+  function openSection(next: EditTabId) {
+    writeSection(next)
+    focusAfter.current = { heading: next }
+    setSection(next)
+    const top = tabsTopRef.current
+    if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' })
+  }
+
+  function showAllSections() {
+    const from = sectionRef.current
+    if (from) focusAfter.current = { tile: from }
+    if (pushedRef.current) {
+      // Back to the tiles' own entry; popstate shows them.
+      window.history.back()
+      return
+    }
+    writeSection(null)
+    setSection(null)
+    const top = tabsTopRef.current
+    if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: 'start' })
+  }
+
+  useEffect(() => {
+    const f = focusAfter.current
+    if (!f) return
+    focusAfter.current = null
+    const el =
+      'heading' in f
+        ? document.getElementById(`${sectionPanelId(f.heading)}-title`)
+        : document.getElementById(tileId(f.tile))
+    el?.focus({ preventScroll: true })
+  }, [section])
+
+  // Back and Forward move between the tiles and a section.
+  useEffect(() => {
+    if (!tiles) return
+    function onPop() {
+      pushedRef.current = false
+      const param = new URL(window.location.href).searchParams.get('section')
+      const next = isEditTab(param) ? param : null
+      const from = sectionRef.current
+      if (next === null && from) focusAfter.current = { tile: from }
+      setSection(next)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [tiles, setSection])
+
+  // Opens the tab (or section) a card is in, before the strength meter or a
+  // failed save moves focus there. flushSync, so the card is visible by the next line.
+  const showSection = useCallback(
+    (anchorId: string) => {
+      const next = tabForAnchor(anchorId)
+      if (!next) return
+      if (tiles) {
+        if (sectionRef.current !== next) writeSection(next)
+        flushSync(() => setSection(next))
+      } else flushSync(() => setTab(next))
+    },
+    [tiles, writeSection, setSection]
+  )
   // A link to a card (`/edit#hours`) opens its tab. The server can't see the
   // hash, so this runs once the page is up, and again if the hash changes.
   useEffect(() => {
@@ -440,7 +628,8 @@ export function PageFinishView({
       const id = window.location.hash.slice(1)
       const next = tabForAnchor(id)
       if (!next) return
-      setTab(next)
+      if (tiles) setSection(next)
+      else setTab(next)
       requestAnimationFrame(() =>
         requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }))
       )
@@ -448,7 +637,7 @@ export function PageFinishView({
     openFromHash()
     window.addEventListener('hashchange', openFromHash)
     return () => window.removeEventListener('hashchange', openFromHash)
-  }, [mode])
+  }, [mode, tiles, setSection])
   const reveal = mode === 'edit' ? showSection : undefined
 
   // Every card, by anchor id. A new page shows them in one scroll; the edit
@@ -515,6 +704,7 @@ export function PageFinishView({
     facts:
       data.entityType !== 'creator' ? (
         <FactsSection
+          key={`facts-${mounts.facts}`}
           listingId={data.id}
           foundedYear={d?.founded_year ?? null}
           priceRange={d?.price_range ?? null}
@@ -540,6 +730,7 @@ export function PageFinishView({
       ) : null,
     photos: (
       <MediaGrid
+        key={`photos-${mounts.photos}`}
         media={data.media}
         supabaseStorageUrl={storageUrl}
         listingId={data.id}
@@ -563,6 +754,7 @@ export function PageFinishView({
     ),
     'main-button': (
       <CtaSection
+        key={`main-button-${mounts['main-button']}`}
         listingId={data.id}
         ctaType={d?.cta_type ?? null}
         ctaUrl={d?.cta_url ?? null}
@@ -578,19 +770,30 @@ export function PageFinishView({
       />
     ),
     services: (
-      <div className="flex flex-col gap-4">
+      <div key={`services-${mounts.services}`} className="flex flex-col gap-4">
         <div className="rounded-xl border border-charcoal/10 bg-white">
-          <div className="border-b border-charcoal/8 px-5 py-4">
+          <div className={findOnSite ? 'px-5 py-4' : 'border-b border-charcoal/8 px-5 py-4'}>
             <h2 className="font-headline text-base text-brand-black">Services and Offerings</h2>
             <p className="mt-0.5 font-body text-xs text-charcoal-soft">
               What you offer: services, products, or classes.
             </p>
           </div>
-          <div className="px-5 py-4">
-            <OfferingsList services={data.services} listingId={data.id} aiHelp={offeringHelp} />
-          </div>
+          {!findOnSite && (
+            <div className="px-5 py-4">
+              <OfferingsList services={data.services} listingId={data.id} aiHelp={offeringHelp} />
+            </div>
+          )}
         </div>
-        <AddOfferingForm listingId={data.id} aiHelp={offeringHelp} />
+        {findOnSite && d?.website_url ? (
+          <FoundServices
+            listingId={data.id}
+            websiteUrl={d.website_url}
+            form={<AddOfferingForm listingId={data.id} aiHelp={offeringHelp} />}
+            onWaiting={setWaitingServices}
+          />
+        ) : (
+          <AddOfferingForm listingId={data.id} aiHelp={offeringHelp} />
+        )}
       </div>
     ),
     role:
@@ -653,6 +856,7 @@ export function PageFinishView({
     links: <LinksSection listingId={data.id} links={data.links} />,
     faq: (
       <FaqSection
+        key={`faq-${mounts.faq}`}
         listingId={data.id}
         faqs={data.faqs}
         limit={faqLimit(tier)}
@@ -693,8 +897,73 @@ export function PageFinishView({
   const shownTabs = visibleTabs((id) => Boolean(sections[id]))
   const openTab = shownTabs.some((t) => t.id === tab) ? tab : DEFAULT_TAB
 
-  const body =
-    mode === 'edit' ? (
+  // Ticket 395: what each tile shows. Today's hours read the viewer's clock,
+  // so they wait until the page is up (the server's day may differ).
+  const mounted = useSyncExternalStore(noSubscribe, () => true, () => false)
+  const shownPhotos = data.media.filter((m) => m.is_approved === true && !hidden.hiddenIds.has(m.id))
+  const peekInput: PeekInput = {
+    name: draft.name || data.name,
+    tagline: draft.tagline || null,
+    phone: d?.phone ?? null,
+    mainButton: ctaLabel,
+    hours: mounted && data.entityType !== 'creator' ? parseWeeklyHours(d?.hours) : null,
+    photoUrls: shownPhotos.slice(0, 3).map((m) => `${storageUrl}/listing-media/${m.file_path}`),
+    photoCount: shownPhotos.length,
+    serviceCount: data.services.length,
+    address: d?.address_line_1 ?? null,
+    city: data.locationLabel,
+    socialCount: Object.values(importNow.socials).filter((v) => v?.trim()).length,
+    linkCount: data.links.length,
+    faqCount: data.faqs.length,
+  }
+  const faqCap = faqLimit(tier)
+  const planFor = tiles
+    ? comesWith({
+        socialsLocked: !socialLinksAllowed(tier, data.entityType),
+        socialsPlan: starterOffer,
+        photosFull: photoCap !== null && data.media.length >= photoCap,
+        faqsFull: faqCap !== null && data.faqs.length >= faqCap,
+        morePlan: moreOffer,
+        heldWaiting: heldAddable(heldFinds, heldAllowance).waiting.map((h) => h.kind),
+      })
+    : {}
+  const tileInfos: TileInfo[] = shownTabs.map((t) => ({
+    tab: t,
+    status: tileStatus(t.id, checklist.items),
+    peek: tilePeek(t.id, peekInput),
+    plan: planFor[t.id],
+  }))
+  const openSectionId = section && shownTabs.some((t) => t.id === section) ? section : null
+  const upNext = tiles ? nextUp(checklist.items, shownTabs) : null
+
+  const body = tiles ? (
+    <div ref={tabsTopRef} className="flex scroll-mt-16 flex-col gap-6 md:scroll-mt-20">
+      {openSectionId === null && <SectionOverview tiles={tileInfos} onOpen={openSection} />}
+      {shownTabs.map((t) => {
+        const after = nextSection(t.id, shownTabs)
+        const titleId = `${sectionPanelId(t.id)}-title`
+        return (
+          // Every section stays mounted, so edits in a closed one are kept and
+          // "Save all" still finds them.
+          <section
+            key={t.id}
+            id={sectionPanelId(t.id)}
+            aria-labelledby={titleId}
+            hidden={t.id !== openSectionId}
+            className="flex flex-col gap-6"
+          >
+            <div className="flex flex-col gap-3">
+              <SectionBar next={after} onAll={showAllSections} onNext={openSection} />
+              <SectionHeading id={titleId} label={t.label} />
+            </div>
+            {cards(TAB_SECTIONS[t.id])}
+            <SectionBar next={after} onAll={showAllSections} onNext={openSection} />
+          </section>
+        )
+      })}
+      <MoreBelow watch={openSectionId} />
+    </div>
+  ) : mode === 'edit' ? (
       <div ref={tabsTopRef} className="flex scroll-mt-16 flex-col gap-6 md:scroll-mt-20">
         <EditTabs active={openTab} onSelect={selectTab} tabs={shownTabs} />
         {shownTabs.map((t) => (
@@ -717,7 +986,7 @@ export function PageFinishView({
                     const next = nextTab(t.id, shownTabs)
                     if (next) selectTab(next.id)
                   }}
-                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-charcoal/20 bg-white px-4 font-subhead text-sm font-semibold text-brand-black hover:bg-charcoal/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60"
+                  className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-charcoal/20 bg-white px-4 font-subhead text-sm font-semibold text-brand-black hover:bg-charcoal/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 look-new:h-11"
                 >
                   Next: {nextTab(t.id, shownTabs)?.label}
                   <ArrowRight className="size-4" aria-hidden="true" />
@@ -734,7 +1003,6 @@ export function PageFinishView({
         <MoreBelow />
       </>
     )
-
 
   const view = (
     <SaveLabelProvider live={isLive}>
@@ -753,7 +1021,7 @@ export function PageFinishView({
             {warning === 'request' && (
               <div
                 role="status"
-                className="flex gap-3 rounded-xl border border-amber-gold/40 bg-amber-gold/10 px-4 py-3"
+                className="flex gap-3 rounded-xl border border-amber-gold/40 bg-amber-gold/10 px-4 py-3 look-new:bg-[#ECEBEF] look-new:border-[#85838A]"
               >
                 <Info className="mt-0.5 size-4 shrink-0 text-amber" aria-hidden="true" />
                 <p className="font-body text-sm leading-relaxed text-brand-black">
@@ -783,7 +1051,25 @@ export function PageFinishView({
               />
             )}
 
-            <StrengthMeter checklist={checklist} showSection={reveal} />
+            <StrengthMeter checklist={meterChecklist} showSection={reveal} />
+
+            {upNext && (
+              <NextUpButton
+                label={itemLabel(upNext.item.id, upNext.item.label)}
+                onGo={() => goToSection(upNext.item.id, reveal)}
+              />
+            )}
+
+            {mode === 'edit' && heldFinds.length > 0 && (
+              <KeptFromSite
+                listingId={data.id}
+                held={heldFinds}
+                allowance={heldAllowance}
+                upgradeTo={moreOffer}
+                hasCover={data.coverImagePath !== null}
+                onSaved={onImported}
+              />
+            )}
 
             {onboardingDrafts && (
               <OnboardingDrafts
@@ -812,9 +1098,16 @@ export function PageFinishView({
                   aboutLimit: descriptionCharLimit(tier),
                   socialsAllowed: socialLinksAllowed(tier, data.entityType),
                   hasHours: data.entityType !== 'creator',
+                  // Ticket 398.
+                  hasFacts: data.entityType !== 'creator',
+                  faqRoom: faqRoom(faqLimit(tier), data.faqs.length),
+                  faqNone: faqLimit(tier) === 0,
+                  // Ticket 402.
+                  hasCategory: data.entityType !== 'creator',
                 }}
+                meterArgs={checklistArgs}
                 hasCover={data.coverImagePath !== null}
-                photoRoom={photoRoom(photoLimit(tier), data.media.length, MAX_PHOTO_CANDIDATES)}
+                photoRoom={photoRoom(photoLimit(tier), data.media.length, MAX_MERGED_PHOTO_CANDIDATES)}
                 photoPlan={{
                   limit: photoLimit(tier),
                   upgradeTo: moreOffer,

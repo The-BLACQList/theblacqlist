@@ -28,7 +28,7 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
-import { TuneChips } from '@/components/account/forYou/TuneChips'
+import { TuneChips, interestSummary } from '@/components/account/forYou/TuneChips'
 import { TUNE_UNTIL } from '@/lib/account/picks'
 import { setInterestsAction } from '@/lib/actions/account/setInterests'
 import { ONBOARDING_INTERESTS, toggleInterest } from '@/lib/onboarding/interests'
@@ -90,11 +90,34 @@ describe('TuneChips', () => {
     expect(html).not.toContain('See Your New Picks')
   })
 
-  it('offers the new picks once three are on', () => {
+  // 433: a member who arrives with 3 or more sees one Your Interests row
+  // with Change; the chips open from it. See Your New Picks waits for a tap.
+  it('shows a Your Interests row with Change once three are on', () => {
     const html = renderToStaticMarkup(
       createElement(TuneChips, { initial: ['technology', 'food-dining', 'retail-gifts'] })
     )
-    expect(html).toContain('See Your New Picks')
+    expect(html).toContain('Your Interests')
+    expect(html).toContain('Technology, Food &amp; Dining +1')
+    expect(html).toMatch(/<button[^>]*aria-expanded="false"[^>]*>Change/)
+    expect(html).not.toContain('aria-pressed=')
+    expect(html).not.toContain('See Your New Picks')
+    expect(html).not.toContain('Tune Your Picks')
+  })
+
+  it('sums up four or more as the first two and how many more', () => {
+    expect(interestSummary(['food-dining', 'beauty-grooming', 'technology', 'retail-gifts'])).toBe(
+      'Food & Dining, Beauty & Grooming +2'
+    )
+    expect(interestSummary(['technology', 'food-dining'])).toBe('Technology, Food & Dining')
+    expect(interestSummary([])).toBe('None Picked Yet')
+  })
+
+  it('stays open past three and counts on, opens from Change, and Done closes it', () => {
+    const src = readFileSync(path.resolve(__dirname, '..', 'components/account/forYou/TuneChips.tsx'), 'utf8')
+    expect(src).toContain('useState(initial.length < TUNE_UNTIL)')
+    expect(src).toContain('`${picked.length} Picked`')
+    expect(src).toMatch(/aria-controls="tune-chips"[\s\S]*setOpen\(false\)/)
+    expect(src).toContain('<ul id="tune-chips"')
   })
 
   it('shows until 3, the founder’s number', () => {
@@ -106,13 +129,14 @@ describe('on the page', () => {
   const src = readFileSync(path.resolve(__dirname, '..', 'app/account/(overview)/page.tsx'), 'utf8')
   const forYouReturn = src.slice(src.indexOf('if (forYou) {'), src.indexOf('if (memberHome) {'))
 
-  it('sits right under the picks, only while the member has fewer than 3 interests', () => {
+  it('sits right under the picks at every count, so a save never unmounts it (433)', () => {
     // 389: the For You page moved into ForYouHome; Tune still sits right under the picks.
     const home = readFileSync(path.resolve(__dirname, '..', 'components/account/forYou/ForYouHome.tsx'), 'utf8')
     expect(forYouReturn).toContain('<ForYouHome')
     expect(home).toMatch(
-      /<PicksIsland[^\n]*\n\s*<\/Suspense>\n\s*<\/div>\n\s*\{interests\.length < TUNE_UNTIL && \(\s*<div id="tune-picks"[^>]*>\s*<TuneChips initial=\{interests\} \/>/
+      /<PicksIsland[^\n]*\n\s*<\/Suspense>\n\s*<\/div>\n\s*<div id="tune-picks"[^>]*>\s*<TuneChips initial=\{interests\} \/>/
     )
+    expect(home).not.toMatch(/interests\.length < TUNE_UNTIL/)
     expect(src).not.toMatch(/memberHome\) \{[\s\S]*<TuneChips/)
   })
 })

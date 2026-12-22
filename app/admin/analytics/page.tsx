@@ -1,6 +1,10 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
+import { AdminEmpty, AdminTable } from '@/components/admin/AdminKit'
+import { CELL, NOTE, PANEL, SECTION, STAT } from '@/components/admin/adminClasses'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { StatusPill, type StatusKind } from '@/components/signed-in/kit/StatusPill'
 import { requireAdmin } from '@/lib/admin/guard'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/server'
@@ -68,15 +72,26 @@ function buildPublishedWeeklyBuckets(
 
 function StatCard({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
-    <div className="rounded-xl border border-charcoal/10 bg-white px-5 py-4">
-      <p className="font-body text-xs text-charcoal-soft">{label}</p>
-      <p className="font-headline text-2xl text-brand-black mt-1">{value}</p>
-      {sub && <p className="font-body text-[11px] text-charcoal-faint mt-0.5">{sub}</p>}
+    <div className={`${PANEL} px-5 py-4`}>
+      <p className={STAT.label}>{label}</p>
+      <p className={STAT.value}>{value}</p>
+      {sub && <p className={STAT.sub}>{sub}</p>}
     </div>
   )
 }
 
-function TrendBar({ count, max, label }: { count: number; max: number; label: string }) {
+function TrendBar({
+  count,
+  max,
+  label,
+  named,
+}: {
+  count: number
+  max: number
+  label: string
+  /** The new look writes every fourth date, at a size people can read. */
+  named: boolean
+}) {
   const pct = max > 0 ? Math.round((count / max) * 100) : 0
   return (
     <div className="flex flex-col items-center gap-1 flex-1 min-w-0" title={`${label}: ${count}`}>
@@ -86,7 +101,7 @@ function TrendBar({ count, max, label }: { count: number; max: number; label: st
           style={{ height: `${Math.max(pct, count > 0 ? 4 : 0)}%` }}
         />
       </div>
-      <span className="font-body text-[9px] text-charcoal-faint truncate w-full text-center">
+      <span className={`font-body text-[9px] text-charcoal-faint truncate w-full text-center look-new:flex look-new:justify-center look-new:overflow-visible look-new:whitespace-nowrap look-new:font-subhead look-new:text-xs look-new:text-charcoal ${named ? '' : 'look-new:invisible'}`}>
         {label}
       </span>
     </div>
@@ -95,13 +110,31 @@ function TrendBar({ count, max, label }: { count: number; max: number; label: st
 
 function SectionHeading({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide mb-3">
+    <h2 className={`${SECTION} mb-3`}>
       {children}
     </h2>
   )
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
+
+const PLAIN_TABLE = {
+  head: 'px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide',
+  cell: 'px-4 py-2.5',
+  row: 'hover:bg-[#f9f9fb]',
+}
+const PLAIN_EMPTY = 'rounded-xl border border-charcoal/10 bg-white overflow-hidden'
+const PLAIN_NO_RUNS = 'No aggregation runs yet. Run SELECT aggregate_entity_analytics() in the SQL editor.'
+const RANK = 'font-body text-xs text-charcoal-faint look-new:text-sm look-new:text-charcoal'
+const NUMBER =
+  'font-body text-sm text-charcoal-soft look-new:font-subhead look-new:tabular-nums look-new:text-charcoal'
+const QUERY =
+  'font-subhead text-sm text-brand-black look-new:break-words look-new:text-ink look-new:max-md:text-base'
+const JOB_KIND: Record<string, StatusKind> = { success: 'done', failed: 'no' }
+const JOB_CHIP: Record<string, string> = {
+  success: 'bg-green-50 text-green-700 border border-green-200',
+  failed: 'bg-red-50 text-red-700 border border-red-200',
+}
 
 export default async function AdminAnalyticsPage() {
   await requireAdmin()
@@ -244,12 +277,7 @@ export default async function AdminAnalyticsPage() {
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="font-headline text-2xl text-brand-black">Analytics</h1>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-          Platform-level activity and growth metrics.
-        </p>
-      </div>
+      <PageHeader title="Analytics" sub="Platform-level activity and growth metrics." />
 
       {/* Platform health */}
       <div>
@@ -279,10 +307,16 @@ export default async function AdminAnalyticsPage() {
       {/* Weekly registrations chart */}
       <div>
         <SectionHeading>New Registrations — Last 8 Weeks</SectionHeading>
-        <div className="rounded-xl border border-charcoal/10 bg-white px-5 py-5">
+        <div className={`${PANEL} px-5 py-5`}>
           <div className="flex items-end gap-1 w-full">
             {weeklyBuckets.map((b, i) => (
-              <TrendBar key={i} count={b.count} max={maxWeekCount} label={b.label} />
+              <TrendBar
+                key={i}
+                count={b.count}
+                max={maxWeekCount}
+                label={b.label}
+                named={(weeklyBuckets.length - 1 - i) % 4 === 0}
+              />
             ))}
           </div>
         </div>
@@ -292,166 +326,183 @@ export default async function AdminAnalyticsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div>
           <SectionHeading>Top Pages by Views — Last 30 Days</SectionHeading>
-          <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden">
-            {topListings.length === 0 ? (
-              <p className="font-body text-sm text-charcoal-soft text-center py-8 px-4">
-                No aggregated data yet. Run a backfill to populate.
-              </p>
-            ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-charcoal/10 bg-[#f9f9fb]">
-                    <th className="text-left px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide w-8">
-                      #
-                    </th>
-                    <th className="text-left px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                      Listing
-                    </th>
-                    <th className="text-right px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                      Views
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-charcoal/5">
-                  {topListings.map((row, i) => (
-                    <tr key={row.listing_id} className="hover:bg-[#f9f9fb]">
-                      <td className="px-4 py-2.5 font-body text-xs text-charcoal-faint">{i + 1}</td>
-                      <td className="px-4 py-2.5">
-                        <p className="font-subhead text-sm text-brand-black truncate max-w-[180px]">
-                          {row.listing_name}
-                        </p>
-                        {row.city_name && (
-                          <p className="font-body text-xs text-charcoal-soft">{row.city_name}</p>
-                        )}
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-body text-sm text-charcoal-soft">
-                        {row.total_views.toLocaleString()}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
+          {topListings.length === 0 ? (
+            <AdminEmpty
+              heading="h3"
+              compact
+              title="No Page Views Yet"
+              body="Views show here after the next nightly count."
+              plain="No aggregated data yet. Run a backfill to populate."
+              plainBox={PLAIN_EMPTY}
+              plainBody="font-body text-sm text-charcoal-soft text-center py-8 px-4"
+            />
+          ) : (
+            <AdminTable
+              caption="Top Pages by Views"
+              showCaption={false}
+              rows={topListings.map((r, i) => ({ ...r, rank: i + 1 }))}
+              rowKey={(r) => r.listing_id}
+              plain={PLAIN_TABLE}
+              columns={[
+                {
+                  key: 'n',
+                  head: '#',
+                  headClass: 'w-8',
+                  cell: (r) => <span className={RANK}>{r.rank}</span>,
+                },
+                {
+                  key: 'listing',
+                  head: 'Listing',
+                  rowHeader: true,
+                  cell: (r) => (
+                    <>
+                      <p className="font-subhead text-sm text-brand-black truncate max-w-[180px] look-new:max-w-none look-new:whitespace-normal look-new:break-words look-new:text-ink look-new:max-md:text-base">
+                        {r.listing_name}
+                      </p>
+                      {r.city_name && (
+                        <p className={CELL.sub.replace(' mt-0.5', '')}>{r.city_name}</p>
+                      )}
+                    </>
+                  ),
+                },
+                {
+                  key: 'views',
+                  head: 'Views',
+                  align: 'right',
+                  cell: (r) => <span className={NUMBER}>{r.total_views.toLocaleString()}</span>,
+                },
+              ]}
+            />
+          )}
         </div>
 
         <div>
           <SectionHeading>Top Searches — Last 30 Days</SectionHeading>
-          <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden">
-            {topQueries.length === 0 ? (
-              <p className="font-body text-sm text-charcoal-soft text-center py-8 px-4">
-                No search data yet.
-              </p>
-            ) : (
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-charcoal/10 bg-[#f9f9fb]">
-                    <th className="text-left px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide w-8">
-                      #
-                    </th>
-                    <th className="text-left px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                      Query
-                    </th>
-                    <th className="text-right px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                      Searches
-                    </th>
-                    <th className="text-right px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide hidden md:table-cell">
-                      Avg Results
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-charcoal/5">
-                  {topQueries.map((row, i) => (
-                    <tr key={row.query} className="hover:bg-[#f9f9fb]">
-                      <td className="px-4 py-2.5 font-body text-xs text-charcoal-faint">{i + 1}</td>
-                      <td className="px-4 py-2.5 font-subhead text-sm text-brand-black truncate max-w-[180px]">
-                        {row.query}
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-body text-sm text-charcoal-soft">
-                        {row.search_count.toLocaleString()}
-                      </td>
-                      <td className="px-4 py-2.5 text-right font-body text-sm text-charcoal-soft hidden md:table-cell">
-                        {row.avg_results ?? '—'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
+          {topQueries.length === 0 ? (
+            <AdminEmpty
+              heading="h3"
+              compact
+              title="No Searches Yet"
+              body="Searches show here as people make them."
+              plain="No search data yet."
+              plainBox={PLAIN_EMPTY}
+              plainBody="font-body text-sm text-charcoal-soft text-center py-8 px-4"
+            />
+          ) : (
+            <AdminTable
+              caption="Top Searches"
+              showCaption={false}
+              rows={topQueries.map((r, i) => ({ ...r, rank: i + 1 }))}
+              rowKey={(r) => r.query}
+              plain={PLAIN_TABLE}
+              columns={[
+                {
+                  key: 'n',
+                  head: '#',
+                  headClass: 'w-8',
+                  cell: (r) => <span className={RANK}>{r.rank}</span>,
+                },
+                {
+                  key: 'query',
+                  head: 'Query',
+                  rowHeader: true,
+                  cellClass:
+                    'truncate max-w-[180px] look-new:max-w-none look-new:whitespace-normal',
+                  cell: (r) => <span className={QUERY}>{r.query}</span>,
+                },
+                {
+                  key: 'searches',
+                  head: 'Searches',
+                  align: 'right',
+                  cell: (r) => <span className={NUMBER}>{r.search_count.toLocaleString()}</span>,
+                },
+                {
+                  key: 'results',
+                  head: 'Avg Results',
+                  align: 'right',
+                  hideBelow: 'md',
+                  cell: (r) => <span className={NUMBER}>{r.avg_results ?? '—'}</span>,
+                },
+              ]}
+            />
+          )}
         </div>
       </div>
 
       {/* Aggregation job log */}
       <div>
         <SectionHeading>Aggregation Job Log — Last 5 Runs</SectionHeading>
-        <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden">
-          {jobLog.length === 0 ? (
-            <p className="font-body text-sm text-charcoal-soft text-center py-8 px-4">
-              No aggregation runs yet. Run{' '}
-              <code className="font-mono text-xs bg-charcoal/5 px-1 rounded">
-                SELECT aggregate_entity_analytics()
-              </code>{' '}
-              in the SQL editor.
-            </p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-charcoal/10 bg-[#f9f9fb]">
-                  <th className="text-left px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                    Date
-                  </th>
-                  <th className="text-right px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                    Listings
-                  </th>
-                  <th className="text-right px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                    Duration
-                  </th>
-                  <th className="text-left px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                    Status
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-charcoal/5">
-                {jobLog.map((run) => (
-                  <tr key={run.created_at} className="hover:bg-[#f9f9fb]">
-                    <td className="px-4 py-2.5 font-body text-sm text-brand-black">
-                      {run.run_date}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-body text-sm text-charcoal-soft">
-                      {run.listings_processed.toLocaleString()}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-body text-sm text-charcoal-soft">
-                      {formatDuration(run.duration_ms)}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <span
-                        className={
-                          run.status === 'success'
-                            ? 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold font-subhead bg-green-50 text-green-700 border border-green-200'
-                            : run.status === 'failed'
-                              ? 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold font-subhead bg-red-50 text-red-700 border border-red-200'
-                              : 'inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold font-subhead bg-yellow-50 text-yellow-700 border border-yellow-200'
-                        }
-                      >
-                        {run.status}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+        {jobLog.length === 0 ? (
+          <AdminEmpty
+            heading="h3"
+            compact
+            title="No Runs Yet"
+            body="The nightly count has not run yet."
+            plain={PLAIN_NO_RUNS}
+            plainBox={PLAIN_EMPTY}
+            plainBody="font-body text-sm text-charcoal-soft text-center py-8 px-4"
+          />
+        ) : (
+          <AdminTable
+            caption="Aggregation Job Log"
+            showCaption={false}
+            rows={jobLog}
+            rowKey={(r) => r.created_at}
+            plain={PLAIN_TABLE}
+            columns={[
+              {
+                key: 'date',
+                head: 'Date',
+                rowHeader: true,
+                cell: (r) => (
+                  <span className="font-body text-sm text-brand-black look-new:font-subhead look-new:text-ink">
+                    {r.run_date}
+                  </span>
+                ),
+              },
+              {
+                key: 'listings',
+                head: 'Listings',
+                align: 'right',
+                cell: (r) => (
+                  <span className={NUMBER}>{r.listings_processed.toLocaleString()}</span>
+                ),
+              },
+              {
+                key: 'duration',
+                head: 'Duration',
+                align: 'right',
+                cell: (r) => <span className={NUMBER}>{formatDuration(r.duration_ms)}</span>,
+              },
+              {
+                key: 'status',
+                head: 'Status',
+                cell: (r) => (
+                  <StatusPill
+                    status={r.status}
+                    kind={JOB_KIND[r.status] ?? 'waiting'}
+                    plain={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold font-subhead ${JOB_CHIP[r.status] ?? 'bg-yellow-50 text-yellow-700 border border-yellow-200'}`}
+                  />
+                ),
+              },
+            ]}
+          />
+        )}
       </div>
 
       {/* New listings per week — last 13 weeks */}
       <div>
         <SectionHeading>New Listings per Week — Last 13 Weeks</SectionHeading>
-        <div className="rounded-xl border border-charcoal/10 bg-white px-5 py-5">
+        <div className={`${PANEL} px-5 py-5`}>
           <div className="flex items-end gap-1 w-full">
             {listingGrowthBuckets.map((b, i) => (
-              <TrendBar key={i} count={b.count} max={maxListingCount} label={b.label} />
+              <TrendBar
+                key={i}
+                count={b.count}
+                max={maxListingCount}
+                label={b.label}
+                named={(listingGrowthBuckets.length - 1 - i) % 4 === 0}
+              />
             ))}
           </div>
         </div>
@@ -460,58 +511,68 @@ export default async function AdminAnalyticsPage() {
       {/* City leaderboard */}
       <div>
         <SectionHeading>Top Cities by Published Listings</SectionHeading>
-        <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden">
-          {cityLeaderboard.length === 0 ? (
-            <p className="font-body text-sm text-charcoal-soft text-center py-8 px-4">
-              No cities with published listings yet.
-            </p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-charcoal/10 bg-[#f9f9fb]">
-                  <th className="text-left px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide w-8">
-                    #
-                  </th>
-                  <th className="text-left px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                    City
-                  </th>
-                  <th className="text-right px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                    Listings
-                  </th>
-                  <th className="text-right px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide hidden md:table-cell">
-                    % of Total
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-charcoal/5">
-                {cityLeaderboard.map((city, i) => (
-                  <tr key={city.slug} className="hover:bg-[#f9f9fb]">
-                    <td className="px-4 py-2.5 font-body text-xs text-charcoal-faint">{i + 1}</td>
-                    <td className="px-4 py-2.5 font-subhead text-sm text-brand-black">{city.name}</td>
-                    <td className="px-4 py-2.5 text-right font-body text-sm text-charcoal-soft">
-                      {city.count.toLocaleString()}
-                    </td>
-                    <td className="px-4 py-2.5 text-right font-body text-sm text-charcoal-soft hidden md:table-cell">
-                      {totalListings > 0 ? `${Math.round((city.count / totalListings) * 100)}%` : '—'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
+        {cityLeaderboard.length === 0 ? (
+          <AdminEmpty
+            heading="h3"
+            compact
+            title="No Cities Yet"
+            body="Cities show here once a listing is published in one."
+            plain="No cities with published listings yet."
+            plainBox={PLAIN_EMPTY}
+            plainBody="font-body text-sm text-charcoal-soft text-center py-8 px-4"
+          />
+        ) : (
+          <AdminTable
+            caption="Top Cities by Published Listings"
+            showCaption={false}
+            rows={cityLeaderboard.map((r, i) => ({ ...r, rank: i + 1 }))}
+            rowKey={(r) => r.slug}
+            plain={PLAIN_TABLE}
+            columns={[
+              {
+                key: 'n',
+                head: '#',
+                headClass: 'w-8',
+                cell: (r) => <span className={RANK}>{r.rank}</span>,
+              },
+              {
+                key: 'city',
+                head: 'City',
+                rowHeader: true,
+                cell: (r) => <span className={QUERY}>{r.name}</span>,
+              },
+              {
+                key: 'listings',
+                head: 'Listings',
+                align: 'right',
+                cell: (r) => <span className={NUMBER}>{r.count.toLocaleString()}</span>,
+              },
+              {
+                key: 'share',
+                head: '% of Total',
+                align: 'right',
+                hideBelow: 'md',
+                cell: (r) => (
+                  <span className={NUMBER}>
+                    {totalListings > 0 ? `${Math.round((r.count / totalListings) * 100)}%` : '—'}
+                  </span>
+                ),
+              },
+            ]}
+          />
+        )}
       </div>
 
       {/* Search analytics link */}
       <div>
         <SectionHeading>Search Analytics</SectionHeading>
         <Link href="/admin/analytics/search">
-          <div className="rounded-xl border border-charcoal/10 bg-white px-5 py-4 hover:border-amber-gold/40 hover:bg-[#fdfaf4] transition-colors flex items-center justify-between cursor-pointer">
+          <div className="rounded-xl border border-charcoal/10 bg-white px-5 py-4 look-new:rounded-2xl look-new:border-[#E7E6EB] look-new:hover:bg-[#F4F4F7] hover:border-amber-gold/40 hover:bg-[#fdfaf4] transition-colors flex items-center justify-between cursor-pointer">
             <div>
-              <p className="font-subhead text-sm font-semibold text-brand-black">
+              <p className="font-subhead text-sm font-semibold text-brand-black look-new:text-base look-new:text-ink">
                 Search Analytics
               </p>
-              <p className="font-body text-xs text-charcoal-soft mt-0.5">
+              <p className={`${NOTE} mt-0.5`}>
                 Top queries, zero-result queries, city filters, CSV export
               </p>
             </div>
@@ -524,12 +585,12 @@ export default async function AdminAnalyticsPage() {
       <div>
         <SectionHeading>Site Tour</SectionHeading>
         <a href={'/api/admin/analytics/site-tour/export?period=30d'} download>
-          <div className="rounded-xl border border-charcoal/10 bg-white px-5 py-4 hover:border-amber-gold/40 hover:bg-[#fdfaf4] transition-colors flex items-center justify-between cursor-pointer">
+          <div className="rounded-xl border border-charcoal/10 bg-white px-5 py-4 look-new:rounded-2xl look-new:border-[#E7E6EB] look-new:hover:bg-[#F4F4F7] hover:border-amber-gold/40 hover:bg-[#fdfaf4] transition-colors flex items-center justify-between cursor-pointer">
             <div>
-              <p className="font-subhead text-sm font-semibold text-brand-black">
+              <p className="font-subhead text-sm font-semibold text-brand-black look-new:text-base look-new:text-ink">
                 Site Tour CSV
               </p>
-              <p className="font-body text-xs text-charcoal-soft mt-0.5">
+              <p className={`${NOTE} mt-0.5`}>
                 Daily totals by path, step and button, last 30 days
               </p>
             </div>

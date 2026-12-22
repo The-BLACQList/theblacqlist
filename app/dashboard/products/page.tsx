@@ -36,16 +36,7 @@ import { ProofUploadCard } from '@/components/marketplace/ProofUploadCard'
 import { ProductsManager, type ManagedRow } from '@/components/marketplace/sell/ProductsManager'
 import { ProductsToolbar } from '@/components/marketplace/sell/ProductsToolbar'
 
-// =============================================================================
-// Products (ticket 222; Shop round 2, 2b)
-// =============================================================================
-// "Shop should be as easy to manage as a Shopify or an Etsy." The list has
-// tabs with counts, search, sort, a photo, price and stock on every row,
-// Quick Edit, Duplicate and bulk actions. Shop Home's Needs Attention links
-// open the matching tab with ?tab=. Products are read under the owner's own
-// client (RLS); the lists are short, so tabs, search and sort run here.
-// =============================================================================
-
+// ======================================================================
 export const metadata: Metadata = { title: 'Products | Dashboard' }
 export const dynamic = 'force-dynamic'
 

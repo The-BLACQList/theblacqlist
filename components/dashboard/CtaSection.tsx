@@ -80,7 +80,7 @@ export function CtaSection({ listingId, ctaType, ctaUrl, ctaLabelOverride, inbox
             value={selectedType}
             onChange={(e) => setSelectedType(e.target.value)}
             required
-            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 bg-white"
+            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 bg-white look-new:min-h-11"
           >
             <option value="" disabled>
               Select an action…
@@ -111,7 +111,7 @@ export function CtaSection({ listingId, ctaType, ctaUrl, ctaLabelOverride, inbox
               defaultValue={isEmail === EMAIL_RE.test(ctaUrl ?? '') ? (ctaUrl ?? '') : ''}
               placeholder={isEmail ? 'you@yourbusiness.com' : 'https://example.com/book'}
               required={requiresUrl}
-              className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+              className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11"
             />
           </div>
         )}
@@ -131,7 +131,7 @@ export function CtaSection({ listingId, ctaType, ctaUrl, ctaLabelOverride, inbox
             defaultValue={ctaLabelOverride ?? ''}
             maxLength={50}
             placeholder="Leave blank to use the default label"
-            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11"
           />
         </div>
 
@@ -169,7 +169,7 @@ export function CtaSection({ listingId, ctaType, ctaUrl, ctaLabelOverride, inbox
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
             >
               {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {isPending ? 'Saving…' : saveLabel}

@@ -14,7 +14,7 @@ const HIGHLIGHT = ['ring-2', 'ring-amber-gold', 'ring-offset-4']
 // Scrolls to an item's section, moves focus there so the next Tab lands on
 // its first field, and rings it for a moment so the eye can find it. On the
 // edit page the section may sit in a closed tab, so `show` opens it first.
-function goToSection(id: string, show?: (anchorId: string) => void): void {
+export function goToSection(id: string, show?: (anchorId: string) => void): void {
   const anchor = FINISH_ITEMS[id]?.anchor ?? '#basics'
   show?.(anchor.slice(1))
   const el = document.querySelector<HTMLElement>(anchor)
@@ -66,13 +66,13 @@ export function StrengthMeter({ checklist, showSection }: Props) {
               }}
               onMouseEnter={() => setActiveId(item.id)}
               onFocus={() => setActiveId(item.id)}
-              className="group flex h-8 w-full items-center rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-gold"
+              className="group flex h-8 w-full items-center rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-gold look-new:h-11"
             >
               <span
                 aria-hidden="true"
                 className={cn(
                   'block h-2 w-full rounded-full transition-colors',
-                  item.passed ? 'bg-amber-gold' : 'bg-charcoal/12 group-hover:bg-charcoal/25'
+                  item.passed ? 'bg-amber-gold look-new:bg-ground look-new:text-white' : 'bg-charcoal/12 group-hover:bg-charcoal/25'
                 )}
               />
             </button>
@@ -108,7 +108,7 @@ export function StrengthMeter({ checklist, showSection }: Props) {
                     e.preventDefault()
                     goToSection(item.id, showSection)
                   }}
-                  className="inline-flex min-h-9 items-center rounded-full border border-charcoal/15 px-3 font-subhead text-xs text-brand-black hover:border-amber-gold hover:bg-amber-gold/10"
+                  className="inline-flex min-h-9 items-center rounded-full border border-charcoal/15 px-3 font-subhead text-xs text-brand-black hover:border-amber-gold hover:bg-amber-gold/10 look-new:min-h-11"
                 >
                   {itemLabel(item.id, item.label)}
                 </a>

@@ -29,7 +29,7 @@ const ADMIN_ACTIONS_UI = 'components/admin/ProblemReportActions.tsx'
 // The menu rows live in the nav config since ticket 251.
 const SIDEBAR = 'lib/admin/navGroups.ts'
 const COUNTS = 'lib/admin/pendingCounts.ts'
-const BADGE = 'components/admin/AdminStatusBadge.tsx'
+const BADGE = 'components/admin/adminStatus.ts'
 const TYPES = 'lib/supabase/types.ts'
 const RATE_LIMIT = 'lib/security/rate-limit.ts'
 

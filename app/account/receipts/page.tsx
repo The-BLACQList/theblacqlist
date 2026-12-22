@@ -18,6 +18,7 @@ import {
 } from '@/lib/spend/my-receipts'
 import { CONNECTION_LABEL, parseReceiptParam, receiptLineHref } from '@/lib/spend/your-line'
 import { ReceiptsLoadError } from './ReceiptsLoadError'
+import { ReceiptsView, receiptsShow } from '@/components/signed-in/member/ReceiptsView'
 
 export const metadata: Metadata = { title: 'My Receipts' }
 
@@ -51,12 +52,12 @@ const STEPS = [
 export default async function MyReceiptsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ submitted?: string; updated?: string; receipt?: string }>
+  searchParams: Promise<{ submitted?: string; updated?: string; receipt?: string; show?: string }>
 }) {
   const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
   if (!user) redirect('/sign-in?next=/account/receipts')
 
-  const { submitted, updated, receipt: receiptParam } = await searchParams
+  const { submitted, updated, receipt: receiptParam, show } = await searchParams
   const ownerReview = isFeatureEnabled('ownerReceiptReview')
 
   // receipt_uploads has no UPDATE policy, so every receipt read and write goes
@@ -112,6 +113,33 @@ export default async function MyReceiptsPage({
 
   const tally = receiptTally(receipts)
   const total = countedTotalCents(receipts)
+
+  // Ticket 419: the List template, only while the refresh flag is on.
+  if (isFeatureEnabled('signedInRefresh')) {
+    const kind = submitted === 'true' ? 'submitted' : updated === 'true' ? 'updated' : null
+    return (
+      <ReceiptsView
+        receipts={receipts.map((r) => ({
+          id: r.id,
+          businessName: r.listings?.name ?? r.raw_business_name ?? 'A business',
+          isMatched: r.listing_id !== null,
+          category: r.listing_id ? (categoryById.get(r.listing_id) ?? null) : null,
+          amountCents: r.amount_cents,
+          purchaseDate: r.purchase_date,
+          status: r.status,
+          filePath: r.file_path,
+          rejectionReason: r.rejection_reason,
+          createdAt: r.created_at,
+          lineHref: receiptLineHref(r),
+        }))}
+        show={receiptsShow(show)}
+        loadFailed={!!error}
+        banner={kind ? { kind, lineHref: bannerLineHref } : null}
+        ownerReview={ownerReview}
+        origin={getAppUrl()}
+      />
+    )
+  }
 
   return (
     <main>

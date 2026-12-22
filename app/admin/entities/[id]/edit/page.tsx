@@ -1,11 +1,10 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
 
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
 import { EntityEditForm } from './_components/EntityEditForm'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 export const metadata: Metadata = { title: 'Edit Listing' }
 
@@ -20,7 +19,9 @@ export default async function AdminEntityEditPage({ params }: Props) {
 
   const { data: listing } = await serviceClient
     .from('listings')
-    .select('id, name, tagline, status, listing_details_business(description, phone, email, website_url, address_line_1, address_line_2, state, zip, social_instagram, social_facebook, social_twitter, social_tiktok, social_linkedin, social_youtube)')
+    .select(
+      'id, name, tagline, status, listing_details_business(description, phone, email, website_url, address_line_1, address_line_2, state, zip, social_instagram, social_facebook, social_twitter, social_tiktok, social_linkedin, social_youtube)'
+    )
     .eq('id', id)
     .is('deleted_at', null)
     .maybeSingle()
@@ -46,17 +47,12 @@ export default async function AdminEntityEditPage({ params }: Props) {
 
   return (
     <div className="max-w-[800px] space-y-8">
-      <div>
-        <Link
-          href={`/admin/entities/${id}`}
-          className="inline-flex items-center gap-1.5 font-subhead text-xs font-semibold text-charcoal-soft hover:text-amber mb-4 transition-colors"
-        >
-          <ArrowLeft className="size-3.5" aria-hidden="true" />
-          Back to Listing
-        </Link>
-        <h1 className="font-headline text-2xl text-brand-black">Edit Listing</h1>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">{listing.name}</p>
-      </div>
+      <PageHeader
+        title="Edit Listing"
+        sub={listing.name}
+        back={{ href: `/admin/entities/${id}`, label: 'Back to Listing' }}
+        plain={{ back: 'arrow' }}
+      />
 
       <EntityEditForm
         listingId={listing.id}

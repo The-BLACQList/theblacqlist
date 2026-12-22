@@ -1,7 +1,6 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, X } from 'lucide-react'
+import { X } from 'lucide-react'
 
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
@@ -15,6 +14,8 @@ import {
   removeCollectionSectionAction,
 } from '@/lib/actions/editorial/collections'
 import { CollectionAdminForm } from '@/components/editorial/AdminEditorialForm'
+import { DETAIL_TITLE, PANEL } from '@/components/admin/adminClasses'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 export const metadata: Metadata = { title: 'Edit Collection' }
 
@@ -74,21 +75,16 @@ export default async function EditCollectionPage({ params }: Props) {
 
   return (
     <div className="max-w-[800px] space-y-8">
-      <div>
-        <Link
-          href="/admin/collections"
-          className="inline-flex items-center gap-1.5 font-subhead text-xs font-semibold text-charcoal-soft hover:text-amber mb-4 transition-colors"
-        >
-          <ArrowLeft className="size-3.5" aria-hidden="true" />
-          Collections
-        </Link>
-        <h1 className="font-headline text-2xl text-brand-black">Edit Collection</h1>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">{collection.title}</p>
-      </div>
+      <PageHeader
+        title="Edit Collection"
+        sub={collection.title}
+        back={{ href: '/admin/collections', label: 'Collections' }}
+        plain={{ back: 'arrow' }}
+      />
 
       {/* Collection details */}
-      <div className="rounded-xl border border-charcoal/10 bg-white p-6">
-        <h2 className="font-headline text-base text-brand-black mb-4">Details</h2>
+      <div className={`${PANEL} p-6`}>
+        <h2 className={`${DETAIL_TITLE} mb-4`}>Details</h2>
         <CollectionAdminForm
           action={updateCollectionAction}
           defaultValues={collection}
@@ -97,9 +93,9 @@ export default async function EditCollectionPage({ params }: Props) {
       </div>
 
       {/* Listings in collection — with editorial blurbs */}
-      <div className="rounded-xl border border-charcoal/10 bg-white p-6 space-y-5">
+      <div className={`${PANEL} p-6 space-y-5`}>
         <div>
-          <h2 className="font-headline text-base text-brand-black">Businesses</h2>
+          <h2 className={DETAIL_TITLE}>Businesses</h2>
           <p className="font-subhead text-xs text-charcoal-soft mt-0.5">
             {listings.length} {listings.length === 1 ? 'business' : 'businesses'} · add a blurb to
             give each its editorial context
@@ -126,7 +122,7 @@ export default async function EditCollectionPage({ params }: Props) {
                     <button
                       type="submit"
                       aria-label={`Remove ${listing.name} from collection`}
-                      className="flex items-center justify-center size-8 rounded-lg text-charcoal-faint hover:text-red-500 hover:bg-red-50 transition-colors"
+                      className="flex items-center justify-center size-8 rounded-lg text-charcoal-faint hover:text-red-500 hover:bg-red-50 transition-colors look-new:size-11 look-new:text-charcoal"
                     >
                       <X className="size-4" aria-hidden="true" />
                     </button>
@@ -138,6 +134,7 @@ export default async function EditCollectionPage({ params }: Props) {
                   <div className="flex gap-2">
                     <input
                       name="headline"
+                      aria-label={`Pill for ${listing.name}`}
                       type="text"
                       maxLength={40}
                       defaultValue={listing.headline ?? ''}
@@ -149,11 +146,12 @@ export default async function EditCollectionPage({ params }: Props) {
                       type="number"
                       defaultValue={listing.display_order}
                       aria-label="Display order"
-                      className={`${inputCls} w-20`}
+                      className={`${inputCls} w-20 look-new:w-20 look-new:shrink-0`}
                     />
                   </div>
                   <textarea
                     name="blurb"
+                    aria-label={`Blurb for ${listing.name}`}
                     rows={2}
                     defaultValue={listing.blurb ?? ''}
                     placeholder="Why this business is in the collection…"
@@ -178,6 +176,7 @@ export default async function EditCollectionPage({ params }: Props) {
           <input type="hidden" name="collection_id" value={id} />
           <input
             name="listing_id"
+            aria-label="Listing ID"
             type="text"
             placeholder="Listing UUID"
             required
@@ -196,9 +195,9 @@ export default async function EditCollectionPage({ params }: Props) {
       </div>
 
       {/* Editorial sections */}
-      <div className="rounded-xl border border-charcoal/10 bg-white p-6 space-y-5">
+      <div className={`${PANEL} p-6 space-y-5`}>
         <div>
-          <h2 className="font-headline text-base text-brand-black">Editorial Sections</h2>
+          <h2 className={DETAIL_TITLE}>Editorial Sections</h2>
           <p className="font-subhead text-xs text-charcoal-soft mt-0.5">
             Narrative blocks shown below the business list (e.g. &ldquo;How we chose these&rdquo;).
           </p>
@@ -213,22 +212,24 @@ export default async function EditCollectionPage({ params }: Props) {
                   <div className="flex gap-2">
                     <input
                       name="heading"
+                      aria-label="Section Heading"
                       type="text"
                       required
                       defaultValue={section.heading}
                       placeholder="Section heading"
-                      className={`${inputCls} flex-1`}
+                      className={`${inputCls} flex-1 look-new:min-w-0`}
                     />
                     <input
                       name="display_order"
                       type="number"
                       defaultValue={section.display_order}
                       aria-label="Display order"
-                      className={`${inputCls} w-20`}
+                      className={`${inputCls} w-20 look-new:w-20 look-new:shrink-0`}
                     />
                   </div>
                   <textarea
                     name="body"
+                    aria-label={`Text for ${section.heading}`}
                     rows={4}
                     defaultValue={section.body ?? ''}
                     placeholder="Section text. Use ## for headings, > for quotes…"
@@ -243,11 +244,14 @@ export default async function EditCollectionPage({ params }: Props) {
                     </button>
                   </div>
                 </form>
-                <form action={formAction(removeCollectionSectionAction)} className="flex justify-end mt-2">
+                <form
+                  action={formAction(removeCollectionSectionAction)}
+                  className="flex justify-end mt-2"
+                >
                   <input type="hidden" name="section_id" value={section.id} />
                   <button
                     type="submit"
-                    className="font-subhead text-xs font-semibold text-red-500 hover:underline"
+                    className="font-subhead text-xs font-semibold text-red-500 hover:underline look-new:text-sm look-new:text-[#9E2A2A]"
                   >
                     Remove Section
                   </button>
@@ -258,17 +262,27 @@ export default async function EditCollectionPage({ params }: Props) {
         )}
 
         {/* Add section */}
-        <form action={formAction(addCollectionSectionAction)} className="space-y-2 pt-2 border-t border-charcoal/10">
+        <form
+          action={formAction(addCollectionSectionAction)}
+          className="space-y-2 pt-2 border-t border-charcoal/10"
+        >
           <input type="hidden" name="collection_id" value={id} />
           <p className="font-subhead text-xs font-semibold text-brand-black pt-2">Add a section</p>
           <input
             name="heading"
+            aria-label="New Section Heading"
             type="text"
             required
             placeholder="Section heading"
             className={inputCls}
           />
-          <textarea name="body" rows={3} placeholder="Section text…" className={textareaCls} />
+          <textarea
+            name="body"
+            aria-label="New Section Text"
+            rows={3}
+            placeholder="Section text…"
+            className={textareaCls}
+          />
           <div className="flex justify-end">
             <button
               type="submit"

@@ -69,7 +69,10 @@ export async function PublicHeader() {
   const showCompact = wide ? 'flex xl:hidden' : 'flex lg:hidden'
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 bg-deep-bg h-14 md:h-16">
+    <header
+      data-site-header=""
+      className="fixed top-0 left-0 right-0 z-50 bg-deep-bg h-14 md:h-16"
+    >
       <Container className="h-full">
         <nav
           aria-label="Main navigation"

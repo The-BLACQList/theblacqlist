@@ -1,6 +1,10 @@
 import type { Metadata } from 'next'
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
+import { AdminCount, AdminEmpty, AdminTable, storedWord } from '@/components/admin/AdminKit'
+import { CARD_TITLE, CELL, NOTE, PANEL, STAT } from '@/components/admin/adminClasses'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { StatusPill } from '@/components/signed-in/kit/StatusPill'
 import { PROMPT_TEMPLATES } from '@/lib/ai/prompts'
 
 export const metadata: Metadata = { title: 'AI Tools' }
@@ -18,9 +22,9 @@ function formatRelativeTime(ts: string): string {
 
 function StatCard({ label, value }: { label: string; value: number | string }) {
   return (
-    <div className="rounded-xl border border-charcoal/10 bg-white px-5 py-4">
-      <p className="font-body text-xs text-charcoal-soft">{label}</p>
-      <p className="font-headline text-2xl text-brand-black mt-1">{value}</p>
+    <div className={`${PANEL} px-5 py-4`}>
+      <p className={STAT.label}>{label}</p>
+      <p className={STAT.value}>{value}</p>
     </div>
   )
 }
@@ -74,22 +78,16 @@ export default async function AdminAiToolsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="font-headline text-2xl text-brand-black">AI Tools</h1>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-          Platform AI system status and suggestion review.
-        </p>
-      </div>
+      <PageHeader title="AI Tools" sub="Platform AI system status and suggestion review." />
 
       {/* System status */}
-      <div className="rounded-xl border border-charcoal/10 bg-white px-5 py-4 flex items-center gap-3">
+      <div className={`${PANEL} px-5 py-4 flex items-center gap-3`}>
         <div className="size-2.5 rounded-full bg-amber-400 shrink-0" aria-hidden="true" />
         <div>
-          <p className="font-subhead text-sm font-semibold text-brand-black">
+          <p className="font-subhead text-sm font-semibold text-brand-black look-new:text-base look-new:text-ink">
             Provider: Mock mode — No AI provider connected
           </p>
-          <p className="font-body text-xs text-charcoal-soft mt-0.5">
+          <p className={`${NOTE} mt-0.5`}>
             The Anthropic API is not configured. All suggestions are generated from mock data. See{' '}
             <span className="font-mono">docs/blacqlist/ai/ai-agent-roadmap.md</span> for V2 Provider
             phase gates.
@@ -106,78 +104,98 @@ export default async function AdminAiToolsPage() {
       </div>
 
       {/* Recent suggestions table */}
-      <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden">
-        <div className="px-5 py-4 border-b border-charcoal/10">
-          <h2 className="font-subhead text-sm font-semibold text-brand-black">
-            Recent Suggestions (Last 50)
+      <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden look-new:overflow-visible look-new:rounded-none look-new:border-0 look-new:bg-transparent">
+        <div className="px-5 py-4 border-b border-charcoal/10 look-new:border-0 look-new:px-0 look-new:pb-3 look-new:pt-2">
+          <h2 className={`${CARD_TITLE} text-sm`}>
+            <span className="look-new:hidden">Recent Suggestions (Last 50)</span>
+            <span className="hidden look-new:inline">Last 50 Suggestions</span>
           </h2>
         </div>
 
         {recent.length === 0 ? (
-          <p className="px-5 py-8 font-body text-sm text-charcoal-soft text-center">
-            No suggestions yet. Suggestions appear here once AI agents generate them.
-          </p>
+          <AdminEmpty
+            heading="h3"
+            compact
+            title="No Suggestions Yet"
+            body="Suggestions show here once an AI tool makes one."
+            plain="No suggestions yet. Suggestions appear here once AI agents generate them."
+            plainBox="px-5 py-8 text-center"
+            plainBody="font-body text-sm text-charcoal-soft"
+          />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-charcoal/10 bg-pale-lavender/30">
-                  <th className="px-5 py-3 text-left font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide">
-                    Listing
-                  </th>
-                  <th className="px-5 py-3 text-left font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide hidden md:table-cell">
-                    Agent
-                  </th>
-                  <th className="px-5 py-3 text-left font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide">
-                    Type
-                  </th>
-                  <th className="px-5 py-3 text-left font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide">
-                    Status
-                  </th>
-                  <th className="px-5 py-3 text-right font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide">
-                    When
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-charcoal/5">
-                {recent.map((row) => (
-                  <tr key={row.id} className="hover:bg-pale-lavender/10 transition-colors">
-                    <td className="px-5 py-3 font-mono text-[11px] text-charcoal-faint max-w-[120px] truncate">
-                      {row.listing_id ? row.listing_id.slice(0, 8) + '…' : '—'}
-                    </td>
-                    <td className="px-5 py-3 font-body text-xs text-charcoal-soft hidden md:table-cell">
-                      {row.agent_type}
-                    </td>
-                    <td className="px-5 py-3 font-mono text-xs text-brand-black">
-                      {row.suggestion_type}
-                    </td>
-                    <td className="px-5 py-3">
-                      <span
-                        className={`px-2 py-0.5 rounded-full font-subhead text-[11px] font-semibold ${
-                          STATUS_STYLES[row.status] ?? 'bg-charcoal/10 text-charcoal-soft'
-                        }`}
-                      >
-                        {row.status}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3 font-body text-xs text-charcoal-soft text-right whitespace-nowrap">
-                      {formatRelativeTime(row.created_at)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <AdminTable
+            caption="Recent Suggestions"
+            showCaption={false}
+            rows={recent}
+            rowKey={(row) => row.id}
+            plain={{
+              panel: 'overflow-x-auto',
+              headRow: 'border-b border-charcoal/10 bg-pale-lavender/30',
+              head: 'px-5 py-3 font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide',
+              cell: 'px-5 py-3',
+              row: 'hover:bg-pale-lavender/10 transition-colors',
+            }}
+            columns={[
+              {
+                key: 'listing',
+                head: 'Listing',
+                rowHeader: true,
+                cellClass: 'font-mono text-[11px] text-charcoal-faint max-w-[120px] truncate',
+                cell: (row) => (
+                  <span className="look-new:font-mono look-new:text-sm look-new:text-ink">
+                    {row.listing_id ? row.listing_id.slice(0, 8) + '…' : '—'}
+                  </span>
+                ),
+              },
+              {
+                key: 'agent',
+                head: 'Agent',
+                hideBelow: 'md',
+                cell: (row) => <span className={CELL.text}>{storedWord(row.agent_type)}</span>,
+              },
+              {
+                key: 'type',
+                head: 'Type',
+                cell: (row) => (
+                  <span className="font-mono text-xs text-brand-black look-new:font-subhead look-new:text-sm look-new:text-ink">
+                    {storedWord(row.suggestion_type)}
+                  </span>
+                ),
+              },
+              {
+                key: 'status',
+                head: 'Status',
+                cell: (row) => (
+                  <StatusPill
+                    status={row.status}
+                    plain={`px-2 py-0.5 rounded-full font-subhead text-[11px] font-semibold ${
+                      STATUS_STYLES[row.status] ?? 'bg-charcoal/10 text-charcoal-soft'
+                    }`}
+                  />
+                ),
+              },
+              {
+                key: 'when',
+                head: 'When',
+                align: 'right',
+                cellClass: 'whitespace-nowrap',
+                cell: (row) => (
+                  <span className={CELL.text}>{formatRelativeTime(row.created_at)}</span>
+                ),
+              },
+            ]}
+          />
         )}
       </div>
 
       {/* Prompt templates */}
-      <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden">
+      <div className={`${PANEL} overflow-hidden`}>
         <div className="px-5 py-4 border-b border-charcoal/10">
-          <h2 className="font-subhead text-sm font-semibold text-brand-black">
-            Prompt Templates ({promptKeys.length})
+          <h2 className={`${CARD_TITLE} text-sm`}>
+            Prompt Templates
+            <AdminCount n={promptKeys.length} />
           </h2>
-          <p className="font-body text-xs text-charcoal-soft mt-0.5">
+          <p className={`${NOTE} mt-0.5`}>
             Defined in <span className="font-mono">lib/ai/prompts.ts</span> — no API calls, string
             constants only.
           </p>
@@ -185,15 +203,17 @@ export default async function AdminAiToolsPage() {
         <ul className="divide-y divide-charcoal/5">
           {promptKeys.map((key) => (
             <li key={key} className="px-5 py-3">
-              <span className="font-mono text-xs text-brand-black">{key}</span>
+              <span className="font-mono text-xs text-brand-black look-new:break-words look-new:text-sm look-new:text-ink">
+                {key}
+              </span>
             </li>
           ))}
         </ul>
       </div>
 
       {/* Roadmap */}
-      <div className="rounded-xl border border-charcoal/10 bg-white px-6 py-5">
-        <p className="font-subhead text-sm font-semibold text-brand-black mb-2">AI agent roadmap</p>
+      <div className={`${PANEL} px-6 py-5`}>
+        <h2 className={`${CARD_TITLE} text-sm mb-2`}>AI Agent Roadmap</h2>
         <div className="space-y-1.5">
           {[
             {
@@ -210,11 +230,14 @@ export default async function AdminAiToolsPage() {
               detail: 'Background agents; ai_agent_runs table; continuous curation',
             },
           ].map(({ phase, detail }) => (
-            <div key={phase} className="flex items-start gap-3">
-              <span className="font-subhead text-xs font-semibold text-charcoal-soft w-36 shrink-0 mt-0.5">
+            <div
+              key={phase}
+              className="flex items-start gap-3 look-new:max-md:flex-col look-new:max-md:gap-0"
+            >
+              <span className="font-subhead text-xs font-semibold text-charcoal-soft w-36 shrink-0 mt-0.5 look-new:text-base look-new:text-ink">
                 {phase}
               </span>
-              <span className="font-body text-xs text-charcoal-soft">{detail}</span>
+              <span className={NOTE}>{detail}</span>
             </div>
           ))}
         </div>

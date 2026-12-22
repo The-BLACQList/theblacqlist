@@ -194,7 +194,7 @@ export function VerificationUploadForm({ listingId, rejectionNotes }: Props) {
                 type="button"
                 onClick={() => removeFile(f.path)}
                 aria-label={`Remove ${f.name}`}
-                className="shrink-0 p-1 rounded hover:bg-charcoal/8 text-charcoal-faint hover:text-charcoal"
+                className="shrink-0 p-1 rounded hover:bg-charcoal/8 text-charcoal-faint hover:text-charcoal look-new:inline-flex look-new:size-11 look-new:items-center look-new:justify-center"
               >
                 <X className="size-3.5" aria-hidden="true" />
               </button>
@@ -219,7 +219,7 @@ export function VerificationUploadForm({ listingId, rejectionNotes }: Props) {
         <button
           type="submit"
           disabled={isPending || uploading || files.length === 0}
-          className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-amber-gold hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed text-brand-black font-subhead font-bold text-sm transition-colors"
+          className="inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-amber-gold hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed text-brand-black font-subhead font-bold text-sm transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink"
         >
           {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           Submit for Verification
