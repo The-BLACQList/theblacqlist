@@ -16,7 +16,8 @@ describe('title case guard', () => {
   it('finds no UI label outside Title Case', () => {
     const hits = scanRepo(root).map((h) => `${h.file}:${h.line} "${h.found}" → "${h.suggested}"`)
     expect(hits).toEqual([])
-  })
+    // Reads every file in the repo: 2 to 5 seconds in CI, so the default 5 is too close.
+  }, 30_000)
 
   it('keeps every allowlist entry live and explained', () => {
     const stale = loadAllowlist(root).filter((entry) => {

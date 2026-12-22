@@ -68,7 +68,7 @@ export function FactsSection({ listingId, foundedYear, priceRange, acceptsReserv
             step={1}
             placeholder={String(thisYear - 5)}
             defaultValue={foundedYear ?? ''}
-            className="mt-1.5 block h-10 w-32 rounded-lg border border-charcoal/20 px-3 font-body text-sm text-brand-black focus:border-amber-gold focus:outline-none focus:ring-2 focus:ring-amber-gold/30"
+            className="mt-1.5 block h-11 w-32 rounded-lg border border-charcoal/20 px-3 font-body text-sm text-brand-black focus:border-amber-gold focus:outline-none focus:ring-2 focus:ring-amber-gold/30"
           />
         </div>
 

@@ -428,3 +428,4 @@
 | [445](445-discover-visitors.md) | Visitors: Pick Your City, city rows, the sign-up line | V1.5 | P1 | 443 | Not started | Founder 22 Dec Personalized Discover: For You, Then More; City Rows for visitors; behind `FEATURE_DISCOVER_FOR_YOU` |
 | [446](446-discover-other-tabs-map.md) | One Creators row, city events first, the map opens on their city | V1.5 | P2 | 443 | Not started | Founder 22 Dec Personalized Discover: For You, Then More; City Rows for visitors; behind `FEATURE_DISCOVER_FOR_YOU` |
 | [447](447-wrong-category-places.md) | Places in the wrong category, checked on production and fixed before the flip | V1.5 | P1 | — | Not started | Founder 22 Dec Personalized Discover: For You, Then More; City Rows for visitors |
+| [449](449-finish-event-new-look.md) | Finish Your Page and Add an Event in the new signed-in look | V1.5 | P2 | 417, 423 | In review | Founder 22 Dec: move to new look, so the old-look code can go; no flag |
