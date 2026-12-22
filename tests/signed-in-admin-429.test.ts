@@ -65,7 +65,7 @@ describe('form parts', () => {
 
   it('shows one of two wordings, never both', () => {
     const words = html(
-      createElement(Words, { today: 'Shared (up to 15 people)' }, 'Shared · Up to 15 People')
+      Words({ today: 'Shared (up to 15 people)', children: 'Shared · Up to 15 People' })
     )
     expect(shows(words, 'today')).toBe('Shared (up to 15 people)')
     expect(shows(words, 'new')).toBe('Shared · Up to 15 People')
@@ -81,7 +81,7 @@ describe('form parts', () => {
   })
 
   it('gives a field with no visible label one in the new look', () => {
-    const label = html(createElement(NewLabel, { htmlFor: 'q', optional: true }, 'Search'))
+    const label = html(NewLabel({ htmlFor: 'q', optional: true, children: 'Search' }))
     expect(label).toContain('for="q"')
     expect(label).toMatch(/class="[^"]*\bhidden\b[^"]*look-new:block/)
     expect(label).toContain('· Optional')
