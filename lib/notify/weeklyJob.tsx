@@ -28,7 +28,7 @@ import { PREF_FOR_KIND, type SendKind } from '@/lib/notify/kinds'
 import { MAX_RECIPIENTS } from '@/lib/notify/notifyJob'
 import { claimSend, type ClaimResult } from '@/lib/notify/send'
 import { listUnsubscribeHeaders, unsubscribeReady } from '@/lib/notify/token'
-import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
+import { ALL_INTERESTS, INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
 import { activePostLimit, canAccess } from '@/lib/stripe/features'
 import type { createServiceClient } from '@/lib/supabase/server'
 
@@ -108,7 +108,7 @@ async function defaultMemberOf(service: Service, userId: string): Promise<Member
   const user = data?.user
   return {
     email: user?.email ?? null,
-    interests: readSavedInterests(user?.user_metadata?.[INTERESTS_METADATA_KEY], 10).map((i) => i.slug),
+    interests: readSavedInterests(user?.user_metadata?.[INTERESTS_METADATA_KEY], ALL_INTERESTS.length).map((i) => i.slug),
   }
 }
 

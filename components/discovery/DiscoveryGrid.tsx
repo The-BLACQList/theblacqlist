@@ -14,6 +14,8 @@ import { LISTINGS_PAGE_SIZE_DEFAULT, showingCount } from '@/lib/listings/showing
 import { resultsLabel, tabCountLabel } from '@/lib/listings/quickBar'
 import type { DiscoverTab } from '@/lib/listings/kind'
 import { focusHref } from '@/lib/listings/viewHref'
+import { TYPE } from '@/components/account/refresh/look'
+import type { EventGroup } from '@/lib/discover/events'
 
 interface DiscoveryGridProps {
   entities: DiscoveryEntity[]
@@ -74,6 +76,13 @@ interface DiscoveryGridProps {
   mapViewHref?: string
   /** Discover refresh (ticket 434): underlined links and the 12px cards. */
   refresh?: boolean
+  /** Rows sit above the list (ticket 443), so no picture here is in view first. */
+  below?: boolean
+  /**
+   * Events by date (ticket 446): a heading over the ones in their city and
+   * another over the rest. A card in neither, a paid slot, goes above both.
+   */
+  groups?: readonly EventGroup[]
 }
 
 /** The words-only link the empty states use. Discover refresh underlines it (ticket 434). */
@@ -339,6 +348,8 @@ export function DiscoveryGrid({
   cuePicksShowAllHref,
   mapViewHref,
   refresh = false,
+  below = false,
+  groups = [],
 }: DiscoveryGridProps) {
   const linkClass = refresh ? `${plainLinkClass} underline underline-offset-2` : plainLinkClass
   if (isLoading) return refresh ? <LoadingCards /> : <LoadingGrid />
@@ -380,31 +391,50 @@ export function DiscoveryGrid({
   // The first picture in view loads first; a card with none has nothing to load.
   const firstCover = entities.slice(0, 4).findIndex((e) => e.cover_image_path)
 
-  const grid = (
+  const cards = entities.map((entity, i) =>
+    entity.entity_type === 'job' ? (
+      <JobCard key={entity.id} job={toJobCardData(entity)} refresh={refresh} />
+    ) : refresh ? (
+      <DiscoverCard
+        key={entity.id}
+        entity={entity}
+        isPriority={!below && i === firstCover}
+        showDistance={showDistance}
+        mapHref={mapHrefFor(entity)}
+      />
+    ) : (
+      <EntityCard
+        key={entity.id}
+        entity={entity}
+        isPriority={i === 0}
+        showDistance={showDistance}
+        mapHref={mapHrefFor(entity)}
+      />
+    )
+  )
+  const inGrid = (items: ReactNode) => (
     <CardGrid cols={{ base: 1, sm: 2, lg: 3, xl: 4 }} gap="md">
-      {entities.map((entity, i) =>
-        entity.entity_type === 'job' ? (
-          <JobCard key={entity.id} job={toJobCardData(entity)} refresh={refresh} />
-        ) : refresh ? (
-          <DiscoverCard
-            key={entity.id}
-            entity={entity}
-            isPriority={i === firstCover}
-            showDistance={showDistance}
-            mapHref={mapHrefFor(entity)}
-          />
-        ) : (
-          <EntityCard
-            key={entity.id}
-            entity={entity}
-            isPriority={i === 0}
-            showDistance={showDistance}
-            mapHref={mapHrefFor(entity)}
-          />
-        )
-      )}
+      {items}
     </CardGrid>
   )
+  const grouped = new Set(groups.flatMap((g) => g.ids))
+  const loose = cards.filter((_, i) => !grouped.has(entities[i]!.id))
+  const grid =
+    groups.length === 0 ? (
+      inGrid(cards)
+    ) : (
+      <div className="space-y-6 lg:space-y-8">
+        {loose.length > 0 && inGrid(loose)}
+        {groups.map((g, n) => (
+          <section key={g.heading} aria-labelledby={`events-group-${n}`}>
+            <h2 id={`events-group-${n}`} className={`${TYPE.h2} mb-3`}>
+              {g.heading}
+            </h2>
+            {inGrid(cards.filter((_, i) => g.ids.includes(entities[i]!.id)))}
+          </section>
+        ))}
+      </div>
+    )
 
   return (
     <section aria-label="Discovery results">

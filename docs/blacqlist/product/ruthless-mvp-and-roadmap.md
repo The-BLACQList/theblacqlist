@@ -423,7 +423,7 @@ These are explicitly off the table until the phase they belong to. Any team memb
 | Recurring events                      | V2                     | Single events first; scheduling logic adds complexity             |
 | On-platform job applications          | V3                     | Apply-link off-platform is sufficient through V2                  |
 | Community forums / message boards     | Never (current vision) | Not a social network                                              |
-| B2B procurement directory             | Future                 | Different product category, no confirmed demand                   |
+| B2B procurement directory             | Future                 | Different product category, no confirmed demand. Partner picks and intros (no ordering) are planned in `grow-your-network-plan.md` (2026-12-22) |
 | International listings                | V4                     | US-first; international requires separate localization strategy   |
 | Complex multi-tenancy / white-label   | Future                 | No confirmed business case at this stage                          |
 | Named save lists                      | Beta                   | Basic saved list is sufficient at MVP                             |

@@ -242,8 +242,10 @@ describe('call sites', () => {
     for (const file of pages) {
       const src = read(file)
       expect(src, file).toContain('<QuickBar')
-      expect(src, file).toContain('<QuickBarSkeleton tab={tab} refresh={refresh} />')
-      expect(src, file).toContain('controls={<SortMenu refresh={refresh} />}')
+      // `exact` holds the real bar's height on the index page, only with For You on (ticket 443).
+      expect(src, file).toMatch(/<QuickBarSkeleton tab=\{tab\} refresh=\{refresh\}( exact=\{forYou\} categories=\{categories\})? \/>/)
+      // `byDate` is the index page's, for Events in date order (ticket 446).
+      expect(src, file).toMatch(/controls=\{<SortMenu refresh=\{refresh\}( byDate=\{[^}]+\})? \/>\}/)
       expect(src, file).toContain('hideKeys={shown.keys}')
       expect(src, file).toContain('hideAttrs={shown.attrs}')
       expect(src, file).not.toContain('<FacetSidebar')

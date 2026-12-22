@@ -1,6 +1,6 @@
 # Ticket 445: Visitors
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Not started
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, waiting for review
 **Depends on:** 443.
 **Branch:** main.
 **Gates:** none. The cookie wording is in 441. No migration.
@@ -37,3 +37,16 @@ From the plan: 1–6, 10, 15.
 - Closing the browser clears the city. Checked in Safari and Chrome, noting that a browser set to reopen its last tabs may keep it.
 - The full list is in the HTML with scripts off.
 - A walk at 320, 390 and 1280 covers: no city, a city, said no to location, and too far away.
+
+## Results (2026-12-22)
+
+Checked in Chromium on local dev with staging data, at 320, 390 and 1280.
+
+- **First visit:** no location prompt and no cookie until a tap.
+- **A pick:** the rows appear without a full reload, and focus moves to the place line. The list moves down once, because they asked for the rows.
+- **Location:** found, refused and too far away all work. The point was never sent.
+- **The cookie:** holds the city's slug and has no end date, so it ends with the browser session. A browser set to reopen its last tabs may keep it.
+- **Nothing new:** Chicago and Memphis have nothing new on staging, and show In {City} alone.
+- **Scripts off:** the page's HTML holds all 24 places of the first page.
+- **After sign-up:** Your City starts with the picked city and a line saying so. Nothing is saved until they go on.
+- **Not checked:** Safari, a real phone, VoiceOver.
