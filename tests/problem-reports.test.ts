@@ -29,7 +29,7 @@ const ADMIN_ACTIONS_UI = 'components/admin/ProblemReportActions.tsx'
 // The menu rows live in the nav config since ticket 251.
 const SIDEBAR = 'lib/admin/navGroups.ts'
 const COUNTS = 'lib/admin/pendingCounts.ts'
-const BADGE = 'components/admin/AdminStatusBadge.tsx'
+const BADGE = 'components/admin/adminStatus.ts'
 const TYPES = 'lib/supabase/types.ts'
 const RATE_LIMIT = 'lib/security/rate-limit.ts'
 
@@ -193,7 +193,7 @@ describe(ADMIN_ACTION, () => {
 describe(ADMIN_ACTIONS_UI, () => {
   it('keeps the PR ref input inside the Mark fixed form', () => {
     const src = read(ADMIN_ACTIONS_UI)
-    const fixForm = src.slice(src.indexOf('<form action={fixDispatch}'))
+    const fixForm = src.slice(src.search(/<form\s+action=\{fixDispatch\}/))
     const closing = fixForm.indexOf('</form>')
     expect(fixForm.slice(0, closing)).toContain('name="pr_ref"')
   })

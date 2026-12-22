@@ -1,6 +1,6 @@
 # Ticket 429: Signed-In Refresh, Admin Content Tables, Forms, Users, Testers and Email Preview
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Not started
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #689 `812fa342` 2026-12-22 (flag off in prod)
 **Depends on:** 426.
 **Branch:** main.
 **Gates:** none. No migration.
@@ -30,3 +30,25 @@ From the plan's numbered rules: 13, 14, 18–20, 25–31, 34, 35.
 - With the flag on, every touched page matches board v3 at 320, 390 and 1440, in Filled, Thin and Empty, with no sideways scroll, nothing under 12px and targets of 44px or more.
 - The test-bound wording and the source-reading unit tests in the plan still pass.
 - A walk kit `qa/walk-429-…` covers phone and desktop.
+
+## As Built (2026-12-22)
+
+- **Editorial forms:** collections, guides and articles share one form frame with one Primary: Publish, or Save Changes once published.
+- **Sponsored, invite and entity forms:** labels, hints as text, Optional marks and one error style (`components/admin/refresh/form.tsx`).
+- **Users:** each role button names its person. Restrict and Ban are Danger outlines, Lift is Primary.
+- **Testers:** the Needs You panel, one pill per state, and Revoke named for its link.
+- **Email Preview and AI tools** are on the kit.
+
+### Changes Today's Look Also Gets
+
+Title Case on labels only: "All Types", "All Location Types", "All Cities", "All Categories", "Listing Owner", "Business Owner", "Which Email?" and "Who Is This Email For?".
+
+### Tests
+
+`tests/signed-in-admin-429.test.ts`, 7 tests. `e2e/admin-entities.spec.ts` and `e2e/admin-tester-links.spec.ts` now find their fields and tabs in both looks. The testers spec must not run against staging, so only its selectors were checked.
+
+### Walk for 426–429 (`qa/walk-426-2026-12-22`, local next dev on staging data)
+
+- **Flag on:** 49 pages at 320, 390 and 1440, all 147 loaded with no sideways scroll. Axe at 1440 and 390 found 0 violations in 98 scans. The open forms were walked at all three widths. `admin-entities` passes 7 of 7.
+- **Flag off:** 98 views against main. The differences left are live data, relative times, screen-reader captions, the Title Case labels and 427's corrected counts. Two real spacing drifts, on the collection and guide edit pages, were found and fixed. `admin-entities` passes 7 of 7.
+- **Full test suite:** 8,947 passed, none failed.

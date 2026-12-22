@@ -276,7 +276,10 @@ describe('the review actions send after the status update', () => {
     ['lib/actions/owner/rejectReceipt.ts', 'sendReceiptNeedsFixEmail(', 'rejectPendingReceipt('],
   ])('%s fires and forgets', (file, call, statusWrite) => {
     const src = read(file)
-    expect(src).toContain('void (async () => {')
+    // Ticket 428: the admin's two wait for Undo inside after() in the new look.
+    expect(src).toMatch(/void \(async \(\) => \{|void send\(\)/)
+    if (src.includes('sendUnlessUndone(')) expect(src).toMatch(/after\(\(\) =>\s*sendUnlessUndone\(/)
+    expect(src).not.toContain('await send()')
     expect(src.indexOf(call)).toBeGreaterThan(src.indexOf(statusWrite))
     // The send is not awaited by the action, so it cannot change the result.
     expect(src).not.toMatch(/await \(async \(\) =>/)

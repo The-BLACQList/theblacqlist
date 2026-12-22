@@ -34,7 +34,7 @@ export function CancelPlacementButton({
       <button
         type="button"
         onClick={() => setConfirming(true)}
-        className="font-body text-xs font-semibold text-charcoal-soft underline underline-offset-2 hover:text-red-700 transition-colors min-h-[44px] sm:min-h-0"
+        className="font-body text-xs font-semibold text-charcoal-soft underline underline-offset-2 hover:text-red-700 transition-colors min-h-[44px] sm:min-h-0 look-new:min-h-11 look-new:min-w-11 look-new:font-subhead look-new:text-sm look-new:text-charcoal"
       >
         Cancel
       </button>
@@ -47,14 +47,14 @@ export function CancelPlacementButton({
       <button
         type="submit"
         disabled={pending}
-        className="font-body text-xs font-bold text-red-700 underline underline-offset-2 disabled:opacity-50 min-h-[44px] sm:min-h-0"
+        className="font-body text-xs font-bold text-red-700 underline underline-offset-2 disabled:opacity-50 min-h-[44px] sm:min-h-0 look-new:min-h-11 look-new:font-subhead look-new:text-sm look-new:font-semibold look-new:text-[#9E2A2A]"
       >
         {pending ? 'Ending…' : `End ${listingName}?`}
       </button>
       <button
         type="button"
         onClick={() => setConfirming(false)}
-        className="font-body text-xs text-charcoal-soft hover:text-brand-black transition-colors min-h-[44px] sm:min-h-0"
+        className="font-body text-xs text-charcoal-soft hover:text-brand-black transition-colors min-h-[44px] sm:min-h-0 look-new:min-h-11 look-new:min-w-11 look-new:font-subhead look-new:text-sm look-new:text-charcoal"
       >
         Keep
       </button>

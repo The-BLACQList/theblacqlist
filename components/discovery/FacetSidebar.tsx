@@ -15,7 +15,7 @@ import { CategoryTree } from '@/components/discovery/CategoryTree'
 import type { TreeCategory } from '@/lib/categories/tree'
 import { LEVEL_META, roleFilterRows } from '@/lib/listings/levels'
 import { WhereToBuyFilter } from '@/components/discovery/WhereToBuyFilter'
-import { discoverGroups } from '@/lib/listings/attributeScope'
+import { attrsForCategory, discoverGroups, leadCuisineGroup } from '@/lib/listings/attributeScope'
 import { BAR_COLLECTION_TYPE, tabGroups, treeCategories } from '@/lib/listings/quickBar'
 
 function optionClass(isActive: boolean): string {
@@ -82,7 +82,7 @@ export function FacetSidebar({
   className,
   refresh = false,
 }: FacetSidebarProps) {
-  const { searchParams, setParam, getCsv, toggleCsv } = useFacetParams()
+  const { searchParams, setParam, setParams, getCsv, toggleCsv } = useFacetParams()
 
   // The counts did not come back. Every count reads 0, and 0 is what this panel
   // uses to grey a control out, so without this the whole sidebar would render
@@ -119,6 +119,10 @@ export function FacetSidebar({
     tab,
     selectedAttrs
   )
+  // Under Food & Dining, Cuisine leads: open, right after Category (ticket 460).
+  const cuisine = businessSections
+    ? leadCuisineGroup(shownGroups, { categorySlug: activeCategory || null, type: activeType || null, categories })
+    : null
   // Multi-select as of 2026-09-04: Products & Services is four location types at
   // once, so this reads like price/attrs rather than the single-value facets.
   const selectedLocationTypes = getCsv('location_type')
@@ -127,6 +131,49 @@ export function FacetSidebar({
   // stays hidden rather than offering a filter the search cannot answer.
   const levelCounts = counts.level
   const showLevels = countsOff || levelCounts !== undefined || selectedLevels.length > 0
+
+  // One attribute group as a section of checkboxes. Cuisine renders through it
+  // too, just higher up, so the two never drift.
+  const attributeSection = (group: FacetGroupData, defaultOpen = false) => (
+    <FilterSection
+      key={group.id}
+      refresh={refresh}
+      title={group.name}
+      defaultOpen={defaultOpen}
+      active={group.values.some((v) => selectedAttrs.includes(v.slug))}
+    >
+      <div className="flex flex-col gap-1" role="group" aria-label={group.name}>
+        {group.values.map((value) => {
+          const isActive = selectedAttrs.includes(value.slug)
+          const n = counts.attribute[value.id] ?? 0
+          const disabled = !countsOff && !isActive && n === 0
+          return (
+            <label
+              key={value.id}
+              className={cn(
+                'flex',
+                refresh ? 'min-h-11' : 'min-h-9',
+                'items-center gap-2 text-sm font-subhead select-none',
+                disabled
+                  ? 'text-charcoal-faint cursor-not-allowed'
+                  : 'text-charcoal cursor-pointer hover:text-brand-black'
+              )}
+            >
+              <input
+                type="checkbox"
+                checked={isActive}
+                disabled={disabled}
+                onChange={() => toggleCsv('attrs', value.slug)}
+                className="rounded border-charcoal/30 text-brand-black focus:ring-brand-black/20"
+              />
+              {value.name}
+              {!countsOff && <CountTag n={n} />}
+            </label>
+          )
+        })}
+      </div>
+    </FilterSection>
+  )
 
   return (
     // The body of All Filters (ticket 323). The sheet around it holds the
@@ -144,11 +191,18 @@ export function FacetSidebar({
             categories={tabCategories}
             counts={countsOff ? undefined : counts.category}
             activeSlug={activeCategory}
-            onSelect={(slug) => setParam('category', slug)}
+            onSelect={(slug) =>
+              setParams({
+                category: slug,
+                attrs: attrsForCategory(selectedAttrs, slug, { groups, categories }).join(','),
+              })
+            }
             refresh={refresh}
           />
         </FilterSection>
       )}
+
+      {cuisine && attributeSection(cuisine, true)}
 
       {/* How You Get It (ticket 322): four shopper words over the six stored
           location_type values (lib/constants/listing.ts HOW_YOU_GET_IT). The
@@ -333,45 +387,7 @@ export function FacetSidebar({
       )}
 
       {/* Attribute groups (Identity & Ownership, Amenities, Cuisine, Niche, …) */}
-      {shownGroups.map((group) => (
-        <FilterSection
-          key={group.id}
-          refresh={refresh}
-          title={group.name}
-          active={group.values.some((v) => selectedAttrs.includes(v.slug))}
-        >
-          <div className="flex flex-col gap-1" role="group" aria-label={group.name}>
-            {group.values.map((value) => {
-              const isActive = selectedAttrs.includes(value.slug)
-              const n = counts.attribute[value.id] ?? 0
-              const disabled = !countsOff && !isActive && n === 0
-              return (
-                <label
-                  key={value.id}
-                  className={cn(
-                    'flex',
-                    refresh ? 'min-h-11' : 'min-h-9',
-                    'items-center gap-2 text-sm font-subhead select-none',
-                    disabled
-                      ? 'text-charcoal-faint cursor-not-allowed'
-                      : 'text-charcoal cursor-pointer hover:text-brand-black'
-                  )}
-                >
-                  <input
-                    type="checkbox"
-                    checked={isActive}
-                    disabled={disabled}
-                    onChange={() => toggleCsv('attrs', value.slug)}
-                    className="rounded border-charcoal/30 text-brand-black focus:ring-brand-black/20"
-                  />
-                  {value.name}
-                  {!countsOff && <CountTag n={n} />}
-                </label>
-              )
-            })}
-          </div>
-        </FilterSection>
-      ))}
+      {shownGroups.filter((group) => group !== cuisine).map((group) => attributeSection(group))}
 
       {/* Delivery apps and "sold near" zip (part D). Shown when set even with
           the flag off, so the filter can be cleared. */}

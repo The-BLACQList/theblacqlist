@@ -2,10 +2,18 @@
 
 import { useActionState, useId } from 'react'
 
+import { actionName } from '@/components/account/refresh/look'
+import {
+  NEW_APPROVE,
+  NEW_ERROR,
+  NEW_FIELD,
+  NEW_LABEL,
+  NEW_SECONDARY,
+} from '@/components/admin/refresh/buttons'
 import { reviewCategoryRequestAction } from '@/lib/actions/admin/reviewCategoryRequest'
 
-const inputClass =
-  'min-w-0 rounded-md border border-charcoal/15 bg-white px-2 py-1.5 font-body text-xs text-charcoal focus:border-amber-gold focus:outline-none focus:ring-1 focus:ring-amber-gold/40'
+const inputClass = `min-w-0 rounded-md border border-charcoal/15 bg-white px-2 py-1.5 font-body text-xs text-charcoal focus:border-amber-gold focus:outline-none focus:ring-1 focus:ring-amber-gold/40 look-new:max-sm:basis-full ${NEW_FIELD}`
+const rowClass = 'flex items-center gap-2 look-new:gap-3 look-new:max-sm:flex-wrap'
 
 export interface CategoryOption {
   id: string
@@ -64,9 +72,9 @@ export function CategoryRequestActions({
   const preselect = currentIsSubcategory ? (currentCategoryId ?? '') : ''
 
   return (
-    <div className="flex w-full flex-col gap-3 sm:w-72">
+    <div className="flex w-full flex-col gap-3 sm:w-72 look-new:gap-5 look-new:sm:w-full look-new:sm:max-w-2xl">
       {error && (
-        <p role="alert" className="font-body text-xs text-red-600">
+        <p role="alert" className={`font-body text-xs text-red-600 ${NEW_ERROR}`}>
           {error}
         </p>
       )}
@@ -74,10 +82,13 @@ export function CategoryRequestActions({
       <form action={addDispatch} className="flex flex-col gap-1.5">
         <input type="hidden" name="request_id" value={requestId} />
         <input type="hidden" name="decision" value="add" />
-        <label htmlFor={nameId} className="font-subhead text-xs font-semibold text-charcoal-soft">
+        <label
+          htmlFor={nameId}
+          className={`font-subhead text-xs font-semibold text-charcoal-soft ${NEW_LABEL}`}
+        >
           Add as a New Category
         </label>
-        <div className="flex items-center gap-2">
+        <div className={rowClass}>
           <input
             id={nameId}
             name="name"
@@ -91,7 +102,8 @@ export function CategoryRequestActions({
           <button
             type="submit"
             disabled={isPending}
-            className="shrink-0 font-subhead text-xs font-semibold text-green-700 hover:text-green-900 disabled:opacity-50"
+            aria-label={actionName('Add', proposedName)}
+            className={`shrink-0 font-subhead text-xs font-semibold text-green-700 hover:text-green-900 disabled:opacity-50 ${NEW_APPROVE}`}
           >
             Add
           </button>
@@ -101,15 +113,24 @@ export function CategoryRequestActions({
       <form action={moveDispatch} className="flex flex-col gap-1.5">
         <input type="hidden" name="request_id" value={requestId} />
         <input type="hidden" name="decision" value="move" />
-        <label htmlFor={moveId} className="font-subhead text-xs font-semibold text-charcoal-soft">
+        <label
+          htmlFor={moveId}
+          className={`font-subhead text-xs font-semibold text-charcoal-soft ${NEW_LABEL}`}
+        >
           Or Move to One We Have
         </label>
-        <div className="flex items-center gap-2">
-          <SubcategorySelect id={moveId} defaultValue={preselect} groups={groups} byGroup={byGroup} />
+        <div className={rowClass}>
+          <SubcategorySelect
+            id={moveId}
+            defaultValue={preselect}
+            groups={groups}
+            byGroup={byGroup}
+          />
           <button
             type="submit"
             disabled={isPending}
-            className="shrink-0 font-subhead text-xs font-semibold text-amber hover:text-brand-black disabled:opacity-50"
+            aria-label={actionName('Move', proposedName)}
+            className={`shrink-0 font-subhead text-xs font-semibold text-amber hover:text-brand-black disabled:opacity-50 ${NEW_SECONDARY}`}
           >
             Move
           </button>
@@ -120,10 +141,13 @@ export function CategoryRequestActions({
       <form action={declineDispatch} className="flex flex-col gap-1.5">
         <input type="hidden" name="request_id" value={requestId} />
         <input type="hidden" name="decision" value="decline" />
-        <label htmlFor={declineId} className="font-subhead text-xs font-semibold text-charcoal-soft">
+        <label
+          htmlFor={declineId}
+          className={`font-subhead text-xs font-semibold text-charcoal-soft ${NEW_LABEL}`}
+        >
           Or Decline and Move It To
         </label>
-        <div className="flex items-center gap-2">
+        <div className={rowClass}>
           <SubcategorySelect
             id={declineId}
             defaultValue={preselect}
@@ -133,7 +157,8 @@ export function CategoryRequestActions({
           <button
             type="submit"
             disabled={isPending}
-            className="shrink-0 font-subhead text-xs font-semibold text-charcoal-soft hover:text-charcoal disabled:opacity-50"
+            aria-label={actionName('Decline and Move', proposedName)}
+            className={`shrink-0 font-subhead text-xs font-semibold text-charcoal-soft hover:text-charcoal disabled:opacity-50 ${NEW_SECONDARY}`}
           >
             Decline and Move
           </button>

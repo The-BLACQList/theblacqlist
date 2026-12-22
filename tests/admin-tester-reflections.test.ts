@@ -58,7 +58,7 @@ describe('app/admin/testers/page.tsx', () => {
   })
 
   it('groups answers by question at ?view=answers, and the old ?view=reflections still lands there', () => {
-    expect(src).toContain('href="/admin/testers?view=answers"')
+    expect(src).toContain("href: '/admin/testers?view=answers'")
     expect(src).toMatch(/params\.view === 'answers' \|\| params\.view === 'reflections'/)
     expect(src).toContain('function AnswersByQuestion')
     expect(src).toContain('REFLECTION_GATED_STEPS.map')

@@ -33,7 +33,8 @@ const h = vi.hoisted(() => {
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/lib/env', async (orig) => ({
   ...(await orig<typeof import('@/lib/env')>()),
-  isFeatureEnabled: () => true,
+  // Every switch on but the new look, whose emails wait for Undo (see 428).
+  isFeatureEnabled: (key: string) => key !== 'signedInRefresh',
 }))
 vi.mock('@/lib/dashboard/guard', () => ({
   getOwnerSession: async () => ({ user: { id: 'owner-1' } }),

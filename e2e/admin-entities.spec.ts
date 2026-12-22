@@ -39,9 +39,10 @@ test.describe('admin entities queue', () => {
     await expect(page.getByLabel('Type', { exact: true })).toBeVisible()
     await expect(page.getByLabel('Location type')).toBeVisible()
 
+    // The refreshed tabs carry their count in the name ("All 1,100").
     // `All` is new — draft / unpublished / flagged / archived had no route into
     // this page before.
-    await expect(page.getByRole('link', { name: 'All', exact: true })).toBeVisible()
+    await expect(page.getByRole('link', { name: /^All(\s+[\d,]+)?$/ })).toBeVisible()
   })
 
   test('typing a query searches the whole catalog, not the visible page', async ({ page }) => {
@@ -65,7 +66,7 @@ test.describe('admin entities queue', () => {
     // ⚠ The regression this whole PR is shaped around.
     await page.goto('/admin/entities?status=all&q=the')
 
-    await page.getByRole('link', { name: 'Published', exact: true }).click()
+    await page.getByRole('link', { name: /^Published(\s+[\d,]+)?$/ }).click()
     await page.waitForURL(/status=published/)
 
     const params = new URL(page.url()).searchParams
