@@ -85,7 +85,7 @@ export function EditTabs({ active, onSelect, tabs = EDIT_TABS }: Props) {
               <>
                 <span
                   aria-hidden="true"
-                  className={cn('size-1.5 rounded-full', selected ? 'bg-amber-gold' : 'bg-amber')}
+                  className={cn('size-1.5 rounded-full', selected ? 'bg-amber-gold look-new:bg-ground look-new:text-white' : 'bg-amber')}
                 />
                 <span className="sr-only">(unsaved changes)</span>
               </>

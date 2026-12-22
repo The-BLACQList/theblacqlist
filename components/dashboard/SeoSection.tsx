@@ -46,7 +46,7 @@ export function SeoSection({ listingId, metaTitle, metaDescription, name, descri
             placeholder={`${name} | The BLACQList`}
             maxLength={60}
             onChange={(e) => setTitleChars(e.target.value.length)}
-            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11"
           />
           <p
             className={`font-body text-xs text-right mt-0.5 ${titleChars > 55 ? 'text-amber' : 'text-charcoal-faint'}`}
@@ -70,7 +70,7 @@ export function SeoSection({ listingId, metaTitle, metaDescription, name, descri
             placeholder={description?.slice(0, 160) ?? 'Describe your business for search engines…'}
             maxLength={160}
             onChange={(e) => setDescChars(e.target.value.length)}
-            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 resize-none"
+            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 resize-none look-new:min-h-11"
           />
           <p
             className={`font-body text-xs text-right mt-0.5 ${descChars > 150 ? 'text-amber' : 'text-charcoal-faint'}`}
@@ -99,7 +99,7 @@ export function SeoSection({ listingId, metaTitle, metaDescription, name, descri
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
           >
             {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             {isPending ? 'Saving…' : saveLabel}

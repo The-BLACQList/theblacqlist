@@ -388,7 +388,7 @@ export function ProfileSaveProvider({ live, rootRef, reveal, children }: Provide
                   type="button"
                   onClick={() => void saveAndLeave()}
                   disabled={leaving}
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-amber-gold px-5 font-subhead text-sm font-bold text-brand-black transition-colors hover:bg-light-gold disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-amber-gold px-5 font-subhead text-sm font-bold text-brand-black transition-colors hover:bg-light-gold disabled:cursor-not-allowed disabled:opacity-50 look-new:bg-ground look-new:text-white look-new:hover:bg-ink"
                 >
                   {leaving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
                   {leaving ? 'Saving…' : saveWord}
@@ -410,7 +410,7 @@ export function ProfileSaveProvider({ live, rootRef, reveal, children }: Provide
                 type="button"
                 onClick={() => setLeave(null)}
                 disabled={leaving}
-                className="inline-flex h-11 items-center justify-center rounded-lg px-4 font-subhead text-sm font-semibold text-charcoal underline decoration-charcoal/30 underline-offset-4 hover:text-brand-black disabled:opacity-50 sm:mr-auto"
+                className="inline-flex h-11 items-center justify-center rounded-lg px-4 font-subhead text-sm font-semibold text-charcoal underline decoration-charcoal/30 underline-offset-4 hover:text-brand-black disabled:opacity-50 sm:mr-auto look-new:min-h-11"
               >
                 Keep Editing
               </button>
@@ -461,7 +461,7 @@ export function SaveBar() {
           type="button"
           onClick={() => void saveAll()}
           disabled={saving || dirtyCount === 0}
-          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-amber-gold px-5 font-subhead text-sm font-bold text-brand-black transition-colors hover:bg-light-gold disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-amber-gold px-5 font-subhead text-sm font-bold text-brand-black transition-colors hover:bg-light-gold disabled:cursor-not-allowed disabled:opacity-50 look-new:bg-ground look-new:text-white look-new:hover:bg-ink"
         >
           {saving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {live ? 'Publish Changes' : 'Save Changes'}

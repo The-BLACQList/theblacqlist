@@ -40,7 +40,7 @@ function toLocalInput(iso: string | null): string {
 }
 
 const inputCls =
-  'w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40'
+  'w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11'
 const labelCls = 'block font-subhead text-xs font-semibold text-charcoal-soft mb-1'
 
 export function EventDetailsSection({
@@ -128,7 +128,7 @@ export function EventDetailsSection({
           </div>
         </div>
 
-        <label className="flex items-center gap-2.5 cursor-pointer">
+        <label className="flex items-center gap-2.5 cursor-pointer look-new:min-h-11">
           <input
             type="checkbox"
             name="is_online"
@@ -310,7 +310,7 @@ export function EventDetailsSection({
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
           >
             {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             {isPending ? 'Saving…' : 'Save Event Details'}

@@ -18,6 +18,7 @@ import {
   type OwnerEventRow,
 } from '@/lib/events/ownerEvents'
 import { EventUnpublishButton } from '@/components/dashboard/EventUnpublishButton'
+import { EventsTool } from '@/components/signed-in/owner/EventsTool'
 
 export const metadata: Metadata = { title: 'Events | Dashboard' }
 
@@ -39,7 +40,7 @@ export default async function PageEventsPage({ params }: Props) {
 
   const { data: listing } = await supabase
     .from('listings')
-    .select('id, name, entity_type')
+    .select('id, name, entity_type, status')
     .eq('id', entityId)
     .eq('owner_user_id', owner.user.id)
     .is('deleted_at', null)
@@ -110,6 +111,32 @@ export default async function PageEventsPage({ params }: Props) {
   const growthForSale =
     isPlanPurchasable(availability, 'growth', 'monthly') ||
     isPlanPurchasable(availability, 'growth', 'annual')
+
+  if (isFeatureEnabled('signedInRefresh')) {
+    const locked = paidPostings && !quotaFailed && !planHasEvents
+    return (
+      <EventsTool
+        page={listing}
+        allowance={
+          quota?.ok === true && planHasEvents
+            ? eventAllowanceLine(quota.value.limit, quota.value.used)
+            : null
+        }
+        canStart={canStart}
+        lockedLine={
+          locked
+            ? `Events come with the Growth Plan. Post up to ${eventLimit('growth')} at a time, and each one shows on this page and on Events.${growthForSale ? '' : ' Growth isn\u2019t for sale yet.'}`
+            : null
+        }
+        growthHref={locked && growthForSale ? `/dashboard/upgrade?page=${entityId}` : null}
+        quotaFailed={quotaFailed}
+        atLimit={atLimit && planHasEvents}
+        failed={eventsError}
+        upcoming={upcoming}
+        past={past}
+      />
+    )
+  }
 
   return (
     <div className="max-w-2xl space-y-6">

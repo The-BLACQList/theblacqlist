@@ -5,6 +5,8 @@ import { requireOwner } from '@/lib/dashboard/guard'
 import { canAccess } from '@/lib/stripe/features'
 import { CREDENTIAL_COLUMNS, toOwnerCredentials } from '@/lib/listings/credentials'
 import { CredentialsManager } from '@/components/dashboard/CredentialsManager'
+import { isFeatureEnabled } from '@/lib/env'
+import { ToolNote, ToolPage } from '@/components/signed-in/owner/ToolPage'
 
 // Credentials, awards and press for one page (ticket 192). Business pages
 // only: a job or an event has no credentials block.
@@ -31,6 +33,14 @@ export default async function CredentialsPage({ params }: Props) {
     .is('deleted_at', null)
     .maybeSingle()
   if (!listing) notFound()
+  // Ticket 423: the ToolPage frame while the refresh is on; today's markup otherwise.
+  const fresh = isFeatureEnabled('signedInRefresh')
+  const tool = {
+    page: listing,
+    tool: 'credentials',
+    title: 'Credentials & Press',
+    sub: 'Licenses, certifications, awards and press mentions. Your page groups them by kind, in the order you set here.',
+  }
 
   const heading = (
     <div>
@@ -40,6 +50,14 @@ export default async function CredentialsPage({ params }: Props) {
   )
 
   if (listing.entity_type === 'job' || listing.entity_type === 'event') {
+    if (fresh)
+      return (
+        <ToolPage {...tool}>
+          <ToolNote>
+            Credentials are for business pages. A {listing.entity_type} page doesn&rsquo;t show them.
+          </ToolNote>
+        </ToolPage>
+      )
     return (
       <div className="max-w-2xl space-y-4">
         {heading}
@@ -58,6 +76,27 @@ export default async function CredentialsPage({ params }: Props) {
     .order('created_at', { ascending: true })
 
   const canAdd = canAccess(listing.tier, 'credentials')
+
+  const manager = (
+    <CredentialsManager
+      listingId={listing.id}
+      initial={toOwnerCredentials(rows)}
+      canAdd={canAdd}
+      upgradeTo={canAdd ? null : 'Starter'}
+    />
+  )
+  if (fresh)
+    return (
+      <ToolPage {...tool} hidden="These">
+        {error ? (
+          <ToolNote problem>
+            We couldn&rsquo;t load these right now. Try again in a moment.
+          </ToolNote>
+        ) : (
+          manager
+        )}
+      </ToolPage>
+    )
 
   return (
     <div className="max-w-2xl space-y-6">
@@ -84,12 +123,7 @@ export default async function CredentialsPage({ params }: Props) {
           We couldn&rsquo;t load these right now. Please try again in a moment.
         </p>
       ) : (
-        <CredentialsManager
-          listingId={listing.id}
-          initial={toOwnerCredentials(rows)}
-          canAdd={canAdd}
-          upgradeTo={canAdd ? null : 'Starter'}
-        />
+        manager
       )}
     </div>
   )

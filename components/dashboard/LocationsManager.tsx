@@ -39,7 +39,7 @@ interface Props {
 }
 
 const BUTTON =
-  'inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full font-subhead text-sm font-bold disabled:opacity-50'
+  'inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full font-subhead text-sm font-bold disabled:opacity-50 look-new:h-11'
 const CARD = 'rounded-2xl border border-charcoal/10 bg-white p-5'
 
 export function LocationsManager({ primary, linked, candidates, covers, slotsLeft, total }: Props) {
@@ -144,7 +144,7 @@ export function LocationsManager({ primary, linked, candidates, covers, slotsLef
                     id="link-location"
                     value={pick}
                     onChange={(e) => setPick(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+                    className="w-full h-10 px-3 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:h-11 look-new:min-h-11"
                   >
                     <option value="">Choose a page</option>
                     {candidates.map((c) => (

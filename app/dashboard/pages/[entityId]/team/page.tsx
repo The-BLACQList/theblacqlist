@@ -7,6 +7,8 @@ import { teamUpgradeTarget } from '@/lib/stripe/planChecks'
 import { teamMemberLimit } from '@/lib/stripe/features'
 import { TEAM_COLUMNS, toOwnerTeam } from '@/lib/listings/team'
 import { TeamManager } from '@/components/dashboard/TeamManager'
+import { isFeatureEnabled } from '@/lib/env'
+import { ToolNote, ToolPage } from '@/components/signed-in/owner/ToolPage'
 
 // Team members for one page (ticket 107). Business pages only: a job or an
 // event has no team block.
@@ -28,7 +30,23 @@ export default async function TeamPage({ params }: Props) {
     .is('deleted_at', null)
     .maybeSingle()
   if (!listing) notFound()
+  // Ticket 423: the ToolPage frame while the refresh is on; today's markup otherwise.
+  const fresh = isFeatureEnabled('signedInRefresh')
+  const tool = {
+    page: listing,
+    tool: 'team',
+    title: 'Team',
+    sub: 'The people behind your business. Your page shows them in the order you set here.',
+  }
   if (listing.entity_type === 'job' || listing.entity_type === 'event') {
+    if (fresh)
+      return (
+        <ToolPage {...tool}>
+          <ToolNote>
+            Team members are for business pages. A {listing.entity_type} page doesn&rsquo;t show a team.
+          </ToolNote>
+        </ToolPage>
+      )
     return (
       <div className="max-w-2xl space-y-4">
         <div>
@@ -53,6 +71,27 @@ export default async function TeamPage({ params }: Props) {
     teamOffers(listing.tier),
   ])
 
+  const manager = (
+    <TeamManager
+      listingId={listing.id}
+      initial={toOwnerTeam(rows)}
+      limit={teamMemberLimit(listing.tier)}
+      upgradeTo={teamUpgradeTarget(listing.tier, growthOpen, premiumOpen)}
+    />
+  )
+  if (fresh)
+    return (
+      <ToolPage {...tool} hidden="Your team">
+        {error ? (
+          <ToolNote problem>
+            We couldn&rsquo;t load your team right now. Try again in a moment.
+          </ToolNote>
+        ) : (
+          manager
+        )}
+      </ToolPage>
+    )
+
   return (
     <div className="max-w-2xl space-y-6">
       <div>
@@ -75,12 +114,7 @@ export default async function TeamPage({ params }: Props) {
           We couldn&rsquo;t load your team right now. Please try again in a moment.
         </p>
       ) : (
-        <TeamManager
-          listingId={listing.id}
-          initial={toOwnerTeam(rows)}
-          limit={teamMemberLimit(listing.tier)}
-          upgradeTo={teamUpgradeTarget(listing.tier, growthOpen, premiumOpen)}
-        />
+        manager
       )}
     </div>
   )

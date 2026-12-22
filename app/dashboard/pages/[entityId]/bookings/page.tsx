@@ -13,6 +13,7 @@ import {
 } from '@/lib/listings/booking'
 import { BookingsManager } from '@/components/dashboard/BookingsManager'
 import { PlanLimitNote } from '@/components/dashboard/PlanLimitNote'
+import { ToolNote, ToolPage } from '@/components/signed-in/owner/ToolPage'
 
 // Booking requests for one page (ticket 109): the form's settings and the
 // requests that came in. Business pages only. The flag closes the whole page;
@@ -50,8 +51,22 @@ export default async function BookingsPage({ params }: Props) {
     .is('deleted_at', null)
     .maybeSingle()
   if (!listing) notFound()
+  // Ticket 423: the ToolPage frame while the refresh is on; today's markup otherwise.
+  const fresh = isFeatureEnabled('signedInRefresh')
+  const tool = {
+    page: listing,
+    tool: 'bookings',
+    title: 'Bookings',
+    sub: 'Requests from your page, and the form members fill in to send one.',
+  }
 
   if (!isFeatureEnabled('bookingRequests')) {
+    if (fresh)
+      return (
+        <ToolPage {...tool}>
+          <ToolNote>Booking requests aren&rsquo;t open yet. We&rsquo;ll let you know.</ToolNote>
+        </ToolPage>
+      )
     return (
       <div className="max-w-2xl space-y-4">
         <Heading name={listing.name} />
@@ -60,6 +75,15 @@ export default async function BookingsPage({ params }: Props) {
     )
   }
   if (listing.entity_type === 'job' || listing.entity_type === 'event') {
+    if (fresh)
+      return (
+        <ToolPage {...tool}>
+          <ToolNote>
+            Booking requests are for business pages. A {listing.entity_type} page doesn&rsquo;t
+            take them.
+          </ToolNote>
+        </ToolPage>
+      )
     return (
       <div className="max-w-2xl space-y-4">
         <Heading name={listing.name} />
@@ -91,6 +115,33 @@ export default async function BookingsPage({ params }: Props) {
   const serviceNames: Record<string, string> = {}
   for (const s of servicesRead.data ?? []) serviceNames[s.id] = s.name
 
+  const planNote = !premium && (
+    <PlanLimitNote upgradeTo={premiumOpen ? 'Premium' : null}>
+      Booking requests come with Premium. Requests you already have stay here, and you can still
+      answer them.
+    </PlanLimitNote>
+  )
+  const manager = (
+    <BookingsManager
+      listingId={listing.id}
+      canEnable={premium}
+      initialSettings={toBookingSettings(settingsRead.data)}
+      initialRequests={toOwnerBookings(requestsRead.data)}
+      serviceNames={serviceNames}
+    />
+  )
+  if (fresh)
+    return (
+      <ToolPage {...tool} hidden="The form">
+        {planNote}
+        {settingsRead.error || requestsRead.error ? (
+          <ToolNote problem>We couldn&rsquo;t load your bookings right now. Try again in a moment.</ToolNote>
+        ) : (
+          manager
+        )}
+      </ToolPage>
+    )
+
   return (
     <div className="max-w-3xl space-y-6">
       <div>
@@ -107,24 +158,13 @@ export default async function BookingsPage({ params }: Props) {
           </p>
         )}
       </div>
-      {!premium && (
-        <PlanLimitNote upgradeTo={premiumOpen ? 'Premium' : null}>
-          Booking requests come with Premium. Requests you already have stay here, and you can still
-          answer them.
-        </PlanLimitNote>
-      )}
+      {planNote}
       {settingsRead.error || requestsRead.error ? (
         <p className={NOTE}>
           We couldn&rsquo;t load your bookings right now. Please try again in a moment.
         </p>
       ) : (
-        <BookingsManager
-          listingId={listing.id}
-          canEnable={premium}
-          initialSettings={toBookingSettings(settingsRead.data)}
-          initialRequests={toOwnerBookings(requestsRead.data)}
-          serviceNames={serviceNames}
-        />
+        manager
       )}
     </div>
   )

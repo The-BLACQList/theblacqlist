@@ -45,7 +45,7 @@ export function AddOfferingForm({ listingId, aiHelp = null }: Props) {
             maxLength={200}
             required
             placeholder="e.g. Natural Hair Consultation"
-            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11"
           />
         </div>
 
@@ -62,7 +62,7 @@ export function AddOfferingForm({ listingId, aiHelp = null }: Props) {
             name="description"
             rows={2}
             placeholder="Brief description of this service…"
-            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 resize-none"
+            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 resize-none look-new:min-h-11"
           />
           <div className="mt-2">
             <ItemWriteHelp
@@ -91,7 +91,7 @@ export function AddOfferingForm({ listingId, aiHelp = null }: Props) {
             name="price_display"
             type="text"
             placeholder="e.g. $75, Starting at $50, Free"
-            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11"
           />
         </div>
 
@@ -107,7 +107,7 @@ export function AddOfferingForm({ listingId, aiHelp = null }: Props) {
             name="group_label"
             type="text"
             placeholder="e.g. Appetizers, Entrées, Packages"
-            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11"
           />
         </div>
 
@@ -125,7 +125,7 @@ export function AddOfferingForm({ listingId, aiHelp = null }: Props) {
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
           >
             {isPending ? (
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
