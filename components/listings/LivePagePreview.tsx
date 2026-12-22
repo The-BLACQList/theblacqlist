@@ -99,7 +99,7 @@ export function LivePagePreview({
         {ownershipLabel && (
           <span
             className={cn(
-              'absolute top-3 left-3 inline-flex items-center rounded-full bg-white/90 px-2.5 py-1 font-subhead text-[11px] font-bold uppercase tracking-wider text-brand-black',
+              'absolute top-3 left-3 inline-flex items-center rounded-full bg-white/90 px-2.5 py-1 font-subhead text-xs font-bold uppercase tracking-wider text-brand-black',
               mark(highlight === 'owner')
             )}
           >
@@ -218,7 +218,7 @@ export function LivePagePreview({
                   {contact.socials.map((name) => (
                     <span
                       key={name}
-                      className="inline-flex items-center rounded-full border border-charcoal/15 px-2.5 py-0.5 font-subhead text-[11px] look-new:text-xs font-semibold text-charcoal"
+                      className="inline-flex items-center rounded-full border border-charcoal/15 px-2.5 py-0.5 font-subhead text-xs font-semibold text-charcoal"
                     >
                       {name}
                     </span>
