@@ -22,7 +22,7 @@ A listing page draws its own pin and its own buttons. For Business sells "Your L
 ## Code Facts (main at be399efe)
 
 - `components/entity-page/`: `EntityLocationMap`, `LocationMapCanvas`, `EntityAtAGlance`, `chapters/parts.tsx`.
-- Who gets a logo pin is decided by `hasLogoPin()`: claimed, and on a paid plan. The board's sample copy says "once your page is claimed", which is not the whole rule. Fix the copy to match the plan rule.
+- Who gets a logo pin is decided by `hasLogoPin()`: claimed, and on a paid plan. The benefit on `app/(public)/for-business/page.tsx` is already tagged `plan: 'starter'`, but its text says only "once your page is claimed". Keep the plan tag in view beside the example pin.
 
 ## Build Rules
 
