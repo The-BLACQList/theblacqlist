@@ -12,6 +12,17 @@ import { PageVisibilityAction } from '@/components/admin/PageUnpublishAction'
 import { PageMarkWarning } from '@/components/admin/PageMarkWarning'
 import { loadMarkMatch, loadPageHide, loadPlanNotice } from '@/lib/admin/pageVisibility'
 import { TrustTierActions } from '@/components/admin/TrustTierActions'
+import { AdminRow } from '@/components/admin/AdminKit'
+import {
+  ADMIN_SECONDARY,
+  DETAIL_TITLE,
+  ID_LINE,
+  LINE,
+  PANEL,
+  QUIET_BOX,
+  QUIET_TEXT,
+} from '@/components/admin/adminClasses'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -22,17 +33,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const serviceClient = createServiceClient()
   const { data } = await serviceClient.from('listings').select('name').eq('id', id).maybeSingle()
   return { title: data?.name ?? 'Entity Detail' }
-}
-
-function Row({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex gap-4 py-2 border-b border-charcoal/8 last:border-0">
-      <dt className="w-36 shrink-0 font-subhead text-xs text-charcoal-soft pt-0.5">{label}</dt>
-      <dd className="flex-1 font-body text-sm text-brand-black">
-        {value ?? <span className="text-charcoal-faint">—</span>}
-      </dd>
-    </div>
-  )
 }
 
 export default async function AdminEntityDetailPage({ params }: PageProps) {
@@ -89,52 +89,54 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
 
   return (
     <div className="space-y-6">
-      {/* Back nav */}
-      <Link
-        href="/admin/entities"
-        className="inline-flex items-center gap-1 font-subhead text-xs text-charcoal-soft hover:text-charcoal"
-      >
-        ← Back to Entities
-      </Link>
-
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-start gap-4">
-        <div className="flex-1">
-          <h1 className="font-headline text-2xl text-brand-black">{listing.name}</h1>
-          <div className="flex items-center gap-2 mt-1">
+      <PageHeader
+        title={listing.name}
+        back={{ href: '/admin/entities', label: 'Back to Entities' }}
+        meta={
+          <>
             <AdminStatusBadge status={listing.status} />
             <AdminStatusBadge status={listing.trust_tier} />
-          </div>
-        </div>
-      </div>
+          </>
+        }
+        plain={{
+          wrap: 'flex flex-col md:flex-row md:items-start gap-4',
+          meta: 'flex items-center gap-2 mt-1',
+        }}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Listing details */}
         <div className="lg:col-span-2 space-y-4">
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <h2 className="font-headline text-base text-brand-black mb-3">Listing Info</h2>
+          <div className={`${PANEL} p-5`}>
+            <h2 className={`${DETAIL_TITLE} mb-3`}>Listing Info</h2>
             <dl>
-              <Row label="Name" value={listing.name} />
-              <Row label="Tagline" value={listing.tagline} />
-              <Row
+              <AdminRow label="Name" value={listing.name} />
+              <AdminRow label="Tagline" value={listing.tagline} />
+              <AdminRow
                 label="Type"
                 value={<span className="capitalize">{listing.entity_type.replace(/_/g, ' ')}</span>}
               />
-              <Row label="Category" value={category?.name} />
-              <Row label="Status" value={<AdminStatusBadge status={listing.status} />} />
-              <Row label="Trust Tier" value={<AdminStatusBadge status={listing.trust_tier} />} />
-              <Row label="Source" value={listing.source} />
-              {listing.admin_notes && <Row label="Notes" value={listing.admin_notes} />}
-              <Row
+              <AdminRow label="Category" value={category?.name} />
+              <AdminRow label="Status" value={<AdminStatusBadge status={listing.status} />} />
+              <AdminRow
+                label="Trust Tier"
+                value={<AdminStatusBadge status={listing.trust_tier} />}
+              />
+              <AdminRow label="Source" value={listing.source} />
+              {listing.admin_notes && <AdminRow label="Notes" value={listing.admin_notes} />}
+              <AdminRow
                 label="Submitted By"
                 value={submitterLabel ?? (listing.submitted_by ? UNKNOWN_USER_LABEL : null)}
               />
-              <Row label="Submitted At" value={new Date(listing.created_at).toLocaleString()} />
-              <Row
+              <AdminRow
+                label="Submitted At"
+                value={new Date(listing.created_at).toLocaleString()}
+              />
+              <AdminRow
                 label="Ownership Label"
                 value={listing.ownership_label === 'ally' ? 'Ally' : 'Black-Owned'}
               />
-              <Row
+              <AdminRow
                 label="Ownership Attested"
                 value={
                   listing.ownership_attested ? (
@@ -156,11 +158,11 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
             </dl>
           </div>
 
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <h2 className="font-headline text-base text-brand-black mb-3">Business Details</h2>
+          <div className={`${PANEL} p-5`}>
+            <h2 className={`${DETAIL_TITLE} mb-3`}>Business Details</h2>
             {details ? (
               <dl>
-                <Row
+                <AdminRow
                   label="Description"
                   value={
                     details.description && (
@@ -168,13 +170,13 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
                     )
                   }
                 />
-                <Row
+                <AdminRow
                   label="Location"
                   value={[details.city_text, details.state].filter(Boolean).join(', ') || null}
                 />
-                <Row label="Email" value={details.email} />
-                <Row label="Phone" value={details.phone} />
-                <Row
+                <AdminRow label="Email" value={details.email} />
+                <AdminRow label="Phone" value={details.phone} />
+                <AdminRow
                   label="Website"
                   value={
                     details.website_url && (
@@ -189,20 +191,20 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
                     )
                   }
                 />
-                <Row label="CTA Type" value={details.cta_type} />
-                <Row label="Instagram" value={details.social_instagram} />
-                <Row label="Facebook" value={details.social_facebook} />
+                <AdminRow label="CTA Type" value={details.cta_type} />
+                <AdminRow label="Instagram" value={details.social_instagram} />
+                <AdminRow label="Facebook" value={details.social_facebook} />
               </dl>
             ) : (
-              <p className="font-body text-sm text-charcoal-soft">No business details found.</p>
+              <p className={LINE}>No business details found.</p>
             )}
           </div>
         </div>
 
         {/* Action panel */}
         <div className="space-y-4">
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <h2 className="font-headline text-base text-brand-black mb-4">Admin Actions</h2>
+          <div className={`${PANEL} p-5`}>
+            <h2 className={`${DETAIL_TITLE} mb-4`}>Admin Actions</h2>
             {listing.status === 'pending' ? (
               <div className="space-y-4">
                 {markMatch && <PageMarkWarning match={markMatch} />}
@@ -225,32 +227,32 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
                 </p>
               </div>
             ) : (
-              <div className="rounded-lg bg-[#f5f5f7] px-4 py-3">
-                <p className="font-subhead text-sm text-charcoal-soft">
+              <div className={QUIET_BOX}>
+                <p className={QUIET_TEXT}>
                   This listing is <strong>{listing.status}</strong>. No further action needed.
                 </p>
               </div>
             )}
           </div>
 
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <h2 className="font-headline text-base text-brand-black mb-4">Trust Tier</h2>
+          <div className={`${PANEL} p-5`}>
+            <h2 className={`${DETAIL_TITLE} mb-4`}>Trust Tier</h2>
             <TrustTierActions listingId={listing.id} currentTier={listing.trust_tier} />
           </div>
 
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <h2 className="font-headline text-base text-brand-black mb-3">Content</h2>
+          <div className={`${PANEL} p-5`}>
+            <h2 className={`${DETAIL_TITLE} mb-3`}>Content</h2>
             <Link
               href={`/admin/entities/${listing.id}/edit`}
-              className="w-full inline-flex items-center justify-center h-10 rounded-lg border border-charcoal/20 text-charcoal font-subhead text-sm font-semibold hover:border-charcoal/50 hover:text-brand-black transition-colors"
+              className={`w-full inline-flex items-center justify-center h-10 rounded-lg border border-charcoal/20 text-charcoal font-subhead text-sm font-semibold hover:border-charcoal/50 hover:text-brand-black transition-colors ${ADMIN_SECONDARY}`}
             >
               Edit Listing Content
             </Link>
           </div>
 
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <h2 className="font-headline text-base text-brand-black mb-3">Listing ID</h2>
-            <p className="font-mono text-xs text-charcoal-soft break-all">{listing.id}</p>
+          <div className={`${PANEL} p-5`}>
+            <h2 className={`${DETAIL_TITLE} mb-3`}>Listing ID</h2>
+            <p className={ID_LINE}>{listing.id}</p>
           </div>
         </div>
       </div>

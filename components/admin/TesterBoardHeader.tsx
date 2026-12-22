@@ -2,15 +2,16 @@
 
 import { useState } from 'react'
 
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { InviteTesterForm } from '@/components/admin/TesterTourActions'
 import { MintTesterLinkForm } from '@/components/admin/TesterLinkCard'
 
 type Open = 'invite' | 'link' | null
 
 const OUTLINE =
-  'min-h-11 rounded-lg border border-charcoal/25 bg-white px-4 font-subhead text-sm font-semibold text-ink hover:border-charcoal/50'
+  'min-h-11 rounded-lg border border-charcoal/25 bg-white px-4 font-subhead text-sm font-semibold text-ink hover:border-charcoal/50 look-new:rounded-full look-new:border-[#85838A] look-new:px-5 look-new:text-base'
 const SOLID =
-  'min-h-11 rounded-lg bg-ink px-4 font-subhead text-sm font-semibold text-white hover:bg-charcoal'
+  'min-h-11 rounded-lg bg-ink px-4 font-subhead text-sm font-semibold text-white hover:bg-charcoal look-new:rounded-full look-new:px-5 look-new:text-base'
 
 /**
  * The two ways to add a tester, tucked behind buttons so the spots come first
@@ -24,10 +25,10 @@ export function TesterBoardHeader({ taken, cap }: { taken: number; cap: number }
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-headline text-2xl text-ink">Testers</h1>
-          <p className="mt-0.5 font-body text-sm text-ink">
+      <PageHeader
+        title="Testers"
+        sub={
+          <>
             <strong>
               {taken} of {cap} spots taken.
             </strong>{' '}
@@ -36,29 +37,36 @@ export function TesterBoardHeader({ taken, cap }: { taken: number; cap: number }
                 ? 'The test is full. New people see a waitlist message until you end someone.'
                 : 'Tap a spot to see that tester.'}
             </span>
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            aria-expanded={open === 'invite'}
-            aria-controls="tester-add-panel"
-            onClick={() => toggle('invite')}
-            className={OUTLINE}
-          >
-            Invite by Listing
-          </button>
-          <button
-            type="button"
-            aria-expanded={open === 'link'}
-            aria-controls="tester-add-panel"
-            onClick={() => toggle('link')}
-            className={SOLID}
-          >
-            Make a Link
-          </button>
-        </div>
-      </div>
+          </>
+        }
+        plain={{
+          wrap: 'flex flex-wrap items-end justify-between gap-4',
+          title: 'font-headline text-2xl text-ink',
+          sub: 'mt-0.5 font-body text-sm text-ink',
+        }}
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              aria-expanded={open === 'invite'}
+              aria-controls="tester-add-panel"
+              onClick={() => toggle('invite')}
+              className={OUTLINE}
+            >
+              Invite by Listing
+            </button>
+            <button
+              type="button"
+              aria-expanded={open === 'link'}
+              aria-controls="tester-add-panel"
+              onClick={() => toggle('link')}
+              className={SOLID}
+            >
+              Make a Link
+            </button>
+          </div>
+        }
+      />
 
       {open && (
         <section
@@ -75,7 +83,7 @@ export function TesterBoardHeader({ taken, cap }: { taken: number; cap: number }
                 {open === 'invite' ? 'Invite by Listing' : 'Make a One-Tap Link'}
               </h2>
               {open === 'link' && (
-                <p className="mt-1 font-body text-xs text-[#55545a]">
+                <p className="mt-1 font-body text-xs text-[#55545a] look-new:text-base">
                   One tap signs the tester in, enrolls them and opens the tour. No sign-up form.
                 </p>
               )}

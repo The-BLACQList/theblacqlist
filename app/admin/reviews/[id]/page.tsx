@@ -11,6 +11,9 @@ import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { ReviewModerationActions } from '@/components/admin/ReviewModerationActions'
 import { RemoveReviewContentForm } from '@/components/admin/RemoveReviewContentForm'
 import { buildEntityUrl } from '@/lib/listings/url'
+import { AdminCount, AdminRow } from '@/components/admin/AdminKit'
+import { CELL, DETAIL_TITLE, ID_LINE, LINE, NOTE, PANEL, QUIET_BOX, QUIET_TEXT } from '@/components/admin/adminClasses'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -26,17 +29,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     .maybeSingle()
   const listing = data?.listings as { name: string } | null
   return { title: listing?.name ? `Review — ${listing.name}` : 'Review Detail' }
-}
-
-function Row({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex gap-4 py-2 border-b border-charcoal/8 last:border-0">
-      <dt className="w-36 shrink-0 font-subhead text-xs text-charcoal-soft pt-0.5">{label}</dt>
-      <dd className="flex-1 font-body text-sm text-brand-black">
-        {value ?? <span className="text-charcoal-faint">—</span>}
-      </dd>
-    </div>
-  )
 }
 
 function StarRating({ rating }: { rating: number }) {
@@ -114,33 +106,27 @@ export default async function AdminReviewDetailPage({ params }: PageProps) {
 
   return (
     <div className="space-y-6">
-      {/* Back nav */}
-      <Link
-        href="/admin/reviews"
-        className="inline-flex items-center gap-1 font-subhead text-xs text-charcoal-soft hover:text-charcoal"
-      >
-        ← Back to Reviews
-      </Link>
-
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-start gap-4">
-        <div className="flex-1">
-          <h1 className="font-headline text-2xl text-brand-black">
-            Review — {listing?.name ?? 'Unknown Business'}
-          </h1>
-          <div className="flex items-center gap-3 mt-1.5">
+      <PageHeader
+        title={`Review — ${listing?.name ?? 'Unknown Business'}`}
+        back={{ href: '/admin/reviews', label: 'Back to Reviews' }}
+        meta={
+          <>
             <AdminStatusBadge status={review.status} />
             <StarRating rating={review.rating} />
-          </div>
-        </div>
-      </div>
+          </>
+        }
+        plain={{
+          wrap: 'flex flex-col md:flex-row md:items-start gap-4',
+          meta: 'flex items-center gap-3 mt-1.5',
+        }}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Review + reviewer details */}
         <div className="lg:col-span-2 space-y-4">
           {/* Review content */}
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <h2 className="font-headline text-base text-brand-black mb-3">Review Content</h2>
+          <div className={`${PANEL} p-5`}>
+            <h2 className={`${DETAIL_TITLE} mb-3`}>Review Content</h2>
             {review.title && (
               <p className="font-subhead text-base font-semibold text-brand-black mb-2">
                 {review.title}
@@ -151,14 +137,16 @@ export default async function AdminReviewDetailPage({ params }: PageProps) {
                 {review.body}
               </p>
             ) : (
-              <p className="font-body text-sm text-charcoal-faint italic">No written review body.</p>
+              <p className="font-body text-sm text-charcoal-faint italic">
+                No written review body.
+              </p>
             )}
 
             <div className="mt-4 pt-4 border-t border-charcoal/8">
               <dl>
-                <Row label="Rating" value={<StarRating rating={review.rating} />} />
+                <AdminRow label="Rating" value={<StarRating rating={review.rating} />} />
                 {review.visit_date && (
-                  <Row
+                  <AdminRow
                     label="Visit Date"
                     value={new Date(review.visit_date).toLocaleDateString('en-US', {
                       month: 'long',
@@ -167,19 +155,23 @@ export default async function AdminReviewDetailPage({ params }: PageProps) {
                     })}
                   />
                 )}
-                <Row label="Verified Visit" value={review.is_verified_purchase ? 'Yes' : 'No'} />
-                <Row label="Submitted" value={new Date(review.created_at).toLocaleString()} />
+                <AdminRow
+                  label="Verified Visit"
+                  value={review.is_verified_purchase ? 'Yes' : 'No'}
+                />
+                <AdminRow label="Submitted" value={new Date(review.created_at).toLocaleString()} />
               </dl>
             </div>
           </div>
 
           {/* Review photos (pending until the review is published) */}
           {photos.length > 0 && (
-            <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-              <h2 className="font-headline text-base text-brand-black mb-1">
-                Photos ({photos.length})
+            <div className={`${PANEL} p-5`}>
+              <h2 className={`${DETAIL_TITLE} mb-1`}>
+                Photos
+                <AdminCount n={photos.length} />
               </h2>
-              <p className="font-body text-xs text-charcoal-soft mb-3">
+              <p className={`${NOTE} mb-3`}>
                 Publishing this review makes these photos public. Rejecting keeps them hidden.
               </p>
               <div className="flex flex-wrap gap-3">
@@ -199,7 +191,7 @@ export default async function AdminReviewDetailPage({ params }: PageProps) {
                       className="size-28 rounded-lg object-cover border border-charcoal/10"
                     />
                     {!p.isApproved && (
-                      <span className="absolute top-1 left-1 rounded bg-amber-100 text-amber-800 font-subhead text-[10px] font-semibold px-1.5 py-0.5">
+                      <span className="absolute top-1 left-1 rounded bg-amber-100 text-amber-800 font-subhead text-[10px] font-semibold px-1.5 py-0.5 look-new:bg-[#F5EDDA] look-new:text-xs look-new:text-[#7A5700]">
                         Pending
                       </span>
                     )}
@@ -210,17 +202,15 @@ export default async function AdminReviewDetailPage({ params }: PageProps) {
           )}
 
           {/* Reviewer info */}
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <h2 className="font-headline text-base text-brand-black mb-3">Reviewer</h2>
+          <div className={`${PANEL} p-5`}>
+            <h2 className={`${DETAIL_TITLE} mb-3`}>Reviewer</h2>
             <dl>
-              <Row label="Name" value={reviewerLabel ?? UNKNOWN_USER_LABEL} />
-              <Row
+              <AdminRow label="Name" value={reviewerLabel ?? UNKNOWN_USER_LABEL} />
+              <AdminRow
                 label="User ID"
                 value={
                   review.reviewer_user_id ? (
-                    <span className="font-mono text-xs text-charcoal-soft break-all">
-                      {review.reviewer_user_id}
-                    </span>
+                    <span className={ID_LINE}>{review.reviewer_user_id}</span>
                   ) : null
                 }
               />
@@ -228,12 +218,12 @@ export default async function AdminReviewDetailPage({ params }: PageProps) {
           </div>
 
           {/* Listing info */}
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <h2 className="font-headline text-base text-brand-black mb-3">Business Reviewed</h2>
+          <div className={`${PANEL} p-5`}>
+            <h2 className={`${DETAIL_TITLE} mb-3`}>Business Reviewed</h2>
             {listing ? (
               <dl>
-                <Row label="Name" value={listing.name} />
-                <Row
+                <AdminRow label="Name" value={listing.name} />
+                <AdminRow
                   label="View Listing"
                   value={
                     entityHref ? (
@@ -241,15 +231,12 @@ export default async function AdminReviewDetailPage({ params }: PageProps) {
                         href={entityHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="font-subhead text-xs font-semibold text-amber hover:text-light-gold"
+                        className={CELL.link}
                       >
                         Open Listing Page →
                       </Link>
                     ) : (
-                      <Link
-                        href={`/admin/entities/${listing.id}`}
-                        className="font-subhead text-xs font-semibold text-amber hover:text-light-gold"
-                      >
+                      <Link href={`/admin/entities/${listing.id}`} className={CELL.link}>
                         Open Entity Admin Page →
                       </Link>
                     )
@@ -257,25 +244,22 @@ export default async function AdminReviewDetailPage({ params }: PageProps) {
                 />
               </dl>
             ) : (
-              <p className="font-body text-sm text-charcoal-soft">Associated listing not found.</p>
+              <p className={LINE}>Associated listing not found.</p>
             )}
           </div>
 
           {/* Decision info (shown if already decided) */}
           {!isReviewable && (review.reviewed_at || review.rejection_reason) && (
-            <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-              <h2 className="font-headline text-base text-brand-black mb-3">Moderation Decision</h2>
+            <div className={`${PANEL} p-5`}>
+              <h2 className={`${DETAIL_TITLE} mb-3`}>Moderation Decision</h2>
               <dl>
-                <Row
-                  label="Decided By"
-                  value={adminLabel ?? '—'}
-                />
-                <Row
+                <AdminRow label="Decided By" value={adminLabel ?? '—'} />
+                <AdminRow
                   label="Decided At"
                   value={review.reviewed_at ? new Date(review.reviewed_at).toLocaleString() : null}
                 />
                 {review.rejection_reason && (
-                  <Row
+                  <AdminRow
                     label="Rejection Reason"
                     value={
                       <p className="whitespace-pre-wrap leading-relaxed">
@@ -291,20 +275,20 @@ export default async function AdminReviewDetailPage({ params }: PageProps) {
 
         {/* Action panel */}
         <div className="space-y-4">
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <h2 className="font-headline text-base text-brand-black mb-4">Admin Actions</h2>
+          <div className={`${PANEL} p-5`}>
+            <h2 className={`${DETAIL_TITLE} mb-4`}>Admin Actions</h2>
             {isReviewable ? (
               <ReviewModerationActions reviewId={review.id} />
             ) : review.status === 'published' ? (
               <div className="space-y-3">
-                <p className="font-body text-xs text-charcoal-soft">
+                <p className={NOTE}>
                   Live on the page. Remove it if it breaks the Community Guidelines.
                 </p>
                 <RemoveReviewContentForm reviewId={review.id} target="review" />
               </div>
             ) : (
-              <div className="rounded-lg bg-[#f5f5f7] px-4 py-3">
-                <p className="font-subhead text-sm text-charcoal-soft">
+              <div className={QUIET_BOX}>
+                <p className={QUIET_TEXT}>
                   This review is <strong>{review.status.replace(/_/g, ' ')}</strong>. No further
                   action needed.
                 </p>
@@ -313,8 +297,8 @@ export default async function AdminReviewDetailPage({ params }: PageProps) {
           </div>
 
           {review.owner_response && (
-            <div className="rounded-xl border border-charcoal/10 bg-white p-5 space-y-3">
-              <h2 className="font-headline text-base text-brand-black">Owner Reply</h2>
+            <div className={`${PANEL} p-5 space-y-3`}>
+              <h2 className={DETAIL_TITLE}>Owner Reply</h2>
               <p className="font-body text-sm text-charcoal leading-relaxed whitespace-pre-wrap">
                 {review.owner_response}
               </p>
@@ -322,12 +306,12 @@ export default async function AdminReviewDetailPage({ params }: PageProps) {
             </div>
           )}
 
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5 space-y-2">
-            <h2 className="font-headline text-base text-brand-black">Account Standing</h2>
+          <div className={`${PANEL} p-5 space-y-2`}>
+            <h2 className={DETAIL_TITLE}>Account Standing</h2>
             {review.reviewer_user_id && (
               <Link
                 href={`/admin/users/${review.reviewer_user_id}`}
-                className="block font-subhead text-xs font-semibold text-red-700 hover:text-red-900"
+                className={`block ${CELL.danger}`}
               >
                 Restrict or Ban the Reviewer →
               </Link>
@@ -335,16 +319,16 @@ export default async function AdminReviewDetailPage({ params }: PageProps) {
             {review.owner_response && listing?.owner_user_id && (
               <Link
                 href={`/admin/users/${listing.owner_user_id}`}
-                className="block font-subhead text-xs font-semibold text-red-700 hover:text-red-900"
+                className={`block ${CELL.danger}`}
               >
                 Restrict or Ban the Owner →
               </Link>
             )}
           </div>
 
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <h2 className="font-headline text-base text-brand-black mb-3">Review ID</h2>
-            <p className="font-mono text-xs text-charcoal-soft break-all">{review.id}</p>
+          <div className={`${PANEL} p-5`}>
+            <h2 className={`${DETAIL_TITLE} mb-3`}>Review ID</h2>
+            <p className={ID_LINE}>{review.id}</p>
           </div>
         </div>
       </div>

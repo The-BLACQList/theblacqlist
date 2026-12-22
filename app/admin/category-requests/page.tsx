@@ -3,7 +3,9 @@ import type { Metadata } from 'next'
 
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
+import { AdminEmpty, AdminPager, AdminReviewCard, AdminTabs } from '@/components/admin/AdminKit'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import {
   CategoryRequestActions,
   type CategoryOption,
@@ -86,41 +88,36 @@ export default async function AdminCategoryRequestsPage({ searchParams }: PagePr
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-headline text-2xl text-brand-black">Category Requests</h1>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-          New categories owners asked for when nothing fit. Oldest first. Every decision emails the
-          owner.
-        </p>
-      </div>
+      <PageHeader
+        title="Category Requests"
+        sub="New categories owners asked for when nothing fit. Oldest first. Every decision emails the owner."
+      />
 
-      <div className="flex gap-1 border-b border-charcoal/10">
-        {STATUS_TABS.map(({ value, label }) => (
-          <Link
-            key={value}
-            href={`/admin/category-requests?status=${value}`}
-            aria-current={status === value ? 'page' : undefined}
-            className={`px-4 py-2 font-subhead text-sm font-semibold border-b-2 -mb-px transition-colors ${
-              status === value
-                ? 'border-amber-gold text-amber'
-                : 'border-transparent text-charcoal-soft hover:text-brand-black'
-            }`}
-          >
-            {label}
-          </Link>
-        ))}
-      </div>
+      <AdminTabs
+        label="Request Status"
+        current={`/admin/category-requests?status=${status}`}
+        tabs={STATUS_TABS.map(({ value, label }) => ({
+          label,
+          href: `/admin/category-requests?status=${value}`,
+        }))}
+      />
 
       {rows.length === 0 ? (
-        <div className="rounded-xl border border-charcoal/10 bg-white px-6 py-12 text-center">
-          <p className="font-subhead text-sm text-charcoal-soft">
-            {status === 'pending'
+        <AdminEmpty
+          title={`No ${STATUS_TABS.find((t) => t.value === status)?.label ?? ''} Requests`}
+          plain={
+            status === 'pending'
               ? 'No requests waiting. When an owner suggests a new category on Get Listed, it lands here.'
-              : `No ${status} requests.`}
-          </p>
-        </div>
+              : `No ${status} requests.`
+          }
+          body={
+            status === 'pending'
+              ? 'When an owner suggests a new category on Get Listed, it lands here.'
+              : undefined
+          }
+        />
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul className="flex flex-col gap-3 look-new:m-0 look-new:list-none look-new:p-0">
           {rows.map((r) => {
             const listing = listings.get(r.listing_id)
             const currentId = listing?.category_id ?? null
@@ -128,97 +125,81 @@ export default async function AdminCategoryRequestsPage({ searchParams }: PagePr
             const savedUnder = r.parent_category_id ? categoryName.get(r.parent_category_id) : null
             const endedIn = r.created_category_id ? categoryName.get(r.created_category_id) : null
             return (
-              <li
+              <AdminReviewCard
                 key={r.id}
-                className="flex flex-col gap-4 rounded-xl border border-charcoal/10 bg-white px-5 py-4 sm:flex-row sm:items-start sm:justify-between"
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="font-headline text-base text-brand-black">{r.proposed_name}</p>
-                    <AdminStatusBadge status={r.status} />
-                  </div>
-                  <p className="mt-2 max-w-xl whitespace-pre-wrap font-body text-sm text-charcoal">
-                    &ldquo;{r.owner_words}&rdquo;
+                title={
+                  <p className="font-headline text-base text-brand-black look-new:text-[20px] look-new:font-medium look-new:leading-[1.25] look-new:text-ink">
+                    {r.proposed_name}
                   </p>
-                  <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-body text-xs">
-                    <dt className="text-charcoal-soft">Business</dt>
-                    <dd className="min-w-0 text-brand-black">
-                      {listing && !listing.deleted_at ? (
-                        <Link
-                          href={`/admin/entities/${listing.id}`}
-                          className="underline decoration-amber-gold underline-offset-2 hover:text-amber"
-                        >
-                          {listing.name}
-                        </Link>
-                      ) : (
-                        'Deleted page'
-                      )}
-                    </dd>
-                    <dt className="text-charcoal-soft">Saved under</dt>
-                    <dd className="text-brand-black">{savedUnder ?? 'No category'}</dd>
-                    {currentId !== r.parent_category_id && (
-                      <>
-                        <dt className="text-charcoal-soft">In now</dt>
-                        <dd className="text-brand-black">{current ?? 'No category'}</dd>
-                      </>
+                }
+                pills={<AdminStatusBadge status={r.status} />}
+                actions={
+                  status === 'pending' &&
+                  listing &&
+                  !listing.deleted_at && (
+                    <CategoryRequestActions
+                      requestId={r.id}
+                      proposedName={r.proposed_name}
+                      currentCategoryId={currentId}
+                      categories={options}
+                    />
+                  )
+                }
+              >
+                <p className="mt-2 max-w-xl whitespace-pre-wrap font-body text-sm text-charcoal look-new:text-base look-new:text-ink">
+                  &ldquo;{r.owner_words}&rdquo;
+                </p>
+                <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-body text-xs look-new:items-baseline look-new:gap-y-2 look-new:font-subhead look-new:text-sm">
+                  <dt className="text-charcoal-soft look-new:text-charcoal">Business</dt>
+                  <dd className="min-w-0 text-brand-black">
+                    {listing && !listing.deleted_at ? (
+                      <Link
+                        href={`/admin/entities/${listing.id}`}
+                        className="underline decoration-amber-gold underline-offset-2 hover:text-amber look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:font-semibold look-new:text-amber look-new:decoration-current look-new:underline-offset-4"
+                      >
+                        {listing.name}
+                      </Link>
+                    ) : (
+                      'Deleted page'
                     )}
-                    {/* Decline moves the page too (ticket 314); older declines left it. */}
-                    {(status === 'approved' || r.created_category_id) && (
-                      <>
-                        <dt className="text-charcoal-soft">Moved to</dt>
-                        <dd className="text-brand-black">{endedIn ?? 'Category removed'}</dd>
-                      </>
+                  </dd>
+                  <dt className="text-charcoal-soft look-new:text-charcoal">Saved under</dt>
+                  <dd className="text-brand-black">{savedUnder ?? 'No category'}</dd>
+                  {currentId !== r.parent_category_id && (
+                    <>
+                      <dt className="text-charcoal-soft look-new:text-charcoal">In now</dt>
+                      <dd className="text-brand-black">{current ?? 'No category'}</dd>
+                    </>
+                  )}
+                  {/* Decline moves the page too (ticket 314); older declines left it. */}
+                  {(status === 'approved' || r.created_category_id) && (
+                    <>
+                      <dt className="text-charcoal-soft look-new:text-charcoal">Moved to</dt>
+                      <dd className="text-brand-black">{endedIn ?? 'Category removed'}</dd>
+                    </>
+                  )}
+                  <dt className="text-charcoal-soft look-new:text-charcoal">
+                    {status === 'pending' ? 'Asked' : 'Reviewed'}
+                  </dt>
+                  <dd className="text-brand-black tabular-nums">
+                    {formatDate(
+                      status === 'pending' ? r.created_at : (r.reviewed_at ?? r.created_at)
                     )}
-                    <dt className="text-charcoal-soft">
-                      {status === 'pending' ? 'Asked' : 'Reviewed'}
-                    </dt>
-                    <dd className="text-brand-black tabular-nums">
-                      {formatDate(
-                        status === 'pending' ? r.created_at : (r.reviewed_at ?? r.created_at)
-                      )}
-                    </dd>
-                  </dl>
-                </div>
-
-                {status === 'pending' && listing && !listing.deleted_at && (
-                  <CategoryRequestActions
-                    requestId={r.id}
-                    proposedName={r.proposed_name}
-                    currentCategoryId={currentId}
-                    categories={options}
-                  />
-                )}
-              </li>
+                  </dd>
+                </dl>
+              </AdminReviewCard>
             )
           })}
         </ul>
       )}
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <p className="font-body text-xs text-charcoal-soft">
-            Page {pageNum} of {totalPages} · {count} total
-          </p>
-          <div className="flex gap-2">
-            {pageNum > 1 && (
-              <Link
-                href={`/admin/category-requests?status=${status}&page=${pageNum - 1}`}
-                className="px-3 py-1.5 rounded-lg border border-charcoal/15 font-subhead text-xs font-semibold text-charcoal hover:bg-charcoal/5 transition-colors"
-              >
-                Previous
-              </Link>
-            )}
-            {pageNum < totalPages && (
-              <Link
-                href={`/admin/category-requests?status=${status}&page=${pageNum + 1}`}
-                className="px-3 py-1.5 rounded-lg border border-charcoal/15 font-subhead text-xs font-semibold text-charcoal hover:bg-charcoal/5 transition-colors"
-              >
-                Next
-              </Link>
-            )}
-          </div>
-        </div>
-      )}
+      <AdminPager
+        page={pageNum}
+        pages={totalPages}
+        total={count}
+        href={(page) => `/admin/category-requests?status=${status}&page=${page}`}
+        plain="below"
+      />
     </div>
   )
 }

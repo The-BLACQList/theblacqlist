@@ -4,6 +4,10 @@ import { Plus } from 'lucide-react'
 
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
+import { AdminEmpty, AdminTable } from '@/components/admin/AdminKit'
+import { ADMIN_PRIMARY, CELL, CHIP } from '@/components/admin/adminClasses'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { StatusPill } from '@/components/signed-in/kit/StatusPill'
 
 export const metadata: Metadata = { title: 'Guides' }
 
@@ -28,93 +32,90 @@ export default async function AdminGuidesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="font-headline text-2xl text-brand-black">Guides</h1>
-          <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-            Manage city guides and their sections.
-          </p>
-        </div>
-        <Link
-          href="/admin/guides/new"
-          className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors shrink-0"
-        >
-          <Plus className="size-3.5" aria-hidden="true" />
-          New Guide
-        </Link>
-      </div>
-
-      {items.length === 0 ? (
-        <div className="rounded-xl border border-charcoal/10 bg-white px-6 py-12 text-center">
-          <p className="font-subhead text-sm font-semibold text-brand-black mb-1">No guides yet</p>
-          <p className="font-body text-sm text-charcoal-soft mb-4">Create your first city guide.</p>
+      <PageHeader
+        title="Guides"
+        sub="Manage city guides and their sections."
+        actions={
           <Link
             href="/admin/guides/new"
-            className="inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors"
+            className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors shrink-0 ${ADMIN_PRIMARY}`}
           >
             <Plus className="size-3.5" aria-hidden="true" />
             New Guide
           </Link>
-        </div>
+        }
+      />
+
+      {items.length === 0 ? (
+        <AdminEmpty
+          title="No Guides Yet"
+          plainTitle="No guides yet"
+          plainBody="font-body text-sm text-charcoal-soft mb-4"
+          plain="Create your first city guide."
+          body="Create your first city guide."
+          actions={
+            <Link
+              href="/admin/guides/new"
+              className={`inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors ${ADMIN_PRIMARY}`}
+            >
+              <Plus className="size-3.5" aria-hidden="true" />
+              New Guide
+            </Link>
+          }
+        />
       ) : (
-        <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-charcoal/10 bg-[#f9f9fb]">
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                  Title
-                </th>
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide hidden md:table-cell">
-                  City
-                </th>
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                  Status
-                </th>
-                <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide hidden md:table-cell">
-                  Published
-                </th>
-                <th className="px-4 py-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-charcoal/5">
-              {items.map((g) => (
-                <tr key={g.id} className="hover:bg-[#f9f9fb] transition-colors">
-                  <td className="px-4 py-3">
-                    <p className="font-subhead text-sm font-semibold text-brand-black">{g.title}</p>
-                    <p className="font-body text-xs text-charcoal-faint mt-0.5">{g.slug}</p>
-                  </td>
-                  <td className="px-4 py-3 hidden md:table-cell">
-                    <span className="font-body text-xs text-charcoal-soft">{g.city ?? '—'}</span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-subhead font-semibold ${
-                        g.status === 'published'
-                          ? 'bg-green-50 text-green-700'
-                          : 'bg-charcoal/5 text-charcoal-soft'
-                      }`}
-                    >
-                      {g.status === 'published' ? 'Published' : 'Draft'}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 hidden md:table-cell">
-                    <span className="font-body text-xs text-charcoal-soft">
-                      {g.published_at ? formatDate(g.published_at) : '—'}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    <Link
-                      href={`/admin/guides/${g.id}/edit`}
-                      className="font-subhead text-xs font-semibold text-amber hover:text-light-gold"
-                    >
-                      Edit →
-                    </Link>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <AdminTable
+          caption={'All Guides'}
+          rows={items}
+          rowKey={(g) => g.id}
+          columns={[
+            {
+              key: 'title',
+              head: 'Title',
+              rowHeader: true,
+              cell: (g) => (
+                <>
+                  <p className={CELL.name}>{g.title}</p>
+                  <p className="font-body text-xs text-charcoal-faint mt-0.5">{g.slug}</p>
+                </>
+              ),
+            },
+            {
+              key: 'city',
+              head: 'City',
+              hideBelow: 'md',
+              cell: (g) => <span className={CELL.text}>{g.city ?? '—'}</span>,
+            },
+            {
+              key: 'status',
+              head: 'Status',
+              cell: (g) => (
+                <StatusPill
+                  status={g.status === 'published' ? 'published' : 'draft'}
+                  plain={CHIP(g.status === 'published')}
+                />
+              ),
+            },
+            {
+              key: 'published',
+              head: 'Published',
+              hideBelow: 'md',
+              cell: (g) => (
+                <span className={CELL.text}>
+                  {g.published_at ? formatDate(g.published_at) : '—'}
+                </span>
+              ),
+            },
+          ]}
+          action={{
+            head: 'Edit',
+            cell: (g) => (
+              <Link href={`/admin/guides/${g.id}/edit`} className={CELL.link}>
+                Edit →
+              </Link>
+            ),
+          }}
+        />
       )}
     </div>
   )

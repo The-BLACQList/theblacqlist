@@ -7,6 +7,9 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { AdminStatCard } from '@/components/admin/AdminStatCard'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { AdminPendingAlert } from '@/components/admin/AdminPendingAlert'
+import { AdminEmpty, AdminTable } from '@/components/admin/AdminKit'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { statusWord } from '@/components/signed-in/kit/StatusPill'
 
 export const metadata: Metadata = { title: 'Overview' }
 
@@ -21,12 +24,19 @@ function formatRelativeDate(iso: string) {
 }
 
 const QUEUE_TYPE_LABELS: Record<string, string> = {
-  new_submission: 'New entity',
+  new_submission: 'New Entity',
   claim_review: 'Claim',
   verification: 'Verification',
   correction: 'Correction',
   review: 'Review',
-  flagged_listing: 'Flagged listing',
+  flagged_listing: 'Flagged Listing',
+}
+
+function queueHref(item: { queue_type: string; entity_id: string }) {
+  if (item.queue_type === 'new_submission') return `/admin/entities/${item.entity_id}`
+  if (item.queue_type === 'claim_review') return `/admin/claims/${item.entity_id}`
+  if (item.queue_type === 'verification') return `/admin/verification/${item.entity_id}`
+  return '/admin/reports'
 }
 
 export default async function AdminOverviewPage() {
@@ -48,14 +58,17 @@ export default async function AdminOverviewPage() {
 
   return (
     <div className="space-y-8">
-      {/* Header */}
-      <div>
-        <h1 className="font-headline text-2xl text-brand-black">Overview</h1>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-          Signed in as {user.email} ·{' '}
-          <span className="text-amber">{role === 'super_admin' ? 'Super Admin' : 'Admin'}</span>
-        </p>
-      </div>
+      <PageHeader
+        title="Overview"
+        sub={
+          <>
+            Signed in as {user.email} ·{' '}
+            <span className="text-amber look-new:text-charcoal">
+              {role === 'super_admin' ? 'Super Admin' : 'Admin'}
+            </span>
+          </>
+        }
+      />
 
       {/* Priority alert: the one thing a tester is waiting on. Renders
           nothing at zero (no empty "all clear" panel). */}
@@ -65,7 +78,10 @@ export default async function AdminOverviewPage() {
       {/* Every queue that needs a decision, the same numbers the side menu
           shows (ticket 251 mockup "Waiting for You"). */}
       <section aria-labelledby="waiting-heading">
-        <h2 id="waiting-heading" className="font-headline text-lg text-brand-black mb-4">
+        <h2
+          id="waiting-heading"
+          className="font-headline text-lg text-brand-black mb-4 look-new:text-[20px] look-new:font-medium look-new:text-ink"
+        >
           Waiting for You
         </h2>
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
@@ -110,76 +126,68 @@ export default async function AdminOverviewPage() {
 
       {/* Recent queue */}
       <div>
-        <h2 className="font-headline text-lg text-brand-black mb-4">Recent Queue Activity</h2>
+        <h2 className="font-headline text-lg text-brand-black mb-4 look-new:text-[20px] look-new:font-medium look-new:text-ink">
+          Recent Queue Activity
+        </h2>
         {!recentQueue || recentQueue.length === 0 ? (
-          <div className="rounded-xl border border-charcoal/10 bg-white px-6 py-10 text-center">
-            <p className="font-subhead text-sm text-charcoal-soft">
-              All clear — no pending items in the queue.
-            </p>
-          </div>
+          <AdminEmpty
+            title="Nothing in the Queue"
+            plain="All clear — no pending items in the queue."
+            body="New submissions, claims and reports show up here."
+            plainBox="rounded-xl border border-charcoal/10 bg-white px-6 py-10 text-center"
+          />
         ) : (
-          <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-charcoal/10 bg-[#f9f9fb]">
-                  <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                    Type
-                  </th>
-                  <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                    Entity ID
-                  </th>
-                  <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                    Status
-                  </th>
-                  <th className="text-left px-4 py-3 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-                    Age
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-charcoal/5">
-                {recentQueue.map((item) => {
-                  const itemHref =
-                    item.queue_type === 'new_submission'
-                      ? `/admin/entities/${item.entity_id}`
-                      : item.queue_type === 'claim_review'
-                        ? `/admin/claims/${item.entity_id}`
-                        : item.queue_type === 'verification'
-                          ? `/admin/verification/${item.entity_id}`
-                          : `/admin/reports`
-
-                  return (
-                    <tr key={item.id} className="hover:bg-[#f9f9fb] transition-colors">
-                      <td className="px-4 py-3">
-                        <span className="font-subhead text-xs font-semibold text-brand-black">
-                          {QUEUE_TYPE_LABELS[item.queue_type] ?? item.queue_type}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs text-charcoal-soft max-w-[160px] truncate">
-                        {item.entity_id}
-                      </td>
-                      <td className="px-4 py-3">
-                        <AdminStatusBadge status={item.status} />
-                      </td>
-                      <td className="px-4 py-3 font-body text-xs text-charcoal-soft">
-                        <Link
-                          href={itemHref}
-                          className="text-amber hover:text-light-gold font-subhead font-semibold"
-                        >
-                          {formatRelativeDate(item.created_at)} →
-                        </Link>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+          <AdminTable
+            caption="Recent Queue Activity"
+            showCaption={false}
+            rows={recentQueue}
+            rowKey={(item) => item.id}
+            columns={[
+              {
+                key: 'type',
+                head: 'Type',
+                rowHeader: true,
+                cell: (item) => (
+                  <span className="font-subhead text-xs font-semibold text-brand-black look-new:text-sm look-new:text-ink">
+                    {QUEUE_TYPE_LABELS[item.queue_type] ?? statusWord(item.queue_type)}
+                  </span>
+                ),
+              },
+              {
+                key: 'entity',
+                head: 'Entity ID',
+                cellClass:
+                  'font-mono text-xs text-charcoal-soft max-w-[160px] truncate look-new:text-charcoal',
+                cell: (item) => item.entity_id,
+              },
+              {
+                key: 'status',
+                head: 'Status',
+                cell: (item) => <AdminStatusBadge status={item.status} />,
+              },
+              {
+                key: 'age',
+                head: 'Age',
+                cellClass: 'font-body text-xs text-charcoal-soft',
+                cell: (item) => (
+                  <Link
+                    href={queueHref(item)}
+                    className="text-amber hover:text-light-gold font-subhead font-semibold look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:text-sm look-new:hover:text-amber look-new:hover:underline"
+                  >
+                    {formatRelativeDate(item.created_at)} →
+                  </Link>
+                ),
+              },
+            ]}
+          />
         )}
       </div>
 
       {/* Quick links */}
       <div>
-        <h2 className="font-headline text-lg text-brand-black mb-4">Quick Actions</h2>
+        <h2 className="font-headline text-lg text-brand-black mb-4 look-new:text-[20px] look-new:font-medium look-new:text-ink">
+          Quick Actions
+        </h2>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
           {[
             { href: '/admin/entities', label: 'Review Pending Entities' },

@@ -1,7 +1,6 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { ArrowLeft, X } from 'lucide-react'
+import { X } from 'lucide-react'
 
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
@@ -15,6 +14,8 @@ import {
   removeCollectionSectionAction,
 } from '@/lib/actions/editorial/collections'
 import { CollectionAdminForm } from '@/components/editorial/AdminEditorialForm'
+import { DETAIL_TITLE, PANEL } from '@/components/admin/adminClasses'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 export const metadata: Metadata = { title: 'Edit Collection' }
 
@@ -74,21 +75,16 @@ export default async function EditCollectionPage({ params }: Props) {
 
   return (
     <div className="max-w-[800px] space-y-8">
-      <div>
-        <Link
-          href="/admin/collections"
-          className="inline-flex items-center gap-1.5 font-subhead text-xs font-semibold text-charcoal-soft hover:text-amber mb-4 transition-colors"
-        >
-          <ArrowLeft className="size-3.5" aria-hidden="true" />
-          Collections
-        </Link>
-        <h1 className="font-headline text-2xl text-brand-black">Edit Collection</h1>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">{collection.title}</p>
-      </div>
+      <PageHeader
+        title="Edit Collection"
+        sub={collection.title}
+        back={{ href: '/admin/collections', label: 'Collections' }}
+        plain={{ back: 'arrow' }}
+      />
 
       {/* Collection details */}
-      <div className="rounded-xl border border-charcoal/10 bg-white p-6">
-        <h2 className="font-headline text-base text-brand-black mb-4">Details</h2>
+      <div className={`${PANEL} p-6`}>
+        <h2 className={`${DETAIL_TITLE} mb-4`}>Details</h2>
         <CollectionAdminForm
           action={updateCollectionAction}
           defaultValues={collection}
@@ -97,9 +93,9 @@ export default async function EditCollectionPage({ params }: Props) {
       </div>
 
       {/* Listings in collection — with editorial blurbs */}
-      <div className="rounded-xl border border-charcoal/10 bg-white p-6 space-y-5">
+      <div className={`${PANEL} p-6 space-y-5`}>
         <div>
-          <h2 className="font-headline text-base text-brand-black">Businesses</h2>
+          <h2 className={DETAIL_TITLE}>Businesses</h2>
           <p className="font-subhead text-xs text-charcoal-soft mt-0.5">
             {listings.length} {listings.length === 1 ? 'business' : 'businesses'} · add a blurb to
             give each its editorial context
@@ -196,9 +192,9 @@ export default async function EditCollectionPage({ params }: Props) {
       </div>
 
       {/* Editorial sections */}
-      <div className="rounded-xl border border-charcoal/10 bg-white p-6 space-y-5">
+      <div className={`${PANEL} p-6 space-y-5`}>
         <div>
-          <h2 className="font-headline text-base text-brand-black">Editorial Sections</h2>
+          <h2 className={DETAIL_TITLE}>Editorial Sections</h2>
           <p className="font-subhead text-xs text-charcoal-soft mt-0.5">
             Narrative blocks shown below the business list (e.g. &ldquo;How we chose these&rdquo;).
           </p>
@@ -243,7 +239,10 @@ export default async function EditCollectionPage({ params }: Props) {
                     </button>
                   </div>
                 </form>
-                <form action={formAction(removeCollectionSectionAction)} className="flex justify-end mt-2">
+                <form
+                  action={formAction(removeCollectionSectionAction)}
+                  className="flex justify-end mt-2"
+                >
                   <input type="hidden" name="section_id" value={section.id} />
                   <button
                     type="submit"
@@ -258,7 +257,10 @@ export default async function EditCollectionPage({ params }: Props) {
         )}
 
         {/* Add section */}
-        <form action={formAction(addCollectionSectionAction)} className="space-y-2 pt-2 border-t border-charcoal/10">
+        <form
+          action={formAction(addCollectionSectionAction)}
+          className="space-y-2 pt-2 border-t border-charcoal/10"
+        >
           <input type="hidden" name="collection_id" value={id} />
           <p className="font-subhead text-xs font-semibold text-brand-black pt-2">Add a section</p>
           <input

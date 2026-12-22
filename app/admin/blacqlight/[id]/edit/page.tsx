@@ -1,12 +1,13 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
 
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
 import { updateArticleAction } from '@/lib/actions/editorial/articles'
 import { ArticleAdminForm } from '@/components/editorial/AdminEditorialForm'
+import { PANEL } from '@/components/admin/adminClasses'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 export const metadata: Metadata = { title: 'Edit Article' }
 
@@ -35,19 +36,14 @@ export default async function EditArticlePage({ params }: Props) {
 
   return (
     <div className="max-w-[720px] space-y-6">
-      <div>
-        <Link
-          href="/admin/blacqlight"
-          className="inline-flex items-center gap-1.5 font-subhead text-xs font-semibold text-charcoal-soft hover:text-amber mb-4 transition-colors"
-        >
-          <ArrowLeft className="size-3.5" aria-hidden="true" />
-          BLACQLight
-        </Link>
-        <h1 className="font-headline text-2xl text-brand-black">Edit Article</h1>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">{article.title}</p>
-      </div>
+      <PageHeader
+        title="Edit Article"
+        sub={article.title}
+        back={{ href: '/admin/blacqlight', label: 'BLACQLight' }}
+        plain={{ back: 'arrow' }}
+      />
 
-      <div className="rounded-xl border border-charcoal/10 bg-white p-6">
+      <div className={`${PANEL} p-6`}>
         <ArticleAdminForm
           action={updateArticleAction}
           defaultValues={defaultValues}
