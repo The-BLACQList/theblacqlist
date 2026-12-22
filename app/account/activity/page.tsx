@@ -7,6 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getRequestUser } from '@/lib/supabase/requestUser'
 import { ANALYTICS_EVENTS } from '@/lib/analytics/constants'
 import { buildEntityUrl } from '@/lib/listings/url'
+import { entityLogo } from '@/lib/listings/logo'
 import { isFeatureEnabled } from '@/lib/env'
 import { ActivityView, placeLine } from '@/components/signed-in/member/ActivityView'
 
@@ -44,6 +45,7 @@ export default async function RecentlyViewedPage() {
     tagline: string | null
     entity_type: string
     trust_tier: string
+    logo_path: string | null
     cities: { name: string; slug: string; states: { code: string } | null } | null
     listing_details_business: { website_url: string | null } | null
   }
@@ -54,7 +56,7 @@ export default async function RecentlyViewedPage() {
       .from('listings')
       .select(
         `
-        id, name, slug, tagline, entity_type, trust_tier,
+        id, name, slug, tagline, entity_type, trust_tier, logo_path,
         cities!listings_city_id_fkey(name, slug, states!cities_state_id_fkey(code)),
         listing_details_business(website_url)
       `
@@ -78,6 +80,7 @@ export default async function RecentlyViewedPage() {
           href: buildEntityUrl(l.entity_type, l.cities?.slug, l.slug),
           tagline: l.tagline,
           place: placeLine(l.cities),
+          logo: entityLogo(l),
         }))}
       />
     )

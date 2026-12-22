@@ -1,6 +1,6 @@
 # Ticket 427: Signed-In Refresh, Admin Overview and Analytics
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Not started
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #689 `812fa342` 2026-12-22 (flag off in prod)
 **Depends on:** 426.
 **Branch:** main.
 **Gates:** none. No migration.
@@ -27,3 +27,20 @@ From the plan's numbered rules: 8, 9, 22, 33, 38, 40.
 - With the flag on, every touched page matches board v3 at 320, 390 and 1440, in Filled, Thin and Empty, with no sideways scroll, nothing under 12px and targets of 44px or more.
 - The test-bound wording and the source-reading unit tests in the plan still pass.
 - A walk kit `qa/walk-427-…` covers phone and desktop.
+
+## As Built (2026-12-22)
+
+- **Overview:** `components/admin/refresh/OverviewNew.tsx` and `WaitingCard.tsx`. One dark card lists what is waiting, each count a link to its queue. It turns white with "Nothing Is Waiting" at zero. Recent decisions say who decided and when (`lib/admin/recentDecisions.ts`).
+- **Quick links:** the seven links became Make a Link and Email Preview. The rest repeat the rail.
+- **Analytics:** `AnalyticsNew.tsx`. Labels say what they count. The charts have text axes and a hidden table of values. The nightly count and the Site Tour file sit in a disclosure.
+- **Dropped from the new look:** Total Claims, Total Saves, Page Views this week, the Last Aggregation tile, average results on Top Searches, and each city's share.
+
+### Bug Found and Fixed: Analytics Counted Too Little
+
+Three counts ran under row security, so an admin only saw rows they could read as a member. The counts now use the service client, and lists page past Supabase's 1,000-row limit (`lib/admin/analyticsCounts.ts`).
+
+**This changes today's look as well, with the flag off.** On staging, Registered Users went from 1 to 29, claims from 0 to 4 and saves from 2 to 14. The page shows the right numbers in production as soon as this merges.
+
+### Tests
+
+`tests/signed-in-admin-427.test.ts`, 14 tests.
