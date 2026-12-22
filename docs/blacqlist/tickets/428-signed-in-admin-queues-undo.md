@@ -1,6 +1,6 @@
 # Ticket 428: Signed-In Refresh, Admin Queues, Review Pages and Undo
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Not started
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Built 2026-12-22, waits for the combined Preview walk with 430–432
 **Depends on:** 426. DR-007 confirmed by the founder on 2026-12-20.
 **Branch:** main.
 **Gates:** none. No migration.
@@ -34,3 +34,30 @@ From the plan's numbered rules: 8, 11–19, 24, 34, 36.
 - With the flag on, every touched page matches board v3 at 320, 390 and 1440, in Filled, Thin and Empty, with no sideways scroll, nothing under 12px and targets of 44px or more.
 - The test-bound wording and the source-reading unit tests in the plan still pass.
 - A walk kit `qa/walk-428-…` covers phone and desktop.
+
+## As Built (2026-12-22)
+
+- **Queues:** Claims, Reviews and Receipts have their own new views (`ClaimsNew`, `ReviewsNew`, `ReceiptsNew` with `ReceiptQueue`, in `components/admin/refresh/`). The other queues use the shared kit. Entity and verification detail pages are on the kit too.
+- **Decision bar:** Approve and Reject. It sticks on desktop, and never on short screens.
+- **Shortcuts:** A, R, J and K work only while the list has focus. "Shortcuts: On · Turn Off" is one saved setting for every queue.
+- **Undo:** the same toast on claims, receipts and reviews, 10 seconds, paused while hovered or focused.
+- **Move Back to Pending:** on every approved, published or rejected item.
+
+### How Undo Works
+
+- Each reversal is guarded by the status the admin saw, so it never reverses a decision somebody else has made since.
+- **Claims and reviews** (`lib/admin/moveBack.ts`): the owner, badge, photos, certification and queue row go back to what the audit log says they were.
+- **Receipts** (`lib/spend/reverseReceiptReview.ts`): the purchase comes back out of `spend_events`, `flow_nodes` and `flow_edges`, so approving it again counts it once.
+- **Emails** wait 30 seconds (`lib/admin/undoEmail.ts`), then go only if the same decision still stands. This applies only with the flag on.
+
+### Known Limit
+
+A review that is published, emailed, moved back later and published again emails the owner a second time.
+
+### Privacy Guards Widened
+
+`aggregate-privacy.test.ts` allowed one file to write to the spend graph. It now allows two, the review and its undo, and a new test checks that the undo skips opted-out spend before it touches a total. `unlisted-wait.test.ts` lists the undo file as not public.
+
+### Tests
+
+`tests/signed-in-admin-428.test.ts` and `signed-in-admin-428-facts.test.ts`, 28 tests, on `tests/helpers/fakeDb.ts`. An Undo walk against staging passed 20 checks, and staging was put back afterwards.
