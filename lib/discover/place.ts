@@ -21,6 +21,24 @@ export const ALL_BUSINESSES_ID = 'all-businesses'
 /** What the city sheet needs of a city. The point is the city's own, not anyone's. */
 export type DiscoverCity = Pick<ActiveCity, 'name' | 'slug' | 'state_code' | 'lat' | 'lng'>
 
+/** Only what the browser needs. */
+export const forSheet = ({ name, slug, state_code, lat, lng }: ActiveCity): DiscoverCity => ({
+  name,
+  slug,
+  state_code,
+  lat,
+  lng,
+})
+
+/** The cities Pick Your City names before More Cities (ticket 445): four of our fullest. */
+const ASK_FIRST = ['atlanta-ga', 'washington-dc', 'houston-tx', 'chicago-il']
+
+/** Those four, or the next by name for any we aren't open in. */
+export function citiesToAsk<C extends { slug: string }>(cities: readonly C[]): C[] {
+  const first = ASK_FIRST.flatMap((slug) => activeCityBySlug(slug, cities) ?? [])
+  return [...first, ...cities.filter((c) => !first.includes(c))].slice(0, ASK_FIRST.length)
+}
+
 export interface DiscoverPlace {
   city: DiscoverCity
   from: 'visit' | 'home'

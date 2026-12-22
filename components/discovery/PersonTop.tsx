@@ -2,15 +2,19 @@ import type { ReactNode } from 'react'
 import { unstable_rethrow } from 'next/navigation'
 
 import { DiscoverPlaceLine } from '@/components/discovery/place/DiscoverPlaceLine'
+import { PickCityBox } from '@/components/discovery/place/PickCityBox'
+import { PickCityFrame } from '@/components/discovery/place/PickCityFrame'
 import { PlaceBar } from '@/components/discovery/place/PlaceBar'
 import { DiscoverTune, InterestsPart, TuneBox } from '@/components/discovery/tune/DiscoverTune'
 import { TuneFrame } from '@/components/discovery/tune/TuneFrame'
 import { TUNE_UNTIL } from '@/lib/account/picks'
-import { discoverPerson, guessPerson } from '@/lib/discover/person'
+import { discoverPerson, guessCity, guessPerson } from '@/lib/discover/person'
+import { forSheet } from '@/lib/discover/place'
 import { ALL_INTERESTS, readSavedInterests } from '@/lib/onboarding/interests'
 
 /**
- * The Quick Bar, the place line and a member's Tune chips (ticket 444). One
+ * The Quick Bar, the place line and a member's Tune chips (ticket 444). For a
+ * visitor with no city, Pick Your City stands in for the line (445). One
  * piece, because the chips stand in for the bar's category row until a member
  * has enough interests. `browsing` is off once something is searched or filtered.
  * `bar` is asked whether its category row will show, for its own loader.
@@ -25,6 +29,15 @@ export async function PersonTop({ bar, browsing }: { bar: (categories: boolean) 
     return bar(true)
   }
   if (!person.userId) {
+    // One question in place of the line, while there's no city to name (ticket 445).
+    if (browsing && !person.city && person.cities.length > 0) {
+      return (
+        <>
+          {bar(true)}
+          <PickCityBox cities={person.cities.map(forSheet)} />
+        </>
+      )
+    }
     return (
       <>
         {bar(true)}
@@ -52,7 +65,15 @@ export async function PersonTopLoading({
   bar: (categories: boolean) => ReactNode
   browsing: boolean
 }) {
-  const { interests } = await guessPerson()
+  const [{ signedIn, interests }, city] = await Promise.all([guessPerson(), guessCity()])
+  if (browsing && !signedIn && !city) {
+    return (
+      <>
+        {bar(true)}
+        <PickCityFrame />
+      </>
+    )
+  }
   const tuning = browsing && interests !== null && interests.length < TUNE_UNTIL
   return (
     <>

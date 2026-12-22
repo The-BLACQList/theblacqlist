@@ -69,10 +69,10 @@ describe('guessRowKinds', () => {
 
 describe('the loading rows', () => {
   it('draws nothing when no rows are expected', () => {
-    expect(renderToStaticMarkup(createElement(LoadingRows, { kinds: [] }))).toBe('')
+    expect(renderToStaticMarkup(createElement(LoadingRows, { kinds: [], signUp: false }))).toBe('')
   })
   it('keeps the third row off phones, and hides the shapes from screen readers', () => {
-    const html = renderToStaticMarkup(createElement(LoadingRows, { kinds: ['forYou', 'moreLike', 'new'] }))
+    const html = renderToStaticMarkup(createElement(LoadingRows, { kinds: ['forYou', 'moreLike', 'new'], signUp: false }))
     expect(html.match(/hidden lg:block/g)).toHaveLength(1)
     expect(html).toContain('id="all-businesses"')
     expect(html).not.toContain('More Like')

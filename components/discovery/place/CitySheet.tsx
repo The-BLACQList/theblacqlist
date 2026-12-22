@@ -1,31 +1,25 @@
 'use client'
 
-import { useRef, useState, useTransition } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { ArrowRight, Check, LocateFixed, MapPin } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, LocateFixed, MapPin } from 'lucide-react'
 
+import { CITY_CHIP } from '@/components/discovery/place/PickCityFrame'
 import { useSharedPoint } from '@/components/discovery/place/SharedPoint'
+import { useCityPick } from '@/components/discovery/place/useCityPick'
 import { useIsDesktop } from '@/components/discovery/useIsDesktop'
 import { LOCATE_FAILURE_COPY } from '@/components/discovery/useLocate'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet'
-import { pickDiscoverCityAction } from '@/lib/actions/discover/pickCity'
-import {
-  cityLabel,
-  locateCity,
-  ONLINE_PLACES_HREF,
-  type DiscoverCity,
-  type LocateCityResult,
-} from '@/lib/discover/place'
-import type { LatLng } from '@/lib/map/distance'
+import { cityLabel, ONLINE_PLACES_HREF, type DiscoverCity } from '@/lib/discover/place'
 import { cn } from '@/lib/utils'
-
-type Notice = Exclude<LocateCityResult['status'], 'found'> | { message: string }
 
 interface CitySheetProps {
   cities: DiscoverCity[]
   current: DiscoverCity | null
   member: 'visitor' | 'no_home' | 'has_home'
   homeName: string | null
+  /** The More Cities chip in the Pick Your City box, instead of the place line's button. */
+  more?: boolean
 }
 
 const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber'
@@ -43,91 +37,61 @@ function keepsLine(member: CitySheetProps['member'], homeName: string | null): s
  * browser is asked for a location only when someone taps Use My Location, and
  * every way that can fail leaves the city list right here to pick from.
  */
-export function CitySheet({ cities, current: fromServer, member: memberAtLoad, homeName: homeAtLoad }: CitySheetProps) {
+export function CitySheet({ cities, current: fromServer, member: memberAtLoad, homeName: homeAtLoad, more = false }: CitySheetProps) {
   const [open, setOpen] = useState(false)
-  const [locating, setLocating] = useState(false)
-  const [notice, setNotice] = useState<Notice | null>(null)
-  const [said, setSaid] = useState('')
-  // The page's own copy arrives a moment after the save, so the line follows
-  // the pick itself, and the sheet the home city it just became.
-  const [picked, setPicked] = useState<DiscoverCity | null>(null)
-  const [newHome, setNewHome] = useState<DiscoverCity | null>(null)
+  const { placeLineExpected } = useSharedPoint()
+  const { locating, saving, notice, said, picked, newHome, reset, pick, locate } = useCityPick(cities, {
+    replaced: more,
+    onPicked: () => setOpen(false),
+  })
   const current = picked ?? fromServer
   const member = newHome ? 'has_home' : memberAtLoad
   const homeName = newHome?.name ?? homeAtLoad
-  const [saving, startSaving] = useTransition()
   const isDesktop = useIsDesktop()
-  const { setPoint } = useSharedPoint()
-  // A slow answer from the browser must not undo a pick made meanwhile.
-  const asked = useRef(0)
+
+  // Picked in the Pick Your City box, which this line has just replaced (ticket 445).
+  const line = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!more && placeLineExpected()) line.current?.focus()
+  }, [more, placeLineExpected])
 
   function change(next: boolean) {
-    asked.current++
-    setLocating(false)
-    setNotice(null)
+    reset()
     setOpen(next)
-  }
-
-  function pick(city: DiscoverCity, how: 'list' | 'location', point: LatLng | null) {
-    asked.current++
-    setLocating(false)
-    setNotice(null)
-    startSaving(async () => {
-      const result = await pickDiscoverCityAction(city.slug, how).catch(() => ({
-        error: 'We couldn’t save that. Please try again.',
-      }))
-      if ('error' in result) {
-        setNotice({ message: result.error })
-        return
-      }
-      setPoint(point)
-      setPicked(city)
-      if (result.home === 'saved') setNewHome(city)
-      const label = cityLabel(city)
-      if (result.home === 'failed') {
-        setNotice({ message: `We’re using ${label} for this visit, but couldn’t save it as your home city.` })
-        return
-      }
-      setSaid(result.home === 'saved' ? `${label} is now your city, and your home city.` : `${label} is now your city.`)
-      setOpen(false)
-    })
-  }
-
-  async function useMyLocation() {
-    const turn = ++asked.current
-    setNotice(null)
-    setLocating(true)
-    const result = await locateCity(typeof navigator === 'undefined' ? undefined : navigator.geolocation, cities)
-    if (turn !== asked.current) return
-    setLocating(false)
-    if (result.status === 'found') pick(result.city, 'location', result.point)
-    else setNotice(result.status)
   }
 
   return (
     <>
       <Sheet open={open} onOpenChange={change}>
         <SheetTrigger asChild>
-          <button
-            type="button"
-            className={cn('group inline-flex min-h-11 items-center gap-1.5 rounded-sm text-left font-subhead text-sm text-brand-black', focusRing)}
-          >
-            <MapPin className="size-[18px] shrink-0 text-amber" aria-hidden="true" />
-            {current ? (
-              <>
-                <span className="sr-only">Your City: </span>
-                <span className="font-semibold">{cityLabel(current)}</span>
-                <span aria-hidden="true">·</span>
+          {more ? (
+            <button type="button" className={cn(CITY_CHIP, 'gap-1.5')}>
+              More Cities
+              <ChevronDown className="size-4" aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              ref={line}
+              type="button"
+              className={cn('group inline-flex min-h-11 items-center gap-1.5 rounded-sm text-left font-subhead text-sm text-brand-black', focusRing)}
+            >
+              <MapPin className="size-[18px] shrink-0 text-amber" aria-hidden="true" />
+              {current ? (
+                <>
+                  <span className="sr-only">Your City: </span>
+                  <span className="font-semibold">{cityLabel(current)}</span>
+                  <span aria-hidden="true">·</span>
+                  <span className="font-semibold text-amber underline underline-offset-[3px] group-hover:text-brand-black">
+                    Change
+                  </span>
+                </>
+              ) : (
                 <span className="font-semibold text-amber underline underline-offset-[3px] group-hover:text-brand-black">
-                  Change
+                  Pick Your City
                 </span>
-              </>
-            ) : (
-              <span className="font-semibold text-amber underline underline-offset-[3px] group-hover:text-brand-black">
-                Pick Your City
-              </span>
-            )}
-          </button>
+              )}
+            </button>
+          )}
         </SheetTrigger>
         <SheetContent
           side={isDesktop ? 'right' : 'bottom'}
@@ -147,7 +111,7 @@ export function CitySheet({ cities, current: fromServer, member: memberAtLoad, h
           <div className="min-h-0 flex-1 overflow-y-auto px-5 pt-4 pb-6">
             <button
               type="button"
-              onClick={useMyLocation}
+              onClick={locate}
               disabled={saving}
               className={cn(
                 'inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-brand-black bg-white px-5 font-subhead text-sm font-semibold text-brand-black transition-colors hover:bg-pale-lavender disabled:opacity-60',

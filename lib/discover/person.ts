@@ -4,7 +4,7 @@ import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { combineChunks, stringFromBase64URL } from '@supabase/ssr'
 
-import { loadActiveCities, type ActiveCity, type MemberHome } from '@/lib/account/homePlace'
+import { censusPlaceOf, loadActiveCities, type ActiveCity, type MemberHome } from '@/lib/account/homePlace'
 import { memberHome } from '@/lib/account/memberReads'
 import { activeCityBySlug, cityLabel, DISCOVER_CITY_COOKIE, discoverPlace } from '@/lib/discover/place'
 import type { DiscoverRow } from '@/lib/discover/rows'
@@ -111,9 +111,30 @@ export async function guessPerson(): Promise<{ signedIn: boolean; interests: str
   }
 }
 
+/** The city picked on this visit, unchecked, for the same purpose. */
+export async function guessCity(): Promise<string | null> {
+  return (await cookies()).get(DISCOVER_CITY_COOKIE)?.value || null
+}
+
+/**
+ * Ticket 445: the city someone picked before signing up, to fill in Your City
+ * at onboarding. Only offered: it's saved if they go on with it there. Null
+ * for a member who already has a home, and when anything can't be read.
+ */
+export async function homePlaceToOffer(): Promise<{ geoid: string; label: string } | null> {
+  if (!(await guessCity())) return null
+  try {
+    const { supabase, userId, home, city } = await discoverPerson()
+    if (!userId || home?.hasPlace || !city) return null
+    return await censusPlaceOf(supabase, city)
+  } catch {
+    return null
+  }
+}
+
 /** Which rows to draw while the real ones are being decided. */
 export async function guessRowKinds(): Promise<DiscoverRow['kind'][]> {
   const { signedIn, interests } = await guessPerson()
   if (signedIn) return interests?.length === 0 ? ['city', 'new'] : ['forYou', 'moreLike', 'new']
-  return (await cookies()).get(DISCOVER_CITY_COOKIE)?.value ? ['city', 'new'] : []
+  return (await guessCity()) ? ['city', 'new'] : []
 }
