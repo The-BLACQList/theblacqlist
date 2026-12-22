@@ -25,7 +25,6 @@ import { shouldAssist, wantsCue } from '@/lib/search/assist'
 import { logZeroResultSearch } from '@/lib/search/zeroResultLog'
 import { UnderstoodNote } from '@/components/discovery/UnderstoodNote'
 import { ProductMatches } from '@/components/discovery/ProductMatches'
-import { isFeatureEnabled } from '@/lib/env'
 
 export const metadata: Metadata = {
   title: 'Search',
