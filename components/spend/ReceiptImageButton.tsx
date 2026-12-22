@@ -21,6 +21,8 @@ interface Props {
   alt?: string
   /** Ticket 425 (W02): an accessible name that starts with the visible words. */
   ariaLabel?: string
+  /** Ticket 425: the button's own classes, to match the buttons beside it. */
+  className?: string
 }
 
 /**
@@ -39,7 +41,7 @@ interface Props {
  * which popup blockers treat as unsolicited because it isn't in the click's
  * call stack.
  */
-export function ReceiptImageButton({ receiptId, filePath, businessLabel, alt, ariaLabel }: Props) {
+export function ReceiptImageButton({ receiptId, filePath, businessLabel, alt, ariaLabel, className }: Props) {
   const [open, setOpen] = useState(false)
   const [url, setUrl] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -86,7 +88,10 @@ export function ReceiptImageButton({ receiptId, filePath, businessLabel, alt, ar
         type="button"
         onClick={handleOpen}
         aria-label={ariaLabel}
-        className="inline-flex items-center gap-1.5 h-11 px-4 rounded-full border border-charcoal/20 text-charcoal-soft hover:border-amber-gold/40 hover:text-amber font-subhead text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold"
+        className={
+          className ??
+          'inline-flex items-center gap-1.5 h-11 px-4 rounded-full border border-charcoal/20 text-charcoal-soft hover:border-amber-gold/40 hover:text-amber font-subhead text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold'
+        }
       >
         <ImageIcon className="size-3.5" aria-hidden="true" />
         {isPdf ? 'View PDF' : 'View Receipt'}

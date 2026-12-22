@@ -11,7 +11,7 @@ import { growthIsOpen } from '@/lib/marketplace/entitlements'
 import { STOREFRONT_HIDDEN_FOOTNOTE } from '@/lib/stripe/downgrade'
 import { isFeatureEnabled } from '@/lib/env'
 import { CatalogListView } from '@/components/signed-in/owner/CatalogListView'
-import { DELIVERY_WORDS } from '@/components/signed-in/owner/catalogWords'
+import { DELIVERY_WORDS, listPrice } from '@/components/signed-in/owner/catalogWords'
 
 export const metadata: Metadata = { title: 'Services | Dashboard' }
 
@@ -92,7 +92,7 @@ export default async function DashboardServicesPage({ searchParams }: Props) {
           status: s.status,
           listingName: listingNameById[s.listing_id] ?? 'Unknown Page',
           price:
-            s.price_display_text ?? (s.starting_price_cents ? `Starting at ${formatPrice(s.starting_price_cents)}` : null),
+            s.price_display_text ?? (s.starting_price_cents ? `Starting at ${listPrice(s.starting_price_cents)}` : null),
           delivery: DELIVERY_WORDS[s.delivery_mode] ?? null,
           hidden: s.hidden,
         }))}

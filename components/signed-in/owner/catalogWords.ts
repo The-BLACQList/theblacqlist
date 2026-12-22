@@ -5,3 +5,12 @@ export const DELIVERY_WORDS: Record<string, string> = {
   travel: 'Travels to Client',
   hybrid: 'Virtual and In Person',
 }
+
+/** "$38", or "$24.99" when there are cents. The pages off round to the dollar. */
+export function listPrice(cents: number): string {
+  return (cents / 100).toLocaleString('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+  })
+}

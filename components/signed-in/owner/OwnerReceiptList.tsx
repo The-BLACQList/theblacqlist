@@ -7,6 +7,7 @@ import { Check, CircleAlert, Loader2 } from 'lucide-react'
 import { actionName } from '@/components/account/refresh/look'
 import { EmptyState } from '@/components/signed-in/kit/EmptyState'
 import { fieldClass } from '@/components/signed-in/kit/FormSection'
+import { submitKeeping } from '@/components/signed-in/kit/submitKeeping'
 import { BTN_PRIMARY, BTN_SECONDARY } from '@/components/signed-in/member/look'
 import { ReceiptImageButton } from '@/components/spend/ReceiptImageButton'
 import { ownerRejectReceiptAction } from '@/lib/actions/owner/rejectReceipt'
@@ -135,6 +136,7 @@ function OwnerReceiptRow({ receipt, onDone }: { receipt: ReceiptToVerify; onDone
             businessLabel={item}
             alt={`Receipt from ${receipt.listingName}, ${amount}, ${purchased}`}
             ariaLabel={actionName('View Receipt', item)}
+            className={BTN_SECONDARY}
           />
         )}
         <form action={approve}>
@@ -163,7 +165,7 @@ function OwnerReceiptRow({ receipt, onDone }: { receipt: ReceiptToVerify; onDone
       </div>
 
       {showReject && (
-        <form action={reject} className="flex flex-col gap-3 rounded-xl border border-[#E7E6EB] bg-[#F4F4F7] p-4">
+        <form onSubmit={submitKeeping(reject)} className="flex flex-col gap-3 rounded-xl border border-[#E7E6EB] bg-[#F4F4F7] p-4">
           <input type="hidden" name="receipt_id" value={receipt.id} />
           <fieldset className="m-0 flex flex-col gap-1 border-0 p-0">
             <legend className="mb-1 font-subhead text-base font-semibold text-ink">What&apos;s Wrong?</legend>

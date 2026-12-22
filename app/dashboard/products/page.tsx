@@ -11,6 +11,7 @@ import { growthIsOpen } from '@/lib/marketplace/entitlements'
 import { STOREFRONT_HIDDEN_FOOTNOTE } from '@/lib/stripe/downgrade'
 import { isFeatureEnabled } from '@/lib/env'
 import { CatalogListView } from '@/components/signed-in/owner/CatalogListView'
+import { listPrice } from '@/components/signed-in/owner/catalogWords'
 
 export const metadata: Metadata = { title: 'Products | Dashboard' }
 
@@ -82,7 +83,7 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
           slug: p.global_slug,
           status: p.status,
           listingName: listingNameById[p.listing_id] ?? 'Unknown Page',
-          price: p.price_display_text ?? (p.price_cents ? formatPrice(p.price_cents) : null),
+          price: p.price_display_text ?? (p.price_cents ? listPrice(p.price_cents) : null),
           hidden: p.hidden,
         }))}
         created={created}

@@ -25,6 +25,7 @@ import { Composer } from '@/components/signed-in/inbox/Composer'
 import { OwnerMessagesView, ownerInboxHref, ownerTabLabel } from '@/components/signed-in/inbox/OwnerMessagesView'
 import { AllowanceLine, CatalogEditorFrame, NoPagesYet } from '@/components/signed-in/owner/CatalogEditorFrame'
 import { errorWords } from '@/components/signed-in/owner/CatalogEditorParts'
+import { listPrice } from '@/components/signed-in/owner/catalogWords'
 import { CatalogListView, type CatalogRow } from '@/components/signed-in/owner/CatalogListView'
 import { OwnerReceiptList } from '@/components/signed-in/owner/OwnerReceiptList'
 import { ProductEditor } from '@/components/signed-in/owner/ProductEditor'
@@ -310,5 +311,24 @@ describe('the frame around the editors', () => {
     expect(line({ tierIncludesStorefront: false }, false)).toContain('for-vendors-waitlist')
     expect(line({}, false)).toContain('Manage Your Products')
     expect(line({ used: 20, canAddMore: true }, false)).toContain('5 of 25 marketplace listings left')
+  })
+})
+
+describe('425: a refused save keeps what was picked', () => {
+  // React resets <form action={fn}> after it runs: Draft fell back to Active, Sold By to nothing.
+  it.each(['components/signed-in/owner/CatalogEditorParts.tsx', 'components/signed-in/owner/OwnerReceiptList.tsx'])(
+    '%s sends its picked fields through submitKeeping',
+    (path) => {
+      expect(read(path)).toMatch(/onSubmit=\{submitKeeping\(/)
+      expect(read(path)).not.toMatch(/<form[^>]*action=\{(formAction|reject)\}/)
+    }
+  )
+})
+
+describe('425: list prices', () => {
+  it('shows cents only when there are some', () => {
+    expect(listPrice(3800)).toBe('$38')
+    expect(listPrice(2499)).toBe('$24.99')
+    expect(listPrice(120050)).toBe('$1,200.50')
   })
 })

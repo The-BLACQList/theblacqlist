@@ -134,7 +134,7 @@ export function CatalogListView({
           action={{
             head: 'Actions',
             cell: (r) => (
-              <span className="inline-flex flex-wrap items-center justify-end gap-2">
+              <span className="inline-flex flex-wrap items-center justify-end gap-2 xl:flex-nowrap">
                 {r.status === 'active' && !r.hidden && r.slug && (
                   <Link
                     href={`${n.publicBase}/${r.slug}` as Route}

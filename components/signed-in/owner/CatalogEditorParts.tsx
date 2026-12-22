@@ -7,6 +7,7 @@ import { useActionState, useEffect, useRef, useState, type HTMLInputTypeAttribut
 import { CircleAlert, Loader2 } from 'lucide-react'
 
 import { Checklist, ErrorSummary, Field, FormSection, fieldClass } from '@/components/signed-in/kit/FormSection'
+import { submitKeeping } from '@/components/signed-in/kit/submitKeeping'
 import { BTN_PRIMARY, BTN_SECONDARY } from '@/components/signed-in/member/look'
 
 /**
@@ -39,9 +40,9 @@ export function errorWords(message: string): string {
 }
 
 /**
- * Values, submit and errors for one editor. Values are held here because
- * React clears uncontrolled fields after an action, and the checklist reads
- * them live. `round` counts submits, so More Options can reopen on each one.
+ * Values, submit and errors for one editor. Values are held here so the
+ * checklist can read them live, and submitKeeping holds them through a
+ * refused save. `round` counts submits, so More Options can reopen on each one.
  */
 export function useCatalogForm<V extends Record<string, string>>({
   initial,
@@ -131,7 +132,7 @@ export function EditorLayout({
   aside: ReactNode
 }) {
   return (
-    <form ref={formRef} action={formAction} noValidate className="grid gap-6" data-testid="catalog-editor">
+    <form ref={formRef} onSubmit={submitKeeping(formAction)} noValidate className="grid gap-6" data-testid="catalog-editor">
       {hidden && <input type="hidden" name={hidden.name} value={hidden.value} />}
       <div ref={summaryRef} className="empty:hidden">
         <ErrorSummary errors={errors} />
