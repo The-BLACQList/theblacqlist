@@ -11,11 +11,11 @@ import {
   countEmptySearches,
   countPlacesListed,
   getEmptySearches,
+  readAll,
   readCityRows,
 } from '@/lib/admin/analyticsCounts'
 import { requireAdmin } from '@/lib/admin/guard'
 import { isFeatureEnabled } from '@/lib/env'
-import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/server'
 
 export const metadata: Metadata = { title: 'Analytics' }
@@ -147,7 +147,8 @@ const JOB_CHIP: Record<string, string> = {
 
 export default async function AdminAnalyticsPage() {
   await requireAdmin()
-  const supabase = await createClient()
+  // Counts across every member, so they read past row security: the admin's own
+  // login sees one profile, its own. requireAdmin() above is the gate.
   const service = createServiceClient()
 
   const now = new Date()
@@ -171,21 +172,25 @@ export default async function AdminAnalyticsPage() {
     recentListingsResult,
     cityRows,
   ] = await Promise.all([
-    supabase.from('profiles').select('id', { count: 'exact', head: true }),
+    service.from('profiles').select('id', { count: 'exact', head: true }),
 
-    supabase
-      .from('profiles')
-      .select('created_at')
-      .gte('created_at', since56d)
-      .order('created_at', { ascending: true }),
+    readAll<{ created_at: string }>((from, to) =>
+      service
+        .from('profiles')
+        .select('created_at')
+        .gte('created_at', since56d)
+        .order('created_at', { ascending: true })
+        .order('id')
+        .range(from, to)
+    ),
 
-    supabase.from('claims').select('id', { count: 'exact', head: true }),
+    service.from('claims').select('id', { count: 'exact', head: true }),
 
-    supabase.from('claims').select('id', { count: 'exact', head: true }).gte('created_at', since7d),
+    service.from('claims').select('id', { count: 'exact', head: true }).gte('created_at', since7d),
 
-    supabase.from('saves').select('id', { count: 'exact', head: true }),
+    service.from('saves').select('id', { count: 'exact', head: true }),
 
-    supabase.from('saves').select('id', { count: 'exact', head: true }).gte('created_at', since7d),
+    service.from('saves').select('id', { count: 'exact', head: true }).gte('created_at', since7d),
 
     service
       .from('search_events')
@@ -209,13 +214,17 @@ export default async function AdminAnalyticsPage() {
       .limit(5),
 
     // New listings per week — last 90 days (for listing growth chart)
-    service
-      .from('listings')
-      .select('published_at')
-      .eq('status', 'published')
-      .is('deleted_at', null)
-      .gte('published_at', since90d)
-      .not('published_at', 'is', null),
+    readAll<{ published_at: string | null }>((from, to) =>
+      service
+        .from('listings')
+        .select('published_at')
+        .eq('status', 'published')
+        .is('deleted_at', null)
+        .gte('published_at', since90d)
+        .not('published_at', 'is', null)
+        .order('id')
+        .range(from, to)
+    ),
 
     // City leaderboard: every published listing, not the first 1,000 (ticket 427)
     readCityRows(service),
@@ -233,7 +242,7 @@ export default async function AdminAnalyticsPage() {
     0
   )
 
-  const recentProfiles = recentProfilesResult.data ?? []
+  const recentProfiles = recentProfilesResult
   const weeklyBuckets = buildWeeklyBuckets(recentProfiles, 8)
   const maxWeekCount = Math.max(...weeklyBuckets.map((b) => b.count), 1)
 
@@ -261,7 +270,7 @@ export default async function AdminAnalyticsPage() {
   const lastJob = jobLog[0]
 
   // Listing growth — new listings per week over last 13 weeks
-  const recentListings = (recentListingsResult.data ?? []) as { published_at: string }[]
+  const recentListings = recentListingsResult as { published_at: string }[]
   const listingGrowthBuckets = buildPublishedWeeklyBuckets(recentListings, 13)
   const maxListingCount = Math.max(...listingGrowthBuckets.map((b) => b.count), 1)
 

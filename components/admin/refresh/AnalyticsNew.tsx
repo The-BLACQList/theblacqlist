@@ -124,7 +124,7 @@ export function AnalyticsNew({ data }: { data: AnalyticsData }) {
         }
       />
 
-      <dl className="m-0 grid divide-y divide-[#E7E6EB] rounded-2xl border border-[#E7E6EB] bg-white md:grid-cols-3 md:divide-x md:divide-y-0">
+      <dl className="grid divide-y divide-[#E7E6EB] rounded-2xl border border-[#E7E6EB] bg-white md:grid-cols-3 md:divide-x md:divide-y-0">
         <Stat label="Members · All Time" value={data.members} />
         <Stat label="Places Listed · All Time" value={data.places} />
         <Stat label="Searches With No Match · 7 Days" value={data.emptySearches7d} />
@@ -233,11 +233,7 @@ export function AnalyticsNew({ data }: { data: AnalyticsData }) {
             />
           )}
           <div>
-            <a
-              href="/api/admin/analytics/site-tour/export?period=30d"
-              download
-              className={LINK}
-            >
+            <a href="/api/admin/analytics/site-tour/export?period=30d" download className={LINK}>
               Download Site Tour CSV
             </a>
             <p className="font-body text-base text-charcoal">
