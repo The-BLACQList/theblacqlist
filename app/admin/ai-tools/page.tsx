@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
-import { AdminCount, AdminEmpty, AdminTable } from '@/components/admin/AdminKit'
+import { AdminCount, AdminEmpty, AdminTable, storedWord } from '@/components/admin/AdminKit'
 import { CARD_TITLE, CELL, NOTE, PANEL, STAT } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { StatusPill } from '@/components/signed-in/kit/StatusPill'
@@ -151,14 +151,14 @@ export default async function AdminAiToolsPage() {
                 key: 'agent',
                 head: 'Agent',
                 hideBelow: 'md',
-                cell: (row) => <span className={CELL.text}>{row.agent_type}</span>,
+                cell: (row) => <span className={CELL.text}>{storedWord(row.agent_type)}</span>,
               },
               {
                 key: 'type',
                 head: 'Type',
                 cell: (row) => (
-                  <span className="font-mono text-xs text-brand-black look-new:text-sm look-new:text-ink">
-                    {row.suggestion_type}
+                  <span className="font-mono text-xs text-brand-black look-new:font-subhead look-new:text-sm look-new:text-ink">
+                    {storedWord(row.suggestion_type)}
                   </span>
                 ),
               },

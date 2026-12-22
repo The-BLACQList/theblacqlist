@@ -490,7 +490,7 @@ function AnswerItem({ entry, number }: { entry: ReflectionEntry; number: number 
         {number !== null ? (
           <Link
             href={`/admin/testers?tester=${String(number).padStart(2, '0')}`}
-            className="font-semibold text-amber underline underline-offset-2 hover:text-ink"
+            className="font-semibold text-amber underline underline-offset-2 hover:text-ink look-new:inline-flex look-new:min-h-11 look-new:items-center"
           >
             {formatTesterNumber(number)}
           </Link>

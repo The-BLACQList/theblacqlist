@@ -207,7 +207,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Page
                   <li key={l.id} className="flex items-center justify-between gap-3 py-2">
                     <Link
                       href={`/admin/entities/${l.id}`}
-                      className="font-subhead text-sm font-semibold text-brand-black hover:text-amber"
+                      className="font-subhead text-sm font-semibold text-brand-black hover:text-amber look-new:inline-flex look-new:min-h-11 look-new:items-center"
                     >
                       {l.name}
                     </Link>

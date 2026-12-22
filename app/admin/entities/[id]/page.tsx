@@ -12,7 +12,7 @@ import { PageVisibilityAction } from '@/components/admin/PageUnpublishAction'
 import { PageMarkWarning } from '@/components/admin/PageMarkWarning'
 import { loadMarkMatch, loadPageHide, loadPlanNotice } from '@/lib/admin/pageVisibility'
 import { TrustTierActions } from '@/components/admin/TrustTierActions'
-import { AdminRow } from '@/components/admin/AdminKit'
+import { AdminRow, storedWord } from '@/components/admin/AdminKit'
 import {
   ADMIN_SECONDARY,
   DETAIL_TITLE,
@@ -123,7 +123,7 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
                 label="Trust Tier"
                 value={<AdminStatusBadge status={listing.trust_tier} />}
               />
-              <AdminRow label="Source" value={listing.source} />
+              <AdminRow label="Source" value={listing.source && storedWord(listing.source)} />
               {listing.admin_notes && <AdminRow label="Notes" value={listing.admin_notes} />}
               <AdminRow
                 label="Submitted By"
@@ -150,7 +150,7 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
                       )}
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-amber-600 font-semibold">
+                    <span className="inline-flex items-center gap-1 text-amber-600 font-semibold look-new:text-[#8A4B00]">
                       ✗ Not attested
                     </span>
                   )

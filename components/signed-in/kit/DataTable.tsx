@@ -192,7 +192,11 @@ export function DataTable<T>({
                         </td>
                       )
                     })}
-                    {action && <td className={`${cellPad} text-right`}>{action.cell(r)}</td>}
+                    {action && (
+                      <td className={`${cellPad} text-right look-new:whitespace-nowrap`}>
+                        {action.cell(r)}
+                      </td>
+                    )}
                   </tr>
                   {more && (
                     <tr>

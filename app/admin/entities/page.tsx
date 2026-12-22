@@ -148,7 +148,7 @@ export default async function AdminEntitiesPage({ searchParams }: PageProps) {
                 <>
                   <p className={CELL.name}>{listing.name}</p>
                   {listing.tagline && (
-                    <p className="font-body text-xs text-charcoal-soft line-clamp-1 mt-0.5">
+                    <p className="font-body text-xs text-charcoal-soft line-clamp-1 mt-0.5 look-new:font-normal">
                       {listing.tagline}
                     </p>
                   )}
@@ -171,7 +171,7 @@ export default async function AdminEntitiesPage({ searchParams }: PageProps) {
                   </span>
                   {/* The review surface the location_type correction pass
                           depends on — it has to be visible to be corrected. */}
-                  <span className="block font-body text-xs text-charcoal-soft/70 mt-0.5">
+                  <span className="block font-body text-xs text-charcoal-soft/70 mt-0.5 look-new:text-charcoal-soft">
                     {listing.location_type
                       ? (LOCATION_TYPE_LABEL[listing.location_type] ?? listing.location_type)
                       : 'No location type'}

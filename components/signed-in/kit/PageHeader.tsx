@@ -102,7 +102,7 @@ export function PageHeader({
           )}
           <h1
             id={id}
-            className={`${plain.title ?? 'font-headline text-2xl text-brand-black'} look-new:mt-2 look-new:text-[32px] look-new:font-medium look-new:leading-[1.1] look-new:tracking-[0.02em] look-new:text-ink look-new:md:text-[40px]`}
+            className={`${plain.title ?? 'font-headline text-2xl text-brand-black'} look-new:mt-2 look-new:text-[32px] look-new:font-medium look-new:leading-[1.1] look-new:tracking-[0.02em] look-new:text-ink look-new:[overflow-wrap:anywhere] look-new:md:text-[40px]`}
           >
             {title}
           </h1>

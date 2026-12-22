@@ -97,7 +97,7 @@ export default async function EditGuidePage({ params }: Props) {
                     <button
                       type="submit"
                       aria-label="Delete section"
-                      className="flex items-center justify-center size-7 rounded text-charcoal-faint hover:text-red-500 hover:bg-red-50 transition-colors"
+                      className="flex items-center justify-center size-7 rounded text-charcoal-faint hover:text-red-500 hover:bg-red-50 transition-colors look-new:size-11 look-new:text-charcoal"
                     >
                       <Trash2 className="size-3.5" aria-hidden="true" />
                     </button>

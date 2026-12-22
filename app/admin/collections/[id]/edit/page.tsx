@@ -122,7 +122,7 @@ export default async function EditCollectionPage({ params }: Props) {
                     <button
                       type="submit"
                       aria-label={`Remove ${listing.name} from collection`}
-                      className="flex items-center justify-center size-8 rounded-lg text-charcoal-faint hover:text-red-500 hover:bg-red-50 transition-colors"
+                      className="flex items-center justify-center size-8 rounded-lg text-charcoal-faint hover:text-red-500 hover:bg-red-50 transition-colors look-new:size-11 look-new:text-charcoal"
                     >
                       <X className="size-4" aria-hidden="true" />
                     </button>
@@ -134,6 +134,7 @@ export default async function EditCollectionPage({ params }: Props) {
                   <div className="flex gap-2">
                     <input
                       name="headline"
+                      aria-label={`Pill for ${listing.name}`}
                       type="text"
                       maxLength={40}
                       defaultValue={listing.headline ?? ''}
@@ -145,11 +146,12 @@ export default async function EditCollectionPage({ params }: Props) {
                       type="number"
                       defaultValue={listing.display_order}
                       aria-label="Display order"
-                      className={`${inputCls} w-20`}
+                      className={`${inputCls} w-20 look-new:w-20 look-new:shrink-0`}
                     />
                   </div>
                   <textarea
                     name="blurb"
+                    aria-label={`Blurb for ${listing.name}`}
                     rows={2}
                     defaultValue={listing.blurb ?? ''}
                     placeholder="Why this business is in the collection…"
@@ -174,6 +176,7 @@ export default async function EditCollectionPage({ params }: Props) {
           <input type="hidden" name="collection_id" value={id} />
           <input
             name="listing_id"
+            aria-label="Listing ID"
             type="text"
             placeholder="Listing UUID"
             required
@@ -209,22 +212,24 @@ export default async function EditCollectionPage({ params }: Props) {
                   <div className="flex gap-2">
                     <input
                       name="heading"
+                      aria-label="Section Heading"
                       type="text"
                       required
                       defaultValue={section.heading}
                       placeholder="Section heading"
-                      className={`${inputCls} flex-1`}
+                      className={`${inputCls} flex-1 look-new:min-w-0`}
                     />
                     <input
                       name="display_order"
                       type="number"
                       defaultValue={section.display_order}
                       aria-label="Display order"
-                      className={`${inputCls} w-20`}
+                      className={`${inputCls} w-20 look-new:w-20 look-new:shrink-0`}
                     />
                   </div>
                   <textarea
                     name="body"
+                    aria-label={`Text for ${section.heading}`}
                     rows={4}
                     defaultValue={section.body ?? ''}
                     placeholder="Section text. Use ## for headings, > for quotes…"
@@ -246,7 +251,7 @@ export default async function EditCollectionPage({ params }: Props) {
                   <input type="hidden" name="section_id" value={section.id} />
                   <button
                     type="submit"
-                    className="font-subhead text-xs font-semibold text-red-500 hover:underline"
+                    className="font-subhead text-xs font-semibold text-red-500 hover:underline look-new:text-sm look-new:text-[#9E2A2A]"
                   >
                     Remove Section
                   </button>
@@ -265,12 +270,19 @@ export default async function EditCollectionPage({ params }: Props) {
           <p className="font-subhead text-xs font-semibold text-brand-black pt-2">Add a section</p>
           <input
             name="heading"
+            aria-label="New Section Heading"
             type="text"
             required
             placeholder="Section heading"
             className={inputCls}
           />
-          <textarea name="body" rows={3} placeholder="Section text…" className={textareaCls} />
+          <textarea
+            name="body"
+            aria-label="New Section Text"
+            rows={3}
+            placeholder="Section text…"
+            className={textareaCls}
+          />
           <div className="flex justify-end">
             <button
               type="submit"

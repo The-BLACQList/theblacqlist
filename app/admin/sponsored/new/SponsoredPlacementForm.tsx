@@ -74,6 +74,7 @@ export function SponsoredPlacementForm({ cities, categories }: Props) {
               type="text"
               value={listingSearch}
               onChange={(e) => handleListingSearch(e.target.value)}
+              aria-label="Search Listings by Name"
               placeholder="Search listings by name…"
               className="w-full rounded-lg border border-charcoal/20 px-4 py-2.5 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
             />
@@ -158,7 +159,7 @@ export function SponsoredPlacementForm({ cities, categories }: Props) {
         </legend>
         <div className="flex gap-3">
           {[1, 2, 3].map((pos) => (
-            <label key={pos} className="flex items-center gap-2 cursor-pointer">
+            <label key={pos} className="flex items-center gap-2 cursor-pointer look-new:min-h-11">
               <input
                 type="radio"
                 name="position"
@@ -226,7 +227,7 @@ export function SponsoredPlacementForm({ cities, categories }: Props) {
         </button>
         <Link
           href="/admin/sponsored"
-          className="h-10 px-6 rounded-full border border-charcoal/20 text-brand-black font-body font-bold text-sm hover:bg-charcoal/5 transition-colors inline-flex items-center"
+          className="h-10 px-6 rounded-full border border-charcoal/20 text-brand-black font-body font-bold text-sm hover:bg-charcoal/5 transition-colors inline-flex items-center look-new:h-11"
         >
           Cancel
         </Link>

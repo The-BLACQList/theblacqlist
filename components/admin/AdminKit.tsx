@@ -6,6 +6,7 @@ import { DataTable } from '@/components/signed-in/kit/DataTable'
 import { EmptyState } from '@/components/signed-in/kit/EmptyState'
 import { FilterTabs, type FilterTab } from '@/components/signed-in/kit/FilterTabs'
 import { ReviewCard } from '@/components/signed-in/kit/ReviewCard'
+import { statusWord } from '@/components/signed-in/kit/StatusPill'
 import { isFeatureEnabled } from '@/lib/env'
 
 /**
@@ -187,4 +188,13 @@ export function AdminRow({
       </dd>
     </div>
   )
+}
+
+/**
+ * A stored value shown as itself: "seo_title" today, "SEO Title" in the new
+ * look, which never prints a raw value (rule 35).
+ */
+export function storedWord(value: string): string {
+  if (!isFeatureEnabled('signedInRefresh')) return value
+  return statusWord(value).replace(/\bSeo\b/g, 'SEO')
 }
