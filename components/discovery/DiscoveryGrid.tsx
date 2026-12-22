@@ -74,6 +74,8 @@ interface DiscoveryGridProps {
   mapViewHref?: string
   /** Discover refresh (ticket 434): underlined links and the 12px cards. */
   refresh?: boolean
+  /** Rows sit above the list (ticket 443), so no picture here is in view first. */
+  below?: boolean
 }
 
 /** The words-only link the empty states use. Discover refresh underlines it (ticket 434). */
@@ -339,6 +341,7 @@ export function DiscoveryGrid({
   cuePicksShowAllHref,
   mapViewHref,
   refresh = false,
+  below = false,
 }: DiscoveryGridProps) {
   const linkClass = refresh ? `${plainLinkClass} underline underline-offset-2` : plainLinkClass
   if (isLoading) return refresh ? <LoadingCards /> : <LoadingGrid />
@@ -389,7 +392,7 @@ export function DiscoveryGrid({
           <DiscoverCard
             key={entity.id}
             entity={entity}
-            isPriority={i === firstCover}
+            isPriority={!below && i === firstCover}
             showDistance={showDistance}
             mapHref={mapHrefFor(entity)}
           />

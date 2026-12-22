@@ -367,16 +367,19 @@ export function QuickBarSkeleton({
   tab,
   categoriesFrom,
   refresh = false,
+  exact = false,
 }: {
   tab: DiscoverTab
   categoriesFrom?: 'lg'
   /** Discover refresh (ticket 434): the category row is 44px tall. */
   refresh?: boolean
+  /** The real rows' height to the pixel, so nothing under the bar moves (ticket 443). */
+  exact?: boolean
 }) {
   const pill = 'h-11 shrink-0 rounded-full bg-pale-lavender'
   return (
     <div className="flex flex-col gap-1.5 pt-1.5 pb-2 md:gap-2 md:pt-2 md:pb-3" aria-hidden="true">
-      <div className="flex gap-2 overflow-hidden">
+      <div className={cn('flex gap-2 overflow-hidden', exact && 'pb-1')}>
         {!refresh && <div className={`${pill} w-36`} />}
         {tab === 'businesses' && <div className={`${pill} w-40`} />}
         {tab === 'businesses' && <div className={`${pill} w-52`} />}
@@ -385,7 +388,7 @@ export function QuickBarSkeleton({
         <div className={`${pill} w-40`} />
       </div>
       {tab !== 'events' && (
-        <div className={cn('flex gap-2 overflow-hidden', categoriesFrom === 'lg' && 'max-lg:hidden')}>
+        <div className={cn('flex gap-2 overflow-hidden', exact && 'pb-1', categoriesFrom === 'lg' && 'max-lg:hidden')}>
           {[24, 32, 28, 36, 24, 30].map((w, i) => (
             <div key={i} className={cn(refresh ? 'h-11' : 'h-10', 'shrink-0 rounded-full bg-pale-lavender')} style={{ width: w * 4 }} />
           ))}
