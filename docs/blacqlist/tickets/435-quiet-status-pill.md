@@ -1,6 +1,6 @@
 # Ticket 435: One Quiet Status Pill
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Not started
+**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
 **Depends on:** 434.
 **Branch:** main.
 **Gates:** none. No migration.
@@ -37,3 +37,13 @@ From the plan: 4–7, 9, 17.
 - No card, map preview or listing page shows "Unclaimed" as a mark. Admin, `/about/trust` and `/for-business` still name it.
 - The pill meets 4.5:1 for text and 3:1 for the icon.
 - A walk at 320, 390 and 1280 shows no sideways scroll, nothing under 12px and targets of 44px or more.
+
+## As Built (2026-12-22)
+
+- **The pill:** `lib/listings/quietPill.ts` holds the words and classes; `StatusBadge` has a `quiet` prop and the map preview, which is built with DOM calls, reads the same file. `TIER_CONFIG` did not change, so admin and every other caller keep today's badge.
+- **Icons:** a ticked circle for Claimed, a ticked seal for Verified, a star for Certified, so the levels differ by shape and word, not only colour.
+- **On grey panels:** the pill is white in the listing page's trust panels, where the soft grey does not show.
+- **The map preview:** the level moved from the top line to its own pill under the facts. The top line now shows only "Ally", when that applies.
+- **No owner:** no mark on the card, the map or the listing page. The sentence about an unclaimed page and the claim link stay in the trust panel.
+- **Signed-in pages (scope 4):** nothing to change. No owner or member page draws a green Claimed pill on main today: they pass listing, claim, review and order status to `StatusPill`, not the level. Only admin and the kit gallery can.
+- **Keeps today's badge:** home, Related, Collections, `/events` and the city category pages. They are outside this refresh.

@@ -7,6 +7,7 @@ import { SaveButton } from '@/components/entity-page/SaveButton'
 import { ShareButton } from '@/components/entity-page/ShareButton'
 import { CoverImage } from '@/components/media/CoverImage'
 import { cn } from '@/lib/utils'
+import { isFeatureEnabled } from '@/lib/env'
 import { ALLY_ONE_LINER } from '@/lib/constants/listing'
 import type { EntityPageData } from '@/types'
 import { resolveEntityCover } from '@/lib/listings/exampleAssets'
@@ -83,6 +84,8 @@ const HEADING_SIZES: Record<TemplateHeroVariant, string> = {
 export function TemplateHero({ entity, initialSaved = false, variant, mode = 'live' }: Props) {
   const isCreative = variant === 'creative'
   const inert = mode === 'example'
+  // One Quiet Pill (ticket 435).
+  const quiet = isFeatureEnabled('discoverRefresh')
   // Events and jobs have no opening hours and no "is it open right now?"
   // question to answer — OpenStatus would render an empty promise there.
   const showOpenStatus = variant !== 'event' && variant !== 'job'
@@ -203,7 +206,15 @@ export function TemplateHero({ entity, initialSaved = false, variant, mode = 'li
           />
           {/* Unclaimed stays in the trust panel, next to "Claim this listing". */}
           {entity.trust_tier !== 'unclaimed' && (
-            <StatusBadge tier={entity.trust_tier} size="small" explain />
+            <StatusBadge
+              tier={entity.trust_tier}
+              size="small"
+              explain
+              quiet={quiet}
+              className={
+                quiet && entity.trust_tier === 'certified' ? 'border border-off-white/40' : undefined
+              }
+            />
           )}
           {typePill && (
             <span className="inline-flex items-center h-[26px] px-2.5 rounded-full border border-off-white/40 font-subhead text-[12px] font-semibold text-off-white">

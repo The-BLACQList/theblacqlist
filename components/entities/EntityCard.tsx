@@ -211,7 +211,7 @@ export function EntityCard({
           )}
           <OwnershipBadge label={entity.ownership_label} entityType={entity.entity_type} size="small" />
           {entity.trust_tier !== 'unclaimed' && (
-            <StatusBadge tier={entity.trust_tier} size="small" />
+            <StatusBadge tier={entity.trust_tier} size="small" quiet={refresh} />
           )}
           {typePill && (
             <Badge

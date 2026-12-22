@@ -4,6 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { BadgeCheck, ShieldCheck } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { isOpenNow } from '@/lib/listings/openStatus'
 import { resolveRemoteImage } from '@/lib/listings/coverImage'
 import { formatMiles } from '@/lib/map/distance'
@@ -131,11 +132,18 @@ export function MapListingCard({
               .join(' · ')}
           </span>
           <span className="mt-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-amber">
-            <TierMark tier={listing.trustTier} />
-            {TIER_LABEL[listing.trustTier]}
+            {refresh ? (
+              <StatusBadge tier={listing.trustTier} quiet />
+            ) : (
+              <>
+                <TierMark tier={listing.trustTier} />
+                {TIER_LABEL[listing.trustTier]}
+              </>
+            )}
             {hasRating && (
               <span className="font-normal text-charcoal">
-                · {listing.avgRating!.toFixed(1)} stars, {listing.reviewCount} reviews
+                {refresh && listing.trustTier === 'unclaimed' ? '' : '· '}
+                {listing.avgRating!.toFixed(1)} stars, {listing.reviewCount} reviews
               </span>
             )}
           </span>

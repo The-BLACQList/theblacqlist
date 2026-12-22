@@ -282,6 +282,7 @@ export default async function EntityPage({ params, searchParams }: PageProps) {
             isOwner,
             hasReviewed,
             path: buildEntityUrl(entityType, citySlug, listingSlug),
+            quietStatus: isFeatureEnabled('discoverRefresh'),
           })
           // Keyed by listing id for the same reason as the outlet below.
           return (
