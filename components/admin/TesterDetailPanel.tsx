@@ -5,7 +5,9 @@ import { useState } from 'react'
 
 import type { BoardTester, WalkState } from '@/lib/tester/board'
 import { EndEnrollmentButton } from '@/components/admin/TesterTourActions'
-import { MUTED, PILL_BASE, PILL_CLASS } from '@/components/admin/testerBoardStyles'
+import { MUTED, PILL_BASE, PILL_CLASS, PILL_KIND } from '@/components/admin/testerBoardStyles'
+import { NEW_SECONDARY } from '@/components/admin/refresh/buttons'
+import { StatusPill } from '@/components/signed-in/kit/StatusPill'
 
 interface Props {
   tester: BoardTester
@@ -35,31 +37,37 @@ export function TesterDetailPanel({ tester }: Props) {
   return (
     <section
       aria-labelledby="tester-detail-heading"
-      className="@container rounded-xl border border-charcoal/10 bg-white p-5 space-y-5"
+      className="@container rounded-xl border border-charcoal/10 bg-white p-5 space-y-5 look-new:rounded-2xl look-new:border-[#E7E6EB]"
     >
       <header className="space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <h2 id="tester-detail-heading" className="font-headline text-xl text-ink">
+          <h2
+            id="tester-detail-heading"
+            className="font-headline text-xl text-ink look-new:font-medium"
+          >
             {tester.label}
           </h2>
-          <span className={`${PILL_BASE} ${PILL_CLASS[tester.status.state]}`}>
-            {tester.status.label}
-          </span>
+          <StatusPill
+            status={tester.status.state}
+            label={tester.status.label}
+            kind={PILL_KIND[tester.status.state]}
+            plain={`${PILL_BASE} ${PILL_CLASS[tester.status.state]}`}
+          />
         </div>
-        <p className={`font-body text-sm break-all ${MUTED}`}>
+        <p className={`font-body text-sm break-all look-new:text-base ${MUTED}`}>
           {tester.email ?? 'Email not available'}
         </p>
       </header>
 
-      <dl className="grid grid-cols-1 gap-x-4 gap-y-1.5 font-body text-sm @[18rem]:grid-cols-[auto_1fr]">
+      <dl className="grid grid-cols-1 gap-x-4 gap-y-1.5 font-body text-sm look-new:text-base @[18rem]:grid-cols-[auto_1fr]">
         <dt className={MUTED}>Type</dt>
-        <dd className="text-ink">{tester.owner ? 'Business owner' : 'Supporter'}</dd>
+        <dd className="text-ink">{tester.owner ? 'Business Owner' : 'Supporter'}</dd>
         <dt className={MUTED}>Page</dt>
         <dd className="text-ink min-w-0">
           {tester.pageHref && tester.pageName ? (
             <Link
               href={tester.pageHref}
-              className="text-amber underline underline-offset-2 hover:text-ink"
+              className="text-amber underline underline-offset-2 hover:text-ink look-new:inline-flex look-new:min-h-11 look-new:items-center"
             >
               {tester.pageName}
             </Link>
@@ -82,7 +90,7 @@ export function TesterDetailPanel({ tester }: Props) {
       </dl>
 
       <div>
-        <h3 className="font-subhead text-xs font-bold uppercase tracking-wide text-ink">
+        <h3 className="font-subhead text-xs font-bold uppercase tracking-wide text-ink look-new:font-headline look-new:text-[18px] look-new:font-medium look-new:normal-case look-new:leading-[1.25] look-new:tracking-normal">
           The Walk
         </h3>
         <ol className="mt-2 space-y-3">
@@ -90,11 +98,11 @@ export function TesterDetailPanel({ tester }: Props) {
             <li key={step.key} className="flex gap-3">
               <StepDot state={step.state} index={i + 1} />
               <div className="min-w-0 flex-1">
-                <p className="font-subhead text-sm font-semibold text-ink">
+                <p className="font-subhead text-sm font-semibold text-ink look-new:text-base">
                   {step.title}
                   {WALK_WORD[step.state] ? (
                     <span
-                      className={`ml-2 font-normal ${step.state === 'stuck' ? 'text-[#7a5600]' : MUTED}`}
+                      className={`ml-2 font-normal ${step.state === 'stuck' ? 'text-[#7a5600] look-new:text-ink' : MUTED}`}
                     >
                       {WALK_WORD[step.state]}
                     </span>
@@ -105,13 +113,19 @@ export function TesterDetailPanel({ tester }: Props) {
                 {step.answer && (
                   <div className="mt-1.5">
                     {step.prompt && (
-                      <p className={`font-body text-xs italic ${MUTED}`}>{step.prompt}</p>
+                      <p
+                        className={`font-body text-xs italic look-new:text-sm look-new:not-italic ${MUTED}`}
+                      >
+                        {step.prompt}
+                      </p>
                     )}
-                    <p className="mt-1 border-l-2 border-gold pl-3 font-body text-sm text-ink whitespace-pre-wrap">
+                    <p className="mt-1 border-l-2 border-gold pl-3 font-body text-sm text-ink whitespace-pre-wrap look-new:break-words look-new:border-[#85838A] look-new:text-base">
                       {step.answer}
                     </p>
                     {step.answeredText && (
-                      <p className={`mt-1 pl-3 font-body text-xs ${MUTED}`}>{step.answeredText}</p>
+                      <p className={`mt-1 pl-3 font-body text-xs look-new:text-sm ${MUTED}`}>
+                        {step.answeredText}
+                      </p>
                     )}
                   </div>
                 )}
@@ -122,13 +136,13 @@ export function TesterDetailPanel({ tester }: Props) {
       </div>
 
       {tester.endedText === null && (
-        <div className="space-y-3 border-t border-charcoal/10 pt-4">
+        <div className="space-y-3 border-t border-charcoal/10 pt-4 look-new:border-[#E7E6EB]">
           {tester.email && (
             <div>
               <button
                 type="button"
                 onClick={copyEmail}
-                className="min-h-11 rounded-lg border border-charcoal/20 bg-white px-4 font-subhead text-sm font-semibold text-ink hover:border-charcoal/40"
+                className={`min-h-11 rounded-lg border border-charcoal/20 bg-white px-4 font-subhead text-sm font-semibold text-ink hover:border-charcoal/40 ${NEW_SECONDARY}`}
               >
                 {copied ? 'Copied' : 'Copy Email'}
               </button>
@@ -152,7 +166,7 @@ function StepDot({ state, index }: { state: WalkState; index: number }) {
     state === 'done'
       ? 'bg-ink text-white border-ink'
       : state === 'stuck'
-        ? 'bg-gold text-ink border-gold'
+        ? 'bg-gold text-ink border-gold look-new:border-ink look-new:bg-white'
         : 'bg-white text-[#55545a] border-charcoal/30'
   return (
     <span
