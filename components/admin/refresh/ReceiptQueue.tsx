@@ -110,7 +110,7 @@ function RejectFields({ member }: { member: string }) {
           Reason
         </label>
         <p id={`${id}-hint`} className="m-0 font-body text-sm text-charcoal">
-          {member === 'a Member' ? 'The member' : member} gets this reason and can fix the receipt.
+          {member === 'a member' ? 'The member' : member} gets this reason and can fix the receipt.
         </p>
         <select
           ref={select}

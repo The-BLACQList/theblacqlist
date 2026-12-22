@@ -9,6 +9,13 @@ import {
   type ProblemReportStatus,
 } from '@/lib/feedback/problem-report'
 import { AdminEmpty, AdminPager, AdminTable, AdminTabs } from '@/components/admin/AdminKit'
+import {
+  QueueRows,
+  QueueTabs,
+  queueCounts,
+  queueEyebrow,
+} from '@/components/admin/refresh/QueueShell'
+import { MOVE_KEYS } from '@/components/admin/refresh/QueueList'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 export const metadata: Metadata = { title: 'Feedback' }
@@ -69,6 +76,15 @@ export default async function AdminFeedbackPage({ searchParams }: PageProps) {
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1)
 
+  const counts = await queueCounts(
+    STATUS_TABS.map((t) => t.value),
+    (s) =>
+      serviceClient
+        .from('problem_reports')
+        .select('id', { count: 'exact', head: true })
+        .eq('status', s)
+  )
+
   const totalPages = Math.ceil((count ?? 0) / limit)
   const rows = reports ?? []
 
@@ -97,115 +113,122 @@ export default async function AdminFeedbackPage({ searchParams }: PageProps) {
   return (
     <div className="space-y-6">
       <PageHeader
+        eyebrow={queueEyebrow()}
         title="Feedback"
         sub="Problem reports sent from the Report a Problem button. Newest first."
       />
 
       {/* Status tabs */}
-      <AdminTabs
-        label="Report Status"
-        current={`/admin/feedback?status=${status}`}
-        tabs={STATUS_TABS.map(({ value, label }) => ({
-          label,
-          href: `/admin/feedback?status=${value}`,
-        }))}
-      />
+      <QueueTabs hints={MOVE_KEYS}>
+        <AdminTabs
+          label="Report Status"
+          current={`/admin/feedback?status=${status}`}
+          tabs={STATUS_TABS.map(({ value, label }) => ({
+            label,
+            href: `/admin/feedback?status=${value}`,
+            count: counts[value],
+          }))}
+        />
+      </QueueTabs>
 
-      {rows.length === 0 ? (
-        <AdminEmpty
-          title={`No ${statusLabel} Reports`}
-          plain={
-            status === 'new'
-              ? 'No new reports. Anything a signed-in user sends from the Report a Problem button lands here.'
-              : `No ${status} reports.`
-          }
-          body={
-            status === 'new'
-              ? 'Reports sent from the Report a Problem button show up here.'
-              : undefined
-          }
-        />
-      ) : (
-        <AdminTable
-          caption={`${statusLabel} Reports`}
-          rows={rows}
-          rowKey={(r) => r.id}
-          columns={[
-            {
-              key: 'report',
-              head: 'Report',
-              rowHeader: true,
-              cell: (r) => (
-                <>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-xs text-brand-black">{r.page_path}</span>
-                    <AdminStatusBadge status={r.status} />
-                    {r.pr_ref && (
-                      <span className="font-mono text-xs text-charcoal-soft">{r.pr_ref}</span>
+      <QueueRows>
+        {rows.length === 0 ? (
+          <AdminEmpty
+            title={`No ${statusLabel} Reports`}
+            plain={
+              status === 'new'
+                ? 'No new reports. Anything a signed-in user sends from the Report a Problem button lands here.'
+                : `No ${status} reports.`
+            }
+            body={
+              status === 'new'
+                ? 'Reports sent from the Report a Problem button show up here.'
+                : undefined
+            }
+          />
+        ) : (
+          <AdminTable
+            caption={`${statusLabel} Reports`}
+            rows={rows}
+            rowKey={(r) => r.id}
+            columns={[
+              {
+                key: 'report',
+                head: 'Report',
+                rowHeader: true,
+                cell: (r) => (
+                  <>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs text-brand-black">{r.page_path}</span>
+                      <AdminStatusBadge status={r.status} />
+                      {r.pr_ref && (
+                        <span className="font-mono text-xs text-charcoal-soft">{r.pr_ref}</span>
+                      )}
+                    </div>
+                    <p className="mt-2 max-w-xl whitespace-pre-wrap font-body text-sm text-charcoal look-new:text-base look-new:font-normal look-new:text-ink">
+                      {r.body}
+                    </p>
+                    {r.user_agent && (
+                      <p
+                        className="mt-2 max-w-xl truncate font-mono text-[11px] text-charcoal-faint look-new:text-xs look-new:font-normal look-new:text-charcoal"
+                        title={r.user_agent}
+                      >
+                        {r.user_agent}
+                      </p>
                     )}
-                  </div>
-                  <p className="mt-2 max-w-xl whitespace-pre-wrap font-body text-sm text-charcoal look-new:text-base look-new:font-normal look-new:text-ink">
-                    {r.body}
-                  </p>
-                  {r.user_agent && (
-                    <p
-                      className="mt-2 max-w-xl truncate font-mono text-[11px] text-charcoal-faint look-new:text-xs look-new:font-normal look-new:text-charcoal"
-                      title={r.user_agent}
-                    >
-                      {r.user_agent}
+                    <p className="mt-2 font-body text-xs text-charcoal-soft md:hidden look-new:hidden">
+                      {reporterLabel(r.user_id)}
+                      {r.role ? ` · ${ROLE_LABELS[r.role] ?? r.role}` : ''}
+                      {` · ${formatDateTime(r.created_at)}`}
                     </p>
-                  )}
-                  <p className="mt-2 font-body text-xs text-charcoal-soft md:hidden look-new:hidden">
-                    {reporterLabel(r.user_id)}
-                    {r.role ? ` · ${ROLE_LABELS[r.role] ?? r.role}` : ''}
-                    {` · ${formatDateTime(r.created_at)}`}
-                  </p>
-                </>
-              ),
-            },
-            {
-              key: 'from',
-              head: 'From',
-              hideBelow: 'md',
-              cell: (r) => (
-                <>
-                  <p className="font-body text-xs text-charcoal look-new:font-subhead look-new:text-sm">
-                    {reporterLabel(r.user_id)}
-                  </p>
-                  {r.role && (
-                    <p className="font-subhead text-xs text-charcoal-soft mt-0.5 look-new:text-sm look-new:text-charcoal">
-                      {ROLE_LABELS[r.role] ?? r.role}
+                  </>
+                ),
+              },
+              {
+                key: 'from',
+                head: 'From',
+                hideBelow: 'md',
+                cell: (r) => (
+                  <>
+                    <p className="font-body text-xs text-charcoal look-new:font-subhead look-new:text-sm">
+                      {reporterLabel(r.user_id)}
                     </p>
-                  )}
-                </>
-              ),
-            },
-            {
-              key: 'sent',
-              head: 'Sent',
-              hideBelow: 'lg',
+                    {r.role && (
+                      <p className="font-subhead text-xs text-charcoal-soft mt-0.5 look-new:text-sm look-new:text-charcoal">
+                        {ROLE_LABELS[r.role] ?? r.role}
+                      </p>
+                    )}
+                  </>
+                ),
+              },
+              {
+                key: 'sent',
+                head: 'Sent',
+                hideBelow: 'lg',
+                cell: (r) => (
+                  <span className="font-body text-xs text-charcoal-soft whitespace-nowrap look-new:font-subhead look-new:text-sm look-new:text-charcoal">
+                    {formatDateTime(r.created_at)}
+                  </span>
+                ),
+              },
+            ]}
+            action={{
+              head: 'Decide',
               cell: (r) => (
-                <span className="font-body text-xs text-charcoal-soft whitespace-nowrap look-new:font-subhead look-new:text-sm look-new:text-charcoal">
-                  {formatDateTime(r.created_at)}
-                </span>
+                <div className="flex justify-end look-new:max-md:justify-start">
+                  <ProblemReportActions
+                    reportId={r.id}
+                    status={isStatus(r.status) ? r.status : 'new'}
+                    prRef={r.pr_ref}
+                    name={`Report on ${r.page_path}`}
+                  />
+                </div>
               ),
-            },
-          ]}
-          action={{
-            head: 'Decide',
-            cell: (r) => (
-              <div className="flex justify-end">
-                <ProblemReportActions
-                  reportId={r.id}
-                  status={isStatus(r.status) ? r.status : 'new'}
-                  prRef={r.pr_ref}
-                />
-              </div>
-            ),
-          }}
-          plain={{ row: 'hover:bg-[#f9f9fb] transition-colors align-top' }}
-        />
-      )}
+            }}
+            plain={{ row: 'hover:bg-[#f9f9fb] transition-colors align-top' }}
+          />
+        )}
+      </QueueRows>
 
       <AdminPager
         plain="below"

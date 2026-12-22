@@ -110,7 +110,10 @@ export function DecisionToastProvider({ children }: { children: ReactNode }) {
     [say]
   )
 
-  const value = useMemo(() => ({ decided, say, focus, takeFocus }), [decided, say, focus, takeFocus])
+  const value = useMemo(
+    () => ({ decided, say, focus, takeFocus }),
+    [decided, say, focus, takeFocus]
+  )
   const close = useCallback(() => setToast(null), [])
 
   return (

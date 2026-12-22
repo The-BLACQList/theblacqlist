@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
 
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
@@ -16,6 +15,14 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { EntityQueueControls } from './_components/EntityQueueControls'
 import { AdminEmpty, AdminPager, AdminTable, AdminTabs } from '@/components/admin/AdminKit'
 import { CELL } from '@/components/admin/adminClasses'
+import {
+  QueueRows,
+  QueueTabs,
+  queueCounts,
+  queueEyebrow,
+  ReviewLink,
+} from '@/components/admin/refresh/QueueShell'
+import { OPEN_KEYS } from '@/components/admin/refresh/QueueList'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 export const metadata: Metadata = { title: 'Entities' }
@@ -83,6 +90,25 @@ export default async function AdminEntitiesPage({ searchParams }: PageProps) {
     .order('created_at', { ascending: true })
     .range(offset, offset + PAGE_SIZE - 1)
 
+  // The same search and facets as the list, so each tab says what it will show.
+  const counts = await queueCounts(
+    STATUS_TABS.map((t) => t.value),
+    (s) => {
+      let tab = serviceClient
+        .from('listings')
+        .select('id', { count: 'exact', head: true })
+        .is('deleted_at', null)
+      if (s !== 'all') tab = tab.eq('status', s as Exclude<typeof params.status, 'all'>)
+      if (entityType) tab = tab.eq('entity_type', entityType)
+      if (locationType) tab = tab.eq('location_type', locationType)
+      if (isSearchableAdminQuery(q)) {
+        const esc = escapeLikePattern(q)
+        tab = tab.or(`name.ilike.%${esc}%,tagline.ilike.%${esc}%`)
+      }
+      return tab
+    }
+  )
+
   const total = count ?? 0
   const totalPages = Math.ceil(total / PAGE_SIZE)
   const searching = isSearchableAdminQuery(q)
@@ -98,20 +124,27 @@ export default async function AdminEntitiesPage({ searchParams }: PageProps) {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Entities" sub="Review and moderate submitted business listings." />
+      <PageHeader
+        eyebrow={queueEyebrow()}
+        title="Entities"
+        sub="Review and moderate submitted business listings."
+      />
 
       {/* Status tabs. `All` exposes draft / unpublished / flagged / archived,
           which had no route into this page at all before. */}
-      <AdminTabs
-        label="Entity Status"
-        current={adminEntitiesHref(params, { status, page: 1 })}
-        tabs={STATUS_TABS.map(({ value, label }) => ({
-          label,
-          // Every href goes through the builder so `q` and the facets survive
-          // a tab click. This is the thing that silently regresses.
-          href: adminEntitiesHref(params, { status: value as typeof params.status, page: 1 }),
-        }))}
-      />
+      <QueueTabs hints={OPEN_KEYS}>
+        <AdminTabs
+          label="Entity Status"
+          current={adminEntitiesHref(params, { status, page: 1 })}
+          tabs={STATUS_TABS.map(({ value, label }) => ({
+            label,
+            // Every href goes through the builder so `q` and the facets survive
+            // a tab click. This is the thing that silently regresses.
+            href: adminEntitiesHref(params, { status: value as typeof params.status, page: 1 }),
+            count: counts[value],
+          }))}
+        />
+      </QueueTabs>
 
       <EntityQueueControls
         query={q}
@@ -120,103 +153,106 @@ export default async function AdminEntitiesPage({ searchParams }: PageProps) {
         status={status}
       />
 
-      <p aria-live="polite" className="font-body text-xs text-charcoal-soft">
+      <p
+        aria-live="polite"
+        className="font-body text-xs text-charcoal-soft look-new:font-subhead look-new:text-sm look-new:text-charcoal"
+      >
         {total} {total === 1 ? 'listing' : 'listings'}
         {searching ? ` matching “${q}”` : ''}
       </p>
 
       {/* Table */}
-      {!listings || listings.length === 0 ? (
-        <AdminEmpty
-          title={
-            searching ? 'No Matches' : `No ${status === 'all' ? '' : `${statusLabel} `}Entities`
-          }
-          plain={emptyLine}
-          body={searching ? emptyLine : undefined}
-        />
-      ) : (
-        <AdminTable
-          caption={`${statusLabel} Entities`}
-          rows={listingRows}
-          rowKey={({ listing }) => listing.id}
-          columns={[
-            {
-              key: 'business',
-              head: 'Business Name',
-              rowHeader: true,
+      <QueueRows>
+        {!listings || listings.length === 0 ? (
+          <AdminEmpty
+            title={
+              searching ? 'No Matches' : `No ${status === 'all' ? '' : `${statusLabel} `}Entities`
+            }
+            plain={emptyLine}
+            body={searching ? emptyLine : undefined}
+          />
+        ) : (
+          <AdminTable
+            caption={`${statusLabel} Entities`}
+            rows={listingRows}
+            rowKey={({ listing }) => listing.id}
+            columns={[
+              {
+                key: 'business',
+                head: 'Business Name',
+                rowHeader: true,
+                cell: ({ listing }) => (
+                  <>
+                    <p className={CELL.name}>{listing.name}</p>
+                    {listing.tagline && (
+                      <p className="font-body text-xs text-charcoal-soft line-clamp-1 mt-0.5 look-new:font-subhead look-new:text-sm look-new:font-normal look-new:text-charcoal">
+                        {listing.tagline}
+                      </p>
+                    )}
+                    {/* Set by createListing when step 0's site import was used (ticket 127). */}
+                    {listing.admin_notes?.startsWith('Imported from ') && (
+                      <p className={CELL.sub}>{listing.admin_notes}</p>
+                    )}
+                  </>
+                ),
+              },
+              {
+                key: 'type',
+                head: 'Type',
+                hideBelow: 'md',
+                cell: ({ listing }) => (
+                  <>
+                    <span className={CELL.text}>
+                      {ENTITY_TYPE_LABEL[listing.entity_type] ??
+                        listing.entity_type.replace(/_/g, ' ')}
+                    </span>
+                    {/* The review surface the location_type correction pass
+                            depends on — it has to be visible to be corrected. */}
+                    <span className="block font-body text-xs text-charcoal-soft/70 mt-0.5 look-new:font-subhead look-new:text-sm look-new:text-charcoal">
+                      {listing.location_type
+                        ? (LOCATION_TYPE_LABEL[listing.location_type] ?? listing.location_type)
+                        : 'No location type'}
+                    </span>
+                  </>
+                ),
+              },
+              {
+                key: 'category',
+                head: 'Category',
+                hideBelow: 'lg',
+                cell: ({ category }) => <span className={CELL.text}>{category?.name ?? '—'}</span>,
+              },
+              {
+                key: 'status',
+                head: 'Status',
+                cell: ({ listing }) => <AdminStatusBadge status={listing.status} />,
+              },
+              {
+                key: 'submitted',
+                head: 'Submitted',
+                hideBelow: 'md',
+                cell: ({ listing }) => (
+                  <span className={CELL.text}>{formatDate(listing.created_at)}</span>
+                ),
+              },
+            ]}
+            action={{
+              head: 'Review',
               cell: ({ listing }) => (
-                <>
-                  <p className={CELL.name}>{listing.name}</p>
-                  {listing.tagline && (
-                    <p className="font-body text-xs text-charcoal-soft line-clamp-1 mt-0.5 look-new:font-normal">
-                      {listing.tagline}
-                    </p>
-                  )}
-                  {/* Set by createListing when step 0's site import was used (ticket 127). */}
-                  {listing.admin_notes?.startsWith('Imported from ') && (
-                    <p className={CELL.sub}>{listing.admin_notes}</p>
-                  )}
-                </>
+                <ReviewLink href={`/admin/entities/${listing.id}`} item={listing.name} />
               ),
-            },
-            {
-              key: 'type',
-              head: 'Type',
-              hideBelow: 'md',
-              cell: ({ listing }) => (
-                <>
-                  <span className={CELL.text}>
-                    {ENTITY_TYPE_LABEL[listing.entity_type] ??
-                      listing.entity_type.replace(/_/g, ' ')}
-                  </span>
-                  {/* The review surface the location_type correction pass
-                          depends on — it has to be visible to be corrected. */}
-                  <span className="block font-body text-xs text-charcoal-soft/70 mt-0.5 look-new:text-charcoal-soft">
-                    {listing.location_type
-                      ? (LOCATION_TYPE_LABEL[listing.location_type] ?? listing.location_type)
-                      : 'No location type'}
-                  </span>
-                </>
-              ),
-            },
-            {
-              key: 'category',
-              head: 'Category',
-              hideBelow: 'lg',
-              cell: ({ category }) => <span className={CELL.text}>{category?.name ?? '—'}</span>,
-            },
-            {
-              key: 'status',
-              head: 'Status',
-              cell: ({ listing }) => <AdminStatusBadge status={listing.status} />,
-            },
-            {
-              key: 'submitted',
-              head: 'Submitted',
-              hideBelow: 'md',
-              cell: ({ listing }) => (
-                <span className={CELL.text}>{formatDate(listing.created_at)}</span>
-              ),
-            },
-          ]}
-          action={{
-            head: 'Review',
-            cell: ({ listing }) => (
-              <Link href={`/admin/entities/${listing.id}`} className={CELL.link}>
-                Review →
-              </Link>
-            ),
-          }}
-          footer={
-            <AdminPager
-              page={pageNum}
-              pages={totalPages}
-              total={total}
-              href={(n) => adminEntitiesHref(params, { page: n })}
-            />
-          }
-        />
-      )}
+            }}
+            footer={
+              <AdminPager
+                page={pageNum}
+                pages={totalPages}
+                total={total}
+                href={(n) => adminEntitiesHref(params, { page: n })}
+              />
+            }
+          />
+        )}
+      </QueueRows>
     </div>
   )
 }

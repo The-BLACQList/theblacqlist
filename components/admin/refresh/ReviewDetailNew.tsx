@@ -204,9 +204,7 @@ export async function ReviewDetailNew({ id }: { id: string }) {
         ) : (
           <Card title="Decision" titleId="decision-title">
             <div className="grid gap-4">
-              {review.rejection_reason && (
-                <p className={LONG}>Reason: {review.rejection_reason}</p>
-              )}
+              {review.rejection_reason && <p className={LONG}>Reason: {review.rejection_reason}</p>}
               {review.status === 'published' || review.status === 'rejected' ? (
                 <>
                   <p className="m-0 font-body text-base text-charcoal">

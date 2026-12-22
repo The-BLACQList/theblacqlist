@@ -1,11 +1,19 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 
+import { actionName } from '@/components/account/refresh/look'
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
 import { AdminEmpty, AdminPager, AdminReviewCard, AdminTabs } from '@/components/admin/AdminKit'
 import { CELL, CHIP_ALERT, CHIP_NOTE, EVIDENCE, TAG } from '@/components/admin/adminClasses'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
+import {
+  QueueRows,
+  QueueTabs,
+  queueCounts,
+  queueEyebrow,
+} from '@/components/admin/refresh/QueueShell'
+import { MOVE_KEYS } from '@/components/admin/refresh/QueueList'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { StatusPill } from '@/components/signed-in/kit/StatusPill'
 import { QueueItemActions } from '@/components/admin/QueueItemActions'
@@ -134,6 +142,16 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
     .range(offset, offset + PAGE_SIZE - 1)
   const totalPages = Math.ceil((count ?? 0) / PAGE_SIZE)
 
+  const counts = await queueCounts(
+    STATUS_TABS.map((t) => t.value),
+    (s) =>
+      service
+        .from('moderation_queue')
+        .select('id', { count: 'exact', head: true })
+        .eq('queue_type', 'message_report')
+        .eq('status', s)
+  )
+
   const reports = (items ?? []).map((item) => ({ ...item, d: readDetails(item.details) }))
   const listingIds = [...new Set(reports.map((r) => r.d.listingId).filter((v): v is string => !!v))]
   const reportedIds = [
@@ -160,132 +178,152 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
     <div className="space-y-6">
       <PageHeader
         back={{ href: '/admin/reports', label: 'Reports & Corrections' }}
+        eyebrow={queueEyebrow()}
         title="Message Reports"
         sub="Reports from customers and business owners about in-app messages."
         plain={{ back: 'tight', title: 'font-headline text-2xl text-brand-black mt-1' }}
       />
 
-      <AdminTabs
-        label="Message Report Status"
-        current={`${PATH}?status=${status}`}
-        tabs={STATUS_TABS.map(({ value, label }) => ({
-          label,
-          href: `${PATH}?status=${value}`,
-        }))}
-      />
-
-      {error ? (
-        <p
-          role="alert"
-          className="rounded-xl border border-charcoal/10 bg-white px-6 py-4 font-body text-sm text-red-700"
-        >
-          Couldn&apos;t load reports. Refresh to try again.
-        </p>
-      ) : reports.length === 0 ? (
-        <AdminEmpty
-          title={`No ${STATUS_TABS.find((t) => t.value === status)?.label ?? ''} Reports`}
-          plain={`No ${status} message reports.`}
+      <QueueTabs hints={MOVE_KEYS}>
+        <AdminTabs
+          label="Message Report Status"
+          current={`${PATH}?status=${status}`}
+          tabs={STATUS_TABS.map(({ value, label }) => ({
+            label,
+            href: `${PATH}?status=${value}`,
+            count: counts[value],
+          }))}
         />
-      ) : (
-        <ul className="space-y-4 look-new:m-0 look-new:list-none look-new:p-0">
-          {reports.map((r, i) => {
-            const { d } = r
-            const isSuspended = d.reportedUserId ? suspended.has(d.reportedUserId) : false
-            const open = r.status === 'pending' || r.status === 'assigned'
-            const context = contexts[i] ?? []
-            return (
-              <AdminReviewCard
-                key={r.id}
-                plain={{
-                  card: 'rounded-xl border border-charcoal/10 bg-white p-4 space-y-3',
-                  row: 'flex flex-wrap items-start justify-between gap-3',
-                  lead: 'space-y-1',
-                }}
-                pills={
-                  <>
-                    <span className={TAG}>
-                      {d.reason
-                        ? (REPORT_REASON_LABELS[d.reason as ReportReason] ?? d.reason)
-                        : 'No reason'}
-                    </span>
-                    {r.priority >= 2 && (
-                      <StatusPill status="high_priority" kind="no" plain={CHIP_ALERT} />
-                    )}
-                    <AdminStatusBadge status={r.status} />
-                    {isSuspended && <StatusPill status="messaging_suspended" plain={CHIP_NOTE} />}
-                  </>
-                }
-                meta={
-                  <>
-                    <p className={CELL.text}>
-                      {d.messageId ? 'One message' : 'The person'} · about{' '}
-                      {(d.listingId && listingNames.get(d.listingId)) ?? 'unknown business'} ·{' '}
-                      {formatMessageTime(r.created_at)}
-                    </p>
-                    <p className={CELL.machine}>
-                      Reporter {shortId(r.submitted_by)} ({d.reporterRole ?? 'unknown'}) → reported{' '}
-                      {shortId(d.reportedUserId)}
-                    </p>
-                  </>
-                }
-                actions={
-                  <div className="flex items-center gap-3 look-new:flex-wrap">
-                    {open && <QueueItemActions queueId={r.id} revalidatePath={PATH} />}
-                    {(open || isSuspended) && (
-                      <MessagingSuspensionActions
-                        queueId={r.id}
-                        reportedUserId={d.reportedUserId}
-                        suspended={isSuspended}
-                      />
-                    )}
-                    {d.reportedUserId && (
-                      <Link
-                        href={`/admin/users/${d.reportedUserId}${open ? `?queue=${r.id}` : ''}`}
-                        className={CELL.danger}
-                      >
-                        Restrict or Ban
-                      </Link>
-                    )}
-                  </div>
-                }
-              >
-                {d.note && <p className={EVIDENCE}>{d.note}</p>}
+      </QueueTabs>
 
-                {context.length > 0 && (
-                  <ol
-                    className="space-y-1.5 rounded-lg border border-charcoal/8 px-3 py-2.5 look-new:rounded-xl look-new:border-[#E7E6EB] look-new:p-4"
-                    aria-label="Conversation context"
-                  >
-                    {context.map((m) => {
-                      const fromReported = m.sender_user_id === d.reportedUserId
-                      const isTarget = m.id === d.messageId
-                      return (
-                        <li
-                          key={m.id}
-                          className={cn(
-                            'rounded-md px-2 py-1.5',
-                            isTarget &&
-                              'bg-amber-50 ring-1 ring-amber-gold/40 look-new:bg-[#F4F4F7] look-new:ring-[#85838A]'
-                          )}
+      <QueueRows>
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-xl border border-charcoal/10 bg-white px-6 py-4 font-body text-sm text-red-700"
+          >
+            Couldn&apos;t load reports. Refresh to try again.
+          </p>
+        ) : reports.length === 0 ? (
+          <AdminEmpty
+            title={`No ${STATUS_TABS.find((t) => t.value === status)?.label ?? ''} Reports`}
+            plain={`No ${status} message reports.`}
+          />
+        ) : (
+          <ul className="space-y-4 look-new:m-0 look-new:list-none look-new:p-0">
+            {reports.map((r, i) => {
+              const { d } = r
+              const isSuspended = d.reportedUserId ? suspended.has(d.reportedUserId) : false
+              const open = r.status === 'pending' || r.status === 'assigned'
+              const context = contexts[i] ?? []
+              const place = (d.listingId && listingNames.get(d.listingId)) ?? 'unknown business'
+              return (
+                <AdminReviewCard
+                  key={r.id}
+                  plain={{
+                    card: 'rounded-xl border border-charcoal/10 bg-white p-4 space-y-3',
+                    row: 'flex flex-wrap items-start justify-between gap-3',
+                    lead: 'space-y-1',
+                  }}
+                  pills={
+                    <>
+                      <span className={TAG}>
+                        {d.reason
+                          ? (REPORT_REASON_LABELS[d.reason as ReportReason] ?? d.reason)
+                          : 'No reason'}
+                      </span>
+                      {r.priority >= 2 && (
+                        <StatusPill status="high_priority" kind="no" plain={CHIP_ALERT} />
+                      )}
+                      <AdminStatusBadge status={r.status} />
+                      {isSuspended && <StatusPill status="messaging_suspended" plain={CHIP_NOTE} />}
+                    </>
+                  }
+                  meta={
+                    <>
+                      <p className={CELL.text}>
+                        {d.messageId ? 'One message' : 'The person'} · about {place} ·
+                        {formatMessageTime(r.created_at)}
+                      </p>
+                      <p className={CELL.machine}>
+                        Reporter {shortId(r.submitted_by)}{' '}
+                        <span className="look-new:hidden">
+                          ({d.reporterRole ?? 'unknown'}) → reported
+                        </span>
+                        <span className="hidden look-new:inline">
+                          · {d.reporterRole ?? 'unknown'} · Reported
+                        </span>{' '}
+                        {shortId(d.reportedUserId)}
+                      </p>
+                    </>
+                  }
+                  actions={
+                    <div className="flex items-center gap-3 look-new:flex-wrap">
+                      {open && (
+                        <QueueItemActions
+                          queueId={r.id}
+                          revalidatePath={PATH}
+                          name={`Report About ${place}`}
+                        />
+                      )}
+                      {(open || isSuspended) && (
+                        <MessagingSuspensionActions
+                          queueId={r.id}
+                          reportedUserId={d.reportedUserId}
+                          suspended={isSuspended}
+                          name={shortId(d.reportedUserId)}
+                        />
+                      )}
+                      {d.reportedUserId && (
+                        <Link
+                          href={`/admin/users/${d.reportedUserId}${open ? `?queue=${r.id}` : ''}`}
+                          aria-label={actionName('Restrict or Ban', shortId(d.reportedUserId))}
+                          className={CELL.danger}
                         >
-                          <p className={CELL.machine}>
-                            {fromReported ? 'Reported user' : 'Reporter'} ·{' '}
-                            {formatMessageTime(m.created_at)}
-                            {isTarget && ' · reported message'}
-                          </p>
-                          <p className="font-body text-sm text-brand-black whitespace-pre-wrap break-words look-new:text-base look-new:text-ink">
-                            {m.body}
-                          </p>
-                        </li>
-                      )
-                    })}
-                  </ol>
-                )}
-              </AdminReviewCard>
-            )
-          })}
-        </ul>
-      )}
+                          Restrict or Ban
+                        </Link>
+                      )}
+                    </div>
+                  }
+                >
+                  {d.note && <p className={EVIDENCE}>{d.note}</p>}
+
+                  {context.length > 0 && (
+                    <ol
+                      className="space-y-1.5 rounded-lg border border-charcoal/8 px-3 py-2.5 look-new:rounded-xl look-new:border-[#E7E6EB] look-new:p-4"
+                      aria-label="Conversation context"
+                    >
+                      {context.map((m) => {
+                        const fromReported = m.sender_user_id === d.reportedUserId
+                        const isTarget = m.id === d.messageId
+                        return (
+                          <li
+                            key={m.id}
+                            className={cn(
+                              'rounded-md px-2 py-1.5',
+                              isTarget &&
+                                'bg-amber-50 ring-1 ring-amber-gold/40 look-new:bg-[#F4F4F7] look-new:ring-[#85838A]'
+                            )}
+                          >
+                            <p className={CELL.machine}>
+                              {fromReported ? 'Reported user' : 'Reporter'} ·{' '}
+                              {formatMessageTime(m.created_at)}
+                              {isTarget && ' · reported message'}
+                            </p>
+                            <p className="font-body text-sm text-brand-black whitespace-pre-wrap break-words look-new:text-base look-new:text-ink">
+                              {m.body}
+                            </p>
+                          </li>
+                        )
+                      })}
+                    </ol>
+                  )}
+                </AdminReviewCard>
+              )
+            })}
+          </ul>
+        )}
+      </QueueRows>
 
       <AdminPager
         page={pageNum}

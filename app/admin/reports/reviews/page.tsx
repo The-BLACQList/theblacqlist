@@ -1,11 +1,19 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 
+import { actionName } from '@/components/account/refresh/look'
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
 import { AdminEmpty, AdminPager, AdminReviewCard, AdminTabs } from '@/components/admin/AdminKit'
 import { CELL, CHIP_ALERT, CHIP_NOTE, EVIDENCE, TAG } from '@/components/admin/adminClasses'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
+import {
+  QueueRows,
+  QueueTabs,
+  queueCounts,
+  queueEyebrow,
+} from '@/components/admin/refresh/QueueShell'
+import { MOVE_KEYS } from '@/components/admin/refresh/QueueList'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { StatusPill } from '@/components/signed-in/kit/StatusPill'
 import { QueueItemActions } from '@/components/admin/QueueItemActions'
@@ -95,6 +103,16 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
     .range(offset, offset + PAGE_SIZE - 1)
   const totalPages = Math.ceil((count ?? 0) / PAGE_SIZE)
 
+  const counts = await queueCounts(
+    STATUS_TABS.map((t) => t.value),
+    (s) =>
+      service
+        .from('moderation_queue')
+        .select('id', { count: 'exact', head: true })
+        .eq('queue_type', 'review_report')
+        .eq('status', s)
+  )
+
   const reports = (items ?? []).map((item) => ({ ...item, d: readDetails(item.details) }))
   const reviewIds = [...new Set(reports.map((r) => r.d.reviewId).filter((v): v is string => !!v))]
   const { data: reviewRows } = reviewIds.length
@@ -109,134 +127,158 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
     <div className="space-y-6">
       <PageHeader
         back={{ href: '/admin/reports', label: 'Reports & Corrections' }}
+        eyebrow={queueEyebrow()}
         title="Review Reports"
         sub="Reports about published reviews and owner replies."
         plain={{ back: 'tight', title: 'font-headline text-2xl text-brand-black mt-1' }}
       />
 
-      <AdminTabs
-        label="Review Report Status"
-        current={`${PATH}?status=${status}`}
-        tabs={STATUS_TABS.map(({ value, label }) => ({
-          label,
-          href: `${PATH}?status=${value}`,
-        }))}
-      />
-
-      {error ? (
-        <p
-          role="alert"
-          className="rounded-xl border border-charcoal/10 bg-white px-6 py-4 font-body text-sm text-red-700"
-        >
-          Couldn&apos;t load reports. Refresh to try again.
-        </p>
-      ) : reports.length === 0 ? (
-        <AdminEmpty
-          title={`No ${STATUS_TABS.find((t) => t.value === status)?.label ?? ''} Reports`}
-          plain={`No ${status} review reports.`}
+      <QueueTabs hints={MOVE_KEYS}>
+        <AdminTabs
+          label="Review Report Status"
+          current={`${PATH}?status=${status}`}
+          tabs={STATUS_TABS.map(({ value, label }) => ({
+            label,
+            href: `${PATH}?status=${value}`,
+            count: counts[value],
+          }))}
         />
-      ) : (
-        <ul className="space-y-4 look-new:m-0 look-new:list-none look-new:p-0">
-          {reports.map((r) => {
-            const { d } = r
-            const review = d.reviewId ? reviews.get(d.reviewId) : undefined
-            const open = r.status === 'pending' || r.status === 'assigned'
-            const isReply = d.target === 'reply'
-            const stillUp = isReply
-              ? Boolean(review?.owner_response)
-              : review?.status === 'published'
-            return (
-              <AdminReviewCard
-                key={r.id}
-                plain={{
-                  card: 'rounded-xl border border-charcoal/10 bg-white p-4 space-y-3',
-                  row: 'flex flex-wrap items-start justify-between gap-3',
-                  lead: 'space-y-1',
-                }}
-                pills={
-                  <>
-                    <span className={TAG}>
-                      {d.reason
-                        ? (REPORT_REASON_LABELS[d.reason as ReportReason] ?? d.reason)
-                        : 'No reason'}
-                    </span>
-                    {r.priority >= 2 && (
-                      <StatusPill status="high_priority" kind="no" plain={CHIP_ALERT} />
-                    )}
-                    <AdminStatusBadge status={r.status} />
-                    {!stillUp && <StatusPill status="already_down" plain={CHIP_NOTE} />}
-                  </>
-                }
-                meta={
-                  <>
-                    <p className={CELL.text}>
-                      {isReply ? 'Owner reply' : 'Review'} on{' '}
-                      {review?.listings?.name ?? 'unknown business'} ·{' '}
-                      {formatMessageTime(r.created_at)}
-                    </p>
-                    <p className={CELL.machine}>
-                      Reporter {shortId(r.submitted_by)} → reported {shortId(d.reportedUserId)}
-                    </p>
-                  </>
-                }
-                actions={
-                  <div className="flex items-center gap-3 look-new:flex-wrap">
-                    {open && <QueueItemActions queueId={r.id} revalidatePath={PATH} />}
-                    {d.reviewId && (
-                      <Link href={`/admin/reviews/${d.reviewId}`} className={CELL.link}>
-                        Open Review
-                      </Link>
-                    )}
-                    {d.reportedUserId && (
-                      <Link
-                        href={`/admin/users/${d.reportedUserId}${open ? `?queue=${r.id}` : ''}`}
-                        className={CELL.danger}
-                      >
-                        Restrict or Ban
-                      </Link>
-                    )}
-                  </div>
-                }
-              >
-                {d.note && <p className={EVIDENCE}>{d.note}</p>}
+      </QueueTabs>
 
-                {review && (
-                  <div className="rounded-lg border border-charcoal/8 px-3 py-2.5 look-new:rounded-xl look-new:border-[#E7E6EB] look-new:p-4 space-y-1">
-                    {isReply ? (
-                      <p className="font-body text-sm text-brand-black whitespace-pre-wrap break-words look-new:text-base look-new:text-ink">
-                        {review.owner_response ?? (
-                          <span className="italic text-charcoal-faint look-new:text-charcoal">
-                            Reply already removed.
-                          </span>
-                        )}
+      <QueueRows>
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-xl border border-charcoal/10 bg-white px-6 py-4 font-body text-sm text-red-700"
+          >
+            Couldn&apos;t load reports. Refresh to try again.
+          </p>
+        ) : reports.length === 0 ? (
+          <AdminEmpty
+            title={`No ${STATUS_TABS.find((t) => t.value === status)?.label ?? ''} Reports`}
+            plain={`No ${status} review reports.`}
+          />
+        ) : (
+          <ul className="space-y-4 look-new:m-0 look-new:list-none look-new:p-0">
+            {reports.map((r) => {
+              const { d } = r
+              const review = d.reviewId ? reviews.get(d.reviewId) : undefined
+              const open = r.status === 'pending' || r.status === 'assigned'
+              const isReply = d.target === 'reply'
+              const place = review?.listings?.name ?? 'unknown business'
+              const stillUp = isReply
+                ? Boolean(review?.owner_response)
+                : review?.status === 'published'
+              return (
+                <AdminReviewCard
+                  key={r.id}
+                  plain={{
+                    card: 'rounded-xl border border-charcoal/10 bg-white p-4 space-y-3',
+                    row: 'flex flex-wrap items-start justify-between gap-3',
+                    lead: 'space-y-1',
+                  }}
+                  pills={
+                    <>
+                      <span className={TAG}>
+                        {d.reason
+                          ? (REPORT_REASON_LABELS[d.reason as ReportReason] ?? d.reason)
+                          : 'No reason'}
+                      </span>
+                      {r.priority >= 2 && (
+                        <StatusPill status="high_priority" kind="no" plain={CHIP_ALERT} />
+                      )}
+                      <AdminStatusBadge status={r.status} />
+                      {!stillUp && <StatusPill status="already_down" plain={CHIP_NOTE} />}
+                    </>
+                  }
+                  meta={
+                    <>
+                      <p className={CELL.text}>
+                        {isReply ? 'Owner reply' : 'Review'} on {place} ·
+                        {formatMessageTime(r.created_at)}
                       </p>
-                    ) : (
-                      <>
-                        {review.title && (
-                          <p className="font-subhead text-sm font-semibold text-brand-black">
-                            {review.title}
-                          </p>
-                        )}
+                      <p className={CELL.machine}>
+                        Reporter {shortId(r.submitted_by)}{' '}
+                        <span className="look-new:hidden">→ reported</span>
+                        <span className="hidden look-new:inline">· Reported</span>{' '}
+                        {shortId(d.reportedUserId)}
+                      </p>
+                    </>
+                  }
+                  actions={
+                    <div className="flex items-center gap-3 look-new:flex-wrap">
+                      {open && (
+                        <QueueItemActions
+                          queueId={r.id}
+                          revalidatePath={PATH}
+                          name={`Report About ${place}`}
+                        />
+                      )}
+                      {d.reviewId && (
+                        <Link
+                          href={`/admin/reviews/${d.reviewId}`}
+                          aria-label={actionName('Open Review', place)}
+                          className={CELL.link}
+                        >
+                          Open Review
+                        </Link>
+                      )}
+                      {d.reportedUserId && (
+                        <Link
+                          href={`/admin/users/${d.reportedUserId}${open ? `?queue=${r.id}` : ''}`}
+                          aria-label={actionName('Restrict or Ban', shortId(d.reportedUserId))}
+                          className={CELL.danger}
+                        >
+                          Restrict or Ban
+                        </Link>
+                      )}
+                    </div>
+                  }
+                >
+                  {d.note && <p className={EVIDENCE}>{d.note}</p>}
+
+                  {review && (
+                    <div className="rounded-lg border border-charcoal/8 px-3 py-2.5 look-new:rounded-xl look-new:border-[#E7E6EB] look-new:p-4 space-y-1">
+                      {isReply ? (
                         <p className="font-body text-sm text-brand-black whitespace-pre-wrap break-words look-new:text-base look-new:text-ink">
-                          {review.body ?? (
+                          {review.owner_response ?? (
                             <span className="italic text-charcoal-faint look-new:text-charcoal">
-                              No written text.
+                              Reply already removed.
                             </span>
                           )}
                         </p>
-                      </>
-                    )}
-                  </div>
-                )}
+                      ) : (
+                        <>
+                          {review.title && (
+                            <p className="font-subhead text-sm font-semibold text-brand-black">
+                              {review.title}
+                            </p>
+                          )}
+                          <p className="font-body text-sm text-brand-black whitespace-pre-wrap break-words look-new:text-base look-new:text-ink">
+                            {review.body ?? (
+                              <span className="italic text-charcoal-faint look-new:text-charcoal">
+                                No written text.
+                              </span>
+                            )}
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  )}
 
-                {open && stillUp && d.reviewId && (
-                  <RemoveReviewContentForm reviewId={d.reviewId} target={d.target} queueId={r.id} />
-                )}
-              </AdminReviewCard>
-            )
-          })}
-        </ul>
-      )}
+                  {open && stillUp && d.reviewId && (
+                    <RemoveReviewContentForm
+                      reviewId={d.reviewId}
+                      target={d.target}
+                      queueId={r.id}
+                    />
+                  )}
+                </AdminReviewCard>
+              )
+            })}
+          </ul>
+        )}
+      </QueueRows>
 
       <AdminPager
         page={pageNum}

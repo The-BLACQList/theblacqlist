@@ -35,7 +35,7 @@ const typingIn = (el: EventTarget) =>
 
 /**
  * Ticket 428 (T05): J and K move through a queue, only while the focus is in
- * the list. `onKey` adds a list's own keys (A and R on Receipts). It also takes
+ * the list. `keys` adds a list's own keys (A and R on Receipts). It also takes
  * the focus back after a decision: to the next row, or the page title when the
  * list is empty.
  */

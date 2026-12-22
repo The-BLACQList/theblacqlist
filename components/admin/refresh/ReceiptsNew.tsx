@@ -112,7 +112,7 @@ export async function ReceiptsNew({ tab }: { tab: AdminReceiptTab }) {
     bought: day(r.purchase_date, now),
     sent: day(r.created_at, now),
     // A display name only. An email never shows here.
-    member: nameOf.get(r.user_id)?.trim() || 'a Member',
+    member: nameOf.get(r.user_id)?.trim() || 'a member',
     tags: receiptTags(r, r.listings, now),
     file: !r.file_path ? null : r.file_path.toLowerCase().endsWith('.pdf') ? 'pdf' : 'photo',
     status: r.status,

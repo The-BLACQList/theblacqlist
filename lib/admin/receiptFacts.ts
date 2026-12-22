@@ -9,7 +9,7 @@ export interface ReceiptItem {
   /** The date on the receipt, "Dec 15". */
   bought: string
   sent: string
-  /** The member's own display name, or "a Member". */
+  /** The member's own display name, or "a member". */
   member: string
   tags: string[]
   file: 'photo' | 'pdf' | null
