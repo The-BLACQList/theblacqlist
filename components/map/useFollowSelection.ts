@@ -18,6 +18,8 @@ interface Options {
    * street level). Read and cleared on each new selection.
    */
   minZoomRef: RefObject<number | null>
+  /** Ticket 439: the name sits beside the pin, not under it. */
+  refresh?: boolean
 }
 
 /**
@@ -26,7 +28,7 @@ interface Options {
  * sheet) and stays there while the sheet or screen changes size, until the
  * visitor drags, pinches or scrolls the map themselves.
  */
-export function useFollowSelection({ map, ready, enabled, listing, mark, reduceMotion, boxRef, minZoomRef }: Options) {
+export function useFollowSelection({ map, ready, enabled, listing, mark, reduceMotion, boxRef, minZoomRef, refresh = false }: Options) {
   const following = useRef(false)
   const latest = useRef({ listing, mark })
   // Declared first, so it runs before the centring effect below.
@@ -61,7 +63,8 @@ export function useFollowSelection({ map, ready, enabled, listing, mark, reduceM
       const sheet = box.querySelector('[data-map-sheet]')?.getBoundingClientRect()
       const offset = followOffset(
         { mapTop: rect.top, mapBottom: rect.bottom, barBottom: bar?.bottom ?? null, sheetTop: sheet?.top ?? null },
-        latest.current.mark
+        latest.current.mark,
+        refresh
       )
       const minZoom = minZoomRef.current ?? 0
       minZoomRef.current = null
@@ -95,5 +98,5 @@ export function useFollowSelection({ map, ready, enabled, listing, mark, reduceM
       observer.disconnect()
       following.current = false
     }
-  }, [map, ready, enabled, id, reduceMotion, boxRef, minZoomRef])
+  }, [map, ready, enabled, id, reduceMotion, boxRef, minZoomRef, refresh])
 }

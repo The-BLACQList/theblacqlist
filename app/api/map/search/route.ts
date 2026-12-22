@@ -8,6 +8,8 @@ import {
 } from '@/lib/listings/discover-params'
 import { matchListingIds } from '@/lib/listings/query'
 import { isFeatureEnabled } from '@/lib/env'
+import { countOffMap } from '@/lib/map/mapCounts'
+import { readNoPoint } from '@/lib/map/offMapServer'
 
 /** Per visitor per minute. A filter tap is one call; a cached answer costs none. */
 const PER_IP_LIMIT = 120
@@ -47,10 +49,12 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const listingParams = parseDiscoverParams(params, { withFacets: true, tabs })
 
   const supabase = await createClient()
-  const [match, { data: cities }, { data: categories }] = await Promise.all([
+  const [match, { data: cities }, { data: categories }, noPoint] = await Promise.all([
     matchListingIds(listingParams, supabase),
     supabase.from('cities').select('name, slug').order('name'),
     supabase.from('categories').select('id, name, slug, parent_id').eq('is_active', true),
+    // Ticket 438: the matches the map can't draw, counted rather than worked out.
+    isFeatureEnabled('discoverRefresh') ? readNoPoint(supabase) : null,
   ])
 
   const unavailable = !!(match.radiusUnavailable || match.filtersUnavailable)
@@ -62,6 +66,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     {
       ids: facetsOnly ? [] : match.ids,
       total: match.total,
+      ...(noPoint ? { offMap: countOffMap(match.ids, noPoint) } : {}),
       ...(match.understood ? { understood: match.understood } : {}),
       ...(match.radiusUnavailable ? { radiusUnavailable: true } : {}),
       ...(match.filtersUnavailable ? { filtersUnavailable: true } : {}),

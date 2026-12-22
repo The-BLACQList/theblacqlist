@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation'
 import { ChevronDown } from 'lucide-react'
 import { TakeTheTourLink } from '@/components/site-tour/TakeTheTourLink'
 import type { NavLink } from '@/components/nav/nav-links'
+import { ReportMenuItem } from '@/components/nav/ReportMenuItem'
 import { cn } from '@/lib/utils'
 
 /**
@@ -110,6 +111,17 @@ export function AccountMenu({
               )}
             />
           )}
+          <ReportMenuItem
+            onReport={(openReport) => {
+              setOpen(false)
+              openReport(buttonRef.current)
+            }}
+            className={cn(
+              'flex min-h-11 w-full items-center rounded-lg px-3 text-left font-subhead text-sm transition-colors',
+              'text-cream hover:bg-white/5 hover:text-gold',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold'
+            )}
+          />
         </ul>
       )}
     </div>

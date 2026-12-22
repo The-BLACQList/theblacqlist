@@ -191,10 +191,10 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const params = firstSearchValues(await searchParams)
   return (
     // As tall as its loader, so the footer never jumps in on a short page (ticket 272).
-    <div className="min-h-screen">
+    <div className="min-h-screen" data-discover={refresh ? 'new' : undefined}>
       {/* Search bar */}
       <div className="border-b border-charcoal/10 bg-white">
-        <Container className="py-4">
+        <Container className={refresh ? 'py-2 md:py-2.5' : 'py-4'}>
           {/* The page has no visible title (the search bar is the page), but
               screen readers and the document outline still need an h1. */}
           <h1 className="sr-only">Search businesses</h1>
@@ -213,7 +213,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       </div>
 
       {/* Results */}
-      <Container className="py-8">
+      <Container className={refresh ? 'pt-8 pb-24' : 'py-8'}>
         <Suspense fallback={<DiscoveryGrid entities={[]} total={0} isLoading refresh={refresh} />}>
           <SearchResults searchParams={searchParams} />
         </Suspense>

@@ -15,6 +15,7 @@ import { Separator } from '@/components/ui/separator'
 import { Button } from '@/components/ui/button'
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
 import { Trademark } from '@/components/ui/trademark'
+import { ReportMenuItem } from '@/components/nav/ReportMenuItem'
 import { cn } from '@/lib/utils'
 import { signOutAction } from '@/lib/actions/auth/signOut'
 import { SoonPill } from '@/components/ui/soon-pill'
@@ -46,6 +47,8 @@ export function MobileNav({
   const [isOpen, setIsOpen] = useState(false)
   const pathname = usePathname()
   const prevPathname = useRef(pathname)
+  const menuRef = useRef<HTMLButtonElement>(null)
+  const handingOff = useRef(false)
 
   // Close the drawer when the route changes (e.g. browser back/forward)
   useEffect(() => {
@@ -59,6 +62,7 @@ export function MobileNav({
     <Sheet open={isOpen} onOpenChange={setIsOpen}>
       <SheetTrigger asChild>
         <button
+          ref={menuRef}
           aria-label="Open navigation menu"
           aria-expanded={isOpen}
           className={cn(
@@ -71,7 +75,17 @@ export function MobileNav({
         </button>
       </SheetTrigger>
 
-      <SheetContent side="right" className="bg-deep-bg border-charcoal/30 p-0 w-4/5 max-w-sm">
+      <SheetContent
+        side="right"
+        className="bg-deep-bg border-charcoal/30 p-0 w-4/5 max-w-sm"
+        onCloseAutoFocus={(e) => {
+          // Handing off to the report dialog: leave focus with it.
+          if (handingOff.current) {
+            handingOff.current = false
+            e.preventDefault()
+          }
+        }}
+      >
         {/* Visually hidden title + description for screen reader accessibility */}
         <SheetTitle className="sr-only">Navigation menu</SheetTitle>
         <SheetDescription className="sr-only">
@@ -175,6 +189,19 @@ export function MobileNav({
                         )}
                       />
                     )}
+                    <ReportMenuItem
+                      onReport={(open) => {
+                        handingOff.current = true
+                        setIsOpen(false)
+                        // Focus goes back to the menu button when the report closes.
+                        open(menuRef.current)
+                      }}
+                      className={cn(
+                        'flex w-full items-center min-h-[48px] px-2 rounded-md text-left font-subhead text-base transition-colors',
+                        'text-cream hover:text-gold hover:bg-white/5',
+                        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold'
+                      )}
+                    />
                   </ul>
                 </section>
                 <form action={signOutAction} onSubmit={() => setIsOpen(false)}>

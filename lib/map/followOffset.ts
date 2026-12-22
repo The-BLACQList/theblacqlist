@@ -26,10 +26,11 @@ export interface FollowFrame {
  * How far the mark's coordinate sits below its visual middle. A selected
  * pin on a phone runs from its top (TILE_TOP_LIFT above the tip) to the
  * bottom of the name pill under the tip, so its middle is above the tip. A
- * dot is centred on its point.
+ * dot is centred on its point. With the refresh (ticket 439) the name sits
+ * beside the pin, so nothing hangs under the tip.
  */
-export function markLift(mark: 'tile' | 'dot'): number {
-  return mark === 'dot' ? 0 : (TILE_TOP_LIFT - NAME_PILL_HEIGHT) / 2
+export function markLift(mark: 'tile' | 'dot', refresh = false): number {
+  return mark === 'dot' ? 0 : (TILE_TOP_LIFT - (refresh ? 0 : NAME_PILL_HEIGHT)) / 2
 }
 
 /**
@@ -37,11 +38,11 @@ export function markLift(mark: 'tile' | 'dot'): number {
  * lands) that puts the mark in the middle of the visible strip. Used with easeTo, which unlike `padding` does
  * not change the map's padding for later moves.
  */
-export function followOffset(frame: FollowFrame, mark: 'tile' | 'dot'): [number, number] {
+export function followOffset(frame: FollowFrame, mark: 'tile' | 'dot', refresh = false): [number, number] {
   const { mapTop, mapBottom } = frame
   const top = Math.max(mapTop, frame.barBottom ?? mapTop)
   const bottom = Math.min(mapBottom, frame.sheetTop ?? mapBottom)
-  const lift = markLift(mark)
+  const lift = markLift(mark, refresh)
   if (bottom - top < MIN_STRIP) return [0, lift]
   const stripMiddle = (top + bottom) / 2
   const boxMiddle = (mapTop + mapBottom) / 2

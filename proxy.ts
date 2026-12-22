@@ -274,6 +274,6 @@ export const config = {
     // [Measured - Playwright harness, local dev vs staging, 2026-09-21]. That
     // is the zoom lag testers feel. The coming-soon gate already allowlists
     // /api, so nothing about who may reach the tiles changes here.
-    '/((?!_next/static|_next/image|favicon\\.ico|sitemap\\.xml|robots\\.txt|api/map/tiles|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico)$).*)',
+    '/((?!_next/static|_next/image|favicon\\.ico|sitemap\\.xml|robots\\.txt|api/map/tiles|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|pbf)$).*)',
   ],
 }

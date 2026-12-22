@@ -279,6 +279,17 @@ export function resultsLabel(total: number, tab?: DiscoverTab): string {
 }
 
 /**
+ * The count on the new Discover (ticket 437) names what is counted:
+ * "765 Businesses" at the left of the line, the sort at the right.
+ */
+export function tabCountLabel(total: number, tab: DiscoverTab = 'businesses'): string {
+  if (tab === 'events') return resultsLabel(total, tab)
+  const word = tab === 'creators' ? 'Creator' : 'Business'
+  if (total === 1) return `1 ${word}`
+  return `${total.toLocaleString('en-US')} ${tab === 'creators' ? 'Creators' : 'Businesses'}`
+}
+
+/**
  * The categories the All Filters tree lists on a tab. Businesses leaves out
  * every Creators category (ticket 326); Creators lists only those. A craft
  * whose group stays on Businesses (Graphic Design under Creative & Media) is

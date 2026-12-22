@@ -1,0 +1,39 @@
+# Ticket 446: Creators, Events and the Map
+
+**Phase:** V1.5 · **Priority:** P2 · **Status:** Not started
+**Depends on:** 443.
+**Branch:** main.
+**Gates:** none. No migration.
+**Flag:** `FEATURE_DISCOVER_FOR_YOU`.
+**Decision record:** founder, 2026-12-22, Personalized Discover ([plan](../product/discover-personalized-plan.md)): For You, Then More; City Rows for visitors. Board: https://claude.ai/artifact/AUT17ScizUZJCXctb5QYWa
+
+## Why
+
+If Businesses knows someone's city and the other tabs don't, the site feels like it forgot.
+
+## Scope
+
+1. **Creators.** One row, Creators in {City}, when it has at least 3. Then the full list as today.
+2. **Events.** Events in their city first, by date, then the rest by date. A heading separates the two. No personal rows and no reasons.
+3. **The map.** It opens on their city. The pins, counts and results stay the same for everyone.
+4. **The place line** shows on all three tabs with the same city.
+
+## Code Facts (main at 3a5d1581)
+
+- `components/map/mapStyle.ts` has `CITY_VIEWS`, the opening view for each city, and `initialCity`, which reads `?city=`. That address **filters** results. Opening on a city must move the camera only, so don't add `?city=`.
+- `lib/map/cameraMemory.ts` puts Back where the person was. It wins over the opening city.
+- An address with its own city, Near Me, search or a listing to focus also wins over the opening city.
+- Event dates are added after the search (`attachEventStartDates`), so the search can't sort by date today. Read the coming events for the city by date first, then the rest, and leave past ones out.
+- `/how-ranking-works` changes in this PR too, because the Events order changes.
+
+## Build Rules
+
+From the plan: 1, 6, 8–10, 15.
+
+## Done When
+
+- With the flag off, all three pages give the same HTML as main.
+- For the same address, the map shows the same results and counts with and without a city.
+- A Back to the map, a shared link and See on Map each open where they do today.
+- A city with 2 creators shows no row. A city with no events goes straight to the full list with no empty heading.
+- Page 2 of Events doesn't repeat or skip an event.

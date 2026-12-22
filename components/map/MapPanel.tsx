@@ -1,9 +1,11 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import { MapCountLines } from '@/components/map/MapCountLines'
 import { MapResultsList } from '@/components/map/MapResultsList'
 import { OffMapLine } from '@/components/map/OffMapLine'
 import { CITY_CHOICES } from '@/components/map/mapStyle'
+import { onMapHeading } from '@/lib/map/mapCounts'
 import type { MapResultsProps, MapViewProps } from '@/lib/map/types'
 
 interface Props extends MapViewProps, MapResultsProps {
@@ -22,6 +24,7 @@ export function MapPanel(props: Props) {
   const { citySlug, onCity, showingCue, onShowAll, near } = props
   const { reduceMotion, selectedId, loading, loadError, inViewCount, offMap, discoverHref, refresh = false } = props
   const scrollRef = useRef<HTMLDivElement>(null)
+  const headingRef = useRef<HTMLHeadingElement>(null)
 
   // A pin click selects a card that may be off-screen in the panel: bring it in.
   useEffect(() => {
@@ -29,6 +32,46 @@ export function MapPanel(props: Props) {
     const card = scrollRef.current?.querySelector(`[data-listing-id="${CSS.escape(selectedId)}"]`)
     card?.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' })
   }, [selectedId, reduceMotion])
+
+  // Ticket 438: one column beside the map, headed by what is on the map. The
+  // city and the filters are in the top row.
+  if (refresh) {
+    const { counts = null, tab = null, onBack = null } = props
+    const settled = !loading && !loadError
+    const total = near ? inViewCount : (counts?.onMap ?? inViewCount)
+    return (
+      <section
+        aria-label="Businesses on the map"
+        className="flex w-[400px] shrink-0 flex-col border-r border-hairline bg-off-white"
+      >
+        <div className="flex flex-col gap-1 px-4 pb-3 pt-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <h2 ref={headingRef} tabIndex={-1} data-map-list-heading="" className="font-headline text-[20px] font-medium leading-7 text-ink outline-none">
+              {!settled ? 'On the Map' : near ? `${total} Within ${near.radiusMiles} mi` : onMapHeading(total, tab)}
+            </h2>
+            {settled && (
+              <p aria-live="polite" className="text-[13px] text-charcoal">
+                {inViewCount < total && `${inViewCount.toLocaleString('en-US')} in View · `}
+                {near ? 'Nearest First' : 'Claimed First'}
+              </p>
+            )}
+          </div>
+          {near && <p className="text-[13px] text-charcoal">Only businesses with a map pin show here.</p>}
+          {showingCue && <CuePicksLine onShowAll={onShowAll} refresh />}
+          {settled && (
+            <MapCountLines
+              counts={counts}
+              href={discoverHref ?? '/discover'}
+              onBack={onBack && (() => { onBack(); headingRef.current?.focus({ preventScroll: true }) })}
+            />
+          )}
+        </div>
+        <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
+          <MapResultsList {...props} variant="grid" />
+        </div>
+      </section>
+    )
+  }
 
   return (
     <section

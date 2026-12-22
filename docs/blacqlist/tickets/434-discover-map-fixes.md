@@ -1,6 +1,6 @@
 # Ticket 434: Discover and Map Fixes With No Pick, and the Flag
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #682 `efed8eaf` 2026-12-22 (flag off in prod)
 **Depends on:** nothing.
 **Branch:** main.
 **Gates:** none. No migration.

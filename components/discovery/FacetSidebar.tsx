@@ -1,6 +1,6 @@
 'use client'
 
-import { Clock, Handshake, Tag } from 'lucide-react'
+import { Briefcase, Clock, Handshake, Tag } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { PRICE_RANGES, type FacetGroupData, type FacetCounts } from '@/lib/listings/facets'
@@ -16,7 +16,7 @@ import type { TreeCategory } from '@/lib/categories/tree'
 import { LEVEL_META, roleFilterRows } from '@/lib/listings/levels'
 import { WhereToBuyFilter } from '@/components/discovery/WhereToBuyFilter'
 import { discoverGroups } from '@/lib/listings/attributeScope'
-import { tabGroups, treeCategories } from '@/lib/listings/quickBar'
+import { BAR_COLLECTION_TYPE, tabGroups, treeCategories } from '@/lib/listings/quickBar'
 
 function optionClass(isActive: boolean): string {
   return cn(
@@ -189,6 +189,22 @@ export function FacetSidebar({
             })}
           </div>
         </FilterSection>
+      )}
+
+      {/* The Quick Bar's Professionals, which phones no longer show (ticket 437). */}
+      {refresh && businessSections && (
+        <label className="flex min-h-11 items-center gap-2 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={activeType === BAR_COLLECTION_TYPE}
+            onChange={() =>
+              setParam('type', activeType === BAR_COLLECTION_TYPE ? '' : BAR_COLLECTION_TYPE)
+            }
+            className="rounded border-charcoal/30 text-brand-black focus:ring-brand-black/20"
+          />
+          <Briefcase className="size-4 text-charcoal" aria-hidden="true" />
+          <span className="text-sm font-subhead text-brand-black">Professionals</span>
+        </label>
       )}
 
       {/* Open Now means hours, which only a business keeps. Shown when set
