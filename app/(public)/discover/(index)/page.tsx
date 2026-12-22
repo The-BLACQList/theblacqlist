@@ -43,7 +43,7 @@ import {
   type DiscoverSearchParams,
 } from '@/lib/listings/discover-params'
 import { discoverForYouOn } from '@/lib/discover/flag'
-import { decideRows, guessRowKinds } from '@/lib/discover/person'
+import { decideRows, discoverPerson, guessPerson, guessRowKinds } from '@/lib/discover/person'
 import { ALL_BUSINESSES_ID, browsingAll } from '@/lib/discover/place'
 import { createClient } from '@/lib/supabase/server'
 import { isFeatureEnabled } from '@/lib/env'
@@ -340,9 +340,11 @@ async function ListWhenReady({ data, below }: { data: Promise<DiscoverData>; bel
  */
 async function RowsThenList({ data, mapViewHref }: { data: Promise<DiscoverData>; mapViewHref: string }) {
   const rows = await decideRows(data)
+  // Rows mean we already know who this is, so this costs nothing.
+  const signUp = rows.length > 0 && !(await discoverPerson()).userId
   return (
     <>
-      <DiscoverRows rows={rows} mapViewHref={mapViewHref} />
+      <DiscoverRows rows={rows} mapViewHref={mapViewHref} signUp={signUp} />
       <Suspense fallback={LIST_LOADING}>
         <ListWhenReady data={data} below={rows.length > 0} />
       </Suspense>
@@ -432,7 +434,7 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
           <Suspense
             fallback={
               <>
-                <LoadingRows kinds={withRows ? await guessRowKinds() : []} />
+                <LoadingRows kinds={withRows ? await guessRowKinds() : []} signUp={!(await guessPerson()).signedIn} />
                 {LIST_LOADING}
               </>
             }

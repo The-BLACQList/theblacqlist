@@ -44,12 +44,15 @@ interface OnboardingFlowProps {
   savedNext?: string | null
   /** Ticket 444: the interests offered. The first ten unless the page says more. */
   choices?: readonly Interest[]
+  /** Ticket 445: the city they picked on Discover, filled in to keep, change or skip. */
+  pickedPlace?: PlaceSuggestion | null
 }
 
 export function OnboardingFlow({
   savedRole,
   savedNext,
   choices = ONBOARDING_INTERESTS,
+  pickedPlace = null,
 }: OnboardingFlowProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -60,8 +63,10 @@ export function OnboardingFlow({
   const isOwner = roleParam === 'owner'
 
   const [step, setStep] = useState(1)
-  const [selectedPlace, setSelectedPlace] = useState<PlaceSuggestion | null>(null)
+  const [selectedPlace, setSelectedPlace] = useState<PlaceSuggestion | null>(pickedPlace)
   const [selectedCategories, setSelectedCategories] = useState<string[]>([])
+
+  const fromDiscover = pickedPlace !== null && selectedPlace === pickedPlace
 
   const dbRole: 'supporter' | 'owner' = isOwner ? 'owner' : 'supporter'
 
@@ -172,6 +177,11 @@ export function OnboardingFlow({
                     onChange={setSelectedPlace}
                     className="h-11 w-full rounded-lg border border-charcoal/30 bg-white font-subhead text-sm text-brand-black px-3 pr-9 focus:outline-none focus:ring-2 focus:ring-brand-black/20 focus:border-brand-black"
                   />
+                  {fromDiscover && (
+                    <p className="font-subhead text-sm text-charcoal">
+                      The city you picked on Discover. Change it if you live somewhere else.
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between mt-4">

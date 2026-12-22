@@ -6,6 +6,7 @@ import { Bookmark, Globe, Heart, MapPin, Sparkles, type LucideIcon } from 'lucid
 import { TYPE } from '@/components/account/refresh/look'
 import { RowScroller } from '@/components/discovery/rows/RowScroller'
 import { CardDistanceProvider } from '@/components/entities/CardDistance'
+import { CARD_VIEW_PAGE } from '@/components/entities/CoverLogoCard'
 import { DiscoverCard } from '@/components/entities/DiscoverCard'
 import { Container } from '@/components/layout/container'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -125,8 +126,27 @@ export function AllBusinessesHeading() {
   )
 }
 
+/** What an account adds, once, after a visitor's rows (ticket 445). */
+function SignUpLine() {
+  return (
+    <Container>
+      <div
+        data-sign-up-line
+        className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl border border-[#E7E6EB] bg-white px-4 py-3.5 lg:px-6 lg:py-5"
+      >
+        <p className={cn(TYPE.body, 'min-w-0 flex-1 basis-56')}>
+          Save places, pick your interests, and this page starts to fit what you like.
+        </p>
+        <Link href={'/sign-up?next=/discover' as Route} className={CARD_VIEW_PAGE}>
+          Sign Up
+        </Link>
+      </div>
+    </Container>
+  )
+}
+
 /** The rows a person will probably get, before we know. Every size here is the real row's. */
-export function LoadingRows({ kinds }: { kinds: readonly RowKind[] }) {
+export function LoadingRows({ kinds, signUp }: { kinds: readonly RowKind[]; signUp: boolean }) {
   if (kinds.length === 0) return null
   return (
     <>
@@ -147,6 +167,7 @@ export function LoadingRows({ kinds }: { kinds: readonly RowKind[] }) {
           </div>
         ))}
       </Container>
+      {signUp && <SignUpLine />}
       <AllBusinessesHeading />
     </>
   )
@@ -190,7 +211,16 @@ async function RowBody({
 }
 
 /** The rows, once they're decided. The headings show at once and the cards follow. */
-export function DiscoverRows({ rows, mapViewHref }: { rows: readonly DiscoverRow[]; mapViewHref: string }) {
+export function DiscoverRows({
+  rows,
+  mapViewHref,
+  signUp,
+}: {
+  rows: readonly DiscoverRow[]
+  mapViewHref: string
+  /** For someone signed out: one line about what an account adds. */
+  signUp: boolean
+}) {
   if (rows.length === 0) return null
   const places = loadListingsByIds(rows.flatMap((r) => r.places.map((p) => p.listingId))).then(
     (found) => new Map(found.map((e) => [e.id, e])),
@@ -219,6 +249,7 @@ export function DiscoverRows({ rows, mapViewHref }: { rows: readonly DiscoverRow
           })}
         </Container>
       </CardDistanceProvider>
+      {signUp && <SignUpLine />}
       <AllBusinessesHeading />
     </>
   )

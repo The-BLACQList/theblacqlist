@@ -121,6 +121,21 @@ export async function saveHomePlace(supabase: Client, userId: string, geoid: str
   return { ok: true, placeLabel: place.label, city: city ? { id: city.id, name: city.name, slug: city.slug } : null }
 }
 
+/** The city's own Census place, which is what every other home city has. */
+export async function censusPlaceOf(
+  supabase: Client,
+  city: Pick<ActiveCity, 'name' | 'state_code'>
+): Promise<{ geoid: string; label: string } | null> {
+  const { data, error } = await supabase
+    .from('us_places')
+    .select('geoid, label')
+    .eq('name', city.name)
+    .eq('state_code', city.state_code ?? '')
+    .limit(1)
+    .maybeSingle()
+  return error ? null : data
+}
+
 /**
  * Ticket 441: a city picked on Discover becomes the home of a member who has
  * none. The "has none" check is part of the write, so a failed read or a
@@ -131,15 +146,8 @@ export async function saveHomeCityIfNone(
   userId: string,
   city: ActiveCity
 ): Promise<'saved' | 'has_home' | 'failed'> {
-  // The city's own Census place, which is what every other home city has.
-  const { data: place, error: placeError } = await supabase
-    .from('us_places')
-    .select('geoid')
-    .eq('name', city.name)
-    .eq('state_code', city.state_code ?? '')
-    .limit(1)
-    .maybeSingle()
-  if (placeError || !place) return 'failed'
+  const place = await censusPlaceOf(supabase, city)
+  if (!place) return 'failed'
   const { data, error } = await supabase
     .from('profiles')
     .update({ home_place_geoid: place.geoid, city_id: city.id })
