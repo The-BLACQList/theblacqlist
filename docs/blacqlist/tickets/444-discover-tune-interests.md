@@ -1,6 +1,6 @@
 # Ticket 444: Tune Your Discover and Six New Interests
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, waiting for review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #696 `f0f7b37a`, 2026-12-22; switch off in production
 **Depends on:** 443.
 **Branch:** main.
 **Gates:** none. No migration.

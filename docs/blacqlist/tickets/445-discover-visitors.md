@@ -1,6 +1,6 @@
 # Ticket 445: Visitors
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, waiting for review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #697 `afd3aa21`, 2026-12-22; switch off in production
 **Depends on:** 443.
 **Branch:** main.
 **Gates:** none. The cookie wording is in 441. No migration.

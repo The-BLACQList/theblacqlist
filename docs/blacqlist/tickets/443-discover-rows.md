@@ -1,6 +1,6 @@
 # Ticket 443: The Rows, Loading and the Ranking Note
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, on hold until 441–446 are reviewed together
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #695 `46de1db2`, 2026-12-22; switch off in production
 **Depends on:** 442.
 **Branch:** main.
 **Gates:** GATE-PUBLISH for the How Ranking Works wording. No migration.

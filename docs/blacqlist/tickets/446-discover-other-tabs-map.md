@@ -1,6 +1,6 @@
 # Ticket 446: Creators, Events and the Map
 
-**Phase:** V1.5 · **Priority:** P2 · **Status:** Built, waiting for review
+**Phase:** V1.5 · **Priority:** P2 · **Status:** Merged #700 `b1f8b455`, 2026-12-22; switch off in production
 **Depends on:** 443.
 **Branch:** main.
 **Gates:** none. No migration.
