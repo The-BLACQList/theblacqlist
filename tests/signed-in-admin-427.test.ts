@@ -143,7 +143,7 @@ describe('Analytics', () => {
     for (const s of [
       'Members · All Time 1,204',
       'Places Listed · All Time 1,097',
-      'Searches With No Match · 7 Days 13',
+      'Searches with No Match · 7 Days 13',
       'Top Empty Searches Last 30 days.',
       'Most Viewed Pages Last 30 days.',
       'Top Cities by Listings All time.',

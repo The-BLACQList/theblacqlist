@@ -127,7 +127,7 @@ export function AnalyticsNew({ data }: { data: AnalyticsData }) {
       <dl className="grid divide-y divide-[#E7E6EB] rounded-2xl border border-[#E7E6EB] bg-white md:grid-cols-3 md:divide-x md:divide-y-0">
         <Stat label="Members · All Time" value={data.members} />
         <Stat label="Places Listed · All Time" value={data.places} />
-        <Stat label="Searches With No Match · 7 Days" value={data.emptySearches7d} />
+        <Stat label="Searches with No Match · 7 Days" value={data.emptySearches7d} />
       </dl>
 
       <div className="grid gap-4 lg:grid-cols-3">
