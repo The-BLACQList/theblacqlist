@@ -1,9 +1,19 @@
-import type { ExpressionSpecification, Map as MlMap } from 'maplibre-gl'
+import type { ExpressionSpecification, Map as MlMap, MapGeoJSONFeature, Point } from 'maplibre-gl'
+import { ROAD_SHIELD, SAND } from '@/components/map/mapStyle'
 import type { LandmarkCollection } from '@/lib/map/landmarks'
+import { MAP_FONT } from '@/lib/map/mapFonts'
 
 export const INK = '#1d1c1d'
 const GOLD = '#c4a065'
 export const DOT_LAYERS = ['dots', 'clusters'] as const
+
+/** The thin dark line outside a dot's white ring (ticket 439). */
+const DOT_EDGES = 'dot-edges'
+const DOT = {
+  ink: { rest: 4, hover: 5, selected: 9 },
+  white: { rest: 2.5, hover: 3, selected: 4 },
+  edge: { rest: 0.75, hover: 1.5, selected: 1.5 },
+}
 
 const IS_POINT: ExpressionSpecification = ['!', ['has', 'point_count']]
 
@@ -12,9 +22,10 @@ const IS_POINT: ExpressionSpecification = ['!', ['has', 'point_count']]
  * ring and their count, the only number on the map, and every business not
  * drawn as a square as a small ink dot. Squares are HTML markers;
  * `setSquareIds` hides their dots so a business is never drawn twice. Every
- * listing stays in the source, so a group counts everyone in it.
+ * listing stays in the source, so a group counts everyone in it. `refresh`
+ * (ticket 439) draws the dots solid with a white edge.
  */
-export function addListingLayers(map: MlMap): void {
+export function addListingLayers(map: MlMap, refresh = false): void {
   map.addSource('listings', {
     type: 'geojson',
     data: { type: 'FeatureCollection', features: [] },
@@ -31,7 +42,7 @@ export function addListingLayers(map: MlMap): void {
     paint: {
       'circle-color': '#ffffff',
       'circle-stroke-color': INK,
-      'circle-stroke-width': 1.5,
+      'circle-stroke-width': refresh ? 2 : 1.5,
       'circle-radius': ['step', ['get', 'point_count'], 15, 10, 19, 30, 25],
     },
   })
@@ -43,13 +54,47 @@ export function addListingLayers(map: MlMap): void {
     layout: {
       'text-field': ['get', 'point_count_abbreviated'],
       // Jost has no glyph set on the basemap host, so the closest stock face.
-      'text-font': ['Noto Sans Medium'],
-      'text-size': 13,
+      'text-font': [refresh ? MAP_FONT.count : 'Noto Sans Medium'],
+      'text-size': refresh ? 14 : 13,
     },
     paint: { 'text-color': INK },
   })
   const selected: ExpressionSpecification = ['boolean', ['feature-state', 'selected'], false]
   const hover: ExpressionSpecification = ['boolean', ['feature-state', 'hover'], false]
+  if (refresh) {
+    // Ink, a white ring, and a hairline of ink outside it, so a dot stands out
+    // on any ground. Selected: the same mark, twice the size.
+    const { ink, white, edge } = DOT
+    const by = (part: Record<'rest' | 'hover' | 'selected', number>): ExpressionSpecification =>
+      ['case', selected, part.selected, hover, part.hover, part.rest]
+    map.addLayer({
+      id: DOT_EDGES,
+      type: 'circle',
+      source: 'listings',
+      filter: IS_POINT,
+      paint: {
+        'circle-radius': by({
+          rest: ink.rest + white.rest + edge.rest,
+          hover: ink.hover + white.hover + edge.hover,
+          selected: ink.selected + white.selected + edge.selected,
+        }),
+        'circle-color': INK,
+      },
+    })
+    map.addLayer({
+      id: 'dots',
+      type: 'circle',
+      source: 'listings',
+      filter: IS_POINT,
+      paint: {
+        'circle-radius': by(ink),
+        'circle-color': INK,
+        'circle-stroke-color': '#ffffff',
+        'circle-stroke-width': by(white),
+      },
+    })
+    return
+  }
   map.addLayer({
     id: 'dots',
     type: 'circle',
@@ -66,13 +111,38 @@ export function addListingLayers(map: MlMap): void {
   })
 }
 
+/**
+ * The dot or group nearest a finger, within a 44px square (ticket 439): a dot
+ * is 13px across, far smaller than a fingertip.
+ */
+export function nearestMark(map: MlMap, at: Point): MapGeoJSONFeature | null {
+  const reach = 22
+  const found = map.queryRenderedFeatures(
+    [
+      [at.x - reach, at.y - reach],
+      [at.x + reach, at.y + reach],
+    ],
+    { layers: [...DOT_LAYERS] }
+  )
+  let best: MapGeoJSONFeature | null = null
+  let gap = Infinity
+  for (const feature of found) {
+    if (feature.geometry.type !== 'Point') continue
+    const away = map.project(feature.geometry.coordinates as [number, number]).dist(at)
+    if (away < gap) [best, gap] = [feature, away]
+  }
+  return best
+}
+
 /** Hide the dots of the businesses drawn as squares. */
 export function setSquareIds(map: MlMap, ids: readonly string[]): void {
-  if (!map.getLayer('dots')) return
-  map.setFilter(
-    'dots',
-    ids.length ? ['all', IS_POINT, ['!', ['in', ['get', 'id'], ['literal', [...ids]]]]] : IS_POINT
-  )
+  for (const layer of ['dots', DOT_EDGES]) {
+    if (!map.getLayer(layer)) continue
+    map.setFilter(
+      layer,
+      ids.length ? ['all', IS_POINT, ['!', ['in', ['get', 'id'], ['literal', [...ids]]]]] : IS_POINT
+    )
+  }
 }
 
 /**
@@ -95,14 +165,44 @@ export function readLooseIds(map: MlMap): { loose: Set<string>; groups: boolean 
 
 const LANDMARK_ICON = 'landmark-diamond'
 const LANDMARK_GOLD = [196, 160, 101] as const // #C4A065
+/** Ticket 439: white with a grey edge, so gold only ever means a claimed page with a logo. */
+const LANDMARK_WHITE = { fill: [255, 255, 255], edge: [89, 87, 88] } as const // edge: charcoal
 const LANDMARK_HALO = '#efe5d3' // SAND.ground
+
+/** A small rounded sign for road numbers, the ground's own colour with a sand edge (ticket 439). */
+export function addRoadShield(map: MlMap): void {
+  if (map.hasImage(ROAD_SHIELD)) return
+  const hex = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16))
+  const [fill, edge] = [hex(SAND.ground), hex('#c9b998')]
+  const size = 24
+  const corner = 8
+  const data = new Uint8Array(size * size * 4)
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      // How far this pixel is inside the rounded square.
+      const dx = Math.max(corner - x - 0.5, x + 0.5 - (size - corner), 0)
+      const dy = Math.max(corner - y - 0.5, y + 0.5 - (size - corner), 0)
+      const inside = Math.min(x + 0.5, y + 0.5, size - x - 0.5, size - y - 0.5, corner - Math.hypot(dx, dy))
+      const [r, g, b] = inside < 2 ? edge : fill
+      data.set([r!, g!, b!, Math.round(Math.min(1, Math.max(0, inside + 0.5)) * 255)], (y * size + x) * 4)
+    }
+  }
+  map.addImage(
+    ROAD_SHIELD,
+    { width: size, height: size, data },
+    { pixelRatio: 2, stretchX: [[9, 15]], stretchY: [[9, 15]], content: [4, 4, 20, 20] }
+  )
+}
 
 /**
  * A small gold diamond with an ink edge, drawn into pixels here so the map needs
- * no extra asset or canvas. 2x density, so it is 12 CSS px wide.
+ * no extra asset or canvas. 2x density, so it is 12 CSS px wide; the white one
+ * of the refresh (ticket 439) is 18, the size the picked board draws it.
  */
-function landmarkDiamond(): { width: number; height: number; data: Uint8Array } {
-  const size = 24
+function landmarkDiamond(refresh: boolean): { width: number; height: number; data: Uint8Array } {
+  const size = refresh ? 36 : 24
+  const fill = refresh ? LANDMARK_WHITE.fill : LANDMARK_GOLD
+  const rim = refresh ? LANDMARK_WHITE.edge : [29, 28, 29]
   const c = (size - 1) / 2
   const r = size / 2 - 1
   const data = new Uint8Array(size * size * 4)
@@ -111,11 +211,11 @@ function landmarkDiamond(): { width: number; height: number; data: Uint8Array } 
       const d = Math.abs(x - c) + Math.abs(y - c)
       const alpha = Math.min(1, Math.max(0, r - d + 0.5))
       if (alpha === 0) continue
-      const edge = d > r - 2.5
+      const edge = d > r - (refresh ? 5.5 : 2.5)
       const i = (y * size + x) * 4
-      data[i] = edge ? 29 : LANDMARK_GOLD[0]
-      data[i + 1] = edge ? 28 : LANDMARK_GOLD[1]
-      data[i + 2] = edge ? 29 : LANDMARK_GOLD[2]
+      data[i] = edge ? rim[0]! : fill[0]!
+      data[i + 1] = edge ? rim[1]! : fill[1]!
+      data[i + 2] = edge ? rim[2]! : fill[2]!
       data[i + 3] = Math.round(alpha * 255)
     }
   }
@@ -128,8 +228,8 @@ function landmarkDiamond(): { width: number; height: number; data: Uint8Array } 
  * and after the basemap so these win label collisions with its landmarks. They
  * are context, not content: nothing here is clickable or focusable.
  */
-export function addLandmarkLayers(map: MlMap, data: LandmarkCollection): void {
-  if (!map.hasImage(LANDMARK_ICON)) map.addImage(LANDMARK_ICON, landmarkDiamond(), { pixelRatio: 2 })
+export function addLandmarkLayers(map: MlMap, data: LandmarkCollection, refresh = false): void {
+  if (!map.hasImage(LANDMARK_ICON)) map.addImage(LANDMARK_ICON, landmarkDiamond(refresh), { pixelRatio: 2 })
   map.addSource('landmarks', { type: 'geojson', data })
   map.addLayer({
     id: 'landmarks',
@@ -140,10 +240,10 @@ export function addLandmarkLayers(map: MlMap, data: LandmarkCollection): void {
       'icon-image': LANDMARK_ICON,
       'text-optional': true,
       'text-field': ['step', ['zoom'], '', 11, ['get', 'name']],
-      'text-font': ['Noto Sans Medium'],
-      'text-size': ['interpolate', ['linear'], ['zoom'], 11, 11.5, 15, 14],
+      'text-font': [refresh ? MAP_FONT.medium : 'Noto Sans Medium'],
+      'text-size': ['interpolate', ['linear'], ['zoom'], 11, refresh ? 12 : 11.5, 15, 14],
       'text-variable-anchor': ['left', 'right', 'top', 'bottom'],
-      'text-radial-offset': 0.9,
+      'text-radial-offset': refresh ? 1 : 0.9,
       'text-justify': 'auto',
       'text-max-width': 9,
     },

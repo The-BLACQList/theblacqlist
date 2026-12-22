@@ -1,5 +1,6 @@
 import { pinImage } from '@/lib/map/rankListings'
 import { resolveRemoteImage } from '@/lib/listings/coverImage'
+import type { ListingMark } from '@/lib/map/listingMark'
 import type { MapListing } from '@/lib/map/types'
 
 export interface PinSpec {
@@ -10,6 +11,8 @@ export interface PinSpec {
    * preview card beside the pin already names the business.
    */
   named: boolean
+  /** Ticket 439: a selected pin gets a white ring with a thin dark edge. */
+  refresh?: boolean
 }
 
 /** Changes whenever the element has to be rebuilt rather than re-classed. */
@@ -40,41 +43,11 @@ export interface PinHandlers {
 export const PIN_PATH = 'M22 53C17 45 2 34 2 21a20 20 0 0 1 40 0c0 13-15 24-20 32z'
 const SVG_NS = 'http://www.w3.org/2000/svg'
 
-/**
- * Build the DOM for one claimed-page pin (ticket 266, founder 2026-11-21: the
- * teardrop with a white circle from option B of the map pin workshop, with the
- * circle a bit larger; ticket 244's name pill and Calm Map rules stay: no
- * numbers and no trust marks on the map).
- *
- * - Logo pin (claimed, Starter and up): gold teardrop with a white circle
- *   holding the logo, never cropped; else the cover photo; else initials.
- * - Plain pin (claimed, Free): smaller ink teardrop with one initial. No photo,
- *   no logo.
- *
- * The teardrop's tip is the listing coordinate. MapLibre owns the root
- * element's transform, so the root is a zero-size anchor and the button sits
- * above it (see `.blacq-pin` in globals.css). Selection shows by size and the
- * edge color, never by color alone. Verified and Certified live on the card
- * and the preview, not on the pin.
- */
-export function buildPinElement(spec: PinSpec, handlers: PinHandlers): HTMLElement {
-  const { listing, selected, named } = spec
+/** The teardrop itself, shared with the listing page's own map (ticket 440). */
+export function pinBody(listing: ListingMark, selected: boolean, refresh: boolean): HTMLElement {
   const paid = listing.logoPin
   const raw = pinImage(listing)
   const image = raw ? resolveRemoteImage(raw.src) : null
-
-  const root = document.createElement('div')
-  root.className = `blacq-pin ${paid ? 'blacq-pin-paid' : 'blacq-pin-plain'}`
-  if (selected) root.classList.add('blacq-pin-selected')
-  // MapLibre would otherwise label every marker "Map marker".
-  root.setAttribute('role', 'group')
-  root.setAttribute('aria-label', listing.name)
-
-  const button = document.createElement('button')
-  button.type = 'button'
-  button.className = 'blacq-pin-btn'
-  button.setAttribute('aria-label', listing.name)
-  button.setAttribute('aria-pressed', String(selected))
 
   const body = document.createElement('span')
   body.className = 'blacq-pin-body'
@@ -83,6 +56,14 @@ export function buildPinElement(spec: PinSpec, handlers: PinHandlers): HTMLEleme
   svg.setAttribute('class', 'blacq-pin-shape')
   svg.setAttribute('viewBox', '0 0 44 54')
   svg.setAttribute('aria-hidden', 'true')
+  if (selected && refresh) {
+    for (const part of ['edge', 'ring']) {
+      const outline = document.createElementNS(SVG_NS, 'path')
+      outline.setAttribute('d', PIN_PATH)
+      outline.setAttribute('class', `blacq-pin-${part}`)
+      svg.appendChild(outline)
+    }
+  }
   const path = document.createElementNS(SVG_NS, 'path')
   path.setAttribute('d', PIN_PATH)
   svg.appendChild(path)
@@ -108,7 +89,45 @@ export function buildPinElement(spec: PinSpec, handlers: PinHandlers): HTMLEleme
   }
 
   body.appendChild(face)
-  button.appendChild(body)
+  return body
+}
+
+/**
+ * Build the DOM for one claimed-page pin (ticket 266, founder 2026-11-21: the
+ * teardrop with a white circle from option B of the map pin workshop, with the
+ * circle a bit larger; ticket 244's name pill and Calm Map rules stay: no
+ * numbers and no trust marks on the map).
+ *
+ * - Logo pin (claimed, Starter and up): gold teardrop with a white circle
+ *   holding the logo, never cropped; else the cover photo; else initials.
+ * - Plain pin (claimed, Free): smaller ink teardrop with one initial. No photo,
+ *   no logo.
+ *
+ * The teardrop's tip is the listing coordinate. MapLibre owns the root
+ * element's transform, so the root is a zero-size anchor and the button sits
+ * above it (see `.blacq-pin` in globals.css). Selection shows by size and the
+ * edge color, never by color alone. Verified and Certified live on the card
+ * and the preview, not on the pin.
+ */
+export function buildPinElement(spec: PinSpec, handlers: PinHandlers): HTMLElement {
+  const { listing, selected, named, refresh = false } = spec
+  const paid = listing.logoPin
+
+  const root = document.createElement('div')
+  root.className = `blacq-pin ${paid ? 'blacq-pin-paid' : 'blacq-pin-plain'}`
+  if (selected) root.classList.add('blacq-pin-selected')
+  if (refresh) root.dataset.pin = listing.id
+  // MapLibre would otherwise label every marker "Map marker".
+  root.setAttribute('role', 'group')
+  root.setAttribute('aria-label', listing.name)
+
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'blacq-pin-btn'
+  button.setAttribute('aria-label', listing.name)
+  button.setAttribute('aria-pressed', String(selected))
+
+  button.appendChild(pinBody(listing, selected, refresh))
 
   if (selected && named) {
     const name = document.createElement('span')
