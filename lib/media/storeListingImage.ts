@@ -1,6 +1,7 @@
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { checkPhotoAdd } from '@/lib/stripe/planChecks'
 import { offerGrowthTo } from '@/lib/marketplace/entitlements'
+import { mediaTier } from '@/lib/listings/mediaTier'
 import type { PreparedImage } from '@/lib/media/prepareImage'
 import { FLYERS_ALBUM } from '@/lib/media/realPhotos'
 
@@ -62,7 +63,7 @@ export async function storeListingImage(args: {
 
   const { data: listing } = await supabase
     .from('listings')
-    .select('id, owner_user_id, tier')
+    .select('id, owner_user_id, tier, entity_type')
     .eq('id', listingId)
     .is('deleted_at', null)
     .maybeSingle()
@@ -100,17 +101,25 @@ export async function storeListingImage(args: {
   const isGallery = role === 'gallery'
 
   if (isGallery) {
+    // An event's limit is its owner's plan, not its own row (ticket 453).
+    const plan = listing
+      ? await mediaTier(supabase, userId, listing)
+      : { ok: true as const, value: 'free' }
+    if (!plan.ok) {
+      return {
+        ok: false,
+        error: 'Could not check your plan. Please try again.',
+        code: 'SERVER_ERROR',
+        status: 500,
+      }
+    }
     const { count } = await serviceClient
       .from('media_attachments')
       .select('id', { count: 'exact', head: true })
       .eq('entity_type', 'listing')
       .eq('entity_id', listingId)
 
-    const limitError = checkPhotoAdd(
-      listing?.tier ?? 'free',
-      count ?? 0,
-      await offerGrowthTo(listing?.tier ?? null)
-    )
+    const limitError = checkPhotoAdd(plan.value, count ?? 0, await offerGrowthTo(plan.value))
     if (limitError) return { ok: false, error: limitError, code: 'PLAN_LIMIT', status: 400 }
   }
 

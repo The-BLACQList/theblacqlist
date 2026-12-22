@@ -1747,7 +1747,9 @@ export type Database = {
           price_text: string | null
           starts_at: string
           state: string | null
+          ticket_notes: string | null
           ticket_url: string | null
+          tickets_sold_out: boolean
           timezone: string | null
           updated_at: string
           venue_address: string | null
@@ -1770,7 +1772,9 @@ export type Database = {
           price_text?: string | null
           starts_at: string
           state?: string | null
+          ticket_notes?: string | null
           ticket_url?: string | null
+          tickets_sold_out?: boolean
           timezone?: string | null
           updated_at?: string
           venue_address?: string | null
@@ -1792,7 +1796,9 @@ export type Database = {
           price_text?: string | null
           starts_at?: string
           state?: string | null
+          ticket_notes?: string | null
           ticket_url?: string | null
+          tickets_sold_out?: boolean
           timezone?: string | null
           updated_at?: string
           venue_address?: string | null

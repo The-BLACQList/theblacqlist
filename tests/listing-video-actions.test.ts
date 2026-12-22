@@ -13,6 +13,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 //     page at its limit is told to remove one; only Free is told to upgrade.
 //   * remove and reorder work on every plan, and files no row uses are
 //     removed, except a young one that may be an upload still in flight.
+//   * an event (ticket 453) follows its owner's plan, and its row is written by
+//     the service role, because the insert policy reads the event's own tier.
 
 const LISTING_ID = '0b6f5c7e-1d2a-4c3b-9e8f-7a6b5c4d3e2f'
 const OTHER_ID = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d'
@@ -41,13 +43,17 @@ const h = vi.hoisted(() => {
     rateOk: true,
     objects: [] as { name: string; created_at?: string; metadata: Record<string, unknown> }[],
     header: [] as number[],
+    ownerPlan: { ok: true, value: 'free' } as
+      | { ok: true; value: string }
+      | { ok: false; error: string },
   }
+  const insertedBy: string[] = []
   const inserts: Record<string, unknown>[] = []
   const removed: string[][] = []
   const signed: string[] = []
   let nextId = 1
 
-  function videosQuery() {
+  function videosQuery(by: 'owner' | 'service') {
     let op: 'select' | 'insert' | 'delete' | 'update' = 'select'
     let payload: Record<string, unknown> = {}
     const filters: Record<string, unknown> = {}
@@ -83,6 +89,7 @@ const h = vi.hoisted(() => {
         if (op === 'insert') {
           if (state.insertFails) return resolve({ data: null, error: { message: 'denied' } })
           inserts.push(payload)
+          insertedBy.push(by)
           const row = { id: `v${nextId++}`, file_path: null, ...payload } as Row
           state.rows.push(row)
           return resolve({ data: [{ id: row.id }], error: null })
@@ -102,7 +109,7 @@ const h = vi.hoisted(() => {
   function makeUserClient() {
     return {
       from(table: string) {
-        if (table === 'listing_videos') return videosQuery()
+        if (table === 'listing_videos') return videosQuery('owner')
         const builder = {
           select: () => builder,
           eq: () => builder,
@@ -132,14 +139,19 @@ const h = vi.hoisted(() => {
   return {
     state,
     inserts,
+    insertedBy,
     removed,
     signed,
     storage,
+    ownerPlanTier: vi.fn(async () => state.ownerPlan),
     resetIds: () => {
       nextId = 1
     },
     createClient: vi.fn(async () => makeUserClient()),
-    createServiceClient: vi.fn(() => ({ storage: { from: () => storage } })),
+    createServiceClient: vi.fn(() => ({
+      storage: { from: () => storage },
+      from: () => videosQuery('service'),
+    })),
     getOwnerSession: vi.fn(async () => (state.user ? { user: state.user } : null)),
     checkRateLimit: vi.fn(async () => state.rateOk),
   }
@@ -149,6 +161,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createClient: h.createClient,
   createServiceClient: h.createServiceClient,
 }))
+vi.mock('@/lib/stripe/jobPostings', () => ({ ownerPlanTier: h.ownerPlanTier }))
 vi.mock('@/lib/dashboard/guard', () => ({ getOwnerSession: h.getOwnerSession }))
 vi.mock('@/lib/security/rate-limit', () => ({ checkRateLimit: h.checkRateLimit }))
 vi.mock('@/lib/dashboard/revalidateEditors', () => ({ revalidateOwnerEditors: vi.fn() }))
@@ -182,6 +195,7 @@ const FREE_LOCKED = 'A video is part of Starter. Upgrade to add one to your page
 beforeEach(() => {
   vi.clearAllMocks()
   h.inserts.length = 0
+  h.insertedBy.length = 0
   h.removed.length = 0
   h.signed.length = 0
   h.resetIds()
@@ -194,6 +208,7 @@ beforeEach(() => {
     cities: { slug: 'atlanta' },
   }
   h.state.rows = []
+  h.state.ownerPlan = { ok: true, value: 'free' }
   h.state.insertFails = false
   h.state.rateOk = true
   h.state.objects = [{ name: NAME, metadata: { mimetype: 'video/mp4', size: 4_000_000 } }]
@@ -450,5 +465,65 @@ describe('moveListingVideoAction', () => {
       ['a', 0],
       ['b', 1],
     ])
+  })
+})
+
+describe('an event’s videos (ticket 453)', () => {
+  const link = () => {
+    const f = new FormData()
+    f.set('listing_id', LISTING_ID)
+    f.set('video_embed_url', 'https://youtu.be/abc')
+    return f
+  }
+  const asEvent = (plan: string) => {
+    h.state.listing = { ...h.state.listing, entity_type: 'event', tier: 'free' }
+    h.state.ownerPlan = { ok: true, value: plan }
+  }
+
+  it('takes a link and an upload on a Growth owner’s plan, though the event itself is Free', async () => {
+    asEvent('growth')
+    expect(await addListingVideoLinkAction(null, link())).toMatchObject({ success: true })
+    expect(await finishListingVideoUploadAction(LISTING_ID, PATH)).toEqual({ success: true })
+    expect(h.inserts.map((i) => [i.kind, i.position])).toEqual([
+      ['embed', 0],
+      ['file', 1],
+    ])
+    expect(h.insertedBy).toEqual(['service', 'service'])
+    expect(h.ownerPlanTier).toHaveBeenCalledWith(expect.anything(), 'u1')
+  })
+
+  it('stops at the owner’s plan limit', async () => {
+    asEvent('growth')
+    h.state.rows = [embed('a', 0), embed('b', 1), embed('c', 2)]
+    expect(await addListingVideoLinkAction(null, link())).toEqual({ error: GROWTH_FULL })
+    expect(await startListingVideoUploadAction(LISTING_ID, 'video/mp4', 10)).toEqual({
+      error: GROWTH_FULL,
+    })
+    expect(h.inserts).toHaveLength(0)
+  })
+
+  it('asks to try again when the plan can’t be read, never to upgrade', async () => {
+    asEvent('growth')
+    h.state.ownerPlan = { ok: false, error: 'down' }
+    const retry = { error: 'Could not check your plan. Please try again.' }
+    expect(await addListingVideoLinkAction(null, link())).toEqual(retry)
+    expect(await startListingVideoUploadAction(LISTING_ID, 'video/mp4', 10)).toEqual(retry)
+    expect(h.inserts).toHaveLength(0)
+    expect(h.signed).toHaveLength(0)
+  })
+
+  it('refuses someone else’s event before the service role is used', async () => {
+    asEvent('premium')
+    h.state.listing = null
+    expect(await addListingVideoLinkAction(null, link())).toHaveProperty('error')
+    expect(h.createServiceClient).not.toHaveBeenCalled()
+  })
+
+  it('leaves every other page on its own plan and the owner’s own access', async () => {
+    h.state.ownerPlan = { ok: true, value: 'premium' }
+    expect(await addListingVideoLinkAction(null, link())).toMatchObject({ success: true })
+    expect(h.insertedBy).toEqual(['owner'])
+    expect(await addListingVideoLinkAction(null, link())).toEqual({ error: STARTER_FULL })
+    expect(h.ownerPlanTier).not.toHaveBeenCalled()
   })
 })
