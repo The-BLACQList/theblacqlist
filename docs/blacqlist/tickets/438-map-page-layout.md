@@ -1,6 +1,6 @@
 # Ticket 438: The Map Leads the Map Page
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #686 `3a5d1581` 2026-12-22 (flag off in prod)
 **Depends on:** 436, 437.
 **Branch:** main.
 **Gates:** none. No migration.
