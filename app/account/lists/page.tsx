@@ -1,7 +1,11 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 
+import Link from 'next/link'
+
 import { SavedLists } from '@/components/account/lists/SavedLists'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { BTN_PRIMARY, PAGE } from '@/components/signed-in/member/look'
 import { isFeatureEnabled } from '@/lib/env'
 import { isShopSelling } from '@/lib/marketplace/purchasable'
 import { getSavedLists } from '@/lib/marketplace/savedLists/server'
@@ -43,13 +47,44 @@ export default async function SavedListsPage({
     lists = null
   }
 
+  const savedLists = (
+    <SavedLists
+      initial={lists}
+      cueReady={isFeatureEnabled('aiAssistant')}
+      cartReady={isShopSelling()}
+      habitsOn={habitsOn}
+    />
+  )
+
+  // Ticket 431: the new look. Off the flag, the page below is unchanged.
+  if (isFeatureEnabled('signedInRefresh')) {
+    return (
+      <div className={PAGE} data-testid="saved-lists-view">
+        <PageHeader
+          id="saved-lists-heading"
+          eyebrow="My Account"
+          title={LISTS_COPY.title}
+          sub={LISTS_COPY.intro}
+          actions={
+            lists?.length ? (
+              <Link href="/marketplace#shop-list" className={BTN_PRIMARY}>
+                Write a New List
+              </Link>
+            ) : undefined
+          }
+        />
+        <div>{savedLists}</div>
+      </div>
+    )
+  }
+
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">
       <h1 id="saved-lists-heading" tabIndex={-1} className="mb-2 font-headline text-3xl text-brand-black focus:outline-none">
         {LISTS_COPY.title}
       </h1>
       <p className="mb-6 font-body text-sm text-charcoal">{LISTS_COPY.intro}</p>
-      <SavedLists initial={lists} cueReady={isFeatureEnabled('aiAssistant')} cartReady={isShopSelling()} habitsOn={habitsOn} />
+      {savedLists}
     </div>
   )
 }

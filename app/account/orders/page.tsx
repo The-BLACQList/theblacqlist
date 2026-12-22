@@ -9,6 +9,8 @@ import { orderPath } from '@/lib/marketplace/orders/constants'
 import { isShopSelling } from '@/lib/marketplace/purchasable'
 import { createClient } from '@/lib/supabase/server'
 import { EmptyState } from '@/components/ui/empty-state'
+import { MyOrdersView } from '@/components/signed-in/member/ShopperViews'
+import { isFeatureEnabled } from '@/lib/env'
 
 // Ticket 228. The shopper's Shop orders, newest first, each linking to its
 // order page (downloads, tracking, refunds, Ask for Help). Read with the
@@ -54,6 +56,9 @@ export default async function MyOrdersPage() {
     .order('created_at', { ascending: false })
     .limit(100)
   const orders = (data ?? []) as unknown as OrderListRow[]
+
+  // Ticket 431: the new look. Off the flag, the page below is unchanged.
+  if (isFeatureEnabled('signedInRefresh')) return <MyOrdersView orders={orders} failed={Boolean(error)} />
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8">

@@ -72,10 +72,10 @@ export function SaveItemButton({ kind, id, name, variant = 'card', className }: 
           'z-10 flex items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber',
           variant === 'card' ? 'absolute right-2 top-2 size-10' : 'size-11 shrink-0 ring-1 ring-charcoal/15',
           saved
-            ? 'bg-amber-gold text-brand-black'
+            ? 'bg-amber-gold text-brand-black look-new:bg-ground look-new:text-white'
             : variant === 'card'
               ? 'bg-white/90 text-brand-black shadow-sm hover:bg-white'
-              : 'bg-white text-brand-black hover:ring-charcoal/40',
+              : 'bg-white text-brand-black hover:ring-charcoal/40 look-new:ring-[#85838A] look-new:hover:ring-ink',
           failed && 'ring-2 ring-red-600',
           className
         )}
