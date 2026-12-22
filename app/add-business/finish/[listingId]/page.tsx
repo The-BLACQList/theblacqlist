@@ -5,6 +5,8 @@ import { getRequestUser } from '@/lib/supabase/requestUser'
 import { isFeatureEnabled } from '@/lib/env'
 import { loadFinishData } from '@/lib/listings/finishData'
 import { PageFinishView } from '@/components/listings/PageFinishView'
+import { LOOK_NEW } from '@/components/account/refresh/look'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 export const metadata = {
   title: 'Finish Your Page',
@@ -39,19 +41,14 @@ export default async function FinishPage({ params, searchParams }: Props) {
   const fillCard = isFeatureEnabled('fillFromSite') && data.status === 'draft' && site !== '1'
 
   return (
-    <main className="min-h-screen bg-pale-lavender px-4 pt-16 pb-16">
+    <main {...LOOK_NEW} className="min-h-screen bg-[#F4F4F7] px-4 pt-16 pb-16">
       <div className="mx-auto max-w-[1100px] py-10">
-        <div className="mb-8 max-w-[640px]">
-          <p className="mb-2 font-subhead text-xs font-semibold uppercase tracking-widest text-amber">
-            Get Listed
-          </p>
-          <h1 className="mb-3 font-headline text-3xl text-brand-black md:text-4xl">
-            Finish Your Page
-          </h1>
-          <p className="font-subhead text-base leading-relaxed text-charcoal">
-            Your draft is saved. Add what you have, skip what you don&apos;t, and send it for review
-            whenever you&apos;re ready.
-          </p>
+        <div className="mb-8">
+          <PageHeader
+            eyebrow="Get Listed"
+            title="Finish Your Page"
+            sub="Your draft is saved. Add what you have, skip what you don&rsquo;t, and send it for review whenever you&rsquo;re ready."
+          />
         </div>
 
         <PageFinishView

@@ -1,6 +1,6 @@
 # Ticket 448: Logos on Recommended for You
 
-**Phase:** V1.5 · **Priority:** P2 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P2 · **Status:** Merged #698 (`ceaebd7d`) 2026-12-22, founder "ok 448"
 **Depends on:** 419 (Signed-In Member Lists), 185 (the logo rule).
 **Branch:** main.
 **Gates:** none. No migration, no new flag. The new look is on in prod, so this is live on merge.
