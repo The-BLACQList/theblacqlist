@@ -24,7 +24,7 @@ const PLAIN_BACK = {
   /** "← Marketplace", over Product Review (432). */
   soft: 'font-subhead text-xs text-charcoal-soft hover:text-brand-black',
   /** "← Marketplace" in amber, over Shop Orders and Cases (432). */
-  amber: 'font-subhead text-sm font-semibold text-amber hover:text-light-gold',
+  amber: 'font-subhead text-sm font-semibold text-amber',
 } as const
 
 /**
@@ -60,6 +60,8 @@ export function PageHeader({
   id?: string
   plain?: {
     back?: keyof typeof PLAIN_BACK
+    /** Added to the back link, for a hover color the kit doesn't carry. */
+    backHover?: string
     wrap?: string
     title?: string
     sub?: string
@@ -69,7 +71,7 @@ export function PageHeader({
   const backLink = back && (
     <Link
       href={back.href}
-      className={`${PLAIN_BACK[plain.back ?? 'row']} look-new:-ml-1 look-new:mb-0 look-new:min-h-11 look-new:min-w-11 look-new:gap-1 look-new:text-sm look-new:font-semibold look-new:text-amber look-new:underline-offset-4 look-new:hover:underline ${['tight', 'over', 'soft', 'amber'].includes(plain.back ?? 'row') ? 'look-new:inline-flex look-new:items-center' : ''} ${FOCUS_RING}`}
+      className={`${PLAIN_BACK[plain.back ?? 'row']} ${plain.backHover ?? ''} look-new:-ml-1 look-new:mb-0 look-new:min-h-11 look-new:min-w-11 look-new:gap-1 look-new:text-sm look-new:font-semibold look-new:text-amber look-new:underline-offset-4 look-new:hover:underline ${['tight', 'over', 'soft', 'amber'].includes(plain.back ?? 'row') ? 'look-new:inline-flex look-new:items-center' : ''} ${FOCUS_RING}`}
     >
       <ChevronLeft className="hidden size-4 shrink-0 look-new:block" aria-hidden="true" />
       {(plain.back === 'arrow' || plain.back === 'small') && (

@@ -226,6 +226,7 @@ export default async function AdminShopCasesPage({
         back={{ href: '/admin/marketplace', label: 'Marketplace' }}
         plain={{
           back: 'amber',
+          backHover: 'hover:text-light-gold look-new:hover:text-amber',
           title: 'mt-1 font-headline text-2xl text-brand-black',
           sub: 'mt-0.5 font-body text-sm text-charcoal-soft',
         }}
