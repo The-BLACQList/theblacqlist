@@ -1638,6 +1638,19 @@ body:has([data-discover='new']) .report-pill {
   }
 }
 
+/* Discover refresh (ticket 438): the map credit rides above the phone sheet, so
+   a card never covers it. */
+@media (width < 64rem) {
+  [data-discover='new'] [data-tour='map'] .maplibregl-ctrl-bottom-right {
+    bottom: var(--map-sheet-h, 11rem);
+  }
+}
+@media (width < 64rem) and (height < 500px) {
+  [data-discover='new'] [data-tour='map'] .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+    margin: 0 4px 2px;
+  }
+}
+
 /* The owner Cue (ticket 203) takes the dashboard's bottom-right corner, like the
    visitor Cue. With the Tester Tour showing, the tour keeps the corner and the
    Ask Cue button sits just above it: TourRail writes its height plus a gap to

@@ -20,6 +20,7 @@ vi.mock('@/lib/listings/query', () => ({
     return state.match
   },
 }))
+vi.mock('@/lib/map/offMapServer', () => ({ readNoPoint: async () => null }))
 vi.mock('@/lib/supabase/server', () => {
   const chain = {
     select: () => chain,

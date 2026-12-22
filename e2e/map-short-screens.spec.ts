@@ -32,8 +32,8 @@ const features = Array.from({ length: 40 }, (_, i) => ({
 }))
 
 for (const [width, height, share] of [
-  [390, 844, 35],
-  [390, 664, 45],
+  [390, 844, 65],
+  [390, 664, 55],
   [844, 390, 50],
   [667, 375, 50],
   [320, 256, 30],
@@ -46,7 +46,7 @@ for (const [width, height, share] of [
     )
     await page.goto('/map')
     const sheet = page.locator('[data-map-sheet]')
-    await expect(sheet.locator('h2')).toContainText('in view', { timeout: 40_000 })
+    await expect(sheet.locator('h2')).toContainText('On the Map', { timeout: 40_000 })
 
     const seen = await page.evaluate(() => {
       const top = document.querySelector('[data-tour="map"]')!.getBoundingClientRect().top
@@ -63,11 +63,16 @@ for (const [width, height, share] of [
     expect(seen).toBeGreaterThanOrEqual(share)
 
     // A real click, so a button under something else fails.
+    // Ticket 438: the handle, by the sheet's top left, clear of the city.
     const list = sheet.locator('button[aria-expanded]')
-    await list.click({ timeout: 4000 })
+    await list.click({ timeout: 4000, position: { x: 20, y: 20 } })
     await expect(list).toHaveAttribute('aria-expanded', 'true')
-    await list.click({ timeout: 4000 })
+    await list.click({ timeout: 4000, position: { x: 20, y: 20 } })
     await expect(list).toHaveAttribute('aria-expanded', 'false')
+    // The credit is never under the sheet.
+    const credit = await page.locator('.maplibregl-ctrl-attrib').boundingBox()
+    const top = (await sheet.boundingBox())!.y
+    expect(credit!.y + credit!.height).toBeLessThanOrEqual(top + 1)
     await context.close()
   })
 }

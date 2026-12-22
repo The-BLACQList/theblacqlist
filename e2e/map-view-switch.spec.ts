@@ -45,6 +45,7 @@ async function mockMap(page: Page, total = 2) {
       json: {
         ids: ['e2e-0', 'e2e-1'],
         total,
+        offMap: { 'atlanta-ga': total - 2 },
         groups: [],
         counts: { attribute: {}, price: {}, openNow: 0 },
         categories: [],
@@ -106,7 +107,7 @@ for (const [width, height] of [
     await mockMap(page)
     await page.goto('/map?q=hair&city=atlanta-ga')
     const sheet = page.locator('[data-map-sheet]')
-    await expect(sheet.locator('h2')).toContainText('in view', { timeout: 40_000 })
+    await expect(sheet.locator('h2')).toContainText('On the Map', { timeout: 40_000 })
 
     const list = page.locator('[data-view-switch]').getByRole('link', { name: 'List' })
     await expect(list).toBeVisible()
@@ -156,32 +157,28 @@ test('Filters on the map writes the address and stays on the map (tickets 348, 4
   await expect(page).toHaveURL(/city=atlanta-ga/)
 })
 
-// Ticket 349: three of the five results have no pin. The map says so: a line
-// with See in List on a computer, the count on the sheet heading on a phone
-// (the switch in the top row leads on); with every result on the map it says nothing.
-test('results with no pin get a line on a computer (ticket 349)', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 })
-  await mockMap(page, 5)
-  await page.goto('/map?q=hair')
-  const line = page.locator('[data-off-map]')
-  await expect(line).toBeVisible({ timeout: 40_000 })
-  await expect(line).toContainText('2 on the Map · 3 Not on the Map · See in List')
-  await expect(line.getByRole('link', { name: 'See in List' })).toHaveAttribute('href', '/discover?q=hair')
-})
+// Tickets 349 and 438: three of the five results have no pin. The map says how
+// many and where they are; with every result on the map it says nothing.
+for (const [width, height] of [
+  [1280, 800],
+  [390, 844],
+] as const) {
+  test(`results with no pin get a line at ${width} (tickets 349, 438)`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await mockMap(page, 5)
+    await page.goto('/map?q=hair')
+    const line = page.locator('[data-off-map]')
+    await expect(line).toBeVisible({ timeout: 40_000 })
+    await expect(page.getByRole('heading', { name: '2 On the Map' })).toBeVisible()
+    await expect(line).toContainText('3 more have no map location.')
+    await expect(line.getByRole('link', { name: 'See Them in the List' })).toHaveAttribute('href', '/discover?q=hair')
+  })
+}
 
-test('on a phone the count rides on the sheet heading (ticket 349)', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  await mockMap(page, 5)
-  await page.goto('/map?q=hair')
-  const heading = page.locator('[data-map-sheet] h2')
-  await expect(heading).toContainText('· 3 Not on the Map', { timeout: 40_000 })
-  await expect(page.locator('[data-view-switch]').getByRole('link', { name: 'List' })).toBeVisible()
-})
-
-test('no line when every result has a pin (ticket 349)', async ({ page }) => {
+test('no line when every result has a pin (tickets 349, 438)', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await mockMap(page)
   await page.goto('/map?q=hair')
-  await expect(page.getByText('2 in view')).toBeVisible({ timeout: 40_000 })
+  await expect(page.getByRole('heading', { name: '2 On the Map' })).toBeVisible({ timeout: 40_000 })
   await expect(page.locator('[data-off-map]')).toHaveCount(0)
 })
