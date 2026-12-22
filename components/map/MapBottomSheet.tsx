@@ -218,6 +218,7 @@ function SheetTop({
         <h2
           ref={headingRef}
           tabIndex={-1}
+          data-map-list-heading=""
           className={cn(
             'min-w-0 font-headline text-[20px] font-medium leading-tight text-ink outline-none max-[389px]:text-[18px] max-[339px]:text-[16px]',
             chosen && !expanded && 'map-tiny:sr-only'
