@@ -20,6 +20,7 @@ const MapExplore = dynamic(
   }
 )
 
-export function MapPageClient() {
-  return <MapExplore />
+/** `refresh`: the Discover and Map Refresh flag, read on the server (ticket 434). */
+export function MapPageClient({ refresh = false }: { refresh?: boolean }) {
+  return <MapExplore refresh={refresh} />
 }

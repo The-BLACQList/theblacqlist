@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { MapPageClient } from '@/app/(public)/map/MapPageClient'
+import { isFeatureEnabled } from '@/lib/env'
 import { TourWitness } from '@/components/tour/TourWitness'
 
 export const metadata: Metadata = {
@@ -20,7 +21,7 @@ export default function MapPage() {
       {/* Tester Tour: opening the map is the whole step. Renders nothing and
           never throws (components/tour/TourWitness.tsx). */}
       <TourWitness step="map_opened" />
-      <MapPageClient />
+      <MapPageClient refresh={isFeatureEnabled('discoverRefresh')} />
     </>
   )
 }

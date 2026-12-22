@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { TrustTierLabel } from '@/components/entity-page/TrustTierLabel'
+import { StatusBadge } from '@/components/ui/status-badge'
+import { isFeatureEnabled } from '@/lib/env'
 import { ALLY_ONE_LINER } from '@/lib/constants/listing'
 import type { EntityPageData } from '@/types'
 
@@ -23,15 +25,28 @@ interface Props {
  */
 export function TemplateTrustPanel({ entity }: Props) {
   const isUnclaimed = entity.trust_tier === 'unclaimed'
+  // One Quiet Pill (ticket 435): no owner, no mark. The words and the claim link stay.
+  const quiet = isFeatureEnabled('discoverRefresh')
   const isCreator = entity.entity_type === 'creator'
 
   return (
     <div className="bg-pale-lavender border-t-[3px] border-gold rounded-b-xl p-5 md:p-6">
       <h2 className="font-headline text-[19px] text-brand-black mb-3.5">Trust on The BLACQList</h2>
 
-      <div className="mb-4">
-        <TrustTierLabel tier={entity.trust_tier} />
-      </div>
+      {!(quiet && isUnclaimed) && (
+        <div className="mb-4">
+          {quiet ? (
+            <StatusBadge
+              tier={entity.trust_tier}
+              quiet
+              // White here: the soft grey is lost on this grey panel.
+              className={entity.trust_tier === 'certified' ? undefined : 'bg-white'}
+            />
+          ) : (
+            <TrustTierLabel tier={entity.trust_tier} />
+          )}
+        </div>
+      )}
 
       <div className="divide-y divide-charcoal/10 font-body text-[13.5px] text-charcoal">
         <p className="py-2.5">{TIER_DESCRIPTIONS[entity.trust_tier]}</p>

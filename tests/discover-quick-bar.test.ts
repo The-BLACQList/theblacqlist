@@ -242,8 +242,8 @@ describe('call sites', () => {
     for (const file of pages) {
       const src = read(file)
       expect(src, file).toContain('<QuickBar')
-      expect(src, file).toContain('<QuickBarSkeleton tab={tab} />')
-      expect(src, file).toContain('controls={<SortMenu />}')
+      expect(src, file).toContain('<QuickBarSkeleton tab={tab} refresh={refresh} />')
+      expect(src, file).toContain('controls={<SortMenu refresh={refresh} />}')
       expect(src, file).toContain('hideKeys={shown.keys}')
       expect(src, file).toContain('hideAttrs={shown.attrs}')
       expect(src, file).not.toContain('<FacetSidebar')

@@ -13,17 +13,23 @@ interface Props {
   className?: string
   /** Injected so the closed look can be tested. Defaults to now. */
   now?: Date
+  /** Discover refresh (ticket 434): 12px chips. */
+  refresh?: boolean
 }
 
-const chipClass =
-  'inline-flex items-center rounded-full border text-[11px] font-subhead font-semibold px-2 py-0.5'
+const chipBase = 'inline-flex items-center rounded-full border'
 
 /**
  * The one job card (ticket 149): business and place, role title, fact chips,
  * closing date. Used on the board, in search and on the business page. The whole
  * card is one link (the title's stretched link), so there is one tab stop per card.
  */
-export function JobCard({ job, className, now }: Props) {
+export function JobCard({ job, className, now, refresh = false }: Props) {
+  const chipClass = cn(
+    chipBase,
+    refresh ? 'text-xs' : 'text-[11px]',
+    'font-subhead font-semibold px-2 py-0.5'
+  )
   const pay = formatJobPay(job.employmentType, job.salaryMin, job.salaryMax, job.salaryPeriod)
   const kind = job.employmentType
     ? (JOB_EMPLOYMENT_TYPE_META[job.employmentType as JobEmploymentType]?.label ?? null)

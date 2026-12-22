@@ -22,8 +22,8 @@ export function SearchRow({ view, viewHref, ...bar }: SearchRowProps) {
   return (
     <div className="flex items-center gap-3">
       <SearchBar {...bar} />
-      {viewHref && <ViewSwitch current={view} href={viewHref} className="ml-auto shrink-0" />}
-      {viewHref && view === 'list' && <ViewPill to="map" href={viewHref} />}
+      {viewHref && <ViewSwitch current={view} href={viewHref} className="ml-auto shrink-0" refresh={bar.refresh} />}
+      {viewHref && view === 'list' && <ViewPill to="map" href={viewHref} refresh={bar.refresh} />}
     </div>
   )
 }

@@ -131,4 +131,6 @@ export interface MapResultsProps {
    * when every result has a pin.
    */
   offMap?: OffMapCount | null
+  /** Discover refresh (ticket 434): Ink on the selected card, underlined links, weights to 600. */
+  refresh?: boolean
 }

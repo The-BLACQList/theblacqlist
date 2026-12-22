@@ -18,7 +18,7 @@ import {
 import { toLandmarkGeoJSON } from '@/lib/map/landmarks'
 import { MapDrawer } from '@/components/map/MapDrawer'
 import { MapTopBar, mapFacets } from '@/components/map/MapTopBar'
-import { MapControls } from '@/components/map/MapControls'
+import { MapControls, MapPhoneControls } from '@/components/map/MapControls'
 import { MapLegend, type LegendMarks } from '@/components/map/MapLegend'
 import type { PinSpec } from '@/components/map/photoPin'
 import { useIsDesktop } from '@/components/map/useIsDesktop'
@@ -115,15 +115,15 @@ function rememberCamera(m: MlMap) {
   })
 }
 
-export function MapExplore() {
+export function MapExplore({ refresh = false }: { refresh?: boolean }) {
   return (
     <FacetNavContext.Provider value={pushFilters}>
-      <MapExplorer />
+      <MapExplorer refresh={refresh} />
     </FacetNavContext.Provider>
   )
 }
 
-function MapExplorer() {
+function MapExplorer({ refresh }: { refresh: boolean }) {
   const containerRef = useRef<HTMLDivElement>(null)
   /** The map box with the phone bar and sheet over it (useFollowSelection). */
   const mapBoxRef = useRef<HTMLDivElement>(null)
@@ -309,6 +309,7 @@ function MapExplorer() {
     mark: selectedMark,
     enabled: isDesktop,
     onClose: () => setSelectedId(null),
+    refresh,
   })
   useFollowSelection({
     map,
@@ -727,6 +728,7 @@ function MapExplorer() {
     // The address is the search, so the list view opens on the same one.
     discoverHref: listHref(address),
     offMap,
+    refresh,
   }
   const message =
     locateNotice ??
@@ -734,7 +736,11 @@ function MapExplorer() {
     (tilesStalled ? 'Map imagery is taking a while. The list is live.' : null)
 
   return (
-    <div className="flex h-[calc(100dvh_-_3.5rem)] flex-col overflow-hidden md:h-[calc(100dvh_-_4rem)]">
+    <div
+      // Turns on the map's CSS-only refresh rules in app/globals.css (ticket 434).
+      data-discover={refresh ? 'new' : undefined}
+      className="flex h-[calc(100dvh_-_3.5rem)] flex-col overflow-hidden md:h-[calc(100dvh_-_4rem)]"
+    >
       {/* Discover's header in the same spot (ticket 348): one search, two views. */}
       <MapTopBar
         query={searchParams as unknown as URLSearchParams}
@@ -744,6 +750,7 @@ function MapExplorer() {
         placeHit={placeHit}
         onGoToPlace={goToPlace}
         facets={facets}
+        refresh={refresh}
       />
       <div className="relative isolate flex min-h-0 flex-1">
       <MapDrawer {...drawerProps} slot="side" />
@@ -759,6 +766,12 @@ function MapExplorer() {
               onLocate={locate}
             />
           </>
+        ) : refresh ? (
+          <MapPhoneControls
+            onZoomIn={() => mapRef.current?.zoomIn()}
+            onZoomOut={() => mapRef.current?.zoomOut()}
+            onLocate={locate}
+          />
         ) : (
           // Moves the camera to the visitor, like the computer's controls.
           <button
@@ -783,7 +796,7 @@ function MapExplorer() {
         <p role="status" className="sr-only">
           {cueSaid}
         </p>
-        <ViewPill href={listHref(address)} to="list" />
+        <ViewPill href={listHref(address)} to="list" refresh={refresh} />
       </div>
       </div>
     </div>

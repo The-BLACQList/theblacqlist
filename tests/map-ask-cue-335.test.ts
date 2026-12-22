@@ -136,7 +136,7 @@ describe('wiring', () => {
     expect(line).toContain('Cue’s Picks')
     expect(line).toContain('Show All')
     expect(line).toContain('{showingCue && <CuePicksLine')
-    expect(read('components/map/MapBottomSheet.tsx')).toContain('{showingCue && <CuePicksLine')
+    expect(read('components/map/MapBottomSheet.tsx')).toMatch(/\{showingCue && \(\s*<CuePicksLine/)
     expect(read('components/map/MapExplore.tsx')).toContain("onShowAll: () => setParam(CUE_PICKS_KEY, '')")
   })
 

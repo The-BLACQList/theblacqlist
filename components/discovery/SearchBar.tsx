@@ -25,6 +25,8 @@ interface SearchBarProps {
   value?: string
   onValueChange?: (value: string) => void
   onSubmit?: () => void
+  /** Discover refresh (ticket 434): the button at weight 600. */
+  refresh?: boolean
 }
 
 export function SearchBar({
@@ -36,6 +38,7 @@ export function SearchBar({
   value,
   onValueChange,
   onSubmit,
+  refresh = false,
 }: SearchBarProps) {
   const router = useRouter()
   const pathname = usePathname()
@@ -102,7 +105,7 @@ export function SearchBar({
       </div>
       <Button
         type="submit"
-        className="bg-brand-black text-white font-body font-bold rounded-full px-5 min-h-[44px] h-auto hover:bg-charcoal"
+        className={`bg-brand-black text-white font-body ${refresh ? 'font-semibold' : 'font-bold'} rounded-full px-5 min-h-[44px] h-auto hover:bg-charcoal`}
       >
         Search
       </Button>
