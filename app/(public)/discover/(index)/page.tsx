@@ -19,6 +19,9 @@ import { UnderstoodNote } from '@/components/discovery/UnderstoodNote'
 import { SearchAssist } from '@/components/discovery/SearchAssist'
 import { mapHref } from '@/lib/listings/viewHref'
 import { parseCuePicks, withoutCuePicks } from '@/lib/listings/cuePicksParam'
+import { DiscoverPlaceLine } from '@/components/discovery/place/DiscoverPlaceLine'
+import { PlaceBar } from '@/components/discovery/place/PlaceBar'
+import { SharedPointProvider } from '@/components/discovery/place/SharedPoint'
 import { DiscoverTabs } from '@/components/discovery/DiscoverTabs'
 import { TabEmptyState } from '@/components/discovery/TabEmptyState'
 import { CreatorsPointer } from '@/components/discovery/CreatorsPointer'
@@ -39,6 +42,8 @@ import {
   firstSearchValues,
   type DiscoverSearchParams,
 } from '@/lib/listings/discover-params'
+import { discoverForYouOn } from '@/lib/discover/flag'
+import { ALL_BUSINESSES_ID, browsingAll } from '@/lib/discover/place'
 import { createClient } from '@/lib/supabase/server'
 import { isFeatureEnabled } from '@/lib/env'
 
@@ -174,6 +179,13 @@ async function DiscoverContent({
       </div>
 
       <Container className={refresh ? 'pt-3 pb-24 md:pt-4' : 'pt-1 pb-8 md:pt-4'}>
+        {discoverForYouOn() && tab === 'businesses' && browsingAll(params) && (
+          // Where the place line's All Businesses link lands (ticket 441). Out
+          // of sight until the rows above it give it something to head off (443).
+          <h2 id={ALL_BUSINESSES_ID} tabIndex={-1} className="sr-only scroll-mt-4">
+            All Businesses
+          </h2>
+        )}
         {refresh && (
           // Phones have no Quick Bar (ticket 437), so every pick is a chip here.
           <ActiveFilterChips
@@ -244,6 +256,7 @@ async function DiscoverContent({
 
 export default async function DiscoverPage({ searchParams }: DiscoverPageProps) {
   const refresh = isFeatureEnabled('discoverRefresh')
+  const forYou = discoverForYouOn()
   const params = firstSearchValues(await searchParams)
 
   // Old "Open now" links (`?open=now`, `?open_now=true`) land on the canonical
@@ -287,6 +300,13 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
         </Container>
       </div>
 
+      {/* The city, on Businesses for now (ticket 441); 446 adds the other tabs. */}
+      {forYou && tab === 'businesses' && (
+        <Suspense fallback={<PlaceBar />}>
+          <DiscoverPlaceLine jump={browsingAll(params)} />
+        </Suspense>
+      )}
+
       <Suspense
         fallback={
           <>
@@ -305,5 +325,7 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
       </Suspense>
     </div>
   )
-  return refresh ? <TopRowFiltersProvider>{page}</TopRowFiltersProvider> : page
+  if (!refresh) return page
+  const row = <TopRowFiltersProvider>{page}</TopRowFiltersProvider>
+  return forYou ? <SharedPointProvider>{row}</SharedPointProvider> : row
 }

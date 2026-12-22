@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { isFeatureEnabled } from '@/lib/env'
+import { discoverForYouOn } from '@/lib/discover/flag'
 import { PolicyUpdateBanner } from '@/components/legal/PolicyUpdateBanner'
 import { isPolicyUpdateInEffect, livePolicyVersion } from '@/lib/legal/policyUpdate'
 import { PrivacyPolicy } from './PrivacyPolicy'
@@ -20,6 +21,7 @@ export default function PrivacyPage() {
     <PrivacyPolicy
       version={livePolicyVersion()}
       meaningSearch={isFeatureEnabled('semanticSearch')}
+      discoverCity={discoverForYouOn()}
       notice={
         inEffect ? undefined : (
           <PolicyUpdateBanner kind="coming" docName="Privacy Policy" href="/privacy/upcoming" />
