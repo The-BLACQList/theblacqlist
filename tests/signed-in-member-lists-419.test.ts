@@ -5,7 +5,7 @@
 //   * Filled / Thin / Empty for each view (rule 39)
 //   * Claims: status chips with counts, zero hidden; Title Case pills; the
 //     Withdraw button only on waiting claims, named for its page (A5)
-//   * rows are type-led: no image (DR-002)
+//   * rows are type-led with no logo (DR-002); a logo on file shows (448)
 // =============================================================================
 
 import { readFileSync } from 'node:fs'
@@ -19,6 +19,7 @@ vi.mock('@/lib/actions/claims/withdrawClaim', () => ({ withdrawClaimAction: vi.f
 import { ActivityView, placeLine, type MemberPlace } from '@/components/signed-in/member/ActivityView'
 import { ClaimsView, claimsShow, type MemberClaim } from '@/components/signed-in/member/ClaimsView'
 import { RecommendedView } from '@/components/signed-in/member/RecommendedView'
+import { entityLogo } from '@/lib/listings/logo'
 
 const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(el)
 const text = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
@@ -99,6 +100,42 @@ describe('ActivityView', () => {
   })
 })
 
+describe('logos in the rows (448)', () => {
+  const row = (o: { logo_path: string | null; trust_tier: string }) => ({ name: 'Rock Steady Atlanta', ...o })
+  const base = { hasBasis: true, fromInterests: true, nearYou: true }
+
+  it('a claimed page with a logo shows it, decorative, inside the row link', () => {
+    const logo = entityLogo(row({ logo_path: 'logos/rock.png', trust_tier: 'claimed' }))
+    for (const h of [
+      html(createElement(RecommendedView, { ...base, places: [place({ logo }), place({ id: 'p2' })] })),
+      html(createElement(ActivityView, { places: [place({ logo }), place({ id: 'p2' })] })),
+    ]) {
+      expect(count(h, /<img/g)).toBe(1)
+      expect(h).toMatch(/<a [^>]*href="\/atlanta\/rock-steady"[^>]*><span[^>]*><img [^>]*alt=""/)
+      expect(h).toContain('rock.png')
+    }
+  })
+
+  it('no logo, or one stored on an unclaimed page: name only, no empty box', () => {
+    for (const o of [
+      { logo_path: null, trust_tier: 'claimed' },
+      { logo_path: 'logos/seed.png', trust_tier: 'unclaimed' },
+    ]) {
+      const h = html(createElement(RecommendedView, { ...base, places: [place({ logo: entityLogo(row(o)) })] }))
+      expect(h).not.toContain('<img')
+      expect(h).not.toContain('size-14')
+    }
+  })
+
+  it('both pages read logo_path and pass it through entityLogo', () => {
+    for (const f of ['app/account/recommended/page.tsx', 'app/account/activity/page.tsx']) {
+      const src = readFileSync(path.join(process.cwd(), f), 'utf8')
+      expect(src).toMatch(/trust_tier, logo_path,/)
+      expect(src).toContain('logo: entityLogo(l)')
+    }
+  })
+})
+
 describe('RecommendedView', () => {
   const base = { hasBasis: true, fromInterests: true, nearYou: true }
 
@@ -161,7 +198,7 @@ describe('ClaimsView', () => {
     expect(text(h)).toMatch(/Approved 1/)
     expect(text(h)).toMatch(/Rejected 1/)
     // Withdrawn has none, so its chip hides in the new look.
-    expect(h).toMatch(/<li class="look-new:hidden"><a [^>]*href="\/account\/claims\?show=withdrawn"/)
+    expect(h).toMatch(/<li class="contents look-new:hidden"><a [^>]*href="\/account\/claims\?show=withdrawn"/)
     expect(text(h)).not.toMatch(/\(\d+\)/)
   })
 

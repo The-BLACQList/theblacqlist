@@ -7,20 +7,20 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { VerificationDecisionForm } from '@/components/admin/VerificationDecisionForm'
+import { AdminRow } from '@/components/admin/AdminKit'
+import { CELL, DETAIL_TITLE, LINE, NOTE, PANEL, QUIET_TEXT } from '@/components/admin/adminClasses'
+import { queueEyebrow } from '@/components/admin/refresh/QueueShell'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { statusWord } from '@/components/signed-in/kit/StatusPill'
+import { isFeatureEnabled } from '@/lib/env'
 
 export const metadata: Metadata = { title: 'Verify Listing' }
 
-function Row({ label, value }: { label: string; value: string | null | undefined }) {
-  return (
-    <div className="flex gap-4 py-3 border-b border-charcoal/5 last:border-0">
-      <dt className="w-40 shrink-0 font-subhead text-xs text-charcoal-soft uppercase tracking-wide pt-0.5">
-        {label}
-      </dt>
-      <dd className="font-body text-sm text-brand-black">
-        {value ?? <span className="text-charcoal-faint">—</span>}
-      </dd>
-    </div>
-  )
+/** Today's rows here are taller, with caps labels. */
+const ROW_PLAIN = {
+  row: 'flex gap-4 py-3 border-b border-charcoal/5 last:border-0',
+  dt: 'w-40 uppercase tracking-wide',
+  dd: '',
 }
 
 interface Props {
@@ -91,47 +91,55 @@ export default async function VerificationDetailPage({ params }: Props) {
     if (signed.data?.signedUrl) signedDocs.push({ path, url: signed.data.signedUrl })
   }
 
+  const refresh = isFeatureEnabled('signedInRefresh')
+
   return (
     <div className="space-y-6 max-w-2xl">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <Link
-            href="/admin/verification"
-            className="font-subhead text-xs text-charcoal-soft hover:text-brand-black mb-2 inline-block"
-          >
-            ← Back to Verification Queue
-          </Link>
-          <h1 className="font-headline text-2xl text-brand-black">{listing.name}</h1>
-          <div className="flex items-center gap-2 mt-1">
+      <PageHeader
+        title={listing.name}
+        eyebrow={queueEyebrow()}
+        back={{ href: '/admin/verification', label: 'Back to Verification Queue' }}
+        meta={
+          <>
             <AdminStatusBadge status={listing.trust_tier} />
             {listing.verification_status && (
               <AdminStatusBadge status={listing.verification_status} />
             )}
-          </div>
-        </div>
-        <Link
-          href={`/admin/entities/${listing.id}`}
-          className="shrink-0 font-subhead text-xs text-charcoal-soft hover:text-brand-black"
-        >
-          Full Entity →
-        </Link>
-      </div>
+          </>
+        }
+        actions={
+          <Link
+            href={`/admin/entities/${listing.id}`}
+            className="shrink-0 font-subhead text-xs text-charcoal-soft hover:text-brand-black look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:text-sm look-new:font-semibold look-new:text-amber look-new:underline-offset-4 look-new:hover:underline"
+          >
+            {refresh ? 'Open the Full Page Record' : 'Full Entity →'}
+          </Link>
+        }
+        plain={{ back: 'over' }}
+      />
 
       {/* Listing info */}
-      <div className="rounded-xl border border-charcoal/10 bg-white p-6">
-        <h2 className="font-headline text-base text-brand-black mb-4">Listing Details</h2>
+      <div className={`${PANEL} p-6`}>
+        <h2 className={`${DETAIL_TITLE} mb-4`}>Listing Details</h2>
         <dl>
-          <Row label="Status" value={listing.status} />
-          <Row label="Trust Tier" value={listing.trust_tier} />
-          <Row label="Verification" value={listing.verification_status ?? 'Not yet set'} />
-          <Row label="Email" value={details?.email} />
-          <Row label="Phone" value={details?.phone} />
-          <Row label="Website" value={details?.website_url} />
+          <AdminRow plain={ROW_PLAIN} label="Status" value={statusWord(listing.status)} />
+          <AdminRow plain={ROW_PLAIN} label="Trust Tier" value={statusWord(listing.trust_tier)} />
+          <AdminRow
+            plain={ROW_PLAIN}
+            label="Verification"
+            value={
+              listing.verification_status ? statusWord(listing.verification_status) : 'Not Yet Set'
+            }
+          />
+          <AdminRow plain={ROW_PLAIN} label="Email" value={details?.email} />
+          <AdminRow plain={ROW_PLAIN} label="Phone" value={details?.phone} />
+          <AdminRow plain={ROW_PLAIN} label="Website" value={details?.website_url} />
           {listing.verification_notes && (
-            <Row label="Admin Notes" value={listing.verification_notes} />
+            <AdminRow plain={ROW_PLAIN} label="Admin Notes" value={listing.verification_notes} />
           )}
           {listing.verified_at && (
-            <Row
+            <AdminRow
+              plain={ROW_PLAIN}
               label="Verified At"
               value={new Date(listing.verified_at).toLocaleString('en-US', {
                 month: 'short',
@@ -146,17 +154,18 @@ export default async function VerificationDetailPage({ params }: Props) {
       </div>
 
       {/* Verification documents */}
-      <div className="rounded-xl border border-charcoal/10 bg-white p-6">
-        <h2 className="font-headline text-base text-brand-black mb-4">
+      <div className={`${PANEL} p-6`}>
+        <h2 className={`${DETAIL_TITLE} mb-4`}>
           Verification Documents
           {docPaths.length > 0 && (
-            <span className="ml-2 font-subhead text-xs text-charcoal-soft font-normal">
-              {docPaths.length} file{docPaths.length !== 1 ? 's' : ''}
+            <span className="ml-2 font-subhead text-xs text-charcoal-soft font-normal look-new:text-sm look-new:text-charcoal">
+              {docPaths.length} {refresh ? 'File' : 'file'}
+              {docPaths.length !== 1 ? 's' : ''}
             </span>
           )}
         </h2>
         {signedDocs.length === 0 ? (
-          <p className="font-body text-sm text-charcoal-soft">No documents uploaded yet.</p>
+          <p className={LINE}>No documents uploaded yet.</p>
         ) : (
           <ul className="space-y-2">
             {signedDocs.map(({ path, url }) => {
@@ -172,16 +181,17 @@ export default async function VerificationDetailPage({ params }: Props) {
                   ) : (
                     <ImageIcon className="size-4 shrink-0 text-charcoal-faint" aria-hidden="true" />
                   )}
-                  <span className="flex-1 min-w-0 font-mono text-xs text-charcoal-soft truncate">
+                  <span className="flex-1 min-w-0 font-mono text-xs text-charcoal-soft truncate look-new:overflow-visible look-new:whitespace-normal look-new:break-all look-new:text-sm look-new:text-charcoal">
                     {filename}
                   </span>
                   <a
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="shrink-0 font-subhead text-xs font-semibold text-amber hover:text-light-gold"
+                    aria-label={refresh ? `View ${filename}` : undefined}
+                    className={`shrink-0 ${CELL.link}`}
                   >
-                    View →
+                    {refresh ? 'View' : 'View →'}
                   </a>
                 </li>
               )
@@ -192,9 +202,9 @@ export default async function VerificationDetailPage({ params }: Props) {
 
       {/* Description */}
       {details?.description && (
-        <div className="rounded-xl border border-charcoal/10 bg-white p-6">
-          <h2 className="font-headline text-base text-brand-black mb-3">Description</h2>
-          <p className="font-body text-sm text-charcoal-soft leading-relaxed">
+        <div className={`${PANEL} p-6`}>
+          <h2 className={`${DETAIL_TITLE} mb-3`}>Description</h2>
+          <p className="font-body text-sm text-charcoal-soft leading-relaxed look-new:text-base look-new:text-ink">
             {details.description}
           </p>
         </div>
@@ -202,9 +212,9 @@ export default async function VerificationDetailPage({ params }: Props) {
 
       {/* Decision form — only show if there's an open queue item */}
       {queueItem ? (
-        <div className="rounded-xl border border-charcoal/10 bg-white p-6">
-          <h2 className="font-headline text-base text-brand-black mb-1">Verification Decision</h2>
-          <p className="font-body text-xs text-charcoal-soft mb-4">
+        <div className={`${PANEL} p-6`}>
+          <h2 className={`${DETAIL_TITLE} mb-1`}>Verification Decision</h2>
+          <p className={`${NOTE} mb-4`}>
             Requested{' '}
             {new Date(queueItem.created_at).toLocaleDateString('en-US', {
               month: 'short',
@@ -215,9 +225,11 @@ export default async function VerificationDetailPage({ params }: Props) {
           <VerificationDecisionForm listingId={listing.id} />
         </div>
       ) : (
-        <div className="rounded-xl border border-charcoal/10 bg-white px-6 py-8 text-center">
-          <p className="font-subhead text-sm text-charcoal-soft">
-            No pending verification request for this listing.
+        <div className={`${PANEL} px-6 py-8 text-center`}>
+          <p className={QUIET_TEXT}>
+            {refresh
+              ? 'No verification request is waiting for this Page.'
+              : 'No pending verification request for this listing.'}
           </p>
         </div>
       )}

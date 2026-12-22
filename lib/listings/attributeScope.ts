@@ -108,6 +108,49 @@ export function discoverGroups<G extends { slug: string; values: readonly { slug
   )
 }
 
+/**
+ * The Cuisine group when Discover should lead with it (ticket 460): Food &
+ * Dining, one of its kinds, or the Restaurants collection. Null elsewhere, and
+ * null when the group is missing or empty. A cuisine picked with no food
+ * category keeps its plain section in All Filters (discoverGroups).
+ */
+export function leadCuisineGroup<G extends { slug: string; values: readonly { slug: string }[] }>(
+  groups: readonly G[],
+  where: { categorySlug: string | null; type: string | null; categories: readonly CategoryRef[] }
+): G | null {
+  const group = groups.find((g) => g.slug === 'cuisine')
+  if (!group || group.values.length === 0) return null
+  const top = where.categorySlug ? topCategorySlug(where.categories, { slug: where.categorySlug }) : null
+  // A picked category says more than the collection: Beauty inside an old
+  // Restaurants link is Beauty.
+  const type = where.categorySlug ? null : where.type
+  return groupFitsCategory(group.slug, { topCategorySlug: top, type }) ? group : null
+}
+
+/**
+ * The picked attribute values to keep when the category changes (ticket 460).
+ * Moving to a category a scoped group does not fit drops that group's picks:
+ * Caribbean left on under Beauty would empty the list. Clearing the category
+ * keeps them, since Caribbean across the whole directory still means something.
+ */
+export function attrsForCategory(
+  selectedAttrSlugs: readonly string[],
+  nextCategorySlug: string,
+  where: {
+    groups: readonly { slug: string; values: readonly { slug: string }[] }[]
+    categories: readonly CategoryRef[]
+  }
+): string[] {
+  if (!nextCategorySlug) return [...selectedAttrSlugs]
+  const top = topCategorySlug(where.categories, { slug: nextCategorySlug })
+  const dropped = new Set(
+    where.groups
+      .filter((g) => !groupFitsCategory(g.slug, { topCategorySlug: top }))
+      .flatMap((g) => g.values.map((v) => v.slug))
+  )
+  return selectedAttrSlugs.filter((s) => !dropped.has(s))
+}
+
 /** The groups an owner can edit on a page in this category, or of this type. */
 export function listingGroups<G extends { slug: string }>(
   groups: readonly G[],

@@ -358,6 +358,7 @@ describe('RLS on the community-aggregate tables', () => {
 
 describe('opted-out spend never enters the flow graph', () => {
   const WRITER = 'lib/spend/applyReceiptReview.ts'
+  const UNDO = 'lib/spend/reverseReceiptReview.ts'
   const GRAPH_TABLES = ['flow_nodes', 'flow_edges'] as const
   const MUTATIONS = ['.insert(', '.update(', '.upsert(', '.delete('] as const
 
@@ -396,10 +397,20 @@ describe('opted-out spend never enters the flow graph', () => {
     return [...found].sort()
   }
 
-  it('applyReceiptReview.ts is the only writer to flow_nodes and flow_edges', () => {
-    // The whole design rests on this. A second writer would need its own guard,
+  it('only the review and its undo write to flow_nodes and flow_edges', () => {
+    // The whole design rests on this. Another writer would need its own guard,
     // and nothing else in the suite would notice it was missing.
-    expect(graphWriters()).toEqual([WRITER])
+    expect(graphWriters()).toEqual([WRITER, UNDO])
+  })
+
+  it('the undo skips opted-out spend before it touches a total', () => {
+    const src = readFileSync(path.resolve(process.cwd(), UNDO), 'utf8')
+    const loop = src.slice(src.indexOf('for (const event of events'))
+    const guard = loop.indexOf('if (!event.listing_id || event.aggregate_opt_out) continue')
+    expect(guard, 'the undo no longer skips opted-out spend').toBeGreaterThan(-1)
+    expect(loop.indexOf('takeOff(')).toBeGreaterThan(guard)
+    // The last-purchase time it puts back must not come from opted-out spend.
+    expect(loop).toMatch(/\.from\('spend_events'\)[\s\S]{0,200}\.eq\('aggregate_opt_out', false\)/)
   })
 
   it('the guard around the flow-graph writes tests aggregate_opt_out', () => {

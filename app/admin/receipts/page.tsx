@@ -14,7 +14,11 @@ import {
   parseAdminReceiptTab,
   type AdminReceiptTab,
 } from '@/lib/admin/receiptReviewResult'
+import { ReceiptsNew } from '@/components/admin/refresh/ReceiptsNew'
+import { AdminEmpty, AdminReviewCard, AdminTabs } from '@/components/admin/AdminKit'
 import { ReceiptStatusBadge } from '@/components/spend/ReceiptStatusBadge'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { StatusPill } from '@/components/signed-in/kit/StatusPill'
 import { ReceiptImageButton } from '@/components/spend/ReceiptImageButton'
 import {
   FIX_REASON_MAX_LENGTH,
@@ -26,6 +30,8 @@ import { UNLISTED_WAIT_DAYS, addListingHref, unlistedWait } from '@/lib/spend/un
 import { isFeatureEnabled } from '@/lib/env'
 
 export const metadata: Metadata = { title: 'Receipts — Admin' }
+// Ticket 428: a decision email waits 30 seconds for an Undo, after the answer.
+export const maxDuration = 60
 
 // Ticket 183: businesses verify their own receipts. The default tab is what
 // still needs an admin: an unclaimed business, or one the owner hasn't checked
@@ -51,10 +57,21 @@ function formatDate(iso: string) {
   })
 }
 
+/** The shopper's badge today, the four-kind pill in the new look. */
+function ReceiptPill({ status }: { status: string }) {
+  return isFeatureEnabled('signedInRefresh') ? (
+    <StatusPill status={status} kind={status === 'pending_review' ? 'waiting' : undefined} />
+  ) : (
+    <ReceiptStatusBadge status={status} />
+  )
+}
+
 export default async function AdminReceiptsPage({ searchParams }: Props) {
   await requireAdmin()
   const { status: statusParam, result: resultParam } = await searchParams
   const activeFilter: StatusFilter = parseAdminReceiptTab(statusParam)
+  if (isFeatureEnabled('signedInRefresh')) return <ReceiptsNew tab={activeFilter} />
+
   // Ticket 293: the line after Approve or Reject (fixed codes only).
   const result = parseAdminReceiptResult(resultParam)
 
@@ -116,40 +133,44 @@ export default async function AdminReceiptsPage({ searchParams }: Props) {
     { label: 'All', value: 'all' },
   ]
 
-  const tabCls = (v: StatusFilter) =>
-    v === activeFilter
-      ? 'font-subhead text-sm font-semibold text-brand-black border-b-2 border-amber-gold pb-2'
-      : 'font-subhead text-sm text-charcoal-soft hover:text-brand-black pb-2 transition-colors'
+  const tabHref = (v: StatusFilter) => `/admin/receipts${v === 'needs_admin' ? '' : `?status=${v}`}`
+  const emptyLine =
+    activeFilter === 'needs_admin'
+      ? 'Nothing needs an admin right now.'
+      : activeFilter === 'waiting'
+        ? 'No receipts are waiting for a business to join.'
+        : `No ${activeFilter === 'all' ? '' : activeFilter.replace('_', ' ')} receipts found.`
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="font-headline text-2xl text-brand-black">Receipts</h1>
-          <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-            {activeFilter === 'waiting'
-              ? `These businesses aren't on The BLACQList, so the receipts can't be counted. Each waits up to ${UNLISTED_WAIT_DAYS} days for the shopper to link it to a listed business.`
-              : ownerReview
-                ? `Businesses verify their own receipts. This tab shows the ones that need you: an unclaimed business, or waiting more than ${ADMIN_FALLBACK_DAYS} days.`
-                : 'Review community receipt submissions'}
-          </p>
-        </div>
-        {/* Ticket 168: businesses on receipts that aren't listings yet. */}
-        <Link
-          href="/admin/receipts/unlisted"
-          className="inline-flex items-center min-h-11 font-subhead text-sm font-semibold text-amber-700 underline underline-offset-2 hover:text-brand-black"
-        >
-          Not on the List
-        </Link>
-      </div>
+      {/* Ticket 168: businesses on receipts that aren't listings yet. */}
+      <PageHeader
+        title="Receipts"
+        sub={
+          activeFilter === 'waiting'
+            ? `These businesses aren't on The BLACQList, so the receipts can't be counted. Each waits up to ${UNLISTED_WAIT_DAYS} days for the shopper to link it to a listed business.`
+            : ownerReview
+              ? `Businesses verify their own receipts. This tab shows the ones that need you: an unclaimed business, or waiting more than ${ADMIN_FALLBACK_DAYS} days.`
+              : 'Review community receipt submissions'
+        }
+        plain={{ wrap: 'flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between' }}
+        actions={
+          <Link
+            href="/admin/receipts/unlisted"
+            className="inline-flex items-center min-h-11 font-subhead text-sm font-semibold text-amber-700 underline underline-offset-2 hover:text-brand-black look-new:text-amber look-new:no-underline look-new:underline-offset-4 look-new:hover:text-amber look-new:hover:underline"
+          >
+            Not on the List
+          </Link>
+        }
+      />
 
       {result && (
         <p
           role="status"
-          className={`rounded-xl border px-4 py-3 font-subhead text-sm ${
+          className={`rounded-xl border px-4 py-3 font-subhead text-sm look-new:p-4 look-new:text-base look-new:text-ink ${
             isResultOk(result)
-              ? 'border-amber-gold/40 bg-amber-gold/10 text-brand-black'
-              : 'border-red-200 bg-red-50 text-red-800'
+              ? 'border-amber-gold/40 bg-amber-gold/10 text-brand-black look-new:border-[#E7E6EB] look-new:bg-[#ECEBEF]'
+              : 'border-red-200 bg-red-50 text-red-800 look-new:border-2 look-new:border-[#9E2A2A] look-new:bg-white'
           }`}
         >
           {ADMIN_RECEIPT_RESULTS[result]}
@@ -157,123 +178,55 @@ export default async function AdminReceiptsPage({ searchParams }: Props) {
       )}
 
       {/* Status filter tabs */}
-      <div className="flex gap-6 border-b border-charcoal/10">
-        {tabs.map((tab) => (
-          <Link
-            key={tab.value}
-            href={`/admin/receipts${tab.value === 'needs_admin' ? '' : `?status=${tab.value}`}`}
-            className={tabCls(tab.value)}
-          >
-            {tab.label}
-          </Link>
-        ))}
-      </div>
+      <AdminTabs
+        label="Receipt Status"
+        current={tabHref(activeFilter)}
+        tabs={tabs.map(({ label, value }) => ({ label, href: tabHref(value) }))}
+        plain={{
+          list: 'flex gap-6 border-b border-charcoal/10',
+          tab: 'pb-2 font-subhead text-sm',
+          on: 'border-b-2 border-amber-gold font-semibold text-brand-black',
+          off: 'text-charcoal-soft hover:text-brand-black',
+        }}
+      />
 
       {receiptList.length === 0 ? (
-        <div className="rounded-xl border border-charcoal/10 bg-white px-6 py-12 text-center">
-          <p className="font-subhead text-sm font-semibold text-brand-black">No receipts</p>
-          <p className="font-body text-xs text-charcoal-soft mt-1">
-            {activeFilter === 'needs_admin'
-              ? 'Nothing needs an admin right now.'
-              : activeFilter === 'waiting'
-                ? 'No receipts are waiting for a business to join.'
-                : `No ${activeFilter === 'all' ? '' : activeFilter.replace('_', ' ')} receipts found.`}
-          </p>
-        </div>
+        <AdminEmpty
+          title="No Receipts"
+          plain={emptyLine}
+          body={
+            activeFilter === 'needs_admin' || activeFilter === 'waiting' ? emptyLine : undefined
+          }
+          plainTitle="No Receipts"
+          plainBody="font-body text-xs text-charcoal-soft mt-1"
+        />
       ) : (
-        <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden">
-          <div className="divide-y divide-charcoal/5">
-            {receiptList.map((receipt) => {
-              const listing = receipt.listings as {
-                name: string
-                slug: string
-                owner_user_id: string | null
-              } | null
-              const businessLabel = listing?.name ?? receipt.raw_business_name ?? 'Unknown business'
-              const wait = unlistedWait(receipt, now)
+        <ul className="rounded-xl border border-charcoal/10 bg-white overflow-hidden divide-y divide-charcoal/5 look-new:m-0 look-new:flex look-new:list-none look-new:flex-col look-new:gap-3 look-new:divide-y-0 look-new:overflow-visible look-new:rounded-none look-new:border-0 look-new:bg-transparent look-new:p-0">
+          {receiptList.map((receipt) => {
+            const listing = receipt.listings as {
+              name: string
+              slug: string
+              owner_user_id: string | null
+            } | null
+            const businessLabel = listing?.name ?? receipt.raw_business_name ?? 'Unknown business'
+            const wait = unlistedWait(receipt, now)
 
-              return (
-                <div key={receipt.id} className="p-5 space-y-3">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <p className="font-subhead text-sm font-semibold text-brand-black truncate">
-                          {businessLabel}
-                        </p>
-                        {/* businessLabel falls back to the typed-in name, so a
-                            matched and an unmatched receipt look identical
-                            above. An unmatched one contributes nothing to the
-                            community breakdowns — say so before approval, not
-                            after. */}
-                        {!listing && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full font-subhead text-xs font-semibold bg-charcoal/5 text-charcoal-soft shrink-0">
-                            {wait === 'stopped'
-                              ? `Stopped waiting after ${UNLISTED_WAIT_DAYS} days`
-                              : 'Not on The BLACQList'}
-                          </span>
-                        )}
-                        {listing && !listing.owner_user_id && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full font-subhead text-xs font-semibold bg-charcoal/5 text-charcoal-soft shrink-0">
-                            Unclaimed business
-                          </span>
-                        )}
-                        {receipt.verified_by_role === 'owner' && (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full font-subhead text-xs font-semibold bg-amber-gold/15 text-amber-700 shrink-0">
-                            Reviewed by the business
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3 mt-1">
-                        <span className="font-subhead text-xs text-charcoal-soft">
-                          {formatDollars(receipt.amount_cents)}
-                        </span>
-                        <span aria-hidden="true" className="text-charcoal/20">
-                          ·
-                        </span>
-                        <span className="font-subhead text-xs text-charcoal-soft">
-                          {receipt.purchase_date}
-                        </span>
-                        <span aria-hidden="true" className="text-charcoal/20">
-                          ·
-                        </span>
-                        <span className="font-body text-xs text-charcoal-faint">
-                          Submitted {formatDate(receipt.created_at)}
-                        </span>
-                      </div>
-                      {receipt.notes && (
-                        <p className="font-body text-xs text-charcoal-soft mt-1.5 italic">
-                          &ldquo;{receipt.notes}&rdquo;
-                        </p>
-                      )}
-                      {receipt.rejection_reason && (
-                        <p className="font-body text-xs text-red-600 mt-1.5">
-                          Rejection reason: {receipt.rejection_reason}
-                        </p>
-                      )}
-                      {receipt.file_path && (
-                        <div className="mt-2">
-                          <ReceiptImageButton
-                            receiptId={receipt.id}
-                            filePath={receipt.file_path}
-                            businessLabel={businessLabel}
-                          />
-                        </div>
-                      )}
-                    </div>
-                    <ReceiptStatusBadge status={receipt.status} />
-                  </div>
-
-                  {receipt.status === 'pending_review' && (
+            return (
+              <AdminReviewCard
+                key={receipt.id}
+                plain={{ card: 'p-5 space-y-3', lead: 'block' }}
+                actions={
+                  receipt.status === 'pending_review' && (
                     <div className="flex flex-wrap items-center gap-3 pt-1">
                       {/* Only listed businesses count: no Approve without a listing. */}
                       {!listing ? (
-                        <p className="font-body text-xs text-charcoal-soft basis-full">
+                        <p className="font-body text-xs text-charcoal-soft basis-full look-new:text-sm look-new:text-charcoal">
                           Can&apos;t be counted until it&apos;s linked to a business on The
                           BLACQList.{' '}
                           {receipt.raw_business_name && (
                             <Link
                               href={addListingHref(receipt.raw_business_name)}
-                              className="font-semibold text-amber-700 underline underline-offset-2 hover:text-brand-black"
+                              className="font-semibold text-amber-700 underline underline-offset-2 hover:text-brand-black look-new:text-amber"
                             >
                               Add {receipt.raw_business_name} as a Listing
                             </Link>
@@ -336,12 +289,81 @@ export default async function AdminReceiptsPage({ searchParams }: Props) {
                         </button>
                       </form>
                     </div>
-                  )}
+                  )
+                }
+              >
+                <div className="flex items-start justify-between gap-4 look-new:flex-wrap look-new:gap-3">
+                  <div className="flex-1 min-w-0 look-new:basis-[min(100%,260px)]">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-subhead text-sm font-semibold text-brand-black truncate look-new:whitespace-normal look-new:text-base look-new:text-ink">
+                        {businessLabel}
+                      </p>
+                      {/* businessLabel falls back to the typed-in name, so a
+                            matched and an unmatched receipt look identical
+                            above. An unmatched one contributes nothing to the
+                            community breakdowns — say so before approval, not
+                            after. */}
+                      {!listing && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full font-subhead text-xs font-semibold bg-charcoal/5 text-charcoal-soft shrink-0 look-new:min-h-[26px] look-new:bg-[#ECEBEF] look-new:px-2.5 look-new:text-[13px] look-new:font-medium look-new:text-ink">
+                          {wait === 'stopped'
+                            ? `Stopped waiting after ${UNLISTED_WAIT_DAYS} days`
+                            : 'Not on The BLACQList'}
+                        </span>
+                      )}
+                      {listing && !listing.owner_user_id && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full font-subhead text-xs font-semibold bg-charcoal/5 text-charcoal-soft shrink-0 look-new:min-h-[26px] look-new:bg-[#ECEBEF] look-new:px-2.5 look-new:text-[13px] look-new:font-medium look-new:text-ink">
+                          Unclaimed business
+                        </span>
+                      )}
+                      {receipt.verified_by_role === 'owner' && (
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full font-subhead text-xs font-semibold bg-amber-gold/15 text-amber-700 shrink-0 look-new:min-h-[26px] look-new:bg-[#ECEBEF] look-new:px-2.5 look-new:text-[13px] look-new:font-medium look-new:text-ink">
+                          Reviewed by the business
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-3 mt-1 look-new:flex-wrap look-new:gap-x-2">
+                      <span className="font-subhead text-xs text-charcoal-soft look-new:text-sm look-new:text-charcoal">
+                        {formatDollars(receipt.amount_cents)}
+                      </span>
+                      <span aria-hidden="true" className="text-charcoal/20">
+                        ·
+                      </span>
+                      <span className="font-subhead text-xs text-charcoal-soft look-new:text-sm look-new:text-charcoal">
+                        {receipt.purchase_date}
+                      </span>
+                      <span aria-hidden="true" className="text-charcoal/20">
+                        ·
+                      </span>
+                      <span className="font-body text-xs text-charcoal-faint look-new:text-sm look-new:text-charcoal">
+                        Submitted {formatDate(receipt.created_at)}
+                      </span>
+                    </div>
+                    {receipt.notes && (
+                      <p className="font-body text-xs text-charcoal-soft mt-1.5 italic look-new:text-base look-new:not-italic look-new:text-ink">
+                        &ldquo;{receipt.notes}&rdquo;
+                      </p>
+                    )}
+                    {receipt.rejection_reason && (
+                      <p className="font-body text-xs text-red-600 mt-1.5 look-new:text-base look-new:text-ink">
+                        Rejection reason: {receipt.rejection_reason}
+                      </p>
+                    )}
+                    {receipt.file_path && (
+                      <div className="mt-2">
+                        <ReceiptImageButton
+                          receiptId={receipt.id}
+                          filePath={receipt.file_path}
+                          businessLabel={businessLabel}
+                        />
+                      </div>
+                    )}
+                  </div>
+                  <ReceiptPill status={receipt.status} />
                 </div>
-              )
-            })}
-          </div>
-        </div>
+              </AdminReviewCard>
+            )
+          })}
+        </ul>
       )}
     </div>
   )
