@@ -25,8 +25,7 @@ const PLAIN_BACK = {
 
 /**
  * Ticket 417: the page header (M1 Quiet Header, Admin C). The plain classes are
- * today's admin header (an h1 at text-2xl, a 14px line under it), so a page
- * can move onto it with no change while FEATURE_SIGNED_IN_REFRESH is off. The
+ * today's admin header (an h1 at text-2xl, a 14px line under it). The
  * look-new: classes are the canon: an Inter 600 13px eyebrow, a Jost 500 h1 at
  * 32/40, a body-size line in Charcoal, and the page's one Primary on the right.
  *

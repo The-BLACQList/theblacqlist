@@ -21,7 +21,7 @@ import { supportShareHref } from '@/lib/share/supportCard'
 import { BTN_PRIMARY, BTN_SECONDARY, PAGE, TEXT_LINK, shortDate } from './look'
 import { ThinNote } from './ThinNote'
 
-/** One receipt, as the page already maps it for ReceiptListRow. */
+/** One receipt, as the page maps it. */
 export interface MemberReceipt {
   id: string
   businessName: string
@@ -72,8 +72,7 @@ function receiptDay(day: string, now: Date): string {
 }
 
 /**
- * Ticket 419: My Receipts on the List template. Shown only while
- * FEATURE_SIGNED_IN_REFRESH is on; the page keeps today's markup otherwise.
+ * Ticket 419: My Receipts on the List template.
  * Every row keeps today's actions (Fix and Resend, View Receipt, the
  * Collective line, See It Counted, Share, Edit) and today's lines. No summary
  * card: on the board only Insights has one.

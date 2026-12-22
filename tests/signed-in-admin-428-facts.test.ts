@@ -21,8 +21,6 @@ import {
 import {
   queueCounts,
   queueEyebrow,
-  QueueRows,
-  QueueTabs,
   ReviewLink,
 } from '@/components/admin/refresh/QueueShell'
 import {
@@ -177,25 +175,12 @@ describe('what a receipt row says', () => {
   })
 })
 
-describe('the parts both looks share', () => {
+describe('the parts every queue shares', () => {
   const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(el)
   const count = vi.fn(async () => ({ count: 3 }))
   beforeEach(() => count.mockClear())
 
-  it('flag off: no counts asked for, no eyebrow, no keys, today’s link', async () => {
-    vi.stubEnv('FEATURE_SIGNED_IN_REFRESH', 'false')
-    expect(await queueCounts(['pending'], count)).toEqual({})
-    expect(count).not.toHaveBeenCalled()
-    expect(queueEyebrow()).toBeUndefined()
-    expect(html(createElement(QueueTabs, { hints: [] } as never, 'Tabs'))).toBe('Tabs')
-    expect(html(createElement(QueueRows, null, 'Rows'))).toBe('Rows')
-    const link = html(createElement(ReviewLink, { href: '/x', item: 'Golden Krust' }))
-    expect(link).toContain('Review →')
-    expect(link).not.toContain('aria-label')
-  })
-
-  it('flag on: counts per tab, and a link that names its row', async () => {
-    vi.stubEnv('FEATURE_SIGNED_IN_REFRESH', 'true')
+  it('counts per tab, and a link that names its row', async () => {
     expect(await queueCounts(['pending', 'done'], count)).toEqual({ pending: 3, done: 3 })
     expect(queueEyebrow()).toBe('Admin · To Review')
     const link = html(createElement(ReviewLink, { href: '/x', item: 'Golden Krust' }))

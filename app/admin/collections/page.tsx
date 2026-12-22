@@ -58,7 +58,6 @@ export default async function AdminCollectionsPage() {
           title="No Collections Yet"
           plainTitle="No Collections Yet"
           plainBody="font-body text-sm text-charcoal-soft mb-4"
-          plain="Create your first collection to curate listings for the public site."
           body="Create your first collection to curate listings for the public site."
           actions={
             <Link

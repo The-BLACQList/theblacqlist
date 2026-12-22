@@ -20,7 +20,7 @@ export const DEFAULT_HINT =
 
 /**
  * The inbox open/closed switch for one page. Saves as soon as it is flipped and
- * flips back with a message if the save fails (same as ReceiptEmailsSection).
+ * flips back with a message if the save fails.
  * Used in Messages → Inbox settings (one per page) and in the edit page's
  * main-button section.
  */

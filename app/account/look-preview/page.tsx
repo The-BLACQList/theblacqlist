@@ -154,8 +154,8 @@ export default function LookPreviewPage() {
         </article>
       </section>
 
-      {/* Ticket 417: the signed-in kit, only while FEATURE_SIGNED_IN_REFRESH is on. */}
-      {isFeatureEnabled('signedInRefresh') && <KitGallery />}
+      {/* Ticket 417: the signed-in kit. */}
+      <KitGallery />
     </div>
   )
 }

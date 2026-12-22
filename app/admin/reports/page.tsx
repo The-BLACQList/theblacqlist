@@ -229,7 +229,6 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
         {!items || items.length === 0 ? (
           <AdminEmpty
             title={`No ${statusLabel} Reports`}
-            plain={`No ${status} ${type !== 'all' ? type.replace('_', ' ') : ''} reports found.`}
           />
         ) : (
           <AdminTable

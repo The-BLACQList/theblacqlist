@@ -155,9 +155,9 @@ describe('PageToDoList', () => {
 
 describe('Business Home', () => {
   const src = readFileSync(path.join(process.cwd(), 'app/dashboard/page.tsx'), 'utf8')
-  it('shows the linked list behind FEATURE_ACCOUNT_REFRESH, the old card otherwise', () => {
+  it('shows the linked list behind FEATURE_ACCOUNT_REFRESH, the checklist card otherwise', () => {
     expect(src).toContain("isFeatureEnabled('accountRefresh')")
     expect(src).toMatch(/todos \? \(\s*<PageToDoList/)
-    expect(src).toContain('<FinishYourPage pageId={listing.id} items={checklist} />')
+    expect(src).toContain('<OwnerFinish pageId={listing.id} items={checklist} />')
   })
 })

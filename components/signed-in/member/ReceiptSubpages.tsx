@@ -14,8 +14,7 @@ import { BTN_PRIMARY, TEXT_LINK } from './look'
 /**
  * Ticket 419: the receipt subpages (Add, Edit, Counted, Share) in the light
  * treatment: the My Account eyebrow, a way back to the list, a Jost h1, and
- * today's form or content inside. Shown only while FEATURE_SIGNED_IN_REFRESH
- * is on; each page keeps today's markup otherwise.
+ * today's form or content inside.
  */
 
 const BACK = { href: '/account/receipts', label: 'Back to Receipts' }
@@ -57,7 +56,7 @@ export function ReceiptFormView({
   )
 }
 
-/** The counted screen (ticket 166) in the new look: the ring, the amount, the way on. */
+/** The counted screen (ticket 166): the ring, the amount, the way on. */
 export function ReceiptCountedView({
   amountCents,
   businessName,
@@ -140,7 +139,7 @@ export function ReceiptCountedView({
   )
 }
 
-/** The support post (ticket 183) in the new look. Today's studio is the content. */
+/** The support post (ticket 183). The studio is the content. */
 export function ReceiptShareView({
   heading,
   sub,

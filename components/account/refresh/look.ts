@@ -65,8 +65,8 @@ export function photoAlt({
 /* ---------------------------------------------------------------------------
  * Ticket 417 (Signed-In Refresh, plan 2026-12-20): the canon tokens, so the
  * signed-in kit (components/signed-in/kit) and the pages after it stop
- * writing hex values and sizes inline. These are the NEW look. Kit parts that
- * also have today's look carry these values behind look-new: (app/globals.css).
+ * writing hex values and sizes inline. Kit parts that
+ * still have the older classes carry these values behind look-new: (app/globals.css).
  * ------------------------------------------------------------------------- */
 
 /**

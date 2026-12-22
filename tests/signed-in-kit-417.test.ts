@@ -1,9 +1,8 @@
 // =============================================================================
-// Ticket 417 (Signed-In Refresh): the look kit and the flag.
-//   * FEATURE_SIGNED_IN_REFRESH takes the default: on in Preview, off in Production
+// Ticket 417 (Signed-In Refresh): the look kit.
 //   * the look-new variant and the 600 cap on b and strong are in globals.css
 //   * each kit part keeps today's classes and adds look-new: ones
-//   * the gallery shows in Preview and stays off Production's look preview
+//   * the gallery sits on the look preview page
 //   * guard: no gold on light, nothing under 12px, no 15px, no brand-black in
 //     the new look, in components/signed-in
 // =============================================================================
@@ -30,45 +29,19 @@ import { tickToast, ToastRegion, TOAST_SECONDS } from '@/components/signed-in/ki
 
 const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(el)
 
-describe('FEATURE_SIGNED_IN_REFRESH', () => {
+describe('the kit gallery', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.resetModules()
   })
 
-  it('is on in a bare Preview and off in a bare Production', async () => {
-    vi.stubEnv('VERCEL_ENV', 'preview')
-    vi.resetModules()
-    expect((await import('@/lib/env')).isFeatureEnabled('signedInRefresh')).toBe(true)
-    vi.stubEnv('VERCEL_ENV', 'production')
-    vi.resetModules()
-    expect((await import('@/lib/env')).isFeatureEnabled('signedInRefresh')).toBe(false)
-  })
-
-  it('turns on in Production only when set', async () => {
-    vi.stubEnv('VERCEL_ENV', 'production')
-    vi.stubEnv('FEATURE_SIGNED_IN_REFRESH', 'true')
-    vi.resetModules()
-    expect((await import('@/lib/env')).isFeatureEnabled('signedInRefresh')).toBe(true)
-  })
-
-  it('shows the kit gallery in Preview, and not on Production’s look preview', async () => {
-    vi.stubEnv('VERCEL_ENV', 'production')
-    vi.stubEnv('FEATURE_ACCOUNT_REFRESH', 'true')
-    vi.resetModules()
-    const Prod = (await import('@/app/account/look-preview/page')).default
-    const prod = renderToStaticMarkup(Prod())
-    expect(prod).toContain('data-testid="look-preview"')
-    expect(prod).not.toContain('data-testid="kit-gallery"')
-
-    vi.unstubAllEnvs()
+  it('sits on the look preview page', async () => {
     vi.stubEnv('VERCEL_ENV', 'preview')
     vi.resetModules()
     const Preview = (await import('@/app/account/look-preview/page')).default
     const out = renderToStaticMarkup(Preview())
     expect(out).toContain('data-testid="kit-gallery"')
     expect(out).toContain('data-look="new"')
-    expect(out).toContain('aria-pressed="true"')
   })
 })
 

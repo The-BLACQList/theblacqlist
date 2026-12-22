@@ -52,7 +52,6 @@ export default async function AdminBlacqlightPage() {
           title="No Articles Yet"
           plainTitle="No Articles Yet"
           plainBody="font-body text-sm text-charcoal-soft mb-4"
-          plain="Write your first BLACQLight story."
           body="Write your first BLACQLight story."
           actions={
             <Link

@@ -27,14 +27,22 @@ const h = vi.hoisted(() => {
     rows: [] as Record<string, unknown>[],
     profiles: [] as { id: string; display_name: string | null }[],
   }
-  return { approve, reject, sendCounted, sendNeedsFix, audit, loadForOwner, state }
+  const sendUnlessUndone = vi.fn(
+    async (_c: unknown, _d: Record<string, unknown>, send: () => Promise<unknown>) => {
+      await send()
+    }
+  )
+  return { approve, reject, sendCounted, sendNeedsFix, audit, loadForOwner, sendUnlessUndone, state }
 })
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+// The email waits for Undo inside after(). The wait and the check that the
+// decision still stands are tested in signed-in-admin-428; here it runs at once.
+vi.mock('next/server', () => ({ after: (run: () => unknown) => void run() }))
+vi.mock('@/lib/admin/undoEmail', () => ({ sendUnlessUndone: h.sendUnlessUndone }))
 vi.mock('@/lib/env', async (orig) => ({
   ...(await orig<typeof import('@/lib/env')>()),
-  // Every switch on but the new look, whose emails wait for Undo (see 428).
-  isFeatureEnabled: (key: string) => key !== 'signedInRefresh',
+  isFeatureEnabled: () => true,
 }))
 vi.mock('@/lib/dashboard/guard', () => ({
   getOwnerSession: async () => ({ user: { id: 'owner-1' } }),
@@ -202,6 +210,15 @@ describe('admin Approve', () => {
     await flush()
     expect(res).toEqual({ success: true })
     expect(h.audit).toHaveBeenCalledWith(expect.objectContaining({ action: 'receipt_approved' }))
+    // The email is held against the moment this approval wrote.
+    const { at } = h.approve.mock.calls[0]![2] as { at: string }
+    expect(at).toBeTruthy()
+    expect(h.sendUnlessUndone.mock.calls[0]?.[1]).toEqual({
+      table: 'receipt_uploads',
+      id: 'r1',
+      status: 'approved',
+      reviewedAt: at,
+    })
     expect(h.sendCounted).toHaveBeenCalledTimes(1)
   })
 

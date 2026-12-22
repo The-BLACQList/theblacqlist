@@ -93,7 +93,6 @@ export type FeatureFlag =
   | 'receiptRead'
   | 'planAi'
   | 'semanticSearch'
-  | 'signedInRefresh'
   | 'discoverRefresh'
   | 'discoverForYou'
   | 'siteImport'
@@ -164,13 +163,6 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // model: the default (on in Preview, off in Production until the founder
   // says yes).
   accountRefresh: 'FEATURE_ACCOUNT_REFRESH',
-  // Signed-In Refresh (tickets 417 on, signed-in-refresh plan 2026-12-20): M1
-  // Quiet Header for members and owners, C Ops Calm for admin, the cool ground
-  // everywhere. SignedInFrame and the admin layout set data-look="new" from
-  // it, and the kit's look-new: classes carry the new look. Off, every
-  // signed-in and admin page keeps today's look. No email, no model: the
-  // default (on in Preview, off in Production until the founder says yes).
-  signedInRefresh: 'FEATURE_SIGNED_IN_REFRESH',
   // Discover and Map Refresh (tickets 434–440, discover-map-refresh plan
   // 2026-12-22): the compact Discover row, the Blend 1 cards and the quieter
   // map. Server pages read it and pass `refresh` down; the map root carries

@@ -176,8 +176,12 @@ describe('ownerConnections', () => {
 describe('the pages', () => {
   it('makes "Make the Connection" the share page’s main button, only when it joins the map', () => {
     const src = read('app/account/receipts/[id]/share/page.tsx')
-    expect(src).toMatch(/\{post\.collective && \(\s*<div className="mt-5">\s*<Link href=\{yourLineHref\(post\.listingId\)\} className=\{primaryBtnCls\}>/)
-    expect(src).toContain('{CONNECTION_LABEL}')
+    expect(src).toContain('lineHref={post.collective ? yourLineHref(post.listingId) : null}')
+    const view = read('components/signed-in/member/ReceiptSubpages.tsx')
+    expect(view).toMatch(
+      /\{lineHref && \(\s*<div>\s*<Link href=\{lineHref\} className=\{BTN_PRIMARY\}>\s*\{CONNECTION_LABEL\}/
+    )
+    expect(view).not.toContain('See Your Line')
     expect(src).not.toContain('See Your Line')
     // Not Now names the receipt so My Receipts' banner can offer its line.
     expect(src).toContain('`/account/receipts?submitted=true&receipt=${id}`')
@@ -185,12 +189,14 @@ describe('the pages', () => {
 
   it('offers the line on My Receipts rows and banners, only for the reader’s own receipt', () => {
     const page = read('app/account/receipts/page.tsx')
-    expect(page).toContain('lineHref={receiptLineHref(r)}')
+    expect(page).toContain('lineHref: receiptLineHref(r)')
     expect(page).toContain('receipts.find((r) => r.id === bannerReceiptId)')
     expect(page).toContain(".eq('user_id', user.id)")
-    expect(page.match(/\{bannerLineHref && \(/g)).toHaveLength(2)
-    const row = read('components/spend/ReceiptListRow.tsx')
-    expect(row).toContain('{CONNECTION_LABEL}')
+    expect(page).toContain('banner={kind ? { kind, lineHref: bannerLineHref } : null}')
+    const view = read('components/signed-in/member/ReceiptsView.tsx')
+    expect(view).toMatch(/banner\.lineHref \? \(\s*<Link href=\{banner\.lineHref\}/)
+    expect(view).toMatch(/\{r\.lineHref && \(\s*<Link href=\{r\.lineHref\}/)
+    expect(view.match(/\{CONNECTION_LABEL\}/g)).toHaveLength(2)
     const form = read('components/spend/ReceiptSubmissionForm.tsx')
     expect(form).toContain('`/account/receipts?updated=true&receipt=${editId}`')
   })
@@ -221,11 +227,12 @@ describe('the pages', () => {
   it('gives the owner "See the Connection" on the review page and after Approve, never after Not Ours', () => {
     const page = read('app/dashboard/receipts/page.tsx')
     expect(page).toContain('ownerConnections(receipts)')
-    expect(page).toContain('{OWNER_CONNECTION_LABEL}')
-    const row = read('components/dashboard/ReceiptReviewRow.tsx')
+    expect(read('components/signed-in/owner/OwnerReceiptsView.tsx')).toContain(
+      '{OWNER_CONNECTION_LABEL}'
+    )
+    const row = read('components/signed-in/owner/OwnerReceiptList.tsx')
     expect(row).toContain('lineHref: receipt.joinsMap ? yourLineHref(receipt.listingId) : undefined')
-    expect(row).toMatch(/onDone\(\{ text: `Done\. We've asked/)
-    const list = read('components/dashboard/ReceiptReviewList.tsx')
-    expect(list).toContain('{OWNER_CONNECTION_LABEL}')
+    expect(row).toMatch(/onDone\(\{ text: `Sent\. We've asked/)
+    expect(row).toContain('{OWNER_CONNECTION_LABEL}')
   })
 })

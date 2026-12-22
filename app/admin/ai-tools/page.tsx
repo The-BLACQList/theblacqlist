@@ -124,7 +124,6 @@ export default async function AdminAiToolsPage() {
             compact
             title="No Suggestions Yet"
             body="Suggestions show here once an AI tool makes one."
-            plain="No suggestions yet. Suggestions appear here once AI agents generate them."
             plainBox="px-5 py-8 text-center"
             plainBody="font-body text-sm text-charcoal-soft"
           />

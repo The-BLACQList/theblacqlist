@@ -7,9 +7,8 @@ import type { createServiceClient } from '@/lib/supabase/server'
 // =============================================================================
 // Approve and Reject on claims, receipts and reviews each email someone. With
 // Undo on the screen, an email that leaves at once would tell a person about a
-// decision that was taken back a moment later. So while the new look is on the
-// email waits past the toast, then reads the row again and goes only if that
-// same decision still stands. Run it inside after(): the admin never waits.
+// decision that was taken back a moment later. So the email waits past the
+// toast, then reads the row again and goes only if that same decision still stands. Run it inside after(): the admin never waits.
 // =============================================================================
 
 type ServiceClient = ReturnType<typeof createServiceClient>

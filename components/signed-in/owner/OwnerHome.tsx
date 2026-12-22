@@ -17,9 +17,7 @@ import type { OwnerPlan } from '@/lib/services/billing/ownerPlan'
 import { getPlanMeta } from '@/lib/stripe/plans'
 
 /**
- * Ticket 422 (Signed-In Refresh): Business Home on the kit. Shown only while
- * FEATURE_SIGNED_IN_REFRESH is on; app/dashboard/page.tsx keeps today's blocks
- * otherwise, so these are the new look itself, with no look-new: prefix.
+ * Ticket 422 (Signed-In Refresh): Business Home on the kit.
  *
  * Light header, no dark band and no gold on light. Every block keeps its
  * test ids and words. One Primary per area (rule 11): the header's, the next

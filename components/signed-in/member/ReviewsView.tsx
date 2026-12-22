@@ -44,8 +44,7 @@ export function reviewsShow(v: string | string[] | undefined): ReviewsShow {
 
 /**
  * Ticket 419: My Reviews on the List template (board v3 list|filled, thin,
- * empty). Shown only while FEATURE_SIGNED_IN_REFRESH is on; the page keeps
- * today's markup otherwise.
+ * empty).
  */
 export function ReviewsView({ reviews, show }: { reviews: MemberReview[]; show: ReviewsShow }) {
   const header = (withAction: boolean) => (

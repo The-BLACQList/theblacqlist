@@ -5,29 +5,18 @@ import { FOCUS_RING } from '@/components/account/refresh/look'
 import { DataTable } from '@/components/signed-in/kit/DataTable'
 import { EmptyState } from '@/components/signed-in/kit/EmptyState'
 import { FilterTabs, type FilterTab } from '@/components/signed-in/kit/FilterTabs'
-import { ReviewCard } from '@/components/signed-in/kit/ReviewCard'
 import { statusWord } from '@/components/signed-in/kit/StatusPill'
-import { isFeatureEnabled } from '@/lib/env'
 
 /**
- * Ticket 426: the signed-in kit as admin uses it. Server components, because
- * each reads FEATURE_SIGNED_IN_REFRESH, so the parts that exist only in the new
- * look (phone cards, All first) are not in the page at all while it is off.
+ * Ticket 426: the signed-in kit as admin uses it.
  */
 
-/** A DataTable that draws today's table alone while the flag is off. */
-export function AdminTable<T>(
-  props: Omit<ComponentProps<typeof DataTable<T>>, 'newLook' | 'hidden'>
-) {
-  return <DataTable<T> {...props} newLook={isFeatureEnabled('signedInRefresh')} />
+/** A DataTable an admin can see; the hidden kind is for chart values. */
+export function AdminTable<T>(props: Omit<ComponentProps<typeof DataTable<T>>, 'hidden'>) {
+  return <DataTable<T> {...props} />
 }
 
-/** A ReviewCard in today's order while the flag is off. */
-export function AdminReviewCard(props: Omit<ComponentProps<typeof ReviewCard>, 'newLook'>) {
-  return <ReviewCard {...props} newLook={isFeatureEnabled('signedInRefresh')} />
-}
-
-/** Status tabs in the page's own order today, "All" first in the new look. */
+/** Status tabs, "All" first. */
 export function AdminTabs({
   label,
   tabs,
@@ -42,9 +31,7 @@ export function AdminTabs({
   plain?: ComponentProps<typeof FilterTabs>['plain']
 }) {
   const isAll = (t: FilterTab) => t.label === 'All'
-  const list = isFeatureEnabled('signedInRefresh')
-    ? [...tabs.filter(isAll), ...tabs.filter((t) => !isAll(t))]
-    : [...tabs]
+  const list = [...tabs.filter(isAll), ...tabs.filter((t) => !isAll(t))]
   return (
     <FilterTabs label={label} tabs={list} current={current} keepEmpty={keepEmpty} plain={plain} />
   )
@@ -55,22 +42,16 @@ const PLAIN_PAGER = {
   panel: {
     wrap: 'flex items-center justify-between px-4 py-3 border-t border-charcoal/10',
     link: 'px-3 py-1.5 rounded border border-charcoal/15 font-subhead text-xs text-brand-black hover:border-amber-gold/40',
-    prev: '← Prev',
-    next: 'Next →',
   },
   /** Under a queue. */
   below: {
     wrap: 'flex items-center justify-between',
     link: 'px-3 py-1.5 rounded-lg border border-charcoal/15 font-subhead text-xs font-semibold text-charcoal hover:bg-charcoal/5 transition-colors',
-    prev: 'Previous',
-    next: 'Next',
   },
-  /** Under the message and review reports, which never said the total. */
+  /** Under the message and review reports. */
   quiet: {
     wrap: 'flex items-center justify-between',
     link: 'px-3 py-1.5 rounded-lg border border-charcoal/15 font-subhead text-xs font-semibold text-charcoal-soft hover:text-brand-black',
-    prev: 'Previous',
-    next: 'Next',
   },
 } as const
 
@@ -89,7 +70,6 @@ export function AdminPager({
   plain?: keyof typeof PLAIN_PAGER
 }) {
   if (pages <= 1) return null
-  const on = isFeatureEnabled('signedInRefresh')
   const p = PLAIN_PAGER[plain]
   const link = `${p.link} look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:rounded-full look-new:border-[#85838A] look-new:bg-white look-new:px-5 look-new:text-base look-new:font-semibold look-new:text-ink look-new:hover:bg-[#F4F4F7] ${FOCUS_RING}`
   return (
@@ -100,23 +80,17 @@ export function AdminPager({
       <p
         className={`${plain === 'quiet' ? 'font-subhead' : 'font-body'} text-xs text-charcoal-soft look-new:font-subhead look-new:text-sm look-new:text-charcoal`}
       >
-        {on
-          ? `Page ${page} of ${pages} · ${total ?? 0} Total`
-          : plain === 'panel'
-            ? `${total} total · page ${page} of ${pages}`
-            : plain === 'quiet'
-              ? `Page ${page} of ${pages}`
-              : `Page ${page} of ${pages} · ${total} total`}
+        {`Page ${page} of ${pages} · ${total ?? 0} Total`}
       </p>
       <div className="flex gap-2">
         {page > 1 && (
           <Link href={href(page - 1)} className={link}>
-            {on ? 'Previous' : p.prev}
+            Previous
           </Link>
         )}
         {page < pages && (
           <Link href={href(page + 1)} className={link}>
-            {on ? 'Next' : p.next}
+            Next
           </Link>
         )}
       </div>
@@ -125,23 +99,19 @@ export function AdminPager({
 }
 
 /**
- * Nothing in this list. `plain` is today's sentence; the new look says it as a
- * title with one line under it (rule 39).
+ * Nothing in this list: a title with one line under it (rule 39).
  */
 export function AdminEmpty({
   title,
-  plain,
   body = 'Nothing has this status right now.',
   ...rest
-}: Omit<ComponentProps<typeof EmptyState>, 'body'> & { plain: string; body?: string }) {
-  return (
-    <EmptyState {...rest} title={title} body={isFeatureEnabled('signedInRefresh') ? body : plain} />
-  )
+}: Omit<ComponentProps<typeof EmptyState>, 'body'> & { body?: string }) {
+  return <EmptyState {...rest} title={title} body={body} />
 }
 
 /**
- * A number beside a heading: "(3)" today, "· 3" in the new look, which keeps
- * brackets out of labels (rule 34).
+ * A number beside a heading: "· 3", which keeps brackets out of labels
+ * (rule 34).
  */
 export function AdminCount({
   n,
@@ -153,13 +123,12 @@ export function AdminCount({
   /** '' where the page already leaves the space. */
   lead?: string
 }) {
-  if (!isFeatureEnabled('signedInRefresh')) return <>{`${lead}(${n}${word})`}</>
   return <>{`${lead}· ${n.toLocaleString('en-US')}${word}`}</>
 }
 
 /**
- * One fact on a detail page: the label and what it says. Side by side today;
- * on a phone the new look puts the value under its label so it keeps the width.
+ * One fact on a detail page: the label and what it says. On a phone the value
+ * sits under its label so it keeps the width.
  */
 export function AdminRow({
   label,
@@ -191,10 +160,9 @@ export function AdminRow({
 }
 
 /**
- * A stored value shown as itself: "seo_title" today, "SEO Title" in the new
- * look, which never prints a raw value (rule 35).
+ * A stored value as words: "seo_title" reads "SEO Title". A raw value is never
+ * printed (rule 35).
  */
 export function storedWord(value: string): string {
-  if (!isFeatureEnabled('signedInRefresh')) return value
   return statusWord(value).replace(/\bSeo\b/g, 'SEO')
 }

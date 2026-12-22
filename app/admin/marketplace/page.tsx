@@ -114,7 +114,6 @@ export default async function AdminMarketplacePage() {
             compact
             title="No Products Yet"
             body="New products show here."
-            plain="No products yet."
             plainBox="rounded-xl border border-charcoal/10 bg-white overflow-hidden px-5 py-8 text-center"
             plainBody="font-body text-sm text-charcoal-soft"
           />
@@ -186,7 +185,6 @@ export default async function AdminMarketplacePage() {
             compact
             title="No Services Yet"
             body="New services show here."
-            plain="No services yet."
             plainBox="rounded-xl border border-charcoal/10 bg-white overflow-hidden px-5 py-8 text-center"
             plainBody="font-body text-sm text-charcoal-soft"
           />

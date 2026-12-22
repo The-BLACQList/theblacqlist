@@ -141,7 +141,7 @@ describe('no call site can override the saved surface', () => {
   const CALL_SITES = [
     'components/entity-page/templates/TemplateHero.tsx',
     'components/entity-page/EntityQuickActionBar.tsx',
-    'app/account/saved/page.tsx',
+    'components/signed-in/member/SavedView.tsx',
   ] as const
 
   it.each(CALL_SITES)('%s passes no background to SaveButton', (file) => {

@@ -1,4 +1,4 @@
-/** Ticket 425: Title Case delivery words, for the list and the editor. The page off keeps its own table. */
+/** Ticket 425: Title Case delivery words, for the list and the editor. */
 export const DELIVERY_WORDS: Record<string, string> = {
   virtual: 'Virtual',
   in_person: 'In Person',

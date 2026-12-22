@@ -1,8 +1,7 @@
 // =============================================================================
 // Ticket 425 (Signed-In Refresh): Owner Messages, Receipts, Products, Services
 // =============================================================================
-// Every page draws its new view while FEATURE_SIGNED_IN_REFRESH is on and
-// keeps today's markup while it is off. vitest runs in node, so views render
+// vitest runs in node, so views render
 // to static markup; the walk kit covers submit, focus and the disclosure.
 // =============================================================================
 
@@ -57,17 +56,16 @@ const NEW_FILES = [
   'components/signed-in/owner/ServiceEditor.tsx',
 ]
 
-describe('every page gates on the refresh flag', () => {
-  it.each(PAGES)('%s branches on signedInRefresh', (file, view) => {
-    const src = read(file)
-    expect(src).toContain("if (isFeatureEnabled('signedInRefresh'))")
-    expect(src).toMatch(view)
+describe('every page', () => {
+  it.each(PAGES)('%s draws its view', (file, view) => {
+    expect(read(file)).toMatch(view)
   })
 
-  it('the edit pages still answer 404 before the new view', () => {
-    for (const f of [PAGES[6]![0], PAGES[8]![0]]) {
+  it('the edit pages still answer 404 before the editor', () => {
+    for (const [f, view] of [PAGES[6]!, PAGES[8]!]) {
       const src = read(f)
-      expect(src.lastIndexOf('notFound()')).toBeLessThan(src.indexOf("isFeatureEnabled('signedInRefresh')"))
+      expect(src).toContain('notFound()')
+      expect(src.lastIndexOf('notFound()')).toBeLessThan(src.search(view))
     }
   })
 })
@@ -199,12 +197,38 @@ describe('Add and Edit Product (U14, W04, W05)', () => {
   const props = { action: vi.fn(), listings: pages, submitLabel: 'Create Product' } as unknown as ComponentProps<typeof ProductEditor>
   const html = renderToStaticMarkup(createElement(ProductEditor, props))
 
-  it('sends every field ProductForm sends, under the same names', () => {
+  it('sends every field the save actions read, under the same names', () => {
     const names = (src: string) => new Set([...src.matchAll(/\bname="([a-z_]+)"/g)].map((m) => m[1]))
     const now = names(html)
-    for (const n of names(read('components/marketplace/ProductForm.tsx'))) if (n !== 'product_id') expect(now, n).toContain(n)
+    for (const n of [
+      'compare_at_price_cents',
+      'cover_image_url',
+      'description',
+      'external_purchase_url',
+      'listing_id',
+      'name',
+      'price_cents',
+      'price_display_text',
+      'return_policy_note',
+      'shipping_options',
+      'status',
+      'tags',
+    ])
+      expect(now, n).toContain(n)
     const service = names(renderToStaticMarkup(createElement(ServiceEditor, props as unknown as ComponentProps<typeof ServiceEditor>)))
-    for (const n of names(read('components/marketplace/ServiceForm.tsx'))) if (n !== 'service_id') expect(service, n).toContain(n)
+    for (const n of [
+      'booking_url',
+      'cover_image_url',
+      'delivery_mode',
+      'description',
+      'duration_text',
+      'listing_id',
+      'name',
+      'price_display_text',
+      'starting_price_cents',
+      'status',
+    ])
+      expect(service, n).toContain(n)
   })
 
   it('uses Sold By, Optional marks and hints, with no placeholders', () => {

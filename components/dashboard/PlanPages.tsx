@@ -19,11 +19,6 @@ export interface PlanPageRow {
 }
 
 type Change = { add?: string[]; remove?: string[] }
-
-const BUTTON =
-  'inline-flex min-h-[44px] items-center rounded-full px-4 font-body text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold focus-visible:ring-offset-2'
-const PRIMARY = `${BUTTON} bg-amber-gold text-brand-black hover:bg-light-gold`
-const SECONDARY = `${BUTTON} border border-brand-black bg-white text-brand-black hover:bg-brand-black hover:text-white`
 // Ticket 422: per-row actions are Secondary (rule 11) on the kit.
 const FRESH_BUTTON = `${BTN_SECONDARY} disabled:cursor-not-allowed disabled:opacity-60`
 
@@ -31,16 +26,13 @@ export function PlanPages({
   tier,
   cap,
   pages,
-  fresh = false,
 }: {
   tier: PlanSlug
   cap: number
   pages: PlanPageRow[]
-  /** Ticket 422: the kit look, only while FEATURE_SIGNED_IN_REFRESH is on. */
-  fresh?: boolean
 }) {
-  const primary = fresh ? FRESH_BUTTON : PRIMARY
-  const secondary = fresh ? FRESH_BUTTON : SECONDARY
+  const primary = FRESH_BUTTON
+  const secondary = FRESH_BUTTON
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<string | null>(null)
@@ -77,33 +69,27 @@ export function PlanPages({
     <section
       id="plan-pages"
       aria-labelledby="plan-pages-heading"
-      className={
-        fresh
-          ? 'scroll-mt-24 rounded-2xl border border-[#E7E6EB] bg-white p-5 md:p-6'
-          : 'mb-10 scroll-mt-24 rounded-xl border border-amber-gold/60 bg-amber-gold/5 p-4 sm:p-5'
-      }
+      className="scroll-mt-24 rounded-2xl border border-[#E7E6EB] bg-white p-5 md:p-6"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2
           id="plan-pages-heading"
-          className={
-            fresh ? 'font-headline text-[20px] font-medium leading-[1.25] text-ink' : 'font-headline text-lg text-brand-black'
-          }
+          className="font-headline text-[20px] font-medium leading-[1.25] text-ink"
         >
           Pages on Your Plan
         </h2>
         <p
           data-plan-coverage
-          className={fresh ? 'font-subhead text-sm font-semibold text-ink' : 'font-subhead text-sm font-semibold text-charcoal-soft'}
+          className="font-subhead text-sm font-semibold text-ink"
         >
           {coverageLabel({ count, cap })}
         </p>
       </div>
-      <p className={fresh ? 'mt-1 max-w-lg font-body text-base text-charcoal' : 'mt-1 max-w-lg font-body text-sm text-charcoal-soft'}>
+      <p className="mt-1 max-w-lg font-body text-base text-charcoal">
         Your {planName} Plan covers {cap === 1 ? '1 page' : `up to ${cap} pages`}. Choose which.
       </p>
 
-      <ul className={fresh ? 'mt-4 divide-y divide-[#E7E6EB]' : 'mt-4 divide-y divide-charcoal/10'}>
+      <ul className="mt-4 divide-y divide-[#E7E6EB]">
         {pages.map((page) => {
           const isConfirming = confirming === page.id
           let action: React.ReactNode = null
@@ -149,31 +135,23 @@ export function PlanPages({
               key={page.id}
               data-plan-page={page.id}
               data-covered={page.covered ? 'true' : undefined}
-              className={fresh ? 'flex flex-wrap items-center gap-3 py-3' : 'flex flex-col gap-2 py-3 sm:flex-row sm:items-center'}
+              className="flex flex-wrap items-center gap-3 py-3"
             >
-              <div className={fresh ? 'min-w-0 flex-[1_1_12rem]' : 'min-w-0 flex-1'}>
+              <div className="min-w-0 flex-[1_1_12rem]">
                 <p
-                  className={
-                    fresh
-                      ? 'font-subhead text-base font-semibold text-ink'
-                      : 'truncate font-body text-sm font-semibold text-brand-black'
-                  }
+                  className="font-subhead text-base font-semibold text-ink"
                 >
                   {page.name}
                 </p>
                 {page.covered && (
                   <span
-                    className={
-                      fresh
-                        ? 'mt-1 inline-flex h-7 items-center rounded-full bg-[#ECEBEF] px-3 font-subhead text-sm font-semibold text-ink'
-                        : 'mt-1 inline-block rounded-full border border-amber-gold/60 px-2 py-0.5 font-subhead text-sm text-brand-black'
-                    }
+                    className="mt-1 inline-flex h-7 items-center rounded-full bg-[#ECEBEF] px-3 font-subhead text-sm font-semibold text-ink"
                   >
                     On Your Plan
                   </span>
                 )}
                 {isConfirming && (
-                  <p className={fresh ? 'mt-1 font-body text-base text-charcoal' : 'mt-1 font-body text-sm text-charcoal-soft'}>
+                  <p className="mt-1 font-body text-base text-charcoal">
                     {page.covered
                       ? `${page.name} loses ${planName} features.`
                       : `${onlyCovered?.name ?? 'Your other page'} loses ${planName} features.`}
@@ -188,11 +166,7 @@ export function PlanPages({
                       type="button"
                       disabled={isPending}
                       onClick={() => setConfirming(null)}
-                      className={
-                        fresh
-                          ? 'inline-flex min-h-11 items-center px-2 font-subhead text-base font-semibold text-amber underline underline-offset-4 hover:text-ink'
-                          : 'min-h-[44px] px-2 font-subhead text-sm font-semibold text-charcoal-soft hover:underline'
-                      }
+                      className="inline-flex min-h-11 items-center px-2 font-subhead text-base font-semibold text-amber underline underline-offset-4 hover:text-ink"
                     >
                       Cancel
                     </button>
@@ -205,12 +179,12 @@ export function PlanPages({
       </ul>
 
       {count >= cap && cap > 1 && pages.some((p) => !p.covered) && (
-        <p className={fresh ? 'mt-2 font-body text-base text-charcoal' : 'mt-2 font-body text-sm text-charcoal-soft'}>
+        <p className="mt-2 font-body text-base text-charcoal">
           To add another page, remove one first.
         </p>
       )}
       {error && (
-        <p role="alert" className={fresh ? 'mt-3 font-body text-base text-[#9E2A2A]' : 'mt-3 font-body text-sm text-red-600'}>
+        <p role="alert" className="mt-3 font-body text-base text-[#9E2A2A]">
           {error}
         </p>
       )}

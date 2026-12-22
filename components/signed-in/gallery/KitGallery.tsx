@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import { COLOR, FOCUS_RING, TYPE } from '@/components/account/refresh/look'
+import { COLOR, FOCUS_RING, LOOK_NEW, TYPE } from '@/components/account/refresh/look'
 import { Card } from '@/components/signed-in/kit/Card'
 import { DataTable, type Column } from '@/components/signed-in/kit/DataTable'
 import { Disclosure } from '@/components/signed-in/kit/Disclosure'
@@ -15,13 +15,10 @@ import { StatusPill, type StatusKind } from '@/components/signed-in/kit/StatusPi
 import { Switch } from '@/components/signed-in/kit/Switch'
 import { Tag } from '@/components/signed-in/kit/Tag'
 
-import { LookSwitch } from './LookSwitch'
 import { UndoDemo } from './UndoDemo'
 
 /**
- * Ticket 417: the signed-in kit gallery on /account/look-preview. Shown only
- * while FEATURE_SIGNED_IN_REFRESH is on, so Production's preview page (on
- * through FEATURE_ACCOUNT_REFRESH) does not change. Every name is a sample.
+ * Ticket 417: the signed-in kit gallery on /account/look-preview. Every name is a sample.
  */
 
 interface Claim {
@@ -91,12 +88,15 @@ export function KitGallery() {
           The Signed-In Kit
         </h2>
         <p className="max-w-prose font-body text-base text-charcoal">
-          The parts every account, business, Shop and admin page will share. Switch between the new look and today’s
-          look: with the new switch off, pages look the same as now.
+          The parts every account, business, Shop and admin page shares.
         </p>
       </div>
 
-      <LookSwitch>
+      <div
+        {...LOOK_NEW}
+        data-testid="kit-look"
+        className="grid min-w-0 gap-8 rounded-2xl bg-[#F4F4F7] p-4 md:p-6"
+      >
         <Card title="Type" titleId="kit-type">
           <div className="grid gap-3">
             <p className={TYPE.eyebrow}>Eyebrow · Inter 600 13</p>
@@ -286,7 +286,7 @@ export function KitGallery() {
             rowKey={(d) => d.day}
           />
         </Card>
-      </LookSwitch>
+      </div>
     </section>
   )
 }

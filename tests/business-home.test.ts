@@ -1,6 +1,10 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+
+import { OwnerLockedSnapshot } from '@/components/signed-in/owner/OwnerHome'
 import {
   dailySeries,
   formatCount,
@@ -146,7 +150,6 @@ describe('home formatting', () => {
 
 describe('Business Home source', () => {
   const page = read('app/dashboard/page.tsx')
-  const snapshot = read('components/dashboard/home/Snapshot.tsx')
 
   it('reads analytics only for plans that include them', () => {
     expect(page).toContain("const hasNumbers = canAccess(listing.tier, 'analytics')")
@@ -155,15 +158,11 @@ describe('Business Home source', () => {
   })
 
   it('shows Free pages a locked preview with no figures in it', () => {
-    const locked = snapshot.slice(snapshot.indexOf('export function LockedSnapshot'))
-    const text = locked
-      .replace(/className="[^"]*"/g, '')
-      .replace(/style=\{[^}]*\}\}/g, '')
-      .replace(/\{[^}]*\}/g, '')
-      .match(/>([^<>]+)</g)
-      ?.join(' ')
-    expect(text).toBeTruthy()
-    expect(text).not.toMatch(/\d/)
+    const locked = renderToStaticMarkup(createElement(OwnerLockedSnapshot))
+    const text = locked.replace(/<[^>]*>/g, ' ')
+    expect(text).toContain('See Who Finds Your Page')
+    // The period it covers is the only number on it.
+    expect(text.replace('your last 30 days', '')).not.toMatch(/\d/)
     expect(locked).toContain('href="/dashboard/upgrade"')
   })
 
@@ -182,14 +181,8 @@ describe('Business Home source', () => {
     const files = [
       'app/dashboard/page.tsx',
       'lib/dashboard/home.ts',
-      ...[
-        'BusinessHeader',
-        'NeedsYou',
-        'Snapshot',
-        'FinishYourPage',
-        'QuickActions',
-        'WriteWithAi',
-      ].map((c) => `components/dashboard/home/${c}.tsx`),
+      'components/dashboard/home/QuickActions.tsx',
+      'components/signed-in/owner/OwnerHome.tsx',
     ]
     for (const f of files) {
       const code = read(f)

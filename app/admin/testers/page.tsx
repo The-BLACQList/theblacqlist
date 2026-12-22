@@ -437,7 +437,6 @@ function AnswersByQuestion({
       <AdminEmpty
         title="No Answers Yet"
         body="Answers show here when a tester writes one on a step of the tour."
-        plain="No answers yet. They appear here the moment a tester writes one on a step of the tour."
         plainBody={`font-subhead text-sm ${MUTED}`}
       />
     )

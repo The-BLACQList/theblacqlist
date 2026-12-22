@@ -1,15 +1,9 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { ArrowLeft } from 'lucide-react'
 
 import { requireOwner } from '@/lib/dashboard/guard'
 import { createClient } from '@/lib/supabase/server'
-import { ProductForm } from '@/components/marketplace/ProductForm'
 import { AllowanceLine, CatalogEditorFrame, NoPagesYet } from '@/components/signed-in/owner/CatalogEditorFrame'
 import { ProductEditor } from '@/components/signed-in/owner/ProductEditor'
-import { isFeatureEnabled } from '@/lib/env'
-import { NoListingsNotice } from '@/components/dashboard/NoListingsNotice'
-import { AllowanceNotice } from '@/components/marketplace/AllowanceNotice'
 import { createProductAction } from '@/lib/actions/marketplace/createProduct'
 import { growthIsOpen, marketplaceAllowances } from '@/lib/marketplace/entitlements'
 
@@ -43,60 +37,18 @@ export default async function NewProductPage() {
     .filter((l) => eligibleIds.has(l.id))
     .map((l) => ({ id: l.id, name: l.name }))
 
-  if (isFeatureEnabled('signedInRefresh')) {
-    return (
-      <CatalogEditorFrame kind="product">
-        {owned.length === 0 ? (
-          <NoPagesYet kind="product" />
-        ) : (
-          <>
-            <AllowanceLine allowances={allowances} names={names} kind="product" growthOpen={growthOpen} />
-            {eligible.length > 0 && (
-              <ProductEditor action={createProductAction} listings={eligible} submitLabel="Create Product" />
-            )}
-          </>
-        )}
-      </CatalogEditorFrame>
-    )
-  }
-
   return (
-    <div className="max-w-2xl space-y-6">
-      <div>
-        <Link
-          href="/dashboard/products"
-          className="inline-flex items-center gap-1.5 font-subhead text-xs text-charcoal-faint hover:text-charcoal mb-3"
-        >
-          <ArrowLeft className="size-3" aria-hidden="true" />
-          Back to Products
-        </Link>
-        <h1 className="font-headline text-2xl text-brand-black">Add Product</h1>
-        <p className="font-body text-sm text-charcoal-soft mt-0.5">
-          List a new product in The BLACQList Marketplace.
-        </p>
-      </div>
-
+    <CatalogEditorFrame kind="product">
       {owned.length === 0 ? (
-        <NoListingsNotice kind="product" />
+        <NoPagesYet kind="product" />
       ) : (
         <>
-          <AllowanceNotice
-            allowances={allowances}
-            names={names}
-            kind="product"
-            growthOpen={growthOpen}
-          />
+          <AllowanceLine allowances={allowances} names={names} kind="product" growthOpen={growthOpen} />
           {eligible.length > 0 && (
-            <div className="rounded-xl border border-charcoal/10 bg-white p-6">
-              <ProductForm
-                action={createProductAction}
-                listings={eligible}
-                submitLabel="Create Product"
-              />
-            </div>
+            <ProductEditor action={createProductAction} listings={eligible} submitLabel="Create Product" />
           )}
         </>
       )}
-    </div>
+    </CatalogEditorFrame>
   )
 }

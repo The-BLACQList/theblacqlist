@@ -35,8 +35,6 @@ interface Props {
   /** Set while a tester's free month is unclaimed for this listing. The paid
    *  checkout charges today, so the cards point at the free month instead. */
   freeMonthHold?: FreeMonthHold
-  /** Ticket 422: the kit look, only while FEATURE_SIGNED_IN_REFRESH is on. */
-  fresh?: boolean
 }
 
 /**
@@ -64,7 +62,6 @@ export function UpgradePlans({
   jobsOpen,
   marketplaceOpen,
   freeMonthHold = null,
-  fresh = false,
 }: Props) {
   const [cycle, setCycle] = useState<BillingCycle>('monthly')
   const starter = PLANS.find((p) => p.slug === 'starter')!
@@ -78,7 +75,7 @@ export function UpgradePlans({
           value={cycle}
           onChange={setCycle}
           annualBadge={savingsPct > 0 ? `Save ${savingsPct}%` : undefined}
-          fresh={fresh}
+          fresh
         />
       </div>
 
@@ -112,59 +109,35 @@ export function UpgradePlans({
           return (
             <div
               key={plan.slug}
-              data-plan-card={fresh ? plan.slug : undefined}
+              data-plan-card={plan.slug}
               className={
-                fresh
-                  ? cn(
-                      'flex flex-col rounded-xl bg-white p-5',
-                      isCurrent ? 'border-2 border-ink' : 'border border-[#E7E6EB]'
-                    )
-                  : cn(
-                      'relative rounded-xl border p-5 flex flex-col',
-                      isCurrent
-                        ? 'border-amber-gold ring-1 ring-amber-gold bg-amber-gold/5'
-                        : plan.highlighted && !withheld
-                          ? 'border-amber-gold/40 bg-amber-gold/5'
-                          : 'border-charcoal/10 bg-white'
-                    )
+                cn(
+                    'flex flex-col rounded-xl bg-white p-5',
+                    isCurrent ? 'border-2 border-ink' : 'border border-[#E7E6EB]'
+                  )
               }
             >
-              {fresh ? (
-                flag && (
-                  <span
-                    className={cn(
-                      FRESH.chip,
-                      'mb-3 self-start',
-                      isCurrent ? 'bg-ink text-white' : 'bg-[#ECEBEF] text-ink'
-                    )}
-                  >
-                    {flag}
-                  </span>
-                )
-              ) : isCurrent ? (
-                <span className="absolute -top-3 left-4 inline-block rounded-full bg-amber-gold text-brand-black text-sm font-subhead font-bold px-3 py-0.5">
-                  Current Plan
+              {flag && (
+                <span
+                  className={cn(
+                    FRESH.chip,
+                    'mb-3 self-start',
+                    isCurrent ? 'bg-ink text-white' : 'bg-[#ECEBEF] text-ink'
+                  )}
+                >
+                  {flag}
                 </span>
-              ) : (
-                plan.highlighted &&
-                !withheld && (
-                  <span className="absolute -top-3 left-4 inline-block rounded-full bg-amber-gold text-brand-black text-sm font-subhead font-bold px-3 py-0.5">
-                    Most Popular
-                  </span>
-                )
               )}
 
               <div className="mb-3">
-                <h3 className={fresh ? FRESH.name : 'font-headline text-lg text-brand-black mb-1'}>{plan.name}</h3>
+                <h3 className={FRESH.name}>{plan.name}</h3>
                 <div className="flex items-baseline gap-1">
-                  <span className={fresh ? FRESH.price : 'font-headline text-2xl text-brand-black'}>{price}</span>
-                  <span className={fresh ? FRESH.period : 'font-subhead text-sm text-charcoal-faint'}>{period}</span>
+                  <span className={FRESH.price}>{price}</span>
+                  <span className={FRESH.period}>{period}</span>
                 </div>
                 {!isFree && cycle === 'annual' && (
                   <p
-                    className={
-                      fresh ? 'mt-1 font-subhead text-sm font-semibold text-ink' : 'font-subhead text-sm text-amber mt-0.5'
-                    }
+                    className="mt-1 font-subhead text-sm font-semibold text-ink"
                   >
                     2 months free
                   </p>
@@ -179,11 +152,7 @@ export function UpgradePlans({
                       this plan adds over the one before it. */}
                   {leadIn(planFeatures(plan, { jobsOpen, marketplaceOpen })) && (
                     <p
-                      className={
-                        fresh
-                          ? 'mb-2 font-subhead text-base font-semibold text-ink'
-                          : 'font-subhead text-sm font-semibold text-brand-black mb-1.5'
-                      }
+                      className="mb-2 font-subhead text-base font-semibold text-ink"
                     >
                       {leadIn(planFeatures(plan, { jobsOpen, marketplaceOpen }))}, plus:
                     </p>
@@ -193,18 +162,10 @@ export function UpgradePlans({
                     {addedLines(planFeatures(plan, { jobsOpen, marketplaceOpen })).map((f) => (
                       <li
                         key={f}
-                        className={
-                          fresh
-                            ? 'flex items-start gap-2.5 font-subhead text-base leading-snug text-charcoal'
-                            : 'flex items-start gap-2 font-subhead text-sm leading-snug text-charcoal-soft'
-                        }
+                        className="flex items-start gap-2.5 font-subhead text-base leading-snug text-charcoal"
                       >
                         <span
-                          className={
-                            fresh
-                              ? 'mt-2 size-1.5 shrink-0 rounded-full bg-ink'
-                              : 'mt-2 h-1 w-1 shrink-0 rounded-full bg-amber-gold'
-                          }
+                          className="mt-2 size-1.5 shrink-0 rounded-full bg-ink"
                           aria-hidden="true"
                         />
                         {f}
@@ -213,7 +174,7 @@ export function UpgradePlans({
                   </ul>
                   {/* Ticket 242: how often AI help can be used, as small print. */}
                   {plan.finePrint && (
-                    <p className={fresh ? `mt-3 ${FRESH.note}` : 'font-subhead text-sm text-charcoal-soft mt-2'}>
+                    <p className={`mt-3 ${FRESH.note}`}>
                       {plan.finePrint}
                     </p>
                   )}
@@ -222,9 +183,7 @@ export function UpgradePlans({
                     <Link
                       href="/example"
                       className={
-                        fresh
-                          ? `mt-2 ${TEXT_LINK}`
-                          : 'inline-block mt-3 font-subhead text-sm font-semibold text-brand-black underline underline-offset-2 hover:text-amber-gold'
+                        `mt-2 ${TEXT_LINK}`
                       }
                     >
                       See an Example Page
@@ -235,51 +194,45 @@ export function UpgradePlans({
 
               {isCurrent ? (
                 <div className="flex flex-col gap-2">
-                  <span className={fresh ? FRESH.note : 'font-subhead text-sm text-charcoal-faint'}>
+                  <span className={FRESH.note}>
                     Your current plan
                   </span>
                   {!isFree && canManage && (
-                    <ManageSubscriptionButton variant={fresh ? 'secondary' : undefined} />
+                    <ManageSubscriptionButton variant="secondary" />
                   )}
                 </div>
               ) : viaPortal ? (
                 <div className="flex flex-col gap-2">
-                  <p className={fresh ? FRESH.note : 'font-subhead text-sm text-charcoal-soft'}>
+                  <p className={FRESH.note}>
                     You already have a plan, so switch it in your billing settings.
                   </p>
                   <ManageSubscriptionButton
                     label={`Change to ${plan.name}`}
-                    variant={fresh ? 'secondary' : undefined}
+                    variant="secondary"
                   />
                 </div>
               ) : isPurchasable && freeMonthHold === 'ready' ? (
                 <a
                   href="#free-month"
                   className={
-                    fresh
-                      ? `${act} w-full`
-                      : 'flex w-full h-10 items-center justify-center rounded-full bg-amber-gold font-body font-bold text-sm text-brand-black transition-colors hover:bg-light-gold'
+                    `${act} w-full`
                   }
                 >
                   Use Your Free Month
                 </a>
               ) : isPurchasable && freeMonthHold === 'waiting' ? (
-                <p className={fresh ? FRESH.note : 'font-subhead text-sm text-charcoal-soft'}>
+                <p className={FRESH.note}>
                   Your first month is free. It will be ready once your page is live.
                 </p>
               ) : isPurchasable ? (
                 <div className="flex flex-col gap-2">
                   {/* Ticket 144: the renewal terms sit above the button, never
                       behind a link, and match the cycle the toggle shows. */}
-                  <p className={fresh ? FRESH.note : 'font-subhead text-sm text-charcoal-soft'}>
+                  <p className={FRESH.note}>
                     {renewalLine(plan.slug, cycle)}{' '}
                     <Link
                       href={`/terms#${TERMS_PAID_PLANS.anchor}`}
-                      className={
-                        fresh
-                          ? 'font-semibold text-ink underline underline-offset-4 hover:text-amber'
-                          : 'underline underline-offset-2 hover:text-brand-black'
-                      }
+                      className="font-semibold text-ink underline underline-offset-4 hover:text-amber"
                     >
                       See our Terms.
                     </Link>
@@ -290,23 +243,21 @@ export function UpgradePlans({
                     label={plan.cta}
                     highlighted={plan.highlighted}
                     billingCycle={cycle}
-                    variant={fresh ? (plan.highlighted ? 'primary' : 'secondary') : undefined}
+                    variant={plan.highlighted ? 'primary' : 'secondary'}
                   />
                 </div>
               ) : isUpgrade ? (
                 <button
                   disabled
                   className={
-                    fresh
-                      ? FRESH.off
-                      : 'w-full h-10 rounded-full bg-charcoal/10 text-charcoal-faint font-body font-bold text-sm cursor-not-allowed'
+                    FRESH.off
                   }
                   aria-label={`${plan.name}, coming soon`}
                 >
                   Coming Soon
                 </button>
               ) : (
-                <span className={fresh ? FRESH.note : 'font-subhead text-sm text-charcoal-faint'}>
+                <span className={FRESH.note}>
                   Included in your plan
                 </span>
               )}

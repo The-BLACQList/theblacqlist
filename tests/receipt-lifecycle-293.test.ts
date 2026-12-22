@@ -4,7 +4,7 @@
 // Pinned here:
 //   * a spend that fails to save puts the receipt back to waiting, never
 //     "approved but not counted", and writes nothing to the flow graph;
-//   * the admin sees a result line after Approve or Reject (fixed codes only);
+//   * the admin's receipt tabs come from fixed codes only;
 //   * My Spending doesn't say only "our team" approves;
 //   * an unlisted receipt past its wait doesn't open an edit form.
 // =============================================================================
@@ -14,15 +14,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { approvePendingReceipt } from '@/lib/spend/applyReceiptReview'
-import {
-  ADMIN_RECEIPT_RESULTS,
-  adminReceiptResultCode,
-  adminReceiptsResultHref,
-  isResultOk,
-  parseAdminReceiptResult,
-  parseAdminReceiptTab,
-} from '@/lib/admin/receiptReviewResult'
-import { UNLISTED_CANT_APPROVE } from '@/lib/spend/unlisted'
+import { parseAdminReceiptTab } from '@/lib/admin/receiptReviewResult'
 
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
 
@@ -129,77 +121,26 @@ describe('approvePendingReceipt when the spend does not save', () => {
   })
 })
 
-describe('admin result line', () => {
-  it('maps each action result to a code', () => {
-    expect(adminReceiptResultCode('approve', { success: true })).toBe('approved')
-    expect(adminReceiptResultCode('reject', { success: true })).toBe('sent_back')
-    expect(adminReceiptResultCode('approve', { error: 'This receipt was already reviewed.' })).toBe(
-      'already_reviewed'
-    )
-    expect(
-      adminReceiptResultCode('approve', { error: 'Only pending receipts can be approved.' })
-    ).toBe('already_reviewed')
-    expect(
-      adminReceiptResultCode('reject', { error: 'Only pending receipts can be rejected.' })
-    ).toBe('already_reviewed')
-    expect(adminReceiptResultCode('approve', { error: UNLISTED_CANT_APPROVE })).toBe('unlisted')
-    expect(
-      adminReceiptResultCode('approve', { error: 'Failed to approve receipt. Please try again.' })
-    ).toBe('failed')
-    expect(adminReceiptResultCode('reject', null)).toBe('failed')
-  })
-
-  it('has a line for every code, and only successes read as OK', () => {
-    for (const code of Object.keys(ADMIN_RECEIPT_RESULTS)) {
-      expect(
-        ADMIN_RECEIPT_RESULTS[code as keyof typeof ADMIN_RECEIPT_RESULTS].length
-      ).toBeGreaterThan(5)
-    }
-    expect(isResultOk('approved')).toBe(true)
-    expect(isResultOk('sent_back')).toBe(true)
-    expect(isResultOk('already_reviewed')).toBe(false)
-    expect(isResultOk('failed')).toBe(false)
-  })
-
-  it('never uses the word "verified"', () => {
-    for (const line of Object.values(ADMIN_RECEIPT_RESULTS)) {
-      expect(line.toLowerCase()).not.toContain('verified')
-    }
-  })
-
-  it('goes back to the same tab', () => {
-    expect(adminReceiptsResultHref('needs_admin', 'approved')).toBe(
-      '/admin/receipts?result=approved'
-    )
-    expect(adminReceiptsResultHref('pending_review', 'failed')).toBe(
-      '/admin/receipts?status=pending_review&result=failed'
-    )
-  })
-
-  it('reads only known tabs and codes from the URL', () => {
+describe('admin receipt tabs', () => {
+  it('reads only known tabs from the URL', () => {
     expect(parseAdminReceiptTab('waiting')).toBe('waiting')
     expect(parseAdminReceiptTab('nope')).toBe('needs_admin')
     expect(parseAdminReceiptTab(undefined)).toBe('needs_admin')
-    expect(parseAdminReceiptResult('approved')).toBe('approved')
-    expect(parseAdminReceiptResult('<script>')).toBeNull()
-    expect(parseAdminReceiptResult('toString')).toBeNull()
-    expect(parseAdminReceiptResult(undefined)).toBeNull()
   })
 
-  it('the admin page uses the wrappers, not .bind(null, null)', () => {
-    const page = read('app/admin/receipts/page.tsx')
-    expect(page).not.toContain('.bind(null, null)')
-    expect(page).toContain('adminApproveReceiptForm.bind(null, activeFilter)')
-    expect(page).toContain('adminRejectReceiptForm.bind(null, activeFilter)')
-    expect(page).toContain('role="status"')
+  it('the queue never calls a receipt "verified"', () => {
+    const queue = read('components/admin/refresh/ReceiptQueue.tsx')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/\/\/.*$/gm, '')
+    expect(queue).not.toMatch(/['">][^'"<]*\bverified\b/i)
   })
 })
 
 describe('shopper wording and the edit guard', () => {
   it('My Spending does not say only our team approves', () => {
-    const page = read('app/account/spending/page.tsx')
-    expect(page).not.toMatch(/our team approves/)
-    expect(page).toContain('approved.')
+    const view = read('components/signed-in/member/SpendingView.tsx')
+    expect(view).not.toMatch(/our team approves/)
+    expect(view).toContain('approved.')
   })
 
   it('the edit page sends a stopped unlisted receipt back to My Receipts', () => {

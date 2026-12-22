@@ -10,7 +10,7 @@
 
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { createElement } from 'react'
+import { createElement, type ComponentProps } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -88,14 +88,18 @@ const base = {
   groups: member,
   storageKey: 'test-nav',
   defaultOpen: ['you'],
-  brand: createElement(RailTitle, { children: 'My Account' }),
-  barTitle: createElement(RailTitle, { mark: false, children: 'My Account' }),
+  brand: createElement(RailTitle, null, 'My Account'),
+  barTitle: createElement(
+    RailTitle,
+    { mark: false } as ComponentProps<typeof RailTitle>,
+    'My Account'
+  ),
   drawerTitle: 'My Account Menu',
   drawerDescription: 'Your pages.',
 }
 
 describe('NavRail phone bar', () => {
-  it('keeps the old second bar when oneBar is not set', () => {
+  it('keeps the bar under the site header when oneBar is not set (admin)', () => {
     const out = renderToStaticMarkup(createElement(NavRail, base))
     expect(out).toContain('sticky top-14 z-40 flex h-15')
     expect(out).not.toContain('data-one-bar')
@@ -141,12 +145,11 @@ describe('NavRail phone bar', () => {
 })
 
 describe('frame and CSS', () => {
-  it('the frame sets the look and the cool ground only with the flag', () => {
+  it('the frame sets the look and the cool ground, and passes the search', () => {
     const src = read('components/account/SignedInFrame.tsx')
-    expect(src).toContain("const newLook = isFeatureEnabled('signedInRefresh')")
-    expect(src).toContain("data-look={newLook ? 'new' : undefined}")
+    expect(src).toContain('data-look="new"')
     expect(src).toContain('bg-pale-lavender look-new:bg-[#F4F4F7]')
-    expect(src).toMatch(/newLookSearch=\{\s*newLook \?/)
+    expect(src).toContain('search={<HeaderSearch')
   })
 
   it('admin keeps its own rail bar (426 moves admin)', () => {

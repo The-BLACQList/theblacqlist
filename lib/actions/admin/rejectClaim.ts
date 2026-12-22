@@ -5,7 +5,6 @@ import { after } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getAdminSession, writeAuditLog } from '@/lib/admin/guard'
 import { sendUnlessUndone } from '@/lib/admin/undoEmail'
-import { isFeatureEnabled } from '@/lib/env'
 import { sendEmail } from '@/lib/email/resend'
 import { ClaimRejectedEmail } from '@/lib/email/templates/claim-rejected'
 
@@ -65,7 +64,6 @@ export async function rejectClaimAction(
     .in('status', ['pending', 'assigned'])
 
   // Undo (428) reads the state before from this row, so it is written first.
-  const undoable = isFeatureEnabled('signedInRefresh')
   const logged = writeAuditLog({
     adminUserId: admin.user.id,
     action: 'reject_claim',
@@ -74,7 +72,7 @@ export async function rejectClaimAction(
     beforeState: { status: claim.status },
     afterState: { status: 'rejected', rejection_reason: reason, notes },
   })
-  if (undoable) await logged
+  await logged
 
   // ── Rejection email (fire-and-forget) ────────────────────────────────────────
   if (claim.claimant_user_id) {
@@ -93,17 +91,13 @@ export async function rejectClaimAction(
         })
       }
     }
-    if (undoable) {
-      after(() =>
-        sendUnlessUndone(
-          serviceClient,
-          { table: 'claims', id: claimId, status: 'rejected', reviewedAt: now },
-          send
-        )
+    after(() =>
+      sendUnlessUndone(
+        serviceClient,
+        { table: 'claims', id: claimId, status: 'rejected', reviewedAt: now },
+        send
       )
-    } else {
-      void send()
-    }
+    )
   }
 
   // Sidebar pill + overview count read from the admin layout.

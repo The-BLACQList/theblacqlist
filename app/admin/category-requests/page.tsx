@@ -3,7 +3,8 @@ import type { Metadata } from 'next'
 
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
-import { AdminEmpty, AdminPager, AdminReviewCard, AdminTabs } from '@/components/admin/AdminKit'
+import { AdminEmpty, AdminPager, AdminTabs } from '@/components/admin/AdminKit'
+import { ReviewCard } from '@/components/signed-in/kit/ReviewCard'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import {
   QueueRows,
@@ -126,11 +127,6 @@ export default async function AdminCategoryRequestsPage({ searchParams }: PagePr
         {rows.length === 0 ? (
           <AdminEmpty
             title={`No ${STATUS_TABS.find((t) => t.value === status)?.label ?? ''} Requests`}
-            plain={
-              status === 'pending'
-                ? 'No requests waiting. When an owner suggests a new category on Get Listed, it lands here.'
-                : `No ${status} requests.`
-            }
             body={
               status === 'pending'
                 ? 'When an owner suggests a new category on Get Listed, it lands here.'
@@ -148,7 +144,7 @@ export default async function AdminCategoryRequestsPage({ searchParams }: PagePr
                 : null
               const endedIn = r.created_category_id ? categoryName.get(r.created_category_id) : null
               return (
-                <AdminReviewCard
+                <ReviewCard
                   key={r.id}
                   title={
                     <p className="font-headline text-base text-brand-black look-new:text-[20px] look-new:font-medium look-new:leading-[1.25] look-new:text-ink">
@@ -210,7 +206,7 @@ export default async function AdminCategoryRequestsPage({ searchParams }: PagePr
                       )}
                     </dd>
                   </dl>
-                </AdminReviewCard>
+                </ReviewCard>
               )
             })}
           </ul>

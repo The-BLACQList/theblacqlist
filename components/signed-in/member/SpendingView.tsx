@@ -44,9 +44,8 @@ export function TileRow({ stats }: { stats: Stat[] }) {
 }
 
 /**
- * Ticket 421: My Spending on the Data template. Shown only while
- * FEATURE_SIGNED_IN_REFRESH is on; the page keeps today's markup otherwise.
- * Same figures as today (approved receipts only, the 12-month window, the
+ * Ticket 421: My Spending on the Data template.
+ * The figures (approved receipts only, the 12-month window, the
  * category split); tiles are StatTiles, bars are Ink on the outlined track
  * with every value written as text (rules 22, 23). Empty shows one card and
  * no zero tiles (rule 40).

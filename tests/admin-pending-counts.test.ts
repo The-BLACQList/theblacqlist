@@ -3,7 +3,7 @@
 // The founder walked the tester path with their own test business sitting in
 // the queue and saw nothing on the admin dashboard or the side menu that said
 // so. The count already existed on the overview; it was one figure among five
-// and appeared nowhere else. The fix is one shared helper, a priority alert
+// and appeared nowhere else. The fix is one shared helper, a waiting card
 // on the overview, count pills in the sidebar, and revalidation from the
 // actions that change the numbers.
 //
@@ -17,7 +17,12 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
+
+import { WaitingCard } from '@/components/admin/refresh/WaitingCard'
+import type { PendingCounts } from '@/lib/admin/pendingCounts'
 
 const REPO_ROOT = path.resolve(__dirname, '..')
 const read = (rel: string) => readFileSync(path.join(REPO_ROOT, rel), 'utf8')
@@ -27,7 +32,8 @@ const LAYOUT = 'app/admin/layout.tsx'
 const PAGE = 'app/admin/page.tsx'
 const SIDEBAR = 'components/admin/AdminSidebar.tsx'
 const NAV_GROUPS = 'lib/admin/navGroups.ts'
-const ALERT = 'components/admin/AdminPendingAlert.tsx'
+const WAITING_CARD = 'components/admin/refresh/WaitingCard.tsx'
+const OVERVIEW = 'components/admin/refresh/OverviewNew.tsx'
 
 // Every action that moves a row out of one of the counted "pending" states.
 const REVALIDATING_ACTIONS = [
@@ -99,25 +105,42 @@ describe('app/admin/page.tsx', () => {
     expect(src).toContain('getPendingCounts()')
   })
 
-  it('renders the priority alert above the stat grid', () => {
-    const alertAt = src.indexOf('<AdminPendingAlert')
-    const gridAt = src.indexOf('{/* Stat cards */}')
-    expect(alertAt).toBeGreaterThan(-1)
-    expect(gridAt).toBeGreaterThan(-1)
-    expect(alertAt).toBeLessThan(gridAt)
-    expect(src).toMatch(/<AdminPendingAlert count=\{pending\.entities\}/)
+  it('hands the counts to the overview, which opens with the waiting card', () => {
+    expect(src).toContain('<OverviewNew counts={counts}')
+    const view = read(OVERVIEW)
+    const cardAt = view.indexOf('<WaitingCard counts={counts} />')
+    expect(cardAt).toBeGreaterThan(-1)
+    expect(cardAt).toBeLessThan(view.indexOf('title="Recent Queue Activity"'))
   })
 })
 
-describe('components/admin/AdminPendingAlert.tsx', () => {
-  const src = read(ALERT)
+describe('components/admin/refresh/WaitingCard.tsx', () => {
+  const src = read(WAITING_CARD)
+  const none: PendingCounts = {
+    entities: 0,
+    claims: 0,
+    verifications: 0,
+    reports: 0,
+    reviews: 0,
+    receipts: 0,
+    feedback: 0,
+    categoryRequests: 0,
+    reflections: 0,
+  }
 
-  it('renders nothing at zero (no empty alert panel)', () => {
-    expect(src).toMatch(/if \(count <= 0\) return null/)
+  it('shows no submissions alert at zero', () => {
+    const html = renderToStaticMarkup(createElement(WaitingCard, { counts: { ...none, claims: 2 } }))
+    expect(html).not.toContain('admin-pending-alert')
+    expect(renderToStaticMarkup(createElement(WaitingCard, { counts: none }))).toContain(
+      'Nothing Is Waiting'
+    )
   })
 
   it('links straight to the pending queue', () => {
-    expect(src).toContain('href="/admin/entities?status=pending"')
+    const html = renderToStaticMarkup(createElement(WaitingCard, { counts: { ...none, entities: 1 } }))
+    const alert = html.slice(html.indexOf('admin-pending-alert'))
+    expect(alert).toContain('href="/admin/entities?status=pending"')
+    expect(alert).toContain('1 page is waiting')
   })
 
   it('carries no em dash in its copy', () => {

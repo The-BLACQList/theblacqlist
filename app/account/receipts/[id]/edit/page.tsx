@@ -1,7 +1,5 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
 
 import { createServiceClient } from '@/lib/supabase/server'
 import { getRequestUser } from '@/lib/supabase/requestUser'
@@ -72,87 +70,33 @@ export default async function EditReceiptPage({ params }: { params: Promise<{ id
 
   const listing = receipt.listings as unknown as ListingJoin | null
 
-  // Ticket 419: the light subpage look, only while the refresh flag is on.
-  if (isFeatureEnabled('signedInRefresh')) {
-    return (
-      <ReceiptFormView
-        title={needsFix ? 'Fix and Resend' : 'Edit Your Receipt'}
-        sub={
-          needsFix
-            ? `Fix what's below and send it back. ${pendingReviewLine(ownerReview)}`
-            : 'Fix anything you entered wrong. You can edit while it is still waiting.'
-        }
-        fixReason={needsFix ? (receipt.rejection_reason ?? 'Check the amount, date and photo.') : null}
-      >
-        <ReceiptSubmissionForm
-          receipt={{
-            id: receipt.id,
-            rawBusinessName: receipt.raw_business_name,
-            listing: listing
-              ? { id: listing.id, name: listing.name, cityName: listing.cities?.name ?? null }
-              : null,
-            amountCents: receipt.amount_cents,
-            purchaseDate: receipt.purchase_date,
-            notes: receipt.notes,
-            aggregateOptOut: receipt.aggregate_opt_out,
-            hasFile: receipt.file_path !== null,
-            needsFix,
-          }}
-          ownerReview={ownerReview}
-        />
-      </ReceiptFormView>
-    )
-  }
-
+  // Ticket 419: the light subpage look.
   return (
-    <main className="min-h-screen bg-pale-lavender pt-16 pb-12 px-4">
-      <div className="max-w-[560px] mx-auto space-y-6">
-        <div>
-          <Link
-            href="/account/receipts"
-            className="inline-flex items-center gap-1.5 font-subhead text-xs font-semibold text-charcoal-soft hover:text-amber mb-4 transition-colors"
-          >
-            <ArrowLeft className="size-3.5" aria-hidden="true" />
-            My Receipts
-          </Link>
-          <h1 className="font-headline text-2xl text-brand-black">
-            {needsFix ? 'Fix and Resend' : 'Edit Your Receipt'}
-          </h1>
-          <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-            {needsFix
-              ? `Fix what's below and send it back. ${pendingReviewLine(ownerReview)}`
-              : 'Fix anything you entered wrong. You can edit while it is still waiting.'}
-          </p>
-        </div>
-
-        {needsFix && (
-          <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3">
-            <p className="font-subhead text-sm font-semibold text-red-800">What to fix</p>
-            <p className="font-body text-sm text-red-800 mt-0.5">
-              {receipt.rejection_reason ?? 'Check the amount, date and photo.'}
-            </p>
-          </div>
-        )}
-
-        <div className="rounded-xl bg-white border border-charcoal/10 p-6">
-          <ReceiptSubmissionForm
-            receipt={{
-              id: receipt.id,
-              rawBusinessName: receipt.raw_business_name,
-              listing: listing
-                ? { id: listing.id, name: listing.name, cityName: listing.cities?.name ?? null }
-                : null,
-              amountCents: receipt.amount_cents,
-              purchaseDate: receipt.purchase_date,
-              notes: receipt.notes,
-              aggregateOptOut: receipt.aggregate_opt_out,
-              hasFile: receipt.file_path !== null,
-              needsFix,
-            }}
-            ownerReview={ownerReview}
-          />
-        </div>
-      </div>
-    </main>
+    <ReceiptFormView
+      title={needsFix ? 'Fix and Resend' : 'Edit Your Receipt'}
+      sub={
+        needsFix
+          ? `Fix what's below and send it back. ${pendingReviewLine(ownerReview)}`
+          : 'Fix anything you entered wrong. You can edit while it is still waiting.'
+      }
+      fixReason={needsFix ? (receipt.rejection_reason ?? 'Check the amount, date and photo.') : null}
+    >
+      <ReceiptSubmissionForm
+        receipt={{
+          id: receipt.id,
+          rawBusinessName: receipt.raw_business_name,
+          listing: listing
+            ? { id: listing.id, name: listing.name, cityName: listing.cities?.name ?? null }
+            : null,
+          amountCents: receipt.amount_cents,
+          purchaseDate: receipt.purchase_date,
+          notes: receipt.notes,
+          aggregateOptOut: receipt.aggregate_opt_out,
+          hasFile: receipt.file_path !== null,
+          needsFix,
+        }}
+        ownerReview={ownerReview}
+      />
+    </ReceiptFormView>
   )
 }

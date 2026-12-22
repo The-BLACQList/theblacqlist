@@ -135,11 +135,6 @@ export default async function AdminFeedbackPage({ searchParams }: PageProps) {
         {rows.length === 0 ? (
           <AdminEmpty
             title={`No ${statusLabel} Reports`}
-            plain={
-              status === 'new'
-                ? 'No new reports. Anything a signed-in user sends from the Report a Problem button lands here.'
-                : `No ${status} reports.`
-            }
             body={
               status === 'new'
                 ? 'Reports sent from the Report a Problem button show up here.'

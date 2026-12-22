@@ -20,7 +20,6 @@ import { StandingBadge } from '@/components/admin/StandingBadge'
 import { AdminCount, AdminRow } from '@/components/admin/AdminKit'
 import { CHIP_NOTE, DETAIL_TITLE, LINE, NOTE, PANEL, TAG_NEW } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
-import { isFeatureEnabled } from '@/lib/env'
 
 export const metadata: Metadata = { title: 'User' }
 
@@ -148,9 +147,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Page
                       ? status === 'banned'
                         ? 'Banned'
                         : 'Restricted'
-                      : isFeatureEnabled('signedInRefresh')
-                        ? `Lifted · Was ${standing.status === 'banned' ? 'Banned' : 'Restricted'}`
-                        : `Lifted (was ${standing.status})`
+                      : `Lifted · Was ${standing.status === 'banned' ? 'Banned' : 'Restricted'}`
                   }
                 />
                 <AdminRow

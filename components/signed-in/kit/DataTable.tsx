@@ -42,8 +42,7 @@ const HIDE: Record<'md' | 'lg', string> = {
  *
  * The plain classes are the header and rows copied across 17 admin pages today.
  * Ticket 426 moved those pages here, so `plain` carries a page's own classes
- * where they differ, and `newLook` (false while FEATURE_SIGNED_IN_REFRESH is
- * off) leaves the phone cards out of the page altogether.
+ * where they differ.
  */
 export function DataTable<T>({
   caption,
@@ -53,7 +52,6 @@ export function DataTable<T>({
   action,
   current,
   hidden = false,
-  newLook = true,
   showCaption = true,
   rowClass,
   detail,
@@ -70,7 +68,6 @@ export function DataTable<T>({
   /** The key of the selected row (rule 12). */
   current?: string
   hidden?: boolean
-  newLook?: boolean
   /** False where a heading right above already names the table. */
   showCaption?: boolean
   rowClass?: (row: T) => string
@@ -130,13 +127,13 @@ export function DataTable<T>({
   const hide = (c: Column<T>) => (c.hideBelow ? HIDE[c.hideBelow] : '')
   const label = columns.find((c) => c.rowHeader) ?? columns[0]!
   const span = columns.length + (action ? 1 : 0)
-  const region = newLook ? { role: 'region', 'aria-label': caption, tabIndex: 0 } : {}
+  const region = { role: 'region', 'aria-label': caption, tabIndex: 0 }
 
   return (
     <div data-kit="data-table">
       <div
         {...region}
-        className={`${plain.panel ?? 'overflow-hidden rounded-xl border border-charcoal/10 bg-white'} relative look-new:overflow-x-auto look-new:rounded-2xl look-new:border look-new:border-[#E7E6EB] look-new:bg-white look-new:max-md:hidden ${newLook ? FOCUS_RING : ''}`}
+        className={`${plain.panel ?? 'overflow-hidden rounded-xl border border-charcoal/10 bg-white'} relative look-new:overflow-x-auto look-new:rounded-2xl look-new:border look-new:border-[#E7E6EB] look-new:bg-white look-new:max-md:hidden ${FOCUS_RING}`}
       >
         <table className={plain.table ?? 'w-full text-sm'}>
           <caption
@@ -178,7 +175,7 @@ export function DataTable<T>({
               return (
                 <Fragment key={key}>
                   <tr
-                    data-queue-row={newLook ? key : undefined}
+                    data-queue-row={key}
                     aria-current={on ? 'true' : undefined}
                     className={`${plain.row ?? 'transition-colors hover:bg-[#f9f9fb]'} look-new:hover:bg-[#F4F4F7] look-new:focus-within:bg-[#F4F4F7] look-new:focus-within:shadow-[inset_3px_0_0_#1D1C1D] ${
                       on ? 'look-new:bg-[#F4F4F7] look-new:shadow-[inset_3px_0_0_#1D1C1D]' : ''
@@ -221,61 +218,59 @@ export function DataTable<T>({
             })}
           </tbody>
         </table>
-        {!newLook && footer}
+        
       </div>
 
       {/* Phone cards, new look only: every column kept, the row header as the title. */}
-      {newLook && (
-        <ul
-          aria-label={caption}
-          className="m-0 hidden list-none flex-col gap-3 p-0 look-new:max-md:flex"
-        >
-          {rows.map((r) => {
-            const more = detail?.(r)
-            return (
-              <li
-                key={rowKey(r)}
-                data-queue-row={rowKey(r)}
-                aria-current={rowKey(r) === current ? 'true' : undefined}
-                className="grid min-w-0 gap-3 rounded-2xl border border-[#E7E6EB] bg-white p-4"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                  <div className="min-w-0 break-words font-subhead text-base font-semibold text-ink">
-                    {label.cell(r)}
-                  </div>
-                  {columns.map((c) => c.cardTag && <Fragment key={c.key}>{c.cardTag(r)}</Fragment>)}
+      <ul
+        aria-label={caption}
+        className="m-0 hidden list-none flex-col gap-3 p-0 look-new:max-md:flex"
+      >
+        {rows.map((r) => {
+          const more = detail?.(r)
+          return (
+            <li
+              key={rowKey(r)}
+              data-queue-row={rowKey(r)}
+              aria-current={rowKey(r) === current ? 'true' : undefined}
+              className="grid min-w-0 gap-3 rounded-2xl border border-[#E7E6EB] bg-white p-4"
+            >
+              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                <div className="min-w-0 break-words font-subhead text-base font-semibold text-ink">
+                  {label.cell(r)}
                 </div>
-                <dl className="m-0 grid gap-2">
-                  {columns
-                    .filter((c) => c !== label && !c.cardTag)
-                    .map((c) => (
-                      <div
-                        key={c.key}
-                        className={
-                          cardSide
-                            ? 'flex flex-wrap justify-between gap-x-4 [&>dd]:text-right'
-                            : 'grid gap-0.5'
-                        }
-                      >
-                        <dt className="font-subhead text-[13px] text-charcoal">{c.head}</dt>
-                        <dd className="m-0 min-w-0 break-words font-subhead text-base text-ink">
-                          {c.cell(r)}
-                        </dd>
-                      </div>
-                    ))}
-                </dl>
-                {more}
-                {action && (
-                  <div className="flex flex-wrap gap-3" data-queue-open="">
-                    {action.cell(r)}
-                  </div>
-                )}
-              </li>
-            )
-          })}
-        </ul>
-      )}
-      {newLook && footer}
+                {columns.map((c) => c.cardTag && <Fragment key={c.key}>{c.cardTag(r)}</Fragment>)}
+              </div>
+              <dl className="m-0 grid gap-2">
+                {columns
+                  .filter((c) => c !== label && !c.cardTag)
+                  .map((c) => (
+                    <div
+                      key={c.key}
+                      className={
+                        cardSide
+                          ? 'flex flex-wrap justify-between gap-x-4 [&>dd]:text-right'
+                          : 'grid gap-0.5'
+                      }
+                    >
+                      <dt className="font-subhead text-[13px] text-charcoal">{c.head}</dt>
+                      <dd className="m-0 min-w-0 break-words font-subhead text-base text-ink">
+                        {c.cell(r)}
+                      </dd>
+                    </div>
+                  ))}
+              </dl>
+              {more}
+              {action && (
+                <div className="flex flex-wrap gap-3" data-queue-open="">
+                  {action.cell(r)}
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {footer}
     </div>
   )
 }
