@@ -12,10 +12,6 @@ export const MK_LINK = `${LINK} look-new:text-base`
 /** The same link inside a line of small facts. */
 export const MK_LINK_SM = `${LINK} look-new:text-sm`
 
-/** A row of links under a page header. */
-export const MK_LINK_ROW =
-  'look-new:mt-3 look-new:flex look-new:flex-wrap look-new:gap-x-6 look-new:gap-y-1 look-new:[&>a]:m-0'
-
 /** A white card. */
 export const MK_CARD = 'look-new:rounded-2xl look-new:border-[#E7E6EB]'
 

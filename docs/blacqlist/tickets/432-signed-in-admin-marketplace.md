@@ -39,13 +39,20 @@ From the plan's numbered rules: 34, 35.
 - **Directory forms:** hints replace boxed examples and brackets, optional fields say so, and a refused save lists each problem as a link to its field.
 - **Buttons name their item** for screen readers: "Approve, Oak Market, Atlanta".
 
+### Marketplace Page, Second Pass (founder, 2026-12-22: "The links at the top are unclear")
+
+- The row of bare links is gone. "Needs Your Decision" lists Product Review, Cases and Disputes, Brand Claims and Stockists. "Look Up and Manage" lists Shop Orders and Brand Directory. Each row says what the page is for, and the first four say how many are waiting.
+- A count that fails to load says so. It never reads as "None Waiting".
+- Recent Products and Recent Services show five rows, with the rest behind "Show 15 More".
+- **Fixed in both looks:** the Active and Draft counts only covered the newest 20 rows. They now count every product and service.
+
 ### Differs From the Ticket
 
 - There is no board screen for these pages, so they follow the 426–429 patterns.
 
 ### Tests
 
-`tests/signed-in-admin-432.test.ts`. The waiting list in `tests/signed-in-admin-426.test.ts` is gone, so every admin page is now held to "no h1 or table head of its own".
+`tests/signed-in-admin-432.test.ts` and `tests/admin-marketplace-page-432.test.ts`. The waiting list in `tests/signed-in-admin-426.test.ts` is gone, so every admin page is now held to "no h1 or table head of its own".
 
 ### Checks on the Combined Branch (426–432, 2026-12-22)
 
