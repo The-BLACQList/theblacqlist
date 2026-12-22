@@ -1,6 +1,6 @@
 # Ticket 442: The Row Rules
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, PR open (hold the merge until the Preview is approved)
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #693 `56326693`, 2026-12-22; switch off in production
 **Depends on:** 441.
 **Branch:** main.
 **Gates:** none. No migration.
