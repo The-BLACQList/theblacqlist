@@ -244,6 +244,7 @@ describe('getEnabledFeatures', () => {
       'accountRefresh',
       'aiBeta',
       'coupons',
+      'discoverRefresh',
       'earnedFeatured',
       'editSectionTiles',
       'fillFromSite',

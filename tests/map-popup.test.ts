@@ -207,13 +207,19 @@ describe('hasLogoPin', () => {
 })
 
 describe('pinImage', () => {
+  const verified = { trustTier: 'verified' as const }
   it('shows the logo first, then the cover, on a logo pin', () => {
-    expect(pinImage({ logoPin: true, logoSrc: 'l', coverSrc: 'c' })).toEqual({ src: 'l', kind: 'logo' })
-    expect(pinImage({ logoPin: true, logoSrc: null, coverSrc: 'c' })).toEqual({ src: 'c', kind: 'photo' })
-    expect(pinImage({ logoPin: true, logoSrc: null, coverSrc: null })).toBeNull()
+    expect(pinImage({ ...verified, logoPin: true, logoSrc: 'l', coverSrc: 'c' })).toEqual({ src: 'l', kind: 'logo' })
+    expect(pinImage({ ...verified, logoPin: true, logoSrc: null, coverSrc: 'c' })).toEqual({ src: 'c', kind: 'photo' })
+    expect(pinImage({ ...verified, logoPin: true, logoSrc: null, coverSrc: null })).toBeNull()
+  })
+  it('keeps the cover of a claimed page off its pin, but not its logo (ticket 436)', () => {
+    const claimed = { trustTier: 'claimed' as const, logoPin: true, coverSrc: 'c' }
+    expect(pinImage({ ...claimed, logoSrc: null })).toBeNull()
+    expect(pinImage({ ...claimed, logoSrc: 'l' })).toEqual({ src: 'l', kind: 'logo' })
   })
   it('shows nothing on a Free pin, even with a logo and photos', () => {
-    expect(pinImage({ logoPin: false, logoSrc: 'l', coverSrc: 'c' })).toBeNull()
+    expect(pinImage({ ...verified, logoPin: false, logoSrc: 'l', coverSrc: 'c' })).toBeNull()
   })
 })
 

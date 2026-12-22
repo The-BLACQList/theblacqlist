@@ -1,6 +1,7 @@
 import type { EntityPageData, LocationType } from '@/types'
 import { Handshake } from 'lucide-react'
 import { OpenStatus } from '@/components/entity-page/templates/OpenStatus'
+import { isFeatureEnabled } from '@/lib/env'
 import { partnershipLine } from '@/lib/listings/partnerships'
 
 interface Props {
@@ -42,7 +43,11 @@ export function TemplateInfoRail({ entity }: Props) {
     )
   }
   if (entity.city) items.push(`${entity.city.name}, ${entity.city.state_abbr}`)
-  const locationNote = LOCATION_NOTES[entity.location_type]
+  // Discover refresh (ticket 434): the same words, in Title Case, as the cards.
+  const locationNote =
+    entity.location_type === 'service_area' && isFeatureEnabled('discoverRefresh')
+      ? 'Comes to You'
+      : LOCATION_NOTES[entity.location_type]
   if (locationNote) items.push(locationNote)
   // The details flag is a separate opt-in, so guard against saying it twice —
   // 'national' is the location_type that already carries the same sentence.

@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { TrustTierLabel } from '@/components/entity-page/TrustTierLabel'
+import { StatusBadge } from '@/components/ui/status-badge'
+import { isFeatureEnabled } from '@/lib/env'
 import type { EntityPageData } from '@/types'
 
 const TIER_DESCRIPTIONS: Record<EntityPageData['trust_tier'], string> = {
@@ -17,6 +19,8 @@ interface Props {
 
 export function EntityTrustSection({ entity }: Props) {
   const isUnclaimed = entity.trust_tier === 'unclaimed'
+  // One Quiet Pill (ticket 435): no owner, no mark. The words and the claim link stay.
+  const quiet = isFeatureEnabled('discoverRefresh')
 
   return (
     <section aria-labelledby="trust-heading" className="bg-pale-lavender py-12 md:py-16">
@@ -29,9 +33,20 @@ export function EntityTrustSection({ entity }: Props) {
         </h2>
 
         <div className="flex flex-col md:flex-row md:items-start gap-6">
-          <div className="flex-shrink-0">
-            <TrustTierLabel tier={entity.trust_tier} />
-          </div>
+          {!(quiet && isUnclaimed) && (
+            <div className="flex-shrink-0">
+              {quiet ? (
+                <StatusBadge
+                  tier={entity.trust_tier}
+                  quiet
+                  // White here: the soft grey is lost on this grey panel.
+                  className={entity.trust_tier === 'certified' ? undefined : 'bg-white'}
+                />
+              ) : (
+                <TrustTierLabel tier={entity.trust_tier} />
+              )}
+            </div>
+          )}
 
           <div className="flex-1">
             <p className="font-body text-base text-charcoal leading-relaxed mb-4">

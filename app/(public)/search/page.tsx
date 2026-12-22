@@ -4,6 +4,7 @@ import Link from 'next/link'
 
 import { Container } from '@/components/layout/container'
 import { SearchRow } from '@/components/discovery/SearchRow'
+import { isFeatureEnabled } from '@/lib/env'
 import { DiscoveryGrid } from '@/components/discovery/DiscoveryGrid'
 import { loadListingsByIds, queryListings, LISTINGS_PAGE_SIZE } from '@/lib/listings/query'
 import { buildPageUrl } from '@/lib/listings/pagination'
@@ -38,6 +39,8 @@ interface SearchPageProps {
 }
 
 async function SearchResults({ searchParams }: { searchParams: SearchPageProps['searchParams'] }) {
+  // Discover and Map Refresh (ticket 434). Off, everything below is today's.
+  const refresh = isFeatureEnabled('discoverRefresh')
   const params = firstSearchValues(await searchParams)
   const query = params.q?.trim() ?? ''
 
@@ -52,7 +55,7 @@ async function SearchResults({ searchParams }: { searchParams: SearchPageProps['
           Or{' '}
           <Link
             href="/discover"
-            className="text-amber underline underline-offset-2 hover:text-light-gold"
+            className={`text-amber underline underline-offset-2 ${refresh ? 'hover:text-brand-black' : 'hover:text-light-gold'}`}
           >
             browse all businesses
           </Link>{' '}
@@ -114,6 +117,7 @@ async function SearchResults({ searchParams }: { searchParams: SearchPageProps['
       params={listingParams}
       exactTotal={result.total}
       mapHref={viewHref}
+      refresh={refresh}
     />
   ) : undefined
 
@@ -152,6 +156,7 @@ async function SearchResults({ searchParams }: { searchParams: SearchPageProps['
         <DiscoveryGrid
           entities={picked}
           total={picked.length}
+          refresh={refresh}
           query={query}
           showDistance
           mapViewHref={viewHref}
@@ -162,6 +167,7 @@ async function SearchResults({ searchParams }: { searchParams: SearchPageProps['
       <DiscoveryGrid
         entities={result.entities}
         total={result.total}
+        refresh={refresh}
         query={query}
         nextPageUrl={nextPageUrl}
         currentPage={page}
@@ -182,6 +188,7 @@ async function SearchResults({ searchParams }: { searchParams: SearchPageProps['
 }
 
 export default async function SearchPage({ searchParams }: SearchPageProps) {
+  const refresh = isFeatureEnabled('discoverRefresh')
   const params = firstSearchValues(await searchParams)
   return (
     // As tall as its loader, so the footer never jumps in on a short page (ticket 272).
@@ -200,6 +207,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               targetPath="/search"
               view="list"
               viewHref={params.q?.trim() ? mapHref(params, null, 'search') : undefined}
+              refresh={refresh}
             />
           </Suspense>
         </Container>
@@ -207,7 +215,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
 
       {/* Results */}
       <Container className="py-8">
-        <Suspense fallback={<DiscoveryGrid entities={[]} total={0} isLoading />}>
+        <Suspense fallback={<DiscoveryGrid entities={[]} total={0} isLoading refresh={refresh} />}>
           <SearchResults searchParams={searchParams} />
         </Suspense>
       </Container>

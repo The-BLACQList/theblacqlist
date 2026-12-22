@@ -1,6 +1,6 @@
 # Ticket 434: Discover and Map Fixes With No Pick, and the Flag
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Not started
+**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
 **Depends on:** nothing.
 **Branch:** main.
 **Gates:** none. No migration.
@@ -41,3 +41,16 @@ From the plan: 4, 6, 9–12, 17, 18.
 - Zoom works by touch and by keyboard at 320 and 390, and covers nothing.
 - A walk at 320, 390 and 1280 shows no sideways scroll, nothing under 12px and targets of 44px or more.
 - The map, Discover and `quick-fixes-371` tests pass, updated only where the copy changed.
+
+## As Built (2026-12-22)
+
+- **Flag:** pages read `isFeatureEnabled('discoverRefresh')` on the server and pass `refresh` down (default false). CSS-only rules sit under `[data-discover='new']`, an attribute that is only there when the flag is on. `/map` is static, so its flag is fixed at build time: turning it on in Production needs a redeploy.
+- **Phone zoom:** `MapPhoneControls` in `MapControls.tsx`, top right, Near Me and then a 44px plus and minus. The pair hides while the sheet is open.
+- **Selected card on the map:** a 3px Ink ring drawn inside the card, so the scroller does not cut it off.
+- **Save button:** `SaveIconButton` has its own `refresh` prop, because `save-controls` tests do not let callers restyle it.
+- **Also raised to 44px or 12px, beyond the list above:** card tags, the sort menu, Where to Buy rows, the ZIP box and Go, the filter sheet's Close, the city breadcrumb and the map's city select. "See in List", "Show All" and "How Ranking Works" are underlined.
+- **Left under 44px on purpose:** the business name on a card (the 44px View Page button beside it opens the same page), "Open the Map" inside a sentence, and the map credit links and toggle.
+- **No-results line:** reads "Or browse by area. Open the Map". The old "every business at once" was not true: the map leaves out listings with no location (Creative check, 22 Dec).
+- **Near Me sits above zoom on phones** (below it on desktop), because zoom hides when the sheet opens and Near Me should not move.
+- **Not changed:** the home map band and the cards on the home page and in Related.
+- **Seen, same on main:** on phones the "Map imagery is taking a while" message sits behind the List pill. Ticket 437 removes the floating pills.

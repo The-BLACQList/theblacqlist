@@ -13,16 +13,18 @@ import { ORDER_PLATFORMS, ORDER_PLATFORM_IDS, parseZip } from '@/lib/listings/wh
 // nationwide. No counts: facet_counts has no rows for these, and a missing
 // badge is honest where a 0 would not be.
 
-function optionClass(isActive: boolean): string {
+function optionClass(isActive: boolean, refresh: boolean): string {
   return cn(
     'text-left px-3 py-1.5 rounded-lg text-sm font-subhead transition-colors',
     isActive
       ? 'bg-brand-black text-white font-semibold'
-      : 'text-charcoal hover:bg-pale-lavender hover:text-brand-black'
+      : 'text-charcoal hover:bg-pale-lavender hover:text-brand-black',
+    refresh && 'min-h-11'
   )
 }
 
-export function WhereToBuyFilter() {
+/** `refresh`: Discover refresh (ticket 434), 44px targets. */
+export function WhereToBuyFilter({ refresh = false }: { refresh?: boolean }) {
   const { searchParams, getCsv, toggleCsv } = useFacetParams()
   const selected = getCsv('order_on')
   const current = searchParams.get('sold_near') ?? ''
@@ -38,7 +40,7 @@ export function WhereToBuyFilter() {
               type="button"
               aria-pressed={isActive}
               onClick={() => toggleCsv('order_on', p)}
-              className={optionClass(isActive)}
+              className={optionClass(isActive, refresh)}
             >
               Order on {ORDER_PLATFORMS[p].label}
             </button>
@@ -46,12 +48,12 @@ export function WhereToBuyFilter() {
         })}
       </div>
       {/* Keyed on the URL value, so a chip removal or Clear all resets the box. */}
-      <SoldNearInput key={current} current={current} />
+      <SoldNearInput key={current} current={current} refresh={refresh} />
     </div>
   )
 }
 
-function SoldNearInput({ current }: { current: string }) {
+function SoldNearInput({ current, refresh }: { current: string; refresh: boolean }) {
   const { setParam } = useFacetParams()
   const [value, setValue] = useState(current)
   const [error, setError] = useState<string | null>(null)
@@ -105,11 +107,11 @@ function SoldNearInput({ current }: { current: string }) {
             setError(null)
             setValue(e.target.value)
           }}
-          className="min-w-0 flex-1 h-9 rounded-lg border border-charcoal/30 bg-white px-3 font-subhead text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-brand-black/20 focus:border-brand-black"
+          className={`min-w-0 flex-1 ${refresh ? 'h-11' : 'h-9'} rounded-lg border border-charcoal/30 bg-white px-3 font-subhead text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-brand-black/20 focus:border-brand-black`}
         />
         <button
           type="submit"
-          className="h-9 shrink-0 rounded-lg bg-brand-black px-3 font-subhead text-sm font-semibold text-white hover:bg-charcoal"
+          className={`${refresh ? 'h-11 min-w-11' : 'h-9'} shrink-0 rounded-lg bg-brand-black px-3 font-subhead text-sm font-semibold text-white hover:bg-charcoal`}
         >
           Go
         </button>
