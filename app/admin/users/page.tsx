@@ -21,6 +21,19 @@ function formatDate(iso: string) {
   })
 }
 
+/** An email that wraps before its @ in the new look, so no word is cut in two. */
+function Email({ value }: { value: string }) {
+  const at = value.lastIndexOf('@')
+  if (at < 1) return value
+  return (
+    <>
+      {value.slice(0, at)}
+      <wbr className="hidden look-new:inline" />
+      {value.slice(at)}
+    </>
+  )
+}
+
 interface PageProps {
   searchParams: Promise<{ page?: string }>
 }
@@ -129,12 +142,23 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
               key: 'user',
               head: 'User',
               rowHeader: true,
+              // A long email wraps rather than push the action column out of view.
+              cellClass: 'look-new:[overflow-wrap:anywhere]',
               cell: ({ user, displayName }) => (
                 <>
                   <p className={CELL.name}>
-                    {displayName ?? user.email ?? <Words today="—">No Email</Words>}
+                    {displayName ??
+                      (user.email ? (
+                        <Email value={user.email} />
+                      ) : (
+                        <Words today="—">No Email</Words>
+                      ))}
                   </p>
-                  {displayName && <p className={CELL.sub}>{user.email}</p>}
+                  {displayName && user.email && (
+                    <p className={CELL.sub}>
+                      <Email value={user.email} />
+                    </p>
+                  )}
                   <p className={CELL.id}>{user.id.slice(0, 8)}…</p>
                 </>
               ),
@@ -193,7 +217,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
           action={{
             head: 'Manage',
             cell: ({ user, displayName, adminRoles }) => (
-              <div className="flex items-center justify-end gap-3 look-new:gap-5 look-new:max-md:justify-start">
+              <div className="flex items-center justify-end gap-3 look-new:gap-5 look-new:max-xl:flex-col look-new:max-xl:items-end look-new:max-xl:gap-0 look-new:max-md:flex-row look-new:max-md:items-center look-new:max-md:justify-start look-new:max-md:gap-5">
                 <Link href={`/admin/users/${user.id}`} className={CELL.link}>
                   Manage
                   <span className="sr-only hidden look-new:inline">

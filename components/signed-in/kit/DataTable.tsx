@@ -35,6 +35,8 @@ const HIDE: Record<'md' | 'lg', string> = {
  *     column (today's look drops columns there).
  *   - The scroll box is a named, focusable region, so a keyboard can scroll it
  *     and nothing pushes the page sideways (rule 13).
+ *   - Below 1280px the menu leaves about 690px, so cells sit closer together and
+ *     the action column is not cut off.
  *   - `hidden`: a table for screen readers only (chart values, rule 22), inside
  *     a VisuallyHidden div, never with sr-only on the table (rule 21).
  *
@@ -122,8 +124,8 @@ export function DataTable<T>({
     )
   }
 
-  const head = `${plain.head ?? 'px-4 py-3 font-subhead text-xs uppercase tracking-wide text-charcoal-soft'} look-new:h-10 look-new:whitespace-nowrap look-new:px-4 look-new:py-0 look-new:font-semibold look-new:tracking-[0.08em] look-new:text-charcoal`
-  const cellPad = `${plain.cell ?? 'px-4 py-3'} look-new:px-4 look-new:py-3.5`
+  const head = `${plain.head ?? 'px-4 py-3 font-subhead text-xs uppercase tracking-wide text-charcoal-soft'} look-new:h-10 look-new:whitespace-nowrap look-new:px-4 look-new:max-xl:px-2.5 look-new:py-0 look-new:font-semibold look-new:tracking-[0.08em] look-new:text-charcoal`
+  const cellPad = `${plain.cell ?? 'px-4 py-3'} look-new:px-4 look-new:py-3.5 look-new:max-xl:px-2.5`
   const side = (c: Column<T>) => (c.align === 'right' ? 'text-right' : 'text-left')
   const hide = (c: Column<T>) => (c.hideBelow ? HIDE[c.hideBelow] : '')
   const label = columns.find((c) => c.rowHeader) ?? columns[0]!
@@ -140,7 +142,7 @@ export function DataTable<T>({
           <caption
             className={
               showCaption
-                ? 'sr-only look-new:not-sr-only look-new:px-4 look-new:pb-2 look-new:pt-4 look-new:text-left look-new:font-headline look-new:text-[20px] look-new:font-medium look-new:leading-[1.25] look-new:tracking-normal look-new:text-ink'
+                ? 'sr-only look-new:not-sr-only look-new:px-4 look-new:max-xl:px-2.5 look-new:pb-2 look-new:pt-4 look-new:text-left look-new:font-headline look-new:text-[20px] look-new:font-medium look-new:leading-[1.25] look-new:tracking-normal look-new:text-ink'
                 : 'sr-only'
             }
           >
@@ -199,7 +201,10 @@ export function DataTable<T>({
                       )
                     })}
                     {action && (
-                      <td className={`${cellPad} text-right look-new:whitespace-nowrap`} data-queue-open="">
+                      <td
+                        className={`${cellPad} text-right look-new:whitespace-nowrap`}
+                        data-queue-open=""
+                      >
                         {action.cell(r)}
                       </td>
                     )}
@@ -260,7 +265,11 @@ export function DataTable<T>({
                     ))}
                 </dl>
                 {more}
-                {action && <div className="flex flex-wrap gap-3" data-queue-open="">{action.cell(r)}</div>}
+                {action && (
+                  <div className="flex flex-wrap gap-3" data-queue-open="">
+                    {action.cell(r)}
+                  </div>
+                )}
               </li>
             )
           })}
