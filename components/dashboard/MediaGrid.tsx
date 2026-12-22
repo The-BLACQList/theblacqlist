@@ -3,6 +3,7 @@
 import { useActionState, useState, useRef } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { cn } from '@/lib/utils'
 import { useRouter } from 'next/navigation'
 import {
   Loader2,
@@ -34,6 +35,8 @@ import {
   CONFIRM_REAL_LABEL,
   FLYERS_ALBUM,
   REAL_PHOTOS_GUIDELINE_HREF,
+  EVENT_FLYER_LABEL,
+  EVENT_REAL_LABEL,
 } from '@/lib/media/realPhotos'
 import { PHOTO_TIPS, photoQuality, type PhotoQuality } from '@/lib/media/photoQuality'
 import { readImageSize } from '@/lib/media/readMediaSize'
@@ -88,6 +91,8 @@ interface Props {
   photoLimit?: number | null
   /** The page's map point: Find a Creative looks within 25 miles of it (ticket 312). */
   near?: CreativeNear | null
+  /** An event's photos (ticket 453): its own words, and a grid that fits its narrower editor. */
+  forEvent?: boolean
 }
 
 /** "a, b and c" */
@@ -109,7 +114,7 @@ function AltTextForm({ item }: { item: MediaItem }) {
           type="button"
           onClick={() => setEditing(true)}
           aria-label="Edit alt text"
-          className="shrink-0 text-charcoal-faint hover:text-charcoal-soft transition-colors"
+          className="shrink-0 text-charcoal-faint hover:text-charcoal-soft transition-colors look-new:inline-flex look-new:size-11 look-new:items-center look-new:justify-center look-new:-mt-3 look-new:-mb-1 look-new:-mr-3"
         >
           <Pencil className="size-3" aria-hidden="true" />
         </button>
@@ -357,10 +362,12 @@ function MediaUploadForm({
   listingId,
   citySlug,
   near,
+  forEvent,
 }: {
   listingId: string
   citySlug?: string | null
   near?: CreativeNear | null
+  forEvent: boolean
 }) {
   const router = useRouter()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -372,6 +379,9 @@ function MediaUploadForm({
   // Ticket 300: the real-photo tick, the AI check on the original file (the
   // compressed copy has no metadata left), and the flyer question.
   const [confirmed, setConfirmed] = useState(false)
+  // Ticket 453: an event's owner says which it is, because a flyer is not a
+  // real photo and should not need that tick.
+  const [isFlyer, setIsFlyer] = useState(false)
   const [aiHint, setAiHint] = useState(false)
   const [askPurpose, setAskPurpose] = useState(false)
   const [showCreative, setShowCreative] = useState(false)
@@ -437,7 +447,7 @@ function MediaUploadForm({
   function handleUploadAnyway() {
     setBlurOk(true)
     // With the tick already given and no flyer question to answer, go now.
-    if (!askPurpose && confirmed) void upload(false)
+    if (!askPurpose && (confirmed || isFlyer)) void upload(isFlyer)
   }
 
   function handleChooseAnother() {
@@ -475,6 +485,7 @@ function MediaUploadForm({
         setError(data.error ?? 'Upload failed. Please try again.')
       } else {
         handleClear()
+        setIsFlyer(false)
         router.refresh()
       }
     } catch {
@@ -486,8 +497,8 @@ function MediaUploadForm({
 
   async function handleSubmit(e: { preventDefault(): void }) {
     e.preventDefault()
-    if (!confirmed) return
-    await upload(false)
+    if (!confirmed && !isFlyer) return
+    await upload(isFlyer)
   }
 
   const isBusy = isCompressing || isUploading
@@ -565,7 +576,33 @@ function MediaUploadForm({
         <AiPurposeQuestion busy={isBusy} onFlyer={() => void upload(true)} onNo={handleNotFlyer} />
       )}
 
-      {!askPurpose && (
+      {!askPurpose && forEvent && (
+        <fieldset data-event-photo-kind="">
+          <legend className="font-subhead text-xs font-semibold text-charcoal-soft">
+            What Are You Adding?
+          </legend>
+          {[
+            { flyer: false, label: EVENT_REAL_LABEL, checked: confirmed },
+            { flyer: true, label: EVENT_FLYER_LABEL, checked: isFlyer },
+          ].map((o) => (
+            <label key={o.label} className="flex min-h-11 items-center gap-2 cursor-pointer">
+              <input
+                type="radio"
+                name="event_photo_kind"
+                checked={o.checked}
+                onChange={() => {
+                  setConfirmed(!o.flyer)
+                  setIsFlyer(o.flyer)
+                }}
+                className="size-4 shrink-0 accent-amber-gold look-new:accent-[#08080a]"
+              />
+              <span className="font-body text-sm text-charcoal">{o.label}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
+
+      {!askPurpose && !forEvent && (
         <label className="flex items-start gap-2 cursor-pointer look-new:min-h-11" data-confirm-real="">
           <input
             type="checkbox"
@@ -590,7 +627,7 @@ function MediaUploadForm({
       {preview && !askPurpose && !needsBlurAnswer && (
         <button
           type="submit"
-          disabled={isBusy || !confirmed}
+          disabled={isBusy || (!confirmed && !isFlyer)}
           className="w-full inline-flex items-center justify-center gap-2 h-10 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
         >
           {isCompressing ? (
@@ -610,8 +647,9 @@ function MediaUploadForm({
       )}
 
       <p className="font-body text-xs text-charcoal-soft" data-real-photos-note="">
-        Gallery photos must be real photos of what you sell. AI images are fine for flyers and
-        ads.{' '}
+        {forEvent
+          ? 'Photos of your event must be real. AI images are fine for flyers and ads.'
+          : 'Gallery photos must be real photos of what you sell. AI images are fine for flyers and ads.'}{' '}
         <Link
           href={REAL_PHOTOS_GUIDELINE_HREF}
           className="underline underline-offset-2 hover:text-brand-black"
@@ -648,6 +686,7 @@ export function MediaGrid({
   citySlug = null,
   photoLimit = null,
   near = null,
+  forEvent = false,
 }: Props) {
   const [cropSource, setCropSource] = useState<BannerSource | null>(null)
   const closeCrop = () => {
@@ -660,7 +699,10 @@ export function MediaGrid({
       <div className="px-5 py-4 border-b border-charcoal/8">
         <h2 className="font-headline text-base text-brand-black">Photos</h2>
         <p className="font-body text-xs text-charcoal-soft mt-0.5">
-          Add photos to showcase your business. Each photo&rsquo;s alt text shows as its caption on
+          {forEvent
+            ? 'Show the venue, past events or who’s taking part, or add your flyer.'
+            : 'Add photos to showcase your business.'}{' '}
+          Each photo&rsquo;s alt text shows as its caption on
           your page and helps people using screen readers and search. Upload at <strong className="font-semibold">1920px wide or larger</strong> for
           the sharpest photos.
         </p>
@@ -732,7 +774,7 @@ export function MediaGrid({
           />
         )}
         {media.length > 0 && (
-          <ul className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+          <ul className={cn('grid grid-cols-2 md:grid-cols-3 gap-3', !forEvent && 'lg:grid-cols-4')}>
             {media.map((item) => (
               <MediaCard
                 key={item.id}
@@ -752,7 +794,12 @@ export function MediaGrid({
             {media.length} of {photoLimit} Photos Used
           </p>
         )}
-        <MediaUploadForm listingId={listingId} citySlug={citySlug} near={near} />
+        <MediaUploadForm
+          listingId={listingId}
+          citySlug={citySlug}
+          near={near}
+          forEvent={forEvent}
+        />
 
       </div>
       <BannerCropDialog

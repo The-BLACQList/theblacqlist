@@ -4,19 +4,19 @@ import { useActionState, useRef, useState } from 'react'
 import { Loader2, AlertCircle, CheckCircle } from 'lucide-react'
 import { updateEventDetailsAction } from '@/lib/actions/dashboard/updateEventDetails'
 import { ItemWriteHelp } from '@/components/ai/ItemWriteHelp'
+import { submitKeeping } from '@/components/signed-in/kit/submitKeeping'
 import type { ItemHelp } from '@/lib/ai/itemHelp'
 import type { ItemInput } from '@/lib/ai/itemFacts'
 
 interface EventValues {
-  starts_at: string | null
-  ends_at: string | null
+  /** Ready for the time boxes: made on the server by `toLocalInput`. */
+  starts_local: string
+  ends_local: string
   is_online: boolean
   venue_name: string | null
   venue_address: string | null
   city_text: string | null
   state: string | null
-  ticket_url: string | null
-  price_text: string | null
   description: string | null
   organizer_listing_id: string | null
 }
@@ -29,14 +29,6 @@ interface Props {
   businesses: { id: string; name: string }[]
   /** Ticket 242: AI help under About This Event. Null hides it. */
   aiHelp?: ItemHelp
-}
-
-function toLocalInput(iso: string | null): string {
-  if (!iso) return ''
-  const d = new Date(iso)
-  if (isNaN(d.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
 const inputCls =
@@ -83,11 +75,11 @@ export function EventDetailsSection({
       <div className="px-5 py-4 border-b border-charcoal/8">
         <h2 className="font-headline text-base text-brand-black">Event Details</h2>
         <p className="font-body text-xs text-charcoal-soft mt-0.5">
-          When and where your event happens, plus ticketing.
+          When and where your event happens, and what to expect.
         </p>
       </div>
 
-      <form ref={formRef} action={formAction} className="px-5 py-4 space-y-4">
+      <form ref={formRef} onSubmit={submitKeeping(formAction)} className="px-5 py-4 space-y-4">
         <input type="hidden" name="listing_id" value={listingId} />
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -100,7 +92,7 @@ export function EventDetailsSection({
               name="starts_at"
               type="datetime-local"
               required
-              defaultValue={toLocalInput(event?.starts_at ?? null)}
+              defaultValue={event?.starts_local ?? ''}
               className={inputCls}
             />
             {fieldErr('starts_at') && (
@@ -117,7 +109,7 @@ export function EventDetailsSection({
               id="ev-ends"
               name="ends_at"
               type="datetime-local"
-              defaultValue={toLocalInput(event?.ends_at ?? null)}
+              defaultValue={event?.ends_local ?? ''}
               className={inputCls}
             />
             {fieldErr('ends_at') && (
@@ -202,40 +194,6 @@ export function EventDetailsSection({
               defaultValue={event?.state ?? ''}
               className={inputCls}
               placeholder="GA"
-            />
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div>
-            <label htmlFor="ev-ticket" className={labelCls}>
-              Ticket / RSVP Link
-            </label>
-            <input
-              id="ev-ticket"
-              name="ticket_url"
-              type="url"
-              defaultValue={event?.ticket_url ?? ''}
-              className={inputCls}
-              placeholder="https://…"
-            />
-            {fieldErr('ticket_url') && (
-              <p role="alert" className="font-body text-xs text-red-600 mt-0.5">
-                {fieldErr('ticket_url')}
-              </p>
-            )}
-          </div>
-          <div>
-            <label htmlFor="ev-price" className={labelCls}>
-              Price
-            </label>
-            <input
-              id="ev-price"
-              name="price_text"
-              type="text"
-              defaultValue={event?.price_text ?? ''}
-              className={inputCls}
-              placeholder="Free · $20 · $10–$50"
             />
           </div>
         </div>

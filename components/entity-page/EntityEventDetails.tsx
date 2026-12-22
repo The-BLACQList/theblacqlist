@@ -1,14 +1,6 @@
 import { Calendar, CalendarPlus, MapPin, Ticket, Globe, Tag, ExternalLink } from 'lucide-react'
+import { eventButtonLabel } from '@/lib/events/tickets'
 import type { EntityPageData } from '@/types'
-
-const CTA_LABELS: Record<string, string> = {
-  'get-tickets': 'Get tickets',
-  rsvp: 'RSVP',
-  register: 'Register',
-  'learn-more': 'Learn more',
-  visit: 'Visit',
-  contact: 'Contact',
-}
 
 function fmtDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-US', {
@@ -44,13 +36,13 @@ export function EntityEventDetails({ entity }: { entity: EntityPageData }) {
         .join(' · ')
 
   const ctaUrl = event.ticket_url || event.cta_url
-  const ctaLabel = CTA_LABELS[event.cta_type] ?? 'Get tickets'
+  const ctaLabel = eventButtonLabel(event.cta_type)
 
   return (
     <section aria-labelledby="event-details-heading" className="bg-white py-12 md:py-16">
       <div className="max-w-7xl mx-auto w-full px-4 md:px-6 lg:px-8">
         <h2 id="event-details-heading" className="sr-only">
-          Event details
+          Event Details
         </h2>
 
         <div className="md:max-w-3xl space-y-6">
@@ -77,7 +69,7 @@ export function EntityEventDetails({ entity }: { entity: EntityPageData }) {
                   Where
                 </dt>
                 <dd className="font-body text-base text-brand-black">
-                  {event.is_online ? 'Online event' : (locationParts || 'Location to be announced')}
+                  {event.is_online ? 'Online Event' : (locationParts || 'Location to be announced')}
                 </dd>
               </div>
             </div>
@@ -96,7 +88,12 @@ export function EntityEventDetails({ entity }: { entity: EntityPageData }) {
           </dl>
 
           <div className="flex flex-wrap items-center gap-3">
-            {ctaUrl && (
+            {event.tickets_sold_out ? (
+              <span className="inline-flex items-center gap-2 h-12 px-6 rounded-full border border-charcoal/20 bg-charcoal/5 text-brand-black font-subhead text-sm font-bold">
+                <Ticket className="size-4" aria-hidden="true" />
+                Sold Out
+              </span>
+            ) : ctaUrl ? (
               <a
                 href={ctaUrl}
                 target="_blank"
@@ -106,8 +103,9 @@ export function EntityEventDetails({ entity }: { entity: EntityPageData }) {
                 <Ticket className="size-4" aria-hidden="true" />
                 {ctaLabel}
                 <ExternalLink className="size-3.5" aria-hidden="true" />
+                <span className="sr-only">(opens in a new tab)</span>
               </a>
-            )}
+            ) : null}
             <a
               href={`/api/events/${entity.id}/calendar`}
               className="inline-flex items-center gap-2 h-12 px-5 rounded-full border border-charcoal/20 text-brand-black font-subhead text-sm font-semibold hover:border-amber-gold hover:bg-amber-50/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/50 transition-colors"
@@ -116,6 +114,12 @@ export function EntityEventDetails({ entity }: { entity: EntityPageData }) {
               Add to Calendar
             </a>
           </div>
+
+          {event.ticket_notes && (
+            <p className="font-body text-sm leading-relaxed text-charcoal whitespace-pre-line">
+              {event.ticket_notes}
+            </p>
+          )}
 
           {event.organizer && (
             <p className="font-body text-sm text-charcoal-soft">

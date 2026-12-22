@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { Loader2, AlertCircle } from 'lucide-react'
 import { createListingAction } from '@/lib/actions/listings/createListing'
 import { groupCategoriesByParent } from '@/lib/categories/sort'
+import { submitKeeping } from '@/components/signed-in/kit/submitKeeping'
+import { DEFAULT_EVENT_BUTTON, EVENT_BUTTONS, PRICE_TEXT_MAX } from '@/lib/events/tickets'
 import { cn } from '@/lib/utils'
 import type { CategoryOption } from '@/app/add-business/page'
 
@@ -39,7 +41,7 @@ export function SubmitEventForm({ categories, host }: Props) {
   const errCls = 'text-xs font-subhead text-red-600 mt-0.5'
 
   return (
-    <form action={formAction} className="bg-white rounded-2xl border border-charcoal/10 p-6 flex flex-col gap-5">
+    <form onSubmit={submitKeeping(formAction)} className="bg-white rounded-2xl border border-charcoal/10 p-6 flex flex-col gap-5">
       <input type="hidden" name="entity_type" value="event" />
       {/* Events center a Black-owned business or creator (see attestation below),
           so they carry the black_owned ownership label. */}
@@ -155,21 +157,44 @@ export function SubmitEventForm({ categories, host }: Props) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <fieldset className="flex min-w-0 flex-col gap-4">
+        <legend className="font-headline text-base text-brand-black">Tickets &amp; Booking</legend>
+        <p className="mt-1 font-subhead text-xs text-charcoal-soft">
+          Where people buy, book or RSVP. You can add this later.
+        </p>
         <div className="flex flex-col gap-1">
           <label htmlFor="ticket_url" className={labelCls}>
-            Ticket / RSVP Link <span className="font-normal text-charcoal-soft text-xs">(optional)</span>
+            Ticket or Booking Link <span className="font-normal text-charcoal-soft text-xs">(optional)</span>
           </label>
           <input id="ticket_url" name="ticket_url" type="url" className={inputCls('ticket_url')} placeholder="https://…" />
           {fieldErr('ticket_url') && <p role="alert" className={errCls}>{fieldErr('ticket_url')}</p>}
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="price_text" className={labelCls}>
-            Price <span className="font-normal text-charcoal-soft text-xs">(optional)</span>
-          </label>
-          <input id="price_text" name="price_text" type="text" className={inputCls('price_text')} placeholder="Free · $20 · $10–$50" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="flex flex-col gap-1">
+            <label htmlFor="cta_type" className={labelCls}>
+              Button Says
+            </label>
+            <select
+              id="cta_type"
+              name="cta_type"
+              defaultValue={DEFAULT_EVENT_BUTTON}
+              className={cn(inputCls('cta_type'), 'cursor-pointer')}
+            >
+              {EVENT_BUTTONS.map((b) => (
+                <option key={b.value} value={b.value}>{b.label}</option>
+              ))}
+            </select>
+            {fieldErr('cta_type') && <p role="alert" className={errCls}>{fieldErr('cta_type')}</p>}
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="price_text" className={labelCls}>
+              Price <span className="font-normal text-charcoal-soft text-xs">(optional)</span>
+            </label>
+            <input id="price_text" name="price_text" type="text" maxLength={PRICE_TEXT_MAX} className={inputCls('price_text')} placeholder="Free · $20 · $10–$50" />
+            {fieldErr('price_text') && <p role="alert" className={errCls}>{fieldErr('price_text')}</p>}
+          </div>
         </div>
-      </div>
+      </fieldset>
 
       <div className="flex flex-col gap-1">
         <label htmlFor="description" className={labelCls}>
@@ -214,7 +239,7 @@ export function SubmitEventForm({ categories, host }: Props) {
         {isPending ? 'Creating…' : 'Create Event Draft'}
       </button>
       <p className="font-subhead text-xs text-charcoal-soft text-center">
-        You&apos;ll land on the event editor next, where you can add photos and submit it for review.
+        Next, you&apos;ll add photos and video, then submit it for review.
       </p>
     </form>
   )

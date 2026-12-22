@@ -29,16 +29,22 @@ function toEmbedSrc(url: string | null): string | null {
   return null
 }
 
-export function EntityVideoSection({ entity }: { entity: EntityPageData }) {
+type Playable = { id: string; fileSrc: string | null; embedSrc: string | null }
+
+/** The videos the page can play, in the owner's order. A tab for them asks here first. */
+export function playableVideos(entity: EntityPageData): Playable[] {
   // Each video is an uploaded file (ticket 130), played in the browser's own
   // player, or a link, played in the YouTube or Vimeo embed. A link we can't
   // embed is skipped. Videos show in the owner's order (ticket 105).
-  type Playable = { id: string; fileSrc: string | null; embedSrc: string | null }
-  const videos = entity.details.videos.flatMap((v): Playable[] => {
+  return entity.details.videos.flatMap((v): Playable[] => {
     if (v.file_url) return [{ id: v.id, fileSrc: v.file_url, embedSrc: null }]
     const embedSrc = toEmbedSrc(v.embed_url)
     return embedSrc ? [{ id: v.id, fileSrc: null, embedSrc }] : []
   })
+}
+
+export function EntityVideoSection({ entity }: { entity: EntityPageData }) {
+  const videos = playableVideos(entity)
   if (videos.length === 0) return null
   const many = videos.length > 1
 

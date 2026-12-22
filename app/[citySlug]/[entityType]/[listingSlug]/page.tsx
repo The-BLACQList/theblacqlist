@@ -124,6 +124,7 @@ function buildEventJsonLd(
         '@type': 'Offer',
         url: ev.ticket_url,
         ...(ev.price_text && { description: ev.price_text }),
+        ...(ev.tickets_sold_out && { availability: 'https://schema.org/SoldOut' }),
       },
     }),
     ...(ev.organizer && { organizer: { '@type': 'Organization', name: ev.organizer.name } }),
