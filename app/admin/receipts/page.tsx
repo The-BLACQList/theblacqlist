@@ -14,6 +14,7 @@ import {
   parseAdminReceiptTab,
   type AdminReceiptTab,
 } from '@/lib/admin/receiptReviewResult'
+import { ReceiptsNew } from '@/components/admin/refresh/ReceiptsNew'
 import { AdminEmpty, AdminReviewCard, AdminTabs } from '@/components/admin/AdminKit'
 import { ReceiptStatusBadge } from '@/components/spend/ReceiptStatusBadge'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
@@ -29,6 +30,8 @@ import { UNLISTED_WAIT_DAYS, addListingHref, unlistedWait } from '@/lib/spend/un
 import { isFeatureEnabled } from '@/lib/env'
 
 export const metadata: Metadata = { title: 'Receipts — Admin' }
+// Ticket 428: a decision email waits 30 seconds for an Undo, after the answer.
+export const maxDuration = 60
 
 // Ticket 183: businesses verify their own receipts. The default tab is what
 // still needs an admin: an unclaimed business, or one the owner hasn't checked
@@ -67,6 +70,8 @@ export default async function AdminReceiptsPage({ searchParams }: Props) {
   await requireAdmin()
   const { status: statusParam, result: resultParam } = await searchParams
   const activeFilter: StatusFilter = parseAdminReceiptTab(statusParam)
+  if (isFeatureEnabled('signedInRefresh')) return <ReceiptsNew tab={activeFilter} />
+
   // Ticket 293: the line after Approve or Reject (fixed codes only).
   const result = parseAdminReceiptResult(resultParam)
 

@@ -3,11 +3,14 @@ import type { Metadata } from 'next'
 
 import { requireAdmin } from '@/lib/admin/guard'
 import { getPendingCounts } from '@/lib/admin/pendingCounts'
+import { getRecentDecisions } from '@/lib/admin/recentDecisions'
+import { isFeatureEnabled } from '@/lib/env'
 import { createServiceClient } from '@/lib/supabase/server'
 import { AdminStatCard } from '@/components/admin/AdminStatCard'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { AdminPendingAlert } from '@/components/admin/AdminPendingAlert'
 import { AdminEmpty, AdminTable } from '@/components/admin/AdminKit'
+import { OverviewNew } from '@/components/admin/refresh/OverviewNew'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { statusWord } from '@/components/signed-in/kit/StatusPill'
 
@@ -43,6 +46,16 @@ function queueHref(item: { queue_type: string; entity_id: string }) {
 
 export default async function AdminOverviewPage() {
   const { user, role } = await requireAdmin()
+
+  // Ticket 427: the new overview has its own shape, so it is its own component.
+  if (isFeatureEnabled('signedInRefresh')) {
+    const [counts, decisions] = await Promise.all([
+      getPendingCounts(),
+      getRecentDecisions(user.id),
+    ])
+    return <OverviewNew counts={counts} decisions={decisions} />
+  }
+
   const serviceClient = createServiceClient()
 
   // The pending counts come from the same helper the sidebar reads, so the

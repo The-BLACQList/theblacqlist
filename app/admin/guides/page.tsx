@@ -8,6 +8,7 @@ import { AdminEmpty, AdminTable } from '@/components/admin/AdminKit'
 import { ADMIN_PRIMARY, CELL, CHIP } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { StatusPill } from '@/components/signed-in/kit/StatusPill'
+import { Words } from '@/components/admin/refresh/form'
 
 export const metadata: Metadata = { title: 'Guides' }
 
@@ -76,7 +77,9 @@ export default async function AdminGuidesPage() {
               cell: (g) => (
                 <>
                   <p className={CELL.name}>{g.title}</p>
-                  <p className="font-body text-xs text-charcoal-faint mt-0.5">{g.slug}</p>
+                  <p className="font-body text-xs text-charcoal-faint mt-0.5 look-new:text-sm look-new:text-charcoal">
+                    {g.slug}
+                  </p>
                 </>
               ),
             },
@@ -84,7 +87,9 @@ export default async function AdminGuidesPage() {
               key: 'city',
               head: 'City',
               hideBelow: 'md',
-              cell: (g) => <span className={CELL.text}>{g.city ?? '—'}</span>,
+              cell: (g) => (
+                <span className={CELL.text}>{g.city ?? <Words today="—">Not Set</Words>}</span>
+              ),
             },
             {
               key: 'status',
@@ -102,7 +107,11 @@ export default async function AdminGuidesPage() {
               hideBelow: 'md',
               cell: (g) => (
                 <span className={CELL.text}>
-                  {g.published_at ? formatDate(g.published_at) : '—'}
+                  {g.published_at ? (
+                    formatDate(g.published_at)
+                  ) : (
+                    <Words today="—">Not Published</Words>
+                  )}
                 </span>
               ),
             },
@@ -111,7 +120,8 @@ export default async function AdminGuidesPage() {
             head: 'Edit',
             cell: (g) => (
               <Link href={`/admin/guides/${g.id}/edit`} className={CELL.link}>
-                Edit →
+                Edit<span className="sr-only hidden look-new:inline"> {g.title}</span>
+                <span className="look-new:hidden"> →</span>
               </Link>
             ),
           }}

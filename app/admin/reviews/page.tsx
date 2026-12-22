@@ -2,11 +2,13 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import { Star } from 'lucide-react'
 
+import { isFeatureEnabled } from '@/lib/env'
 import { requireAdmin } from '@/lib/admin/guard'
 import { resolveUserLabels, UNKNOWN_USER_LABEL } from '@/lib/admin/userLabel'
 import { createServiceClient } from '@/lib/supabase/server'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { AdminEmpty, AdminPager, AdminTable, AdminTabs } from '@/components/admin/AdminKit'
+import { ReviewsNew } from '@/components/admin/refresh/ReviewsNew'
 import { CELL } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
@@ -44,6 +46,7 @@ export default async function AdminReviewsPage({ searchParams }: PageProps) {
   const { status = 'intake', page = '1' } = await searchParams
 
   const pageNum = Math.max(1, parseInt(page))
+  if (isFeatureEnabled('signedInRefresh')) return <ReviewsNew status={status} page={pageNum} />
   const limit = 25
   const offset = (pageNum - 1) * limit
 

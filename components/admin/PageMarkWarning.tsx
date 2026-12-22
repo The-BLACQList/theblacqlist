@@ -1,4 +1,5 @@
 import { AlertTriangle } from 'lucide-react'
+import { NEW_ALERT, NEW_WORDS } from '@/components/admin/refresh/buttons'
 import { pageHideReasonLabel } from '@/lib/admin/pageHide'
 import type { MarkMatch } from '@/lib/admin/pageVisibility'
 
@@ -7,10 +8,13 @@ export function PageMarkWarning({ match }: { match: MarkMatch }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-300 px-4 py-3"
+      className={`flex items-start gap-2 rounded-lg bg-amber-50 border border-amber-300 px-4 py-3 ${NEW_ALERT}`}
     >
-      <AlertTriangle className="size-4 mt-0.5 text-amber-700 shrink-0" aria-hidden="true" />
-      <div className="font-body text-sm text-amber-900 space-y-1">
+      <AlertTriangle
+        className="size-4 mt-0.5 text-amber-700 shrink-0 look-new:text-[#9E2A2A]"
+        aria-hidden="true"
+      />
+      <div className={`font-body text-sm text-amber-900 space-y-1 ${NEW_WORDS}`}>
         {match.kind === 'match' ? (
           <>
             <p className="font-subhead font-semibold">Marked Do Not Re-Add</p>

@@ -1,6 +1,6 @@
 # Ticket 426: Signed-In Refresh, Admin Onto the Kit
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Not started
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Built 2026-12-22, waits for the combined Preview walk with 430–432
 **Depends on:** 417.
 **Branch:** main.
 **Gates:** none. No migration.
@@ -29,3 +29,20 @@ From the plan's numbered rules: 35. This ticket is structure only.
 - With the flag on, every touched page matches board v3 at 320, 390 and 1440, in Filled, Thin and Empty, with no sideways scroll, nothing under 12px and targets of 44px or more.
 - The test-bound wording and the source-reading unit tests in the plan still pass.
 - A walk kit `qa/walk-426-…` covers phone and desktop.
+
+## As Built (2026-12-22)
+
+All of it is behind `FEATURE_SIGNED_IN_REFRESH`. `app/admin/layout.tsx` sets `data-look="new"`, and every admin page draws from the kit through `components/admin/AdminKit.tsx`.
+
+- **Shared parts:** `AdminTable`, `AdminReviewCard`, `AdminTabs`, `AdminPager`, `AdminEmpty`, `AdminCount` and `AdminRow`, with the class names in `components/admin/adminClasses.ts`.
+- **Statuses:** `AdminStatusBadge` maps onto `StatusPill`. `active` and `draft` have entries.
+- **One markup, two looks:** plain classes are today's look, `look-new:` is the new one. A kit part takes a `plain` prop where an admin page differs from the kit's default.
+- **Moved to later tickets:** tab counts and decision buttons (428), form fields and gold buttons (429).
+
+### Changes Today's Look Also Gets
+
+Title Case on status words, "None", and the Back links.
+
+### Tests and Walk
+
+`tests/signed-in-admin-426.test.ts`, 13 tests. The walk for 426–429 is one kit, described in ticket 429.

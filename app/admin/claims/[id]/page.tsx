@@ -2,14 +2,19 @@ import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 
+import { isFeatureEnabled } from '@/lib/env'
 import { requireAdmin } from '@/lib/admin/guard'
 import { resolveUserLabels, UNKNOWN_USER_LABEL } from '@/lib/admin/userLabel'
 import { createServiceClient } from '@/lib/supabase/server'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { ClaimApprovalActions } from '@/components/admin/ClaimApprovalActions'
+import { ClaimDetailNew } from '@/components/admin/refresh/ClaimDetailNew'
 import { AdminRow } from '@/components/admin/AdminKit'
 import { CELL, DETAIL_TITLE, ID_LINE, LINE, PANEL, QUIET_BOX, QUIET_TEXT } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+
+// Ticket 428: a decision email waits 30 seconds for an Undo, after the answer.
+export const maxDuration = 60
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -36,6 +41,7 @@ const ROLE_LABELS: Record<string, string> = {
 export default async function AdminClaimDetailPage({ params }: PageProps) {
   await requireAdmin()
   const { id } = await params
+  if (isFeatureEnabled('signedInRefresh')) return <ClaimDetailNew id={id} />
   const serviceClient = createServiceClient()
 
   const { data: claim } = await serviceClient

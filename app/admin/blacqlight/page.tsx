@@ -8,6 +8,7 @@ import { AdminEmpty, AdminTable } from '@/components/admin/AdminKit'
 import { ADMIN_PRIMARY, CELL, CHIP } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { StatusPill } from '@/components/signed-in/kit/StatusPill'
+import { Words } from '@/components/admin/refresh/form'
 
 export const metadata: Metadata = { title: 'BLACQLight Articles' }
 
@@ -76,7 +77,9 @@ export default async function AdminBlacqlightPage() {
               cell: (a) => (
                 <>
                   <p className={CELL.name}>{a.title}</p>
-                  <p className="font-body text-xs text-charcoal-faint mt-0.5">{a.slug}</p>
+                  <p className="font-body text-xs text-charcoal-faint mt-0.5 look-new:text-sm look-new:text-charcoal">
+                    {a.slug}
+                  </p>
                 </>
               ),
             },
@@ -84,7 +87,11 @@ export default async function AdminBlacqlightPage() {
               key: 'author',
               head: 'Author',
               hideBelow: 'lg',
-              cell: (a) => <span className={CELL.text}>{a.author_name ?? '—'}</span>,
+              cell: (a) => (
+                <span className={CELL.text}>
+                  {a.author_name ?? <Words today="—">Not Set</Words>}
+                </span>
+              ),
             },
             {
               key: 'status',
@@ -102,7 +109,11 @@ export default async function AdminBlacqlightPage() {
               hideBelow: 'md',
               cell: (a) => (
                 <span className={CELL.text}>
-                  {a.published_at ? formatDate(a.published_at) : '—'}
+                  {a.published_at ? (
+                    formatDate(a.published_at)
+                  ) : (
+                    <Words today="—">Not Published</Words>
+                  )}
                 </span>
               ),
             },
@@ -111,7 +122,8 @@ export default async function AdminBlacqlightPage() {
             head: 'Edit',
             cell: (a) => (
               <Link href={`/admin/blacqlight/${a.id}/edit`} className={CELL.link}>
-                Edit →
+                Edit<span className="sr-only hidden look-new:inline"> {a.title}</span>
+                <span className="look-new:hidden"> →</span>
               </Link>
             ),
           }}

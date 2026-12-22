@@ -22,7 +22,11 @@ import {
   QUIET_BOX,
   QUIET_TEXT,
 } from '@/components/admin/adminClasses'
+import { NEW_ALERT, NEW_WORDS } from '@/components/admin/refresh/buttons'
+import { queueEyebrow } from '@/components/admin/refresh/QueueShell'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { statusWord } from '@/components/signed-in/kit/StatusPill'
+import { isFeatureEnabled } from '@/lib/env'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -87,10 +91,15 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
   // what the "Submitted by" row used to render (Finding 8).
   const submitterLabel = await resolveUserLabel(serviceClient, listing.submitted_by)
 
+  const refresh = isFeatureEnabled('signedInRefresh')
+  const attestedOn =
+    listing.ownership_attested_at && new Date(listing.ownership_attested_at).toLocaleDateString()
+
   return (
     <div className="space-y-6">
       <PageHeader
         title={listing.name}
+        eyebrow={queueEyebrow()}
         back={{ href: '/admin/entities', label: 'Back to Entities' }}
         meta={
           <>
@@ -140,17 +149,21 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
               <AdminRow
                 label="Ownership Attested"
                 value={
-                  listing.ownership_attested ? (
+                  refresh ? (
+                    listing.ownership_attested ? (
+                      ['Yes', attestedOn].filter(Boolean).join(' · ')
+                    ) : (
+                      'No'
+                    )
+                  ) : listing.ownership_attested ? (
                     <span className="inline-flex items-center gap-1 text-green-700 font-semibold">
                       ✓ Yes
-                      {listing.ownership_attested_at && (
-                        <span className="font-normal text-charcoal-soft">
-                          — {new Date(listing.ownership_attested_at).toLocaleDateString()}
-                        </span>
+                      {attestedOn && (
+                        <span className="font-normal text-charcoal-soft">— {attestedOn}</span>
                       )}
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-amber-600 font-semibold look-new:text-[#8A4B00]">
+                    <span className="inline-flex items-center gap-1 text-amber-600 font-semibold">
                       ✗ Not attested
                     </span>
                   )
@@ -185,14 +198,17 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
                         href={details.website_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-amber hover:underline truncate block"
+                        className="text-amber hover:underline truncate block look-new:break-all look-new:whitespace-normal look-new:underline look-new:underline-offset-4"
                       >
                         {details.website_url}
                       </a>
                     )
                   }
                 />
-                <AdminRow label="CTA Type" value={details.cta_type} />
+                <AdminRow
+                  label="CTA Type"
+                  value={details.cta_type && storedWord(details.cta_type)}
+                />
                 <AdminRow label="Instagram" value={details.social_instagram} />
                 <AdminRow label="Facebook" value={details.social_facebook} />
               </dl>
@@ -221,8 +237,11 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
                 hide={hide?.kind === 'hidden' ? hide.info : null}
               />
             ) : hide?.kind === 'unknown' ? (
-              <div role="alert" className="rounded-lg bg-red-50 border border-red-200 px-4 py-3">
-                <p className="font-body text-sm text-red-800">
+              <div
+                role="alert"
+                className={`rounded-lg bg-red-50 border border-red-200 px-4 py-3 ${NEW_ALERT}`}
+              >
+                <p className={`font-body text-sm text-red-800 ${NEW_WORDS}`}>
                   We couldn’t check how this Page was hidden, so Put Back isn’t shown. Reload to try
                   again.
                 </p>
@@ -230,7 +249,16 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
             ) : (
               <div className={QUIET_BOX}>
                 <p className={QUIET_TEXT}>
-                  This listing is <strong>{listing.status}</strong>. No further action needed.
+                  {refresh ? (
+                    <>
+                      This Page is{' '}
+                      <strong className="font-semibold">{statusWord(listing.status)}</strong>.
+                    </>
+                  ) : (
+                    <>
+                      This listing is <strong>{listing.status}</strong>. No further action needed.
+                    </>
+                  )}
                 </p>
               </div>
             )}

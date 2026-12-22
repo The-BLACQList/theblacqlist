@@ -14,6 +14,8 @@ import { ADMIN_PRIMARY, SECTION } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { StatusPill } from '@/components/signed-in/kit/StatusPill'
 import { CancelPlacementButton } from './CancelPlacementButton'
+import { isFeatureEnabled } from '@/lib/env'
+import { Words } from '@/components/admin/refresh/form'
 
 export const metadata: Metadata = { title: 'Sponsored Placements | Admin' }
 
@@ -86,24 +88,24 @@ function PlacementTable({
           rowHeader: true,
           cell: (row) => (
             <span className="text-brand-black font-medium look-new:font-semibold">
-              {row.listings?.name ?? '—'}
+              {row.listings?.name ?? <Words today="—">Listing Removed</Words>}
             </span>
           ),
         },
         {
           key: 'city',
           head: 'City',
-          cell: (row) => <span className={SOFT}>{row.cities?.name ?? 'All cities'}</span>,
+          cell: (row) => <span className={SOFT}>{row.cities?.name ?? <Words today="All cities">All Cities</Words>}</span>,
         },
         {
           key: 'category',
           head: 'Category',
-          cell: (row) => <span className={SOFT}>{row.categories?.name ?? 'All categories'}</span>,
+          cell: (row) => <span className={SOFT}>{row.categories?.name ?? <Words today="All categories">All Categories</Words>}</span>,
         },
         {
           key: 'position',
-          head: 'Pos.',
-          cell: (row) => <span className={SOFT}>{row.position ?? '—'}</span>,
+          head: isFeatureEnabled('signedInRefresh') ? 'Position' : 'Pos.',
+          cell: (row) => <span className={SOFT}>{row.position ?? <Words today="—">Not Set</Words>}</span>,
         },
         {
           key: 'dates',
@@ -111,7 +113,7 @@ function PlacementTable({
           cellClass: 'text-xs whitespace-nowrap look-new:text-sm',
           cell: (row) => (
             <span className={SOFT}>
-              {fmt(row.starts_at)} → {fmt(row.ends_at)}
+              {fmt(row.starts_at)} <Words today="→">to</Words> {fmt(row.ends_at)}
             </span>
           ),
         },
@@ -129,11 +131,11 @@ function PlacementTable({
         },
         {
           key: 'impressions',
-          head: 'Impr.',
+          head: isFeatureEnabled('signedInRefresh') ? 'Times Shown' : 'Impr.',
           align: 'right',
           cell: (row) => (
             <span className={`${SOFT} tabular-nums`}>
-              {delivery ? (delivery.get(row.id)?.impressions ?? 0).toLocaleString() : '—'}
+              {delivery ? (delivery.get(row.id)?.impressions ?? 0).toLocaleString() : <Words today="—">Not Available</Words>}
             </span>
           ),
         },
@@ -143,7 +145,7 @@ function PlacementTable({
           align: 'right',
           cell: (row) => (
             <span className={`${SOFT} tabular-nums`}>
-              {delivery ? (delivery.get(row.id)?.clicks ?? 0).toLocaleString() : '—'}
+              {delivery ? (delivery.get(row.id)?.clicks ?? 0).toLocaleString() : <Words today="—">Not Available</Words>}
             </span>
           ),
         },
@@ -274,10 +276,19 @@ export default async function SponsoredPlacementsPage() {
           className="font-body text-sm text-charcoal-soft rounded-lg border border-charcoal/10 bg-pale-lavender/30 px-4 py-3 look-new:rounded-2xl look-new:border-[#E7E6EB] look-new:bg-white look-new:p-4 look-new:text-base look-new:text-charcoal"
           role="status"
         >
-          Delivery counts are unavailable in this environment. They read through{' '}
-          <code className="font-mono text-xs">sponsored_placement_delivery</code>, added in
-          migration <code className="font-mono text-xs">20260815000000</code>. Until that migration
-          is applied here, impressions and clicks show as &ldquo;&mdash;&rdquo; rather than zero.
+          <Words
+            today={
+              <>
+                Delivery counts are unavailable in this environment. They read through{' '}
+                <code className="font-mono text-xs">sponsored_placement_delivery</code>, added in
+                migration <code className="font-mono text-xs">20260815000000</code>. Until that
+                migration is applied here, impressions and clicks show as &ldquo;&mdash;&rdquo;
+                rather than zero.
+              </>
+            }
+          >
+            Times Shown and Clicks are not available right now. They are not zero.
+          </Words>
         </p>
       )}
 

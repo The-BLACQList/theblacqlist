@@ -193,7 +193,7 @@ describe(ADMIN_ACTION, () => {
 describe(ADMIN_ACTIONS_UI, () => {
   it('keeps the PR ref input inside the Mark fixed form', () => {
     const src = read(ADMIN_ACTIONS_UI)
-    const fixForm = src.slice(src.indexOf('<form action={fixDispatch}'))
+    const fixForm = src.slice(src.search(/<form\s+action=\{fixDispatch\}/))
     const closing = fixForm.indexOf('</form>')
     expect(fixForm.slice(0, closing)).toContain('name="pr_ref"')
   })

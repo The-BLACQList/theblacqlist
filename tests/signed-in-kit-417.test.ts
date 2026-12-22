@@ -177,7 +177,7 @@ describe('DataTable', () => {
     expect(out).toMatch(/role="region" aria-label="Claims" tabindex="0"/)
     expect(out).toContain('<th scope="col"')
     expect(out).toMatch(/<th scope="row"[^>]*>Alpha/)
-    expect(out).toMatch(/<tr aria-current="true"[^>]*look-new:shadow-\[inset_3px_0_0_#1D1C1D\]"><th scope="row"[^>]*>Beta/)
+    expect(out).toMatch(/<tr [^>]*aria-current="true"[^>]*look-new:shadow-\[inset_3px_0_0_#1D1C1D\]"><th scope="row"[^>]*>Beta/)
   })
 
   it('a hidden table sits in a hidden div and is not itself sr-only', () => {

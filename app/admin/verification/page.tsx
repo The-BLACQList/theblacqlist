@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
 
 import { requireAdmin } from '@/lib/admin/guard'
@@ -6,6 +5,14 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { AdminEmpty, AdminPager, AdminTable, AdminTabs } from '@/components/admin/AdminKit'
 import { CELL } from '@/components/admin/adminClasses'
+import {
+  QueueRows,
+  QueueTabs,
+  queueCounts,
+  queueEyebrow,
+  ReviewLink,
+} from '@/components/admin/refresh/QueueShell'
+import { OPEN_KEYS } from '@/components/admin/refresh/QueueList'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 export const metadata: Metadata = { title: 'Verification' }
@@ -71,6 +78,16 @@ export default async function AdminVerificationPage({ searchParams }: PageProps)
     { value: 'dismissed', label: 'Dismissed' },
   ]
 
+  const counts = await queueCounts(
+    STATUS_TABS.map((t) => t.value),
+    (s) =>
+      serviceClient
+        .from('moderation_queue')
+        .select('id', { count: 'exact', head: true })
+        .eq('queue_type', 'verification')
+        .eq('status', s)
+  )
+
   const statusLabel = STATUS_TABS.find((t) => t.value === status)?.label ?? ''
   const itemRows = (items ?? []).map((item) => {
     const listing = listingMap[item.entity_id]
@@ -79,94 +96,106 @@ export default async function AdminVerificationPage({ searchParams }: PageProps)
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Verification" sub="Review and approve listing verification requests." />
-
-      {/* Status tabs */}
-      <AdminTabs
-        label="Verification Status"
-        current={`/admin/verification?status=${status}`}
-        tabs={STATUS_TABS.map(({ value, label }) => ({
-          label,
-          href: `/admin/verification?status=${value}`,
-        }))}
+      <PageHeader
+        eyebrow={queueEyebrow()}
+        title="Verification"
+        sub="Review and approve listing verification requests."
       />
 
+      {/* Status tabs */}
+      <QueueTabs hints={OPEN_KEYS}>
+        <AdminTabs
+          label="Verification Status"
+          current={`/admin/verification?status=${status}`}
+          tabs={STATUS_TABS.map(({ value, label }) => ({
+            label,
+            href: `/admin/verification?status=${value}`,
+            count: counts[value],
+          }))}
+        />
+      </QueueTabs>
+
       {/* Table */}
-      {!items || items.length === 0 ? (
-        <AdminEmpty
-          title={`No ${statusLabel} Requests`}
-          plain={`No ${status} verification requests.`}
-        />
-      ) : (
-        <AdminTable
-          caption={`${statusLabel} Verification Requests`}
-          rows={itemRows}
-          rowKey={({ item }) => item.id}
-          columns={[
-            {
-              key: 'listing',
-              head: 'Listing',
-              rowHeader: true,
+      <QueueRows>
+        {!items || items.length === 0 ? (
+          <AdminEmpty
+            title={`No ${statusLabel} Requests`}
+            plain={`No ${status} verification requests.`}
+          />
+        ) : (
+          <AdminTable
+            caption={`${statusLabel} Verification Requests`}
+            rows={itemRows}
+            rowKey={({ item }) => item.id}
+            columns={[
+              {
+                key: 'listing',
+                head: 'Listing',
+                rowHeader: true,
+                cell: ({ item, listing }) => (
+                  <>
+                    <p className={CELL.name}>{listing?.name ?? 'Unknown listing'}</p>
+                    <p className={CELL.id}>{item.entity_id.slice(0, 8)}…</p>
+                  </>
+                ),
+              },
+              {
+                key: 'trust',
+                head: 'Trust Tier',
+                hideBelow: 'md',
+                cell: ({ listing }) => (
+                  <>
+                    {listing ? (
+                      <AdminStatusBadge status={listing.trust_tier} />
+                    ) : (
+                      <span className="text-charcoal-faint">—</span>
+                    )}
+                  </>
+                ),
+              },
+              {
+                key: 'verification',
+                head: 'Verification',
+                hideBelow: 'lg',
+                cell: ({ listing }) => (
+                  <>
+                    {listing?.verification_status ? (
+                      <AdminStatusBadge status={listing.verification_status} />
+                    ) : (
+                      <span className={CELL.none}>None</span>
+                    )}
+                  </>
+                ),
+              },
+              {
+                key: 'requested',
+                head: 'Requested',
+                hideBelow: 'md',
+                cell: ({ item }) => (
+                  <span className={CELL.text}>{formatDate(item.created_at)}</span>
+                ),
+              },
+            ]}
+            action={{
+              head: 'Review',
               cell: ({ item, listing }) => (
-                <>
-                  <p className={CELL.name}>{listing?.name ?? 'Unknown listing'}</p>
-                  <p className={CELL.id}>{item.entity_id.slice(0, 8)}…</p>
-                </>
+                <ReviewLink
+                  href={`/admin/verification/${item.entity_id}`}
+                  item={listing?.name ?? 'Unknown listing'}
+                />
               ),
-            },
-            {
-              key: 'trust',
-              head: 'Trust Tier',
-              hideBelow: 'md',
-              cell: ({ listing }) => (
-                <>
-                  {listing ? (
-                    <AdminStatusBadge status={listing.trust_tier} />
-                  ) : (
-                    <span className="text-charcoal-faint">—</span>
-                  )}
-                </>
-              ),
-            },
-            {
-              key: 'verification',
-              head: 'Verification',
-              hideBelow: 'lg',
-              cell: ({ listing }) => (
-                <>
-                  {listing?.verification_status ? (
-                    <AdminStatusBadge status={listing.verification_status} />
-                  ) : (
-                    <span className={CELL.none}>None</span>
-                  )}
-                </>
-              ),
-            },
-            {
-              key: 'requested',
-              head: 'Requested',
-              hideBelow: 'md',
-              cell: ({ item }) => <span className={CELL.text}>{formatDate(item.created_at)}</span>,
-            },
-          ]}
-          action={{
-            head: 'Review',
-            cell: ({ item }) => (
-              <Link href={`/admin/verification/${item.entity_id}`} className={CELL.link}>
-                Review →
-              </Link>
-            ),
-          }}
-          footer={
-            <AdminPager
-              page={pageNum}
-              pages={totalPages}
-              total={count}
-              href={(n) => `/admin/verification?status=${status}&page=${n}`}
-            />
-          }
-        />
-      )}
+            }}
+            footer={
+              <AdminPager
+                page={pageNum}
+                pages={totalPages}
+                total={count}
+                href={(n) => `/admin/verification?status=${status}&page=${n}`}
+              />
+            }
+          />
+        )}
+      </QueueRows>
     </div>
   )
 }
