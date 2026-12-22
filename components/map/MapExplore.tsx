@@ -13,16 +13,20 @@ import {
   addLandmarkLayers,
   addListingLayers,
   addRoadShield,
-  nearestMark,
   DOT_LAYERS,
+  LANDMARK_LAYER,
+  pickAt,
   readLooseIds,
   setSquareIds,
 } from '@/components/map/mapLayers'
-import { toLandmarkGeoJSON } from '@/lib/map/landmarks'
+import { LANDMARKS, toLandmarkGeoJSON, type LandmarkId } from '@/lib/map/landmarks'
+import { nearbyListings } from '@/lib/map/landmarkCard'
 import { MapDrawer } from '@/components/map/MapDrawer'
 import { MapTopBar, mapFacets } from '@/components/map/MapTopBar'
 import { MapControls, MapPhoneControls } from '@/components/map/MapControls'
 import { MapGroups } from '@/components/map/MapGroups'
+import { MapLandmarks } from '@/components/map/MapLandmarks'
+import { MapLandmarkStory } from '@/components/map/MapLandmarkStory'
 import { MapLegend, type LegendMarks } from '@/components/map/MapLegend'
 import type { PinSpec } from '@/components/map/photoPin'
 import { useIsDesktop } from '@/components/map/useIsDesktop'
@@ -180,6 +184,17 @@ function MapExplorer({ refresh }: { refresh: boolean }) {
   // second pin click moves the card instead of closing the one it just opened.
   const [hoverId, setHoverId] = useState<string | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // The landmark whose story is open (ticket 461). One card at a time: choosing
+  // a business, or nothing, closes it, and opening it closes the business's.
+  const [landmarkId, setLandmarkId] = useState<LandmarkId | null>(null)
+  const select = useCallback((id: string | null) => {
+    setSelectedId(id)
+    setLandmarkId(null)
+  }, [])
+  const openLandmark = useCallback((id: LandmarkId) => {
+    setSelectedId(null)
+    setLandmarkId(id)
+  }, [])
   // What the map drew at its last idle: businesses standing on their own (not
   // in a group), and which marks are on screen, for the squares and legend.
   const [drawn, setDrawn] = useState<{ zoom: number; loose: Set<string>; groups: boolean; landmarks: boolean }>(
@@ -317,7 +332,7 @@ function MapExplorer({ refresh }: { refresh: boolean }) {
   }, [])
   const focusListing = useCallback(
     (listing: MapListing) => {
-      setSelectedId(listing.id)
+      select(listing.id)
       const m = mapRef.current
       if (!m) return
       holdView()
@@ -329,10 +344,10 @@ function MapExplorer({ refresh }: { refresh: boolean }) {
       if (reduceMotion) m.jumpTo(view)
       else m.easeTo(view)
     },
-    [reduceMotion, isDesktop, holdView]
+    [reduceMotion, isDesktop, holdView, select]
   )
 
-  usePinMarkers({ map, ready: mapReady, pins, hoverId, onSelect: (l) => setSelectedId(l.id), onHover: setHoverId })
+  usePinMarkers({ map, ready: mapReady, pins, hoverId, onSelect: (l) => select(l.id), onHover: setHoverId })
   useNearMeOverlay({ map, ready: mapReady, near })
   const selectedListing = useMemo(() => filtered.find((l) => l.id === selectedId) ?? null, [filtered, selectedId])
   const selectedMark = tiles.some((l) => l.id === selectedId) ? 'tile' : 'dot'
@@ -341,7 +356,7 @@ function MapExplorer({ refresh }: { refresh: boolean }) {
     listing: selectedListing,
     mark: selectedMark,
     enabled: isDesktop,
-    onClose: () => setSelectedId(null),
+    onClose: () => select(null),
     refresh,
   })
   useFollowSelection({
@@ -356,6 +371,20 @@ function MapExplorer({ refresh }: { refresh: boolean }) {
     refresh,
   })
   useDotName(map, refresh && mapReady && !isDesktop && selectedMark === 'dot' ? selectedListing : null)
+
+  const landmark = useMemo(() => LANDMARKS.find((l) => l.id === landmarkId) ?? null, [landmarkId])
+  // From what the map shows, so a business opened from the card has its pin.
+  const nearby = useMemo(() => (landmark ? nearbyListings(filtered, landmark) : []), [landmark, filtered])
+  const openNearby = (listing: MapListing) => {
+    focusListing(listing)
+    // On a computer the business's own card takes the focus.
+    if (isDesktop) return
+    window.setTimeout(() => {
+      document
+        .querySelector<HTMLElement>(`[data-listing-id="${CSS.escape(listing.id)}"] :is(a, button)`)
+        ?.focus({ preventScroll: true })
+    }, 60)
+  }
 
   // Map init
   useEffect(() => {
@@ -402,6 +431,7 @@ function MapExplorer({ refresh }: { refresh: boolean }) {
       addLandmarkLayers(m, toLandmarkGeoJSON(), refresh)
       addListingLayers(m, refresh)
       const openGroup = (feature: MapGeoJSONFeature) => {
+        setLandmarkId(null)
         const source = m.getSource('listings') as maplibregl.GeoJSONSource
         source.getClusterExpansionZoom(feature.properties!.cluster_id as number).then((zoom: number) => {
           const [lng, lat] = (feature.geometry as { coordinates: [number, number] }).coordinates
@@ -415,19 +445,24 @@ function MapExplorer({ refresh }: { refresh: boolean }) {
       })
       m.on('click', 'dots', (e: MapLayerMouseEvent) => {
         const id = e.features?.[0]?.properties?.id as string | undefined
-        if (id) setSelectedId(id)
+        if (id) select(id)
       })
       // closeOnClick is off so a pin-to-pin click can't tear down the card it
       // just opened. Clicking bare map still dismisses.
       m.on('click', (e) => {
         if (m.queryRenderedFeatures(e.point, { layers: [...DOT_LAYERS] }).length > 0) return
-        const near = refresh && window.matchMedia('(pointer: coarse)').matches ? nearestMark(m, e.point) : null
-        if (near?.properties.point_count) openGroup(near)
-        else setSelectedId((near?.properties.id as string | undefined) ?? null)
+        const pick = pickAt(m, e.point, { coarse: window.matchMedia('(pointer: coarse)').matches, refresh })
+        if (pick?.on === 'group') openGroup(pick.feature)
+        else if (pick?.on === 'landmark') openLandmark(pick.id)
+        else select(pick?.id ?? null)
       })
-      for (const layer of DOT_LAYERS) {
+      const layers = [...DOT_LAYERS, LANDMARK_LAYER]
+      for (const layer of layers) {
         m.on('mouseenter', layer, () => (m.getCanvas().style.cursor = 'pointer'))
-        m.on('mouseleave', layer, () => (m.getCanvas().style.cursor = ''))
+        // Still a pointer when it leaves a landmark's name for the dot on it.
+        m.on('mouseleave', layer, (e: MapLayerMouseEvent) => {
+          m.getCanvas().style.cursor = m.queryRenderedFeatures(e.point, { layers }).length > 0 ? 'pointer' : ''
+        })
       }
       // A business under the pointer lights its card.
       m.on('mousemove', 'dots', (e: MapLayerMouseEvent) => {
@@ -676,7 +711,7 @@ function MapExplorer({ refresh }: { refresh: boolean }) {
     const picks = cueMapPicks(cueTurn.reply, listings)
     if (picks.length > 0) {
       setPlaceHit(null)
-      setSelectedId(null)
+      select(null)
       // Words typed but not yet searched give way to Cue's answer.
       setDraft(fromAddress.query)
       setCueAnswer({ turnId: cueTurn.id, ids: picks.map((l) => l.id) })
@@ -771,7 +806,7 @@ function MapExplorer({ refresh }: { refresh: boolean }) {
   const goBack =
     backView?.search === address
       ? () => {
-          setSelectedId(null)
+          select(null)
           setBackView(null)
           const view = { center: backView.center, zoom: backView.zoom }
           if (reduceMotion) mapRef.current?.jumpTo(view)
@@ -836,7 +871,19 @@ function MapExplorer({ refresh }: { refresh: boolean }) {
       <div ref={mapBoxRef} data-tour="map" className="relative min-w-0 flex-1">
         <div ref={containerRef} className="h-full w-full" />
         {refresh && mapReady && (
-          <MapGroups map={map} boxRef={mapBoxRef} reduceMotion={reduceMotion} onOpen={holdView} onBack={goBack} />
+          <MapGroups
+            map={map}
+            boxRef={mapBoxRef}
+            reduceMotion={reduceMotion}
+            onOpen={() => {
+              setLandmarkId(null)
+              holdView()
+            }}
+            onBack={goBack}
+          />
+        )}
+        {map && mapReady && (
+          <MapLandmarks map={map} boxRef={mapBoxRef} reduceMotion={reduceMotion} onOpen={openLandmark} />
         )}
         {isDesktop ? (
           <>
@@ -879,7 +926,24 @@ function MapExplorer({ refresh }: { refresh: boolean }) {
             {message}
           </p>
         )}
-        <MapDrawer {...drawerProps} slot="overlay" />
+        {/* A landmark's story lies over the phone's sheet, which is out of reach until it closes. */}
+        <div className="contents" inert={landmark !== null}>
+          <MapDrawer {...drawerProps} slot="overlay" />
+        </div>
+        {map && landmark && (
+          <MapLandmarkStory
+            key={landmark.id}
+            map={map}
+            landmark={landmark}
+            nearby={nearby}
+            isDesktop={isDesktop}
+            boxRef={mapBoxRef}
+            reduceMotion={reduceMotion}
+            refresh={refresh}
+            onListing={openNearby}
+            onClose={() => setLandmarkId(null)}
+          />
+        )}
         <p role="status" className="sr-only">
           {cueSaid}
         </p>

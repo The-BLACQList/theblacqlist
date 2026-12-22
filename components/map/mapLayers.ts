@@ -1,11 +1,13 @@
 import type { ExpressionSpecification, Map as MlMap, MapGeoJSONFeature, Point } from 'maplibre-gl'
 import { ROAD_SHIELD, SAND } from '@/components/map/mapStyle'
-import type { LandmarkCollection } from '@/lib/map/landmarks'
+import type { LandmarkCollection, LandmarkId } from '@/lib/map/landmarks'
 import { MAP_FONT } from '@/lib/map/mapFonts'
 
 export const INK = '#1d1c1d'
 const GOLD = '#c4a065'
 export const DOT_LAYERS = ['dots', 'clusters'] as const
+/** Our own landmarks, diamond and name together. */
+export const LANDMARK_LAYER = 'landmarks'
 
 /** The thin dark line outside a dot's white ring (ticket 439). */
 const DOT_EDGES = 'dot-edges'
@@ -116,22 +118,67 @@ export function addListingLayers(map: MlMap, refresh = false): void {
  * is 13px across, far smaller than a fingertip.
  */
 export function nearestMark(map: MlMap, at: Point): MapGeoJSONFeature | null {
+  return nearest(map, at, DOT_LAYERS)
+}
+
+/** How far a point feature's own spot is from a tap, in pixels. */
+function gapTo(map: MlMap, at: Point, feature: MapGeoJSONFeature): number {
+  if (feature.geometry.type !== 'Point') return Infinity
+  return map.project(feature.geometry.coordinates as [number, number]).dist(at)
+}
+
+/** The feature closest to a tap, inside a 44px box around it. */
+function nearest(map: MlMap, at: Point, layers: readonly string[]): MapGeoJSONFeature | null {
   const reach = 22
   const found = map.queryRenderedFeatures(
     [
       [at.x - reach, at.y - reach],
       [at.x + reach, at.y + reach],
     ],
-    { layers: [...DOT_LAYERS] }
+    { layers: [...layers] }
   )
   let best: MapGeoJSONFeature | null = null
   let gap = Infinity
   for (const feature of found) {
-    if (feature.geometry.type !== 'Point') continue
-    const away = map.project(feature.geometry.coordinates as [number, number]).dist(at)
+    const away = gapTo(map, at, feature)
     if (away < gap) [best, gap] = [feature, away]
   }
   return best
+}
+
+/** Right on a landmark's name, only a business this close to the finger still wins. */
+const ON_NAME = 12
+
+/** The landmark under a click, by its diamond or its name, and how close it counts as. */
+function landmarkAt(map: MlMap, at: Point, coarse: boolean): { id: LandmarkId; gap: number } | null {
+  if (!map.getLayer(LANDMARK_LAYER)) return null
+  const exact = map.queryRenderedFeatures(at, { layers: [LANDMARK_LAYER] })[0]
+  // A finger gets a 44px target around the diamond.
+  const found = exact ?? (coarse ? nearest(map, at, [LANDMARK_LAYER]) : null)
+  if (!found?.properties.id) return null
+  const gap = gapTo(map, at, found)
+  return { id: found.properties.id as LandmarkId, gap: exact ? Math.min(gap, ON_NAME) : gap }
+}
+
+export type MapPick =
+  | { on: 'group'; feature: MapGeoJSONFeature }
+  | { on: 'listing'; id: string }
+  | { on: 'landmark'; id: LandmarkId }
+
+/**
+ * What a click on the canvas opens, when it is not right on a dot or a group:
+ * those have their own click handlers, so a business wins wherever the two
+ * overlap (ticket 461). For a finger that lands beside a business, the closer of
+ * the two wins, and the business on a tie. Null is bare map.
+ */
+export function pickAt(map: MlMap, at: Point, { coarse, refresh }: { coarse: boolean; refresh: boolean }): MapPick | null {
+  const landmark = landmarkAt(map, at, coarse)
+  // The old design has no wider reach for dots, so it only matters over a landmark.
+  const mark = coarse && (refresh || landmark) ? nearestMark(map, at) : null
+  if (landmark && !(mark && gapTo(map, at, mark) <= landmark.gap)) return { on: 'landmark', id: landmark.id }
+  if (mark?.properties.point_count) return { on: 'group', feature: mark }
+  if (mark?.properties.id) return { on: 'listing', id: mark.properties.id as string }
+  return null
 }
 
 /** Hide the dots of the businesses drawn as squares. */
@@ -225,14 +272,16 @@ function landmarkDiamond(refresh: boolean): { width: number; height: number; dat
 /**
  * Our own landmarks: HBCUs and Black history and culture districts, from
  * lib/map/landmarks.ts. Added before the listing layers so listings draw on top,
- * and after the basemap so these win label collisions with its landmarks. They
- * are context, not content: nothing here is clickable or focusable.
+ * and after the basemap so these win label collisions with its landmarks. The
+ * diamond and the name both open the landmark's story (ticket 461, pickAt), and
+ * a business always wins where they overlap. A canvas can't take focus, so
+ * MapLandmarks lays buttons over them for the keyboard.
  */
 export function addLandmarkLayers(map: MlMap, data: LandmarkCollection, refresh = false): void {
   if (!map.hasImage(LANDMARK_ICON)) map.addImage(LANDMARK_ICON, landmarkDiamond(refresh), { pixelRatio: 2 })
   map.addSource('landmarks', { type: 'geojson', data })
   map.addLayer({
-    id: 'landmarks',
+    id: LANDMARK_LAYER,
     type: 'symbol',
     source: 'landmarks',
     minzoom: 10,
