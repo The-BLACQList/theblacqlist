@@ -51,48 +51,51 @@ export function MarkShipped({ partId, item }: { partId: string; item?: string })
       }}
     >
       {(errors) => (
-        <div className="grid items-start gap-4 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
-          <Field
-            id={carrierId}
-            label="Carrier"
-            hint="Who is delivering it."
-            error={errors[carrierId]}
-          >
-            {(p) => (
-              <select
-                {...p}
-                name="carrier"
-                required
-                defaultValue=""
-                className={fieldClass(!!errors[carrierId])}
-              >
-                <option value="">Choose a Carrier</option>
-                {CARRIERS.map((c) => (
-                  <option key={c.value} value={c.value}>
-                    {c.label}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <Field
-            id={trackingId}
-            label="Tracking Number"
-            hint="From the label your carrier printed."
-            error={errors[trackingId]}
-          >
-            {(p) => (
-              <input
-                {...p}
-                name="tracking"
-                required
-                maxLength={60}
-                autoComplete="off"
-                spellCheck={false}
-                className={`${fieldClass(!!errors[trackingId])} uppercase`}
-              />
-            )}
-          </Field>
+        // Side by side by the card's own width: at laptop size the card is narrow.
+        <div className="@container">
+          <div className="grid items-start gap-4 @lg:grid-cols-[minmax(0,14rem)_minmax(0,1fr)]">
+            <Field
+              id={carrierId}
+              label="Carrier"
+              hint="Who is delivering it."
+              error={errors[carrierId]}
+            >
+              {(p) => (
+                <select
+                  {...p}
+                  name="carrier"
+                  required
+                  defaultValue=""
+                  className={fieldClass(!!errors[carrierId])}
+                >
+                  <option value="">Choose a Carrier</option>
+                  {CARRIERS.map((c) => (
+                    <option key={c.value} value={c.value}>
+                      {c.label}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field
+              id={trackingId}
+              label="Tracking Number"
+              hint="From the label your carrier printed."
+              error={errors[trackingId]}
+            >
+              {(p) => (
+                <input
+                  {...p}
+                  name="tracking"
+                  required
+                  maxLength={60}
+                  autoComplete="off"
+                  spellCheck={false}
+                  className={`${fieldClass(!!errors[trackingId])} uppercase`}
+                />
+              )}
+            </Field>
+          </div>
         </div>
       )}
     </ShopForm>
