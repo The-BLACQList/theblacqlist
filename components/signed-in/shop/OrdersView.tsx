@@ -460,7 +460,7 @@ export function CasesList({
                   ? 'You answered.'
                   : `Answer by ${day(c.respond_by)}.`
             }
-            badge={<StatusPill status="held" kind="waiting" label="Payout On Hold" />}
+            badge={<StatusPill status="held" kind="waiting" label="Payout on Hold" />}
           >
             <Said title="The Shopper Says">
               <p className="whitespace-pre-line font-body text-base text-ink [overflow-wrap:anywhere]">

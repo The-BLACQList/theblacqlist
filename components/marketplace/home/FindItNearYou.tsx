@@ -224,7 +224,7 @@ function StoreRow({
           <p className="flex flex-wrap items-center gap-x-2 font-subhead text-sm font-semibold text-brand-black">
             {store.name}
             {store.picked && (
-              <span className="rounded-full bg-brand-black px-2 py-0.5 font-body text-[length:var(--shop-badge)] font-semibold text-white">{FIND_NEAR.yourStore}</span>
+              <span className="rounded-full bg-brand-black px-2 py-0.5 font-body text-[length:var(--shop-pill)] font-semibold text-white">{FIND_NEAR.yourStore}</span>
             )}
           </p>
           <p className="font-body text-xs text-charcoal-soft">{storeMeta(store)}</p>

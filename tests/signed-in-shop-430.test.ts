@@ -211,10 +211,10 @@ describe('the Shop’s photo ground, badge and eyebrow', () => {
   const css = read('app/globals.css')
   it('keeps today’s values unless the page has the new Shop look', () => {
     expect(css).toMatch(
-      /:root \{\s*--shop-inset: #ece8e1;\s*--shop-badge: 11px;\s*--shop-eyebrow: 11px;/
+      /:root \{\s*--shop-inset: #ece8e1;\s*--shop-pill: 11px;\s*--shop-eyebrow: 11px;/
     )
     expect(css).toMatch(
-      /:root\[data-shop-look='new'\] \{\s*--shop-inset: #ecebef;\s*--shop-badge: 12px;\s*--shop-eyebrow: 13px;/
+      /:root\[data-shop-look='new'\] \{\s*--shop-inset: #ecebef;\s*--shop-pill: 12px;\s*--shop-eyebrow: 13px;/
     )
     expect(read('app/layout.tsx')).toContain(
       "data-shop-look={isFeatureEnabled('signedInRefresh') ? 'new' : undefined}"

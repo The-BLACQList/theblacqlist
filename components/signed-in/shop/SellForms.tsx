@@ -102,7 +102,7 @@ export function ReturnChoices({
             name="return_policy"
             value={p}
             defaultChecked={current === p}
-            aria-invalid={error ? true : undefined}
+            data-invalid={error ? true : undefined}
             className={`size-5 shrink-0 accent-ink ${FOCUS_RING}`}
           />
           {RETURN_POLICY_LABELS[p]}
