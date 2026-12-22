@@ -64,6 +64,7 @@ const STATIC: Record<Exclude<OwnerHelpTopic, 'plans'>, string> = {
   photos: [
     `Photos are on the Photos & video tab. Free pages get ${count(photoLimit('free'), 'photo')}, Starter ${count(photoLimit('starter'), 'photo')}, Growth ${count(photoLimit('growth'), 'photo')}, Premium ${count(photoLimit('premium'), 'photo')}.`,
     'Set one as your banner; it is the first thing people see. Starter and up can add a video, an upload or a link.',
+    'An event has its own Photos and Video sections in its editor and uses the limits of the plan you pay for.',
     // Ticket 311: the same numbers as the Photo Tips box on the Photos card.
     `Photo tips: ${PHOTO_TIPS.map((t) => `${t.title}: ${t.text}`).join(' ')}`,
     'Gallery photos smaller than 1200 pixels wide may look blurry, and the page says so before you upload; ones under 600 pixels are too small to add. For video: landscape, 1080p, 30 to 90 seconds, steady camera, good light.',

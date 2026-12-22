@@ -4,6 +4,7 @@ import { requireOwner } from '@/lib/dashboard/guard'
 import { MediaGrid } from '@/components/dashboard/MediaGrid'
 import { photoLimit } from '@/lib/stripe/features'
 import { isFeatureEnabled } from '@/lib/env'
+import { mediaTier } from '@/lib/listings/mediaTier'
 import { ToolPage } from '@/components/signed-in/owner/ToolPage'
 
 interface Props {
@@ -40,6 +41,9 @@ export default async function MediaPage({ params }: Props) {
   const city = Array.isArray(listing.cities) ? listing.cities[0] : listing.cities
   const citySlug = (city as { slug?: string } | null)?.slug ?? null
 
+  // An event's limit is its owner's plan (ticket 453). Unread, no count shows.
+  const plan = await mediaTier(supabase, owner.user.id, listing)
+
   const supabaseStorageUrl = process.env.NEXT_PUBLIC_SUPABASE_URL + '/storage/v1/object/public'
 
   const grid = (
@@ -49,7 +53,8 @@ export default async function MediaPage({ params }: Props) {
       listingId={listing.id}
       coverImagePath={listing.cover_image_path}
       citySlug={citySlug}
-      photoLimit={photoLimit(listing.tier)}
+      photoLimit={plan.ok ? photoLimit(plan.value) : null}
+      forEvent={listing.entity_type === 'event'}
     />
   )
   // Ticket 423: the ToolPage frame while the refresh is on; today's markup otherwise.
@@ -59,7 +64,7 @@ export default async function MediaPage({ params }: Props) {
         page={listing}
         tool="media"
         title="Media"
-        sub="Photos for this page. The one marked Cover leads."
+        sub="Photos for this page. The one marked Banner leads."
       >
         {grid}
       </ToolPage>

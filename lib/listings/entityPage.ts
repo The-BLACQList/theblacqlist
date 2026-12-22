@@ -863,7 +863,7 @@ async function loadEntityPage(slug: string): Promise<EntityPageData | null> {
       sb
         .from('listing_details_event')
         .select(
-          'description, starts_at, ends_at, timezone, is_online, venue_name, venue_address, city_text, state, ticket_url, price_text, cta_type, cta_url, organizer_listing_id'
+          'description, starts_at, ends_at, timezone, is_online, venue_name, venue_address, city_text, state, ticket_url, price_text, cta_type, cta_url, tickets_sold_out, ticket_notes, organizer_listing_id'
         )
         .eq('listing_id', raw.id)
         .maybeSingle()
@@ -883,6 +883,8 @@ async function loadEntityPage(slug: string): Promise<EntityPageData | null> {
         price_text: string | null
         cta_type: string
         cta_url: string | null
+        tickets_sold_out: boolean
+        ticket_notes: string | null
         organizer_listing_id: string | null
       }
       let organizer: { name: string; url: string } | null = null
@@ -922,6 +924,8 @@ async function loadEntityPage(slug: string): Promise<EntityPageData | null> {
         price_text: e.price_text,
         cta_type: e.cta_type,
         cta_url: e.cta_url,
+        tickets_sold_out: e.tickets_sold_out,
+        ticket_notes: e.ticket_notes,
         organizer,
       }
     }
