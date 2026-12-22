@@ -21,6 +21,10 @@ const PLAIN_BACK = {
     'inline-flex items-center gap-1 font-body text-xs text-charcoal-soft hover:text-brand-black transition-colors mb-3',
   /** "← Back to Verification Queue", a line over the title. */
   over: 'mb-2 inline-block font-subhead text-xs text-charcoal-soft hover:text-brand-black',
+  /** "← Marketplace", over Product Review (432). */
+  soft: 'font-subhead text-xs text-charcoal-soft hover:text-brand-black',
+  /** "← Marketplace" in amber, over Shop Orders and Cases (432). */
+  amber: 'font-subhead text-sm font-semibold text-amber hover:text-light-gold',
 } as const
 
 /**
@@ -65,7 +69,7 @@ export function PageHeader({
   const backLink = back && (
     <Link
       href={back.href}
-      className={`${PLAIN_BACK[plain.back ?? 'row']} look-new:-ml-1 look-new:mb-0 look-new:min-h-11 look-new:min-w-11 look-new:gap-1 look-new:text-sm look-new:font-semibold look-new:text-amber look-new:underline-offset-4 look-new:hover:underline ${plain.back === 'tight' || plain.back === 'over' ? 'look-new:inline-flex look-new:items-center' : ''} ${FOCUS_RING}`}
+      className={`${PLAIN_BACK[plain.back ?? 'row']} look-new:-ml-1 look-new:mb-0 look-new:min-h-11 look-new:min-w-11 look-new:gap-1 look-new:text-sm look-new:font-semibold look-new:text-amber look-new:underline-offset-4 look-new:hover:underline ${['tight', 'over', 'soft', 'amber'].includes(plain.back ?? 'row') ? 'look-new:inline-flex look-new:items-center' : ''} ${FOCUS_RING}`}
     >
       <ChevronLeft className="hidden size-4 shrink-0 look-new:block" aria-hidden="true" />
       {(plain.back === 'arrow' || plain.back === 'small') && (

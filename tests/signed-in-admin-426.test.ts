@@ -39,31 +39,13 @@ const pages = readdirSync(ADMIN, { recursive: true, encoding: 'utf8' })
   .filter((f) => f.endsWith('page.tsx'))
   .map((f) => ({ f, src: readFileSync(path.join(ADMIN, f), 'utf8') }))
 
-// The Shop's own admin pages, which only exist on this branch. Ticket 432 moves
-// them onto the kit and empties this list.
-const WAITS_FOR_432 = [
-  'marketplace/cases/page.tsx',
-  'marketplace/directory/[id]/page.tsx',
-  'marketplace/directory/[id]/products/[productId]/page.tsx',
-  'marketplace/directory/[id]/products/new/page.tsx',
-  'marketplace/directory/claims/page.tsx',
-  'marketplace/directory/new/page.tsx',
-  'marketplace/directory/page.tsx',
-  'marketplace/orders/page.tsx',
-  'marketplace/review/page.tsx',
-  'marketplace/stockists/page.tsx',
-]
-
 describe('every admin page', () => {
   it('finds the pages', () => expect(pages.length).toBeGreaterThan(30))
 
-  it.each(pages.filter((p) => !WAITS_FOR_432.includes(p.f)))(
-    '$f draws no h1 or table head of its own',
-    ({ src }) => {
-      expect(src).not.toMatch(/<h1[\s>]/)
-      expect(src).not.toMatch(/<thead[\s>]/)
-    }
-  )
+  it.each(pages)('$f draws no h1 or table head of its own', ({ src }) => {
+    expect(src).not.toMatch(/<h1[\s>]/)
+    expect(src).not.toMatch(/<thead[\s>]/)
+  })
 
   it.each(pages.filter((p) => /back=\{/.test(p.src) && /\[id\]\/page/.test(p.f)))(
     '$f keeps its back link on its own row',

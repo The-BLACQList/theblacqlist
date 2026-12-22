@@ -154,7 +154,7 @@ export function NewShipDate({
 }
 
 /** A choice whose whole row is the target (rule 28's size, for radios). */
-function Choice({
+export function Choice({
   name,
   value,
   checked,
@@ -182,7 +182,15 @@ function Choice({
   )
 }
 
-function HowMuch({ id, leftCents, error }: { id: string; leftCents: number; error?: string }) {
+export function HowMuch({
+  id,
+  leftCents,
+  error,
+}: {
+  id: string
+  leftCents: number
+  error?: string
+}) {
   const [scope, setScope] = useState<'full' | 'amount'>('full')
   return (
     <fieldset className="m-0 grid min-w-0 gap-1 border-0 p-0">
@@ -228,7 +236,7 @@ function HowMuch({ id, leftCents, error }: { id: string; leftCents: number; erro
   )
 }
 
-const amountCheck =
+export const amountCheck =
   (id: string) =>
   (fd: FormData): FieldErrors =>
     text(fd, 'scope') === 'amount' && !(Number(text(fd, 'amount').replace(/[$,]/g, '')) > 0)

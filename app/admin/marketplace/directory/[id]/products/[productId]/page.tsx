@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
+import { MK_CARD } from '@/components/admin/marketplace/look'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
 import { DirectoryProductForm } from '@/components/admin/directory/DirectoryProductForm'
-
-import { BackLink } from '../../../_back'
 
 export const metadata: Metadata = { title: 'Edit Product' }
 
@@ -27,11 +27,14 @@ export default async function EditDirectoryProductPage({
 
   return (
     <div className="max-w-[640px] space-y-6">
-      <div>
-        <BackLink href={`/admin/marketplace/directory/${brand.id}`} label={brand.name} />
-        <h1 className="font-headline text-2xl text-brand-black">{p.name}</h1>
-      </div>
-      <div className="rounded-xl border border-charcoal/10 bg-white p-6">
+      <PageHeader
+        title={p.name}
+        back={{ href: `/admin/marketplace/directory/${brand.id}`, label: brand.name }}
+        plain={{ back: 'arrow' }}
+      />
+      <div
+        className={`rounded-xl border border-charcoal/10 bg-white p-6 look-new:max-md:p-5 ${MK_CARD}`}
+      >
         <DirectoryProductForm
           brandId={brand.id}
           productId={p.id}

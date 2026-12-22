@@ -1,6 +1,6 @@
 # Ticket 432: Signed-In Refresh, Admin Marketplace Pages
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Not started
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Built 2026-12-22, waits for the combined Preview walk with 426–431
 **Depends on:** the main → staging/shop sync PR, 428.
 **Branch:** staging/shop.
 **Gates:** none. No migration.
@@ -29,3 +29,20 @@ From the plan's numbered rules: 34, 35.
 - With the flag on, every touched page matches board v3 at 320, 390 and 1440, in Filled, Thin and Empty, with no sideways scroll, nothing under 12px and targets of 44px or more.
 - The test-bound wording and the source-reading unit tests in the plan still pass.
 - A walk kit `qa/walk-432-…` covers phone and desktop.
+
+## As Built (2026-12-22)
+
+- **Marketplace, Product Review, Orders, Cases, Stockists, Brand Claims, Brand Directory** and its four form pages use the admin kit: PageHeader, AdminTable, AdminEmpty, StatusPill, real headings and one Primary per area.
+- **To Review** has no count at zero and no brackets.
+- **Product review** keeps a bare "Approve" on the button. The spec now finds it by `data-decision="approve"`, because the button's accessible name also carries the product.
+- **Cases:** each form says what it does and to which order. "Refund This Part" opens in place. Refund choices, notes and errors use the shop form parts.
+- **Directory forms:** hints replace boxed examples and brackets, optional fields say so, and a refused save lists each problem as a link to its field.
+- **Buttons name their item** for screen readers: "Approve, Oak Market, Atlanta".
+
+### Differs From the Ticket
+
+- There is no board screen for these pages, so they follow the 426–429 patterns.
+
+### Tests
+
+`tests/signed-in-admin-432.test.ts`. The waiting list in `tests/signed-in-admin-426.test.ts` is gone, so every admin page is now held to "no h1 or table head of its own".

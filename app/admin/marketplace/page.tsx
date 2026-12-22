@@ -7,6 +7,7 @@ import { reviewQueueCounts } from '@/lib/marketplace/reviewQueue'
 import { AdminEmpty, AdminTable } from '@/components/admin/AdminKit'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { CARD_TITLE, CELL, PANEL } from '@/components/admin/adminClasses'
+import { MK_LINK, MK_LINK_ROW } from '@/components/admin/marketplace/look'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 export const metadata: Metadata = { title: 'Marketplace' }
@@ -77,47 +78,49 @@ export default async function AdminMarketplacePage() {
           sub="Products and services listed in The BLACQList Marketplace."
           plain={{ sub: 'font-body text-sm text-charcoal-soft mt-0.5' }}
         />
-        <Link
-          href="/admin/marketplace/directory"
-          className="mt-2 inline-block font-subhead text-sm font-semibold text-amber hover:text-light-gold"
-        >
-          Brand Directory →
-        </Link>
-        <Link
-          href="/admin/marketplace/directory/claims"
-          className="mt-2 ml-4 inline-block font-subhead text-sm font-semibold text-amber hover:text-light-gold"
-        >
-          Brand Claims →
-        </Link>
-        <Link
-          href="/admin/marketplace/stockists"
-          className="mt-2 ml-4 inline-block font-subhead text-sm font-semibold text-amber hover:text-light-gold"
-        >
-          Stockists →
-        </Link>
-        <Link
-          href="/admin/marketplace/orders"
-          className="mt-2 ml-4 inline-block font-subhead text-sm font-semibold text-amber hover:text-light-gold"
-        >
-          Shop Orders →
-        </Link>
-        <Link
-          href="/admin/marketplace/cases"
-          className="mt-2 ml-4 inline-block font-subhead text-sm font-semibold text-amber hover:text-light-gold"
-        >
-          Cases and Disputes →
-        </Link>
+        <nav aria-label="Marketplace Pages" className={MK_LINK_ROW}>
+          <Link
+            href="/admin/marketplace/directory"
+            className={`mt-2 inline-block font-subhead text-sm font-semibold text-amber hover:text-light-gold ${MK_LINK}`}
+          >
+            Brand Directory →
+          </Link>
+          <Link
+            href="/admin/marketplace/directory/claims"
+            className={`mt-2 ml-4 inline-block font-subhead text-sm font-semibold text-amber hover:text-light-gold ${MK_LINK}`}
+          >
+            Brand Claims →
+          </Link>
+          <Link
+            href="/admin/marketplace/stockists"
+            className={`mt-2 ml-4 inline-block font-subhead text-sm font-semibold text-amber hover:text-light-gold ${MK_LINK}`}
+          >
+            Stockists →
+          </Link>
+          <Link
+            href="/admin/marketplace/orders"
+            className={`mt-2 ml-4 inline-block font-subhead text-sm font-semibold text-amber hover:text-light-gold ${MK_LINK}`}
+          >
+            Shop Orders →
+          </Link>
+          <Link
+            href="/admin/marketplace/cases"
+            className={`mt-2 ml-4 inline-block font-subhead text-sm font-semibold text-amber hover:text-light-gold ${MK_LINK}`}
+          >
+            Cases and Disputes →
+          </Link>
+        </nav>
       </div>
 
       {/* Product review queue (ticket 223) */}
-      <section aria-labelledby="review-heading" className="rounded-xl border border-charcoal/10 bg-white p-5">
+      <section aria-labelledby="review-heading" className={`${PANEL} p-5`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="review-heading" className="font-subhead text-base font-semibold text-brand-black">
+          <h2 id="review-heading" className={`${CARD_TITLE} text-base`}>
             Product Review
           </h2>
           <Link
             href="/admin/marketplace/review"
-            className="font-subhead text-sm font-semibold text-amber hover:text-light-gold"
+            className={`font-subhead text-sm font-semibold text-amber hover:text-light-gold ${MK_LINK}`}
           >
             Open the Queue →
           </Link>
@@ -130,8 +133,12 @@ export default async function AdminMarketplacePage() {
             { label: 'Held Photos', count: reviewCounts.heldPhotos },
           ].map(({ label, count }) => (
             <div key={label}>
-              <dt className="font-subhead text-xs text-charcoal-soft uppercase tracking-wide">{label}</dt>
-              <dd className="font-headline text-3xl text-brand-black">{count.toLocaleString()}</dd>
+              <dt className="font-subhead text-xs text-charcoal-soft uppercase tracking-wide look-new:text-sm look-new:normal-case look-new:tracking-normal look-new:text-charcoal">
+                {label}
+              </dt>
+              <dd className="font-headline text-3xl text-brand-black look-new:font-medium look-new:tabular-nums look-new:text-ink">
+                {count.toLocaleString()}
+              </dd>
             </div>
           ))}
         </dl>

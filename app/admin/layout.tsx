@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { getPendingCounts, toSidebarCounts } from '@/lib/admin/pendingCounts'
 import { DecisionToastProvider } from '@/components/admin/refresh/DecisionToasts'
 import { AdminSidebar } from '@/components/admin/AdminSidebar'
+import { LookNewProvider } from '@/components/signed-in/LookNew'
 import { LOOK_NEW } from '@/components/account/refresh/look'
 import { isFeatureEnabled } from '@/lib/env'
 
@@ -42,7 +43,13 @@ export default async function AdminLayout({ children }: Props) {
             and no weight over 600 for the same parts. */}
         <main className="max-w-[1200px] p-4 sm:p-6 md:p-8 look-new:[--font-weight-bold:600] look-new:[&_:is(button,select,input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=file]))]:min-h-11">
           {/* Ticket 428: the Undo toast, on the page from load. */}
-          {on ? <DecisionToastProvider>{children}</DecisionToastProvider> : children}
+          {on ? (
+            <LookNewProvider on>
+              <DecisionToastProvider>{children}</DecisionToastProvider>
+            </LookNewProvider>
+          ) : (
+            children
+          )}
         </main>
       </div>
     </div>
