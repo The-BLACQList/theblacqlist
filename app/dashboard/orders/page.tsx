@@ -22,7 +22,8 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { DoneNotice } from '@/components/marketplace/orders/DoneNotice'
 import { MarkShippedForm, RevisedShipByForm } from '@/components/marketplace/orders/PartForms'
 import { SellerRefundForm } from '@/components/marketplace/orders/ProtectionForms'
-import { OrdersClosed, OrdersView } from '@/components/signed-in/shop/OrdersView'
+import { OrdersView } from '@/components/signed-in/shop/OrdersView'
+import { SellingClosed } from '@/components/signed-in/shop/ShopGate'
 import { CARD_FEE_LABEL, Money, Tracking, feeHint, feeLabel } from '@/components/marketplace/orders/OrderBits'
 import type { CaseKind } from '@/lib/email/templates/shop-buyer-protection'
 
@@ -149,7 +150,7 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
   const newLook = isFeatureEnabled('signedInRefresh')
 
   if (!sellingOpen()) {
-    if (newLook) return <OrdersClosed />
+    if (newLook) return <SellingClosed title="Shop Orders" />
     return (
       <div className="max-w-3xl">
         <h1 className="font-headline text-2xl text-brand-black">Shop Orders</h1>

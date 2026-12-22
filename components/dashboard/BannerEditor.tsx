@@ -62,16 +62,16 @@ const PREVIEW_ICON: Record<BannerPreview['id'], typeof Monitor> = {
 }
 
 const QUALITY_STYLE: Record<BannerQualityLevel, string> = {
-  sharp: 'bg-emerald-50 text-emerald-800 border-emerald-200',
+  sharp: 'bg-emerald-50 text-emerald-800 border-emerald-200 look-new:bg-[#ECEBEF] look-new:text-ink look-new:border-[#E7E6EB]',
   good: 'bg-amber-gold/10 text-brand-black border-amber-gold/40 look-new:bg-[#ECEBEF] look-new:border-[#85838A]',
-  soft: 'bg-red-50 text-red-700 border-red-200',
+  soft: 'bg-red-50 text-red-700 border-red-200 look-new:bg-white look-new:text-[#9E2A2A] look-new:border-[#9E2A2A]',
 }
 
 function QualityBadge({ width }: { width: number }) {
   const q = bannerQuality(width)
   return (
     <div className={cn('rounded-lg border px-3 py-2', QUALITY_STYLE[q.level])}>
-      <p className="flex items-center gap-1.5 font-subhead text-xs font-bold">
+      <p className="flex items-center gap-1.5 font-subhead text-xs font-bold look-new:text-sm look-new:font-semibold">
         {q.level === 'soft' ? (
           <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
         ) : (
@@ -79,7 +79,7 @@ function QualityBadge({ width }: { width: number }) {
         )}
         {q.label}
       </p>
-      {q.tip && <p className="mt-0.5 font-body text-xs">{q.tip}</p>}
+      {q.tip && <p className="mt-0.5 font-body text-xs look-new:text-sm">{q.tip}</p>}
     </div>
   )
 }
@@ -411,6 +411,7 @@ export function BannerPanel({
   bannerUrl,
   onCrop,
   creativeArea,
+  photosBelow = true,
 }: {
   listingId: string
   /** The current banner's public address, or null for none. */
@@ -418,6 +419,8 @@ export function BannerPanel({
   onCrop: (source: BannerSource) => void
   /** Keeps the Find a Creative line local (ticket 312). */
   creativeArea?: CreativeArea
+  /** False where the page's photos aren't under it (Shop Settings, ticket 430). */
+  photosBelow?: boolean
 }) {
   const router = useRouter()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -427,9 +430,9 @@ export function BannerPanel({
   const crop = size ? bannerCrop(size, 1, { x: 0.5, y: 0.5 }) : null
 
   return (
-    <div className="rounded-lg border border-charcoal/12 bg-white p-4">
-      <p className="font-subhead text-sm font-bold text-brand-black">Banner</p>
-      <p className="mt-0.5 font-body text-xs text-charcoal-soft">
+    <div className="rounded-lg border border-charcoal/12 bg-white p-4 look-new:rounded-xl look-new:border-[#E7E6EB]">
+      <p className="font-subhead text-sm font-bold text-brand-black look-new:text-base look-new:font-semibold">Banner</p>
+      <p className="mt-0.5 font-body text-xs text-charcoal-soft look-new:text-sm look-new:text-charcoal">
         The big photo across the top of your page. {BANNER_SIZE_GUIDE} A landscape photo with the main subject in
         the middle.
       </p>
@@ -446,7 +449,7 @@ export function BannerPanel({
           {size && crop && <QualityBadge width={crop.width} />}
         </div>
       ) : (
-        <p className="mt-3 rounded-lg border border-amber-gold/40 bg-amber-gold/10 px-3 py-2 font-body text-xs text-brand-black look-new:bg-[#ECEBEF] look-new:border-[#85838A]">
+        <p className="mt-3 rounded-lg border border-amber-gold/40 bg-amber-gold/10 px-3 py-2 font-body text-xs text-brand-black look-new:bg-[#ECEBEF] look-new:border-[#E7E6EB] look-new:rounded-xl look-new:text-base">
           No banner yet. Until you add one, your page and search results show a brand tile instead of your photo.
         </p>
       )}
@@ -455,7 +458,7 @@ export function BannerPanel({
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand-black px-3 font-subhead text-xs font-semibold text-white hover:bg-charcoal look-new:h-11"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand-black px-3 font-subhead text-xs font-semibold text-white hover:bg-charcoal look-new:h-11 look-new:rounded-full look-new:px-5 look-new:text-base"
         >
           <ImagePlus className="size-3.5" aria-hidden="true" />
           {bannerUrl ? 'Upload a New Banner' : 'Upload a Banner'}
@@ -465,7 +468,7 @@ export function BannerPanel({
             <button
               type="button"
               onClick={() => onCrop({ url: bannerUrl, remote: true })}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-charcoal/20 px-3 font-subhead text-xs font-semibold text-brand-black hover:bg-charcoal/5 look-new:h-11"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-charcoal/20 px-3 font-subhead text-xs font-semibold text-brand-black hover:bg-charcoal/5 look-new:h-11 look-new:rounded-full look-new:px-5 look-new:text-base look-new:border-[#85838A]"
             >
               <Crop className="size-3.5" aria-hidden="true" /> Crop
             </button>
@@ -481,18 +484,19 @@ export function BannerPanel({
                   else setError(result.error)
                 })
               }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 font-subhead text-xs font-semibold text-charcoal-soft hover:bg-charcoal/5 disabled:opacity-50 look-new:h-11"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 font-subhead text-xs font-semibold text-charcoal-soft hover:bg-charcoal/5 disabled:opacity-50 look-new:h-11 look-new:rounded-full look-new:px-5 look-new:text-base"
             >
               <Trash2 className="size-3.5" aria-hidden="true" /> Remove
             </button>
           </>
         )}
       </div>
-      <p className="mt-2 font-body text-xs text-charcoal-faint">
-        Or choose “Use as banner” on one of your photos below. The banner doesn’t count toward your plan’s photos.
+      <p className="mt-2 font-body text-xs text-charcoal-faint look-new:text-sm look-new:text-charcoal">
+        {photosBelow && 'Or choose “Use as banner” on one of your photos below. '}
+        The banner doesn’t count toward your plan’s photos.
       </p>
       {error && (
-        <p role="alert" className="mt-2 font-body text-xs text-red-700">
+        <p role="alert" className="mt-2 font-body text-xs text-red-700 look-new:text-sm look-new:text-[#9E2A2A]">
           {error}
         </p>
       )}

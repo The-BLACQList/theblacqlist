@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { BannerCropDialog, BannerPanel, type BannerSource } from '@/components/dashboard/BannerEditor'
 import { LogoPanel } from '@/components/dashboard/LogoPanel'
+import { useLookNew } from '@/components/signed-in/LookNew'
 
 // Shop round 2, 2e: the logo and banner in Shop Settings. The page editor's
 // own panels (tickets 185, 311), so the page and the storefront share one
@@ -22,6 +23,7 @@ export function ShopLook({
   creator: boolean
   claimed: boolean
 }) {
+  const lookNew = useLookNew()
   const [cropSource, setCropSource] = useState<BannerSource | null>(null)
   const closeCrop = () => {
     if (cropSource && !cropSource.remote) URL.revokeObjectURL(cropSource.url)
@@ -30,7 +32,7 @@ export function ShopLook({
   return (
     <div className="space-y-4" data-testid="settings-look">
       <LogoPanel listingId={listingId} logoUrl={logoUrl} creator={creator} claimed={claimed} />
-      <BannerPanel listingId={listingId} bannerUrl={bannerUrl} onCrop={setCropSource} />
+      <BannerPanel listingId={listingId} bannerUrl={bannerUrl} onCrop={setCropSource} photosBelow={!lookNew} />
       <BannerCropDialog key={cropSource?.url ?? 'none'} listingId={listingId} source={cropSource} onClose={closeCrop} />
     </div>
   )

@@ -71,19 +71,6 @@ const HEAD = {
   sub: 'Ship each order by its date and add the tracking number. Your payout starts when it ships.',
 }
 
-/** Selling is not open yet: one line, no list. */
-export function OrdersClosed() {
-  return (
-    <div className={PAGE}>
-      <PageHeader eyebrow="My Business" title={HEAD.title} />
-      <EmptyState
-        title="Selling Is Not Open Yet"
-        body="We will email you when selling in the Shop opens."
-      />
-    </div>
-  )
-}
-
 /**
  * Ticket 430: Shop Orders in the new look. Each order is one card with what is
  * in it, where it ships and its payout; Mark Shipped opens in place, and the

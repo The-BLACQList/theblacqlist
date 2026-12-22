@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { Palmtree } from 'lucide-react'
 
 import { requireOwner } from '@/lib/dashboard/guard'
+import { isFeatureEnabled } from '@/lib/env'
 import { resolveMediaPath } from '@/lib/listings/coverImage'
 import { slipDate } from '@/components/marketplace/orders/PackingSlip'
 import { sellingOpen, UPGRADE_TO_SELL } from '@/lib/marketplace/sellerAccess'
@@ -18,6 +19,8 @@ import {
   type SettingsProfile,
 } from '@/components/marketplace/settings/ShopSettingsForms'
 import { ShopLook } from '@/components/marketplace/settings/ShopLook'
+import { SellingClosed, SellUpgrade } from '@/components/signed-in/shop/ShopGate'
+import { ShopSettingsView } from '@/components/signed-in/shop/ShopSettingsView'
 
 // =============================================================================
 // Shop Settings (Shop round 2, track 2e; founder 2026-12-15)
@@ -66,7 +69,11 @@ export default async function ShopSettingsPage({ searchParams }: Props) {
   const owner = await requireOwner()
   const { listing: wanted } = await searchParams
 
+  // Ticket 430: the new look, behind FEATURE_SIGNED_IN_REFRESH.
+  const newLook = isFeatureEnabled('signedInRefresh')
+
   if (!sellingOpen()) {
+    if (newLook) return <SellingClosed title="Shop Settings" />
     return (
       <div className="max-w-3xl">
         <h1 className="font-headline text-2xl text-brand-black">Shop Settings</h1>
@@ -105,6 +112,17 @@ export default async function ShopSettingsPage({ searchParams }: Props) {
     ) : null
 
   if (!canSellFrom(chosen)) {
+    if (newLook)
+      return (
+        <SellUpgrade
+          title="Shop Settings"
+          pages={pages}
+          pageId={chosen.id}
+          hrefFor={(id) => `/dashboard/shop/settings?listing=${id}`}
+          testId="shop-settings"
+          chooserTestId="settings-page-chooser"
+        />
+      )
     return (
       <div className="max-w-3xl space-y-5" data-testid="shop-settings">
         <h1 className="font-headline text-2xl text-brand-black">Shop Settings</h1>
@@ -146,6 +164,30 @@ export default async function ShopSettingsPage({ searchParams }: Props) {
     ? (account!.return_policy as ReturnPolicy)
     : null
   const away = Boolean(account?.vacation_mode)
+
+  if (newLook)
+    return (
+      <ShopSettingsView
+        chosen={chosen}
+        pages={pages}
+        sections={SECTIONS}
+        vacation={{
+          on: away,
+          since: account?.vacation_started_at ? slipDate(account.vacation_started_at) : null,
+          note: account?.vacation_note ?? null,
+        }}
+        look={{
+          logoUrl: resolveMediaPath(chosen.logo_path),
+          bannerUrl: resolveMediaPath(chosen.cover_image_path),
+          creator: chosen.entity_type === 'creator',
+          claimed: chosen.trust_tier !== 'unclaimed',
+        }}
+        about={account?.shop_about ?? null}
+        profiles={profiles}
+        using={using}
+        returns={{ policy, note: account?.return_note ?? null }}
+      />
+    )
 
   return (
     <div className="max-w-3xl space-y-6" data-testid="shop-settings">
