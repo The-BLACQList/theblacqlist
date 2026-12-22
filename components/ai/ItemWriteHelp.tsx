@@ -77,7 +77,7 @@ export function ItemWriteHelp({
           {help.plan === 'Starter' ? 'AI help comes with Starter.' : 'AI help with this comes with Growth.'}{' '}
           <Link
             href="/dashboard/upgrade"
-            className="font-subhead font-bold text-brand-black underline decoration-amber-gold underline-offset-4 hover:decoration-brand-black look-new:decoration-current"
+            className="font-subhead font-bold text-brand-black underline decoration-current underline-offset-4 hover:decoration-brand-black"
           >
             See Plans
           </Link>
@@ -191,17 +191,17 @@ export function ItemWriteHelp({
           ref={cardRef}
           tabIndex={-1}
           aria-labelledby={`${uid}-label`}
-          className="rounded-lg border border-amber-gold/50 bg-amber-gold/5 p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/40 look-new:bg-[#ECEBEF] look-new:border-[#85838A]"
+          className="rounded-lg border border-[#85838A] bg-[#ECEBEF] p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/40"
         >
           <div className="flex flex-wrap items-center gap-2">
             <span
               id={`${uid}-label`}
-              className="rounded-full bg-amber-gold px-2.5 py-0.5 font-subhead text-[11px] font-bold uppercase tracking-wider text-brand-black look-new:bg-ground look-new:text-white look-new:text-xs"
+              className="rounded-full bg-ground px-2.5 py-0.5 font-subhead text-xs font-bold uppercase tracking-wider text-white"
             >
               Suggested
             </span>
             {card.suggestion.sample && (
-              <span className="rounded-full border border-charcoal/25 px-2.5 py-0.5 font-subhead text-[11px] font-bold uppercase tracking-wider text-charcoal-soft look-new:text-xs">
+              <span className="rounded-full border border-charcoal/25 px-2.5 py-0.5 font-subhead text-xs font-bold uppercase tracking-wider text-charcoal-soft">
                 Sample text
               </span>
             )}
@@ -245,7 +245,7 @@ export function ItemWriteHelp({
       )}
 
       {card.kind === 'used' && (
-        <div className="flex flex-col gap-2 rounded-lg border border-amber-gold/40 bg-amber-gold/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between look-new:bg-[#ECEBEF] look-new:border-[#85838A]">
+        <div className="flex flex-col gap-2 rounded-lg border border-[#85838A] bg-[#ECEBEF] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="font-body text-sm text-brand-black">{usedNote}</p>
           <button
             type="button"
