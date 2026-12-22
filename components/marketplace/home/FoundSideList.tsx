@@ -59,7 +59,7 @@ function SideRow({ item, shipsBy }: { item: ShopItem; shipsBy?: string }) {
       data-testid="found-side-row"
       className="relative flex min-w-0 items-center gap-3 rounded-xl bg-white p-2 lg:p-2.5 ring-1 ring-charcoal/10 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-amber"
     >
-      <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-[#ece8e1] lg:size-[84px]">
+      <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-[var(--shop-inset)] lg:size-[84px]">
         {image ? (
           <Image src={image.src} unoptimized={image.unoptimized} alt="" fill sizes="(max-width: 1024px) 64px, 84px" className="object-cover" />
         ) : (

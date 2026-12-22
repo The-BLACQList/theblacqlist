@@ -151,6 +151,6 @@ test.describe('sellers first: seller setup open, Shop closed', () => {
     await page.getByRole('link', { name: 'Add Your First Product' }).click()
     await page.waitForURL(/\/dashboard\/products\/new\?listing=/)
     expect(page.url(), 'seller setup must open the editor').toContain('/dashboard/products/new')
-    await expect(page.getByRole('combobox', { name: 'Page', exact: true })).toHaveValue(listingId!)
+    await expect(page.getByRole('combobox', { name: /^(Page|Sold By)$/ })).toHaveValue(listingId!)
   })
 })

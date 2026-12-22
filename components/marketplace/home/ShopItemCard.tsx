@@ -33,7 +33,7 @@ export function ShopItemCard({ item, now }: { item: ShopItem; now?: Date }) {
       data-sale={price?.was ? 'true' : undefined}
       className="group relative flex min-w-0 flex-col gap-2 rounded-xl has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-4 has-[a:focus-visible]:outline-amber"
     >
-      <div className="relative aspect-square overflow-hidden rounded-xl bg-[#ece8e1]">
+      <div className="relative aspect-square overflow-hidden rounded-xl bg-[var(--shop-inset)]">
         {image ? (
           <Image
             src={image.src}
@@ -55,7 +55,7 @@ export function ShopItemCard({ item, now }: { item: ShopItem; now?: Date }) {
         {fresh && (
           <span
             data-testid="shop-card-new"
-            className="absolute left-2 top-2 rounded-full bg-brand-black px-2 py-0.5 font-body text-[11px] font-bold tracking-wide text-white"
+            className="absolute left-2 top-2 rounded-full bg-brand-black px-2 py-0.5 font-body text-[length:var(--shop-badge)] font-bold tracking-wide text-white"
           >
             New
           </span>

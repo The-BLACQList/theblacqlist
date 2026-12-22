@@ -144,7 +144,7 @@ test.describe('product editor', () => {
     await page.goto('/dashboard/products/new')
     expect(page.url(), 'the cart flag must be on for the editor').toContain('/dashboard/products/new')
 
-    await page.getByRole('combobox', { name: 'Page', exact: true }).selectOption(listingId)
+    await page.getByRole('combobox', { name: /^(Page|Sold By)$/ }).selectOption(listingId)
     await page.getByLabel('A Physical Product').check()
     // Redesign B: a name saves the draft on its own, and photos open in place.
     await expect(page.locator('[data-photos-waiting]')).toBeVisible()
@@ -224,7 +224,7 @@ test.describe('product editor', () => {
     await expect(page.locator('li[data-photo-kind="real"]')).toHaveCount(1, { timeout: 30_000 })
     await expect(page.locator('li[data-photo-status="held"]')).toHaveCount(0)
     await expect(page.getByLabel('Still Needed')).toHaveCount(0)
-    await expect(page.locator('[data-left]')).toHaveText('Ready')
+    await expect(page.locator('[data-left]')).toHaveAttribute('data-left', '0')
 
     await page.getByRole('button', { name: 'Send for Review' }).click()
     await expect(page.locator('[data-product-stage]')).toHaveText('In Review', { timeout: 30_000 })
@@ -315,7 +315,7 @@ test.describe('product editor', () => {
     await page.setViewportSize({ width: 390, height: 664 })
     await loginAsOwner(page)
     await page.goto('/dashboard/products/new')
-    await page.getByRole('combobox', { name: 'Page', exact: true }).selectOption(listingId)
+    await page.getByRole('combobox', { name: /^(Page|Sold By)$/ }).selectOption(listingId)
     await page.getByLabel('A Physical Product').check()
     await page.getByLabel('Product Name').fill(`E2E Phone Mug ${RUN_ID}`)
     await page.getByLabel('Product Name').press('Tab')
@@ -332,6 +332,10 @@ test.describe('product editor', () => {
     // stretched the whole editor past the screen.
     const widths = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, screen: window.innerWidth }))
     expect(widths.page).toBeLessThanOrEqual(widths.screen)
+
+    // The signed-in refresh (ticket 430) has no fixed review bar on a phone, and
+    // the report link sits in the menu, so there is nothing to clear.
+    if ((await page.locator('[data-review-bar]').count()) === 0) return
 
     // Signed in, so the pill shows (ReportProblemMount). The lift animates.
     const report = page.getByRole('button', { name: 'Report a problem' })

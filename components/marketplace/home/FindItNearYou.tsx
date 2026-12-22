@@ -171,7 +171,7 @@ function Strip({ product }: { product: NearProduct }) {
   const image = resolveRemoteImage(product.photo)
   return (
     <div data-testid="find-near-strip" className="relative flex items-center gap-3 rounded-xl bg-[#f5f5f7] p-2.5">
-      <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-[#ece8e1] lg:size-20">
+      <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-[var(--shop-inset)] lg:size-20">
         {image ? (
           <Image src={image.src} unoptimized={image.unoptimized} alt="" fill sizes="80px" className="object-cover" />
         ) : (
@@ -224,7 +224,7 @@ function StoreRow({
           <p className="flex flex-wrap items-center gap-x-2 font-subhead text-sm font-semibold text-brand-black">
             {store.name}
             {store.picked && (
-              <span className="rounded-full bg-brand-black px-2 py-0.5 font-body text-[11px] font-semibold text-white">{FIND_NEAR.yourStore}</span>
+              <span className="rounded-full bg-brand-black px-2 py-0.5 font-body text-[length:var(--shop-badge)] font-semibold text-white">{FIND_NEAR.yourStore}</span>
             )}
           </p>
           <p className="font-body text-xs text-charcoal-soft">{storeMeta(store)}</p>

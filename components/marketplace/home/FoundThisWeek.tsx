@@ -138,7 +138,7 @@ function FoundSlide({ shop, index, total }: { shop: FoundShop; index: number; to
         aria-hidden="true"
       />
       <div className="absolute inset-y-0 left-0 flex w-[55%] flex-col justify-end gap-1 p-4 sm:p-6 lg:w-[42%] lg:p-8">
-        <p className="font-subhead text-[11px] font-semibold uppercase tracking-[0.14em] text-gold" aria-hidden="true">
+        <p className="font-subhead text-[length:var(--shop-eyebrow)] font-semibold uppercase tracking-[0.14em] text-gold" aria-hidden="true">
           {FOUND_ROW.title}
         </p>
         <h3 className="font-headline text-xl leading-tight text-white sm:text-2xl lg:text-4xl">{shop.name}</h3>

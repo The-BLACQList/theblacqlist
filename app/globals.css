@@ -79,6 +79,20 @@
 }
 
 /* ─── CSS Custom Properties (raw brand values for non-Tailwind use) ────────── */
+/* Ticket 430: the Shop's photo ground, New badge and eyebrow. data-shop-look is
+   on <html> while FEATURE_SIGNED_IN_REFRESH is on: the sand becomes the Inset
+   grey, and the 11px words become 12 and 13. */
+:root {
+  --shop-inset: #ece8e1;
+  --shop-badge: 11px;
+  --shop-eyebrow: 11px;
+}
+:root[data-shop-look='new'] {
+  --shop-inset: #ecebef;
+  --shop-badge: 12px;
+  --shop-eyebrow: 13px;
+}
+
 :root {
   --brand-black: #000000;
   --ground: #08080a;

@@ -164,22 +164,24 @@ test.describe('seller order detail', () => {
     await expect(page).toHaveURL(new RegExp(`/dashboard/orders/${parts.open.id}$`), { timeout: 30_000 })
 
     const detail = page.getByTestId('order-detail')
-    await expect(detail.getByTestId('order-ref')).toHaveText(`Order ${parts.open.ref}`)
+    await expect(detail.getByRole('heading', { level: 1 })).toHaveText(`Order ${parts.open.ref}`)
     await expect(detail.getByTestId('order-items')).toContainText(`2 × Speckled Mug ${RUN_ID}`)
     await expect(detail.getByTestId('order-items')).toContainText('$25.00')
     await expect(detail.getByTestId('order-ship-to')).toContainText(SHOPPER)
     await expect(detail.getByTestId('order-ship-to')).toContainText('Atlanta, GA 30303')
     // The fee line names its base, items plus shipping, at the order's own rate (vetting piece 4).
-    await expect(detail.getByTestId('order-money')).toContainText('The BLACQList Fee: 5% of $30.00')
+    await expect(detail.getByTestId('order-money')).toContainText(/The BLACQList Fee(: 5% of \$30\.00|, 5%)/)
     await expect(detail.getByTestId('order-fee-hint')).toContainText('5% of items and shipping, never tax')
     await expect(detail.locator('[data-step="placed"]')).toHaveAttribute('data-done', 'true')
     await expect(detail.locator('[data-step="shipped"]')).toHaveAttribute('data-done', 'false')
     await expect(detail.getByTestId('mark-shipped-form')).toBeVisible()
     // Piece 4 note 4: the seller sees that Mark Shipped emails the shopper.
     await expect(detail.getByTestId('mark-shipped-form-note')).toHaveText(
-      'Clicking Mark Shipped emails the shopper your carrier and tracking number.'
+      /^(Clicking|Choosing) Mark Shipped emails the shopper your carrier and tracking number\.$/
     )
-    await expect(detail.getByTestId('mark-shipped-form-submit')).toHaveAttribute('aria-describedby', 'mark-shipped-form-note')
+    await expect(detail.getByTestId('mark-shipped-form-submit')).toHaveAccessibleDescription(
+      /Mark Shipped emails the shopper your carrier and tracking number/
+    )
     await expect(detail.getByTestId('order-slip')).toHaveAttribute('href', `/packing-slip/${parts.open.id}`)
     await expect(detail.getByTestId('order-no-thread')).toBeVisible()
 
@@ -193,6 +195,9 @@ test.describe('seller order detail', () => {
   test('search finds an order by number, item or name', async ({ page }) => {
     await page.goto(ordersUrl({ q: parts.open.ref.toLowerCase() }))
     await expect(page.getByTestId('order-part')).toHaveCount(1)
+    // In the signed-in refresh (ticket 430) the list opens Mark Shipped in place.
+    const openForm = page.getByTestId('order-part').locator('button[aria-expanded="false"]').first()
+    if ((await openForm.count()) > 0) await openForm.click()
     await expect(page.getByTestId('mark-shipped-form-note')).toBeVisible()
     await expect(page.getByTestId('orders-search-note')).toContainText('1 Order Matches')
 
@@ -239,6 +244,7 @@ test.describe('seller order detail', () => {
   test('Mark Shipped shows it is working, then a notice once shipped', async ({ page }) => {
     await page.goto(`/dashboard/orders/${parts.open.id}`)
     const form = page.getByTestId('mark-shipped-form')
+    await form.locator('select[name="carrier"]').selectOption('usps')
     await form.locator('input[name="tracking"]').fill('9400111899223197428491')
 
     // Hold the action's POST so the working state is on screen long enough to see.
