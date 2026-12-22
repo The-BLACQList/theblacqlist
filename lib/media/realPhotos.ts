@@ -12,6 +12,10 @@ export const REAL_PHOTOS_GUIDELINE_HREF = '/guidelines#real-photos'
 
 export const CONFIRM_REAL_LABEL = 'These are real photos of my business, products or work.'
 
+/** An event's owner picks one of these instead (ticket 453). */
+export const EVENT_REAL_LABEL = 'A real photo of the event, venue or people'
+export const EVENT_FLYER_LABEL = 'A flyer or ad'
+
 export const CONFIRM_REAL_CODE = 'CONFIRM_REAL_REQUIRED'
 export const CONFIRM_REAL_ERROR =
   'Tick the box to confirm these are real photos of your business, products or work.'

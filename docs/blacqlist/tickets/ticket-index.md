@@ -430,3 +430,4 @@
 | [447](447-wrong-category-places.md) | Places in the wrong category, checked on production and fixed before the flip | V1.5 | P1 | — | Not started | Founder 22 Dec Personalized Discover: For You, Then More; City Rows for visitors |
 | [448](448-recommended-logos.md) | Business logos on Recommended for You and Recently Viewed, when the owner has added one | V1.5 | P2 | 419, 185 | Merged #698 (`ceaebd7d`) 2026-12-22 | Founder 22 Dec: show logos on file; claimed pages only; no flag |
 | [449](449-finish-event-new-look.md) | Finish Your Page and Add an Event in the new signed-in look | V1.5 | P2 | 417, 423 | In review | Founder 22 Dec: move to new look, so the old-look code can go; no flag |
+| [453](453-event-media-tickets.md) | Photos, video and ticket sales info on events | V1.5 | P1 | 449, 300, 119 | In review | Founder 22 Dec: add images, video and booking info to events; migration runs on production before the merge; no flag |

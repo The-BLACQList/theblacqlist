@@ -15,10 +15,13 @@ import {
 import { buildEntityUrl } from '@/lib/listings/url'
 import { BasicInfoSection } from '@/components/dashboard/BasicInfoSection'
 import { EventDetailsSection } from '@/components/dashboard/EventDetailsSection'
+import { EventMediaSections } from '@/components/dashboard/EventMediaSections'
+import { EventTicketsSection } from '@/components/dashboard/EventTicketsSection'
 import { JobDetailsSection } from '@/components/dashboard/JobDetailsSection'
 import { SeoSection } from '@/components/dashboard/SeoSection'
 import { PublishSection } from '@/components/dashboard/PublishSection'
 import { isEventOver } from '@/lib/events/eventOver'
+import { toLocalInput } from '@/lib/events/localInput'
 import { loadFinishData } from '@/lib/listings/finishData'
 import { PageFinishView } from '@/components/listings/PageFinishView'
 import { loadHeldFinds } from '@/lib/import/heldServer'
@@ -53,7 +56,7 @@ export default async function EditPage({ params, searchParams }: Props) {
     .select(
       `
       id, name, slug, status, trust_tier, entity_type, tier, tagline, meta_title, meta_description,
-      created_at,
+      created_at, cover_image_path,
       cities(slug, name)
     `
     )
@@ -74,7 +77,7 @@ export default async function EditPage({ params, searchParams }: Props) {
       sbEvent
         .from('listing_details_event')
         .select(
-          'starts_at, ends_at, is_online, venue_name, venue_address, city_text, state, ticket_url, price_text, description, organizer_listing_id'
+          'starts_at, ends_at, is_online, venue_name, venue_address, city_text, state, ticket_url, price_text, cta_type, tickets_sold_out, ticket_notes, description, organizer_listing_id'
         )
         .eq('listing_id', listing.id)
         .maybeSingle(),
@@ -137,14 +140,36 @@ export default async function EditPage({ params, searchParams }: Props) {
           eventOver={isEventOver(eventRow?.starts_at, eventRow?.ends_at)}
         />
 
-        <BasicInfoSection listingId={listing.id} name={listing.name} tagline={listing.tagline} />
+        <BasicInfoSection
+          listingId={listing.id}
+          name={listing.name}
+          tagline={listing.tagline}
+          forEvent
+        />
 
         <EventDetailsSection
           listingId={listing.id}
           name={listing.name}
-          event={eventRow ?? null}
+          event={
+            eventRow
+              ? {
+                  ...eventRow,
+                  starts_local: toLocalInput(eventRow.starts_at),
+                  ends_local: toLocalInput(eventRow.ends_at),
+                }
+              : null
+          }
           businesses={(ownerBusinesses ?? []) as { id: string; name: string }[]}
           aiHelp={await itemHelp(listing.tier, 'event_description')}
+        />
+
+        <EventTicketsSection listingId={listing.id} tickets={eventRow ?? null} />
+
+        <EventMediaSections
+          supabase={sbEvent}
+          userId={owner.user.id}
+          listing={listing}
+          citySlug={cityE?.slug ?? null}
         />
 
         <SeoSection

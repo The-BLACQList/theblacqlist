@@ -30,6 +30,7 @@ import {
 } from '@/lib/constants/listing'
 import { assertCanPost } from '@/lib/account/standing'
 import { withWebsiteScheme } from '@/lib/listings/websiteUrl'
+import { readEventTickets } from '@/lib/events/tickets'
 
 type FieldErrors = Partial<Record<string, string>>
 
@@ -182,8 +183,7 @@ export async function createListingAction(
   const isOnline = formData.get('is_online') === 'true'
   const venueName = formData.get('venue_name')?.toString().trim() || null
   const venueAddress = formData.get('venue_address')?.toString().trim() || null
-  const ticketUrl = formData.get('ticket_url')?.toString().trim() || null
-  const priceText = formData.get('price_text')?.toString().trim() || null
+  const tickets = readEventTickets(formData)
   // Set when the owner starts the event from a page's Events tab (ticket 106).
   const organizerRaw = formData.get('organizer_listing_id')?.toString().trim() || ''
 
@@ -290,9 +290,7 @@ export async function createListingAction(
         endsAtIso = end.toISOString()
       }
     }
-    if (ticketUrl && !isValidUrl(ticketUrl)) {
-      fieldErrors.ticket_url = 'Ticket link must start with https://'
-    }
+    if (!tickets.ok) fieldErrors[tickets.field] = tickets.error
     if (!isOnline && !venueName) {
       fieldErrors.venue_name = 'Add a venue name, or mark the event online.'
     }
@@ -693,10 +691,8 @@ export async function createListingAction(
           venue_address: venueAddress,
           city_text: cityText,
           state: stateText,
-          ticket_url: ticketUrl,
-          price_text: priceText,
-          cta_type: 'get-tickets',
-          cta_url: ticketUrl,
+          // Checked above: a refused field returned before this point.
+          ...(tickets.ok ? { ...tickets.value, cta_url: tickets.value.ticket_url } : {}),
           organizer_listing_id: organizerId,
         })
       ).error
