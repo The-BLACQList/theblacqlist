@@ -121,7 +121,7 @@ export function LinksSection({ listingId, links }: Props) {
                 id="link-type"
                 name="link_type"
                 defaultValue="booking"
-                className="h-10 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black px-2 focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+                className="h-11 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black px-2 focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
               >
                 {LINK_TYPES.map((t) => (
                   <option key={t} value={t}>

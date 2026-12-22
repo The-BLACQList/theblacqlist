@@ -202,7 +202,7 @@ export function FoundServices({ listingId, websiteUrl, form, onWaiting }: Props)
             <button
               type="button"
               onClick={tryAgain}
-              className="font-semibold text-amber underline underline-offset-2"
+              className="inline-flex min-h-11 items-center font-semibold text-brand-black underline underline-offset-2"
             >
               Try Again
             </button>
