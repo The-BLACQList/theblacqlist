@@ -4,6 +4,7 @@ import {
   Briefcase,
   Clock,
   Handshake,
+  Heart,
   LoaderCircle,
   MapPin,
   ShoppingBag,
@@ -16,6 +17,7 @@ import { useFacetParams, LOCATION_KEYS, clearEntries } from '@/components/discov
 import { isLocateFailure, useLocate } from '@/components/discovery/useLocate'
 import { AllFiltersSheet } from '@/components/discovery/AllFiltersSheet'
 import { MenuOption, QuickMenu, quickPillClass } from '@/components/discovery/QuickMenu'
+import { useDiscoverTune } from '@/components/discovery/tune/tuneContext'
 import type { FacetSidebarProps } from '@/components/discovery/FacetSidebar'
 import { HOW_YOU_GET_IT, HOW_YOU_GET_IT_TITLE } from '@/lib/constants/listing'
 import {
@@ -96,6 +98,11 @@ export function QuickBar({ tab, total, categoriesFrom, ...filters }: QuickBarPro
     type: searchParams.get('type'),
     counts: countsOff ? undefined : filters.counts.category,
   })
+
+  // A member's interests lead the Businesses groups (ticket 444). Null everywhere else.
+  const tune = useDiscoverTune()
+  const mine = (tab === 'businesses' && tune?.settled) || []
+  const chips = mine.length > 0 ? [...row.filter((c) => mine.includes(c.slug)), ...row.filter((c) => !mine.includes(c.slug))] : row
 
   function nearMe() {
     if (location) {
@@ -279,13 +286,14 @@ export function QuickBar({ tab, total, categoriesFrom, ...filters }: QuickBarPro
         </p>
       )}
 
-      {row.length > 0 && (
+      {/* A new member's Tune chips stand in for these. */}
+      {row.length > 0 && !tune?.tuning && (
         <div
           role="group"
           aria-label={tab === 'creators' ? 'Kinds of creator' : 'Categories'}
           className={cn(swipeRow, categoriesFrom === 'lg' && 'max-lg:hidden')}
         >
-          {row.map((c) => {
+          {chips.map((c) => {
             // A group pill (a Businesses group, or Photography on Creators) is
             // on while it or one of its kinds is picked; a craft, while it is.
             const on = activeGroup?.id === c.id || activeSlug === c.slug
@@ -297,6 +305,12 @@ export function QuickBar({ tab, total, categoriesFrom, ...filters }: QuickBarPro
                 onClick={() => pickCategory(on && activeGroup && activeSlug !== c.slug ? activeSlug! : c.slug)}
                 className={cn(quickPillClass(on), !filters.refresh && 'min-h-10')}
               >
+                {mine.includes(c.slug) && (
+                  <>
+                    <Heart className={cn('size-4', !on && 'text-amber')} aria-hidden="true" />
+                    <span className="sr-only">Your Interest: </span>
+                  </>
+                )}
                 {c.name}
                 {on && <X className="size-4" aria-hidden="true" />}
               </button>
@@ -367,16 +381,22 @@ export function QuickBarSkeleton({
   tab,
   categoriesFrom,
   refresh = false,
+  exact = false,
+  categories = true,
 }: {
   tab: DiscoverTab
   categoriesFrom?: 'lg'
   /** Discover refresh (ticket 434): the category row is 44px tall. */
   refresh?: boolean
+  /** The real rows' height to the pixel, so nothing under the bar moves (ticket 443). */
+  exact?: boolean
+  /** Off when a member's Tune chips will stand in for the category row (ticket 444). */
+  categories?: boolean
 }) {
   const pill = 'h-11 shrink-0 rounded-full bg-pale-lavender'
   return (
     <div className="flex flex-col gap-1.5 pt-1.5 pb-2 md:gap-2 md:pt-2 md:pb-3" aria-hidden="true">
-      <div className="flex gap-2 overflow-hidden">
+      <div className={cn('flex gap-2 overflow-hidden', exact && 'pb-1')}>
         {!refresh && <div className={`${pill} w-36`} />}
         {tab === 'businesses' && <div className={`${pill} w-40`} />}
         {tab === 'businesses' && <div className={`${pill} w-52`} />}
@@ -384,8 +404,8 @@ export function QuickBarSkeleton({
         <div className={`${pill} w-32`} />
         <div className={`${pill} w-40`} />
       </div>
-      {tab !== 'events' && (
-        <div className={cn('flex gap-2 overflow-hidden', categoriesFrom === 'lg' && 'max-lg:hidden')}>
+      {tab !== 'events' && categories && (
+        <div className={cn('flex gap-2 overflow-hidden', exact && 'pb-1', categoriesFrom === 'lg' && 'max-lg:hidden')}>
           {[24, 32, 28, 36, 24, 30].map((w, i) => (
             <div key={i} className={cn(refresh ? 'h-11' : 'h-10', 'shrink-0 rounded-full bg-pale-lavender')} style={{ width: w * 4 }} />
           ))}

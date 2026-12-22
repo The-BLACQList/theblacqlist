@@ -3,6 +3,7 @@ import 'server-only'
 import { memberSavedIds } from '@/lib/account/memberReads'
 import { recommendCategoryIds } from '@/lib/account/recommend'
 import {
+  composeCreatorsRow,
   composeRows,
   type DiscoverRow,
   type RowCandidate,
@@ -11,7 +12,7 @@ import {
   type RowSave,
 } from '@/lib/discover/rows'
 import { howYouGetItValues } from '@/lib/listings/howYouGetIt'
-import { creatorTabCategoryIds } from '@/lib/listings/type-shortcuts'
+import { creatorTabCategoryIds, typeOrFilter } from '@/lib/listings/type-shortcuts'
 import { localClock } from '@/lib/notify/clock'
 import { readSavedInterests } from '@/lib/onboarding/interests'
 import type { createClient } from '@/lib/supabase/server'
@@ -45,15 +46,29 @@ interface PlaceRow {
   published_at: string | null
 }
 
-/** What the Businesses tab lists: published, not on hold, no creators, events or jobs. */
-function places(supabase: Client) {
+/** What the search lists on any tab: published, not on hold or flagged. */
+function listed(supabase: Client) {
   return supabase
     .from('listings')
     .select('id, category_id, published_at')
     .eq('status', 'published')
+    .eq('flag_status', 'none')
     .eq('discover_hold', false)
     .is('deleted_at', null)
-    .not('entity_type', 'in', '(job,event,creator)')
+}
+
+/** The Businesses tab's: no creators, events or jobs. */
+const places = (supabase: Client) => listed(supabase).not('entity_type', 'in', '(job,event,creator)')
+
+/** The Creators tab's: a creator, or a business in one of that tab's categories. */
+async function readCreators(supabase: Client, cityId: string, categories: RowCategory[]): Promise<RowCandidate[]> {
+  const { data, error } = await listed(supabase)
+    .eq('city_id', cityId)
+    .not('entity_type', 'in', '(job,event)')
+    .or(typeOrFilter('creator', creatorTabCategoryIds(categories)))
+    .order('id')
+    .limit(PLACES_READ)
+  return error ? [] : ((data ?? []) as PlaceRow[]).map(candidate)
 }
 
 const candidate = (r: PlaceRow): RowCandidate => ({
@@ -105,6 +120,33 @@ function groupOf(categoryId: string, categories: readonly RowCategory[]): string
   return categories.filter((c) => c.id === top || c.parent_id === top).map((c) => c.id)
 }
 
+const seedFor = (userId: string | null, now: Date) => `${userId ?? 'visitor'}:${localClock(now, null).date}`
+
+/** The Creators tab's one row (ticket 446), or nothing. Never throws. */
+export async function loadCreatorRows(
+  supabase: Client,
+  { userId, city }: Pick<RowsPerson, 'userId' | 'city'>,
+  now: Date = new Date()
+): Promise<DiscoverRow[]> {
+  if (!city) return []
+  try {
+    const [categories, saved] = await Promise.all([
+      soft(readCategories(supabase), []),
+      userId ? soft(memberSavedIds(supabase, userId), []) : [],
+    ])
+    if (categories.length === 0) return []
+    const row = composeCreatorsRow({
+      seed: seedFor(userId, now),
+      city,
+      savedIds: new Set(saved),
+      creators: await readCreators(supabase, city.id, categories),
+    })
+    return row ? [row] : []
+  } catch {
+    return []
+  }
+}
+
 /** The rows for one person. Never throws. */
 export async function loadDiscoverRows(
   supabase: Client,
@@ -138,7 +180,7 @@ export async function loadDiscoverRows(
     const online = await soft(readOnline(supabase, [...wanted].filter((id) => !creators.has(id))), [])
 
     return composeRows({
-      seed: `${userId ?? 'visitor'}:${localClock(now, null).date}`,
+      seed: seedFor(userId, now),
       now,
       city: city ? { name: city.name, slug: city.slug } : null,
       savedIds: new Set([...savedList, ...saves.map((s) => s.listingId)]),

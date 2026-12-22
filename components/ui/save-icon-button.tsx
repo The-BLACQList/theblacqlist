@@ -42,6 +42,8 @@ interface SaveIconButtonProps {
   /** Beside the words instead of over a photo (ticket 436): an ink bookmark,
    *  filled when saved, with no disc behind it. */
   plain?: boolean
+  /** Off in Discover's rows (ticket 443), so the Site Tour points at the list. */
+  tourTarget?: boolean
 }
 
 export function SaveIconButton({
@@ -51,6 +53,7 @@ export function SaveIconButton({
   className,
   refresh = false,
   plain = false,
+  tourTarget = true,
 }: SaveIconButtonProps) {
   const [isSaved, setIsSaved] = useState(initialIsSaved)
   const [failed, setFailed] = useState(false)
@@ -169,7 +172,7 @@ export function SaveIconButton({
         // Product anchor for the Tester Tour rail — see components/entity-page/
         // SaveButton.tsx and lib/tour/targets.ts. A card save is a real save, so
         // the tour must be able to spotlight and witness this control too.
-        data-tour="save-listing"
+        data-tour={tourTarget ? 'save-listing' : undefined}
         aria-label={isSaved ? `Remove ${listingName} from saved` : `Save ${listingName}`}
         aria-pressed={isSaved}
         className={

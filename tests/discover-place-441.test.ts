@@ -116,14 +116,18 @@ describe('Use My Location', () => {
     const files = [...readdirSync(path.resolve(process.cwd(), dir)).map((f) => `${dir}/${f}`), 'lib/discover/place.ts']
     for (const file of files) {
       const src = read(file)
-      // An effect is how a page asks on load. Nothing here needs one.
-      expect(src, file).not.toContain('useEffect')
+      // An effect is how a page asks on load. Here they only move focus.
+      for (const [effect] of src.matchAll(/useEffect\(\(\) => \{[\s\S]*?\n {2}\}, \[/g)) {
+        expect(effect, file).toContain('.focus(')
+        expect(effect, file).not.toMatch(/locat(e|eCity)\(|pick\(/)
+      }
+      expect(src.match(/useEffect\(/g)?.length ?? 0, file).toBe([...src.matchAll(/useEffect\(\(\) => \{[\s\S]*?\n {2}\}, \[/g)].length)
       expect(src, file).not.toContain('watchPosition')
       if (file !== 'lib/discover/place.ts') expect(src, file).not.toContain('getCurrentPosition')
     }
-    const sheet = read(`${dir}/CitySheet.tsx`)
-    expect(sheet.match(/locateCity\(/g)).toHaveLength(1)
-    expect(sheet).toContain('onClick={useMyLocation}')
+    expect(files.filter((f) => /locateCity\(/.test(read(f)))).toEqual([`${dir}/useCityPick.ts`, 'lib/discover/place.ts'])
+    expect(read(`${dir}/CitySheet.tsx`)).toContain('onClick={locate}')
+    expect(read(`${dir}/PickCityBox.tsx`)).toContain('onClick={() => !busy && void locate()}')
   })
 })
 

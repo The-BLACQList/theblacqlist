@@ -40,6 +40,10 @@ interface Props {
   description?: string | null
   save?: ReactNode
   actions?: ReactNode
+  /** Why this place is here (ticket 443). Just above the actions. */
+  reason?: ReactNode
+  /** A card in a Discover row (443): the caller sets one height, so the tags keep to one line, and the words to two, or three with no tags. */
+  short?: boolean
   className?: string
   listingId?: string
   children?: ReactNode
@@ -68,6 +72,8 @@ export function CoverLogoCard({
   description,
   save,
   actions,
+  reason,
+  short = false,
   className,
   listingId,
   children,
@@ -143,14 +149,25 @@ export function CoverLogoCard({
             </div>
           )}
         </div>
-        {tags && <div className="mt-2 flex flex-wrap gap-1.5 empty:hidden">{tags}</div>}
+        {tags && (
+          <div className={cn('mt-2 flex flex-wrap gap-1.5 empty:hidden', short && 'peer h-[26px] shrink-0 overflow-hidden')}>
+            {tags}
+          </div>
+        )}
         {description && (
-          <p className="mt-2 line-clamp-3 font-subhead text-sm leading-normal text-[#403F42]">
+          <p
+            className={cn(
+              'mt-2',
+              short ? 'line-clamp-3 shrink-0 peer-not-empty:line-clamp-2' : 'line-clamp-3',
+              'font-subhead text-sm leading-normal text-[#403F42]'
+            )}
+          >
             {description}
           </p>
         )}
+        {reason && <div className="mt-auto pt-2.5">{reason}</div>}
         {actions && (
-          <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 pt-3">
+          <div className={cn(!reason && 'mt-auto', 'flex flex-wrap items-center justify-between gap-x-3 pt-3')}>
             {actions}
           </div>
         )}
