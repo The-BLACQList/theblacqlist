@@ -96,9 +96,16 @@ export function announceSavedChange(listingId: string, saved: boolean): void {
 }
 
 export function onSavedChange(listingId: string, handler: (saved: boolean) => void): () => void {
+  return onAnySavedChange((id, saved) => {
+    if (id === listingId) handler(saved)
+  })
+}
+
+/** Every listing's change, for a list that keeps its own set of saved ids (ticket 436). */
+export function onAnySavedChange(handler: (listingId: string, saved: boolean) => void): () => void {
   const listener = (e: Event) => {
     const detail = (e as CustomEvent<{ listingId: string; saved: boolean }>).detail
-    if (detail?.listingId === listingId) handler(detail.saved)
+    if (detail) handler(detail.listingId, detail.saved)
   }
   window.addEventListener(SAVED_EVENT, listener)
   return () => window.removeEventListener(SAVED_EVENT, listener)

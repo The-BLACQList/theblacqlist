@@ -54,11 +54,12 @@ export function CardDistanceProvider({ origin, children }: ProviderProps) {
 
 interface Props {
   entity: Pick<DiscoveryEntity, 'location_type' | 'lat' | 'lng'>
+  className?: string
 }
 
 /** The card line. Renders nothing outside a provider or without a position. */
-export function CardDistance({ entity }: Props) {
+export function CardDistance({ entity, className = 'text-xs font-subhead text-charcoal' }: Props) {
   const label = cardDistanceLabel(useContext(PositionContext), entity)
   if (!label) return null
-  return <p className="text-xs font-subhead text-charcoal">{label}</p>
+  return <p className={className}>{label}</p>
 }

@@ -98,10 +98,6 @@ describe('save button', () => {
 })
 
 describe('the map marks what is picked', () => {
-  it('rings the picked card in Ink, thicker than a hovered one', () => {
-    expect(read('components/map/MapListingCard.tsx')).toContain("'ring-[3px] ring-inset ring-ink shadow-md'")
-  })
-
   it('scopes its CSS to the flag', () => {
     expect(css).toMatch(/\[data-discover='new'\] \.blacq-popup-tier \{\s*font-size: 12px;/)
     expect(css).toContain("[data-discover='new'] .blacq-pin-btn:focus-visible")

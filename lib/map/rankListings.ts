@@ -70,13 +70,16 @@ export function hasLogoPin(trustTier: string, tier: string | null): boolean {
 /**
  * The image a pin shows (ticket 244). Only a logo pin (Starter and up) shows
  * one: the logo first, else the cover photo. A Free page's pin is the plain
- * numbered tile, so it gets null even when the page has photos.
+ * numbered tile, so it gets null even when the page has photos. A cover needs
+ * Verified or Certified: the feed also sends covers of claimed pages for the
+ * cards (ticket 436), and the pins must not change with it.
  */
 export function pinImage(
-  listing: Pick<MapListing, 'logoPin' | 'logoSrc' | 'coverSrc'>
+  listing: Pick<MapListing, 'logoPin' | 'logoSrc' | 'coverSrc' | 'trustTier'>
 ): { src: string; kind: 'logo' | 'photo' } | null {
   if (!listing.logoPin) return null
   if (listing.logoSrc) return { src: listing.logoSrc, kind: 'logo' }
-  if (listing.coverSrc) return { src: listing.coverSrc, kind: 'photo' }
+  const checked = listing.trustTier === 'verified' || listing.trustTier === 'certified'
+  if (listing.coverSrc && checked) return { src: listing.coverSrc, kind: 'photo' }
   return null
 }
