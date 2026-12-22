@@ -149,7 +149,7 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
         {error ? (
           <p
             role="alert"
-            className="rounded-xl border border-charcoal/10 bg-white px-6 py-4 font-body text-sm text-red-700"
+            className="rounded-xl border border-charcoal/10 bg-white px-6 py-4 font-body text-sm text-red-700 look-new:rounded-2xl look-new:border-[#E7E6EB] look-new:text-base look-new:text-[#9E2A2A]"
           >
             Couldn&apos;t load reports. Refresh to try again.
           </p>

@@ -120,8 +120,17 @@ describe('a receipt goes back', () => {
     purchase_date: '2026-12-18',
     aggregate_opt_out: false,
   }
-  const start = (over: object = {}) =>
+  const EARLIER = {
+    id: 's0',
+    receipt_upload_id: 'r0',
+    listing_id: 'l1',
+    amount_cents: 1000,
+    aggregate_opt_out: false,
+    created_at: '2026-08-13T21:27:40.741Z',
+  }
+  const start = (over: object = {}, spend: object[] = []) =>
     fakeDb({
+      spend_events: spend.map((s) => ({ ...s })),
       receipt_uploads: [{ ...RECEIPT, ...over, status: 'pending_review' }],
       listings: [{ id: 'l1', city_id: 'atl', name: 'Rock Steady Atlanta' }],
       flow_nodes: [
@@ -159,6 +168,14 @@ describe('a receipt goes back', () => {
       total_amount_cents: 7120,
       transaction_count: 2,
     })
+  })
+
+  it('the last purchase time goes back to the latest one still counted', async () => {
+    const db = start({}, [EARLIER])
+    await approvePendingReceipt(db.client, RECEIPT, admin)
+    expect(db.row('flow_nodes', 'n1').last_transaction_at).not.toBe(EARLIER.created_at)
+    await reverseReceiptReview(db.client, 'r1', 'approved')
+    expect(db.row('flow_nodes', 'n1').last_transaction_at).toBe(EARLIER.created_at)
   })
 
   it('an opted-out purchase was never in the totals, so nothing comes off', async () => {

@@ -3,11 +3,15 @@
 import { useActionState, useState } from 'react'
 import { Loader2, CheckCircle, XCircle, AlertCircle } from 'lucide-react'
 import {
+  NEW_ALERT,
   NEW_APPROVE,
+  NEW_BOX,
   NEW_DANGER,
   NEW_FIELD,
   NEW_LABEL,
+  NEW_OPEN_FORM,
   NEW_SECONDARY,
+  NEW_WORDS,
 } from '@/components/admin/refresh/buttons'
 import { approveEntityAction } from '@/lib/actions/admin/approveEntity'
 import { rejectEntityAction } from '@/lib/actions/admin/rejectEntity'
@@ -20,10 +24,6 @@ const REJECTION_PRESETS = [
   { label: 'Appears Inactive', value: 'We were unable to verify that this business is currently active.' },
   { label: 'Unverifiable Information', value: 'The information provided could not be verified. Please ensure all details are accurate and resubmit.' },
 ]
-
-/** What happened, on the page's own grey in the new look: no green or red fill (rule 9). */
-const BOX_NEW = 'look-new:rounded-xl look-new:border-[#E7E6EB] look-new:bg-[#F4F4F7]'
-const WORDS_NEW = 'look-new:text-base look-new:text-ink'
 
 interface Props {
   listingId: string
@@ -40,13 +40,13 @@ export function EntityApprovalActions({ listingId, listingName }: Props) {
     return (
       <div
         role="status"
-        className={`flex items-center gap-2 rounded-lg bg-green-50 border border-green-200 px-4 py-3 ${BOX_NEW}`}
+        className={`flex items-center gap-2 rounded-lg bg-green-50 border border-green-200 px-4 py-3 ${NEW_BOX}`}
       >
         <CheckCircle
           className="size-4 text-green-600 shrink-0 look-new:text-ink"
           aria-hidden="true"
         />
-        <p className={`font-subhead text-sm font-semibold text-green-700 ${WORDS_NEW}`}>
+        <p className={`font-subhead text-sm font-semibold text-green-700 ${NEW_WORDS}`}>
           {listingName} has been approved and published.
         </p>
       </div>
@@ -57,10 +57,10 @@ export function EntityApprovalActions({ listingId, listingName }: Props) {
     return (
       <div
         role="status"
-        className={`flex items-center gap-2 rounded-lg bg-red-50 border border-red-200 px-4 py-3 ${BOX_NEW}`}
+        className={`flex items-center gap-2 rounded-lg bg-red-50 border border-red-200 px-4 py-3 ${NEW_BOX}`}
       >
         <XCircle className="size-4 text-red-600 shrink-0 look-new:text-ink" aria-hidden="true" />
-        <p className={`font-subhead text-sm font-semibold text-red-700 ${WORDS_NEW}`}>
+        <p className={`font-subhead text-sm font-semibold text-red-700 ${NEW_WORDS}`}>
           {listingName} has been rejected.
         </p>
       </div>
@@ -73,19 +73,19 @@ export function EntityApprovalActions({ listingId, listingName }: Props) {
       {approveState && 'error' in approveState && (
         <div
           role="alert"
-          className={`flex items-center gap-2 rounded-lg bg-red-50 border border-red-200 px-4 py-3 look-new:border-[#9E2A2A] look-new:bg-white`}
+          className={`flex items-center gap-2 rounded-lg bg-red-50 border border-red-200 px-4 py-3 ${NEW_ALERT}`}
         >
           <AlertCircle className="size-4 text-red-500 shrink-0" aria-hidden="true" />
-          <p className={`font-body text-sm text-red-700 ${WORDS_NEW}`}>{approveState.error}</p>
+          <p className={`font-body text-sm text-red-700 ${NEW_WORDS}`}>{approveState.error}</p>
         </div>
       )}
       {rejectState && 'error' in rejectState && (
         <div
           role="alert"
-          className={`flex items-center gap-2 rounded-lg bg-red-50 border border-red-200 px-4 py-3 look-new:border-[#9E2A2A] look-new:bg-white`}
+          className={`flex items-center gap-2 rounded-lg bg-red-50 border border-red-200 px-4 py-3 ${NEW_ALERT}`}
         >
           <AlertCircle className="size-4 text-red-500 shrink-0" aria-hidden="true" />
-          <p className={`font-body text-sm text-red-700 ${WORDS_NEW}`}>{rejectState.error}</p>
+          <p className={`font-body text-sm text-red-700 ${NEW_WORDS}`}>{rejectState.error}</p>
         </div>
       )}
 
@@ -115,7 +115,7 @@ export function EntityApprovalActions({ listingId, listingName }: Props) {
       ) : (
         <form
           action={rejectAction}
-          className="space-y-3 border border-red-200 rounded-lg p-4 bg-red-50 look-new:rounded-none look-new:border-0 look-new:bg-white look-new:p-0"
+          className={`space-y-3 border border-red-200 rounded-lg p-4 bg-red-50 ${NEW_OPEN_FORM}`}
         >
           <input type="hidden" name="listing_id" value={listingId} />
           <div>

@@ -31,7 +31,9 @@ async function takeOff(
   serviceClient: ServiceClient,
   table: 'flow_nodes' | 'flow_edges',
   find: () => PromiseLike<{ data: Total | null }>,
-  amountCents: number
+  amountCents: number,
+  /** Nodes also carry the time of their last purchase; lines don't. */
+  lastPurchase?: () => PromiseLike<{ data: { created_at: string } | null }>
 ): Promise<void> {
   for (let attempt = 0; attempt < 3; attempt++) {
     const { data: total } = await find()
@@ -40,10 +42,16 @@ async function takeOff(
       total_amount_cents: Math.max(0, total.total_amount_cents - amountCents),
       transaction_count: total.transaction_count - 1,
     }
+    const nodeLeft = lastPurchase && {
+      ...left,
+      last_transaction_at: (await lastPurchase()).data?.created_at ?? null,
+    }
     const write =
       left.transaction_count <= 0
         ? serviceClient.from(table).delete()
-        : serviceClient.from(table).update(left)
+        : nodeLeft
+          ? serviceClient.from('flow_nodes').update(nodeLeft)
+          : serviceClient.from(table).update(left)
     const { data: written } = await write
       .eq('id', total.id)
       .eq('transaction_count', total.transaction_count)
@@ -106,6 +114,15 @@ export async function reverseReceiptReview(
         .eq('node_type', type)
         .eq('entity_id', entityId)
         .maybeSingle()
+    const lastPurchase = (column: 'listing_id' | 'city_id', id: string) => () =>
+      serviceClient
+        .from('spend_events')
+        .select('created_at')
+        .eq(column, id)
+        .eq('aggregate_opt_out', false)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle()
     const { listing_id: listingId, city_id: cityId, amount_cents: cents } = event
 
     if (cityId) {
@@ -128,9 +145,21 @@ export async function reverseReceiptReview(
           cents
         )
       }
-      await takeOff(serviceClient, 'flow_nodes', () => node('city', cityId), cents)
+      await takeOff(
+        serviceClient,
+        'flow_nodes',
+        () => node('city', cityId),
+        cents,
+        lastPurchase('city_id', cityId)
+      )
     }
-    await takeOff(serviceClient, 'flow_nodes', () => node('business', listingId), cents)
+    await takeOff(
+      serviceClient,
+      'flow_nodes',
+      () => node('business', listingId),
+      cents,
+      lastPurchase('listing_id', listingId)
+    )
   }
   return { ok: true }
 }

@@ -281,7 +281,7 @@ function Detail({
             </ReasonForm>
           ) : (
             <div className="flex flex-wrap items-center gap-3 max-lg:flex-col max-lg:items-stretch">
-              <p className="m-0 min-w-0 flex-1 break-words font-body text-base text-ink">
+              <p className="m-0 min-w-0 flex-1 break-words lg:line-clamp-2 font-body text-base text-ink">
                 <b className="font-semibold">{item.place}</b> · {item.amount}
               </p>
               {item.listed && (

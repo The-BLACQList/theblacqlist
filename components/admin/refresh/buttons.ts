@@ -29,3 +29,13 @@ export const NEW_LABEL =
   'look-new:text-base look-new:font-semibold look-new:normal-case look-new:tracking-normal look-new:text-ink'
 /** An error beside a button: ink words in the page's own type (rule 9). */
 export const NEW_ERROR = 'look-new:font-subhead look-new:text-base look-new:text-[#9E2A2A]'
+/** What happened, or a fact to read first: the page's grey, no status hue (rule 9). */
+export const NEW_BOX =
+  'look-new:rounded-xl look-new:border look-new:border-[#E7E6EB] look-new:bg-[#F4F4F7] look-new:p-4'
+/** A problem in a box: white with the Danger line. */
+export const NEW_ALERT =
+  'look-new:rounded-xl look-new:border look-new:border-[#9E2A2A] look-new:bg-white look-new:p-4'
+export const NEW_WORDS = 'look-new:text-base look-new:text-ink'
+/** A form that opened under its button: today's tinted box goes, the card is enough. */
+export const NEW_OPEN_FORM =
+  'look-new:rounded-none look-new:border-0 look-new:bg-white look-new:p-0'
