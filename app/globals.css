@@ -1708,6 +1708,39 @@ body:has([data-discover='new']) .report-pill {
   right: 22px;
 }
 
+/* Discover refresh (ticket 440): a listing page's own map. A page with no owner
+   is the main map's dot at its selected size; its other places are smaller. */
+[data-discover='new'] .blacq-place-dot {
+  width: 16px;
+  height: 16px;
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 1px var(--color-ink);
+}
+[data-discover='new'] .blacq-place-dot-main {
+  width: 26px;
+  height: 26px;
+  border-width: 4px;
+  box-shadow: 0 0 0 1.5px var(--color-ink);
+}
+/* Street names showed through the credit's own half-clear ground. */
+[data-discover='new'][data-testid='location-map'] .maplibregl-ctrl-attrib {
+  background: #fff;
+}
+/* A neighbour's pin could cover the open card, or the map's own buttons. Pins
+   stack from 1 up to TILE_LIMIT + 1 (41), so the map keeps them in a layer of
+   its own with the card on top. A pin the keyboard is on still comes first. */
+[data-discover='new'] .maplibregl-map {
+  isolation: isolate;
+}
+[data-discover='new'] .blacq-map-popup-wrap {
+  z-index: 50;
+}
+[data-discover='new'] .blacq-pin:has(:focus-visible) {
+  z-index: 51 !important;
+}
+
 /* The owner Cue (ticket 203) takes the dashboard's bottom-right corner, like the
    visitor Cue. With the Tester Tour showing, the tour keeps the corner and the
    Ask Cue button sits just above it: TourRail writes its height plus a gap to
