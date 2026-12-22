@@ -15,7 +15,7 @@ interface Props {
   onSaved?: (open: boolean) => void
 }
 
-const DEFAULT_HINT =
+export const DEFAULT_HINT =
   'When on, customers can message you from your page. Turning it off stops new conversations; you can still reply to existing ones.'
 
 /**

@@ -28,11 +28,26 @@ import { BusinessHeader } from '@/components/dashboard/home/BusinessHeader'
 import { NeedsYou } from '@/components/dashboard/home/NeedsYou'
 import { LockedSnapshot, Snapshot } from '@/components/dashboard/home/Snapshot'
 import { FinishYourPage } from '@/components/dashboard/home/FinishYourPage'
+import { PageToDoList } from '@/components/account/refresh/PageToDoList'
+import { loadFinishData } from '@/lib/listings/finishData'
+import { checklistForPage, pageToDos } from '@/lib/listings/pageToDos'
 import { SharePageCard } from '@/components/dashboard/home/SharePageCard'
 import { shareCardCookieName, showShareCard } from '@/lib/dashboard/shareCard'
 import { QuickActions } from '@/components/dashboard/home/QuickActions'
 import { WriteWithAi } from '@/components/dashboard/home/WriteWithAi'
 import { ExplainNumbers } from './pages/[entityId]/analytics/_components/ExplainNumbers'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { PAGE } from '@/components/signed-in/member/look'
+import {
+  OwnerFinish,
+  OwnerHomeHeader,
+  OwnerLockedSnapshot,
+  OwnerNeedsYou,
+  OwnerOtherPages,
+  OwnerPlanStrip,
+  OwnerSnapshot,
+  OwnerWriteWithAi,
+} from '@/components/signed-in/owner/OwnerHome'
 
 // Business Home (ticket 253). The founder, 2026-11-21: "The home page feels
 // useless since I'm switching between pages in the left panel. Make it more
@@ -83,6 +98,25 @@ export default async function DashboardPage({
     postingReadiness?.state === 'live' ? await jobQuotaFor(supabase, owner.user.id) : null
   const postJobLine = postJobQuotaLine(quotaRead?.ok ? quotaRead.value : null)
 
+  // Ticket 422: Business Home on the kit, only while the refresh is on. Each
+  // block keeps its test ids and words; flag off, today's markup is untouched.
+  const fresh = isFeatureEnabled('signedInRefresh')
+
+  if (noPages && fresh) {
+    return (
+      <div className={PAGE} data-testid="business-home-empty">
+        <PageHeader eyebrow="Your Business" title="My Business" />
+        <FreeMonthNotice fresh />
+        <PostJobCard readiness={postingReadiness} quotaLine={postJobLine} fresh />
+        <GetListedEmptyState
+          claimsInReview={openClaimNames(openClaims)}
+          forPlan={from === 'upgrade'}
+          fresh
+        />
+      </div>
+    )
+  }
+
   if (noPages) {
     return (
       <div className="max-w-3xl space-y-6">
@@ -129,8 +163,13 @@ export default async function DashboardPage({
     canAccess(listing.tier, 'ai_suggestions') &&
     (quota === null || quota > 0)
 
+  // Founder 12-19: with the round 3 refresh on, Home lists everything left on
+  // the page (the editor's plan-aware Page Strength list), each item a link to
+  // where it is filled in. Events and jobs load null and keep the old card.
+  const refresh = isFeatureEnabled('accountRefresh')
+
   // Ticket 237: the owner's plan. Free pages read no analytics at all.
-  const [ownerPlan, snapshot, reviewsToAnswer, messagesUnread, receiptsToVerify, allowance, ordersToShip] =
+  const [ownerPlan, snapshot, reviewsToAnswer, messagesUnread, receiptsToVerify, allowance, ordersToShip, finish] =
     await Promise.all([
       getOwnerPlan(supabase, owner.user.id, listings),
       hasNumbers ? loadHomeSnapshot(supabase, listing.id) : Promise.resolve(null),
@@ -141,6 +180,7 @@ export default async function DashboardPage({
       receiptsOn ? countReceiptsToVerify(owner.user.id, [listing.id]) : Promise.resolve(undefined),
       hasNumbers ? getWritingAllowance(listing.id, listing.tier) : Promise.resolve(null),
       sellingOpen() ? countOrdersToShip([listing.id]) : Promise.resolve(undefined),
+      refresh ? loadFinishData(supabase, listing.id, owner.user.id) : Promise.resolve(null),
     ])
 
   const needs = needsYouItems({
@@ -181,6 +221,9 @@ export default async function DashboardPage({
   const oneThing = habitsOn
     ? oneThingToday({ pageId: listing.id, checklist, canPost, hasActivePost, now: new Date() })
     : null
+  const todos = finish
+    ? pageToDos(checklistForPage(finish, isFeatureEnabled('orderWhereSold')).items, listing.id)
+    : null
 
   // Ticket 359: once the page is complete and live, invite the owner to share
   // it. The card goes after a share from the dashboard or a Not Now.
@@ -203,22 +246,51 @@ export default async function DashboardPage({
       }
     : null
 
+  const quick = (
+    <QuickActions
+      pageId={listing.id}
+      posts={isFeatureEnabled('happeningNow')}
+      shop={isFeatureEnabled('marketplaceOpen') || sellingOpen()}
+      share={shareProps && { ...shareProps, autoOpen: sharePage?.id === listing.id }}
+      fresh={fresh}
+    />
+  )
+
   return (
-    <div className="max-w-4xl space-y-6" data-testid="business-home" data-page-id={listing.id}>
-      <BusinessHeader
-        pageId={listing.id}
-        name={listing.name}
-        status={listing.status}
-        tier={listing.tier}
-        publicUrl={publicUrl}
-      />
+    <div className={fresh ? PAGE : 'max-w-4xl space-y-6'} data-testid="business-home" data-page-id={listing.id}>
+      {fresh ? (
+        <OwnerHomeHeader
+          pageId={listing.id}
+          name={listing.name}
+          status={listing.status}
+          tier={listing.tier}
+          publicUrl={publicUrl}
+        />
+      ) : (
+        <BusinessHeader
+          pageId={listing.id}
+          name={listing.name}
+          status={listing.status}
+          tier={listing.tier}
+          publicUrl={publicUrl}
+        />
+      )}
 
-      <FreeMonthNotice />
+      {/* Founder 12-21: Quick Actions near the top on the refresh. */}
+      {fresh && quick}
 
-      <NeedsYou items={needs} oneThing={oneThing} />
+      <FreeMonthNotice fresh={fresh} />
+
+      {fresh ? <OwnerNeedsYou items={needs} oneThing={oneThing} /> : <NeedsYou items={needs} oneThing={oneThing} />}
 
       {snapshot ? (
-        <Snapshot snapshot={snapshot} insightsHref={`/dashboard/pages/${listing.id}/analytics`} />
+        fresh ? (
+          <OwnerSnapshot snapshot={snapshot} insightsHref={`/dashboard/pages/${listing.id}/analytics`} />
+        ) : (
+          <Snapshot snapshot={snapshot} insightsHref={`/dashboard/pages/${listing.id}/analytics`} />
+        )
+      ) : fresh ? (
+        <OwnerLockedSnapshot />
       ) : (
         <LockedSnapshot />
       )}
@@ -227,28 +299,43 @@ export default async function DashboardPage({
         <ExplainNumbers listingId={listing.id} allowance={allowance} />
       )}
 
-      <FinishYourPage pageId={listing.id} items={checklist} />
-
-      {shareProps && showShareCard({ checklistDone, status: listing.status, shared, closed }) && (
-        <SharePageCard {...shareProps} />
+      {todos ? (
+        <PageToDoList
+          id="whats-left"
+          title="What's Left on Your Page"
+          pageName={listing.name}
+          todos={todos}
+          show={fresh ? 3 : undefined}
+          plusLabel={fresh}
+        />
+      ) : fresh ? (
+        <OwnerFinish pageId={listing.id} items={checklist} />
+      ) : (
+        <FinishYourPage pageId={listing.id} items={checklist} />
       )}
 
-      <QuickActions
-        pageId={listing.id}
-        posts={isFeatureEnabled('happeningNow')}
-        shop={isFeatureEnabled('marketplaceOpen') || sellingOpen()}
-        share={shareProps && { ...shareProps, autoOpen: sharePage?.id === listing.id }}
-      />
+      {shareProps && showShareCard({ checklistDone, status: listing.status, shared, closed }) && (
+        <SharePageCard {...shareProps} fresh={fresh} />
+      )}
 
-      {showAi && <WriteWithAi listingId={listing.id} listingName={listing.name} quota={quota} />}
+      {!fresh && quick}
 
-      <PostJobCard readiness={postingReadiness} quotaLine={postJobLine} />
+      {showAi &&
+        (fresh ? (
+          <OwnerWriteWithAi listingId={listing.id} listingName={listing.name} quota={quota} />
+        ) : (
+          <WriteWithAi listingId={listing.id} listingName={listing.name} quota={quota} />
+        ))}
+
+      <PostJobCard readiness={postingReadiness} quotaLine={postJobLine} fresh={fresh} />
 
       <YourBrandCard userId={owner.user.id} />
 
-      {ownerPlan && <PlanStrip plan={ownerPlan} />}
+      {ownerPlan && (fresh ? <OwnerPlanStrip plan={ownerPlan} /> : <PlanStrip plan={ownerPlan} />)}
 
-      {others > 0 && (
+      {others > 0 && fresh && <OwnerOtherPages others={others} />}
+
+      {others > 0 && !fresh && (
         <p className="font-body text-sm text-charcoal-soft" data-testid="home-other-pages">
           You have {others} other {others === 1 ? 'page' : 'pages'}. Switch pages from the menu, or
           see{' '}

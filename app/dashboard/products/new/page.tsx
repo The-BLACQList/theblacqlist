@@ -6,6 +6,10 @@ import { ArrowLeft } from 'lucide-react'
 import { requireOwner } from '@/lib/dashboard/guard'
 import { createClient } from '@/lib/supabase/server'
 import { sellingOpen } from '@/lib/marketplace/sellerAccess'
+import { isFeatureEnabled } from '@/lib/env'
+import { ProductPageHeader } from '@/components/signed-in/shop/ProductPageHeader'
+import { PAGE } from '@/components/signed-in/member/look'
+import { AllowanceLine, NoPagesYet } from '@/components/signed-in/owner/CatalogEditorFrame'
 import { ProductEditor } from '@/components/marketplace/editor/ProductEditor'
 import { ProductPhotos } from '@/components/marketplace/editor/ProductPhotos'
 import { ProductFilesPanel } from '@/components/marketplace/editor/ProductFilesPanel'
@@ -23,6 +27,9 @@ interface Props {
   searchParams: Promise<{ listing?: string; draft?: string }>
 }
 
+/** The kit's page column, wide enough for the checklist rail. */
+const PAGE_WIDE = `${PAGE} lg:max-w-[1120px]`
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // Redesign B (2026-12-15): once the seller types a name, the editor saves a
@@ -37,38 +44,46 @@ export default async function NewProductPage({ searchParams }: Props) {
   const { listing: wanted, draft } = await searchParams
   const supabase = await createClient()
 
-  const header = (stageLabel?: string, stage?: string) => (
-    <div>
-      <Link
-        href="/dashboard/products"
-        className="inline-flex items-center gap-1.5 font-subhead text-xs text-charcoal-faint hover:text-charcoal mb-3"
-      >
-        <ArrowLeft className="size-3" aria-hidden="true" />
-        Back to Products
-      </Link>
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-headline text-2xl text-brand-black">Add Product</h1>
-        {stage && (
-          <span
-            className="rounded-full bg-charcoal/10 px-2.5 py-0.5 font-subhead text-xs font-semibold text-charcoal"
-            data-product-stage={stage}
-          >
-            {stageLabel}
-          </span>
-        )}
+  const lookNew = isFeatureEnabled('signedInRefresh')
+  const wrap = lookNew ? PAGE_WIDE : 'max-w-6xl space-y-6'
+  const header = (stageLabel?: string, stage?: string) =>
+    lookNew ? (
+      <ProductPageHeader title="Add Product" stage={stage} stageLabel={stageLabel} />
+    ) : (
+      <div>
+        <Link
+          href="/dashboard/products"
+          className="inline-flex items-center gap-1.5 font-subhead text-xs text-charcoal-faint hover:text-charcoal mb-3"
+        >
+          <ArrowLeft className="size-3" aria-hidden="true" />
+          Back to Products
+        </Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="font-headline text-2xl text-brand-black">Add Product</h1>
+          {stage && (
+            <span
+              className="rounded-full bg-charcoal/10 px-2.5 py-0.5 font-subhead text-xs font-semibold text-charcoal"
+              data-product-stage={stage}
+            >
+              {stageLabel}
+            </span>
+          )}
+        </div>
+        <p className="font-body text-sm text-charcoal-soft mt-0.5">
+          Type a name and your draft saves on its own. The list on the right shows what&apos;s left
+          before review.
+        </p>
       </div>
-      <p className="font-body text-sm text-charcoal-soft mt-0.5">
-        Type a name and your draft saves on its own. The list on the right shows what&apos;s left before review.
-      </p>
-    </div>
-  )
+    )
 
   if (draft) {
-    const ws = UUID_RE.test(draft) ? await loadProductWorkspace(supabase, draft, owner.user.id) : null
+    const ws = UUID_RE.test(draft)
+      ? await loadProductWorkspace(supabase, draft, owner.user.id)
+      : null
     if (!ws) redirect('/dashboard/products/new')
     const { product, kind, stage } = ws
     return (
-      <div className="max-w-6xl space-y-6">
+      <div className={wrap}>
         {header(STAGE_LABELS[stage], stage)}
         {null}
         <ProductEditor
@@ -115,12 +130,16 @@ export default async function NewProductPage({ searchParams }: Props) {
   const names = Object.fromEntries(owned.map((l) => [l.id, l.name]))
   // Read only when some page has no storefront, the one case the notice
   // points at a plan.
-  const growthOpen = allowances.some((a) => !a.tierIncludesStorefront) ? await growthIsOpen() : false
+  const growthOpen = allowances.some((a) => !a.tierIncludesStorefront)
+    ? await growthIsOpen()
+    : false
 
   // Only listings with room are offered in the selector — the same check the
   // server action runs, surfaced before the form instead of after it.
   const eligibleIds = new Set(allowances.filter((a) => a.canAddMore).map((a) => a.listingId))
-  const eligible = owned.filter((l) => eligibleIds.has(l.id)).map((l) => ({ id: l.id, name: l.name }))
+  const eligible = owned
+    .filter((l) => eligibleIds.has(l.id))
+    .map((l) => ({ id: l.id, name: l.name }))
 
   const { data: profiles } =
     eligible.length > 0
@@ -136,12 +155,28 @@ export default async function NewProductPage({ searchParams }: Props) {
       : { data: [] }
 
   return (
-    <div className="max-w-6xl space-y-6">
+    <div className={wrap}>
       {header()}
       {owned.length === 0 ? (
-        <NoListingsNotice kind="product" />
+        lookNew ? (
+          <NoPagesYet kind="product" />
+        ) : (
+          <NoListingsNotice kind="product" />
+        )
+      ) : lookNew ? (
+        <AllowanceLine
+          allowances={allowances}
+          names={names}
+          kind="product"
+          growthOpen={growthOpen}
+        />
       ) : (
-        <AllowanceNotice allowances={allowances} names={names} kind="product" growthOpen={growthOpen} />
+        <AllowanceNotice
+          allowances={allowances}
+          names={names}
+          kind="product"
+          growthOpen={growthOpen}
+        />
       )}
       {eligible.length > 0 ? (
         <ProductEditor

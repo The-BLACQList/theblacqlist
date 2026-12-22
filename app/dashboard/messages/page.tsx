@@ -10,6 +10,7 @@ import { listInbox } from '@/lib/messaging/loaders'
 import { isUuid, parseInboxTab, type InboxTab } from '@/lib/messaging/rules'
 import { OWNER_INBOX_PATH } from '@/lib/messaging/constants'
 import { ConversationList } from '@/components/messaging/ConversationList'
+import { OwnerMessagesView } from '@/components/signed-in/inbox/OwnerMessagesView'
 import { cn } from '@/lib/utils'
 
 export const metadata: Metadata = { title: 'Messages | Dashboard' }
@@ -74,6 +75,18 @@ export default async function OwnerMessagesPage({ searchParams }: Props) {
   // A posting's own id (from its page's "View inbox") filters too; it has no chip.
   const postingFilter = listingFilter ? (postings.find((p) => p.id === listingFilter) ?? null) : null
   const empty = EMPTY[tab]
+
+  // Ticket 425 (Signed-In Refresh): the Inbox template. Off, the page below is unchanged.
+  if (isFeatureEnabled('signedInRefresh')) {
+    return (
+      <OwnerMessagesView
+        inbox={{ items, pages, tabs, unread, error }}
+        tab={tab}
+        activeFilter={activeFilter}
+        postingFilter={postingFilter}
+      />
+    )
+  }
 
   return (
     <div className="max-w-3xl space-y-5">

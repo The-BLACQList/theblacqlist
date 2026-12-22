@@ -4,13 +4,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { LocateFixed } from 'lucide-react'
 import * as maplibregl from 'maplibre-gl'
-import type { Map as MlMap, MapLayerMouseEvent } from 'maplibre-gl'
+import type { Map as MlMap, MapGeoJSONFeature, MapLayerMouseEvent } from 'maplibre-gl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { ALL_CITIES, buildMapStyle, CITY_VIEWS, US_BOUNDS } from '@/components/map/mapStyle'
 import { tileTemplate } from '@/lib/map/tileUrls'
+import { mapGlyphUrl } from '@/lib/map/mapFonts'
 import {
   addLandmarkLayers,
   addListingLayers,
+  addRoadShield,
+  nearestMark,
   DOT_LAYERS,
   readLooseIds,
   setSquareIds,
@@ -18,13 +21,15 @@ import {
 import { toLandmarkGeoJSON } from '@/lib/map/landmarks'
 import { MapDrawer } from '@/components/map/MapDrawer'
 import { MapTopBar, mapFacets } from '@/components/map/MapTopBar'
-import { MapControls } from '@/components/map/MapControls'
+import { MapControls, MapPhoneControls } from '@/components/map/MapControls'
+import { MapGroups } from '@/components/map/MapGroups'
 import { MapLegend, type LegendMarks } from '@/components/map/MapLegend'
 import type { PinSpec } from '@/components/map/photoPin'
 import { useIsDesktop } from '@/components/map/useIsDesktop'
 import { useMapListings } from '@/components/map/useMapListings'
 import { usePinMarkers } from '@/components/map/usePinMarkers'
 import { useSelectionPopup } from '@/components/map/useSelectionPopup'
+import { useDotName } from '@/components/map/useDotName'
 import { FacetNavContext, useFacetParams } from '@/components/discovery/useFacetParams'
 import { useLocate } from '@/components/discovery/useLocate'
 import { useMapSearch } from '@/components/map/useMapSearch'
@@ -50,7 +55,10 @@ import { setCueOnMap } from '@/lib/assistant/mapBridge'
 import { cueMapPicks } from '@/lib/map/cuePicks'
 import { listHref } from '@/lib/listings/viewHref'
 import { offMapCount } from '@/lib/map/offMap'
+import { offMapIn, type MapCounts } from '@/lib/map/mapCounts'
+import { parseDiscoverTab } from '@/lib/listings/kind'
 import { CUE_PICKS_KEY } from '@/lib/listings/cuePicksParam'
+import { cn } from '@/lib/utils'
 import { ViewPill } from '@/components/discovery/ViewPill'
 import { cameBack, cameraAddress, readCamera, saveCamera } from '@/lib/map/cameraMemory'
 
@@ -115,15 +123,15 @@ function rememberCamera(m: MlMap) {
   })
 }
 
-export function MapExplore() {
+export function MapExplore({ refresh = false }: { refresh?: boolean }) {
   return (
     <FacetNavContext.Provider value={pushFilters}>
-      <MapExplorer />
+      <MapExplorer refresh={refresh} />
     </FacetNavContext.Provider>
   )
 }
 
-function MapExplorer() {
+function MapExplorer({ refresh }: { refresh: boolean }) {
   const containerRef = useRef<HTMLDivElement>(null)
   /** The map box with the phone bar and sheet over it (useFollowSelection). */
   const mapBoxRef = useRef<HTMLDivElement>(null)
@@ -252,9 +260,9 @@ function MapExplorer() {
     () =>
       tiles.map((listing) => {
         const selected = listing.id === selectedId
-        return { listing, selected, named: selected && !isDesktop }
+        return { listing, selected, named: selected && !isDesktop, refresh }
       }),
-    [tiles, selectedId, isDesktop]
+    [tiles, selectedId, isDesktop, refresh]
   )
   const squareKey = useMemo(() => tiles.map((l) => l.id).sort().join(','), [tiles])
 
@@ -274,6 +282,8 @@ function MapExplorer() {
 
   const legend: LegendMarks = {
     squares: tiles.length > 0,
+    logoPins: tiles.some((l) => l.logoPin),
+    plainPins: tiles.some((l) => !l.logoPin),
     // A dot shows only for a business standing on its own that is not a square.
     dots: visible.some((l) => drawn.loose.has(l.id) && !tiles.includes(l)),
     groups: drawn.groups,
@@ -283,11 +293,34 @@ function MapExplorer() {
   // A card tap zooms in to street level. On a phone useFollowSelection makes
   // that move, so the pin lands in the middle of the strip above the sheet.
   const followZoom = useRef<number | null>(null)
+  // Where the map was before a card opened one business (ticket 438), so the
+  // list can offer the way back. A new search or the visitor's own move lets it go.
+  const [backView, setBackView] = useState<{ search: string; center: [number, number]; zoom: number } | null>(null)
+  useEffect(() => {
+    if (!map) return
+    const letGo = (e: { originalEvent?: unknown }) => {
+      if (e.originalEvent) setBackView(null)
+    }
+    map.on('movestart', letGo)
+    return () => {
+      map.off('movestart', letGo)
+    }
+  }, [map])
+  const holdView = useCallback(() => {
+    const m = mapRef.current
+    if (!m) return
+    // Read from the window: See on Map drops `focus` from the address just before this.
+    const search = new URLSearchParams(window.location.search).toString()
+    const { lng, lat } = m.getCenter()
+    const from = { search, center: [lng, lat] as [number, number], zoom: m.getZoom() }
+    setBackView((held) => (held?.search === search ? held : from))
+  }, [])
   const focusListing = useCallback(
     (listing: MapListing) => {
       setSelectedId(listing.id)
       const m = mapRef.current
       if (!m) return
+      holdView()
       if (!isDesktop) {
         followZoom.current = 13
         return
@@ -296,7 +329,7 @@ function MapExplorer() {
       if (reduceMotion) m.jumpTo(view)
       else m.easeTo(view)
     },
-    [reduceMotion, isDesktop]
+    [reduceMotion, isDesktop, holdView]
   )
 
   usePinMarkers({ map, ready: mapReady, pins, hoverId, onSelect: (l) => setSelectedId(l.id), onHover: setHoverId })
@@ -309,6 +342,7 @@ function MapExplorer() {
     mark: selectedMark,
     enabled: isDesktop,
     onClose: () => setSelectedId(null),
+    refresh,
   })
   useFollowSelection({
     map,
@@ -319,7 +353,9 @@ function MapExplorer() {
     reduceMotion,
     boxRef: mapBoxRef,
     minZoomRef: followZoom,
+    refresh,
   })
+  useDotName(map, refresh && mapReady && !isDesktop && selectedMark === 'dot' ? selectedListing : null)
 
   // Map init
   useEffect(() => {
@@ -338,8 +374,14 @@ function MapExplorer() {
       container: containerRef.current,
       style: buildMapStyle(
         tileTemplate(window.location.origin, 'metros'),
-        tileTemplate(window.location.origin, 'us')
+        tileTemplate(window.location.origin, 'us'),
+        refresh
       ),
+      ...(refresh && {
+        transformRequest: (url: string, type?: string) => ({
+          url: type === 'Glyphs' ? mapGlyphUrl(url, window.location.origin) : url,
+        }),
+      }),
       ...(restored
         ? { center: restored.center, zoom: restored.zoom }
         : opening
@@ -355,18 +397,21 @@ function MapExplorer() {
       if (!m.loaded()) setTilesStalled(true)
     }, 10000)
 
+    if (refresh) m.on('style.load', () => addRoadShield(m))
     m.on('load', () => {
-      addLandmarkLayers(m, toLandmarkGeoJSON())
-      addListingLayers(m)
-      m.on('click', 'clusters', (e: MapLayerMouseEvent) => {
-        const feature = e.features?.[0]
-        if (!feature) return
+      addLandmarkLayers(m, toLandmarkGeoJSON(), refresh)
+      addListingLayers(m, refresh)
+      const openGroup = (feature: MapGeoJSONFeature) => {
         const source = m.getSource('listings') as maplibregl.GeoJSONSource
         source.getClusterExpansionZoom(feature.properties!.cluster_id as number).then((zoom: number) => {
           const [lng, lat] = (feature.geometry as { coordinates: [number, number] }).coordinates
           if (reduceMotion) m.jumpTo({ center: [lng, lat], zoom })
           else m.easeTo({ center: [lng, lat], zoom })
         })
+      }
+      m.on('click', 'clusters', (e: MapLayerMouseEvent) => {
+        const feature = e.features?.[0]
+        if (feature) openGroup(feature)
       })
       m.on('click', 'dots', (e: MapLayerMouseEvent) => {
         const id = e.features?.[0]?.properties?.id as string | undefined
@@ -375,7 +420,10 @@ function MapExplorer() {
       // closeOnClick is off so a pin-to-pin click can't tear down the card it
       // just opened. Clicking bare map still dismisses.
       m.on('click', (e) => {
-        if (m.queryRenderedFeatures(e.point, { layers: [...DOT_LAYERS] }).length === 0) setSelectedId(null)
+        if (m.queryRenderedFeatures(e.point, { layers: [...DOT_LAYERS] }).length > 0) return
+        const near = refresh && window.matchMedia('(pointer: coarse)').matches ? nearestMark(m, e.point) : null
+        if (near?.properties.point_count) openGroup(near)
+        else setSelectedId((near?.properties.id as string | undefined) ?? null)
       })
       for (const layer of DOT_LAYERS) {
         m.on('mouseenter', layer, () => (m.getCanvas().style.cursor = 'pointer'))
@@ -698,16 +746,42 @@ function MapExplorer() {
   }, [showingCue])
   useEffect(() => () => setCueOnMap(null), [])
 
+  // "671 On the Map" and "94 more have no map location" (ticket 438), for the
+  // same search and city as the list. The second waits for the server's count.
+  const cityScope = citySlug === ALL_CITIES ? null : citySlug
+  const sent = searchQuery === null ? bare : search
+  const counts: MapCounts | null = refresh
+    ? {
+        onMap:
+          showingCue || cityScope === null ? filtered.length : filtered.filter((l) => l.citySlug === cityScope).length,
+        off:
+          showingCue || near || matchTyped || sent.pending || sent.failed ? null : offMapIn(sent.answer?.offMap, cityScope),
+      }
+    : null
+
+  // The camera only: Cue's picks stay.
+  const onCity = (slug: string) => {
+    const params = new URLSearchParams(window.location.search)
+    if (slug === ALL_CITIES) params.delete('city')
+    else params.set('city', slug)
+    const qs = params.toString()
+    pushHistory(qs ? `/map?${qs}` : '/map')
+  }
+
+  const goBack =
+    backView?.search === address
+      ? () => {
+          setSelectedId(null)
+          setBackView(null)
+          const view = { center: backView.center, zoom: backView.zoom }
+          if (reduceMotion) mapRef.current?.jumpTo(view)
+          else mapRef.current?.easeTo(view)
+        }
+      : null
+
   const drawerProps = {
     citySlug,
-    // The camera only: Cue's picks stay.
-    onCity: (slug: string) => {
-      const params = new URLSearchParams(window.location.search)
-      if (slug === ALL_CITIES) params.delete('city')
-      else params.set('city', slug)
-      const qs = params.toString()
-      pushHistory(qs ? `/map?${qs}` : '/map')
-    },
+    onCity,
     showingCue,
     onShowAll: () => setParam(CUE_PICKS_KEY, ''),
     onRadius: setRadius,
@@ -727,6 +801,10 @@ function MapExplorer() {
     // The address is the search, so the list view opens on the same one.
     discoverHref: listHref(address),
     offMap,
+    counts,
+    tab: fromSearchPage(searchParams) ? null : parseDiscoverTab(searchParams.get('tab')),
+    onBack: goBack,
+    refresh,
   }
   const message =
     locateNotice ??
@@ -734,7 +812,11 @@ function MapExplorer() {
     (tilesStalled ? 'Map imagery is taking a while. The list is live.' : null)
 
   return (
-    <div className="flex h-[calc(100dvh_-_3.5rem)] flex-col overflow-hidden md:h-[calc(100dvh_-_4rem)]">
+    <div
+      // Turns on the map's CSS-only refresh rules in app/globals.css (ticket 434).
+      data-discover={refresh ? 'new' : undefined}
+      className="flex h-[calc(100dvh_-_3.5rem)] flex-col overflow-hidden md:h-[calc(100dvh_-_4rem)]"
+    >
       {/* Discover's header in the same spot (ticket 348): one search, two views. */}
       <MapTopBar
         query={searchParams as unknown as URLSearchParams}
@@ -744,21 +826,33 @@ function MapExplorer() {
         placeHit={placeHit}
         onGoToPlace={goToPlace}
         facets={facets}
+        citySlug={citySlug}
+        onCity={onCity}
+        refresh={refresh}
       />
       <div className="relative isolate flex min-h-0 flex-1">
       <MapDrawer {...drawerProps} slot="side" />
       {/* The Tester Tour's map step rings this (lib/tour/targets.ts). */}
       <div ref={mapBoxRef} data-tour="map" className="relative min-w-0 flex-1">
         <div ref={containerRef} className="h-full w-full" />
+        {refresh && mapReady && (
+          <MapGroups map={map} boxRef={mapBoxRef} reduceMotion={reduceMotion} onOpen={holdView} onBack={goBack} />
+        )}
         {isDesktop ? (
           <>
-            <MapLegend marks={legend} />
+            <MapLegend marks={legend} refresh={refresh} />
             <MapControls
               onZoomIn={() => mapRef.current?.zoomIn()}
               onZoomOut={() => mapRef.current?.zoomOut()}
               onLocate={locate}
             />
           </>
+        ) : refresh ? (
+          <MapPhoneControls
+            onZoomIn={() => mapRef.current?.zoomIn()}
+            onZoomOut={() => mapRef.current?.zoomOut()}
+            onLocate={locate}
+          />
         ) : (
           // Moves the camera to the visitor, like the computer's controls.
           <button
@@ -774,7 +868,13 @@ function MapExplorer() {
         {message && (
           <p
             role="status"
-            className="absolute right-4 top-4 z-30 max-w-[280px] rounded-xl bg-ground px-3.5 py-2.5 text-xs text-white shadow-lg max-lg:top-auto max-lg:bottom-[calc(var(--map-sheet-h,22rem)+0.75rem)] max-lg:left-4"
+            className={cn(
+              'absolute right-4 top-4 z-30 max-w-[280px] rounded-xl bg-ground px-3.5 py-2.5 text-xs text-white shadow-lg max-lg:top-auto',
+              // Beside the round Ask Cue, which has that corner (ticket 437), and over the credit.
+              refresh
+                ? 'max-lg:bottom-[calc(var(--map-sheet-h,22rem)+2.75rem)] max-lg:left-20'
+                : 'max-lg:bottom-[calc(var(--map-sheet-h,22rem)+0.75rem)] max-lg:left-4'
+            )}
           >
             {message}
           </p>
@@ -783,7 +883,8 @@ function MapExplorer() {
         <p role="status" className="sr-only">
           {cueSaid}
         </p>
-        <ViewPill href={listHref(address)} to="list" />
+        {/* With the refresh the switch is in the top row at every width (ticket 437). */}
+        {!refresh && <ViewPill href={listHref(address)} to="list" refresh={refresh} />}
       </div>
       </div>
     </div>

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { ChevronRight, Menu, X } from 'lucide-react'
+import { ChevronRight, Menu, MessageSquareWarning, X } from 'lucide-react'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { SoonPill } from '@/components/ui/soon-pill'
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
@@ -18,6 +18,7 @@ import {
   type RailGroup,
   type RailItem,
 } from '@/lib/nav/rail'
+import { useReportOpener } from '@/lib/feedback/reportBridge'
 import { cn } from '@/lib/utils'
 
 export interface NavRailProps {
@@ -47,6 +48,13 @@ export interface NavRailProps {
   afterGroups?: ReactNode
   /** Pinned to the bottom of the panel. */
   footer?: ReactNode
+  /**
+   * The new look's one phone bar (ticket 418, S12). Below lg it replaces the
+   * site header and the second black bar with one 56px bar: the mark, the
+   * page name, Search and Menu. `siteGroup` adds the site's links, closed, to
+   * the end of the drawer, since the site header is hidden here.
+   */
+  oneBar?: { title: string; search: ReactNode; siteGroup?: RailGroup }
 }
 
 const PILL =
@@ -161,7 +169,7 @@ export function RailTitle({ children, mark = true }: { children: ReactNode; mark
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       {mark && <GoldBrandMark className="h-6 w-6 shrink-0" />}
-      <span className="truncate font-headline text-[15px] font-medium uppercase tracking-[0.16em] text-white">
+      <span className="truncate font-headline text-[15px] font-medium uppercase tracking-[0.16em] text-white look-new:text-base">
         {children}
       </span>
     </span>
@@ -169,12 +177,20 @@ export function RailTitle({ children, mark = true }: { children: ReactNode; mark
 }
 
 /** The menu itself. Drawn in the desktop rail and inside the phone drawer. */
-function RailPanel(props: NavRailProps) {
+function RailPanel({
+  inDrawer = false,
+  onReport,
+  ...props
+}: NavRailProps & { inDrawer?: boolean; onReport?: () => void }) {
   const { navLabel, testIdPrefix, groups, lead, storageKey, defaultOpen } = props
   const pathname = usePathname()
+  // The site's links only join the drawer (ticket 418). They never mark the
+  // current page: the menu's own groups decide that.
+  const extra = inDrawer ? props.oneBar?.siteGroup : undefined
+  const shown = extra ? [...groups, extra] : groups
   const [openGroups, toggle] = useOpenGroups(
     storageKey,
-    groups.map((g) => g.slug),
+    shown.map((g) => g.slug),
     defaultOpen
   )
   const current = activeHref(pathname, allItems(groups, lead))
@@ -195,7 +211,7 @@ function RailPanel(props: NavRailProps) {
         {lead && (
           <RailLink item={lead} active={current === lead.href} testIdPrefix={testIdPrefix} />
         )}
-        {groups.map((group) => {
+        {shown.map((group) => {
           if (group.items.length === 0) return null
           const isActive = activeGroup === group.slug
           // The group holding this page is always open, so the highlighted
@@ -263,6 +279,19 @@ function RailPanel(props: NavRailProps) {
           )
         })}
         {props.afterGroups && <div className="mt-3">{props.afterGroups}</div>}
+        {onReport && (
+          <div className="mt-2 border-t border-white/10 pt-1">
+            <button
+              type="button"
+              onClick={onReport}
+              data-testid={`${testIdPrefix}-report`}
+              className="flex min-h-11 w-full items-center gap-3 rounded-md px-3 py-2 text-left font-subhead text-[15px] text-ink-soft transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            >
+              <MessageSquareWarning className="size-4 shrink-0" aria-hidden="true" />
+              Report a Problem
+            </button>
+          </div>
+        )}
       </nav>
 
       {props.footer && <div className="border-t border-white/10 px-3 py-3">{props.footer}</div>}
@@ -281,6 +310,21 @@ export function NavRail(props: NavRailProps) {
   const [drawerOpen, setDrawerOpen] = useState(false)
   const prevPathname = useRef(pathname)
   const waiting = railTotal(props.groups, props.lead)
+  // Under the one bar on a phone the floating Report pill hides (globals.css,
+  // .report-pill), so the drawer offers the report instead (ticket 419). The
+  // opener is there exactly when the pill is mounted.
+  const openReport = useReportOpener()
+  const menuRef = useRef<HTMLButtonElement>(null)
+  const handingOff = useRef(false)
+  const onReport =
+    props.oneBar && openReport
+      ? () => {
+          handingOff.current = true
+          setDrawerOpen(false)
+          // Focus goes back to Menu when the report closes.
+          openReport(menuRef.current)
+        }
+      : undefined
 
   useEffect(() => {
     if (prevPathname.current !== pathname) {
@@ -297,16 +341,50 @@ export function NavRail(props: NavRailProps) {
         <RailPanel {...props} />
       </aside>
 
-      <div className="sticky top-14 z-40 flex h-15 items-center gap-3 border-t border-white/10 bg-deep-bg px-4 md:top-16 lg:hidden">
-        <div className="min-w-0 flex-1 truncate">{props.barTitle}</div>
+      <div
+        data-one-bar={props.oneBar ? '' : undefined}
+        className={
+          props.oneBar
+            ? // Fixed where the site header sits (h-14, h-16 from md); globals.css
+              // hides that header below lg while this bar is on the page.
+              'fixed inset-x-0 top-0 z-50 flex h-14 items-center gap-1 bg-deep-bg pr-3 pl-2 md:h-16 lg:hidden'
+            : 'sticky top-14 z-40 flex h-15 items-center gap-3 border-t border-white/10 bg-deep-bg px-4 md:top-16 lg:hidden'
+        }
+      >
+        {props.oneBar ? (
+          <>
+            <Link
+              href="/"
+              aria-label="The BLACQList Home"
+              className="inline-flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            >
+              <GoldBrandMark className="h-7 w-7" />
+            </Link>
+            <span
+              data-testid={`${props.testIdPrefix}-bar-title`}
+              className="min-w-0 flex-1 truncate pl-1 font-subhead text-base font-semibold text-white"
+            >
+              {props.oneBar.title}
+            </span>
+            <span className="shrink-0">{props.oneBar.search}</span>
+          </>
+        ) : (
+          <div className="min-w-0 flex-1 truncate">{props.barTitle}</div>
+        )}
         <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
           <button
+            ref={menuRef}
             type="button"
             onClick={() => setDrawerOpen(true)}
             aria-expanded={drawerOpen}
             aria-haspopup="dialog"
             data-testid={`${props.testIdPrefix}-menu`}
-            className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border border-white/50 px-4 font-subhead text-[15px] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            className={cn(
+              'inline-flex min-h-11 shrink-0 items-center rounded-full border border-white/50 font-subhead text-[15px] font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold',
+              // The one bar is tighter (board .mb: 12px sides) so the page
+              // name keeps more room at 320.
+              props.oneBar ? 'gap-1.5 px-3' : 'gap-2 px-4'
+            )}
           >
             <Menu className="size-4" aria-hidden="true" />
             Menu
@@ -319,6 +397,13 @@ export function NavRail(props: NavRailProps) {
           <SheetContent
             side="left"
             className="w-80 max-w-[85vw] border-r-0 bg-deep-bg p-0 [&>button:last-child]:hidden"
+            onCloseAutoFocus={(e) => {
+              // Handing off to the report dialog: leave focus with it.
+              if (handingOff.current) {
+                handingOff.current = false
+                e.preventDefault()
+              }
+            }}
           >
             <SheetTitle className="sr-only">{props.drawerTitle}</SheetTitle>
             <SheetDescription className="sr-only">{props.drawerDescription}</SheetDescription>
@@ -330,7 +415,7 @@ export function NavRail(props: NavRailProps) {
             >
               <X className="size-5" aria-hidden="true" />
             </button>
-            <RailPanel {...props} />
+            <RailPanel {...props} inDrawer onReport={onReport} />
           </SheetContent>
         </Sheet>
       </div>

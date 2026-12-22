@@ -52,7 +52,7 @@ export function BasicInfoSection({ listingId, name, tagline, onDraftChange }: Pr
             onChange={(e) => onDraftChange?.({ name: e.target.value })}
             required
             maxLength={200}
-            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11"
           />
         </div>
 
@@ -71,7 +71,7 @@ export function BasicInfoSection({ listingId, name, tagline, onDraftChange }: Pr
             onChange={(e) => onDraftChange?.({ tagline: e.target.value })}
             maxLength={140}
             placeholder="One-line description of your business"
-            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11"
           />
         </div>
 
@@ -98,7 +98,7 @@ export function BasicInfoSection({ listingId, name, tagline, onDraftChange }: Pr
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
             >
               {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {isPending ? 'Saving…' : saveLabel}

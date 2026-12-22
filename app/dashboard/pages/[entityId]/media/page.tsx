@@ -3,6 +3,8 @@ import { createClient } from '@/lib/supabase/server'
 import { requireOwner } from '@/lib/dashboard/guard'
 import { MediaGrid } from '@/components/dashboard/MediaGrid'
 import { photoLimit } from '@/lib/stripe/features'
+import { isFeatureEnabled } from '@/lib/env'
+import { ToolPage } from '@/components/signed-in/owner/ToolPage'
 
 interface Props {
   params: Promise<{ entityId: string }>
@@ -40,6 +42,29 @@ export default async function MediaPage({ params }: Props) {
 
   const supabaseStorageUrl = process.env.NEXT_PUBLIC_SUPABASE_URL + '/storage/v1/object/public'
 
+  const grid = (
+    <MediaGrid
+      media={media ?? []}
+      supabaseStorageUrl={supabaseStorageUrl}
+      listingId={listing.id}
+      coverImagePath={listing.cover_image_path}
+      citySlug={citySlug}
+      photoLimit={photoLimit(listing.tier)}
+    />
+  )
+  // Ticket 423: the ToolPage frame while the refresh is on; today's markup otherwise.
+  if (isFeatureEnabled('signedInRefresh'))
+    return (
+      <ToolPage
+        page={listing}
+        tool="media"
+        title="Media"
+        sub="Photos for this page. The one marked Cover leads."
+      >
+        {grid}
+      </ToolPage>
+    )
+
   return (
     <div className="max-w-3xl space-y-6">
       <div>
@@ -47,14 +72,7 @@ export default async function MediaPage({ params }: Props) {
         <p className="font-body text-sm text-charcoal-soft mt-0.5">{listing.name}</p>
       </div>
 
-      <MediaGrid
-        media={media ?? []}
-        supabaseStorageUrl={supabaseStorageUrl}
-        listingId={listing.id}
-        coverImagePath={listing.cover_image_path}
-        citySlug={citySlug}
-        photoLimit={photoLimit(listing.tier)}
-      />
+      {grid}
     </div>
   )
 }

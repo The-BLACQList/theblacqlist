@@ -131,9 +131,12 @@ export function QuickBar({ tab, total, categoriesFrom, ...filters }: QuickBarPro
     <div className="flex flex-col gap-1.5 pt-1.5 pb-2 md:gap-2 md:pt-2 md:pb-3">
       <div role="group" aria-label="Quick filters" className={swipeRow}>
         {/* Pinned: stays at the left edge while the row scrolls under it. */}
+        {/* With the refresh it is the Filters button in the top row (ticket 437). */}
+        {!filters.refresh && (
         <div className="sticky left-0 z-10 -my-0.5 shrink-0 bg-white py-0.5 pr-1 before:absolute before:inset-y-0 before:right-full before:w-4 before:bg-white md:before:w-6 lg:before:w-8">
           <AllFiltersSheet tab={tab} total={total} {...filters} />
         </div>
+        )}
 
         {tab === 'businesses' && (
           <button
@@ -265,7 +268,7 @@ export function QuickBar({ tab, total, categoriesFrom, ...filters }: QuickBarPro
                 type="button"
                 aria-pressed={on}
                 onClick={() => pickCategory(on && activeGroup && activeSlug !== c.slug ? activeSlug! : c.slug)}
-                className={cn(quickPillClass(on), 'min-h-10')}
+                className={cn(quickPillClass(on), !filters.refresh && 'min-h-10')}
               >
                 {c.name}
                 {on && <X className="size-4" aria-hidden="true" />}
@@ -291,7 +294,9 @@ export function QuickBar({ tab, total, categoriesFrom, ...filters }: QuickBarPro
                 // Off again goes back up to the whole group, not to nothing.
                 onClick={() => setParam('category', on ? activeGroup.slug : c.slug)}
                 className={cn(
-                  'inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-subhead text-sm transition-colors',
+                  'inline-flex',
+                  filters.refresh ? 'min-h-11' : 'min-h-10',
+                  'shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-subhead text-sm transition-colors',
                   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber',
                   on
                     ? 'bg-pale-lavender font-semibold text-brand-black ring-1 ring-brand-black'
@@ -315,15 +320,18 @@ export function QuickBar({ tab, total, categoriesFrom, ...filters }: QuickBarPro
 export function QuickBarSkeleton({
   tab,
   categoriesFrom,
+  refresh = false,
 }: {
   tab: DiscoverTab
   categoriesFrom?: 'lg'
+  /** Discover refresh (ticket 434): the category row is 44px tall. */
+  refresh?: boolean
 }) {
   const pill = 'h-11 shrink-0 rounded-full bg-pale-lavender'
   return (
     <div className="flex flex-col gap-1.5 pt-1.5 pb-2 md:gap-2 md:pt-2 md:pb-3" aria-hidden="true">
       <div className="flex gap-2 overflow-hidden">
-        <div className={`${pill} w-36`} />
+        {!refresh && <div className={`${pill} w-36`} />}
         {tab === 'businesses' && <div className={`${pill} w-40`} />}
         {tab === 'businesses' && <div className={`${pill} w-52`} />}
         <div className={`${pill} w-28`} />
@@ -333,7 +341,7 @@ export function QuickBarSkeleton({
       {tab !== 'events' && (
         <div className={cn('flex gap-2 overflow-hidden', categoriesFrom === 'lg' && 'max-lg:hidden')}>
           {[24, 32, 28, 36, 24, 30].map((w, i) => (
-            <div key={i} className="h-10 shrink-0 rounded-full bg-pale-lavender" style={{ width: w * 4 }} />
+            <div key={i} className={cn(refresh ? 'h-11' : 'h-10', 'shrink-0 rounded-full bg-pale-lavender')} style={{ width: w * 4 }} />
           ))}
         </div>
       )}

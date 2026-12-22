@@ -49,6 +49,8 @@ export type RateLimitBucket =
   | 'ai_assistant'
   | 'search_answer'
   | 'owner_cue'
+  // Tell Us Your Day on Plan Your Day (ticket 414): per member.
+  | 'ai_plan_day'
   | 'message_start'
   | 'message_send'
   | 'message_report'

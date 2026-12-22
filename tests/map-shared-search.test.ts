@@ -275,7 +275,7 @@ describe('wiring', () => {
   })
 
   it('the city picker writes the address and the camera follows it', () => {
-    expect(explore).toContain('onCity: (slug: string) => {')
+    expect(explore).toContain('const onCity = (slug: string) => {')
     expect(explore).toContain("else params.set('city', slug)")
     expect(explore).toContain('if (cameraCity.current === citySlug) return')
   })
@@ -299,7 +299,7 @@ describe('wiring', () => {
   })
 
   it('the phone pill goes back to the list', () => {
-    expect(explore).toContain('<ViewPill href={listHref(address)} to="list" />')
+    expect(explore).toContain('<ViewPill href={listHref(address)} to="list" refresh={refresh} />')
   })
 
   it('the list view opens on the same search', () => {

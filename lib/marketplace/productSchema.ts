@@ -140,7 +140,7 @@ export const productSaveSchema = z
     name: trimmed(200).min(2, 'Name must be at least 2 characters.'),
     description: optionalText(5000),
     department: z.enum(PRODUCT_DEPARTMENTS, 'Choose a department.'),
-    product_type: z.string().trim().min(1, 'Choose a type.').max(100),
+    product_type: z.string('Choose a type.').trim().min(1, 'Choose a type.').max(100),
     tags: trimmed(400).optional(),
     compare_at_price: optionalPrice,
     options: json(z.array(optionSchema).max(OPTIONS_MAX, `Up to ${OPTIONS_MAX} options.`)),

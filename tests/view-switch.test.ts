@@ -38,8 +38,8 @@ describe('the switch', () => {
 describe('call sites', () => {
   it('the search row ends in the switch, and the lists add the pill (ticket 348)', () => {
     const row = read('components/discovery/SearchRow.tsx')
-    expect(row).toContain('<ViewSwitch current={view} href={viewHref} className="ml-auto shrink-0" />')
-    expect(row).toContain("{viewHref && view === 'list' && <ViewPill to=\"map\" href={viewHref} />}")
+    expect(row).toContain('<ViewSwitch current={view} href={viewHref} className="ml-auto shrink-0" refresh={bar.refresh} />')
+    expect(row).toContain("{viewHref && view === 'list' && <ViewPill to=\"map\" href={viewHref} refresh={bar.refresh} />}")
     // Not in the grid any more: one spot, the same on both views.
     const grid = read('components/discovery/DiscoveryGrid.tsx')
     expect(grid).not.toContain('<ViewSwitch')
@@ -62,7 +62,7 @@ describe('call sites', () => {
     expect(bar).toContain('viewHref={listHref(address)}')
     expect(read('components/map/MapPanel.tsx')).not.toContain('<ViewSwitch')
     expect(read('components/map/MapExplore.tsx')).toContain(
-      '<ViewPill href={listHref(address)} to="list" />'
+      '<ViewPill href={listHref(address)} to="list" refresh={refresh} />'
     )
   })
 

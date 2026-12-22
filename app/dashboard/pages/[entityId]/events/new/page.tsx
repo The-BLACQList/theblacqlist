@@ -9,6 +9,7 @@ import { isFeatureEnabled } from '@/lib/env'
 import { canAccess } from '@/lib/stripe/features'
 import { eventQuotaFor } from '@/lib/stripe/jobPostings'
 import { SubmitEventForm } from '@/components/listings/SubmitEventForm'
+import { ToolPage } from '@/components/signed-in/owner/ToolPage'
 
 export const metadata: Metadata = { title: 'New Event | Dashboard' }
 
@@ -55,6 +56,23 @@ export default async function NewPageEventPage({ params }: Props) {
     .eq('is_active', true)
     .order('display_order')
 
+  const form = (
+    <SubmitEventForm categories={categories ?? []} host={{ id: listing.id, name: listing.name }} />
+  )
+  if (isFeatureEnabled('signedInRefresh')) {
+    return (
+      <ToolPage
+        page={listing}
+        tool="events-new"
+        title="New Event"
+        sub={`Hosted by ${listing.name}. It goes to review before it shows.`}
+        back={{ href: eventsTab, label: 'Events' }}
+      >
+        {form}
+      </ToolPage>
+    )
+  }
+
   return (
     <div className="max-w-2xl space-y-6">
       <div>
@@ -69,10 +87,7 @@ export default async function NewPageEventPage({ params }: Props) {
         <p className="font-body text-sm text-charcoal-soft mt-0.5">{listing.name}</p>
       </div>
 
-      <SubmitEventForm
-        categories={categories ?? []}
-        host={{ id: listing.id, name: listing.name }}
-      />
+      {form}
     </div>
   )
 }

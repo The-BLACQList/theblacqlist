@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import { Bookmark } from 'lucide-react'
 
 import { SHOP_GRID_CLASS, ShopItemCard } from '@/components/marketplace/home/ShopItemCard'
+import { SavedItemsView } from '@/components/signed-in/member/ShopperViews'
 import { isFeatureEnabled } from '@/lib/env'
 import { SAVE_COPY, SAVED_ITEMS_PATH } from '@/lib/marketplace/productSaves'
 import { loadSavedItems, type SavedItems } from '@/lib/marketplace/savedItems'
@@ -31,6 +32,9 @@ export default async function SavedItemsPage() {
     console.error('[saved-items] load failed', err instanceof Error ? err.message : err)
     saved = null
   }
+
+  // Ticket 431: the new look. Off the flag, the page below is unchanged.
+  if (isFeatureEnabled('signedInRefresh')) return <SavedItemsView saved={saved} />
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8" data-testid="saved-items">

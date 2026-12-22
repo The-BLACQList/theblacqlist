@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Suspense } from 'react'
 
 import { requireOwner } from '@/lib/dashboard/guard'
+import { isFeatureEnabled } from '@/lib/env'
 import { formatCartCents } from '@/lib/marketplace/cart/build'
 import { easternDate, formatShipBy } from '@/lib/marketplace/orders/businessDays'
 import { latestRevisedDate, payoutLabel, shipByCountdown, addCalendarDays } from '@/lib/marketplace/fulfilment'
@@ -21,6 +22,8 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { DoneNotice } from '@/components/marketplace/orders/DoneNotice'
 import { MarkShippedForm, RevisedShipByForm } from '@/components/marketplace/orders/PartForms'
 import { SellerRefundForm } from '@/components/marketplace/orders/ProtectionForms'
+import { OrdersView } from '@/components/signed-in/shop/OrdersView'
+import { SellingClosed } from '@/components/signed-in/shop/ShopGate'
 import { CARD_FEE_LABEL, Money, Tracking, feeHint, feeLabel } from '@/components/marketplace/orders/OrderBits'
 import type { CaseKind } from '@/lib/email/templates/shop-buyer-protection'
 
@@ -144,7 +147,10 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
   const tab: Tab = TABS.some((t) => t.key === rawTab) ? (rawTab as Tab) : 'to_ship'
   const q = tab === 'cases' ? '' : parseOrderQuery(rawQ)
 
+  const newLook = isFeatureEnabled('signedInRefresh')
+
   if (!sellingOpen()) {
+    if (newLook) return <SellingClosed title="Shop Orders" />
     return (
       <div className="max-w-3xl">
         <h1 className="font-headline text-2xl text-brand-black">Shop Orders</h1>
@@ -306,6 +312,40 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
   const today = easternDate(now)
   const href = (t: Tab) => `/dashboard/orders?${new URLSearchParams({ listing: chosen.id, tab: t })}`
   const slipsLabel = toShip.length === 1 ? 'Print 1 Packing Slip' : `Print ${toShip.length} Packing Slips`
+
+  // Ticket 430: the same orders in the Signed-In Refresh look.
+  if (newLook) {
+    return (
+      <OrdersView
+        pages={pages}
+        chosen={chosen}
+        tab={tab}
+        q={q}
+        toShipCount={toShip.length}
+        caseCount={caseCount}
+        slips={
+          tab === 'to_ship' && toShip.length > 0
+            ? { href: `/packing-slip/batch?${new URLSearchParams({ listing: chosen.id })}`, label: slipsLabel }
+            : null
+        }
+        entries={listed.map((p) => ({
+          part: p,
+          publicRef: p.orders.public_ref,
+          paidAt: p.orders.paid_at,
+          items: items.filter((i) => i.seller_order_id === p.id),
+          shipTo: shipTo.get(p.id) ?? null,
+          hold: casePartIds.has(p.id) ? 'Request' : disputedOrders.has(p.order_id) ? 'Card Dispute' : null,
+          owedCents: owedBack.get(p.id) ?? 0,
+          leftCents: leftOf(p),
+          requestKey: randomUUID(),
+        }))}
+        cases={sellerCases}
+        disputes={sellerDisputes}
+        href={href}
+        now={now}
+      />
+    )
+  }
 
   return (
     <div className="max-w-4xl space-y-5">

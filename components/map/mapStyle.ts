@@ -1,5 +1,6 @@
 import { layers, namedFlavor } from '@protomaps/basemaps'
 import type { LayerSpecification, StyleSpecification, SymbolLayerSpecification } from 'maplibre-gl'
+import { MAP_FONT } from '@/lib/map/mapFonts'
 
 /**
  * The basemap: a warm sand ground so the squares, groups and ink dots carry
@@ -30,6 +31,43 @@ export const SAND = {
   placeLabel: '#6e6150',
   cityLabel: '#5a4e3f',
 } as const
+
+/**
+ * Discover refresh (ticket 439): place and road names a step darker, over the
+ * same ground. The palest, a small street's name, is 4.8:1 on sand.
+ */
+const CLEAR_LABELS = { label: '#6b5f4c', majorLabel: '#574c3c', placeLabel: '#3f362a', cityLabel: '#3f362a' } as const
+
+/** The quiet road number sign, added to the map by addRoadShield (mapLayers.ts). */
+export const ROAD_SHIELD = 'road-shield'
+
+/** Map words are never under 12px (ticket 439). Zoom has to stay outermost, so each step is floored. */
+function atLeast12(size: unknown): unknown {
+  if (typeof size === 'number') return Math.max(12, size)
+  if (!Array.isArray(size)) return size
+  const first = size[0] === 'interpolate' ? 4 : size[0] === 'step' ? 2 : -1
+  if (first < 0) return ['max', 12, size]
+  return size.map((part, i) =>
+    i < first || (i - first) % 2 === 1 ? part : typeof part === 'number' ? Math.max(12, part) : ['max', 12, part]
+  )
+}
+
+/** Discover refresh (ticket 439): the brand font, readable sizes, and road numbers that don't look like a group. */
+function clearLabels(layer: LayerSpecification): LayerSpecification {
+  if (layer.type !== 'symbol' || !layer.layout?.['text-field']) return layer
+  const font = JSON.parse(
+    JSON.stringify(layer.layout['text-font'] ?? [MAP_FONT.regular])
+      .replaceAll('Noto Sans Medium', MAP_FONT.medium)
+      .replaceAll('Noto Sans Regular', MAP_FONT.regular)
+  )
+  const layout = { ...layer.layout, 'text-font': font, 'text-size': atLeast12(layer.layout['text-size'] ?? 16) }
+  if (!layer.id.endsWith('roads_shields')) return { ...layer, layout } as LayerSpecification
+  return {
+    ...layer,
+    layout: { ...layout, 'icon-image': ROAD_SHIELD, 'icon-text-fit': 'both', 'icon-text-fit-padding': [2, 5, 2, 5] },
+    paint: { ...layer.paint, 'text-color': CLEAR_LABELS.label },
+  } as LayerSpecification
+}
 
 /** Landmark label inks: one warm ink, with green space in a muted green. */
 export const LANDMARK_INK = '#5a4e3f'
@@ -121,9 +159,11 @@ function stackedLayers(flavor: Parameters<typeof layers>[1]): LayerSpecification
 
 /**
  * `metroTiles` and `usTiles` are z/x/y templates, from tileTemplate() in
- * lib/map/tileUrls.ts.
+ * lib/map/tileUrls.ts. `refresh` is the clearer labels of ticket 439; a map
+ * that asks for it also needs mapGlyphUrl and addRoadShield.
  */
-export function buildMapStyle(metroTiles: string, usTiles: string): StyleSpecification {
+export function buildMapStyle(metroTiles: string, usTiles: string, refresh = false): StyleSpecification {
+  const ink = refresh ? CLEAR_LABELS : SAND
   const base = namedFlavor('light')
   const flavor = {
     ...base,
@@ -150,12 +190,12 @@ export function buildMapStyle(metroTiles: string, usTiles: string): StyleSpecifi
     link: SAND.minorRoad,
     major: SAND.majorRoad,
     highway: SAND.highway,
-    roads_label_minor: SAND.label,
-    roads_label_major: SAND.majorLabel,
-    subplace_label: SAND.placeLabel,
-    city_label: SAND.cityLabel,
-    ocean_label: SAND.label,
-    country_label: SAND.label,
+    roads_label_minor: ink.label,
+    roads_label_major: ink.majorLabel,
+    subplace_label: ink.placeLabel,
+    city_label: ink.cityLabel,
+    ocean_label: ink.label,
+    country_label: ink.label,
     roads_label_minor_halo: SAND.ground,
     roads_label_major_halo: SAND.ground,
     subplace_label_halo: SAND.ground,
@@ -163,7 +203,7 @@ export function buildMapStyle(metroTiles: string, usTiles: string): StyleSpecifi
     // Founder: state lines must read clearly. Kept a step darker than the
     // place labels so they still read on sand.
     boundaries: '#8a8175',
-    state_label: '#7d705c',
+    state_label: refresh ? ink.majorLabel : '#7d705c',
     state_label_halo: SAND.ground,
   }
 
@@ -193,7 +233,7 @@ export function buildMapStyle(metroTiles: string, usTiles: string): StyleSpecifi
     },
     // Landmarks only. Our own landmark list and the listings are added on top
     // at runtime, so they win any label collision with these.
-    layers: stackedLayers(flavor),
+    layers: refresh ? stackedLayers(flavor).map(clearLabels) : stackedLayers(flavor),
   }
 }
 

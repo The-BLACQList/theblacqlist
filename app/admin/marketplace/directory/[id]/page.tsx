@@ -2,12 +2,23 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
+import {
+  MK_CARD,
+  MK_LINK,
+  MK_META,
+  MK_NONE,
+  MK_SECTION,
+} from '@/components/admin/marketplace/look'
+import { ADMIN_SECONDARY, PANEL } from '@/components/admin/adminClasses'
+import { AdminEmpty } from '@/components/admin/AdminKit'
+import { FOCUS_RING } from '@/components/account/refresh/look'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { requireAdmin } from '@/lib/admin/guard'
 import { DEPARTMENT_LABELS, isProductDepartment } from '@/lib/marketplace/departments'
 import { createServiceClient } from '@/lib/supabase/server'
 import { BrandForm } from '@/components/admin/directory/BrandForm'
 
-import { BackLink, STATUS_LABEL, formatRange } from '../_back'
+import { DirectoryStatus, formatRange } from '../_back'
 
 export const metadata: Metadata = { title: 'Edit Brand' }
 
@@ -19,7 +30,9 @@ export default async function EditBrandPage({ params }: { params: Promise<{ id: 
     db.from('directory_brands').select('*').eq('id', id).maybeSingle(),
     db
       .from('directory_products')
-      .select('id, name, department, product_type, price_low_cents, price_high_cents, size_text, status')
+      .select(
+        'id, name, department, product_type, price_low_cents, price_high_cents, size_text, status'
+      )
       .eq('brand_id', id)
       .order('name'),
   ])
@@ -27,12 +40,15 @@ export default async function EditBrandPage({ params }: { params: Promise<{ id: 
 
   return (
     <div className="max-w-3xl space-y-8">
-      <div>
-        <BackLink href="/admin/marketplace/directory" label="Brand Directory" />
-        <h1 className="font-headline text-2xl text-brand-black">{brand.name}</h1>
-      </div>
+      <PageHeader
+        title={brand.name}
+        back={{ href: '/admin/marketplace/directory', label: 'Brand Directory' }}
+        plain={{ back: 'arrow' }}
+      />
 
-      <div className="rounded-xl border border-charcoal/10 bg-white p-6">
+      <div
+        className={`rounded-xl border border-charcoal/10 bg-white p-6 look-new:max-md:p-5 ${MK_CARD}`}
+      >
         <BrandForm
           brandId={brand.id}
           initial={{
@@ -50,43 +66,59 @@ export default async function EditBrandPage({ params }: { params: Promise<{ id: 
       </div>
 
       <section aria-labelledby="brand-products" className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 id="brand-products" className="font-subhead text-base font-semibold text-brand-black">
+        <div className="flex items-center justify-between look-new:flex-wrap look-new:gap-3">
+          <h2
+            id="brand-products"
+            className={`font-subhead text-base font-semibold text-brand-black ${MK_SECTION}`}
+          >
             Products
           </h2>
           <Link
             href={`/admin/marketplace/directory/${brand.id}/products/new`}
-            className="font-subhead text-sm font-semibold text-amber hover:text-light-gold"
+            className={`font-subhead text-sm font-semibold text-amber hover:text-light-gold look-new:inline-flex look-new:items-center look-new:border look-new:hover:text-ink ${ADMIN_SECONDARY} ${FOCUS_RING}`}
           >
             Add Product
           </Link>
         </div>
-        <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden">
-          {(products ?? []).length === 0 ? (
-            <p className="px-5 py-8 text-center font-body text-sm text-charcoal-soft">No products yet.</p>
-          ) : (
-            <ul className="divide-y divide-charcoal/5">
+        {(products ?? []).length === 0 ? (
+          <AdminEmpty
+            heading="h3"
+            compact
+            title="No Products Yet"
+            body="Add the products this brand is known for."
+            plain="No products yet."
+            {...MK_NONE}
+          />
+        ) : (
+          <div className={`${PANEL} overflow-hidden`}>
+            <ul className="divide-y divide-charcoal/5 look-new:divide-[#E7E6EB]">
               {(products ?? []).map((p) => (
-                <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+                <li
+                  key={p.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-5 py-3"
+                >
                   <div>
                     <Link
                       href={`/admin/marketplace/directory/${brand.id}/products/${p.id}`}
-                      className="font-subhead text-sm font-semibold text-brand-black hover:text-amber"
+                      className={`font-subhead text-sm font-semibold text-brand-black hover:text-amber ${MK_LINK}`}
                     >
                       {p.name}
                       {p.size_text ? `, ${p.size_text}` : ''}
                     </Link>
-                    <p className="font-body text-xs text-charcoal-soft">
-                      {isProductDepartment(p.department) ? DEPARTMENT_LABELS[p.department] : p.department}
-                      {p.product_type ? ` · ${p.product_type}` : ''} · {formatRange(p.price_low_cents, p.price_high_cents)}
+                    <p className={`font-body text-xs text-charcoal-soft ${MK_META}`}>
+                      {isProductDepartment(p.department)
+                        ? DEPARTMENT_LABELS[p.department]
+                        : p.department}
+                      {p.product_type ? ` · ${p.product_type}` : ''} ·{' '}
+                      {formatRange(p.price_low_cents, p.price_high_cents)}
                     </p>
                   </div>
-                  <span className="font-body text-sm text-charcoal">{STATUS_LABEL[p.status] ?? p.status}</span>
+                  <DirectoryStatus status={p.status} plain="text-sm" />
                 </li>
               ))}
             </ul>
-          )}
-        </div>
+          </div>
+        )}
       </section>
     </div>
   )

@@ -4,6 +4,7 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { getRequestUser } from '@/lib/supabase/requestUser'
 import { IS_PRODUCTION, isFeatureEnabled } from '@/lib/env'
+import { listingMark } from '@/lib/map/listingMark'
 import { getEntityPageFromDB } from '@/lib/listings/entityPage'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { listingMetaText } from '@/lib/listings/seo'
@@ -282,6 +283,8 @@ export default async function EntityPage({ params, searchParams }: PageProps) {
             isOwner,
             hasReviewed,
             path: buildEntityUrl(entityType, citySlug, listingSlug),
+            quietStatus: isFeatureEnabled('discoverRefresh'),
+            mark: isFeatureEnabled('discoverRefresh') ? listingMark(entity) : undefined,
           })
           // Keyed by listing id for the same reason as the outlet below.
           return (

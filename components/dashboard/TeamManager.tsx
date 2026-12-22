@@ -47,7 +47,7 @@ interface Props {
 }
 
 const INPUT =
-  'w-full px-3 py-2 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40'
+  'w-full px-3 py-2 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11'
 const LABEL = 'block font-subhead text-xs font-semibold text-charcoal-soft mb-1'
 
 function moved<T>(list: T[], from: number, to: number): T[] {
@@ -120,7 +120,7 @@ export function TeamManager({ listingId, initial, limit, upgradeTo }: Props) {
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="inline-flex items-center gap-1 font-subhead text-xs font-semibold text-charcoal-soft hover:text-brand-black"
+              className="inline-flex items-center gap-1 font-subhead text-xs font-semibold text-charcoal-soft hover:text-brand-black look-new:min-h-11"
             >
               <X className="size-3.5" aria-hidden="true" />
               Cancel
@@ -404,7 +404,7 @@ function MemberForm({
           </span>
         )}
         <div className="flex flex-wrap items-center gap-3">
-          <label className="inline-flex cursor-pointer items-center gap-1.5 font-subhead text-sm font-semibold text-brand-black underline underline-offset-4 decoration-amber-gold">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 font-subhead text-sm font-semibold text-brand-black underline underline-offset-4 decoration-amber-gold look-new:decoration-current look-new:min-h-11">
             {uploading ? (
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             ) : (
@@ -489,12 +489,12 @@ function MemberForm({
         </p>
       </div>
 
-      <label className="flex items-start gap-2 font-body text-sm text-charcoal">
+      <label className="flex items-start gap-2 font-body text-sm text-charcoal look-new:min-h-11">
         <input
           type="checkbox"
           checked={isFounder}
           onChange={(e) => setIsFounder(e.target.checked)}
-          className="mt-0.5 size-4 rounded border-charcoal/30 accent-amber-gold"
+          className="mt-0.5 size-4 rounded border-charcoal/30 accent-amber-gold look-new:accent-[#08080a]"
         />
         <span>
           This is the founder or owner. Their card shows first and larger. Only one person can be
@@ -511,7 +511,7 @@ function MemberForm({
       <button
         type="submit"
         disabled={busy}
-        className="inline-flex items-center gap-2 rounded-full bg-brand-black px-5 py-2.5 font-subhead text-sm font-bold text-white disabled:opacity-50"
+        className="inline-flex items-center gap-2 rounded-full bg-brand-black px-5 py-2.5 font-subhead text-sm font-bold text-white disabled:opacity-50 look-new:min-h-11"
       >
         {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
         {member ? 'Save Changes' : 'Add to Team'}

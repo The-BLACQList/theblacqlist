@@ -11,11 +11,15 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 import { cn } from '@/lib/utils'
-import { trackSiteImport, type ImportTrigger } from '@/lib/analytics/siteImport'
+import { trackImportSaved, trackSiteImport, type ImportTrigger } from '@/lib/analytics/siteImport'
 import type { ImportSurface } from '@/lib/import/importEvents'
 import { callAction } from '@/lib/net/callAction'
 import { readMySiteAction, importMySitePhotosAction } from '@/lib/actions/dashboard/siteImport'
 import { updateListingContentAction } from '@/lib/actions/dashboard/updateListingContent'
+import { updateCtaAction } from '@/lib/actions/dashboard/updateCta'
+import { updateCategoryAction } from '@/lib/actions/dashboard/updateCategory'
+import { addServiceAction } from '@/lib/actions/dashboard/addService'
+import { addListingFaqAction } from '@/lib/actions/dashboard/addListingFaq'
 import { rejectSuggestionAction } from '@/lib/actions/ai/rejectSuggestion'
 import { PlanLimitNote } from '@/components/dashboard/PlanLimitNote'
 import { MAX_PHOTOS_PER_IMPORT } from '@/lib/import/limits'
@@ -29,6 +33,7 @@ import {
   importRows,
   pairsFor,
   photoChoices,
+  rowsOfKind,
   withAboutDraft,
   withNameChoice,
   type ImportCard,
@@ -36,6 +41,10 @@ import {
   type ImportRow,
   type PageNow,
 } from '@/lib/import/ownerImport'
+import { fullImportRows } from '@/lib/import/fillRows'
+import { heldFromReview, heldSummary } from '@/lib/import/held'
+import { holdImportFindsAction } from '@/lib/actions/dashboard/importHeld'
+import { importPercents, type ChecklistArgs } from '@/lib/import/importMeter'
 import { EDIT_TABS, tabForAnchor } from '@/lib/listings/editTabs'
 import { useChangedCards, useProfileSave } from './ProfileSave'
 import { useWritingHelp } from './WritingHelp'
@@ -49,6 +58,10 @@ export interface ImportSaved {
   cards: ImportCard[]
   name?: string
   description?: string
+  // Ticket 398: the drafted lines the preview and Google card show at once.
+  tagline?: string
+  metaTitle?: string
+  metaDescription?: string
 }
 
 interface Props {
@@ -69,17 +82,27 @@ interface Props {
   onSaved: (saved: ImportSaved) => void
   /** Anything came in, fields or photos (ticket 392 closes the Fill card on it). */
   onImported?: () => void
+  /** Ticket 398: the strength meter's inputs, for "Takes Your Page from 40% to 92%". */
+  meterArgs?: ChecklistArgs
 }
 
 type Phase =
   | { kind: 'enter' }
-  | { kind: 'review'; findings: SiteFindings; rows: ImportRow[] }
-  | { kind: 'done'; saved: string[]; failedPhotos: PhotoImportOutcome[]; coverSet: boolean; error: string | null }
+  | { kind: 'review'; findings: SiteFindings; rows: ImportRow[]; fullFill: boolean }
+  | {
+      kind: 'done'
+      saved: string[]
+      failedPhotos: PhotoImportOutcome[]
+      coverSet: boolean
+      error: string | null
+      /** Ticket 399: what was kept for after an upgrade, e.g. "4 Social Links". */
+      kept: string | null
+    }
 
 const PRIMARY =
-  'inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-brand-black px-4 font-subhead text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50'
+  'inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-brand-black px-4 font-subhead text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50 look-new:h-11'
 const SECONDARY =
-  'inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-charcoal/20 bg-white px-4 font-subhead text-sm font-semibold text-brand-black hover:bg-charcoal/5 disabled:opacity-50'
+  'inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-charcoal/20 bg-white px-4 font-subhead text-sm font-semibold text-brand-black hover:bg-charcoal/5 disabled:opacity-50 look-new:h-11'
 
 const CARD_NAMES: Record<ImportCard, string> = {
   basics: 'Name',
@@ -87,7 +110,16 @@ const CARD_NAMES: Record<ImportCard, string> = {
   contact: 'Contact',
   hours: 'Hours',
   social: 'Social links',
+  facts: 'Founded and Price',
+  'main-button': 'Main Button',
+  services: 'Services',
+  faq: 'Questions',
+  google: 'Search',
+  photos: 'Logo',
 }
+
+/** "3 services", "1 question". */
+const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 // Ticket 392: one sheet, opened from the slim bar, the Fill card or the claim
 // email's link (`?fill=1`). The parent owns whether it is open.
@@ -159,6 +191,7 @@ function ImportFlow({
   aboutLocked,
   onSaved,
   onImported,
+  meterArgs,
   onClose,
   surface,
   trigger,
@@ -206,7 +239,11 @@ function ImportFlow({
         setError(result.error)
         return
       }
-      const rows = importRows(result.findings, now, options)
+      // Ticket 398: with the full fill on, the drafted rows and the logo come too.
+      const fullFill = result.fullFill === true
+      const rows = fullFill
+        ? fullImportRows(result.findings, result.fill ?? null, now, options)
+        : importRows(result.findings, now, options)
       setTicked(new Set(rows.filter((r) => r.defaultChecked).map((r) => r.key)))
       setPhotos([])
       setCover(null)
@@ -215,7 +252,7 @@ function ImportFlow({
       openDraft.current = null
       setDraft({ kind: 'idle' })
       setNameChoice(null)
-      setPhase({ kind: 'review', findings: result.findings, rows })
+      setPhase({ kind: 'review', findings: result.findings, rows, fullFill })
     })
   }
 
@@ -275,12 +312,14 @@ function ImportFlow({
       <>
         <SheetHeader className="border-b border-charcoal/8 px-6 py-5">
           <SheetTitle className="font-headline text-xl text-brand-black">
-            {phase.saved.length > 0 ? 'Brought In' : 'Nothing Came In'}
+            {phase.saved.length > 0 ? 'Brought In' : phase.kept ? 'Kept for After You Upgrade' : 'Nothing Came In'}
           </SheetTitle>
           <SheetDescription className="font-body text-sm text-charcoal-soft">
             {phase.saved.length > 0
               ? 'Saved to your page. Check each card and change anything you like.'
-              : 'Your page hasn’t changed.'}
+              : phase.kept
+                ? 'Your page hasn’t changed yet.'
+                : 'Your page hasn’t changed.'}
           </SheetDescription>
         </SheetHeader>
         <div className="flex flex-col gap-4 px-6 py-5" role="status">
@@ -297,8 +336,13 @@ function ImportFlow({
           {phase.coverSet && (
             <p className="font-body text-sm text-brand-black">One of the photos is now your banner. Crop it under Photos.</p>
           )}
+          {phase.kept && (
+            <p className="font-body text-sm text-brand-black" data-testid="import-kept">
+              We kept {phase.kept} for after you upgrade. They wait at the top of your editor, ready to add with one tap.
+            </p>
+          )}
           {phase.failedPhotos.length > 0 && (
-            <div className="rounded-lg bg-amber-gold/10 px-3 py-2.5">
+            <div className="rounded-lg bg-amber-gold/10 px-3 py-2.5 look-new:bg-[#ECEBEF]">
               <p className="font-subhead text-sm font-semibold text-brand-black">
                 {phase.failedPhotos.length === 1 ? 'One photo didn’t come in' : `${phase.failedPhotos.length} photos didn’t come in`}
               </p>
@@ -321,19 +365,44 @@ function ImportFlow({
     )
   }
 
-  const { findings } = phase
+  const { findings, fullFill } = phase
   const named = nameChoice === null ? phase.rows : withNameChoice(phase.rows, nameChoice)
-  const rows = draft.kind === 'ready' ? withAboutDraft(named, draft.text, now, options.aboutLimit) : named
+  const drafted = draft.kind === 'ready' ? withAboutDraft(named, draft.text, now, options.aboutLimit) : named
+  // A logo the browser can't show isn't offered.
+  const rows = drafted.filter((r) => !(r.kind === 'logo' && r.imageUrl && broken.has(r.imageUrl)))
+  const logoRow = rows.find((r) => r.kind === 'logo') ?? null
+  const logoUrl = logoRow && ticked.has(logoRow.key) ? (logoRow.imageUrl ?? null) : null
   const siteText = (findings.siteText ?? findings.about ?? '').trim()
   // Writing help needs something to write from; a few words aren't enough.
   const canWrite = siteText.length >= 40
-  const choices = photoChoices(findings).filter((p) => !broken.has(p.url))
+  const choices = photoChoices(findings, logoRow?.imageUrl ?? null).filter((p) => !broken.has(p.url))
   const coverWidth = choices.find((c) => c.url === cover)?.width ?? null
   const sendPairs = pairsFor(rows, ticked)
   const cards = cardsFor(rows, ticked)
   // Ticked fields refresh their cards, which would drop what the owner typed there.
   const atRisk = cards.filter((c) => changedCards.includes(c))
-  const nothingToSave = sendPairs.length === 0 && photos.length === 0
+  const tickedRows = rows.filter((r) => ticked.has(r.key) && r.locked === null)
+  // Ticket 399: what the plan can't show yet is kept for after an upgrade.
+  const keeps = fullFill && photoPlan.upgradeTo !== null
+  const held = keeps
+    ? heldFromReview({
+        rows,
+        ticked,
+        photos: { choices, picked: photos, room: photoRoom, limit: photoPlan.limit, nextLimit: photoPlan.nextLimit },
+        upgradeTo: photoPlan.upgradeTo,
+      })
+    : []
+  const photosKept = held.some((h) => h.kind === 'photo')
+  const nothingToSave = tickedRows.length === 0 && photos.length === 0 && held.length === 0
+  const needsRights = photos.length > 0 || logoUrl !== null
+  // Ticket 398: the meter as it would be after these picks.
+  const meter =
+    fullFill && meterArgs
+      ? importPercents(meterArgs, { rows, ticked, photos: photos.length, cover: !hasCover && cover !== null })
+      : null
+  const detailRows = rows.filter((r) => r.kind !== 'service' && r.kind !== 'faq')
+  const serviceRows = rows.filter((r) => r.kind === 'service')
+  const faqRows = rows.filter((r) => r.kind === 'faq')
   const photosFull = photos.length >= photoRoom
   const roomShort = photoRoom < choices.length
   const draftUsed = draft.kind === 'ready' && ticked.has('about') && sendPairs.some(([k]) => k === 'description')
@@ -358,7 +427,7 @@ function ImportFlow({
 
   function apply() {
     setError(null)
-    if (photos.length > 0 && !rights) {
+    if (needsRights && !rights) {
       setError('Confirm you own these photos or have permission to use them.')
       document.getElementById(`${ids}-rights`)?.focus()
       return
@@ -366,6 +435,17 @@ function ImportFlow({
     startTransition(async () => {
       const saved: string[] = []
       let saveError: string | null = null
+
+      const savedCards = new Set<ImportCard>()
+      const values: Omit<ImportSaved, 'cards'> = {}
+      let fields = 0
+      let button = 0
+      let category = 0
+      let services = 0
+      let faqs = 0
+      const keep = (message: string) => {
+        saveError ??= message
+      }
 
       if (sendPairs.length > 0) {
         const fd = new FormData()
@@ -380,34 +460,119 @@ function ImportFlow({
           return
         }
         if (draftUsed) openDraft.current = null
-        for (const r of rows) if (ticked.has(r.key) && r.locked === null) saved.push(r.label)
-        const name = sendPairs.find(([k]) => k === 'name')?.[1]
-        const description = sendPairs.find(([k]) => k === 'description')?.[1]
-        onSaved({ cards, name, description })
+        for (const r of tickedRows) {
+          if ((r.kind ?? 'content') !== 'content') continue
+          saved.push(r.label)
+          savedCards.add(r.card)
+          fields += 1
+        }
+        const pick = (key: string) => sendPairs.find(([k]) => k === key)?.[1]
+        values.name = pick('name')
+        values.description = pick('description')
+        values.tagline = pick('tagline')
+        values.metaTitle = pick('meta_title')
+        values.metaDescription = pick('meta_description')
+      }
+
+      // Ticket 398: the main button, each service and each question save
+      // through the same actions as their cards. One failing doesn't stop the rest.
+      for (const r of rowsOfKind(rows, ticked, 'button')) {
+        const fd = formOf(listingId, r)
+        const result = await updateCtaAction(null, fd)
+        if (result && 'error' in result) keep(result.error)
+        else {
+          saved.push(r.label)
+          savedCards.add(r.card)
+          button = 1
+        }
+      }
+      // Ticket 402: the category the import found, through its own action.
+      for (const r of rowsOfKind(rows, ticked, 'category')) {
+        const result = await updateCategoryAction(null, formOf(listingId, r))
+        if (result && 'error' in result) keep(result.error)
+        else {
+          saved.push(r.label)
+          savedCards.add(r.card)
+          category = 1
+        }
+      }
+      for (const r of rowsOfKind(rows, ticked, 'service')) {
+        const result = await addServiceAction(null, formOf(listingId, r))
+        if (result && 'error' in result) keep(result.error)
+        else services += 1
+      }
+      if (services > 0) {
+        saved.push(count(services, 'service', 'services'))
+        savedCards.add('services')
+      }
+      for (const r of rowsOfKind(rows, ticked, 'faq')) {
+        const result = await addListingFaqAction(null, formOf(listingId, r))
+        if (result && 'error' in result) keep(result.error)
+        else faqs += 1
+      }
+      if (faqs > 0) {
+        saved.push(count(faqs, 'question', 'questions'))
+        savedCards.add('faq')
       }
 
       const failedPhotos: PhotoImportOutcome[] = []
       let coverSet = false
+      let logoSet = false
       let brought = 0
-      // One import takes MAX_PHOTOS_PER_IMPORT, so more picks go in turns.
+      // One import takes MAX_PHOTOS_PER_IMPORT, so more picks go in turns. The
+      // logo (ticket 398) rides with the last batch, or alone when that's full.
       const batches = chunk(photos, MAX_PHOTOS_PER_IMPORT)
+      const logoAt = logoUrl === null ? -1 : (batches.at(-1)?.length ?? MAX_PHOTOS_PER_IMPORT) < MAX_PHOTOS_PER_IMPORT ? batches.length - 1 : batches.length
+      if (logoAt === batches.length) batches.push([])
       for (const [i, batch] of batches.entries()) {
         const result = await importMySitePhotosAction({
           listingId,
           urls: batch,
           coverUrl: !hasCover && !coverSet && cover && batch.includes(cover) ? cover : null,
+          ...(i === logoAt ? { logoUrl } : {}),
           rightsConfirmed: rights,
         })
         if (!result.ok) {
           const left = batches.slice(i).reduce((n, b) => n + b.length, 0)
-          saveError = brought > 0 ? `${result.error} ${left === 1 ? '1 photo' : `${left} photos`} didn’t come in.` : result.error
+          const msg =
+            brought > 0 && left > 0 ? `${result.error} ${left === 1 ? '1 photo' : `${left} photos`} didn’t come in.` : result.error
+          keep(msg)
           break
         }
-        brought += result.photos.filter((p) => p.ok).length
-        failedPhotos.push(...result.photos.filter((p) => !p.ok))
+        brought += result.photos.filter((p) => p.ok && p.role === 'gallery').length
+        failedPhotos.push(...result.photos.filter((p) => !p.ok && p.role === 'gallery'))
         coverSet ||= result.coverSet
+        logoSet ||= result.logoSet
       }
       if (brought > 0) saved.push(brought === 1 ? '1 photo' : `${brought} photos`)
+      if (logoSet) {
+        saved.push('Logo')
+        savedCards.add('photos')
+      } else if (logoUrl !== null) {
+        keep('Your logo didn’t come in. You can upload it under Photos.')
+      }
+
+      // Ticket 399: keep the rest for after an upgrade. A failure only skips it.
+      let kept: string | null = null
+      if (held.length > 0) {
+        const result = await holdImportFindsAction({ listingId, items: held }).catch(() => ({ ok: false as const }))
+        if (result.ok) kept = heldSummary(held)
+      }
+
+      if (savedCards.size > 0) onSaved({ cards: [...savedCards], ...values })
+      if (fullFill && saved.length > 0) {
+        trackImportSaved(surface, listingId, {
+          fields,
+          services,
+          faqs,
+          photos: brought,
+          logo: logoSet ? 1 : 0,
+          button,
+          category,
+          before: meter?.before ?? null,
+          after: meter?.after ?? null,
+        })
+      }
 
       // A draft the owner didn't keep is recorded as not used.
       if (openDraft.current) {
@@ -417,8 +582,106 @@ function ImportFlow({
 
       if (saved.length > 0) onImported?.()
       router.refresh()
-      setPhase({ kind: 'done', saved, failedPhotos, coverSet, error: saveError })
+      setPhase({ kind: 'done', saved, failedPhotos, coverSet, error: saveError, kept })
     })
+  }
+
+  function renderRow(r: ImportRow) {
+    const id = `${ids}-row-${r.key}`
+    return (
+      <li
+        key={r.key}
+        className={cn(
+          'rounded-lg border px-3 py-2.5',
+          ticked.has(r.key) && !r.locked ? 'border-brand-black' : 'border-charcoal/12'
+        )}
+      >
+        <div className="flex items-start gap-3">
+          <input
+            id={id}
+            type="checkbox"
+            checked={ticked.has(r.key) && !r.locked}
+            disabled={r.locked !== null || pending}
+            onChange={(e) => toggle(r.key, e.target.checked)}
+            aria-describedby={`${id}-now`}
+            className="mt-1 size-4 shrink-0 accent-brand-black"
+          />
+          <div className="min-w-0 flex-1">
+            <label htmlFor={id} className="block font-subhead text-sm font-semibold text-brand-black">
+              {r.label}
+            </label>
+            {r.key === 'name' && r.options ? (
+              <NamePicker
+                idBase={id}
+                options={r.options}
+                value={r.found}
+                disabled={pending}
+                onChange={(value) => {
+                  setNameChoice(value)
+                  toggle('name', value.trim() !== '')
+                }}
+              />
+            ) : r.key === 'about' && draft.kind === 'ready' ? (
+              <>
+                <p className="mt-0.5 flex items-center gap-1 font-body text-xs font-semibold text-charcoal">
+                  <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
+                  {draft.sample ? 'Sample written from your site' : 'Written from your site'}. Change
+                  anything you like.
+                </p>
+                <textarea
+                  aria-label="About, written from your site"
+                  value={draft.text}
+                  rows={8}
+                  disabled={pending}
+                  onChange={(e) => setDraft({ ...draft, text: e.target.value })}
+                  className="mt-1 w-full rounded-lg border border-charcoal/20 bg-white px-3 py-2 font-body text-sm leading-relaxed text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+                />
+              </>
+            ) : (
+              <p className="mt-0.5 line-clamp-4 whitespace-pre-line break-words font-body text-sm text-brand-black">
+                {r.found}
+              </p>
+            )}
+            <p id={`${id}-now`} className="mt-1 line-clamp-3 break-words font-body text-xs text-charcoal-soft">
+              {r.locked
+                ? keeps
+                  ? `${r.locked} We’ll keep it for after you upgrade.`
+                  : r.locked
+                : r.current
+                  ? `Now: ${r.current}`
+                  : nowLine(r)}
+            </p>
+            {r.note && (
+              <p className="mt-0.5 font-body text-xs text-charcoal-soft">
+                {r.note}
+                {keeps && r.full ? ' We’ll keep the whole one for after you upgrade.' : ''}
+              </p>
+            )}
+            {r.key === 'about' && canWrite && (
+              <AboutWriter help={help} draft={draft} disabled={pending} onWrite={writeAbout} />
+            )}
+          </div>
+          {r.imageUrl && (
+            <div className="size-14 shrink-0 overflow-hidden rounded-md border border-charcoal/10 bg-white">
+              {/* The owner's own logo, shown before anything is saved. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={r.imageUrl}
+                alt=""
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                onError={() => {
+                  const broke = r.imageUrl as string
+                  setBroken((cur) => new Set(cur).add(broke))
+                  toggle(r.key, false)
+                }}
+                className="h-full w-full object-contain p-1"
+              />
+            </div>
+          )}
+        </div>
+      </li>
+    )
   }
 
   return (
@@ -428,6 +691,11 @@ function ImportFlow({
         <SheetDescription className="font-body text-sm text-charcoal-soft">
           Tick what to bring in. Anything your page already has starts unticked.
         </SheetDescription>
+        {meter && meter.after > meter.before && (
+          <p className="mt-2 font-subhead text-sm font-bold text-brand-black" aria-live="polite">
+            Takes Your Page from {meter.before}% to {meter.after}%
+          </p>
+        )}
       </SheetHeader>
 
       <div className="flex flex-col gap-6 px-6 py-5">
@@ -441,74 +709,7 @@ function ImportFlow({
           <fieldset className="min-w-0">
             <legend className="font-subhead text-sm font-bold text-brand-black">Details</legend>
             <ul className="mt-2 flex flex-col gap-2">
-              {rows.map((r) => {
-                const id = `${ids}-row-${r.key}`
-                return (
-                  <li
-                    key={r.key}
-                    className={cn(
-                      'rounded-lg border px-3 py-2.5',
-                      ticked.has(r.key) && !r.locked ? 'border-brand-black' : 'border-charcoal/12'
-                    )}
-                  >
-                    <div className="flex items-start gap-3">
-                      <input
-                        id={id}
-                        type="checkbox"
-                        checked={ticked.has(r.key) && !r.locked}
-                        disabled={r.locked !== null || pending}
-                        onChange={(e) => toggle(r.key, e.target.checked)}
-                        aria-describedby={`${id}-now`}
-                        className="mt-1 size-4 shrink-0 accent-brand-black"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <label htmlFor={id} className="block font-subhead text-sm font-semibold text-brand-black">
-                          {r.label}
-                        </label>
-                        {r.key === 'name' && r.options ? (
-                          <NamePicker
-                            idBase={id}
-                            options={r.options}
-                            value={r.found}
-                            disabled={pending}
-                            onChange={(value) => {
-                              setNameChoice(value)
-                              toggle('name', value.trim() !== '')
-                            }}
-                          />
-                        ) : r.key === 'about' && draft.kind === 'ready' ? (
-                          <>
-                            <p className="mt-0.5 flex items-center gap-1 font-body text-xs font-semibold text-charcoal">
-                              <Sparkles className="size-3.5 shrink-0" aria-hidden="true" />
-                              {draft.sample ? 'Sample written from your site' : 'Written from your site'}. Change
-                              anything you like.
-                            </p>
-                            <textarea
-                              aria-label="About, written from your site"
-                              value={draft.text}
-                              rows={8}
-                              disabled={pending}
-                              onChange={(e) => setDraft({ ...draft, text: e.target.value })}
-                              className="mt-1 w-full rounded-lg border border-charcoal/20 bg-white px-3 py-2 font-body text-sm leading-relaxed text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
-                            />
-                          </>
-                        ) : (
-                          <p className="mt-0.5 line-clamp-4 whitespace-pre-line break-words font-body text-sm text-brand-black">
-                            {r.found}
-                          </p>
-                        )}
-                        <p id={`${id}-now`} className="mt-1 line-clamp-3 break-words font-body text-xs text-charcoal-soft">
-                          {r.locked ?? (r.current ? `Now: ${r.current}` : 'Empty on your page now')}
-                        </p>
-                        {r.note && <p className="mt-0.5 font-body text-xs text-charcoal-soft">{r.note}</p>}
-                        {r.key === 'about' && canWrite && (
-                          <AboutWriter help={help} draft={draft} disabled={pending} onWrite={writeAbout} />
-                        )}
-                      </div>
-                    </div>
-                  </li>
-                )
-              })}
+              {detailRows.map(renderRow)}
               {canWrite && !rows.some((r) => r.key === 'about') && (help || aboutLocked) && (
                 <li className="rounded-lg border border-dashed border-charcoal/20 px-3 py-2.5">
                   <p className="font-subhead text-sm font-semibold text-brand-black">About</p>
@@ -529,14 +730,39 @@ function ImportFlow({
           </fieldset>
         )}
 
+        {serviceRows.length > 0 && (
+          <fieldset className="min-w-0">
+            <legend className="font-subhead text-sm font-bold text-brand-black">Services</legend>
+            <p className="mt-1 font-body text-xs text-charcoal-soft">Each one is added to your services.</p>
+            <ul className="mt-2 flex flex-col gap-2">{serviceRows.map(renderRow)}</ul>
+          </fieldset>
+        )}
+
+        {faqRows.length > 0 && (
+          <fieldset className="min-w-0">
+            <legend className="font-subhead text-sm font-bold text-brand-black">Questions</legend>
+            <p className="mt-1 font-body text-xs text-charcoal-soft">Each one is added to your questions and answers.</p>
+            <ul className="mt-2 flex flex-col gap-2">{faqRows.map(renderRow)}</ul>
+            {options.faqNone && (
+              <div className="mt-2">
+                <PlanLimitNote upgradeTo="Starter">Questions and answers come with Starter.</PlanLimitNote>
+              </div>
+            )}
+          </fieldset>
+        )}
+
         {choices.length > 0 && (
           <fieldset className="min-w-0">
             <legend className="font-subhead text-sm font-bold text-brand-black">Photos from Your Site</legend>
             <p id={`${ids}-photo-hint`} className="mt-1 font-body text-xs text-charcoal-soft">
               {photoRoom === 0
-                ? 'Your plan’s photos are full.'
+                ? photosKept
+                  ? 'Your plan’s photos are full. We’ll keep these for after you upgrade.'
+                  : 'Your plan’s photos are full.'
                 : roomShort
-                  ? `Your plan has room for ${photoRoom} more. Pick the ones you want most; the rest stay off your page.`
+                  ? photosKept
+                    ? `Your plan has room for ${photoRoom} more. Pick the ones you want most; we’ll keep the rest for after you upgrade.`
+                    : `Your plan has room for ${photoRoom} more. Pick the ones you want most; the rest stay off your page.`
                   : 'Pick the ones you want. They’re added to your photos.'}
             </p>
             <p className="mt-1 font-subhead text-xs font-semibold text-brand-black" aria-live="polite">
@@ -579,7 +805,7 @@ function ImportFlow({
                     <label
                       htmlFor={id}
                       className={cn(
-                        'flex min-h-10 items-center gap-2 px-2 font-subhead text-xs',
+                        'flex min-h-10 items-center gap-2 px-2 font-subhead text-xs look-new:min-h-11',
                         full ? 'cursor-not-allowed text-charcoal-soft' : 'cursor-pointer text-brand-black'
                       )}
                     >
@@ -646,26 +872,29 @@ function ImportFlow({
               </div>
             )}
 
-            {photos.length > 0 && (
-              <label className="mt-3 flex cursor-pointer items-start gap-2 font-body text-sm text-brand-black">
-                <input
-                  id={`${ids}-rights`}
-                  type="checkbox"
-                  checked={rights}
-                  onChange={(e) => {
-                    setRights(e.target.checked)
-                    setError(null)
-                  }}
-                  className="mt-0.5 size-4 shrink-0 accent-brand-black"
-                />
-                I own these photos or have permission to use them.
-              </label>
-            )}
           </fieldset>
         )}
 
+        {needsRights && (
+          <label className="flex cursor-pointer items-start gap-2 font-body text-sm text-brand-black">
+            <input
+              id={`${ids}-rights`}
+              type="checkbox"
+              checked={rights}
+              onChange={(e) => {
+                setRights(e.target.checked)
+                setError(null)
+              }}
+              className="mt-0.5 size-4 shrink-0 accent-brand-black"
+            />
+            {photos.length === 0
+              ? 'I own this logo or have permission to use it.'
+              : 'I own these photos or have permission to use them.'}
+          </label>
+        )}
+
         {atRisk.length > 0 && save && (
-          <div className="flex gap-2 rounded-lg border border-amber-gold/40 bg-amber-gold/10 px-3 py-2.5">
+          <div className="flex gap-2 rounded-lg border border-amber-gold/40 bg-amber-gold/10 px-3 py-2.5 look-new:bg-[#ECEBEF] look-new:border-[#85838A]">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber" aria-hidden="true" />
             <div className="min-w-0">
               <p className="font-body text-sm text-brand-black">
@@ -841,7 +1070,7 @@ function AboutWriter({
       <div>
         <button
           type="button"
-          className={cn(SECONDARY, 'h-9 px-3 text-xs')}
+          className={cn(SECONDARY, 'h-9 px-3 text-xs look-new:h-11')}
           disabled={disabled || out || draft.kind === 'loading'}
           onClick={onWrite}
         >
@@ -880,4 +1109,21 @@ function ErrorLine({ id, error }: { id: string; error: string | null }) {
       )}
     </div>
   )
+}
+
+/** The line under a row when the page has nothing there yet. */
+function nowLine(r: ImportRow): string {
+  if (r.kind === 'service') return 'Adds to your services'
+  if (r.kind === 'faq') return 'Adds to your questions'
+  if (r.kind === 'logo') return 'No logo on your page now'
+  if (r.kind === 'category') return 'No category on your page now'
+  return 'Empty on your page now'
+}
+
+/** One row's fields as the form its card's action reads (ticket 398). */
+function formOf(listingId: string, r: ImportRow): FormData {
+  const fd = new FormData()
+  fd.set('listing_id', listingId)
+  for (const [k, v] of r.pairs) fd.set(k, v)
+  return fd
 }

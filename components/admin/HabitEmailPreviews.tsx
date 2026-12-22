@@ -6,8 +6,10 @@ import {
   BusinessRepliedEmail,
   NewMatchEmail,
   NewPostEmail,
+  DayPlanEmail,
   ReorderEmail,
   backInStockSubject,
+  dayPlanSubject,
   businessRepliedSubject,
   newMatchSubject,
   newPostSubject,
@@ -21,6 +23,8 @@ import {
   ownerWeeklySubject,
 } from '@/lib/email/templates/habit-weekly'
 import { PREF_COPY, type NotifyPref } from '@/lib/notify/kinds'
+import { FOCUS_RING } from '@/components/account/refresh/look'
+import { PANEL } from '@/components/admin/adminClasses'
 
 // Tickets 365, 378 and 384: the habit emails with sample words, for the founder's GATE-COMMS
 // copy OK before FEATURE_HABITS goes on. Nothing is sent here. The footer
@@ -90,6 +94,43 @@ export const HABIT_PREVIEWS: { key: string; subject: string; email: ReactElement
         businessName="Sweet Auburn Bakery"
         buttonUrl={`${SITE}/account/messages`}
         footer={footer('business_replied')}
+      />
+    ),
+  },
+  {
+    key: 'day-plan',
+    subject: dayPlanSubject('Sat, Dec 26', 'Morning Ritual Coffee', 3),
+    email: (
+      <DayPlanEmail
+        day="Sat, Dec 26"
+        items={[
+          { type: 'stop', time: '10:00 AM', purpose: 'Coffee', name: 'Morning Ritual Coffee', where: '412 Auburn Ave', travel: null, hours: 'Open 7 AM to 3 PM' },
+          {
+            type: 'stop',
+            time: '11:05 AM',
+            purpose: 'A Class',
+            name: 'Kiln & Clay Studio',
+            where: '88 Foundry St',
+            travel: 'Leave by 10:50 AM · About 15 min drive · 4.1 mi',
+            hours: 'Open 10 AM to 4 PM',
+          },
+          { type: 'busy', time: '1:00 PM to 3:00 PM' },
+          {
+            type: 'stop',
+            time: '3:30 PM',
+            purpose: 'Shopping',
+            name: 'Honeycomb Row Market',
+            where: 'In Person · 15 Market Row',
+            travel: 'Leave by 3:15 PM · About 15 min drive · 2.3 mi',
+            hours: 'Hours Not Listed · Check Before You Go',
+          },
+        ]}
+        planUrl={`${SITE}/account/plan?date=2026-12-26`}
+        routes={[
+          { label: 'Route Before Busy', url: 'https://www.google.com/maps/dir/?api=1' },
+          { label: 'Route After Busy', url: 'https://www.google.com/maps/dir/?api=1' },
+        ]}
+        footer={footer('day_plan')}
       />
     ),
   },
@@ -198,20 +239,31 @@ export const HABIT_PREVIEWS: { key: string; subject: string; email: ReactElement
 ]
 
 export async function HabitEmailPreviews() {
-  const rendered = await Promise.all(HABIT_PREVIEWS.map(async (p) => ({ ...p, html: await render(p.email) })))
+  const rendered = await Promise.all(
+    HABIT_PREVIEWS.map(async (p) => ({ ...p, html: await render(p.email) }))
+  )
   return (
     <section className="space-y-3" data-habit-email-previews="">
       <div>
-        <h2 className="font-headline text-xl text-brand-black">Habit Emails</h2>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-          The emails members turn on in Notifications: a reorder reminder, back in stock, new on a list, a new post
-          from a business they saved, A Business Replied, the Thursday Weekly Edit and the owner weekly note. Each
-          needs your copy OK before FEATURE_HABITS goes on. Sample words, nothing is sent.
+        <h2 className="font-headline text-xl text-brand-black look-new:text-[20px] look-new:font-medium look-new:leading-[1.25] look-new:text-ink">
+          Habit Emails
+        </h2>
+        <p className="font-subhead text-sm text-charcoal-soft mt-0.5 look-new:text-base look-new:text-charcoal">
+          The emails members turn on in Notifications: a reorder reminder, back in stock, new on a
+          list, a new post from a business they saved, A Business Replied, the Thursday Weekly Edit
+          and the owner weekly note. Each needs your copy OK before FEATURE_HABITS goes on. Sample
+          words, nothing is sent.
         </p>
       </div>
       {rendered.map((p) => (
-        <details key={p.key} className="rounded-xl border border-charcoal/10 bg-white" data-habit-email={p.key}>
-          <summary className="cursor-pointer px-4 py-3 font-subhead text-sm font-semibold text-brand-black">
+        <details
+          key={p.key}
+          className={`${PANEL} look-new:overflow-hidden`}
+          data-habit-email={p.key}
+        >
+          <summary
+            className={`cursor-pointer px-4 py-3 font-subhead text-sm font-semibold text-brand-black look-new:min-h-11 look-new:text-base look-new:text-ink ${FOCUS_RING}`}
+          >
             {p.subject}
           </summary>
           <iframe

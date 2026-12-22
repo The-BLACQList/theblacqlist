@@ -3,6 +3,7 @@ import { WEEK_DAYS, type WeekDay } from '@/lib/listings/hours'
 import { MAX_PHOTO_CANDIDATES } from '@/lib/import/limits'
 import type { DayHours, SocialLinks, WeeklyHours } from '@/types'
 import { pickBannerPhoto } from '@/lib/media/banner'
+import type { FoundProduct } from '@/lib/import/products'
 
 // =============================================================================
 // Reading an owner's public page into draft fields (ticket 127)
@@ -75,6 +76,13 @@ export interface SiteFindings {
    * menus, headers, footers or forms. For drafting an About; never saved as is.
    */
   siteText: string | null
+  /**
+   * Ticket 402: the business's schema.org type (CafeOrCoffeeShop, Bakery…),
+   * for its category. Null when the page tagged none.
+   */
+  schemaType?: string | null
+  /** Ticket 402: what a store sells (Shopify's public list), for its category. */
+  products?: FoundProduct[]
 }
 
 export { MAX_PHOTO_CANDIDATES }
@@ -894,6 +902,7 @@ export function readSite(html: string, pageUrl: string): SiteFindings {
     suggestedLogo,
     suggestedCover,
     siteText,
+    schemaType: ld ? (typesOf(ld).find((t) => t !== 'Organization' && t !== 'Corporation') ?? null) : null,
   }
 }
 

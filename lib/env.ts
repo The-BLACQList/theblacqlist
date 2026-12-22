@@ -66,6 +66,7 @@ export const TESTER_FLYER_CODE = process.env.TESTER_FLYER_CODE ?? ''
 export type FeatureFlag =
   | 'accountForYou'
   | 'accountHome'
+  | 'accountRefresh'
   | 'aiAssistant'
   | 'aiBeta'
   | 'aiGuide'
@@ -75,9 +76,11 @@ export type FeatureFlag =
   | 'collectiveOpen'
   | 'coupons'
   | 'earnedFeatured'
+  | 'editSectionTiles'
   | 'fillFromSite'
   | 'habits'
   | 'happeningNow'
+  | 'importFullFill'
   | 'jobsOpen'
   | 'listingChapters'
   | 'marketplaceOpen'
@@ -89,8 +92,11 @@ export type FeatureFlag =
   | 'paidPostings'
   | 'postingSubmissions'
   | 'receiptRead'
+  | 'planAi'
   | 'semanticSearch'
   | 'sellerSetup'
+  | 'signedInRefresh'
+  | 'discoverRefresh'
   | 'siteImport'
   | 'siteTour'
   | 'testerTour'
@@ -158,6 +164,27 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // Production. No email, no model: the default (on in Preview, off in
   // Production until the founder says yes).
   accountForYou: 'FEATURE_ACCOUNT_FOR_YOU',
+  // My Account round 3 (tickets 408 on, account-refresh plan 2026-12-19): C's
+  // content for members, Blend 1 for owners and sellers, habits G0 G1 O1 O2.
+  // Off, members keep the For You page and owners keep today's page. Its own
+  // switch because accountForYou is already on in Production. No email, no
+  // model: the default (on in Preview, off in Production until the founder
+  // says yes).
+  accountRefresh: 'FEATURE_ACCOUNT_REFRESH',
+  // Signed-In Refresh (tickets 417 on, signed-in-refresh plan 2026-12-20): M1
+  // Quiet Header for members and owners, C Ops Calm for admin, the cool ground
+  // everywhere. SignedInFrame and the admin layout set data-look="new" from
+  // it, and the kit's look-new: classes carry the new look. Off, every
+  // signed-in and admin page keeps today's look. No email, no model: the
+  // default (on in Preview, off in Production until the founder says yes).
+  signedInRefresh: 'FEATURE_SIGNED_IN_REFRESH',
+  // Discover and Map Refresh (tickets 434–440, discover-map-refresh plan
+  // 2026-12-22): the compact Discover row, the Blend 1 cards and the quieter
+  // map. Server pages read it and pass `refresh` down; the map root carries
+  // data-discover="new" for its CSS-only rules. Off, every page renders
+  // today's HTML. No email, no model: the default (on in Preview, off in
+  // Production until the founder says yes).
+  discoverRefresh: 'FEATURE_DISCOVER_REFRESH',
   // The habit features (ticket 361 on, Shop launch plan 2026-12-15): the
   // Notifications page, the opt-in cards, and every habit email and alert
   // (Weekly Edit, owner weekly note, saved-list alerts, A Business Replied,
@@ -272,6 +299,17 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // email's link) opens the import sheet either way. Default: on in preview,
   // off in production until the founder says yes.
   fillFromSite: 'FEATURE_FILL_FROM_SITE',
+  // Gates the full-fill import (tickets 396–399): reading up to four more
+  // pages on the owner's site, the AI fill pass, the new review rows, and
+  // keeping over-plan finds for after an upgrade. Off, the import reads only
+  // the pasted page, as before. Default: on in preview, off in production
+  // until the founder says yes.
+  importFullFill: 'FEATURE_IMPORT_FULL_FILL',
+  // Gates the edit page's section tiles (ticket 395, founder pick B,
+  // 2026-12-18): one tile per section with its status and a peek, one section
+  // at a time, and Next Up. Off, the edit page keeps its tab row. Default: on
+  // in preview, off in production until the founder says yes.
+  editSectionTiles: 'FEATURE_EDIT_SECTION_TILES',
   // Gates the first-visit site tour (ticket 280): the welcome, the steps, the
   // Take the Tour links and the date on the account. Off, nothing mounts.
   // Closed by default on EVERY deployment (see CLOSED_BY_DEFAULT): it opens on
@@ -289,6 +327,13 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // the flag off. Evidence rows and any granted trials remain — trials are real
   // Stripe subscriptions and must be cancelled deliberately, not by flag.
   testerTour: 'FEATURE_TESTER_TOUR',
+  // Gates Tell Us Your Day on Plan Your Day (ticket 414, founder 12-20): a
+  // box where a member says what they want from their day and a model picks
+  // stops from places near them; our own code builds the times and writes
+  // every word shown. Off, the box is not shown and the action refuses.
+  // Closed by default on EVERY deployment (see CLOSED_BY_DEFAULT), because it
+  // sends member words to a model.
+  planAi: 'FEATURE_PLAN_AI',
 }
 
 // Flags that default to off on EVERY deployment, not just production. The
@@ -313,6 +358,7 @@ const CLOSED_BY_DEFAULT: ReadonlySet<FeatureFlag> = new Set<FeatureFlag>([
   'ownerCue',
   'ownerReceiptReview',
   'receiptRead',
+  'planAi',
   'semanticSearch',
   'sellerSetup',
   'siteTour',

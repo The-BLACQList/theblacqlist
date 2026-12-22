@@ -20,9 +20,7 @@ import {
   PhotoField,
   StatusSelect,
   buttonCls,
-  inputCls,
   sendJson,
-  textareaCls,
 } from './fields'
 
 export type DirectoryProductValues = {
@@ -47,6 +45,17 @@ export const EMPTY_DIRECTORY_PRODUCT: DirectoryProductValues = {
   price_high: '',
   size_text: '',
   status: 'draft',
+}
+
+const CONTROL: Record<string, string> = {
+  name: 'dp-name',
+  department: 'dp-department',
+  product_type: 'dp-type',
+  price_low_cents: 'dp-low',
+  price_high_cents: 'dp-high',
+  size_text: 'dp-size',
+  description: 'dp-description',
+  status: 'dp-status',
 }
 
 export function DirectoryProductForm({
@@ -75,7 +84,8 @@ export function DirectoryProductForm({
     const high = dollarsToCents(v.price_high || v.price_low)
     const local: Record<string, string> = {}
     if (!Number.isFinite(low)) local.price_low_cents = 'Enter a price like 4.99.'
-    if (!Number.isFinite(high)) local.price_high_cents = 'Enter a price like 6.99.'
+    // Empty is fine: one price. Only a price that was typed can be wrong.
+    if (v.price_high && !Number.isFinite(high)) local.price_high_cents = 'Enter a price like 6.99.'
     if (Object.keys(local).length) {
       setErrors(local)
       setError('Please fix the errors below.')
@@ -117,80 +127,110 @@ export function DirectoryProductForm({
 
   return (
     <form onSubmit={submit} className="space-y-5" noValidate>
-      <FormError message={error} />
+      <FormError message={error} errors={errors} fields={CONTROL} />
 
       <Field id="dp-name" label="Product Name" error={errors.name}>
-        <input id="dp-name" className={inputCls} value={v.name} onChange={(e) => set('name', e.target.value)} />
+        {(p) => <input {...p} value={v.name} onChange={(e) => set('name', e.target.value)} />}
       </Field>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2 look-new:gap-5">
         <Field id="dp-department" label="Department" error={errors.department}>
-          <select
-            id="dp-department"
-            className={inputCls}
-            value={v.department}
-            onChange={(e) => setV((prev) => ({ ...prev, department: e.target.value, product_type: '' }))}
-          >
-            <option value="">Choose…</option>
-            {PRODUCT_DEPARTMENTS.map((d) => (
-              <option key={d} value={d}>
-                {DEPARTMENT_LABELS[d]}
-              </option>
-            ))}
-          </select>
+          {(p) => (
+            <select
+              {...p}
+              value={v.department}
+              onChange={(e) =>
+                setV((prev) => ({ ...prev, department: e.target.value, product_type: '' }))
+              }
+            >
+              <option value="">Choose…</option>
+              {PRODUCT_DEPARTMENTS.map((d) => (
+                <option key={d} value={d}>
+                  {DEPARTMENT_LABELS[d]}
+                </option>
+              ))}
+            </select>
+          )}
         </Field>
-        <Field id="dp-type" label="Type" error={errors.product_type}>
-          <select
-            id="dp-type"
-            className={inputCls}
-            value={v.product_type}
-            disabled={types.length === 0}
-            onChange={(e) => set('product_type', e.target.value)}
-          >
-            <option value="">{types.length ? 'Choose…' : 'Pick a department first'}</option>
-            {types.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </select>
-        </Field>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-3">
-        <Field id="dp-low" label="Lowest Price ($)" error={errors.price_low_cents}>
-          <input
-            id="dp-low"
-            inputMode="decimal"
-            className={inputCls}
-            placeholder="4.99"
-            value={v.price_low}
-            onChange={(e) => set('price_low', e.target.value)}
-          />
-        </Field>
-        <Field id="dp-high" label="Highest Price ($)" hint="Leave empty for one price." error={errors.price_high_cents}>
-          <input
-            id="dp-high"
-            inputMode="decimal"
-            className={inputCls}
-            placeholder="6.99"
-            value={v.price_high}
-            onChange={(e) => set('price_high', e.target.value)}
-          />
-        </Field>
-        <Field id="dp-size" label="Size" hint="For example: 5 oz." error={errors.size_text}>
-          <input id="dp-size" className={inputCls} value={v.size_text} onChange={(e) => set('size_text', e.target.value)} />
+        <Field id="dp-type" label="Type" error={errors.product_type} optional>
+          {(p) => (
+            <select
+              {...p}
+              value={v.product_type}
+              disabled={types.length === 0}
+              onChange={(e) => set('product_type', e.target.value)}
+            >
+              <option value="">{types.length ? 'Choose…' : 'Pick a department first'}</option>
+              {types.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          )}
         </Field>
       </div>
 
-      <Field id="dp-description" label="Description" error={errors.description}>
-        <textarea
-          id="dp-description"
-          rows={3}
-          className={textareaCls}
-          value={v.description}
-          onChange={(e) => set('description', e.target.value)}
-        />
+      <div className="grid gap-3 sm:grid-cols-3 look-new:gap-5 look-new:sm:items-end">
+        <Field
+          id="dp-low"
+          label="Lowest Price ($)"
+          error={errors.price_low_cents}
+          example="4.99"
+          newLabel="Lowest Price"
+          newHint="In dollars, such as 4.99."
+        >
+          {(p) => (
+            <input
+              {...p}
+              inputMode="decimal"
+              value={v.price_low}
+              onChange={(e) => set('price_low', e.target.value)}
+            />
+          )}
+        </Field>
+        <Field
+          id="dp-high"
+          label="Highest Price ($)"
+          hint="Leave empty for one price."
+          error={errors.price_high_cents}
+          example="6.99"
+          newLabel="Highest Price"
+          newHint="In dollars. Leave empty for one price."
+          optional
+        >
+          {(p) => (
+            <input
+              {...p}
+              inputMode="decimal"
+              value={v.price_high}
+              onChange={(e) => set('price_high', e.target.value)}
+            />
+          )}
+        </Field>
+        <Field
+          id="dp-size"
+          label="Size"
+          hint="For example: 5 oz."
+          error={errors.size_text}
+          newHint="Such as 5 oz."
+          optional
+        >
+          {(p) => (
+            <input {...p} value={v.size_text} onChange={(e) => set('size_text', e.target.value)} />
+          )}
+        </Field>
+      </div>
+
+      <Field id="dp-description" label="Description" error={errors.description} multiline optional>
+        {(p) => (
+          <textarea
+            {...p}
+            rows={3}
+            value={v.description}
+            onChange={(e) => set('description', e.target.value)}
+          />
+        )}
       </Field>
 
       <PhotoField
@@ -201,8 +241,13 @@ export function DirectoryProductForm({
         onChange={(p) => set('image_path', p)}
       />
 
-      <Field id="dp-status" label="Status" hint="Listed products show only while the brand is Listed." error={errors.status}>
-        <StatusSelect id="dp-status" value={v.status} onChange={(s) => set('status', s)} />
+      <Field
+        id="dp-status"
+        label="Status"
+        hint="Listed products show only while the brand is Listed."
+        error={errors.status}
+      >
+        {(p) => <StatusSelect control={p} value={v.status} onChange={(s) => set('status', s)} />}
       </Field>
 
       <button type="submit" disabled={busy} className={buttonCls}>

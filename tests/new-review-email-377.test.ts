@@ -108,6 +108,8 @@ async function sentHtml(): Promise<string> {
 }
 
 beforeEach(() => {
+  // Today's look sends at once; the new one waits for Undo (see 428).
+  vi.stubEnv('FEATURE_SIGNED_IN_REFRESH', 'false')
   vi.clearAllMocks()
   h.state.review = reviewRow()
   h.state.profile = { display_name: 'Jasmine Reed' }

@@ -1,6 +1,8 @@
 import type { ReactElement } from 'react'
 import { render } from '@react-email/components'
 
+import { FOCUS_RING } from '@/components/account/refresh/look'
+import { PANEL } from '@/components/admin/adminClasses'
 import {
   INFORM_PAUSED_SUBJECT,
   INFORM_REQUIRED_SUBJECT,
@@ -384,15 +386,24 @@ export async function ShopSellerEmailPreviews() {
   return (
     <section className="space-y-3" data-shop-email-previews="">
       <div>
-        <h2 className="font-headline text-xl text-brand-black">Shop Seller Emails</h2>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-          What a seller gets after a review, a strike, a Proof Photo request, a payout change, an INFORM notice, a new order, the ship-by clock or a cancel. The order emails come last, with the shopper&apos;s emails among them.
-          Sample words, nothing is sent.
+        <h2 className="font-headline text-xl text-brand-black look-new:text-[20px] look-new:font-medium look-new:leading-[1.25] look-new:text-ink">
+          Shop Seller Emails
+        </h2>
+        <p className="font-subhead text-sm text-charcoal-soft mt-0.5 look-new:text-base look-new:text-charcoal">
+          What a seller gets after a review, a strike, a Proof Photo request, a payout change, an
+          INFORM notice, a new order, the ship-by clock or a cancel. The order emails come last,
+          with the shopper&apos;s emails among them. Sample words, nothing is sent.
         </p>
       </div>
       {rendered.map((p) => (
-        <details key={p.key} className="rounded-xl border border-charcoal/10 bg-white" data-shop-email={p.key}>
-          <summary className="cursor-pointer px-4 py-3 font-subhead text-sm font-semibold text-brand-black">
+        <details
+          key={p.key}
+          className={`${PANEL} look-new:overflow-hidden`}
+          data-shop-email={p.key}
+        >
+          <summary
+            className={`cursor-pointer px-4 py-3 font-subhead text-sm font-semibold text-brand-black look-new:min-h-11 look-new:text-base look-new:text-ink ${FOCUS_RING}`}
+          >
             {p.subject}
           </summary>
           <iframe

@@ -8,8 +8,9 @@ import { getRequestUser } from '@/lib/supabase/requestUser'
 import { formatDollarsExact } from '@/lib/spend/personal-spend'
 import { receiptBusinessName } from '@/lib/spend/receipt-emails'
 import { countedScreen, isReceiptId, joinedMap } from '@/lib/spend/counted-receipt'
-import { getAppUrl } from '@/lib/env'
+import { getAppUrl, isFeatureEnabled } from '@/lib/env'
 import { CountedShare } from '@/components/spend/CountedShare'
+import { ReceiptCountedView, ReceiptLoadFailedView } from '@/components/signed-in/member/ReceiptSubpages'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { supportShareHref } from '@/lib/share/supportCard'
 import { CONNECTION_LABEL, yourLineHref } from '@/lib/spend/your-line'
@@ -79,6 +80,8 @@ export default async function CountedReceiptPage({ params }: { params: Promise<{
   if (screen === 'not_found') notFound()
   if (screen === 'redirect') redirect('/account/receipts')
   if (screen === 'error' || !receipt) {
+    // Ticket 419: the light subpage look, only while the refresh flag is on.
+    if (isFeatureEnabled('signedInRefresh')) return <ReceiptLoadFailedView />
     return (
       <main>
         <div className="max-w-[560px] mx-auto">
@@ -109,6 +112,41 @@ export default async function CountedReceiptPage({ params }: { params: Promise<{
     receipt.listing_id === null
       ? "This business isn't on the list yet, so it counts in your total but not on the map."
       : 'You kept this receipt out of the community totals, so it counts in your total but not on the map.'
+
+  // Ticket 419: the light subpage look, only while the refresh flag is on.
+  if (isFeatureEnabled('signedInRefresh')) {
+    return (
+      <ReceiptCountedView
+        amountCents={receipt.amount_cents}
+        businessName={businessName}
+        listed={receipt.listing_id !== null}
+        category={category}
+        onMap={onMap}
+        offMapReason={offMapReason}
+        lineHref={yourLineHref(receipt.listing_id)}
+        shareHref={receipt.listing_id !== null ? supportShareHref(receipt.id) : null}
+        share={
+          onMap ? (
+            <CountedShare
+              origin={getAppUrl()}
+              businessName={businessName}
+              businessPath={
+                receipt.listings
+                  ? buildEntityUrl(
+                      receipt.listings.entity_type,
+                      receipt.listings.cities?.slug,
+                      receipt.listings.slug
+                    )
+                  : null
+              }
+              businessNameOptIn={receipt.listings?.collective_name_opt_in === true}
+              amountCents={receipt.amount_cents}
+            />
+          ) : undefined
+        }
+      />
+    )
+  }
 
   return (
     <main>

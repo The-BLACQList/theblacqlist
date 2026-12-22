@@ -7,15 +7,15 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 
+import { MK_BODY, MK_CARD_TITLE } from '@/components/admin/marketplace/look'
+
 import {
   Field,
   FormError,
   PhotoField,
   StatusSelect,
   buttonCls,
-  inputCls,
   sendJson,
-  textareaCls,
 } from './fields'
 
 export type BrandFormValues = {
@@ -40,6 +40,17 @@ export const EMPTY_BRAND: BrandFormValues = {
   source_url: '',
   source_note: '',
   status: 'draft',
+}
+
+const CONTROL: Record<string, string> = {
+  name: 'brand-name',
+  website_url: 'brand-website',
+  city: 'brand-city',
+  state: 'brand-state',
+  description: 'brand-description',
+  source_url: 'brand-source-url',
+  source_note: 'brand-source-note',
+  status: 'brand-status',
 }
 
 export function BrandForm({ brandId, initial }: { brandId?: string; initial: BrandFormValues }) {
@@ -84,72 +95,116 @@ export function BrandForm({ brandId, initial }: { brandId?: string; initial: Bra
 
   return (
     <form onSubmit={submit} className="space-y-5" noValidate>
-      <FormError message={error} />
+      <FormError message={error} errors={errors} fields={CONTROL} />
 
       <Field id="brand-name" label="Brand Name" error={errors.name}>
-        <input id="brand-name" className={inputCls} value={v.name} onChange={(e) => set('name', e.target.value)} />
+        {(p) => <input {...p} value={v.name} onChange={(e) => set('name', e.target.value)} />}
       </Field>
 
-      <Field id="brand-website" label="Website" error={errors.website_url}>
-        <input
-          id="brand-website"
-          type="url"
-          className={inputCls}
-          placeholder="https://"
-          value={v.website_url}
-          onChange={(e) => set('website_url', e.target.value)}
-        />
+      <Field
+        id="brand-website"
+        label="Website"
+        error={errors.website_url}
+        example="https://"
+        newHint="It starts with https."
+        optional
+      >
+        {(p) => (
+          <input
+            {...p}
+            type="url"
+            value={v.website_url}
+            onChange={(e) => set('website_url', e.target.value)}
+          />
+        )}
       </Field>
 
-      <div className="grid grid-cols-[1fr_120px] gap-3">
-        <Field id="brand-city" label="City" error={errors.city}>
-          <input id="brand-city" className={inputCls} value={v.city} onChange={(e) => set('city', e.target.value)} />
+      <div className="grid grid-cols-[1fr_120px] gap-3 look-new:grid-cols-1 look-new:gap-5 look-new:sm:grid-cols-2">
+        <Field id="brand-city" label="City" error={errors.city} optional>
+          {(p) => <input {...p} value={v.city} onChange={(e) => set('city', e.target.value)} />}
         </Field>
-        <Field id="brand-state" label="State" error={errors.state}>
-          <input id="brand-state" className={inputCls} value={v.state} onChange={(e) => set('state', e.target.value)} />
+        <Field id="brand-state" label="State" error={errors.state} optional>
+          {(p) => <input {...p} value={v.state} onChange={(e) => set('state', e.target.value)} />}
         </Field>
       </div>
 
-      <Field id="brand-description" label="About the Brand" error={errors.description}>
-        <textarea
-          id="brand-description"
-          rows={3}
-          className={textareaCls}
-          value={v.description}
-          onChange={(e) => set('description', e.target.value)}
-        />
+      <Field
+        id="brand-description"
+        label="About the Brand"
+        error={errors.description}
+        multiline
+        optional
+      >
+        {(p) => (
+          <textarea
+            {...p}
+            rows={3}
+            value={v.description}
+            onChange={(e) => set('description', e.target.value)}
+          />
+        )}
       </Field>
 
-      <PhotoField id="brand-logo" label="Logo" kind="logo" value={v.logo_path} onChange={(p) => set('logo_path', p)} />
+      <PhotoField
+        id="brand-logo"
+        label="Logo"
+        kind="logo"
+        value={v.logo_path}
+        onChange={(p) => set('logo_path', p)}
+      />
 
-      <fieldset className="space-y-4 rounded-lg border border-charcoal/10 p-4">
-        <legend className="px-1 font-subhead text-sm font-semibold text-brand-black">Source</legend>
-        <p className="font-body text-xs text-charcoal-soft">
-          Where we learned this brand is Black-owned. Both are needed before the brand can be Listed.
+      <fieldset className="space-y-4 rounded-lg border border-charcoal/10 p-4 look-new:min-w-0 look-new:space-y-5 look-new:rounded-xl look-new:border-[#E7E6EB]">
+        <legend
+          className={`px-1 font-subhead text-sm font-semibold text-brand-black ${MK_CARD_TITLE} look-new:mb-0`}
+        >
+          Source
+        </legend>
+        <p className={`font-body text-xs text-charcoal-soft ${MK_BODY}`}>
+          Where we learned this brand is Black-owned. Both are needed before the brand can be
+          Listed.
         </p>
-        <Field id="brand-source-url" label="Source Link" error={errors.source_url}>
-          <input
-            id="brand-source-url"
-            type="url"
-            className={inputCls}
-            placeholder="https://"
-            value={v.source_url}
-            onChange={(e) => set('source_url', e.target.value)}
-          />
+        <Field
+          id="brand-source-url"
+          label="Source Link"
+          error={errors.source_url}
+          example="https://"
+          newHint="It starts with https."
+        >
+          {(p) => (
+            <input
+              {...p}
+              type="url"
+              value={v.source_url}
+              onChange={(e) => set('source_url', e.target.value)}
+            />
+          )}
         </Field>
-        <Field id="brand-source-note" label="Source Note" hint="For example: founder interview, 2024." error={errors.source_note}>
-          <textarea
-            id="brand-source-note"
-            rows={2}
-            className={textareaCls}
-            value={v.source_note}
-            onChange={(e) => set('source_note', e.target.value)}
-          />
+        <Field
+          id="brand-source-note"
+          label="Source Note"
+          hint="For example: founder interview, 2024."
+          error={errors.source_note}
+          multiline
+          newHint="Such as a founder interview, 2024."
+        >
+          {(p) => (
+            <textarea
+              {...p}
+              rows={2}
+              value={v.source_note}
+              onChange={(e) => set('source_note', e.target.value)}
+            />
+          )}
         </Field>
       </fieldset>
 
-      <Field id="brand-status" label="Status" hint="Only Listed brands can be seen on the site." error={errors.status}>
-        <StatusSelect id="brand-status" value={v.status} onChange={(s) => set('status', s)} />
+      <Field
+        id="brand-status"
+        label="Status"
+        hint="Only Listed brands can be seen on the site."
+        error={errors.status}
+      >
+        {(p) => <StatusSelect control={p} value={v.status} onChange={(s) => set('status', s)} />}
       </Field>
 
       <div className="flex items-center gap-3">
@@ -157,7 +212,7 @@ export function BrandForm({ brandId, initial }: { brandId?: string; initial: Bra
           {busy ? 'Saving…' : brandId ? 'Save Brand' : 'Add Brand'}
         </button>
         {saved && (
-          <p role="status" className="font-body text-sm text-charcoal-soft">
+          <p role="status" className={`font-body text-sm text-charcoal-soft ${MK_BODY}`}>
             Saved.
           </p>
         )}

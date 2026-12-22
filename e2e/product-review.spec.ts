@@ -178,7 +178,7 @@ test.describe('product review', () => {
     for (const box of await thumbs.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))) {
       expect(box).toBeLessThanOrEqual(320)
     }
-    await waiting.getByRole('button', { name: 'Approve', exact: true }).click()
+    await waiting.locator('[data-decision="approve"]').click()
     // The answered card leaves the queue; the result shows in the page flash.
     await expect(page.locator('[data-review-flash]')).toContainText('Approved')
     const { data: queueRow } = await svc

@@ -61,6 +61,7 @@ export default async function FinishPage({ params, searchParams }: Props) {
           storageUrl={storageUrl}
           onboardingDrafts={onboardingDrafts}
           fillCard={fillCard}
+          findServices={isFeatureEnabled('importFullFill')}
         />
       </div>
     </main>

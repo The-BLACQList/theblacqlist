@@ -51,7 +51,7 @@ describe('the Visit map stays out of the page bundle until it is near the screen
     expect(src).toContain('new IntersectionObserver(')
     expect(src).toMatch(/rootMargin: NEAR_VIEWPORT/)
     expect(src).toContain('observer.disconnect()')
-    expect(src).toMatch(/near \? <LocationMapCanvas pins=\{pins\} \/> : <MapPlaceholder \/>/)
+    expect(src).toMatch(/near \? <LocationMapCanvas pins=\{pins\} mark=\{mark\} \/> : <MapPlaceholder \/>/)
   })
 
   it('the canvas reads the self-hosted tiles, never zooms on page scroll and hides its picture', () => {

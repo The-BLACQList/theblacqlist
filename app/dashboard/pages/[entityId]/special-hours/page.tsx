@@ -8,6 +8,9 @@ import {
   toHoursOverrides,
 } from '@/lib/listings/hoursOverrides'
 import { HoursOverridesManager } from '@/components/dashboard/HoursOverridesManager'
+import { isFeatureEnabled } from '@/lib/env'
+import { ToolNote, ToolPage } from '@/components/signed-in/owner/ToolPage'
+import { SpecialHoursTool } from '@/components/signed-in/owner/SpecialHoursTool'
 
 // Holiday and special hours for one page (ticket 196). All plans; business
 // pages only, since a job or an event has no weekly hours.
@@ -34,6 +37,51 @@ export default async function SpecialHoursPage({ params }: Props) {
     .is('deleted_at', null)
     .maybeSingle()
   if (!listing) notFound()
+  const fresh = isFeatureEnabled('signedInRefresh')
+  const business = listing.entity_type !== 'job' && listing.entity_type !== 'event'
+
+  // Ticket 423: board v3 while the refresh is on; today's markup otherwise.
+  if (fresh) {
+    const rows = business
+      ? await supabase
+          .from('listing_hours_overrides')
+          .select(HOURS_OVERRIDE_COLUMNS)
+          .eq('listing_id', listing.id)
+          .gte('date', futureDateKey(new Date(), -1))
+          .order('date', { ascending: true })
+      : null
+    return (
+      <ToolPage
+        page={listing}
+        tool="special-hours"
+        title="Special Hours"
+        hidden={business ? 'These' : undefined}
+        sub={
+          <>
+            Holidays and one-off days. These show on your page in place of your{' '}
+            <Link
+              href={`/dashboard/pages/${listing.id}/edit#hours`}
+              className="font-semibold text-amber underline underline-offset-4 hover:text-ink"
+            >
+              usual hours
+            </Link>
+            .
+          </>
+        }
+      >
+        {!business ? (
+          <ToolNote>
+            Special hours are for business pages. A {listing.entity_type} page doesn&rsquo;t have
+            weekly hours.
+          </ToolNote>
+        ) : rows?.error ? (
+          <ToolNote problem>We couldn&rsquo;t load these right now. Try again in a moment.</ToolNote>
+        ) : (
+          <SpecialHoursTool listingId={listing.id} initial={toHoursOverrides(rows?.data)} />
+        )}
+      </ToolPage>
+    )
+  }
 
   const heading = (
     <div>

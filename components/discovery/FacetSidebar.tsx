@@ -1,6 +1,6 @@
 'use client'
 
-import { Clock, Handshake, Tag } from 'lucide-react'
+import { Briefcase, Clock, Handshake, Tag } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { PRICE_RANGES, type FacetGroupData, type FacetCounts } from '@/lib/listings/facets'
@@ -16,7 +16,7 @@ import type { TreeCategory } from '@/lib/categories/tree'
 import { LEVEL_META, roleFilterRows } from '@/lib/listings/levels'
 import { WhereToBuyFilter } from '@/components/discovery/WhereToBuyFilter'
 import { discoverGroups } from '@/lib/listings/attributeScope'
-import { tabGroups, treeCategories } from '@/lib/listings/quickBar'
+import { BAR_COLLECTION_TYPE, tabGroups, treeCategories } from '@/lib/listings/quickBar'
 
 function optionClass(isActive: boolean): string {
   return cn(
@@ -63,6 +63,11 @@ export interface FacetSidebarProps {
    */
   tab: DiscoverTab
   className?: string
+  /**
+   * Discover refresh (ticket 434): How You Get It as checkboxes like the rows
+   * below it, 44px rows and headings, 12px counts.
+   */
+  refresh?: boolean
 }
 
 export function FacetSidebar({
@@ -75,6 +80,7 @@ export function FacetSidebar({
   showOrderWhereSold = false,
   tab,
   className,
+  refresh = false,
 }: FacetSidebarProps) {
   const { searchParams, setParam, getCsv, toggleCsv } = useFacetParams()
 
@@ -133,12 +139,13 @@ export function FacetSidebar({
       <NearYouFilter cities={cities} showCityFallback={!hideCityFilter} />
 
       {tabCategories.length > 0 && (
-        <FilterSection title="Category" active={!!activeCategory}>
+        <FilterSection refresh={refresh} title="Category" active={!!activeCategory}>
           <CategoryTree
             categories={tabCategories}
             counts={countsOff ? undefined : counts.category}
             activeSlug={activeCategory}
             onSelect={(slug) => setParam('category', slug)}
+            refresh={refresh}
           />
         </FilterSection>
       )}
@@ -149,18 +156,31 @@ export function FacetSidebar({
           counts, matching Trust Level. Shown when set even off Businesses, so
           an old link's filter can still be cleared. */}
       {(businessSections || selectedLocationTypes.length > 0) && (
-        <FilterSection title={HOW_YOU_GET_IT_TITLE} defaultOpen active={selectedLocationTypes.length > 0}>
+        <FilterSection refresh={refresh} title={HOW_YOU_GET_IT_TITLE} defaultOpen active={selectedLocationTypes.length > 0}>
           <div className="flex flex-col gap-1" role="group" aria-label="Filter by how you get it">
             {HOW_YOU_GET_IT.map(({ id, label }) => {
               const isActive = isHowYouGetItOn(selectedLocationTypes, id)
+              const toggle = () =>
+                setParam('location_type', toggleHowYouGetIt(selectedLocationTypes, id).join(','))
+              if (refresh) {
+                return (
+                  <label key={id} className="flex min-h-11 items-center gap-2 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={isActive}
+                      onChange={toggle}
+                      className="rounded border-charcoal/30 text-brand-black focus:ring-brand-black/20"
+                    />
+                    <span className="text-sm font-subhead text-brand-black">{label}</span>
+                  </label>
+                )
+              }
               return (
                 <button
                   key={id}
                   type="button"
                   aria-pressed={isActive}
-                  onClick={() =>
-                    setParam('location_type', toggleHowYouGetIt(selectedLocationTypes, id).join(','))
-                  }
+                  onClick={toggle}
                   className={optionClass(isActive)}
                 >
                   {label}
@@ -169,6 +189,22 @@ export function FacetSidebar({
             })}
           </div>
         </FilterSection>
+      )}
+
+      {/* The Quick Bar's Professionals, which phones no longer show (ticket 437). */}
+      {refresh && businessSections && (
+        <label className="flex min-h-11 items-center gap-2 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={activeType === BAR_COLLECTION_TYPE}
+            onChange={() =>
+              setParam('type', activeType === BAR_COLLECTION_TYPE ? '' : BAR_COLLECTION_TYPE)
+            }
+            className="rounded border-charcoal/30 text-brand-black focus:ring-brand-black/20"
+          />
+          <Briefcase className="size-4 text-charcoal" aria-hidden="true" />
+          <span className="text-sm font-subhead text-brand-black">Professionals</span>
+        </label>
       )}
 
       {/* Open Now means hours, which only a business keeps. Shown when set
@@ -217,7 +253,7 @@ export function FacetSidebar({
         </label>
       )}
 
-      <FilterSection title="Price" defaultOpen active={selectedPrices.length > 0}>
+      <FilterSection refresh={refresh} title="Price" defaultOpen active={selectedPrices.length > 0}>
         <div className="flex gap-1.5" role="group" aria-label="Filter by price range">
           {PRICE_RANGES.map((p) => {
             const isActive = selectedPrices.includes(p)
@@ -256,7 +292,7 @@ export function FacetSidebar({
           Spec: docs/blacqlist/product/business-levels-2026-10.md. Moved off the
           page into All Filters by ticket 323 (the Type section above it is gone). */}
       {(businessSections || selectedLevels.length > 0) && showLevels && (
-        <FilterSection title="Role" active={selectedLevels.length > 0}>
+        <FilterSection refresh={refresh} title="Role" active={selectedLevels.length > 0}>
           <div className="flex flex-col gap-1" role="group" aria-label="Filter by role">
             {roleFilterRows(selectedLevels).map((level) => {
               const isActive = selectedLevels.includes(level)
@@ -279,7 +315,7 @@ export function FacetSidebar({
       )}
 
       {!hideCityFilter && (
-        <FilterSection title="City" active={!!activeCity}>
+        <FilterSection refresh={refresh} title="City" active={!!activeCity}>
           <select
             value={activeCity}
             onChange={(e) => setParam('city', e.target.value)}
@@ -300,6 +336,7 @@ export function FacetSidebar({
       {shownGroups.map((group) => (
         <FilterSection
           key={group.id}
+          refresh={refresh}
           title={group.name}
           active={group.values.some((v) => selectedAttrs.includes(v.slug))}
         >
@@ -312,7 +349,9 @@ export function FacetSidebar({
                 <label
                   key={value.id}
                   className={cn(
-                    'flex min-h-9 items-center gap-2 text-sm font-subhead select-none',
+                    'flex',
+                    refresh ? 'min-h-11' : 'min-h-9',
+                    'items-center gap-2 text-sm font-subhead select-none',
                     disabled
                       ? 'text-charcoal-faint cursor-not-allowed'
                       : 'text-charcoal cursor-pointer hover:text-brand-black'
@@ -337,12 +376,12 @@ export function FacetSidebar({
       {/* Delivery apps and "sold near" zip (part D). Shown when set even with
           the flag off, so the filter can be cleared. */}
       {(businessSections || whereToBuyActive) && (showOrderWhereSold || whereToBuyActive) && (
-        <FilterSection title="Where to Buy" active={whereToBuyActive}>
-          <WhereToBuyFilter />
+        <FilterSection refresh={refresh} title="Where to Buy" active={whereToBuyActive}>
+          <WhereToBuyFilter refresh={refresh} />
         </FilterSection>
       )}
 
-      <FilterSection title="Trust Level" active={!!activeTrust}>
+      <FilterSection refresh={refresh} title="Trust Level" active={!!activeTrust}>
         <div className="flex flex-col gap-1" role="group" aria-label="Filter by trust level">
           {TRUST_TIERS.map(({ value, label }) => {
             const isActive = activeTrust === value

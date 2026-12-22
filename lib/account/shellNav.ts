@@ -9,7 +9,7 @@
 // Business?" card. Every /account and
 // /dashboard address stays the same.
 
-import type { RailGroup, RailItem } from '@/lib/nav/rail'
+import { activeHref, allItems, type RailGroup, type RailItem } from '@/lib/nav/rail'
 
 export interface ShellPage {
   id: string
@@ -270,6 +270,39 @@ export function buildShellGroups(input: ShellNavInput): RailGroup[] {
       ],
     },
   ]
+}
+
+/**
+ * The phone bar's title in the new look (ticket 418, S12): the current page's
+ * menu name. Overview and Home say where you are instead ("My Account",
+ * "My Business"), and so does any page the menu does not list.
+ */
+export function barPageName(pathname: string, groups: readonly RailGroup[], context: string): string {
+  const items = allItems(groups)
+  const href = activeHref(pathname, items)
+  const item = items.find((i) => i.href === href)
+  if (!item || item.exact) return context
+  return item.label
+}
+
+/**
+ * The site's own links, as a closed group at the end of the phone drawer
+ * (ticket 418). The one phone bar replaces the site header on signed-in
+ * pages, so its links move here.
+ */
+export const SITE_GROUP_SLUG = 'site'
+export function siteGroup(collectiveSoon: boolean): RailGroup {
+  return {
+    slug: SITE_GROUP_SLUG,
+    label: 'The BLACQList',
+    items: [
+      { href: '/', label: 'Home', exact: true },
+      { href: '/discover', label: 'Discover' },
+      { href: '/map', label: 'Map' },
+      { href: '/flow-map', label: 'The Collective', soon: collectiveSoon || undefined },
+      { href: '/for-business', label: 'For Business' },
+    ],
+  }
 }
 
 /** Two letters for the page square: "Dana's Kitchen" -> "DK". */

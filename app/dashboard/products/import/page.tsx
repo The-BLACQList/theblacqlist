@@ -5,10 +5,14 @@ import { ArrowLeft } from 'lucide-react'
 
 import { requireOwner } from '@/lib/dashboard/guard'
 import { createClient } from '@/lib/supabase/server'
+import { isFeatureEnabled } from '@/lib/env'
 import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { growthIsOpen, marketplaceAllowances } from '@/lib/marketplace/entitlements'
 import { AllowanceNotice } from '@/components/marketplace/AllowanceNotice'
 import { ShopifyImport } from '@/components/marketplace/sell/ShopifyImport'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { AllowanceLine } from '@/components/signed-in/owner/CatalogEditorFrame'
+import { PAGE } from '@/components/signed-in/shop/buttons'
 
 // =============================================================================
 // Bring Your Shopify Products (ticket 360; Shop round 2, 2f)
@@ -55,6 +59,25 @@ export default async function ImportProductsPage({ searchParams }: Props) {
     .map((a) => ({ id: a.listingId, name: names[a.listingId] ?? '', room: a.limit === null ? null : Math.max(0, a.limit - a.used) }))
 
   const first = pages[0]
+  const importer = first && (
+    <ShopifyImport
+      pages={pages}
+      defaultListingId={wanted && UUID_RE.test(wanted) && pages.some((p) => p.id === wanted) ? wanted : first.id}
+    />
+  )
+
+  if (isFeatureEnabled('signedInRefresh'))
+    return (
+      <div className={`${PAGE} pb-28`} data-testid="import-page">
+        <PageHeader
+          eyebrow="My Business"
+          title="Bring Your Shopify Products"
+          sub="Pick the products you want and they come in as drafts. Nothing goes live until you finish each one and send it for review."
+          back={{ href: '/dashboard/products', label: 'Products' }}
+        />
+        {importer ?? <AllowanceLine allowances={allowances} names={names} kind="product" growthOpen={growthOpen} />}
+      </div>
+    )
 
   return (
     <div className="max-w-5xl space-y-6 pb-28" data-testid="import-page">
@@ -73,14 +96,7 @@ export default async function ImportProductsPage({ searchParams }: Props) {
         </p>
       </div>
 
-      {!first ? (
-        <AllowanceNotice allowances={allowances} names={names} kind="product" growthOpen={growthOpen} />
-      ) : (
-        <ShopifyImport
-          pages={pages}
-          defaultListingId={wanted && UUID_RE.test(wanted) && pages.some((p) => p.id === wanted) ? wanted : first.id}
-        />
-      )}
+      {importer ?? <AllowanceNotice allowances={allowances} names={names} kind="product" growthOpen={growthOpen} />}
     </div>
   )
 }

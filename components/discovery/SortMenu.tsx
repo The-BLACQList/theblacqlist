@@ -14,7 +14,7 @@ import { sortLabel } from '@/lib/listings/quickBar'
  * site-wide ranking disclosure sits with the control that orders the list
  * (founder pick, Quick Bar plan). The footer link stays too.
  */
-export function SortMenu() {
+export function SortMenu({ refresh = false }: { refresh?: boolean }) {
   // The button keeps its 44px target, but takes only a text line of height on
   // the results line (the -my-3), so the first card starts higher on a phone.
   const { searchParams, setParam } = useFacetParams()
@@ -31,7 +31,12 @@ export function SortMenu() {
     <QuickMenu
       plain
       className="-my-3"
-      label={`Sort: ${sortLabel(currentOption.value, currentOption.label)}`}
+      label={
+        refresh
+          ? sortLabel(currentOption.value, currentOption.label)
+          : `Sort: ${sortLabel(currentOption.value, currentOption.label)}`
+      }
+      spokenPrefix={refresh ? 'Sort: ' : undefined}
       panelLabel="Sort Results"
     >
       {(close) => (
@@ -52,7 +57,7 @@ export function SortMenu() {
           <div className="mt-1 border-t border-charcoal/10 px-3 pt-2 pb-1">
             <Link
               href="/how-ranking-works"
-              className="inline-flex min-h-11 items-center font-subhead text-sm font-semibold text-amber underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
+              className={`inline-flex min-h-11 items-center font-subhead text-sm font-semibold text-amber underline-offset-2 ${refresh ? 'underline' : 'hover:underline'} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber`}
             >
               How Ranking Works
             </Link>

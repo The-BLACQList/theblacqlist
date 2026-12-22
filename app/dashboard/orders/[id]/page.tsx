@@ -7,6 +7,7 @@ import { ArrowLeft, Check, MessageCircle, Printer } from 'lucide-react'
 import { Suspense } from 'react'
 
 import { requireOwner } from '@/lib/dashboard/guard'
+import { isFeatureEnabled } from '@/lib/env'
 import { formatCartCents } from '@/lib/marketplace/cart/build'
 import { easternDate, formatShipBy } from '@/lib/marketplace/orders/businessDays'
 import { addCalendarDays, latestRevisedDate, payoutLabel, shipByCountdown } from '@/lib/marketplace/fulfilment'
@@ -17,6 +18,7 @@ import { CARD_FEE_LABEL, Money, Tracking, feeHint, feeLabel } from '@/components
 import { DoneNotice } from '@/components/marketplace/orders/DoneNotice'
 import { MarkShippedForm, RevisedShipByForm } from '@/components/marketplace/orders/PartForms'
 import { SellerRefundForm } from '@/components/marketplace/orders/ProtectionForms'
+import { OrderDetailView } from '@/components/signed-in/shop/OrderDetailView'
 
 // =============================================================================
 // One Shop order (Shop round 2, 2d)
@@ -153,6 +155,28 @@ export default async function ShopOrderPage({ params }: Props) {
   const left = refundLeft(part)
   const steps = orderTimeline({ ...part, paid_at: order.paid_at })
   const listHref = `/dashboard/orders?${new URLSearchParams({ listing: part.listing_id, tab: toShip ? 'to_ship' : 'shipped' })}`
+
+  // Ticket 430: the same order in the Signed-In Refresh look.
+  if (isFeatureEnabled('signedInRefresh')) {
+    return (
+      <OrderDetailView
+        part={part}
+        publicRef={order.public_ref}
+        paidAt={order.paid_at}
+        items={items}
+        shipTo={shipTo ? { name: shipTo.shipping_name, lines: shipToLines(shipTo.shipping_address) } : null}
+        openCase={openCase}
+        openDispute={openDispute}
+        owedCents={owed}
+        threadHref={thread ? `/dashboard/messages/${thread.id}` : null}
+        casesHref={`/dashboard/orders?${new URLSearchParams({ listing: part.listing_id, tab: 'cases' })}`}
+        listHref={listHref}
+        leftCents={left}
+        requestKey={randomUUID()}
+        now={now}
+      />
+    )
+  }
 
   return (
     <div className="max-w-4xl space-y-5 pb-24" data-testid="order-detail">

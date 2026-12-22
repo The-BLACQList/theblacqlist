@@ -2121,6 +2121,8 @@ export type Database = {
           description: string | null
           ends_at: string | null
           is_online: boolean
+          lat: number | null
+          lng: number | null
           listing_id: string
           organizer_listing_id: string | null
           price_text: string | null
@@ -2142,6 +2144,8 @@ export type Database = {
           description?: string | null
           ends_at?: string | null
           is_online?: boolean
+          lat?: number | null
+          lng?: number | null
           listing_id: string
           organizer_listing_id?: string | null
           price_text?: string | null
@@ -2162,6 +2166,8 @@ export type Database = {
           description?: string | null
           ends_at?: string | null
           is_online?: boolean
+          lat?: number | null
+          lng?: number | null
           listing_id?: string
           organizer_listing_id?: string | null
           price_text?: string | null
@@ -3564,6 +3570,7 @@ export type Database = {
           list_alerts: boolean
           owner_weekly: boolean
           reorder: boolean
+          day_plan: boolean
           timezone: string | null
           updated_at: string
           user_id: string
@@ -3577,6 +3584,7 @@ export type Database = {
           list_alerts?: boolean
           owner_weekly?: boolean
           reorder?: boolean
+          day_plan?: boolean
           timezone?: string | null
           updated_at?: string
           user_id: string
@@ -3589,6 +3597,7 @@ export type Database = {
           list_alerts?: boolean
           owner_weekly?: boolean
           reorder?: boolean
+          day_plan?: boolean
           timezone?: string | null
           updated_at?: string
           user_id?: string

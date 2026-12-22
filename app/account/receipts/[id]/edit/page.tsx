@@ -9,6 +9,7 @@ import { ReceiptSubmissionForm } from '@/components/spend/ReceiptSubmissionForm'
 import { isFeatureEnabled } from '@/lib/env'
 import { pendingReviewLine } from '@/lib/spend/owner-receipts'
 import { unlistedWait } from '@/lib/spend/unlisted'
+import { ReceiptFormView } from '@/components/signed-in/member/ReceiptSubpages'
 
 export const metadata: Metadata = { title: 'Edit Your Receipt' }
 
@@ -70,6 +71,38 @@ export default async function EditReceiptPage({ params }: { params: Promise<{ id
   const ownerReview = isFeatureEnabled('ownerReceiptReview')
 
   const listing = receipt.listings as unknown as ListingJoin | null
+
+  // Ticket 419: the light subpage look, only while the refresh flag is on.
+  if (isFeatureEnabled('signedInRefresh')) {
+    return (
+      <ReceiptFormView
+        title={needsFix ? 'Fix and Resend' : 'Edit Your Receipt'}
+        sub={
+          needsFix
+            ? `Fix what's below and send it back. ${pendingReviewLine(ownerReview)}`
+            : 'Fix anything you entered wrong. You can edit while it is still waiting.'
+        }
+        fixReason={needsFix ? (receipt.rejection_reason ?? 'Check the amount, date and photo.') : null}
+      >
+        <ReceiptSubmissionForm
+          receipt={{
+            id: receipt.id,
+            rawBusinessName: receipt.raw_business_name,
+            listing: listing
+              ? { id: listing.id, name: listing.name, cityName: listing.cities?.name ?? null }
+              : null,
+            amountCents: receipt.amount_cents,
+            purchaseDate: receipt.purchase_date,
+            notes: receipt.notes,
+            aggregateOptOut: receipt.aggregate_opt_out,
+            hasFile: receipt.file_path !== null,
+            needsFix,
+          }}
+          ownerReview={ownerReview}
+        />
+      </ReceiptFormView>
+    )
+  }
 
   return (
     <main className="min-h-screen bg-pale-lavender pt-16 pb-12 px-4">

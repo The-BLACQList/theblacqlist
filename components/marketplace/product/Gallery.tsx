@@ -60,7 +60,7 @@ export function Gallery({ photos, name }: { photos: GalleryPhoto[]; name: string
   if (count === 0) {
     return (
       <div data-testid="product-gallery" className="min-w-0">
-        <div className="flex aspect-square items-center justify-center rounded-2xl bg-[#ece8e1]">
+        <div className="flex aspect-square items-center justify-center rounded-2xl bg-[var(--shop-inset)]">
           <Package className="size-12 text-charcoal/20 md:size-16" aria-hidden="true" />
         </div>
       </div>
@@ -73,7 +73,7 @@ export function Gallery({ photos, name }: { photos: GalleryPhoto[]; name: string
         <div
           ref={track}
           onScroll={onScroll}
-          className="flex snap-x snap-mandatory overflow-x-auto rounded-2xl bg-[#ece8e1] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="flex snap-x snap-mandatory overflow-x-auto rounded-2xl bg-[var(--shop-inset)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           aria-label={HERO_COPY.gallery}
           role="region"
         >
@@ -140,7 +140,7 @@ export function Gallery({ photos, name }: { photos: GalleryPhoto[]; name: string
                 onClick={() => goTo(i)}
                 aria-label={HERO_COPY.showPhoto(i + 1, count)}
                 aria-current={i === index ? 'true' : undefined}
-                className={`relative block size-[72px] overflow-hidden rounded-xl bg-[#ece8e1] ${
+                className={`relative block size-[72px] overflow-hidden rounded-xl bg-[var(--shop-inset)] ${
                   i === index
                     ? 'ring-2 ring-brand-black'
                     : 'ring-1 ring-charcoal/10 hover:ring-charcoal/30'

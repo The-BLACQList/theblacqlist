@@ -2,6 +2,8 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import { ArrowUpRight, TrendingUp, Building2, MapPin, Tag } from 'lucide-react'
 
+import { CollectiveView } from '@/components/signed-in/member/CollectiveView'
+import { isFeatureEnabled } from '@/lib/env'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { EmptyState } from '@/components/ui/empty-state'
 import { readInBatches } from '@/lib/supabase/read-all'
@@ -168,6 +170,19 @@ export default async function CommunitySpendPage() {
   // AGGREGATE_MIN_TRANSACTIONS is withheld, not missing. The empty-state body
   // names both causes.
   const hasBreakdowns = topBusinesses.length > 0 || topCities.length > 0 || topCategories.length > 0
+
+  // Ticket 421: the Data template, only while the refresh flag is on. Same
+  // reads and thresholds as below; the view only lays them out.
+  if (isFeatureEnabled('signedInRefresh')) {
+    return (
+      <CollectiveView
+        totals={totals}
+        topBusinesses={topBusinesses}
+        topCities={topCities}
+        topCategories={topCategories}
+      />
+    )
+  }
 
   return (
     <main>

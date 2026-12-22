@@ -131,9 +131,9 @@ export function LogoPanel({
   }
 
   return (
-    <div className="rounded-lg border border-charcoal/12 bg-white p-4" data-testid="logo-panel">
-      <p className="font-subhead text-sm font-bold text-brand-black">{title}</p>
-      <p className="mt-0.5 font-body text-xs text-charcoal-soft">
+    <div className="rounded-lg border border-charcoal/12 bg-white p-4 look-new:rounded-xl look-new:border-[#E7E6EB]" data-testid="logo-panel">
+      <p className="font-subhead text-sm font-bold text-brand-black look-new:text-base look-new:font-semibold">{title}</p>
+      <p className="mt-0.5 font-body text-xs text-charcoal-soft look-new:text-sm look-new:text-charcoal">
         {creator
           ? 'Shown beside your name at the top of your page and on the map.'
           : 'Shown beside your business name at the top of your page and on the map.'}{' '}
@@ -162,7 +162,7 @@ export function LogoPanel({
             type="button"
             disabled={busy}
             onClick={() => fileRef.current?.click()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand-black px-3 font-subhead text-xs font-semibold text-white hover:bg-charcoal disabled:opacity-50"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand-black px-3 font-subhead text-xs font-semibold text-white hover:bg-charcoal disabled:opacity-50 look-new:h-11 look-new:rounded-full look-new:px-5 look-new:text-base"
           >
             {busy ? (
               <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
@@ -184,7 +184,7 @@ export function LogoPanel({
                   else setError(result.error)
                 })
               }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 font-subhead text-xs font-semibold text-charcoal-soft hover:bg-charcoal/5 disabled:opacity-50"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 font-subhead text-xs font-semibold text-charcoal-soft hover:bg-charcoal/5 disabled:opacity-50 look-new:h-11 look-new:rounded-full look-new:px-5 look-new:text-base look-new:text-ink"
             >
               <Trash2 className="size-3.5" aria-hidden="true" /> Remove
             </button>
@@ -192,13 +192,13 @@ export function LogoPanel({
         </div>
       </div>
 
-      <p className="mt-2 font-body text-xs text-charcoal-faint">
+      <p className="mt-2 font-body text-xs text-charcoal-faint look-new:text-sm look-new:text-charcoal">
         {claimed
           ? `Your ${noun} doesn’t count toward your plan’s photos.`
           : `Your ${noun} shows on your page once it is approved. It doesn’t count toward your plan’s photos.`}
       </p>
       {error && (
-        <p role="alert" className="mt-2 font-body text-xs text-red-700">
+        <p role="alert" className="mt-2 font-body text-xs text-red-700 look-new:text-sm look-new:text-[#9E2A2A]">
           {error}
         </p>
       )}

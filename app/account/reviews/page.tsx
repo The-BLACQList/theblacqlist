@@ -6,6 +6,8 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { getRequestUser } from '@/lib/supabase/requestUser'
 import { buildEntityUrl } from '@/lib/listings/url'
+import { isFeatureEnabled } from '@/lib/env'
+import { ReviewsView, reviewsShow } from '@/components/signed-in/member/ReviewsView'
 
 export const metadata: Metadata = { title: 'My Reviews' }
 
@@ -31,7 +33,11 @@ function formatDate(iso: string) {
   })
 }
 
-export default async function MyReviewsPage() {
+export default async function MyReviewsPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ show?: string | string[] }>
+}) {
   const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
 
   if (!user) redirect('/sign-in?next=/account/reviews')
@@ -40,7 +46,7 @@ export default async function MyReviewsPage() {
     .from('reviews')
     .select(
       `
-      id, rating, title, body, status, rejection_reason, created_at,
+      id, rating, title, body, status, rejection_reason, created_at, owner_response,
       listings(name, slug, entity_type, cities!listings_city_id_fkey(slug))
     `
     )
@@ -62,10 +68,17 @@ export default async function MyReviewsPage() {
       status: r.status,
       rejectionReason: r.rejection_reason,
       createdAt: r.created_at,
+      ownerReplied: Boolean(r.owner_response?.trim()),
       listingName: l?.name ?? 'A business',
       listingUrl: l ? buildEntityUrl(l.entity_type, l.cities?.slug ?? null, l.slug) : null,
     }
   })
+
+  // Ticket 419: the new List template, only while FEATURE_SIGNED_IN_REFRESH is on.
+  if (isFeatureEnabled('signedInRefresh')) {
+    const show = reviewsShow((await searchParams)?.show)
+    return <ReviewsView reviews={reviews} show={show} />
+  }
 
   return (
     <main>

@@ -12,7 +12,6 @@ import { WeekSkeleton } from '@/components/account/AccountHomeIslands'
 import { signOutAction } from '@/lib/actions/auth/signOut'
 import { greetingDate, greetingLine } from '@/lib/account/greeting'
 import { memberHome, memberTimezone } from '@/lib/account/memberReads'
-import { TUNE_UNTIL } from '@/lib/account/picks'
 import { isFeatureEnabled } from '@/lib/env'
 import type { createClient } from '@/lib/supabase/server'
 
@@ -22,7 +21,7 @@ type Client = Awaited<ReturnType<typeof createClient>>
  * Tickets 385–389 (My Account round 2, Direction B, founder 2026-12-16): the
  * For You page for members. The order:
  *   greeting (date, city, chips) · Your Pick This Week + More Picks for You ·
- *   Tune Your Picks (under 3 interests) · Your Places, Updated · Pick Up Where
+ *   Tune Your Picks (a Your Interests row with Change at 3 or more, 433) · Your Places, Updated · Pick Up Where
  *   You Left Off + Because You Looked at · This Week Near You · Your Account
  *   tiles · footer.
  * Each heavy block streams behind its own Suspense boundary and reads once per
@@ -80,11 +79,9 @@ export async function ForYouHome({
           <PicksIsland supabase={supabase} userId={userId} interests={interests} />
         </Suspense>
       </div>
-      {interests.length < TUNE_UNTIL && (
-        <div id="tune-picks" className="scroll-mt-24">
-          <TuneChips initial={interests} />
-        </div>
-      )}
+      <div id="tune-picks" className="scroll-mt-24">
+        <TuneChips initial={interests} />
+      </div>
       <div id="your-places" className="scroll-mt-24">
         <Suspense fallback={<PlacesSkeleton />}>
           <YourPlacesIsland supabase={supabase} userId={userId} interests={interests} savedCount={savedCount} />

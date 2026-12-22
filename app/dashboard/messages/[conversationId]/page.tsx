@@ -3,11 +3,12 @@ import { notFound } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { requireOwner } from '@/lib/dashboard/guard'
 import { isFeatureEnabled } from '@/lib/env'
-import { listSavedReplies, loadThread } from '@/lib/messaging/loaders'
+import { listInbox, listSavedReplies, loadThread } from '@/lib/messaging/loaders'
 import { buildQuickReplies, savedRepliesFor } from '@/lib/messaging/quickReplies'
 import { isUuid } from '@/lib/messaging/rules'
 import { OWNER_INBOX_PATH } from '@/lib/messaging/constants'
 import { ThreadView } from '@/components/messaging/ThreadView'
+import { OwnerMessagesView } from '@/components/signed-in/inbox/OwnerMessagesView'
 
 export const metadata: Metadata = { title: 'Conversation | Dashboard' }
 
@@ -41,6 +42,20 @@ export default async function OwnerThreadPage({ params }: Props) {
           kind: thread.replyKind,
         }
       : undefined
+
+  // Ticket 425 (Signed-In Refresh): the thread beside its tab's list, on the
+  // Inbox template. Off, the page below is unchanged.
+  if (isFeatureEnabled('signedInRefresh')) {
+    const inbox = await listInbox(supabase, owner.user.id, thread.inboxTab, null)
+    return (
+      <OwnerMessagesView
+        inbox={{ items: inbox.items, pages: inbox.pages, tabs: inbox.tabs, unread: inbox.unread, error: inbox.error }}
+        tab={thread.inboxTab}
+        thread={thread}
+        replies={replies}
+      />
+    )
+  }
 
   return (
     <div className="max-w-3xl">

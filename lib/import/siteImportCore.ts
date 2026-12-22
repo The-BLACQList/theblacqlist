@@ -5,6 +5,15 @@ import { checkUrl, safeFetch, SafeFetchError } from '@/lib/import/safe-fetch'
 import { MAX_PHOTOS_PER_IMPORT } from '@/lib/import/limits'
 import { isAllowedByRobots } from '@/lib/import/robots'
 import { decodeHtml, hasUsefulFindings, readSite, type SiteFindings } from '@/lib/import/read-site'
+import { mergeFindings, pickMorePages, type MorePage } from '@/lib/import/morePages'
+import { bookingButtonFrom, type FoundButton } from '@/lib/import/bookingLinks'
+import {
+  looksLikeShopify,
+  parseProductsJson,
+  PRODUCTS_MAX_BYTES,
+  SHOPIFY_PRODUCTS_PATH,
+  type FoundProduct,
+} from '@/lib/import/products'
 import { importRemoteImage, type ImportImageFailure } from '@/lib/media/importRemoteImage'
 import type { ListingImageRole } from '@/lib/media/storeListingImage'
 
@@ -42,7 +51,23 @@ export type ReadFailure =
   | 'nothing'
   | 'failed'
 
-export type ReadOutcome = { ok: true; findings: SiteFindings } | { ok: false; reason: ReadFailure }
+export type ReadOutcome =
+  | {
+      ok: true
+      findings: SiteFindings
+      /**
+       * With `morePages` (ticket 397): the owner's own booking, ordering or
+       * shop link, home page first, for the main button. Absent otherwise.
+       */
+      mainButton?: FoundButton | null
+    }
+  | { ok: false; reason: ReadFailure }
+
+export interface MorePageRead {
+  kind: string
+  findings: SiteFindings
+  button: FoundButton | null
+}
 
 /**
  * "glowsalon.com" and "www.glowsalon.com/about" become full https addresses.
@@ -63,25 +88,97 @@ export function normalizeUrl(raw: string): string | null {
 }
 
 /**
- * True when robots.txt at `origin` lets us read `path`. A missing file allows
- * everything (RFC 9309). A site we cannot reach for robots.txt is treated as a
+ * robots.txt at `origin`, or null when there is none (RFC 9309: a missing file
+ * allows everything). A site we cannot reach for robots.txt is treated as a
  * site we cannot read, so the caller reports it as slow or unreachable.
  */
-async function robotsAllow(origin: string, path: string): Promise<boolean> {
+async function robotsTxt(origin: string): Promise<string | null> {
   try {
     const res = await safeFetch(`${origin}/robots.txt`, {
       maxBytes: ROBOTS_MAX_BYTES,
       timeoutMs: ROBOTS_TIMEOUT_MS,
       accept: 'text/plain',
     })
-    return isAllowedByRobots(res.body.toString('utf8'), path)
+    return res.body.toString('utf8')
   } catch (err) {
     if (err instanceof SafeFetchError && (err.code === 'not_found' || err.code === 'http_error')) {
-      return true
+      return null
     }
     // A robots.txt over the cap is not worth refusing the page over.
-    if (err instanceof SafeFetchError && err.code === 'too_large') return true
+    if (err instanceof SafeFetchError && err.code === 'too_large') return null
     throw err
+  }
+}
+
+// ── More pages (ticket 396) ─────────────────────────────────────────────────
+
+/** The whole read, pasted page and the others, stays inside this. */
+const READ_BUDGET_MS = 20_000
+/** Not worth starting a page with less time than this left. */
+const MIN_PAGE_MS = 1500
+const PAGE_TIMEOUT_MS = 8000
+
+function isHtml(contentType: string): boolean {
+  return contentType === 'text/html' || contentType === 'application/xhtml+xml'
+}
+
+/**
+ * Reads the pages `pickMorePages` chose, in parallel, inside the time left.
+ * Each one answers to robots.txt; a page that fails, is blocked, isn't HTML or
+ * lands on another site is left out. Never throws.
+ */
+export async function readMorePages(
+  pages: readonly MorePage[],
+  robots: string | null,
+  deadline: number,
+  now: () => number = Date.now,
+): Promise<MorePageRead[]> {
+  const read = await Promise.all(
+    pages.map(async (p) => {
+      const left = deadline - now()
+      if (left < MIN_PAGE_MS) return null
+      try {
+        const url = checkUrl(p.url)
+        if (robots !== null && !isAllowedByRobots(robots, url.pathname + url.search)) return null
+        const res = await safeFetch(url.href, { timeoutMs: Math.min(PAGE_TIMEOUT_MS, left) })
+        if (!isHtml(res.contentType)) return null
+        if (new URL(res.url).origin !== url.origin) return null
+        const html = decodeHtml(res.body)
+        return { kind: p.kind, findings: readSite(html, res.url), button: bookingButtonFrom(html, res.url) }
+      } catch {
+        return null
+      }
+    }),
+  )
+  return read.filter((r): r is MorePageRead => r !== null)
+}
+
+/**
+ * Ticket 402: a Shopify store's public product list, names and types only, for
+ * its category. Answers to robots.txt and the time left. Never throws; empty
+ * when the list can't be read.
+ */
+export async function readShopifyProducts(
+  origin: string,
+  robots: string | null,
+  deadline: number,
+  now: () => number = Date.now,
+): Promise<FoundProduct[]> {
+  const left = deadline - now()
+  if (left < MIN_PAGE_MS) return []
+  try {
+    const url = checkUrl(`${origin}${SHOPIFY_PRODUCTS_PATH}`)
+    if (robots !== null && !isAllowedByRobots(robots, url.pathname + url.search)) return []
+    const res = await safeFetch(url.href, {
+      timeoutMs: Math.min(PAGE_TIMEOUT_MS, left),
+      maxBytes: PRODUCTS_MAX_BYTES,
+      accept: 'application/json',
+    })
+    if (res.contentType !== 'application/json') return []
+    if (new URL(res.url).origin !== url.origin) return []
+    return parseProductsJson(res.body.toString('utf8'))
+  } catch {
+    return []
   }
 }
 
@@ -104,8 +201,17 @@ function readFailureFor(err: unknown): ReadFailure {
   }
 }
 
-/** Reads one public page, once, for a signed-in user. Nothing is saved. */
-export async function readSiteFor(userId: string, rawUrl: unknown): Promise<ReadOutcome> {
+/**
+ * Reads one public page, once, for a signed-in user. With `morePages` (ticket
+ * 396, FEATURE_IMPORT_FULL_FILL) it also reads up to four pages on the same
+ * site that say what they hold (services, menu, about, hours…). Nothing is saved.
+ */
+export async function readSiteFor(
+  userId: string,
+  rawUrl: unknown,
+  options: { morePages?: boolean } = {},
+): Promise<ReadOutcome> {
+  const started = Date.now()
   const normalized = typeof rawUrl === 'string' ? normalizeUrl(rawUrl) : null
   if (!normalized) return { ok: false, reason: 'invalid' }
 
@@ -124,25 +230,47 @@ export async function readSiteFor(userId: string, rawUrl: unknown): Promise<Read
   if (!userOk || !ipOk) return { ok: false, reason: 'busy' }
 
   try {
-    if (!(await robotsAllow(target.origin, target.pathname + target.search))) {
+    const targetRobots = await robotsTxt(target.origin)
+    if (targetRobots !== null && !isAllowedByRobots(targetRobots, target.pathname + target.search)) {
       return { ok: false, reason: 'robots' }
     }
 
     const page = await safeFetch(target.href)
-    if (page.contentType !== 'text/html' && page.contentType !== 'application/xhtml+xml') {
+    if (!isHtml(page.contentType)) {
       return { ok: false, reason: 'notHtml' }
     }
 
     // A redirect to another host (glowsalon.com to glowsalon.square.site)
     // answers to that host's robots.txt too.
     const landed = new URL(page.url)
-    if (landed.origin !== target.origin && !(await robotsAllow(landed.origin, landed.pathname + landed.search))) {
-      return { ok: false, reason: 'robots' }
+    let landedRobots = targetRobots
+    if (landed.origin !== target.origin) {
+      landedRobots = await robotsTxt(landed.origin)
+      if (landedRobots !== null && !isAllowedByRobots(landedRobots, landed.pathname + landed.search)) {
+        return { ok: false, reason: 'robots' }
+      }
     }
 
-    const findings = readSite(decodeHtml(page.body), page.url)
-    if (!hasUsefulFindings(findings)) return { ok: false, reason: 'nothing' }
-    return { ok: true, findings }
+    const html = decodeHtml(page.body)
+    let findings = readSite(html, page.url)
+    if (!options.morePages) {
+      if (!hasUsefulFindings(findings)) return { ok: false, reason: 'nothing' }
+      return { ok: true, findings }
+    }
+    // A link page (Linktree and the like) often holds the booking link itself.
+    let mainButton = bookingButtonFrom(html, page.url)
+    if (!findings.isLinkInBio) {
+      const deadline = started + READ_BUDGET_MS
+      const [more, products] = await Promise.all([
+        readMorePages(pickMorePages(html, page.url), landedRobots, deadline),
+        looksLikeShopify(html) ? readShopifyProducts(landed.origin, landedRobots, deadline) : Promise.resolve([]),
+      ])
+      findings = mergeFindings(findings, more)
+      if (products.length > 0) findings = { ...findings, products }
+      mainButton ??= more.find((m) => m.button)?.button ?? null
+    }
+    if (!hasUsefulFindings(findings) && !mainButton) return { ok: false, reason: 'nothing' }
+    return { ok: true, findings, mainButton }
   } catch (err) {
     console.error(
       JSON.stringify({

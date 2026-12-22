@@ -20,6 +20,13 @@ type ServiceClient = ReturnType<typeof createServiceClient>
 
 export type ReviewerRole = 'owner' | 'admin'
 
+export interface Reviewer {
+  userId: string
+  role: ReviewerRole
+  /** When the review was made, for a caller that needs the same timestamp (428). */
+  at?: string
+}
+
 export interface PendingReceipt {
   id: string
   listing_id: string | null
@@ -121,7 +128,7 @@ async function upsertFlowEdge(
 export async function approvePendingReceipt(
   serviceClient: ServiceClient,
   receipt: PendingReceipt,
-  reviewer: { userId: string; role: ReviewerRole }
+  reviewer: Reviewer
 ): Promise<ReviewResult<{ listingName: string | null }>> {
   // 0. Only receipts for a business on The BLACQList are counted.
   if (!receipt.listing_id) return { ok: false, reason: 'unlisted' }
@@ -133,7 +140,7 @@ export async function approvePendingReceipt(
     .update({
       status: 'approved',
       reviewed_by: reviewer.userId,
-      reviewed_at: new Date().toISOString(),
+      reviewed_at: reviewer.at ?? new Date().toISOString(),
       verified_by_role: reviewer.role,
     })
     .eq('id', receipt.id)
@@ -225,7 +232,7 @@ export async function approvePendingReceipt(
 export async function rejectPendingReceipt(
   serviceClient: ServiceClient,
   receiptId: string,
-  reviewer: { userId: string; role: ReviewerRole },
+  reviewer: Reviewer,
   rejectionReason: string | null
 ): Promise<ReviewResult> {
   const { data: updated, error } = await serviceClient
@@ -234,7 +241,7 @@ export async function rejectPendingReceipt(
       status: 'rejected',
       rejection_reason: rejectionReason,
       reviewed_by: reviewer.userId,
-      reviewed_at: new Date().toISOString(),
+      reviewed_at: reviewer.at ?? new Date().toISOString(),
       verified_by_role: reviewer.role,
     })
     .eq('id', receiptId)

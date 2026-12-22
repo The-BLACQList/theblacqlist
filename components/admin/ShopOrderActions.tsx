@@ -1,8 +1,10 @@
 'use client'
 
-import { useActionState, type ReactNode } from 'react'
+import { useActionState, useId, type ReactNode } from 'react'
 import { Loader2 } from 'lucide-react'
 
+import { useLookNew } from '@/components/signed-in/LookNew'
+import { Field, ShopForm, fieldClass } from '@/components/signed-in/shop/ShopForm'
 import {
   adminCancelPartAction,
   orderHoldAction,
@@ -11,7 +13,8 @@ import {
 } from '@/lib/actions/admin/shopOrders'
 
 // Ticket 227: the buttons on /admin/marketplace/orders. Each asks for a short
-// reason, which goes in the audit log.
+// reason, which goes in the audit log. Ticket 432: the new look names the
+// reason above its field and says it goes in the log.
 
 type Action = (prev: AdminOrderState, fd: FormData) => Promise<AdminOrderState>
 
@@ -20,19 +23,64 @@ const BUTTON =
 const INPUT =
   'h-9 w-full min-w-[12rem] rounded-lg border border-charcoal/20 bg-white px-3 font-body text-xs text-brand-black focus:border-amber-gold focus:outline-none'
 
-function ReasonForm({
-  action,
-  hidden,
-  submit,
-  confirm,
-  testId,
-}: {
+interface ReasonFormProps {
   action: Action
   hidden: Record<string, string>
   submit: string
   confirm?: string
+  /** The order or seller, read after the button's words. */
+  item: string
+  danger?: boolean
   testId: string
-}): ReactNode {
+}
+
+function ReasonForm(props: ReasonFormProps): ReactNode {
+  return useLookNew() ? <NewReasonForm {...props} /> : <PlainReasonForm {...props} />
+}
+
+function NewReasonForm({ action, hidden, submit, confirm, item, danger, testId }: ReasonFormProps) {
+  const id = useId()
+  return (
+    <ShopForm
+      action={action}
+      hidden={hidden}
+      submit={submit}
+      item={item}
+      confirm={confirm}
+      quiet={!danger}
+      danger={danger}
+      again={!danger}
+      check={(fd) =>
+        String(fd.get('reason') ?? '').trim() ? {} : { [id]: 'Say why, in a few words.' }
+      }
+      testId={testId}
+    >
+      {(errors) => (
+        <Field
+          id={id}
+          label={`Reason to ${submit}`}
+          hint="Saved in the audit log."
+          error={errors[id]}
+        >
+          {(p) => (
+            // Holding flips to releasing: a new button gets an empty reason.
+            <input
+              {...p}
+              key={submit}
+              name="reason"
+              required
+              maxLength={300}
+              autoComplete="off"
+              className={`${fieldClass(!!errors[id])} md:max-w-md`}
+            />
+          )}
+        </Field>
+      )}
+    </ShopForm>
+  )
+}
+
+function PlainReasonForm({ action, hidden, submit, confirm, testId }: ReasonFormProps) {
   const [state, dispatch, pending] = useActionState(action, null)
   return (
     <form
@@ -65,36 +113,58 @@ function ReasonForm({
   )
 }
 
-export function OrderHoldForm({ orderId, held }: { orderId: string; held: boolean }) {
+export function OrderHoldForm({
+  orderId,
+  held,
+  item,
+}: {
+  orderId: string
+  held: boolean
+  item: string
+}) {
   return (
     <ReasonForm
       action={orderHoldAction}
       hidden={{ order_id: orderId, hold: held ? 'false' : 'true' }}
       submit={held ? 'Release Payouts' : 'Hold Payouts'}
+      item={item}
       testId="order-hold-form"
     />
   )
 }
 
-export function SellerFreezeForm({ listingId, frozen }: { listingId: string; frozen: boolean }) {
+export function SellerFreezeForm({
+  listingId,
+  frozen,
+  item,
+}: {
+  listingId: string
+  frozen: boolean
+  item: string
+}) {
   return (
     <ReasonForm
       action={sellerFreezeAction}
       hidden={{ listing_id: listingId, freeze: frozen ? 'false' : 'true' }}
       submit={frozen ? 'Unfreeze Seller' : 'Freeze Seller'}
-      confirm={frozen ? undefined : 'Freeze payouts on this seller’s orders until you unfreeze them?'}
+      confirm={
+        frozen ? undefined : 'Freeze payouts on this seller’s orders until you unfreeze them?'
+      }
+      item={item}
       testId="seller-freeze-form"
     />
   )
 }
 
-export function AdminCancelPartForm({ partId }: { partId: string }) {
+export function AdminCancelPartForm({ partId, item }: { partId: string; item: string }) {
   return (
     <ReasonForm
       action={adminCancelPartAction}
       hidden={{ seller_order_id: partId }}
       submit="Cancel and Refund"
       confirm="Cancel this part and refund the shopper its items, shipping and tax? This can't be undone."
+      item={item}
+      danger
       testId="admin-cancel-part-form"
     />
   )

@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getOwnerSession } from '@/lib/dashboard/guard'
+import { mapEventVenue } from '@/lib/listings/eventGeocode'
 import { buildEntityUrl } from '@/lib/listings/url'
 
 export type UpdateEventDetailsState = { success: true } | { error: string; field?: string } | null
@@ -96,6 +97,9 @@ export async function updateEventDetailsAction(
     .eq('listing_id', listingId)
 
   if (error) return { error: 'Failed to save event details. Please try again.' }
+
+  // Ticket 414: the venue's map point, for Plan Your Day. Best effort.
+  await mapEventVenue(sb, listingId, { isOnline, venueAddress, cityText, state: stateText })
 
   // Keep the parent listing's location_type consistent with the online toggle.
   await supabase

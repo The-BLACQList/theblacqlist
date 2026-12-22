@@ -28,7 +28,7 @@ const FAILURE_MS = 4000
  * Taking the surface away from the caller is the fix that holds:
  * `className` is for SIZING and POSITION only.
  */
-type Surface = 'hero' | 'bar' | 'light'
+type Surface = 'hero' | 'bar' | 'light' | 'kit'
 
 const SURFACE: Record<Surface, { saved: string; unsaved: string }> = {
   // Over a photo scrim. Saved is SOLID gold, not a tint — /20 over an arbitrary
@@ -47,6 +47,12 @@ const SURFACE: Record<Surface, { saved: string; unsaved: string }> = {
     saved: 'bg-amber-gold text-brand-black border border-transparent hover:bg-light-gold',
     unsaved:
       'bg-charcoal/8 text-charcoal border border-charcoal/15 hover:border-amber-gold/40 hover:text-amber',
+  },
+  // The Signed-In Refresh pages (ticket 419): no gold on light (board v3), so
+  // saved is Near-Black and unsaved is the kit's Edge outline.
+  kit: {
+    saved: 'bg-ground text-white border border-transparent hover:bg-ink',
+    unsaved: 'bg-white text-ink border border-[#85838A] hover:border-ink',
   },
 }
 

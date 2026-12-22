@@ -13,17 +13,24 @@ interface CategoryTreeProps {
   activeSlug: string
   /** Pass '' to clear. */
   onSelect: (slug: string) => void
+  /** Discover refresh (ticket 434): 12px counts, 44px rows and arrows. */
+  refresh?: boolean
 }
 
 const rowClass = 'flex-1 flex items-center gap-2 text-left px-3 py-1.5 rounded-lg text-sm font-subhead transition-colors'
 const activeClass = 'bg-brand-black text-white font-semibold'
 const idleClass = 'text-charcoal hover:bg-pale-lavender hover:text-brand-black'
 
-function Count({ n, active }: { n: number | null; active: boolean }) {
+function Count({ n, active, refresh }: { n: number | null; active: boolean; refresh: boolean }) {
   if (n === null) return null
   return (
     <span
-      className={cn('ml-auto text-[11px] tabular-nums', active ? 'text-white/80' : 'text-charcoal-soft')}
+      className={cn(
+        'ml-auto',
+        refresh ? 'text-xs' : 'text-[11px]',
+        'tabular-nums',
+        active ? 'text-white/80' : 'text-charcoal-soft'
+      )}
       aria-hidden="true"
     >
       {n}
@@ -35,7 +42,13 @@ function Count({ n, active }: { n: number | null; active: boolean }) {
  * Parent categories A to Z. Picking a parent filters to it and everything under
  * it; the chevron beside a parent opens its subcategories.
  */
-export function CategoryTree({ categories, counts, activeSlug, onSelect }: CategoryTreeProps) {
+export function CategoryTree({
+  categories,
+  counts,
+  activeSlug,
+  onSelect,
+  refresh = false,
+}: CategoryTreeProps) {
   const tree = buildCategoryTree(categories, counts, activeSlug)
 
   const [open, setOpen] = useState<Set<string>>(
@@ -73,10 +86,10 @@ export function CategoryTree({ categories, counts, activeSlug, onSelect }: Categ
                 type="button"
                 aria-pressed={branch.active}
                 onClick={() => onSelect(branch.active ? '' : category.slug)}
-                className={cn(rowClass, branch.active ? activeClass : idleClass)}
+                className={cn(rowClass, refresh && 'min-h-11', branch.active ? activeClass : idleClass)}
               >
                 {category.name}
-                <Count n={branch.count} active={branch.active} />
+                <Count n={branch.count} active={branch.active} refresh={refresh} />
               </button>
               {children.length > 0 && (
                 <button
@@ -85,7 +98,11 @@ export function CategoryTree({ categories, counts, activeSlug, onSelect }: Categ
                   aria-controls={listId}
                   aria-label={`${isOpen ? 'Hide' : 'Show'} ${category.name} subcategories`}
                   onClick={() => toggle(category.id)}
-                  className="grid size-8 shrink-0 place-items-center rounded-lg text-charcoal hover:bg-pale-lavender hover:text-brand-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-black/40"
+                  className={cn(
+                    'grid',
+                    refresh ? 'size-11' : 'size-8',
+                    'shrink-0 place-items-center rounded-lg text-charcoal hover:bg-pale-lavender hover:text-brand-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-black/40'
+                  )}
                 >
                   <ChevronRight
                     className={cn('size-4 transition-transform motion-reduce:transition-none', isOpen && 'rotate-90')}
@@ -102,10 +119,10 @@ export function CategoryTree({ categories, counts, activeSlug, onSelect }: Categ
                       type="button"
                       aria-pressed={child.active}
                       onClick={() => onSelect(child.active ? '' : child.category.slug)}
-                      className={cn(rowClass, child.active ? activeClass : idleClass)}
+                      className={cn(rowClass, refresh && 'min-h-11', child.active ? activeClass : idleClass)}
                     >
                       {child.category.name}
-                      <Count n={child.count} active={child.active} />
+                      <Count n={child.count} active={child.active} refresh={refresh} />
                     </button>
                   </li>
                 ))}

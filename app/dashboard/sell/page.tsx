@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { AlertTriangle, Check, ChevronDown, Clock, ShieldCheck } from 'lucide-react'
 
 import { requireOwner } from '@/lib/dashboard/guard'
+import { isFeatureEnabled } from '@/lib/env'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { formatNoticeDate } from '@/lib/marketplace/moderation'
 import { INFORM_STATUS_LABELS, type InformDetails, type InformStatus } from '@/lib/marketplace/inform'
@@ -31,6 +32,8 @@ import {
   StartPayoutsForm,
   type InformInitial,
 } from '@/components/marketplace/sell/SellerStepForms'
+import { SellView } from '@/components/signed-in/shop/SellView'
+import { SellingClosed, SellUpgrade } from '@/components/signed-in/shop/ShopGate'
 
 // =============================================================================
 // Sell in the Shop (ticket 224, board R3-5 A)
@@ -214,7 +217,11 @@ export default async function SellPage({ searchParams }: Props) {
   const owner = await requireOwner()
   const { listing: wanted, stripe: stripeBack } = await searchParams
 
+  // Ticket 430: the new look, behind FEATURE_SIGNED_IN_REFRESH.
+  const newLook = isFeatureEnabled('signedInRefresh')
+
   if (!sellingOpen()) {
+    if (newLook) return <SellingClosed title="Sell in the Shop" />
     return (
       <div className="max-w-3xl">
         <h1 className="font-headline text-2xl text-brand-black">Sell in the Shop</h1>
@@ -255,6 +262,17 @@ export default async function SellPage({ searchParams }: Props) {
   if (!chosen) return null
 
   if (!canSellFrom(chosen)) {
+    if (newLook)
+      return (
+        <SellUpgrade
+          title="Sell in the Shop"
+          pages={pages}
+          pageId={chosen.id}
+          hrefFor={(id) => `/dashboard/sell?listing=${id}`}
+          cardTestId="sell-upgrade"
+          chooserTestId="sell-page-chooser"
+        />
+      )
     return (
       <div className="max-w-3xl space-y-5">
         <h1 className="font-headline text-2xl text-brand-black">Sell in the Shop</h1>
@@ -286,6 +304,38 @@ export default async function SellPage({ searchParams }: Props) {
     : null
   const informStatus = (a?.inform_status ?? 'not_required') as InformStatus
   const showInform = informStatus !== 'not_required'
+
+  const summaryOf = (step: SetupStep) =>
+    stepSummary(step, {
+      acceptedAt: a?.agreement_accepted_at ?? null,
+      profiles: facts.shippingProfiles,
+      products: facts.products,
+      returns: returnPolicy ? RETURN_POLICY_LABELS[returnPolicy] : null,
+    })
+  const welcomeBack = stripeBack === 'back' && !card && doneCount < steps.length
+
+  if (newLook)
+    return (
+      <SellView
+        chosen={chosen}
+        pages={pages}
+        steps={steps.map((step) => ({ step, title: STEP_TITLES[step.key], summary: summaryOf(step) }))}
+        card={card}
+        welcomeBack={welcomeBack}
+        acceptedAt={a?.agreement_accepted_at ?? null}
+        stripeStarted={Boolean(a?.stripe_account_id)}
+        disconnected={Boolean(a?.deauthorized_at)}
+        returnPolicy={returnPolicy}
+        inform={
+          showInform
+            ? {
+                status: informStatus,
+                initial: informInitial(a?.inform_details, a?.contact_email ?? null, a?.contact_phone ?? null),
+              }
+            : null
+        }
+      />
+    )
 
   function stepBody(step: SetupStep) {
     const id = chosen!.id
@@ -359,7 +409,7 @@ export default async function SellPage({ searchParams }: Props) {
         </p>
       </div>
       {chooser}
-      {stripeBack === 'back' && !card && doneCount < steps.length && (
+      {welcomeBack && (
         <p role="status" className="rounded-lg bg-pale-lavender/60 px-4 py-3 font-body text-sm text-brand-black">
           Welcome Back. Stripe saved what you added.
         </p>
@@ -370,12 +420,7 @@ export default async function SellPage({ searchParams }: Props) {
         <ol className="space-y-4">
           {steps.map((step, i) => {
             const open = step.state === 'next' || step.state === 'waiting'
-            const summary = stepSummary(step, {
-              acceptedAt: a?.agreement_accepted_at ?? null,
-              profiles: facts.shippingProfiles,
-              products: facts.products,
-              returns: returnPolicy ? RETURN_POLICY_LABELS[returnPolicy] : null,
-            })
+            const summary = summaryOf(step)
             return (
               <li
                 key={step.key}

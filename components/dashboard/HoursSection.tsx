@@ -30,6 +30,7 @@ export function HoursSection({ listingId, hours: initialHours }: Props) {
     pending: isPending,
     collective,
     formProps,
+    saveNow,
   } = useSectionSave({
     id: 'hours',
     label: 'Hours',
@@ -59,8 +60,22 @@ export function HoursSection({ listingId, hours: initialHours }: Props) {
         </p>
         {unsaved && (
           <p className="font-body text-xs text-amber mt-1" data-hours-unsaved="">
-            Not saved yet. These are sample hours, so change them to yours and save.
+            {saveNow
+              ? 'Not saved yet. These are sample hours. Change them to yours, or save them as they are.'
+              : 'Not saved yet. These are sample hours, so change them to yours and save.'}
           </p>
+        )}
+        {/* Ticket 400: in the profile editor the Save bar only saves changes,
+            so sample hours that already match need their own button. */}
+        {unsaved && saveNow && (
+          <button
+            type="button"
+            onClick={saveNow}
+            data-hours-save-as-is=""
+            className="mt-2 inline-flex h-9 items-center rounded-lg bg-amber-gold px-4 font-subhead text-sm font-bold text-brand-black hover:bg-light-gold look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
+          >
+            Save These Hours
+          </button>
         )}
       </div>
 
@@ -143,7 +158,7 @@ export function HoursSection({ listingId, hours: initialHours }: Props) {
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
             >
               {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {isPending ? 'Saving…' : saveLabel}

@@ -17,6 +17,10 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { AccountStandingActions } from '@/components/admin/AccountStandingActions'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { StandingBadge } from '@/components/admin/StandingBadge'
+import { AdminCount, AdminRow } from '@/components/admin/AdminKit'
+import { CHIP_NOTE, DETAIL_TITLE, LINE, NOTE, PANEL, TAG_NEW } from '@/components/admin/adminClasses'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { isFeatureEnabled } from '@/lib/env'
 
 export const metadata: Metadata = { title: 'User' }
 
@@ -25,14 +29,7 @@ interface PageProps {
   searchParams: Promise<{ queue?: string }>
 }
 
-function Row({ label, value }: { label: string; value: React.ReactNode }) {
-  return (
-    <div className="flex gap-4 py-2 border-b border-charcoal/8 last:border-0">
-      <dt className="w-40 shrink-0 font-subhead text-xs text-charcoal-soft pt-0.5">{label}</dt>
-      <dd className="flex-1 font-body text-sm text-brand-black">{value ?? <span className="text-charcoal-faint">None</span>}</dd>
-    </div>
-  )
-}
+const ROW_PLAIN = { dt: 'w-40' }
 
 function when(iso: string | null | undefined) {
   return iso ? new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York' }) : null
@@ -58,7 +55,11 @@ export default async function AdminUserDetailPage({ params, searchParams }: Page
   const [labels, standing, rolesRes, listingsRes] = await Promise.all([
     resolveUserLabels(service, [id]),
     getAccountStanding(service, id),
-    service.from('user_roles').select('role').eq('user_id', id).in('role', ['admin', 'super_admin']),
+    service
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', id)
+      .in('role', ['admin', 'super_admin']),
     service
       .from('listings')
       .select('id, name, status, discover_hold, entity_type')
@@ -77,83 +78,148 @@ export default async function AdminUserDetailPage({ params, searchParams }: Page
         ? 'This account is an admin. Remove its admin role first.'
         : null
   const reasonLabel =
-    standing && isStandingReasonCode(standing.reason_code) ? STANDING_REASON_LABELS[standing.reason_code] : null
+    standing && isStandingReasonCode(standing.reason_code)
+      ? STANDING_REASON_LABELS[standing.reason_code]
+      : null
   const listings = listingsRes.data ?? []
 
   return (
     <div className="space-y-6">
-      <Link
-        href="/admin/users"
-        className="inline-flex items-center gap-1 font-subhead text-xs text-charcoal-soft hover:text-charcoal"
-      >
-        ← Back to Users
-      </Link>
-
-      <div>
-        <h1 className="font-headline text-2xl text-brand-black">{labels[id] ?? UNKNOWN_USER_LABEL}</h1>
-        <div className="flex flex-wrap items-center gap-2 mt-1.5">
-          <StandingBadge status={status} />
-          {isAdmin && (
-            <span className="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-semibold font-subhead bg-amber-gold/10 text-amber-800 border-amber-200">
-              Admin
-            </span>
-          )}
-          {queueId && (
-            <span className="font-body text-xs text-charcoal-soft">
-              From a report. Restrict or Ban marks that report resolved.
-            </span>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title={labels[id] ?? UNKNOWN_USER_LABEL}
+        back={{ href: '/admin/users', label: 'Back to Users' }}
+        meta={
+          <>
+            <StandingBadge status={status} />
+            {isAdmin && (
+              <span
+                className={`inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-semibold font-subhead bg-amber-gold/10 text-amber-800 border-amber-200 ${TAG_NEW}`}
+              >
+                Admin
+              </span>
+            )}
+            {queueId && (
+              <span className={NOTE}>
+                From a report. Restrict or Ban marks that report resolved.
+              </span>
+            )}
+          </>
+        }
+        plain={{ back: 'row', wrap: 'block', meta: 'flex flex-wrap items-center gap-2 mt-1.5' }}
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 space-y-4">
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <h2 className="font-headline text-base text-brand-black mb-3">Account</h2>
+          <div className={`${PANEL} p-5`}>
+            <h2 className={`${DETAIL_TITLE} mb-3`}>Account</h2>
             <dl>
-              <Row label="Email" value={user.email ?? null} />
-              <Row label="User ID" value={<span className="font-mono text-xs break-all">{id}</span>} />
-              <Row label="Joined" value={when(user.created_at)} />
-              <Row label="Last Sign In" value={when(user.last_sign_in_at) ?? 'Never'} />
+              <AdminRow empty="None" plain={ROW_PLAIN} label="Email" value={user.email ?? null} />
+              <AdminRow
+                empty="None"
+                plain={ROW_PLAIN}
+                label="User ID"
+                value={<span className="font-mono text-xs break-all look-new:text-sm">{id}</span>}
+              />
+              <AdminRow
+                empty="None"
+                plain={ROW_PLAIN}
+                label="Joined"
+                value={when(user.created_at)}
+              />
+              <AdminRow
+                empty="None"
+                plain={ROW_PLAIN}
+                label="Last Sign In"
+                value={when(user.last_sign_in_at) ?? 'Never'}
+              />
             </dl>
           </div>
 
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <h2 className="font-headline text-base text-brand-black mb-3">Standing</h2>
+          <div className={`${PANEL} p-5`}>
+            <h2 className={`${DETAIL_TITLE} mb-3`}>Standing</h2>
             {standing ? (
               <dl>
-                <Row label="Status" value={status ? (status === 'banned' ? 'Banned' : 'Restricted') : `Lifted (was ${standing.status})`} />
-                <Row label="Reason" value={reasonLabel ?? standing.reason_code} />
-                <Row label="Note" value={<p className="whitespace-pre-wrap">{standing.note}</p>} />
-                <Row label="Set" value={when(standing.set_at)} />
-                <Row label="Appeal By" value={formatAppealDate(standing.appeal_until)} />
-                <Row label="Appeal Received" value={when(standing.appeal_received_at)} />
-                {standing.lifted_at && <Row label="Lifted" value={when(standing.lifted_at)} />}
+                <AdminRow
+                  empty="None"
+                  plain={ROW_PLAIN}
+                  label="Status"
+                  value={
+                    status
+                      ? status === 'banned'
+                        ? 'Banned'
+                        : 'Restricted'
+                      : isFeatureEnabled('signedInRefresh')
+                        ? `Lifted · Was ${standing.status === 'banned' ? 'Banned' : 'Restricted'}`
+                        : `Lifted (was ${standing.status})`
+                  }
+                />
+                <AdminRow
+                  empty="None"
+                  plain={ROW_PLAIN}
+                  label="Reason"
+                  value={reasonLabel ?? standing.reason_code}
+                />
+                <AdminRow
+                  empty="None"
+                  plain={ROW_PLAIN}
+                  label="Note"
+                  value={<p className="whitespace-pre-wrap">{standing.note}</p>}
+                />
+                <AdminRow
+                  empty="None"
+                  plain={ROW_PLAIN}
+                  label="Set"
+                  value={when(standing.set_at)}
+                />
+                <AdminRow
+                  empty="None"
+                  plain={ROW_PLAIN}
+                  label="Appeal By"
+                  value={formatAppealDate(standing.appeal_until)}
+                />
+                <AdminRow
+                  empty="None"
+                  plain={ROW_PLAIN}
+                  label="Appeal Received"
+                  value={when(standing.appeal_received_at)}
+                />
+                {standing.lifted_at && (
+                  <AdminRow
+                    empty="None"
+                    plain={ROW_PLAIN}
+                    label="Lifted"
+                    value={when(standing.lifted_at)}
+                  />
+                )}
               </dl>
             ) : (
-              <p className="font-body text-sm text-charcoal-soft">In good standing. Nothing on record.</p>
+              <p className={LINE}>In good standing. Nothing on record.</p>
             )}
           </div>
 
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <h2 className="font-headline text-base text-brand-black mb-3">Pages They Own ({listings.length})</h2>
+          <div className={`${PANEL} p-5`}>
+            <h2 className={`${DETAIL_TITLE} mb-3`}>
+              Pages They Own
+              <AdminCount n={listings.length} />
+            </h2>
             {listings.length === 0 ? (
-              <p className="font-body text-sm text-charcoal-soft">None.</p>
+              <p className={LINE}>None.</p>
             ) : (
-              <ul className="divide-y divide-charcoal/8">
+              <ul className="divide-y divide-charcoal/8 look-new:divide-[#E7E6EB]">
                 {listings.map((l) => (
-                  <li key={l.id} className="flex items-center justify-between gap-3 py-2">
+                  <li
+                    key={l.id}
+                    className="flex items-center justify-between gap-3 py-2 look-new:flex-wrap"
+                  >
                     <Link
                       href={`/admin/entities/${l.id}`}
-                      className="font-subhead text-sm font-semibold text-brand-black hover:text-amber"
+                      className="font-subhead text-sm font-semibold text-brand-black hover:text-amber look-new:inline-flex look-new:min-h-11 look-new:items-center"
                     >
                       {l.name}
                     </Link>
-                    <span className="flex items-center gap-2">
+                    <span className="flex items-center gap-2 look-new:flex-wrap">
                       {l.discover_hold && (
-                        <span className="rounded-full bg-charcoal/8 px-2 py-0.5 font-subhead text-[11px] font-semibold text-charcoal">
-                          Out of Discover
-                        </span>
+                        <span className={`${CHIP_NOTE} ${TAG_NEW}`}>Out of Discover</span>
                       )}
                       <AdminStatusBadge status={l.status} />
                     </span>
@@ -165,8 +231,8 @@ export default async function AdminUserDetailPage({ params, searchParams }: Page
         </div>
 
         <div className="space-y-4">
-          <div className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <h2 className="font-headline text-base text-brand-black mb-4">Admin Actions</h2>
+          <div className={`${PANEL} p-5`}>
+            <h2 className={`${DETAIL_TITLE} mb-4`}>Admin Actions</h2>
             <AccountStandingActions
               userId={id}
               status={status}

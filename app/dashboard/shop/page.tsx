@@ -25,6 +25,8 @@ import {
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { SeePayoutsForm } from '@/components/marketplace/sell/SellerStepForms'
 import { CopyShopLink } from '@/components/marketplace/sell/CopyShopLink'
+import { SellingClosed, SellUpgrade } from '@/components/signed-in/shop/ShopGate'
+import { ShopHomeView } from '@/components/signed-in/shop/ShopHomeView'
 
 // =============================================================================
 // Shop Home (Shop round 2, track 2a; founder 2026-12-15)
@@ -86,8 +88,11 @@ interface SaleRow {
 export default async function ShopHomePage({ searchParams }: Props) {
   const owner = await requireOwner()
   const { listing: wanted } = await searchParams
+  // Ticket 430: the new look, behind FEATURE_SIGNED_IN_REFRESH.
+  const newLook = isFeatureEnabled('signedInRefresh')
 
   if (!sellingOpen()) {
+    if (newLook) return <SellingClosed title="Shop Home" />
     return (
       <div className="max-w-3xl">
         <h1 className="font-headline text-2xl text-brand-black">Shop Home</h1>
@@ -126,6 +131,18 @@ export default async function ShopHomePage({ searchParams }: Props) {
     ) : null
 
   if (!canSellFrom(chosen)) {
+    if (newLook)
+      return (
+        <SellUpgrade
+          title="Shop Home"
+          pages={pages}
+          pageId={chosen.id}
+          hrefFor={(id) => `/dashboard/shop?listing=${id}`}
+          testId="shop-home"
+          cardTestId="shop-upgrade"
+          chooserTestId="shop-page-chooser"
+        />
+      )
     return (
       <div className="max-w-3xl space-y-5" data-testid="shop-home">
         <h1 className="font-headline text-2xl text-brand-black">Shop Home</h1>
@@ -216,6 +233,31 @@ export default async function ShopHomePage({ searchParams }: Props) {
 
   const shopOpen = isFeatureEnabled('marketplaceOpen')
   const storefront = chosen.slug ? `/vendors/${encodeURIComponent(chosen.slug)}` : null
+  const shipLine = first?.ship_by
+    ? shipByCountdown({ ship_by: first.ship_by, revised_ship_by: first.revised_ship_by }, today)
+    : null
+
+  if (newLook)
+    return (
+      <ShopHomeView
+        chosen={chosen}
+        pages={pages}
+        setup={
+          setupDone
+            ? null
+            : { done: doneCount, total: steps.length, next: nextStep ? STEP_TITLES[nextStep.key] : null }
+        }
+        vacation={Boolean(facts.account?.vacation_mode)}
+        storefront={shopOpen ? storefront : null}
+        toShip={toShip.length}
+        shipLine={shipLine}
+        sales={sales}
+        payout={payout}
+        upcomingCents={upcomingCents}
+        attention={attention}
+        products={{ live: stageCount('live'), inReview: stageCount('in_review'), drafts: stageCount('draft') }}
+      />
+    )
 
   return (
     <div className="max-w-5xl space-y-6" data-testid="shop-home">
@@ -320,9 +362,7 @@ export default async function ShopHomePage({ searchParams }: Props) {
             {toShip.length}
           </span>
           <span className="font-body text-sm text-charcoal-soft">
-            {first && first.ship_by
-              ? shipByCountdown({ ship_by: first.ship_by, revised_ship_by: first.revised_ship_by }, today)
-              : 'Nothing to Ship Right Now'}
+            {shipLine ?? 'Nothing to Ship Right Now'}
           </span>
         </Link>
 

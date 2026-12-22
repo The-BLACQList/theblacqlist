@@ -61,7 +61,8 @@ describe('EntityCard pill row', () => {
   })
 
   it('keeps a type pill for events and jobs only', () => {
-    const map = card.slice(card.indexOf('const TYPE_PILL_LABELS'), card.indexOf('}', card.indexOf('const TYPE_PILL_LABELS')))
+    const facts = source('lib/listings/cardFacts.ts')
+    const map = facts.slice(facts.indexOf('const TYPE_PILL_LABELS'), facts.indexOf('}', facts.indexOf('const TYPE_PILL_LABELS')))
     expect(map).toContain("event: 'Event'")
     expect(map).toContain("job: 'Job'")
     expect(map).not.toContain('Business')

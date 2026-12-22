@@ -44,10 +44,10 @@ interface Draft {
 const EMPTY: Draft = { id: null, kind: 'license', title: '', issuer: '', year: '', url: '' }
 
 const INPUT =
-  'w-full h-10 px-3 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40'
+  'w-full h-10 px-3 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:h-11 look-new:min-h-11'
 const LABEL = 'block font-subhead text-xs font-semibold text-charcoal-soft mb-1'
 const ICON_BUTTON =
-  'inline-flex items-center justify-center size-8 rounded-full border border-charcoal/15 bg-white text-charcoal disabled:opacity-40'
+  'inline-flex items-center justify-center size-8 rounded-full border border-charcoal/15 bg-white text-charcoal disabled:opacity-40 look-new:size-11'
 
 function toDraft(c: OwnerCredential): Draft {
   return {
@@ -170,7 +170,7 @@ export function CredentialsManager({ listingId, initial, canAdd, upgradeTo }: Pr
               setError(null)
               setDraft(EMPTY)
             }}
-            className="mt-4 inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-brand-black text-white font-subhead text-sm font-bold"
+            className="mt-4 inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-brand-black text-white font-subhead text-sm font-bold look-new:h-11"
           >
             <Plus className="size-4" aria-hidden="true" />
             Add an Item
@@ -283,7 +283,7 @@ export function CredentialsManager({ listingId, initial, canAdd, upgradeTo }: Pr
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-brand-black text-white font-subhead text-sm font-bold disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-brand-black text-white font-subhead text-sm font-bold disabled:opacity-50 look-new:h-11"
               >
                 {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
                 {draft.id ? 'Save Changes' : 'Add Item'}
@@ -295,7 +295,7 @@ export function CredentialsManager({ listingId, initial, canAdd, upgradeTo }: Pr
                   setError(null)
                   setDraft(null)
                 }}
-                className="inline-flex items-center h-9 px-4 rounded-full border border-charcoal/20 bg-white text-charcoal font-subhead text-sm font-bold disabled:opacity-50"
+                className="inline-flex items-center h-9 px-4 rounded-full border border-charcoal/20 bg-white text-charcoal font-subhead text-sm font-bold disabled:opacity-50 look-new:h-11"
               >
                 Cancel
               </button>

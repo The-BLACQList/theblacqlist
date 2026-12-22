@@ -92,7 +92,10 @@ vi.mock('next/server', async (importOriginal) => ({
 }))
 vi.mock('@/lib/email/resend', () => ({ sendEmail: vi.fn(async () => undefined) }))
 vi.mock('@/lib/email/adminRecipients', () => ({ adminNotificationRecipients: () => [] }))
-vi.mock('@/lib/env', () => ({ getAppUrl: () => 'https://example.test' }))
+vi.mock('@/lib/env', () => ({
+  getAppUrl: () => 'https://example.test',
+  isFeatureEnabled: () => false,
+}))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 
 import { createClaimAction } from '@/lib/actions/claims/createClaim'

@@ -8,6 +8,8 @@ import { createClient } from '@/lib/supabase/server'
 
 import { ReceiptEmailsSection } from '../settings/ReceiptEmailsSection'
 import { NotificationSwitches } from './NotificationSwitches'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { NotificationsCard, ReceiptEmailsCard, SETTINGS_PAGE } from '@/components/signed-in/member/SettingsView'
 
 // Ticket 361: every email switch in one place. The habit emails are opt-in and
 // off by default (founder, 2026-12-15); the receipt switch (ticket 165) is the
@@ -44,9 +46,34 @@ export default async function NotificationsPage() {
   // Ticket 378: Shop-only switches wait for the Shop (a switch already on stays
   // visible, so it can be turned off).
   const shopOpen = isFeatureEnabled('marketplaceOpen')
+  // Ticket 414: the plan reminder comes with My Account round 3.
+  const refreshOn = isFeatureEnabled('accountRefresh')
   const prefs = NOTIFY_PREFS.filter(
-    (p) => (!PREF_COPY[p].ownerOnly || isOwner || initial[p]) && (!PREF_COPY[p].shopOnly || shopOpen || initial[p])
+    (p) =>
+      (!PREF_COPY[p].ownerOnly || isOwner || initial[p]) &&
+      (!PREF_COPY[p].shopOnly || shopOpen || initial[p]) &&
+      (p !== 'day_plan' || refreshOn || initial[p])
   )
+
+  const countedOn = wantsCountedEmail(profileRead.error ? null : profileRead.data)
+
+  // Ticket 420: the Forms template, only while FEATURE_SIGNED_IN_REFRESH is on.
+  if (isFeatureEnabled('signedInRefresh')) {
+    return (
+      <main>
+        <div className={SETTINGS_PAGE} data-testid="notifications-view">
+          <PageHeader
+            eyebrow="My Account"
+            title="Notifications"
+            sub="Pick the emails you want from The BLACQList. Account, order and safety emails always come."
+            back={{ href: '/account/settings', label: 'Back to Settings' }}
+          />
+          <NotificationsCard prefs={prefs} initial={initial} />
+          <ReceiptEmailsCard initialOn={countedOn} />
+        </div>
+      </main>
+    )
+  }
 
   return (
     <main>

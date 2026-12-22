@@ -10,6 +10,8 @@ import { homeCityFor } from '@/lib/account/homePlace'
 import { isFeatureEnabled } from '@/lib/env'
 import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
 import { homeCityFirst, recommendCategoryIds, type CategoryRow } from '@/lib/account/recommend'
+import { placeLine } from '@/components/signed-in/member/ActivityView'
+import { RecommendedView } from '@/components/signed-in/member/RecommendedView'
 
 export const metadata: Metadata = { title: 'Recommended for You | Account' }
 
@@ -104,6 +106,24 @@ export default async function RecommendedPage() {
       : interests.length > 0
         ? `${recommendations.length} businesses picked from your interests and saves${homeCityId ? ', near you first' : ''}`
         : `${recommendations.length} businesses you might like`
+
+  // Ticket 419: the new List template, only while FEATURE_SIGNED_IN_REFRESH is on.
+  if (isFeatureEnabled('signedInRefresh')) {
+    return (
+      <RecommendedView
+        hasBasis={hasSaves}
+        fromInterests={interests.length > 0}
+        nearYou={Boolean(homeCityId)}
+        places={recommendations.map((l) => ({
+          id: l.id,
+          name: l.name,
+          href: buildEntityUrl(l.entity_type, l.cities?.slug, l.slug),
+          tagline: l.tagline,
+          place: placeLine(l.cities),
+        }))}
+      />
+    )
+  }
 
   return (
     <main>

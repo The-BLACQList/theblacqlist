@@ -7,6 +7,7 @@ import { isFeatureEnabled } from '@/lib/env'
 import { listReceiptsToVerify, ownedListingIds } from '@/lib/dashboard/receiptsToVerify'
 import { ADMIN_FALLBACK_DAYS } from '@/lib/spend/owner-receipts'
 import { ReceiptReviewList } from '@/components/dashboard/ReceiptReviewList'
+import { OwnerReceiptsView } from '@/components/signed-in/owner/OwnerReceiptsView'
 import { OWNER_CONNECTION_LABEL, ownerConnections } from '@/lib/spend/your-line'
 
 const lineBtnCls =
@@ -31,6 +32,11 @@ export default async function ReceiptsToVerifyPage() {
   // Ticket 320: the owner's dashed line on The Collective, one button per page
   // of theirs with a receipt waiting that will join the map.
   const connections = receipts ? ownerConnections(receipts) : []
+
+  // Ticket 425 (Signed-In Refresh): the List template. Off, the page below is unchanged.
+  if (isFeatureEnabled('signedInRefresh')) {
+    return <OwnerReceiptsView receipts={receipts} connections={connections} />
+  }
 
   return (
     <div className="max-w-3xl space-y-6">

@@ -55,7 +55,9 @@ export function CTAButtonGroup({
         asChild
         className={cn(
           'font-body font-bold rounded-full px-6 py-2.5 text-base transition-colors min-w-[140px] min-h-[44px] h-auto',
-          primaryClasses
+          primaryClasses,
+          // Ticket 430, rule 7: no gold on light on signed-in pages, one Near-Black Primary.
+          'look-new:bg-ground look-new:font-semibold look-new:text-white look-new:hover:bg-ink'
         )}
       >
         <Link

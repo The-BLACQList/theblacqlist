@@ -29,7 +29,7 @@ export const INPUT =
   'w-full rounded-lg border border-charcoal/20 bg-white px-3 py-2 font-body text-sm text-brand-black focus:border-amber-gold focus:outline-none'
 export const LABEL = 'block font-subhead text-xs font-semibold text-charcoal'
 
-const PHOTOS_MAX = 3
+export const PHOTOS_MAX = 3
 const PHOTO_EDGE = 2000
 
 /**
@@ -37,7 +37,7 @@ const PHOTO_EDGE = 2000
  * scaled to 2000 px and re-saved as JPEG in the browser first. A file the
  * browser can't read is sent as it is; the server checks it either way.
  */
-async function shrink(file: File): Promise<File> {
+export async function shrink(file: File): Promise<File> {
   try {
     const bitmap = await createImageBitmap(file)
     const scale = Math.min(1, PHOTO_EDGE / Math.max(bitmap.width, bitmap.height))

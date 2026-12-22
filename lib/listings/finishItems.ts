@@ -10,8 +10,12 @@ export const FINISH_ITEMS: Record<string, { label: string; anchor: string }> = {
   cover: { label: 'Cover Photo', anchor: '#photos' },
   gallery: { label: 'A Second Photo', anchor: '#photos' },
   cta: { label: 'Main Button', anchor: '#main-button' },
+  extra_button: { label: 'A Second Button', anchor: '#main-button' },
   contact: { label: 'Phone or Website', anchor: '#contact' },
   hours: { label: 'Hours', anchor: '#hours' },
+  // Ticket 403: both read Where to Find Us; the address is on the Contact card.
+  where: { label: 'Where to Find Us', anchor: '#contact' },
+  service_area: { label: 'Where to Find Us', anchor: '#location' },
   founded_year: { label: 'Year Founded', anchor: '#facts' },
   price_range: { label: 'Price Range', anchor: '#facts' },
   social: { label: 'A Social Link', anchor: '#social' },

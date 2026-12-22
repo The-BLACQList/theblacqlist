@@ -4702,6 +4702,17 @@ html:has(.lp) {
 .lp .map-live [data-testid='location-map'] > :first-child {
   height: 100%;
 }
+/* Discover refresh (ticket 440): these pages restyle every link, button and
+   picture in the frame, which hid the words in Open in Maps. The map's own
+   buttons go back to the main map's look; its pin draws itself. */
+.lp .map-live [data-discover='new'] > a,
+.lp .map-live [data-discover='new'] button,
+.lp .map-live [data-discover='new'] svg:not(.blacq-pin-shape) {
+  all: revert-layer;
+}
+.lp .map-live [data-discover='new'] .maplibregl-ctrl-attrib {
+  color: var(--color-ink);
+}
 /* No pins: the panel takes the whole row. */
 @media (min-width: 1024px) {
   .lp .s-visit.no-map {

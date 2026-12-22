@@ -14,7 +14,7 @@ interface Props {
 }
 
 const btn = 'inline-flex h-11 min-w-11 items-center justify-center rounded-full px-6 font-subhead text-sm font-bold'
-const primary = `${btn} bg-amber-gold text-brand-black`
+const primary = `${btn} bg-amber-gold text-brand-black look-new:bg-ground look-new:text-white`
 const secondary = `${btn} border border-charcoal/30 bg-white text-brand-black`
 
 function Timeline({ steps }: { steps: TimelineStep[] }) {
@@ -32,7 +32,7 @@ function Timeline({ steps }: { steps: TimelineStep[] }) {
               s.state === 'done'
                 ? 'border-brand-black bg-brand-black'
                 : s.state === 'current'
-                  ? 'border-amber-gold bg-amber-gold'
+                  ? 'border-amber-gold bg-amber-gold look-new:border-ground look-new:bg-white look-new:bg-ground look-new:text-white look-new:border-[#85838A]'
                   : 'border-charcoal/40 bg-white'
             }`}
           />

@@ -6,6 +6,9 @@
 import { useState } from 'react'
 
 import { RequiredTag } from '@/components/forms/Field'
+import { FieldErrorText } from '@/components/signed-in/shop/FieldErrorText'
+import { N_HINT, N_INPUT, N_LABEL } from '@/components/signed-in/shop/look'
+import { cn } from '@/lib/utils'
 
 import {
   DEPARTMENT_LABELS,
@@ -15,8 +18,12 @@ import {
   type ProductDepartment,
 } from '@/lib/marketplace/departments'
 
-const selectCls =
-  'w-full h-10 rounded-lg border border-charcoal/20 bg-white px-3 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold disabled:bg-[#f5f5f7]'
+const selectCls = cn(
+  'w-full h-10 rounded-lg border border-charcoal/20 bg-white px-3 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold disabled:bg-[#f5f5f7]',
+  N_INPUT,
+  'look-new:disabled:bg-[#ECEBEF] look-new:aria-[invalid=true]:border-2 look-new:aria-[invalid=true]:border-[#9E2A2A]'
+)
+const labelCls = cn('block font-subhead text-sm font-semibold text-brand-black', N_LABEL)
 
 export function DepartmentTypeFields({
   defaultDepartment,
@@ -38,79 +45,77 @@ export function DepartmentTypeFields({
 }) {
   // A product saved before a department closed starts blank, so it is re-picked.
   const [department, setDepartment] = useState(
-    defaultDepartment && (departments as readonly string[]).includes(defaultDepartment) ? defaultDepartment : ''
+    defaultDepartment && (departments as readonly string[]).includes(defaultDepartment)
+      ? defaultDepartment
+      : ''
   )
   const [type, setType] = useState(defaultType ?? '')
   const types = isProductDepartment(department) ? DEPARTMENT_TYPES[department] : []
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-      <div className="space-y-1">
-        <label htmlFor="department" className="block font-subhead text-sm font-semibold text-brand-black">
-          Department
-          <RequiredTag />
-        </label>
-        <select
-          id="department"
-          name="department"
-          required
-          value={department}
-          onChange={(e) => {
-            setDepartment(e.target.value)
-            setType('')
-            onChange?.(e.target.value, '')
-          }}
-          className={selectCls}
-          aria-describedby={errors.department ? 'department-error' : undefined}
-        >
-          <option value="">Choose a department</option>
-          {departments.map((d) => (
-            <option key={d} value={d}>
-              {DEPARTMENT_LABELS[d]}
-            </option>
-          ))}
-        </select>
-        {note && (
-          <p className="font-body text-xs text-charcoal-faint" data-department-note>
-            {note}
-          </p>
-        )}
-        {errors.department && (
-          <p id="department-error" role="alert" className="font-body text-xs text-red-600">
-            {errors.department}
-          </p>
-        )}
-      </div>
-      <div className="space-y-1">
-        <label htmlFor="product_type" className="block font-subhead text-sm font-semibold text-brand-black">
-          Type
-          <RequiredTag />
-        </label>
-        <select
-          id="product_type"
-          name="product_type"
-          required
-          disabled={types.length === 0}
-          value={type}
-          onChange={(e) => {
-            setType(e.target.value)
-            onChange?.(department, e.target.value)
-          }}
-          className={selectCls}
-          aria-describedby={errors.product_type ? 'product-type-error' : undefined}
-        >
-          <option value="">{types.length ? 'Choose a type' : 'Choose a department first'}</option>
-          {types.map((t) => (
-            <option key={t} value={t}>
-              {t}
-            </option>
-          ))}
-        </select>
-        {errors.product_type && (
-          <p id="product-type-error" role="alert" className="font-body text-xs text-red-600">
-            {errors.product_type}
-          </p>
-        )}
+    <div className="look-new:@container">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 look-new:@max-md:grid-cols-1">
+        <div className="space-y-1">
+          <label htmlFor="department" className={labelCls}>
+            Department
+            <RequiredTag />
+          </label>
+          <select
+            id="department"
+            name="department"
+            required
+            value={department}
+            onChange={(e) => {
+              setDepartment(e.target.value)
+              setType('')
+              onChange?.(e.target.value, '')
+            }}
+            className={selectCls}
+            aria-invalid={errors.department ? true : undefined}
+            aria-describedby={errors.department ? 'department-error' : undefined}
+          >
+            <option value="">Choose a department</option>
+            {departments.map((d) => (
+              <option key={d} value={d}>
+                {DEPARTMENT_LABELS[d]}
+              </option>
+            ))}
+          </select>
+          {note && (
+            <p className={cn('font-body text-xs text-charcoal-faint', N_HINT)} data-department-note>
+              {note}
+            </p>
+          )}
+          <FieldErrorText id="department-error" text={errors.department} />
+        </div>
+        <div className="space-y-1">
+          <label htmlFor="product_type" className={labelCls}>
+            Type
+            <RequiredTag />
+          </label>
+          <select
+            id="product_type"
+            name="product_type"
+            required
+            disabled={types.length === 0}
+            value={type}
+            onChange={(e) => {
+              setType(e.target.value)
+              onChange?.(department, e.target.value)
+            }}
+            className={selectCls}
+            aria-invalid={errors.product_type ? true : undefined}
+            aria-describedby={errors.product_type ? 'product-type-error' : undefined}
+          >
+            <option value="">{types.length ? 'Choose a type' : 'Choose a department first'}</option>
+            {types.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+          <FieldErrorText id="product-type-error" text={errors.product_type} />
+        </div>
       </div>
     </div>
   )

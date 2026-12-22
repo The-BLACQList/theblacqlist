@@ -43,7 +43,8 @@ const MAP_SELECT =
  * All published, geocoded listings as GeoJSON for the map explore page.
  * Every page is read, past the API's 1,000-row cap (ticket 344); the client
  * filters and clusters, and a bbox RPC comes only when scale demands it.
- * Photo URLs ship only for verified/certified listings. Ticket 244: the logo
+ * Photo URLs ship only for verified/certified listings, or for every page with
+ * a cover once the Discover refresh is on. Ticket 244: the logo
  * pin is a paid look (Starter and up), sent as `logoPin`; which pages get a
  * square, and their order, stay trust-based, never paid (see `pickTiles` in
  * lib/map/rankListings.ts).
@@ -51,6 +52,7 @@ const MAP_SELECT =
 export async function GET() {
   const supabase = await createClient()
   const jobsOpen = isFeatureEnabled('jobsOpen')
+  const discoverRefresh = isFeatureEnabled('discoverRefresh')
   // Ticket 344: read page by page. The hosted API stops at 1,000 rows without
   // an error (ticket 278), so one plain select would start dropping pins once
   // The BLACQList passes that many published pages.
@@ -92,7 +94,10 @@ export async function GET() {
     })
     .map((row) => {
       const d = row.listing_details_business!
-      const showPhoto = row.trust_tier === 'verified' || row.trust_tier === 'certified'
+      // Ticket 436: with the refresh on, a card shows the cover Discover shows,
+      // at any level. pinImage() keeps covers off the pins below Verified.
+      const showPhoto =
+        discoverRefresh || row.trust_tier === 'verified' || row.trust_tier === 'certified'
       // Logo markers are a claimed+ feature (map-presence ladder level 2+)
       const showLogo = row.trust_tier !== 'unclaimed'
       // Ticket 244: the pin wears the logo only on a paid plan.

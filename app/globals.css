@@ -79,6 +79,20 @@
 }
 
 /* ─── CSS Custom Properties (raw brand values for non-Tailwind use) ────────── */
+/* Ticket 430: the Shop's photo ground, New badge and eyebrow. data-shop-look is
+   on <html> while FEATURE_SIGNED_IN_REFRESH is on: the sand becomes the Inset
+   grey, and the 11px words become 12 and 13. */
+:root {
+  --shop-inset: #ece8e1;
+  --shop-pill: 11px;
+  --shop-eyebrow: 11px;
+}
+:root[data-shop-look='new'] {
+  --shop-inset: #ecebef;
+  --shop-pill: 12px;
+  --shop-eyebrow: 13px;
+}
+
 :root {
   --brand-black: #000000;
   --ground: #08080a;
@@ -230,6 +244,13 @@
 .blacq-pin-btn:focus-visible {
   outline: 3px solid var(--color-gold);
   outline-offset: 3px;
+}
+/* Discover refresh (ticket 434): gold is too faint on sand, so the focused pin
+   gets a black ring with a white one inside it, clear on any map colour. */
+[data-discover='new'] .blacq-pin-btn:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #fff;
 }
 .blacq-pin-body {
   position: relative;
@@ -448,6 +469,17 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-amber);
+}
+[data-discover='new'] .blacq-popup-tier {
+  font-size: 12px;
+}
+/* Ticket 435: the level is a pill under the facts, so the name can come first
+   and has to clear the close button itself. */
+[data-discover='new'] .blacq-popup-name:first-child {
+  margin-right: 40px;
+}
+.blacq-popup-mark {
+  margin: -4px 0 12px;
 }
 .blacq-popup-name {
   margin: 0;
@@ -1313,6 +1345,26 @@ body[data-site-tour-on] .stack-over-assistant {
   }
 }
 
+/* ─── Been There stamp (ticket 413, R6) ───────────────────────────────────────
+   Only the stamp just tapped animates, once; stamps that load with the page
+   carry no class and sit still. Reduced motion sees the finished stamp, and
+   BeenThere clears the class on a timeout as well. */
+@media (prefers-reduced-motion: no-preference) {
+  .blacq-stamp-in {
+    animation: blacq-stamp-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+  @keyframes blacq-stamp-in {
+    from {
+      transform: scale(1.18);
+      opacity: 0.4;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
+  }
+}
+
 /* ─── Counted ring (ticket 166) ─────────────────────────────────────────────
    The base state is the finished ring, which is what reduced motion sees.
    With motion allowed it draws in once around the check. */
@@ -1503,6 +1555,37 @@ body:has([data-assistant='on']) .stack-over-assistant {
 @custom-variant map-short (@media (width < 64rem) and (height < 760px));
 @custom-variant map-tiny (@media (width < 64rem) and (height < 500px));
 
+/* Signed-In Refresh (ticket 417): the new look for signed-in and admin pages.
+   SignedInFrame and the admin layout put data-look="new" on their root while
+   FEATURE_SIGNED_IN_REFRESH is on. The kit's plain classes are today's look,
+   and its look-new: classes carry the new one, so a page can move onto the kit
+   with nothing changing while the flag is off. */
+@custom-variant look-new (&:where([data-look=new], [data-look=new] *));
+
+/* Build rule 3 (U05, N1): weights stop at 600 in the new look, b and strong
+   included. Inter is loaded 400 to 600, so "bolder" would be faked. */
+:where([data-look='new']) :where(b, strong) {
+  font-weight: 600;
+}
+
+/* Ticket 418 (S12, Q6): on signed-in pages with the new look, the rail's one
+   phone bar takes the site header's place below lg, so the phone shows one
+   56px black bar instead of two. Anchored targets clear the bar by 8px
+   (build rule 15): 56 + 8 on phones, 64 + 8 from md. */
+@media (width < 64rem) {
+  body:has([data-one-bar]) [data-site-header] {
+    display: none;
+  }
+}
+html:has([data-one-bar]) {
+  scroll-padding-top: 4rem;
+}
+@media (width >= 48rem) {
+  html:has([data-one-bar]) {
+    scroll-padding-top: 4.5rem;
+  }
+}
+
 /* On /map, a phone's card sheet (MapBottomSheet) fills the bottom edge, so the
    Ask button rides just above it and moves with it when the list opens. The
    sheet writes its height to --map-sheet-h; 22rem is the closed strip. */
@@ -1533,6 +1616,11 @@ body:has([data-assistant='on']) .stack-over-assistant {
     visibility: hidden;
   }
 }
+/* The phone zoom (ticket 434) stands lower than Near me, so an open sheet covers
+   it on every phone, tall ones too. */
+[data-tour='map']:has([data-map-sheet='open']) [data-map-zoom] {
+  visibility: hidden;
+}
 /* On The Collective, a sideways phone has floors down the left edge and the card
    down the right, so the pills sit on the map between them. The page writes the
    card's width to --map-card-w while the map fills the window. */
@@ -1557,6 +1645,165 @@ body:has([data-map-side]) .stack-over-assistant {
   .report-on-collective {
     display: none;
   }
+}
+/* Under the signed-in one bar (ticket 418) on a phone the pill covered row
+   text, so it hides and the Menu drawer holds Report a Problem instead
+   (NavRail, via lib/feedback/reportBridge.ts). Ticket 419. */
+@media (width < 64rem) {
+  body:has([data-one-bar]) .report-pill {
+    display: none;
+  }
+}
+
+/* Discover refresh (ticket 437): Ask Cue is the only thing that floats over
+   Discover and the map. On a phone it is the round mark (its name stays "Ask
+   Cue"); on the map it takes the left corner above the card sheet, clear of the
+   credit. The report pill steps out: the site menu holds Report a Problem
+   (components/nav/ReportMenuItem.tsx). Focus never lands under the button. */
+body:has([data-discover='new']) .report-pill {
+  display: none;
+}
+@media (width < 48rem) {
+  body:has([data-discover='new']) [data-assistant='on'] {
+    width: 3rem;
+    height: 3rem;
+    padding-inline: 6px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  body:has([data-discover='new']) [data-assistant='on'] > span {
+    flex: none;
+  }
+  html:has([data-discover='new']) {
+    scroll-padding-bottom: 5rem;
+  }
+}
+@media (width < 64rem) {
+  body:has([data-discover='new'] [data-map-sheet]) [data-assistant='on'] {
+    right: auto;
+    left: 1rem;
+    width: 3rem;
+    height: 3rem;
+    padding-inline: 6px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  body:has([data-discover='new'] [data-map-sheet]) [data-assistant='on'] > span {
+    flex: none;
+  }
+}
+/* On the wide map the button lines up with the zoom buttons, both clear of the
+   credit line under them. */
+@media (width >= 64rem) {
+  body:has([data-discover='new'] [data-tour='map']) [data-assistant='on'] {
+    bottom: 3rem;
+  }
+  [data-discover='new'] [data-tour='map'] [aria-label='Map controls'] {
+    bottom: 3rem;
+  }
+}
+
+/* Discover refresh (ticket 438): the map credit rides above the phone sheet, so
+   a card never covers it. */
+@media (width < 64rem) {
+  [data-discover='new'] [data-tour='map'] .maplibregl-ctrl-bottom-right {
+    bottom: var(--map-sheet-h, 11rem);
+  }
+}
+@media (width < 64rem) and (height < 500px) {
+  [data-discover='new'] [data-tour='map'] .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+    margin: 0 4px 2px;
+  }
+}
+
+/* Discover refresh (ticket 439): the marks. A gold pin gets a dark outline, as
+   gold is too faint on sand. A selected pin gets a white ring with a thin dark
+   edge, drawn as two wider outlines behind it, and its name sits beside it. */
+[data-discover='new'] .blacq-pin-paid .blacq-pin-shape path {
+  stroke: var(--color-ink);
+  stroke-width: 2;
+}
+[data-discover='new'] .blacq-pin-hover:not(.blacq-pin-selected).blacq-pin-paid .blacq-pin-shape path {
+  stroke-width: 3.5;
+}
+[data-discover='new'] .blacq-pin-hover:not(.blacq-pin-selected).blacq-pin-plain .blacq-pin-shape path {
+  stroke: #fff;
+  stroke-width: 4;
+}
+[data-discover='new'] .blacq-pin-selected.blacq-pin-plain .blacq-pin-shape path {
+  stroke: none;
+}
+[data-discover='new'] .blacq-pin-selected .blacq-pin-shape path.blacq-pin-edge {
+  stroke: var(--color-ink);
+  stroke-width: 10;
+}
+[data-discover='new'] .blacq-pin-selected .blacq-pin-shape path.blacq-pin-ring {
+  stroke: #fff;
+  stroke-width: 7.5;
+}
+[data-discover='new'] .blacq-pin-name {
+  /* On the left: the map's buttons run down the right edge of a phone. */
+  top: 38.9%;
+  right: calc(100% + 8px);
+  left: auto;
+  transform: translateY(-50%);
+  margin: 0;
+  width: max-content;
+  max-width: min(180px, calc(50vw - 56px));
+  padding: 7px 10px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--color-ink);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.25);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 17px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+[data-discover='new'] .blacq-dot-name {
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+[data-discover='new'] .blacq-dot-name .blacq-pin-name {
+  top: 0;
+  right: 22px;
+}
+
+/* Discover refresh (ticket 440): a listing page's own map. A page with no owner
+   is the main map's dot at its selected size; its other places are smaller. */
+[data-discover='new'] .blacq-place-dot {
+  width: 16px;
+  height: 16px;
+  border: 2.5px solid #fff;
+  border-radius: 50%;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 1px var(--color-ink);
+}
+[data-discover='new'] .blacq-place-dot-main {
+  width: 26px;
+  height: 26px;
+  border-width: 4px;
+  box-shadow: 0 0 0 1.5px var(--color-ink);
+}
+/* Street names showed through the credit's own half-clear ground. */
+[data-discover='new'][data-testid='location-map'] .maplibregl-ctrl-attrib {
+  background: #fff;
+}
+/* A neighbour's pin could cover the open card, or the map's own buttons. Pins
+   stack from 1 up to TILE_LIMIT + 1 (41), so the map keeps them in a layer of
+   its own with the card on top. A pin the keyboard is on still comes first. */
+[data-discover='new'] .maplibregl-map {
+  isolation: isolate;
+}
+[data-discover='new'] .blacq-map-popup-wrap {
+  z-index: 50;
+}
+[data-discover='new'] .blacq-pin:has(:focus-visible) {
+  z-index: 51 !important;
 }
 
 /* The owner Cue (ticket 203) takes the dashboard's bottom-right corner, like the

@@ -11,6 +11,8 @@ import { OWNER_INBOX_PATH } from '@/lib/messaging/constants'
 import { InboxSwitch } from '@/components/dashboard/InboxSwitch'
 import { BlockButton } from '@/components/messaging/BlockButton'
 import { SavedRepliesManager } from '@/components/messaging/SavedRepliesManager'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { InboxSettingsView } from '@/components/signed-in/inbox/InboxSettingsView'
 
 export const metadata: Metadata = { title: 'Inbox Settings | Dashboard' }
 
@@ -33,6 +35,26 @@ export default async function InboxSettingsPage() {
   ])
   const pages = settings?.pages ?? []
   const postings = settings?.postings ?? []
+
+  // Ticket 420: the Forms template, only while FEATURE_SIGNED_IN_REFRESH is on.
+  if (isFeatureEnabled('signedInRefresh')) {
+    return (
+      <div className="flex max-w-[720px] flex-col gap-6" data-testid="inbox-settings-view">
+        <PageHeader
+          title="Inbox Settings"
+          sub="Choose which pages and postings take new messages, and keep replies you send often."
+          back={{ href: OWNER_INBOX_PATH, label: 'Back to Messages' }}
+        />
+        <InboxSettingsView
+          pages={pages}
+          postings={postings}
+          failed={!settings}
+          blocked={blocked.map((b) => ({ userId: b.userId, displayName: b.displayName }))}
+          saved={saved}
+        />
+      </div>
+    )
+  }
 
   return (
     <div className="max-w-3xl space-y-6">

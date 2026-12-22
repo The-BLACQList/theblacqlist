@@ -24,6 +24,12 @@ import { ListChecks, Sparkles } from 'lucide-react'
 
 import { browserTimezone } from '@/app/account/notifications/NotificationSwitches'
 
+import { EmptyState as KitEmptyState } from '@/components/signed-in/kit/EmptyState'
+import { Notice } from '@/components/signed-in/kit/Notice'
+import { Switch } from '@/components/signed-in/kit/Switch'
+import { useLookNew } from '@/components/signed-in/LookNew'
+import { BTN_PRIMARY } from '@/components/signed-in/member/look'
+import { N_BODY, N_DANGER, N_H2, N_HINT, N_INPUT, N_LABEL, N_LINK, N_NOTE, N_PRIMARY, N_SECONDARY } from '@/components/signed-in/shop/look'
 import { EmptyState } from '@/components/ui/empty-state'
 import {
   Dialog,
@@ -56,13 +62,18 @@ const primaryBtn = cn(
 )
 const smallBtn = cn(
   'inline-flex min-h-[44px] items-center justify-center rounded-full border border-charcoal/15 bg-white px-4 font-body text-sm font-semibold text-brand-black hover:border-amber disabled:opacity-60',
-  focusRing
+  focusRing,
+  N_SECONDARY
 )
 const quietBtn = cn(
   'inline-flex min-h-[44px] items-center rounded-md px-2 font-body text-sm font-semibold text-charcoal-soft hover:text-brand-black',
-  focusRing
+  focusRing,
+  N_LINK
 )
-const linkCls = cn('rounded-sm font-body text-sm font-semibold text-amber hover:text-brand-black', focusRing)
+const linkCls = cn('rounded-sm font-body text-sm font-semibold text-amber hover:text-brand-black', focusRing, N_LINK)
+/** Rule 11: the page's one Primary is in the header, so a row's own action is secondary. */
+const rowBtn = cn(primaryBtn, N_SECONDARY)
+const dialogPrimary = cn(primaryBtn, N_PRIMARY)
 
 type Note = { kind: 'ok' | 'error'; text: string } | null
 
@@ -93,6 +104,7 @@ export function SavedLists({
   habitsOn?: boolean
 }) {
   const router = useRouter()
+  const lookNew = useLookNew()
   const [lists, setLists] = useState(initial)
   const [note, setNote] = useState<Note>(null)
   const [shown, setShown] = useState(initial)
@@ -118,6 +130,13 @@ export function SavedLists({
   }, [router])
 
   if (lists === null) {
+    if (lookNew) {
+      return (
+        <Notice tone="problem" title="Your Lists Didn’t Load" alert>
+          Refresh to try again.
+        </Notice>
+      )
+    }
     return (
       <p role="alert" className="font-body text-sm text-red-700">
         Your lists didn&apos;t load. Refresh to try again.
@@ -129,7 +148,7 @@ export function SavedLists({
     <p
       role="status"
       aria-live="polite"
-      className={cn('font-body text-sm', note?.kind === 'error' ? 'text-red-700' : 'text-brand-black', note && 'mb-4')}
+      className={cn('font-body text-sm', note?.kind === 'error' ? 'text-red-700' : 'text-brand-black', note && 'mb-4', note && N_NOTE)}
       data-testid="saved-lists-status"
     >
       {note?.text ?? ''}
@@ -140,12 +159,24 @@ export function SavedLists({
     return (
       <>
         {status}
+        {lookNew ? (
+          <KitEmptyState
+            title={LISTS_COPY.emptyTitle}
+            body="Check your list with Shop My List, then choose Save This List to shop it again next week."
+            actions={
+              <Link href="/marketplace#shop-list" className={BTN_PRIMARY}>
+                {LISTS_COPY.emptyAction}
+              </Link>
+            }
+          />
+        ) : (
         <EmptyState
           icon={ListChecks}
           heading={LISTS_COPY.emptyTitle}
           body={LISTS_COPY.emptyBody}
           action={{ label: LISTS_COPY.emptyAction, href: '/marketplace#shop-list' }}
         />
+        )}
       </>
     )
   }
@@ -165,21 +196,24 @@ export function SavedLists({
       {fresh.length > 0 && (
         <section
           aria-labelledby="new-since-heading"
-          className="mb-4 rounded-2xl bg-amber/10 p-4 ring-1 ring-amber/30"
+          className={cn('mb-4 rounded-2xl bg-amber/10 p-4 ring-1 ring-amber/30 look-new:ring-0', N_NOTE)}
           data-testid="new-since-strip"
         >
-          <h2 id="new-since-heading" className="flex items-center gap-2 font-subhead text-base font-semibold text-brand-black">
-            <Sparkles className="size-4 text-amber-700" aria-hidden="true" />
+          <h2 id="new-since-heading" className={cn('flex items-center gap-2 font-subhead text-base font-semibold text-brand-black', N_H2)}>
+            <Sparkles className="size-4 text-amber-700 look-new:text-ink" aria-hidden="true" />
             {LISTS_COPY.newSinceTitle}
           </h2>
-          <ul className="mt-1 flex flex-col gap-0.5 font-body text-sm text-brand-black">
+          <ul className="mt-1 flex flex-col gap-0.5 font-body text-sm text-brand-black look-new:text-base look-new:text-ink">
             {fresh.map((l) => (
               <li key={l.id}>{LISTS_COPY.newSinceItem(l.name, l.newSinceSeen ?? 0)}</li>
             ))}
           </ul>
         </section>
       )}
-      <ul className="grid gap-4" data-testid="saved-lists">
+      <ul
+        className="grid gap-4 look-new:gap-0 look-new:divide-y look-new:divide-[#E7E6EB] look-new:rounded-2xl look-new:border look-new:border-[#E7E6EB] look-new:bg-white"
+        data-testid="saved-lists"
+      >
         {lists.map((list) => (
           <li key={list.id}>
             <ListCard
@@ -213,6 +247,7 @@ function ListCard({
   onChanged: (id: string, patch: Partial<SavedListSummary>) => void
 }) {
   const router = useRouter()
+  const lookNew = useLookNew()
   const headingId = useId()
   const [busy, setBusy] = useState<'shop' | 'cart' | null>(null)
   const [note, setNote] = useState<Note>(null)
@@ -272,54 +307,59 @@ function ListCard({
   return (
     <article
       aria-labelledby={headingId}
-      className="flex flex-col gap-3 rounded-2xl bg-white p-4 ring-1 ring-charcoal/10 sm:p-5"
+      className="flex flex-col gap-3 rounded-2xl bg-white p-4 ring-1 ring-charcoal/10 sm:p-5 look-new:ring-0"
       data-testid="saved-list"
     >
       <div className="flex flex-col gap-1">
-        <h2 id={headingId} className="font-subhead text-lg font-semibold text-brand-black">
+        <h2 id={headingId} className="font-subhead text-lg font-semibold text-brand-black look-new:text-base look-new:text-ink">
           {list.name}
         </h2>
-        <p className="font-body text-sm text-charcoal-soft" data-testid="saved-list-meta">
+        <p className={cn('font-body text-sm text-charcoal-soft', N_HINT)} data-testid="saved-list-meta">
           {meta.join(' · ')}
         </p>
         {list.since && lastShopped && (
-          <p className="font-body text-sm text-brand-black" data-testid="saved-list-since">
+          <p className="font-body text-sm text-brand-black look-new:text-base look-new:text-ink" data-testid="saved-list-since">
             {sinceLine(lastShopped, list.since)}
           </p>
         )}
       </div>
 
       <details className="group">
-        <summary className={cn('inline-flex min-h-[44px] cursor-pointer items-center rounded-md font-body text-sm font-semibold text-amber hover:text-brand-black', focusRing)}>
+        <summary className={cn('inline-flex min-h-[44px] cursor-pointer items-center rounded-md font-body text-sm font-semibold text-amber hover:text-brand-black', focusRing, N_LINK)}>
           {LISTS_COPY.seeItems}
+          {lookNew && <span className="sr-only">, {list.name}</span>}
         </summary>
-        <ul className="mt-1 flex flex-col gap-1 font-body text-sm text-brand-black" data-testid="saved-list-lines">
+        <ul className="mt-1 flex flex-col gap-1 font-body text-sm text-brand-black look-new:m-0 look-new:list-none look-new:p-0 look-new:text-base look-new:text-ink" data-testid="saved-list-lines">
           {list.lines.map((line, i) => (
             <li key={i} className="flex flex-wrap items-baseline gap-x-2">
               <span>{line.text}</span>
-              {line.notAvailable && <span className="text-xs text-charcoal-soft">{LISTS_COPY.notAvailable}</span>}
+              {line.notAvailable && <span className={cn('text-xs text-charcoal-soft', N_HINT)}>{LISTS_COPY.notAvailable}</span>}
             </li>
           ))}
         </ul>
       </details>
 
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" className={primaryBtn} disabled={busy !== null} onClick={() => void shopAgain()} data-testid="shop-again">
+        <button type="button" className={rowBtn} disabled={busy !== null} onClick={() => void shopAgain()} data-testid="shop-again">
           {LISTS_COPY.shopAgain}
+          {lookNew && <span className="sr-only">, {list.name}</span>}
         </button>
         {cartReady && list.sellerLines > 0 && (
           <button type="button" className={smallBtn} disabled={busy !== null} onClick={() => void addToCart()} data-testid="add-list-to-cart">
             {busy === 'cart' ? LISTS_COPY.adding : LISTS_COPY.addToCart}
+            {lookNew && <span className="sr-only">, {list.name}</span>}
           </button>
         )}
-        <EditList list={list} habitsOn={habitsOn} onChanged={onChanged} />
-        <DeleteList list={list} onDeleted={onDeleted} />
+        <div className="contents look-new:flex look-new:gap-2">
+          <EditList list={list} habitsOn={habitsOn} onChanged={onChanged} />
+          <DeleteList list={list} onDeleted={onDeleted} />
+        </div>
       </div>
 
       <p
         role="status"
         aria-live="polite"
-        className={cn('font-body text-sm', note?.kind === 'error' ? 'text-red-700' : 'text-brand-black', !note && 'sr-only')}
+        className={cn('font-body text-sm', note?.kind === 'error' ? 'text-red-700 look-new:text-[#9E2A2A]' : 'text-brand-black look-new:text-ink', 'look-new:text-base', !note && 'sr-only')}
       >
         {note?.text ?? ''}
         {addedAny && (
@@ -344,6 +384,7 @@ function EditList({
   habitsOn: boolean
   onChanged: (id: string, patch: Partial<SavedListSummary>) => void
 }) {
+  const lookNew = useLookNew()
   const [open, setOpen] = useState(false)
   const [name, setName] = useState(list.name)
   const [day, setDay] = useState<string>(list.repeatDay === null ? '' : String(list.repeatDay))
@@ -388,9 +429,9 @@ function EditList({
           {LISTS_COPY.edit}
         </button>
       </DialogTrigger>
-      <DialogContent className="p-5">
+      <DialogContent className="p-5" data-look={lookNew ? 'new' : undefined}>
         <DialogHeader>
-          <DialogTitle className="text-lg">{LISTS_COPY.editTitle}</DialogTitle>
+          <DialogTitle className={cn('text-lg', N_H2, 'look-new:pr-8')}>{LISTS_COPY.editTitle}</DialogTitle>
           <DialogDescription className="sr-only">{list.name}</DialogDescription>
         </DialogHeader>
         <form
@@ -401,7 +442,7 @@ function EditList({
           }}
         >
           <div className="flex flex-col gap-1">
-            <label htmlFor={nameId} className="font-body text-sm font-semibold text-brand-black">
+            <label htmlFor={nameId} className={cn('font-body text-sm font-semibold text-brand-black', N_LABEL)}>
               {SAVE_COPY.nameLabel}
             </label>
             <input
@@ -409,11 +450,11 @@ function EditList({
               value={name}
               maxLength={SAVED_LIST_NAME_MAX}
               onChange={(e) => setName(e.target.value)}
-              className="min-h-[44px] rounded-xl border border-charcoal/30 bg-white px-3 font-body text-base text-brand-black focus-visible:border-amber focus-visible:outline-2 focus-visible:outline-amber"
+              className={cn('min-h-[44px] rounded-xl border border-charcoal/30 bg-white px-3 font-body text-base text-brand-black focus-visible:border-amber focus-visible:outline-2 focus-visible:outline-amber', N_INPUT)}
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label htmlFor={repeatId} className="font-body text-sm font-semibold text-brand-black">
+            <label htmlFor={repeatId} className={cn('font-body text-sm font-semibold text-brand-black', N_LABEL)}>
               {LISTS_COPY.repeatLabel}
             </label>
             <select
@@ -421,7 +462,7 @@ function EditList({
               value={day}
               onChange={(e) => setDay(e.target.value)}
               aria-describedby={noteId}
-              className="min-h-[44px] rounded-xl border border-charcoal/30 bg-white px-3 font-body text-base text-brand-black focus-visible:border-amber focus-visible:outline-2 focus-visible:outline-amber"
+              className={cn('min-h-[44px] rounded-xl border border-charcoal/30 bg-white px-3 font-body text-base text-brand-black focus-visible:border-amber focus-visible:outline-2 focus-visible:outline-amber', N_INPUT)}
             >
               <option value="">{LISTS_COPY.noRepeat}</option>
               {DAY_NAMES.map((_, d) => (
@@ -430,11 +471,21 @@ function EditList({
                 </option>
               ))}
             </select>
-            <p id={noteId} className="font-body text-xs text-charcoal-soft">
+            <p id={noteId} className={cn('font-body text-xs text-charcoal-soft', N_HINT)}>
               {habitsOn ? LISTS_COPY.repeatNoteRemind : LISTS_COPY.repeatNote}
             </p>
           </div>
-          {habitsOn && day !== '' && (
+          {habitsOn && day !== '' && lookNew && (
+            <Switch
+              id={remindId}
+              label={LISTS_COPY.remindLabel}
+              sub={LISTS_COPY.remindHint(Number(day))}
+              checked={remind}
+              onCheckedChange={setRemind}
+              testId="remind-me"
+            />
+          )}
+          {habitsOn && day !== '' && !lookNew && (
             <div className="flex items-start gap-3">
               <input
                 id={remindId}
@@ -457,7 +508,7 @@ function EditList({
             </div>
           )}
           {error && (
-            <p role="alert" className="font-body text-sm text-red-700">
+            <p role="alert" className="font-body text-sm text-red-700 look-new:text-base look-new:text-[#9E2A2A]">
               {error}
             </p>
           )}
@@ -465,7 +516,7 @@ function EditList({
             <button type="button" className={smallBtn} onClick={() => setOpen(false)}>
               {LISTS_COPY.cancel}
             </button>
-            <button type="submit" className={primaryBtn} disabled={saving || name.trim() === ''}>
+            <button type="submit" className={dialogPrimary} disabled={saving || name.trim() === ''}>
               {LISTS_COPY.saveChanges}
             </button>
           </div>
@@ -476,6 +527,7 @@ function EditList({
 }
 
 function DeleteList({ list, onDeleted }: { list: SavedListSummary; onDeleted: (list: SavedListSummary) => void }) {
+  const lookNew = useLookNew()
   const [open, setOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -506,22 +558,27 @@ function DeleteList({ list, onDeleted }: { list: SavedListSummary; onDeleted: (l
       </DialogTrigger>
       <DialogContent
         className="p-5"
+        data-look={lookNew ? 'new' : undefined}
         role="alertdialog"
         data-testid="delete-list-dialog"
         onCloseAutoFocus={(e) => {
           if (!deleted.current) return // Radix returns focus to Delete.
           // The card is gone: back to the list.
           e.preventDefault()
-          document.getElementById('saved-lists-heading')?.focus()
+          const heading = document.getElementById('saved-lists-heading')
+          if (heading) {
+            heading.tabIndex = -1
+            heading.focus()
+          }
           onDeleted(list)
         }}
       >
         <DialogHeader>
-          <DialogTitle className="text-lg">{LISTS_COPY.deleteTitle(list.name)}</DialogTitle>
-          <DialogDescription>{LISTS_COPY.deleteBody}</DialogDescription>
+          <DialogTitle className={cn('text-lg', N_H2, 'look-new:pr-8')}>{LISTS_COPY.deleteTitle(list.name)}</DialogTitle>
+          <DialogDescription className={N_BODY}>{LISTS_COPY.deleteBody}</DialogDescription>
         </DialogHeader>
         {error && (
-          <p role="alert" className="mt-3 font-body text-sm text-red-700">
+          <p role="alert" className="mt-3 font-body text-sm text-red-700 look-new:text-base look-new:text-[#9E2A2A]">
             {error}
           </p>
         )}
@@ -531,7 +588,7 @@ function DeleteList({ list, onDeleted }: { list: SavedListSummary; onDeleted: (l
           </button>
           <button
             type="button"
-            className={cn(primaryBtn, 'bg-red-700 hover:bg-brand-black')}
+            className={cn(primaryBtn, 'bg-red-700 hover:bg-brand-black', N_DANGER)}
             disabled={deleting}
             onClick={() => void confirm()}
             data-testid="confirm-delete-list"

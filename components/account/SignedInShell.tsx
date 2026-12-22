@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { NavRail, RailTitle } from '@/components/nav/NavRail'
@@ -10,9 +10,11 @@ import {
   SHELL_DEFAULT_OPEN,
   SHELL_DEFAULT_OPEN_OWNER,
   SHELL_NAV_PREF_KEY,
+  barPageName,
   buildShellGroups,
   pageIdFromPath,
   pickPageId,
+  siteGroup,
 } from '@/lib/account/shellNav'
 import type { ShellData } from '@/lib/account/shellData'
 
@@ -72,7 +74,14 @@ function Footer({ displayName }: { displayName: string }) {
  * Updates, Hours and Trust,
  * Account. Members: You, Account and an "Own a Business?" card.
  */
-export function SignedInShell({ data }: { data: ShellData }) {
+export function SignedInShell({
+  data,
+  newLookSearch,
+}: {
+  data: ShellData
+  /** Set only with the new look on (ticket 418): the one phone bar's Search. */
+  newLookSearch?: ReactNode
+}) {
   const pathname = usePathname()
   const pageId = pickPageId(pathname, data.pages, data.cookiePageId)
 
@@ -113,6 +122,15 @@ export function SignedInShell({ data }: { data: ShellData }) {
       }
       afterGroups={data.isOwner ? undefined : <OwnBusinessCard />}
       footer={<Footer displayName={data.displayName} />}
+      oneBar={
+        newLookSearch
+          ? {
+              title: barPageName(pathname, groups, context),
+              search: newLookSearch,
+              siteGroup: siteGroup(data.flags.collectiveSoon),
+            }
+          : undefined
+      }
     />
   )
 }

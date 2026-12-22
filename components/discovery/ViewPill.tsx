@@ -10,6 +10,8 @@ interface ViewPillProps {
   to: 'list' | 'map'
   /** The same search in that view (lib/listings/viewHref.ts). */
   href: string
+  /** Discover refresh (ticket 434): the label at weight 600. */
+  refresh?: boolean
 }
 
 /**
@@ -24,7 +26,7 @@ interface ViewPillProps {
  * - From `md` up both views show ViewSwitch at the end of the search row
  *   (ticket 348), so the pill steps aside there.
  */
-export function ViewPill({ to, href }: ViewPillProps) {
+export function ViewPill({ to, href, refresh = false }: ViewPillProps) {
   const picks = useViewPicks()
   const onMap = to === 'list'
   const Icon = onMap ? List : MapIcon
@@ -35,7 +37,9 @@ export function ViewPill({ to, href }: ViewPillProps) {
       data-view-pill=""
       aria-label={onMap ? 'List View' : 'Map View'}
       className={cn(
-        'fixed bottom-4 left-1/2 z-40 inline-flex min-h-11 min-w-11 -translate-x-1/2 items-center justify-center gap-1.5 rounded-full bg-brand-black px-4 font-subhead text-sm font-bold text-white shadow-lg shadow-brand-black/30 hover:bg-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-black focus-visible:ring-4 focus-visible:ring-white max-[25rem]:-translate-x-[calc(50%+0.625rem)] max-[22.5rem]:px-3',
+        'fixed bottom-4 left-1/2 z-40 inline-flex min-h-11 min-w-11 -translate-x-1/2 items-center justify-center gap-1.5 rounded-full bg-brand-black px-4 font-subhead text-sm',
+        refresh ? 'font-semibold' : 'font-bold',
+        'text-white shadow-lg shadow-brand-black/30 hover:bg-charcoal focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-black focus-visible:ring-4 focus-visible:ring-white max-[25rem]:-translate-x-[calc(50%+0.625rem)] max-[22.5rem]:px-3',
         'md:hidden',
         onMap && 'lift-over-map-sheet'
       )}

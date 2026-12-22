@@ -78,13 +78,21 @@ export async function callAnthropic(input: {
    * Replaces SYSTEM_PROMPT for a caller that isn't writing owner copy (the
    * home page visitor guide, ticket 146). It must be no longer than
    * SYSTEM_PROMPT, or the spend bound in lib/ai/spend.ts no longer holds.
+   * The import's fill pass (ticket 397) is the exception: spend.ts prices it
+   * from its own system prompt.
    */
   system?: string
+  /** Defaults to 20 seconds. */
+  timeoutMs?: number
+  /** Defaults to 1. The fill pass sends 0: it runs while the owner waits. */
+  maxRetries?: number
+  /** Structured output: the answer is one JSON object of this shape. */
+  jsonSchema?: Record<string, unknown>
 }): Promise<ProviderResult> {
   const client = new Anthropic({
     apiKey: process.env.ANTHROPIC_API_KEY,
-    timeout: TIMEOUT_MS,
-    maxRetries: 1,
+    timeout: input.timeoutMs ?? TIMEOUT_MS,
+    maxRetries: input.maxRetries ?? 1,
   })
 
   let response: Anthropic.Message
@@ -94,6 +102,9 @@ export async function callAnthropic(input: {
       max_tokens: maxTokensFor(input.maxOutputChars),
       system: input.system ?? SYSTEM_PROMPT,
       thinking: { type: 'disabled' },
+      ...(input.jsonSchema
+        ? { output_config: { format: { type: 'json_schema' as const, schema: input.jsonSchema } } }
+        : {}),
       messages: [{ role: 'user', content: input.prompt }],
     })
   } catch {

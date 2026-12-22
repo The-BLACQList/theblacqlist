@@ -6,6 +6,8 @@ import { getOwnerSession } from '@/lib/dashboard/guard'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { GetListedEmptyState } from '@/components/dashboard/GetListedEmptyState'
 import { loadOpenClaims, openClaimNames } from '@/lib/jobs/postingReadiness'
+import { isFeatureEnabled } from '@/lib/env'
+import { PagesView, type OwnerPageRow } from '@/components/signed-in/owner/PagesView'
 
 export default async function DashboardPagesPage() {
   const owner = await getOwnerSession()
@@ -25,6 +27,22 @@ export default async function DashboardPagesPage() {
     !listings || listings.length === 0
       ? openClaimNames(await loadOpenClaims(supabase, owner.user.id))
       : []
+
+  // Ticket 422: the List template, only while the refresh is on.
+  if (isFeatureEnabled('signedInRefresh')) {
+    const pages: OwnerPageRow[] = (listings ?? []).map((listing) => {
+      const city = listing.cities as { slug: string; name: string } | null
+      return {
+        id: listing.id,
+        name: listing.name,
+        status: listing.status,
+        city: city?.name ?? null,
+        publicUrl: buildEntityUrl(listing.entity_type, city?.slug, listing.slug),
+        savedAt: listing.last_edited_by_owner_at,
+      }
+    })
+    return <PagesView pages={pages} claimsInReview={claimsInReview} />
+  }
 
   return (
     <div className="max-w-2xl space-y-6">

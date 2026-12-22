@@ -6,3 +6,6 @@ export const MAX_PHOTOS_PER_IMPORT = 6
 
 /** Most photos one read offers. Here, not in read-site, so client code can use it without the HTML parser. */
 export const MAX_PHOTO_CANDIDATES = 24
+
+/** Most photos one read offers when it reads more than one page (ticket 396). */
+export const MAX_MERGED_PHOTO_CANDIDATES = 36
