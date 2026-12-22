@@ -5,6 +5,9 @@ import { ArrowLeft } from 'lucide-react'
 import { requireOwner } from '@/lib/dashboard/guard'
 import { createClient } from '@/lib/supabase/server'
 import { ProductForm } from '@/components/marketplace/ProductForm'
+import { AllowanceLine, CatalogEditorFrame, NoPagesYet } from '@/components/signed-in/owner/CatalogEditorFrame'
+import { ProductEditor } from '@/components/signed-in/owner/ProductEditor'
+import { isFeatureEnabled } from '@/lib/env'
 import { NoListingsNotice } from '@/components/dashboard/NoListingsNotice'
 import { AllowanceNotice } from '@/components/marketplace/AllowanceNotice'
 import { createProductAction } from '@/lib/actions/marketplace/createProduct'
@@ -39,6 +42,23 @@ export default async function NewProductPage() {
   const eligible = owned
     .filter((l) => eligibleIds.has(l.id))
     .map((l) => ({ id: l.id, name: l.name }))
+
+  if (isFeatureEnabled('signedInRefresh')) {
+    return (
+      <CatalogEditorFrame kind="product">
+        {owned.length === 0 ? (
+          <NoPagesYet kind="product" />
+        ) : (
+          <>
+            <AllowanceLine allowances={allowances} names={names} kind="product" growthOpen={growthOpen} />
+            {eligible.length > 0 && (
+              <ProductEditor action={createProductAction} listings={eligible} submitLabel="Create Product" />
+            )}
+          </>
+        )}
+      </CatalogEditorFrame>
+    )
+  }
 
   return (
     <div className="max-w-2xl space-y-6">

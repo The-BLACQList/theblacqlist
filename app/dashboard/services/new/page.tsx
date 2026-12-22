@@ -5,6 +5,9 @@ import { ArrowLeft } from 'lucide-react'
 import { requireOwner } from '@/lib/dashboard/guard'
 import { createClient } from '@/lib/supabase/server'
 import { ServiceForm } from '@/components/marketplace/ServiceForm'
+import { AllowanceLine, CatalogEditorFrame, NoPagesYet } from '@/components/signed-in/owner/CatalogEditorFrame'
+import { ServiceEditor } from '@/components/signed-in/owner/ServiceEditor'
+import { isFeatureEnabled } from '@/lib/env'
 import { NoListingsNotice } from '@/components/dashboard/NoListingsNotice'
 import { AllowanceNotice } from '@/components/marketplace/AllowanceNotice'
 import { createServiceAction } from '@/lib/actions/marketplace/createService'
@@ -38,6 +41,23 @@ export default async function NewServicePage() {
   const eligible = owned
     .filter((l) => eligibleIds.has(l.id))
     .map((l) => ({ id: l.id, name: l.name }))
+
+  if (isFeatureEnabled('signedInRefresh')) {
+    return (
+      <CatalogEditorFrame kind="service">
+        {owned.length === 0 ? (
+          <NoPagesYet kind="service" />
+        ) : (
+          <>
+            <AllowanceLine allowances={allowances} names={names} kind="service" growthOpen={growthOpen} />
+            {eligible.length > 0 && (
+              <ServiceEditor action={createServiceAction} listings={eligible} submitLabel="Create Service" />
+            )}
+          </>
+        )}
+      </CatalogEditorFrame>
+    )
+  }
 
   return (
     <div className="max-w-2xl space-y-6">

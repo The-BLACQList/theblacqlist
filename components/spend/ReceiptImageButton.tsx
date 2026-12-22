@@ -17,6 +17,10 @@ interface Props {
   filePath: string | null
   /** Shown in the dialog title so an admin knows which receipt they opened. */
   businessLabel: string
+  /** Ticket 425 (T20): the photo's alt, e.g. "Receipt from {Place}, {Amount}, {Date}". */
+  alt?: string
+  /** Ticket 425 (W02): an accessible name that starts with the visible words. */
+  ariaLabel?: string
 }
 
 /**
@@ -35,7 +39,7 @@ interface Props {
  * which popup blockers treat as unsolicited because it isn't in the click's
  * call stack.
  */
-export function ReceiptImageButton({ receiptId, filePath, businessLabel }: Props) {
+export function ReceiptImageButton({ receiptId, filePath, businessLabel, alt, ariaLabel }: Props) {
   const [open, setOpen] = useState(false)
   const [url, setUrl] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
@@ -81,6 +85,7 @@ export function ReceiptImageButton({ receiptId, filePath, businessLabel }: Props
       <button
         type="button"
         onClick={handleOpen}
+        aria-label={ariaLabel}
         className="inline-flex items-center gap-1.5 h-11 px-4 rounded-full border border-charcoal/20 text-charcoal-soft hover:border-amber-gold/40 hover:text-amber font-subhead text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold"
       >
         <ImageIcon className="size-3.5" aria-hidden="true" />
@@ -128,7 +133,7 @@ export function ReceiptImageButton({ receiptId, filePath, businessLabel }: Props
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={url}
-                      alt={`Receipt submitted for ${businessLabel}`}
+                      alt={alt ?? `Receipt submitted for ${businessLabel}`}
                       className="w-full max-h-[70vh] object-contain"
                     />
                   </div>
