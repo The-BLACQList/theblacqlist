@@ -11,10 +11,13 @@ import { FOCUS_RING } from '@/components/account/refresh/look'
  */
 export function Disclosure({
   label = 'More Options',
+  item,
   children,
   defaultOpen = false,
 }: {
   label?: string
+  /** What it opens, when the same words repeat on a page: "Mark Shipped, Order BQ-1". */
+  item?: string
   children: ReactNode
   defaultOpen?: boolean
 }) {
@@ -29,7 +32,10 @@ export function Disclosure({
         onClick={() => setOpen((o) => !o)}
         className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-xl text-left font-subhead text-base font-semibold text-ink ${FOCUS_RING}`}
       >
-        {label}
+        <span>
+          {label}
+          {item && <span className="sr-only">, {item}</span>}
+        </span>
         <ChevronDown
           className={`size-4 shrink-0 transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"
