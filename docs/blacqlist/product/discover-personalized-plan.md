@@ -22,7 +22,7 @@ Board: https://claude.ai/artifact/AUT17ScizUZJCXctb5QYWa. **Build from Blend 1.*
 | # | Call | Default | Told |
 |---|---|---|---|
 | 3 | New interests | Add six: Arts & Culture, Agriculture & Sustainability, Home & Living, Healthcare, Books & Publishing, Legal & Financial. The first ten stay. | Yes, on the board |
-| 4 | A member changes the city on Discover | It lasts for this visit, the same as for a visitor. Their home city changes on My Account. If they have no home city yet, the pick becomes it, and the sheet says so. | In the Preview note |
+| 4 | A member changes the city on Discover | It lasts for this visit, the same as for a visitor. Their home city stays as it is; My Account has no way to change one yet (found while building 441). If they have no home city yet, the pick becomes it, and the sheet says so. | In the Preview note |
 
 ---
 

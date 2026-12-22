@@ -19,7 +19,7 @@ Discover knows nothing about where someone is. The rows in 443 need a city, and 
 4. **Use My Location.** On a tap, round the point in the browser, find the nearest city within 60 miles and use it. While that page is open, "Near You" and miles can show. Nothing about the point is saved.
 5. **When it can't help.** Said no or blocked: explain, and leave the city list open. More than 60 miles from all 13: "You're Outside Our 13 Cities", with See Online Places.
 6. **Where the city comes from,** in this order: the city picked on this visit, then a member's home city, then none.
-7. **What a pick saves.** One session cookie with the city's slug, for members and visitors. A member with no home city also gets it saved as home, and the sheet says so. A member who has one is pointed to My Account to change it.
+7. **What a pick saves.** One session cookie with the city's slug, for members and visitors. A member with no home city also gets it saved as home, and the sheet says so. A city found by Use My Location is never saved as home. A member who has a home city is told the pick is just for this visit. My Account has no way to change a home city once it is set (found while building), so the sheet doesn't point there.
 8. **Policy wording.** One line in the Privacy Policy and one in the Cookie Policy, sent to the founder before the flip.
 
 ## Code Facts (main at 3a5d1581)
