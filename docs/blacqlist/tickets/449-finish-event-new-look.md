@@ -1,6 +1,6 @@
 # Ticket 449: Finish Your Page and Add an Event in the New Look
 
-**Phase:** V1.5 · **Priority:** P2 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P2 · **Status:** Merged #699 (`08fd0d30`) 2026-12-22
 **Depends on:** 417 (New-Look Kit), 423 (Owner Page Tools).
 **Branch:** main.
 **Gates:** none. No migration, no new flag. Live on merge.
