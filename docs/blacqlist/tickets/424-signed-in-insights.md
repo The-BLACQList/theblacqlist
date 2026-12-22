@@ -1,6 +1,6 @@
 # Ticket 424: Signed-In Refresh, Insights
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Not started
+**Phase:** V1.5 · **Priority:** P1 · **Status:** In review (flag off in prod; waits founder OK)
 **Depends on:** 418.
 **Branch:** main.
 **Gates:** none. No migration.
@@ -34,3 +34,49 @@ From the plan's numbered rules: 9, 21, 22, 38, 40.
 - With the flag on, every touched page matches board v3 at 320, 390 and 1440, in Filled, Thin and Empty, with no sideways scroll, nothing under 12px and targets of 44px or more.
 - The test-bound wording and the source-reading unit tests in the plan still pass.
 - A walk kit `qa/walk-424-…` covers phone and desktop.
+
+## As Built (2026-12-22)
+
+All of it is behind `FEATURE_SIGNED_IN_REFRESH`. With the flag off, the page renders exactly as on main. `page.tsx` branches on the flag before its old return. `PeriodToggle` gains a `fresh` prop. `ExplainNumbers` and `StatTile` only gain `look-new:` classes or optional fields.
+
+- **Numbers:** `lib/analytics/insightsLook.ts`, pure and unit tested.
+  - `padDaily` fills the days the nightly rollup left out with zeros.
+  - `lastThirtyDays` gives the 30 finished days before today.
+  - `busiestWeekday` averages each weekday over those 30 days and compares it with every other day. It returns nothing under 30 views, or when no day leads after rounding, so the card never names a day by chance.
+  - `deltaWords` gives "12% More", "4% Fewer" or "About the Same", plus a full sentence for screen readers.
+- **View:** `components/signed-in/owner/InsightsView.tsx`.
+  - **Header:** eyebrow `My Business · {name}`, h1 Insights, one sentence, and the period chips. The chips are 44px, Title Case, and ink when chosen. Their names still contain "7 days".
+  - **Filled:** in this order:
+    - the busiest-day card, with a Secondary button that goes to Posts while Happening Now is on, otherwise to Photos;
+    - the h2 period heading and four tiles: Page Views, Taps on Your Page (with "N from your storefront"), New Saves and Shares;
+    - Page Views by Day;
+    - All Time (Saves, Reviews) and Storefront (Item Views, Item Clicks, Top Items);
+    - Events and Jobs, Happening Now, What Your Numbers Say, and the Growth card for Starter. None of these use gold.
+  - **Thin:** no busiest-day card. On a plan that compares, a line says when changes will show.
+  - **Empty:** every period count is 0 and the chart is all zeros. There is one card and no tiles. A live page gets Share Your Page and Add Photos to Your Page. A page that isn't live gets a different line and Finish Your Page.
+  - **Free:** the lock page in the new look (`InsightsLocked`).
+- **Chart:** `components/signed-in/owner/PageViewsChart.tsx`.
+  - The axis text is HTML at 13px. The bars are SVG.
+  - Bars for the busiest weekday are Ink; the rest are Edge.
+  - A line names the highest and lowest days.
+  - The values sit in a hidden table inside a `VisuallyHidden` div. Its rows name the weekday ("Saturday, Dec 19").
+  - The 90-day view is by week and the 12-month view by month.
+- **Data:** in the new look, the daily rows reach back at least 30 days for the busiest card. Today's view filters them back to the period, so it reads exactly what it did.
+- **Storefront note:** shown when the window starts before 2026-11-21: "Item clicks before Nov 21, 2026 were never recorded."
+- **Title Case:** the Empty title is "Your Numbers Start with Your First Visit", because the repo's Title Case guard keeps "with" lowercase.
+
+### Bug Logged: Total Views
+
+`listings.view_count` is never written. No code path or trigger increments it, and the entitlement guard (`20260926000000_listings_entitlement_guard.sql`) rejects any owner change to it, so it reads 0 or a stale seed. The Locations tool (`locations/page.tsx`) reads it too, for each location's views. The new look hides the tile. Today's view still shows it, unchanged, until the flag flips. The fix is to either remove the column or back it with the `entity_analytics_daily` sum. That's a separate ticket if wanted.
+
+### Tests
+
+`tests/signed-in-insights-424.test.ts`, 27 tests:
+- the weekday average (padded, Sunday wrap, minimums);
+- the delta words;
+- `pagePeriodCounts` filtering saves to `action = save`;
+- the chart (HTML axis, hidden table, weekday rows);
+- the view in Filled, Thin, Empty (live and not), Starter and Free;
+- the chips;
+- the page's flag branch;
+- no gold, em dash or text under 12px in the new files.

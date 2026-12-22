@@ -7,8 +7,11 @@ export interface Stat {
   value: number | string
   /** The period or source, e.g. "Last 30 Days". */
   sub?: ReactNode
-  /** In ink with an arrow, never a status hue (rule 9): "12% More". */
-  delta?: { dir: 'up' | 'down'; text: string }
+  /**
+   * In ink with an arrow, never a status hue (rule 9): "12% More". "same" has
+   * no arrow. With a label, screen readers hear the label in place of the text.
+   */
+  delta?: { dir: 'up' | 'down' | 'same'; text: string; label?: string }
 }
 
 /**
@@ -30,8 +33,17 @@ export function StatTile({ label, value, sub, delta }: Stat) {
       </p>
       {delta && (
         <p className="inline-flex items-center gap-1 font-subhead text-sm font-semibold text-ink">
-          <Arrow className="size-3.5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
-          {delta.text}
+          {delta.dir !== 'same' && (
+            <Arrow className="size-3.5 shrink-0" strokeWidth={2.25} aria-hidden="true" />
+          )}
+          {delta.label ? (
+            <>
+              <span aria-hidden="true">{delta.text}</span>
+              <span className="sr-only">{delta.label}</span>
+            </>
+          ) : (
+            delta.text
+          )}
         </p>
       )}
       {sub && <p className="font-subhead text-[13px] text-charcoal">{sub}</p>}
