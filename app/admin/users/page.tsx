@@ -9,6 +9,8 @@ import { standingInForce, type StandingStatus } from '@/lib/account/standingRule
 import { AdminCount, AdminEmpty, AdminPager, AdminTable } from '@/components/admin/AdminKit'
 import { CELL } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { Words } from '@/components/admin/refresh/form'
+import { TAG_NEW } from '@/components/admin/adminClasses'
 
 export const metadata: Metadata = { title: 'Users' }
 
@@ -130,7 +132,9 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
               rowHeader: true,
               cell: ({ user, displayName }) => (
                 <>
-                  <p className={CELL.name}>{displayName ?? user.email ?? '—'}</p>
+                  <p className={CELL.name}>
+                    {displayName ?? user.email ?? <Words today="—">No Email</Words>}
+                  </p>
                   {displayName && <p className={CELL.sub}>{user.email}</p>}
                   <p className={CELL.id}>{user.id.slice(0, 8)}…</p>
                 </>
@@ -147,14 +151,16 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
                       {adminRoles.map((r) => (
                         <span
                           key={r.id}
-                          className="inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-semibold font-subhead bg-amber-gold/10 text-amber-800 border-amber-200"
+                          className={`inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-semibold font-subhead bg-amber-gold/10 text-amber-800 border-amber-200 ${TAG_NEW}`}
                         >
                           {r.role === 'super_admin' ? 'Super Admin' : 'Admin'}
                         </span>
                       ))}
                     </div>
                   ) : (
-                    <span className={CELL.none}>—</span>
+                    <span className={CELL.none}>
+                      <Words today="—">None</Words>
+                    </span>
                   )}
                 </>
               ),
@@ -170,7 +176,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
               hideBelow: 'lg',
               cell: ({ user }) => (
                 <span className={CELL.text}>
-                  {user.created_at ? formatDate(user.created_at) : '—'}
+                  {user.created_at ? formatDate(user.created_at) : <Words today="—">Unknown</Words>}
                 </span>
               ),
             },
@@ -187,14 +193,19 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
           ]}
           action={{
             head: 'Manage',
-            cell: ({ user, adminRoles }) => (
-              <div className="flex items-center justify-end gap-3">
+            cell: ({ user, displayName, adminRoles }) => (
+              <div className="flex items-center justify-end gap-3 look-new:gap-5 look-new:max-md:justify-start">
                 <Link href={`/admin/users/${user.id}`} className={CELL.link}>
                   Manage
+                  <span className="sr-only hidden look-new:inline">
+                    {' '}
+                    {displayName ?? user.email}
+                  </span>
                 </Link>
                 {isSuperAdmin && (
                   <AdminRoleActions
                     userId={user.id}
+                    name={displayName ?? user.email ?? user.id.slice(0, 8)}
                     adminRoles={adminRoles}
                     isSelf={user.id === session.user.id}
                   />

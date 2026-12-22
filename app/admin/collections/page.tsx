@@ -115,7 +115,8 @@ export default async function AdminCollectionsPage() {
             head: 'Edit',
             cell: (c) => (
               <Link href={`/admin/collections/${c.id}/edit`} className={CELL.link}>
-                Edit →
+                Edit<span className="sr-only hidden look-new:inline"> {c.title}</span>
+                <span className="look-new:hidden"> →</span>
               </Link>
             ),
           }}
