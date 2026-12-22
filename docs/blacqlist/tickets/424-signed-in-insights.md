@@ -71,12 +71,26 @@ All of it is behind `FEATURE_SIGNED_IN_REFRESH`. With the flag off, the page ren
 
 ### Tests
 
-`tests/signed-in-insights-424.test.ts`, 27 tests:
+`tests/signed-in-insights-424.test.ts`, 29 tests:
 - the weekday average (padded, Sunday wrap, minimums);
 - the delta words;
 - `pagePeriodCounts` filtering saves to `action = save`;
 - the chart (HTML axis, hidden table, weekday rows);
-- the view in Filled, Thin, Empty (live and not), Starter and Free;
+- the view in Filled, Thin, Empty (live, not live, and quiet after earlier visits), Starter and Free;
+- Empty keeps the period h2 the e2e names (TA-16);
 - the chips;
 - the page's flag branch;
 - no gold, em dash or text under 12px in the new files.
+
+### Walk (`qa/walk-424-2026-12-22`, local next dev on staging data)
+
+- **Flag on, ALL PASS.**
+  - Filled (Starter, busiest day Sunday), Thin (Growth: 30 days and 90 days), Empty (vendor with no rows), quiet period (Thin page on 7 Days) and Free lock, each at 320, 390 and 1440.
+  - Checked: one h1 "Insights", no sideways scroll, nothing under 12px, targets of 44px or more, no gold at rest, at most one Primary.
+  - Chart: the axis is HTML at 13px with no SVG text, and the hidden table names the weekday.
+  - The "7 Days" chip moves the h2 to "Last 7 Days".
+- **Flag off, ALL PASS:** the HTML is identical to origin/main for all four pages.
+- **Walk-found fix:** on 7 Days, the Thin page went Empty and lost the period h2. The e2e test TA-16 needs that heading. It also wrongly said "no one has opened it yet".
+  - Empty now keeps the h2.
+  - If the page has had views before (any `entity_analytics_daily` row with page_views > 0), the card reads "No Page Views in the {Period}".
+- **Seen on staging, not changed:** the tiles count live `analytics_events`, while the chart and busiest day read the nightly rollup. The two can disagree on staging (tile 14 views, chart busiest day 24), because test events there were pruned. The old page has the same split.
