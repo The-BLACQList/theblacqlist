@@ -65,7 +65,7 @@ export function MintTesterLinkForm() {
                 {value === 'supporter' ? (
                   'Supporter'
                 ) : value === 'owner' ? (
-                  'Listing owner'
+                  'Listing Owner'
                 ) : (
                   <Words today={`Shared (up to ${TESTER_CAP} people)`}>
                     Shared · Up to {TESTER_CAP} People

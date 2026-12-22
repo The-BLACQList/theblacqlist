@@ -420,7 +420,7 @@ function LinksTable({ links }: { links: TesterLinkRow[] }) {
 function linkFor(link: TesterLinkRow): string {
   if (link.kind === 'shared') return 'Shared, anyone'
   if (link.kind === 'supporter') return 'Supporter'
-  return link.listing_id === null ? 'Owner, no page yet' : 'Listing owner'
+  return link.listing_id === null ? 'Owner · No Page Yet' : 'Listing Owner'
 }
 
 // Every answer, grouped by the question it answers, newest first within each.

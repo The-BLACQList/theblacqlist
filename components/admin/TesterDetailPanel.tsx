@@ -61,7 +61,7 @@ export function TesterDetailPanel({ tester }: Props) {
 
       <dl className="grid grid-cols-1 gap-x-4 gap-y-1.5 font-body text-sm look-new:text-base @[18rem]:grid-cols-[auto_1fr]">
         <dt className={MUTED}>Type</dt>
-        <dd className="text-ink">{tester.owner ? 'Business owner' : 'Supporter'}</dd>
+        <dd className="text-ink">{tester.owner ? 'Business Owner' : 'Supporter'}</dd>
         <dt className={MUTED}>Page</dt>
         <dd className="text-ink min-w-0">
           {tester.pageHref && tester.pageName ? (

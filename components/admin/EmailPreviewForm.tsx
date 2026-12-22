@@ -192,7 +192,7 @@ export function EmailPreviewForm() {
       >
         <RadioCards
           name="email_kind"
-          legend="Which email?"
+          legend="Which Email?"
           hint="The invite opens the test. The update goes to people already in it."
           options={EMAIL_OPTIONS}
           value={emailKind}
@@ -234,7 +234,7 @@ export function EmailPreviewForm() {
 
         <RadioCards
           name="audience"
-          legend="Who is this email for?"
+          legend="Who Is This Email For?"
           hint={
             emailKind === 'invite'
               ? 'The body changes with this. Pick Anyone when you pasted a Shared link: that email can be forwarded until the tester spots are filled.'
