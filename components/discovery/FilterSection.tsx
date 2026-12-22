@@ -12,6 +12,8 @@ interface FilterSectionProps {
   /** Open on first render even with nothing selected (Type, Category). */
   defaultOpen?: boolean
   children: ReactNode
+  /** Discover refresh (ticket 434): a 44px heading to tap. */
+  refresh?: boolean
 }
 
 /**
@@ -21,7 +23,13 @@ interface FilterSectionProps {
  * Controls inside keep their own role="group" / aria-label, so a section being
  * collapsed never changes what a control is called.
  */
-export function FilterSection({ title, active = false, defaultOpen = false, children }: FilterSectionProps) {
+export function FilterSection({
+  title,
+  active = false,
+  defaultOpen = false,
+  children,
+  refresh = false,
+}: FilterSectionProps) {
   const [open, setOpen] = useState(defaultOpen || active)
 
   // A filter chosen somewhere else (a chip, a link, the mobile sheet) opens the
@@ -44,7 +52,8 @@ export function FilterSection({ title, active = false, defaultOpen = false, chil
           'flex cursor-pointer list-none items-center justify-between rounded-md py-1',
           'font-subhead text-xs font-semibold uppercase tracking-wide text-charcoal',
           'hover:text-brand-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-black/40',
-          '[&::-webkit-details-marker]:hidden'
+          '[&::-webkit-details-marker]:hidden',
+          refresh && 'min-h-11'
         )}
       >
         {title}

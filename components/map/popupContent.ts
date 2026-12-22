@@ -16,7 +16,7 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, te
  * The preview card beside the selected pin. Built with DOM APIs and textContent
  * so listing text never reaches innerHTML.
  */
-export function buildPopupContent(listing: MapListing): HTMLElement {
+export function buildPopupContent(listing: MapListing, refresh = false): HTMLElement {
   const open = listing.hours ? isOpenNow(listing.hours) : null
   // Black-owned is the default and goes unsaid; only Ally is named (2026-10-16).
   const ownership = listing.ownershipLabel === 'ally' ? 'Ally' : null
@@ -33,7 +33,7 @@ export function buildPopupContent(listing: MapListing): HTMLElement {
   )
 
   const actions = el('div', 'blacq-popup-actions')
-  const view = el('a', 'blacq-popup-primary', 'View page')
+  const view = el('a', 'blacq-popup-primary', refresh ? 'View Page' : 'View page')
   view.href = listing.href
   actions.append(view)
   // Name and address, so Google shows the place instead of coordinates.

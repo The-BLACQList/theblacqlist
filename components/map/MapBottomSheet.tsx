@@ -19,7 +19,7 @@ interface Props extends MapResultsProps, Pick<MapViewProps, 'showingCue' | 'onSh
  * cards, then one line with the count, or the chosen business, beside All Cards.
  */
 export function MapBottomSheet(props: Props) {
-  const { reduceMotion, selectedId, inViewCount, loading, loadError, near, listings, showingCue, onShowAll } = props
+  const { reduceMotion, selectedId, inViewCount, loading, loadError, near, listings, showingCue, onShowAll, refresh = false } = props
   const offMap = !loading && !loadError ? props.offMap : null
   const [expanded, setExpanded] = useState(false)
   const scrollRef = useRef<HTMLDivElement>(null)
@@ -93,7 +93,13 @@ export function MapBottomSheet(props: Props) {
           {near && !loadError && (
             <p className="text-[12px] text-charcoal map-tiny:hidden">Nearest first. Only businesses with a map pin show here.</p>
           )}
-          {showingCue && <CuePicksLine onShowAll={onShowAll} className="flex flex-wrap items-center gap-x-2 map-tiny:hidden" />}
+          {showingCue && (
+            <CuePicksLine
+              onShowAll={onShowAll}
+              className="flex flex-wrap items-center gap-x-2 map-tiny:hidden"
+              refresh={refresh}
+            />
+          )}
           {/* One line has no room for the chosen card, so its name leads to the Page. */}
           {chosen && !expanded && (
             <Link

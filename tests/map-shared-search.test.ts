@@ -299,7 +299,7 @@ describe('wiring', () => {
   })
 
   it('the phone pill goes back to the list', () => {
-    expect(explore).toContain('<ViewPill href={listHref(address)} to="list" />')
+    expect(explore).toContain('<ViewPill href={listHref(address)} to="list" refresh={refresh} />')
   })
 
   it('the list view opens on the same search', () => {

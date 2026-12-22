@@ -52,6 +52,8 @@ interface MapTopBarProps {
   placeHit: MapPlace | null
   onGoToPlace: () => void
   facets: MapFacets | null
+  /** Discover refresh (ticket 434), read by the page on the server. */
+  refresh?: boolean
 }
 
 /**
@@ -79,6 +81,7 @@ export function MapTopBar({
   placeHit,
   onGoToPlace,
   facets,
+  refresh = false,
 }: MapTopBarProps) {
   const address = query.toString()
   const fromSearch = fromSearchPage(query)
@@ -98,6 +101,7 @@ export function MapTopBar({
         value={draft}
         onValueChange={onType}
         onSubmit={onSearch}
+        refresh={refresh}
       />
       <div aria-live="polite" className="absolute inset-x-0 top-full z-30 mt-1 max-w-2xl">
         {placeHit ? (
@@ -160,6 +164,7 @@ export function MapTopBar({
             basePath="/map"
             params={params}
             className={cn('lg:mt-2 map-tiny:sm:shrink-0', NO_ROOM)}
+            refresh={refresh}
           />
         </div>
       </Container>
@@ -172,13 +177,14 @@ export function MapTopBar({
               showOrderWhereSold={facets.showOrderWhereSold ?? false}
               tab={tab}
               total={facets.total}
+              refresh={refresh}
               cities={facets.cities}
               categories={facets.categories}
               groups={facets.groups}
               counts={facets.counts}
             />
           ) : (
-            <QuickBarSkeleton tab={tab} categoriesFrom="lg" />
+            <QuickBarSkeleton tab={tab} categoriesFrom="lg" refresh={refresh} />
           )}
         </Container>
       </div>
@@ -190,6 +196,7 @@ export function MapTopBar({
             hideCityFilter
             hideKeys={shown.keys}
             hideAttrs={shown.attrs}
+            refresh={refresh}
             groups={facets.groups}
             categories={facets.categories}
             cities={facets.cities}

@@ -71,9 +71,12 @@ interface DiscoveryGridProps {
    * pin gets "See on Map", which opens the map on that pin.
    */
   mapViewHref?: string
+  /** Discover refresh (ticket 434): underlined links and the 12px cards. */
+  refresh?: boolean
 }
 
-const linkClass =
+/** The words-only link the empty states use. Discover refresh underlines it (ticket 434). */
+const plainLinkClass =
   'font-subhead text-sm text-amber hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber rounded-sm'
 
 function LoadingGrid() {
@@ -128,10 +131,12 @@ function RadiusEmptyState({
   radiusMiles,
   widerRadiusUrl,
   clearLocationUrl,
+  linkClass,
 }: {
   radiusMiles: number
   widerRadiusUrl?: string
   clearLocationUrl?: string
+  linkClass: string
 }) {
   return (
     <div className="flex flex-col items-center justify-center py-20 text-center px-4">
@@ -164,7 +169,13 @@ function RadiusEmptyState({
  * with the whole directory under a Near You heading would be a wrong answer
  * wearing the right label.
  */
-function RadiusUnavailableState({ clearLocationUrl }: { clearLocationUrl?: string }) {
+function RadiusUnavailableState({
+  clearLocationUrl,
+  linkClass,
+}: {
+  clearLocationUrl?: string
+  linkClass: string
+}) {
   return (
     <div role="alert" className="flex flex-col items-center justify-center py-20 text-center px-4">
       <p className="font-headline text-xl text-brand-black mb-2">
@@ -190,7 +201,13 @@ function RadiusUnavailableState({ clearLocationUrl }: { clearLocationUrl?: strin
  * visitor is looking at claim. Better to say the filter is down than to quietly
  * answer a different question.
  */
-function FiltersUnavailableState({ clearFiltersUrl }: { clearFiltersUrl?: string }) {
+function FiltersUnavailableState({
+  clearFiltersUrl,
+  linkClass,
+}: {
+  clearFiltersUrl?: string
+  linkClass: string
+}) {
   return (
     <div role="alert" className="flex flex-col items-center justify-center py-20 text-center px-4">
       <p className="font-headline text-xl text-brand-black mb-2">
@@ -218,9 +235,11 @@ function FiltersUnavailableState({ clearFiltersUrl }: { clearFiltersUrl?: string
 function LevelEmptyState({
   nouns,
   clearFiltersUrl,
+  linkClass,
 }: {
   nouns: string[]
   clearFiltersUrl?: string
+  linkClass: string
 }) {
   const what = nouns.length > 1 ? `${nouns.slice(0, -1).join(', ')} or ${nouns.at(-1)}` : nouns[0]
   return (
@@ -248,7 +267,13 @@ function LevelEmptyState({
  * visitor to "try adjusting your filters" and gave them no way to do it; this
  * one names the cause and clears every filter in one step.
  */
-function FilteredEmptyState({ clearFiltersUrl }: { clearFiltersUrl: string }) {
+function FilteredEmptyState({
+  clearFiltersUrl,
+  linkClass,
+}: {
+  clearFiltersUrl: string
+  linkClass: string
+}) {
   return (
     <div className="flex flex-col items-center justify-center py-20 text-center px-4">
       <p className="font-headline text-xl text-brand-black mb-2">No results for these filters</p>
@@ -295,13 +320,15 @@ export function DiscoveryGrid({
   tab,
   cuePicksShowAllHref,
   mapViewHref,
+  refresh = false,
 }: DiscoveryGridProps) {
+  const linkClass = refresh ? `${plainLinkClass} underline underline-offset-2` : plainLinkClass
   if (isLoading) return <LoadingGrid />
   if (error) return <ErrorState message={error} />
   // Both unavailable states come before the empty check on purpose: they also
   // arrive with zero entities, and the empty state would read as an answer.
-  if (radiusUnavailable) return <RadiusUnavailableState clearLocationUrl={clearLocationUrl} />
-  if (filtersUnavailable) return <FiltersUnavailableState clearFiltersUrl={clearFiltersUrl} />
+  if (radiusUnavailable) return <RadiusUnavailableState linkClass={linkClass} clearLocationUrl={clearLocationUrl} />
+  if (filtersUnavailable) return <FiltersUnavailableState linkClass={linkClass} clearFiltersUrl={clearFiltersUrl} />
   if (entities.length === 0) {
     if (radiusMiles)
       return (
@@ -310,6 +337,7 @@ export function DiscoveryGrid({
             radiusMiles={radiusMiles}
             widerRadiusUrl={widerRadiusUrl}
             clearLocationUrl={clearLocationUrl}
+            linkClass={linkClass}
           />
           {assist}
         </>
@@ -319,9 +347,9 @@ export function DiscoveryGrid({
       (l) => LEVEL_META[l].emptyNoun
     )
     if (levelNouns.length > 0)
-      return <LevelEmptyState nouns={levelNouns} clearFiltersUrl={clearFiltersUrl} />
+      return <LevelEmptyState linkClass={linkClass} nouns={levelNouns} clearFiltersUrl={clearFiltersUrl} />
     if (filtersActive && clearFiltersUrl && !query)
-      return <FilteredEmptyState clearFiltersUrl={clearFiltersUrl} />
+      return <FilteredEmptyState linkClass={linkClass} clearFiltersUrl={clearFiltersUrl} />
     return <EmptyState query={query} />
   }
 
@@ -331,13 +359,14 @@ export function DiscoveryGrid({
     <CardGrid cols={{ base: 1, sm: 2, lg: 3, xl: 4 }} gap="md">
       {entities.map((entity, i) =>
         entity.entity_type === 'job' ? (
-          <JobCard key={entity.id} job={toJobCardData(entity)} />
+          <JobCard key={entity.id} job={toJobCardData(entity)} refresh={refresh} />
         ) : (
           <EntityCard
             key={entity.id}
             entity={entity}
             isPriority={i === 0}
             showDistance={showDistance}
+            refresh={refresh}
             mapHref={
               mapViewHref && entity.lat != null && entity.lng != null
                 ? focusHref(mapViewHref, entity.id)
@@ -365,7 +394,7 @@ export function DiscoveryGrid({
           </span>
           <Link
             href={cuePicksShowAllHref}
-            className="inline-flex min-h-11 items-center font-subhead text-sm font-semibold text-amber underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber -my-3"
+            className={`inline-flex min-h-11 items-center font-subhead text-sm font-semibold text-amber underline-offset-2 ${refresh ? 'underline' : 'hover:underline'} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber -my-3`}
           >
             Show All
           </Link>
@@ -387,7 +416,7 @@ export function DiscoveryGrid({
           </p>
           <Link
             href="/how-ranking-works"
-            className="font-subhead text-sm text-amber hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber rounded-sm"
+            className={refresh ? `${linkClass} -my-3 inline-flex min-h-11 items-center` : linkClass}
           >
             How Ranking Works
           </Link>
@@ -400,7 +429,7 @@ export function DiscoveryGrid({
         <div className="flex justify-center mt-10">
           <Link
             href={nextPageUrl}
-            className="font-body font-bold text-sm text-brand-black border border-charcoal/30 rounded-full px-8 py-2.5 min-h-[44px] inline-flex items-center hover:bg-pale-lavender transition-colors"
+            className={`font-body ${refresh ? 'font-semibold' : 'font-bold'} text-sm text-brand-black border border-charcoal/30 rounded-full px-8 py-2.5 min-h-[44px] inline-flex items-center hover:bg-pale-lavender transition-colors`}
           >
             Load More
           </Link>

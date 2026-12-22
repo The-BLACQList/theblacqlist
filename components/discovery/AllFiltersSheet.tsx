@@ -91,7 +91,10 @@ export function AllFiltersSheet({ total, ...filters }: AllFiltersSheetProps) {
         side={isDesktop ? 'right' : 'bottom'}
         className={cn(
           'flex flex-col gap-0 bg-white p-0',
-          isDesktop ? 'w-[420px] sm:max-w-[420px]' : 'max-h-[88dvh] rounded-t-2xl'
+          isDesktop ? 'w-[420px] sm:max-w-[420px]' : 'max-h-[88dvh] rounded-t-2xl',
+          // The sheet's own Close is a bare 16px X. Its only direct button (ticket 434).
+          filters.refresh &&
+            '[&>button]:right-2 [&>button]:top-2 [&>button]:flex [&>button]:size-11 [&>button]:items-center [&>button]:justify-center [&>button]:opacity-100'
         )}
       >
         <SheetHeader className="border-b border-charcoal/10 px-5 pt-5 pb-3 text-left">
@@ -116,7 +119,11 @@ export function AllFiltersSheet({ total, ...filters }: AllFiltersSheetProps) {
           <button
             type="button"
             onClick={() => setOpen(false)}
-            className="ml-auto inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-brand-black px-6 font-subhead text-sm font-bold text-white transition-colors hover:bg-charcoal"
+            className={cn(
+              'ml-auto inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-brand-black px-6 font-subhead text-sm',
+              filters.refresh ? 'font-semibold' : 'font-bold',
+              'text-white transition-colors hover:bg-charcoal'
+            )}
           >
             Show {resultsLabel(total)}
           </button>

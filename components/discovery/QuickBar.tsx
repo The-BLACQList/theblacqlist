@@ -265,7 +265,7 @@ export function QuickBar({ tab, total, categoriesFrom, ...filters }: QuickBarPro
                 type="button"
                 aria-pressed={on}
                 onClick={() => pickCategory(on && activeGroup && activeSlug !== c.slug ? activeSlug! : c.slug)}
-                className={cn(quickPillClass(on), 'min-h-10')}
+                className={cn(quickPillClass(on), !filters.refresh && 'min-h-10')}
               >
                 {c.name}
                 {on && <X className="size-4" aria-hidden="true" />}
@@ -291,7 +291,9 @@ export function QuickBar({ tab, total, categoriesFrom, ...filters }: QuickBarPro
                 // Off again goes back up to the whole group, not to nothing.
                 onClick={() => setParam('category', on ? activeGroup.slug : c.slug)}
                 className={cn(
-                  'inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-subhead text-sm transition-colors',
+                  'inline-flex',
+                  filters.refresh ? 'min-h-11' : 'min-h-10',
+                  'shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 font-subhead text-sm transition-colors',
                   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber',
                   on
                     ? 'bg-pale-lavender font-semibold text-brand-black ring-1 ring-brand-black'
@@ -315,9 +317,12 @@ export function QuickBar({ tab, total, categoriesFrom, ...filters }: QuickBarPro
 export function QuickBarSkeleton({
   tab,
   categoriesFrom,
+  refresh = false,
 }: {
   tab: DiscoverTab
   categoriesFrom?: 'lg'
+  /** Discover refresh (ticket 434): the category row is 44px tall. */
+  refresh?: boolean
 }) {
   const pill = 'h-11 shrink-0 rounded-full bg-pale-lavender'
   return (
@@ -333,7 +338,7 @@ export function QuickBarSkeleton({
       {tab !== 'events' && (
         <div className={cn('flex gap-2 overflow-hidden', categoriesFrom === 'lg' && 'max-lg:hidden')}>
           {[24, 32, 28, 36, 24, 30].map((w, i) => (
-            <div key={i} className="h-10 shrink-0 rounded-full bg-pale-lavender" style={{ width: w * 4 }} />
+            <div key={i} className={cn(refresh ? 'h-11' : 'h-10', 'shrink-0 rounded-full bg-pale-lavender')} style={{ width: w * 4 }} />
           ))}
         </div>
       )}

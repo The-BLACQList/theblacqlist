@@ -109,6 +109,8 @@ async function CityContent({
   city: CityRow
   searchParams: PageProps['searchParams']
 }) {
+  // Discover and Map Refresh (ticket 434). Off, everything below is today's.
+  const refresh = isFeatureEnabled('discoverRefresh')
   const params = firstSearchValues(await searchParams)
   const page = parsePage(params.page)
   const tab = parseDiscoverTab(params.tab)
@@ -163,6 +165,7 @@ async function CityContent({
       params={{ ...parseDiscoverParams(params, { tabs: true }), city: city.slug }}
       exactTotal={result.total}
       mapHref={viewHref}
+      refresh={refresh}
     />
   ) : undefined
 
@@ -201,6 +204,7 @@ async function CityContent({
             showOrderWhereSold={isFeatureEnabled('orderWhereSold')}
             tab={tab}
             total={result.total}
+            refresh={refresh}
             categories={categories ?? []}
             groups={groups}
             counts={counts}
@@ -214,6 +218,7 @@ async function CityContent({
           hideCityFilter
           hideKeys={shown.keys}
           hideAttrs={shown.attrs}
+          refresh={refresh}
           groups={groups}
           categories={categories ?? []}
         />
@@ -227,6 +232,7 @@ async function CityContent({
           <DiscoveryGrid
             entities={picked}
             total={picked.length}
+            refresh={refresh}
             query={params.q}
             showDistance
             mapViewHref={viewHref}
@@ -240,6 +246,7 @@ async function CityContent({
         <DiscoveryGrid
           entities={result.entities}
           total={result.total}
+          refresh={refresh}
           query={params.q}
           nextPageUrl={nextPageUrl}
           currentPage={page}
@@ -256,7 +263,7 @@ async function CityContent({
           clearFiltersUrl={tabHref(basePath, tab, {})}
           assist={assist}
           tab={tab}
-          controls={<SortMenu />}
+          controls={<SortMenu refresh={refresh} />}
         />
         )}
       </Container>
@@ -267,6 +274,7 @@ async function CityContent({
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default async function CityPage({ params, searchParams }: PageProps) {
+  const refresh = isFeatureEnabled('discoverRefresh')
   const { citySlug } = await params
   const city = await getCity(citySlug)
   if (!city) notFound()
@@ -291,7 +299,10 @@ export default async function CityPage({ params, searchParams }: PageProps) {
             aria-label="Breadcrumb"
             className="hidden items-center gap-1.5 font-subhead text-sm text-charcoal-soft mb-2 md:flex"
           >
-            <Link href="/discover" className="hover:text-charcoal transition-colors">
+            <Link
+              href="/discover"
+              className={`hover:text-charcoal transition-colors${refresh ? ' -my-3 inline-flex min-h-11 min-w-11 items-center underline underline-offset-2' : ''}`}
+            >
               Discover
             </Link>
             <ChevronRight className="size-3" aria-hidden="true" />
@@ -310,6 +321,7 @@ export default async function CityPage({ params, searchParams }: PageProps) {
                 targetPath={`/discover/${citySlug}`}
                 view="list"
                 viewHref={mapHref(query, city.slug)}
+                refresh={refresh}
               />
             </Suspense>
           </div>
@@ -318,6 +330,7 @@ export default async function CityPage({ params, searchParams }: PageProps) {
             basePath={`/discover/${citySlug}`}
             params={query}
             className="md:mt-2"
+            refresh={refresh}
           />
         </Container>
       </div>
@@ -333,7 +346,7 @@ export default async function CityPage({ params, searchParams }: PageProps) {
           <>
             <div className="border-b border-charcoal/10 bg-white">
               <Container>
-                <QuickBarSkeleton tab={tab} />
+                <QuickBarSkeleton tab={tab} refresh={refresh} />
               </Container>
             </div>
             <Container className="pt-1 pb-8 md:pt-4">
