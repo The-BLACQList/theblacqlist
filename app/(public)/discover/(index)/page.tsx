@@ -19,8 +19,10 @@ import { UnderstoodNote } from '@/components/discovery/UnderstoodNote'
 import { SearchAssist } from '@/components/discovery/SearchAssist'
 import { mapHref } from '@/lib/listings/viewHref'
 import { parseCuePicks, withoutCuePicks } from '@/lib/listings/cuePicksParam'
-import { DiscoverRows, LoadingRows } from '@/components/discovery/rows/DiscoverRows'
+import { DiscoverRows, LoadingRows, type ListName } from '@/components/discovery/rows/DiscoverRows'
 import { PersonTop, PersonTopLoading } from '@/components/discovery/PersonTop'
+import { DiscoverPlaceLine } from '@/components/discovery/place/DiscoverPlaceLine'
+import { PlaceBar } from '@/components/discovery/place/PlaceBar'
 import { SharedPointProvider } from '@/components/discovery/place/SharedPoint'
 import { DiscoverTabs } from '@/components/discovery/DiscoverTabs'
 import { TabEmptyState } from '@/components/discovery/TabEmptyState'
@@ -43,7 +45,8 @@ import {
   type DiscoverSearchParams,
 } from '@/lib/listings/discover-params'
 import { discoverForYouOn } from '@/lib/discover/flag'
-import { decideRows, discoverPerson, guessPerson, guessRowKinds } from '@/lib/discover/person'
+import { loadEventsInOrder, type EventsInOrder } from '@/lib/discover/eventsData'
+import { decideRows, discoverPerson, guessPerson, guessRowKinds, readCreatorRows } from '@/lib/discover/person'
 import { ALL_BUSINESSES_ID, browsingAll } from '@/lib/discover/place'
 import { createClient } from '@/lib/supabase/server'
 import { isFeatureEnabled } from '@/lib/env'
@@ -168,7 +171,40 @@ async function loadDiscover(params: DiscoverSearchParams) {
   }
 }
 
-type DiscoverData = Awaited<ReturnType<typeof loadDiscover>>
+type DiscoverData = Awaited<ReturnType<typeof loadDiscover>> & { byDate?: EventsInOrder }
+
+/** Events while only browsing. Later pages too, so the order holds from one to the next. */
+const goesByDate = (params: DiscoverSearchParams) =>
+  parseDiscoverTab(params.tab) === 'events' && browsingAll({ ...params, page: undefined })
+
+/**
+ * Events by date, their city's first (ticket 446), in place of the search's own
+ * order. The count, the pages and the cards all come from the one order. If it
+ * can't be read, the tab is what it was.
+ */
+async function inDateOrder(
+  search: Promise<DiscoverData>,
+  dates: Promise<EventsInOrder | null>
+): Promise<DiscoverData> {
+  const [data, byDate] = await Promise.all([search, dates])
+  if (!byDate) return data
+  // A paid slot stays where it was, labelled, above the headings. It isn't shown twice.
+  const paid = data.result.entities.filter((e) => e.is_sponsored && byDate.ids.has(e.id))
+  const paidIds = new Set(paid.map((e) => e.id))
+  const total = byDate.ids.size
+  return {
+    ...data,
+    byDate: {
+      ...byDate,
+      groups: byDate.groups
+        .map((g) => ({ ...g, ids: g.ids.filter((id) => !paidIds.has(id)) }))
+        .filter((g) => g.ids.length > 0),
+    },
+    result: { ...data.result, total, entities: [...paid, ...byDate.entities.filter((e) => !paidIds.has(e.id))] },
+    nextPageUrl: total > data.page * LISTINGS_PAGE_SIZE ? buildPageUrl(data.params, data.page + 1) : undefined,
+    tabIsEmpty: total === 0 && data.page === 1,
+  }
+}
 
 /** The Quick Bar (ticket 323): all of the tab's quick filters, then the category rows. */
 function DiscoverBar({ data }: { data: DiscoverData }) {
@@ -230,7 +266,10 @@ function DiscoverList({ data, below = false }: { data: DiscoverData; below?: boo
     assist,
     tabIsEmpty,
     shown,
+    byDate,
   } = data
+  // With a sort picked, the menu's first choice goes back to dates (ticket 446).
+  const dateOrderIfUnsorted = discoverForYouOn() && !!params.sort && goesByDate({ ...params, sort: undefined })
   return (
       <Container className={refresh ? 'pt-3 pb-24 md:pt-4' : 'pt-1 pb-8 md:pt-4'}>
         {discoverForYouOn() && tab === 'businesses' && browsingAll(params) && !below && (
@@ -300,7 +339,8 @@ function DiscoverList({ data, below = false }: { data: DiscoverData; below?: boo
           clearFiltersUrl={tabHref('/discover', tab, {})}
           assist={assist}
           tab={tab}
-          controls={<SortMenu refresh={refresh} />}
+          controls={<SortMenu refresh={refresh} byDate={!!byDate || dateOrderIfUnsorted} />}
+          groups={byDate?.groups}
           below={below}
         />
         )}
@@ -334,17 +374,27 @@ async function ListWhenReady({ data, below }: { data: Promise<DiscoverData>; bel
 }
 
 /**
- * The rows, then All Businesses. The list waits a moment to hear which rows go
+ * The rows, then the full list. The list waits a moment to hear which rows go
  * above it, so it never moves, and never for the rows' cards. No rows, or an
  * answer that takes too long, and it's the list alone.
  */
-async function RowsThenList({ data, mapViewHref }: { data: Promise<DiscoverData>; mapViewHref: string }) {
-  const rows = await decideRows(data)
-  // Rows mean we already know who this is, so this costs nothing.
-  const signUp = rows.length > 0 && !(await discoverPerson()).userId
+async function RowsThenList({
+  data,
+  mapViewHref,
+  list,
+}: {
+  data: Promise<DiscoverData>
+  mapViewHref: string
+  list: ListName
+}) {
+  const creators = list === 'All Creators'
+  const rows = await decideRows(data, creators ? readCreatorRows : undefined)
+  // Rows mean we already know who this is, so this costs nothing. The line is
+  // about Businesses: the other tabs don't use saves or interests.
+  const signUp = !creators && rows.length > 0 && !(await discoverPerson()).userId
   return (
     <>
-      <DiscoverRows rows={rows} mapViewHref={mapViewHref} signUp={signUp} />
+      <DiscoverRows rows={rows} mapViewHref={mapViewHref} signUp={signUp} list={list} />
       <Suspense fallback={LIST_LOADING}>
         <ListWhenReady data={data} below={rows.length > 0} />
       </Suspense>
@@ -381,10 +431,13 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
   )
   // One read for the bar and the list. Each waits for it and shows its own
   // error, so the catch only stops a failure before then from ending the process.
-  const data = forYou ? loadDiscover(params) : null
+  const search = forYou ? loadDiscover(params) : null
+  const data =
+    search && goesByDate(params) ? inDateOrder(search, loadEventsInOrder(parsePage(params.page))) : search
   data?.catch(() => {})
   // Any search, filter, sort, Near Me, Cue's picks or later page is the normal results.
-  const withRows = tab === 'businesses' && browsingAll(params)
+  const withRows = tab !== 'events' && browsingAll(params)
+  const list: ListName = tab === 'creators' ? 'All Creators' : 'All Businesses'
 
   const page = (
     // As tall as its loader, so the footer never jumps in on a short page (ticket 272).
@@ -414,7 +467,8 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
 
       {data ? (
         <>
-          {/* Who's looking, on Businesses for now (ticket 441); 446 adds the other tabs. */}
+          {/* Who's looking. Creators and Events use the city and nothing else, so they
+              get the place line alone (ticket 446). */}
           {tab === 'businesses' ? (
             <Suspense fallback={await PersonTopLoading({ bar: barLoading, browsing: withRows })}>
               <PersonTop
@@ -427,19 +481,32 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
               />
             </Suspense>
           ) : (
-            <Suspense fallback={barLoading()}>
-              <BarWhenReady data={data} />
-            </Suspense>
+            <>
+              <Suspense fallback={barLoading()}>
+                <BarWhenReady data={data} />
+              </Suspense>
+              <Suspense fallback={<PlaceBar />}>
+                <DiscoverPlaceLine jump={false} />
+              </Suspense>
+            </>
           )}
           <Suspense
             fallback={
               <>
-                <LoadingRows kinds={withRows ? await guessRowKinds() : []} signUp={!(await guessPerson()).signedIn} />
+                <LoadingRows
+                  kinds={withRows ? await guessRowKinds(tab === 'creators' ? tab : 'businesses') : []}
+                  signUp={tab === 'businesses' && !(await guessPerson()).signedIn}
+                  list={list}
+                />
                 {LIST_LOADING}
               </>
             }
           >
-            {withRows ? <RowsThenList data={data} mapViewHref={mapHref(params)} /> : <ListWhenReady data={data} />}
+            {withRows ? (
+              <RowsThenList data={data} mapViewHref={mapHref(params)} list={list} />
+            ) : (
+              <ListWhenReady data={data} />
+            )}
           </Suspense>
         </>
       ) : (

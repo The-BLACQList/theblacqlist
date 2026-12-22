@@ -2,13 +2,14 @@ import 'server-only'
 
 import { cache } from 'react'
 import { cookies } from 'next/headers'
+import { unstable_rethrow } from 'next/navigation'
 import { combineChunks, stringFromBase64URL } from '@supabase/ssr'
 
 import { censusPlaceOf, loadActiveCities, type ActiveCity, type MemberHome } from '@/lib/account/homePlace'
 import { memberHome } from '@/lib/account/memberReads'
 import { activeCityBySlug, cityLabel, DISCOVER_CITY_COOKIE, discoverPlace } from '@/lib/discover/place'
 import type { DiscoverRow } from '@/lib/discover/rows'
-import { loadDiscoverRows } from '@/lib/discover/rowsData'
+import { loadCreatorRows, loadDiscoverRows } from '@/lib/discover/rowsData'
 import { ALL_INTERESTS, INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
 import { createClient } from '@/lib/supabase/server'
 
@@ -80,13 +81,31 @@ export async function decideRows(
   }
 }
 
+const forRows = (city: ActiveCity | null) => city && { id: city.id, name: cityLabel(city), slug: city.slug }
+
 async function readRows(): Promise<DiscoverRow[]> {
   const { supabase, userId, interests, city } = await discoverPerson()
-  return loadDiscoverRows(supabase, {
-    userId,
-    interests,
-    city: city && { id: city.id, name: cityLabel(city), slug: city.slug },
-  })
+  return loadDiscoverRows(supabase, { userId, interests, city: forRows(city) })
+}
+
+/** The Creators tab's one row (ticket 446), for `decideRows`. */
+export async function readCreatorRows(): Promise<DiscoverRow[]> {
+  const { supabase, userId, city } = await discoverPerson()
+  return loadCreatorRows(supabase, { userId, city: forRows(city) })
+}
+
+/**
+ * The city the map opens on (ticket 446): where it is, never who asked. Null
+ * when there's none or it can't be read, and the map opens as it always did.
+ */
+export async function mapOpeningCity(): Promise<{ slug: string; center: [number, number] } | null> {
+  try {
+    const { city } = await discoverPerson()
+    return city && city.lat != null && city.lng != null ? { slug: city.slug, center: [city.lng, city.lat] } : null
+  } catch (error) {
+    unstable_rethrow(error)
+    return null
+  }
 }
 
 const AUTH_COOKIE = /^(sb-.+-auth-token)(\.\d+)?$/
@@ -132,8 +151,13 @@ export async function homePlaceToOffer(): Promise<{ geoid: string; label: string
   }
 }
 
-/** Which rows to draw while the real ones are being decided. */
-export async function guessRowKinds(): Promise<DiscoverRow['kind'][]> {
+/**
+ * Which rows to draw while the real ones are being decided. On Creators that's
+ * its one row, once a city was picked on this visit: a member's home city
+ * isn't in a cookie, and a row drawn on a guess would vanish in a city without one.
+ */
+export async function guessRowKinds(tab: 'businesses' | 'creators' = 'businesses'): Promise<DiscoverRow['kind'][]> {
+  if (tab === 'creators') return (await guessCity()) ? ['creators'] : []
   const { signedIn, interests } = await guessPerson()
   if (signedIn) return interests?.length === 0 ? ['city', 'new'] : ['forYou', 'moreLike', 'new']
   return (await guessCity()) ? ['city', 'new'] : []

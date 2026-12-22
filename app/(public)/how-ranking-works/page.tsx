@@ -58,6 +58,8 @@ export const revalidate = false
  *
  * 2026-12-22 (ticket 443): with Personalized Discover on, section 6 says how
  * the rows above All Businesses are chosen. The list itself is unchanged.
+ * Ticket 446, same switch: section 3 says Discover's Events tab goes by date
+ * (lib/discover/events.ts), which featured events used to lead.
  */
 export default function HowRankingWorksPage() {
   // Read when the site is built, so turning the switch on needs a new deploy to show here.
@@ -136,6 +138,13 @@ export default function HowRankingWorksPage() {
               featured only decides the order between businesses that matched your search equally
               well. A featured business never outranks a better match.
             </p>
+            {forYou && (
+              <p>
+                The Events tab on Discover is different. Until you search, filter or pick a sort, events
+                go by date, soonest first. If you have a city on Discover, events there come before the
+                rest. Being featured does not move an event up.
+              </p>
+            )}
           </section>
 
           <section id="activity" className="space-y-3">

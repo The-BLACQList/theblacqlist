@@ -62,6 +62,21 @@ export function mapCityFromQuery(query: Query, fallback: string): string {
 }
 
 /**
+ * Whether this address leaves it to the map where to open (ticket 446): the
+ * bare map, or its Businesses tab. A city, a search, a filter, Near Me, Cue's
+ * picks or a pin to open each say what the visit is about, so with any of
+ * those the map opens where it always has. So do the other tabs, which can
+ * have nothing in a given city.
+ */
+export function mapOpensOnCity(query: Query): boolean {
+  let bare = true
+  query.forEach((value, key) => {
+    if (value !== '' && key !== 'tab') bare = false
+  })
+  return bare && parseDiscoverTab(query.get('tab')) === 'businesses'
+}
+
+/**
  * The query for GET /api/map/search, or null when the address holds no more
  * than a tab: the map already knows every pin's kind, and asking would cap a
  * bare map at the search's 5,000 ids. Empty keys go and the rest are sorted,
