@@ -46,3 +46,10 @@ From the plan's numbered rules: 34, 35.
 ### Tests
 
 `tests/signed-in-admin-432.test.ts`. The waiting list in `tests/signed-in-admin-426.test.ts` is gone, so every admin page is now held to "no h1 or table head of its own".
+
+### Checks on the Combined Branch (426–432, 2026-12-22)
+
+- **Walk, flag on:** admin, seller and shopper pages at 320, 390, 768, 1024 and 1440. No sideways scroll, no cut-off table and no target under 44px.
+- **Fixed on the walk:** the Tracking Number field was 34px wide at 1024, Department and Type cut off their own words, the All Users table hid its actions, and the stock table hid prices beside the checklist. A refused save now says "Choose a type." and "Changes Not Saved".
+- **axe:** 126 admin scans and 111 seller and shopper scans, 0 violations.
+- **Specs on staging, flag on:** `product-review`, `admin-case-decide`, `order-detail`, `product-editor`. The AI-edited photo test failed twice, passed on a retry, then passed first time; it likely picks the file before the page is ready.
