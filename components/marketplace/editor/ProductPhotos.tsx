@@ -261,13 +261,13 @@ export function ProductPhotos({
       {showSuggestion && <SuggestedPhotos photos={suggestedPhotos} saving={saving} onApply={applySuggestion} />}
 
       {photos.length > 0 && (
-        <ol className="space-y-3">
+        <ol className="space-y-3 look-new:@container">
           {photos.map((p, i) => {
             const needsTick = physical && isRealSlot(p.kind) && !p.confirmed
             return (
               <li
                 key={p.id}
-                className="grid grid-cols-[6rem_1fr] gap-3 rounded-lg border border-charcoal/10 p-3 look-new:grid-cols-1 look-new:gap-4 look-new:rounded-xl look-new:border-[#E7E6EB] look-new:p-4 look-new:sm:grid-cols-[156px_minmax(0,1fr)]"
+                className="grid grid-cols-[6rem_1fr] gap-3 rounded-lg border border-charcoal/10 p-3 look-new:grid-cols-1 look-new:gap-4 look-new:rounded-xl look-new:border-[#E7E6EB] look-new:p-4 look-new:@md:grid-cols-[156px_minmax(0,1fr)]"
                 data-photo-kind={p.kind}
                 data-photo-status={p.review_status}
               >
@@ -346,7 +346,7 @@ export function ProductPhotos({
                       <span className={cn('font-body text-xs text-charcoal', N_BODY)}>{REAL_PHOTO_CONFIRM_LABEL}</span>
                     </label>
                   )}
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 look-new:gap-4">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 look-new:gap-4 look-new:@max-xl:grid-cols-1">
                     {/* One column wraps each new-look field, so its label sits over it. */}
                     <Labelled on={lookNew} id={`photo-${p.id}-alt`} label="Alt Text" hint="What the photo shows." optional>
                     <input

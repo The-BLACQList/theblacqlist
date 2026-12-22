@@ -360,7 +360,7 @@ export function VariantsEditor({
                     <td className={cn('px-2 py-2 w-32', cellCls)} data-label="SKU · Optional">
                       <input
                         aria-label={`SKU for ${label}`}
-                        className={inputCls}
+                        className={cn(inputCls, 'look-new:@2xl:min-w-32')}
                         maxLength={64}
                         value={v.sku}
                         onChange={(e) => updateRow(i, { sku: e.target.value })}
@@ -434,7 +434,7 @@ export function VariantsEditor({
         </p>
       )}
 
-      <div className="space-y-3">
+      <div className="space-y-3 look-new:@container">
         {options.length < OPTIONS_MAX && (
           <button
             type="button"
@@ -446,7 +446,7 @@ export function VariantsEditor({
           </button>
         )}
         {options.map((o, i) => (
-          <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[10rem_1fr_auto] sm:items-start look-new:gap-4">
+          <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[10rem_1fr_auto] sm:items-start look-new:gap-4 look-new:@max-md:grid-cols-1">
             <div className="space-y-1">
               <label htmlFor={`option-name-${i}`} className={optionLabelCls}>
                 Option {i + 1}
@@ -519,7 +519,7 @@ export function VariantsEditor({
                   drafts.filter((_, j) => j !== i)
                 )
               }
-              className="inline-flex h-9 justify-self-start sm:mt-5 items-center gap-1 rounded-lg px-2 font-subhead text-xs text-charcoal-soft hover:bg-charcoal/5 look-new:size-11 look-new:justify-center look-new:rounded-full look-new:text-ink look-new:sm:mt-[54px]"
+              className="inline-flex h-9 justify-self-start sm:mt-5 items-center gap-1 rounded-lg px-2 font-subhead text-xs text-charcoal-soft hover:bg-charcoal/5 look-new:size-11 look-new:justify-center look-new:rounded-full look-new:text-ink look-new:sm:mt-[54px] look-new:@max-md:mt-0"
               aria-label={`Remove Option ${i + 1}`}
             >
               <Trash2 className="size-4" aria-hidden="true" />
