@@ -1,6 +1,6 @@
 # Ticket 424: Signed-In Refresh, Insights
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review (flag off in prod; waits founder OK)
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #677 `a4b2d759` 2026-12-22 (flag off in prod)
 **Depends on:** 418.
 **Branch:** main.
 **Gates:** none. No migration.
