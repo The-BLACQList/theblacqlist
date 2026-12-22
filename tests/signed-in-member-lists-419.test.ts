@@ -161,7 +161,7 @@ describe('ClaimsView', () => {
     expect(text(h)).toMatch(/Approved 1/)
     expect(text(h)).toMatch(/Rejected 1/)
     // Withdrawn has none, so its chip hides in the new look.
-    expect(h).toMatch(/<li class="look-new:hidden"><a [^>]*href="\/account\/claims\?show=withdrawn"/)
+    expect(h).toMatch(/<li class="contents look-new:hidden"><a [^>]*href="\/account\/claims\?show=withdrawn"/)
     expect(text(h)).not.toMatch(/\(\d+\)/)
   })
 

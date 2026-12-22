@@ -135,8 +135,8 @@ describe('FilterTabs', () => {
     expect(out).toMatch(/<li class="hidden look-new:block"><a [^>]*href="\/a">All/)
   })
   it('hides a zero tab in the new look unless it is current', () => {
-    expect(out).toMatch(/<li class="look-new:hidden"><a [^>]*href="\/a\?s=w">Withdrawn/)
-    expect(out).not.toMatch(/<li class="look-new:hidden"><a aria-current/)
+    expect(out).toMatch(/<li class="contents look-new:hidden"><a [^>]*href="\/a\?s=w">Withdrawn/)
+    expect(out).not.toMatch(/<li class="contents look-new:hidden"><a aria-current/)
   })
 })
 
@@ -177,7 +177,7 @@ describe('DataTable', () => {
     expect(out).toMatch(/role="region" aria-label="Claims" tabindex="0"/)
     expect(out).toContain('<th scope="col"')
     expect(out).toMatch(/<th scope="row"[^>]*>Alpha/)
-    expect(out).toMatch(/<tr aria-current="true"[^>]*look-new:shadow-\[inset_3px_0_0_#1D1C1D\]"><th scope="row"[^>]*>Beta/)
+    expect(out).toMatch(/<tr [^>]*aria-current="true"[^>]*look-new:shadow-\[inset_3px_0_0_#1D1C1D\]"><th scope="row"[^>]*>Beta/)
   })
 
   it('a hidden table sits in a hidden div and is not itself sr-only', () => {

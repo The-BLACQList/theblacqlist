@@ -8,53 +8,65 @@ import { Loader2, AlertCircle } from 'lucide-react'
 import type { CollectionActionState } from '@/lib/actions/editorial/collections'
 import type { ArticleActionState } from '@/lib/actions/editorial/articles'
 import type { GuideActionState } from '@/lib/actions/editorial/guides'
+import {
+  NEW_ALERT,
+  NEW_APPROVE,
+  NEW_FIELD,
+  NEW_LABEL,
+  NEW_SECONDARY,
+  NEW_WORDS,
+} from '@/components/admin/refresh/buttons'
+import {
+  FormHint,
+  NEW_NO_EXAMPLE,
+  NEW_TICK,
+  OptionalMark,
+  RequiredStar,
+  Words,
+} from '@/components/admin/refresh/form'
 
 // ─── Shared field styles ──────────────────────────────────────────────────────
 
-const inputCls =
-  'w-full h-11 px-3 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/60'
+const inputCls = `w-full h-11 px-3 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/60 ${NEW_FIELD} ${NEW_NO_EXAMPLE}`
 
-const textareaCls =
-  'w-full px-3 py-2.5 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/60 resize-y'
+const textareaCls = `w-full px-3 py-2.5 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/60 resize-y ${NEW_FIELD} ${NEW_NO_EXAMPLE}`
 
-function Label({
-  htmlFor,
-  children,
-  hint,
-}: {
-  htmlFor: string
-  children: React.ReactNode
-  hint?: string
-}) {
-  return (
-    <div>
-      <label
-        htmlFor={htmlFor}
-        className="block font-subhead text-sm font-semibold text-brand-black mb-1"
-      >
-        {children}
-      </label>
-      {hint && <p className="font-body text-xs text-charcoal-soft mb-1.5">{hint}</p>}
-    </div>
-  )
-}
-
+/** `next` and `example` are the new look's: the hint without its brackets, and the placeholder. */
 function Field({
   id,
   label,
   hint,
+  next,
+  example,
+  required = false,
   children,
 }: {
   id: string
   label: string
   hint?: string
+  next?: string
+  example?: string
+  required?: boolean
   children: React.ReactNode
 }) {
   return (
     <div className="space-y-1">
-      <Label htmlFor={id} hint={hint}>
-        {label}
-      </Label>
+      <div>
+        <label
+          htmlFor={id}
+          className={`block font-subhead text-sm font-semibold text-brand-black mb-1 ${NEW_LABEL}`}
+        >
+          {label}
+          {required ? <RequiredStar /> : <OptionalMark />}
+        </label>
+        <FormHint
+          id={`${id}-hint`}
+          today={hint}
+          next={next}
+          example={example}
+          className="font-body text-xs text-charcoal-soft mb-1.5"
+        />
+      </div>
       {children}
     </div>
   )
@@ -103,15 +115,19 @@ export function CollectionAdminForm({
       {state && 'error' in state && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg bg-red-50 border border-red-200 px-4 py-3"
+          className={`flex items-start gap-2 rounded-lg bg-red-50 border border-red-200 px-4 py-3 ${NEW_ALERT}`}
         >
-          <AlertCircle className="size-4 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
-          <p className="font-body text-sm text-red-700">{state.error}</p>
+          <AlertCircle
+            className="size-4 text-red-500 flex-shrink-0 mt-0.5 look-new:size-5 look-new:text-[#9E2A2A]"
+            aria-hidden="true"
+          />
+          <p className={`font-body text-sm text-red-700 ${NEW_WORDS}`}>{state.error}</p>
         </div>
       )}
 
-      <Field id="title" label="Title *">
+      <Field id="title" label="Title" required example="Best Brunch Spots in Atlanta">
         <input
+          aria-describedby="title-hint"
           id="title"
           name="title"
           type="text"
@@ -127,8 +143,10 @@ export function CollectionAdminForm({
         id="slug"
         label="Slug"
         hint="Auto-generated from title if left blank. Use only lowercase letters, numbers, and hyphens."
+        example="best-brunch-spots-atlanta"
       >
         <input
+          aria-describedby="slug-hint"
           id="slug"
           name="slug"
           type="text"
@@ -139,8 +157,14 @@ export function CollectionAdminForm({
         />
       </Field>
 
-      <Field id="subtitle" label="Subtitle" hint="A short deck shown under the title in the hero.">
+      <Field
+        id="subtitle"
+        label="Subtitle"
+        hint="A short deck shown under the title in the hero."
+        example="Ten spots that define how Atlanta eats"
+      >
         <input
+          aria-describedby="subtitle-hint"
           id="subtitle"
           name="subtitle"
           type="text"
@@ -155,8 +179,10 @@ export function CollectionAdminForm({
         id="description"
         label="Description"
         hint="Used for SEO and link previews. Keep it short."
+        next="Used for search results and link previews. Keep it short."
       >
         <textarea
+          aria-describedby="description-hint"
           id="description"
           name="description"
           rows={2}
@@ -172,6 +198,7 @@ export function CollectionAdminForm({
         hint="The story that opens the collection. Use ## for headings, ### for sub-headings, > for block quotes. Double line breaks create new paragraphs."
       >
         <textarea
+          aria-describedby="body-hint"
           id="body"
           name="body"
           rows={10}
@@ -185,8 +212,11 @@ export function CollectionAdminForm({
         id="cover_image_path"
         label="Cover Image"
         hint="Optional. A full image URL or Supabase Storage path for the hero banner."
+        next="A full image URL or a Supabase Storage path for the hero banner."
+        example="https://example.com/photo.jpg"
       >
         <input
+          aria-describedby="cover_image_path-hint"
           id="cover_image_path"
           name="cover_image_path"
           type="text"
@@ -196,15 +226,17 @@ export function CollectionAdminForm({
         />
       </Field>
 
-      <label className="flex items-center gap-3 cursor-pointer">
+      <label className="flex items-center gap-3 cursor-pointer look-new:min-h-11">
         <input
           type="checkbox"
           name="is_active"
           defaultChecked={defaultValues?.is_active ?? true}
-          className="rounded border-charcoal/30 accent-amber-gold"
+          className={`rounded border-charcoal/30 accent-amber-gold ${NEW_TICK}`}
         />
-        <span className="font-body text-sm text-brand-black">
-          Active (visible on the public collections page)
+        <span className={`font-body text-sm text-brand-black ${NEW_WORDS}`}>
+          <Words today="Active (visible on the public collections page)">
+            Active · Shows on the Public Collections Page
+          </Words>
         </span>
       </label>
 
@@ -212,7 +244,7 @@ export function CollectionAdminForm({
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex items-center gap-2 h-10 px-6 rounded-full bg-amber-gold hover:bg-light-gold disabled:opacity-60 disabled:cursor-not-allowed text-brand-black font-subhead font-bold text-sm transition-colors"
+          className={`inline-flex items-center gap-2 h-10 px-6 rounded-full bg-amber-gold hover:bg-light-gold disabled:opacity-60 disabled:cursor-not-allowed text-brand-black font-subhead font-bold text-sm transition-colors ${NEW_APPROVE}`}
         >
           {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {isPending ? 'Saving…' : 'Save Collection'}
@@ -264,15 +296,19 @@ export function ArticleAdminForm({ action, defaultValues, redirectOnSuccess }: A
       {state && 'error' in state && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg bg-red-50 border border-red-200 px-4 py-3"
+          className={`flex items-start gap-2 rounded-lg bg-red-50 border border-red-200 px-4 py-3 ${NEW_ALERT}`}
         >
-          <AlertCircle className="size-4 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
-          <p className="font-body text-sm text-red-700">{state.error}</p>
+          <AlertCircle
+            className="size-4 text-red-500 flex-shrink-0 mt-0.5 look-new:size-5 look-new:text-[#9E2A2A]"
+            aria-hidden="true"
+          />
+          <p className={`font-body text-sm text-red-700 ${NEW_WORDS}`}>{state.error}</p>
         </div>
       )}
 
-      <Field id="title" label="Title *">
+      <Field id="title" label="Title" required>
         <input
+          aria-describedby="title-hint"
           id="title"
           name="title"
           type="text"
@@ -284,8 +320,14 @@ export function ArticleAdminForm({ action, defaultValues, redirectOnSuccess }: A
         />
       </Field>
 
-      <Field id="slug" label="Slug" hint="Auto-generated from title if left blank.">
+      <Field
+        id="slug"
+        label="Slug"
+        hint="Auto-generated from title if left blank."
+        example="article-slug"
+      >
         <input
+          aria-describedby="slug-hint"
           id="slug"
           name="slug"
           type="text"
@@ -296,8 +338,9 @@ export function ArticleAdminForm({ action, defaultValues, redirectOnSuccess }: A
         />
       </Field>
 
-      <Field id="subtitle" label="Subtitle">
+      <Field id="subtitle" label="Subtitle" next="A short line shown under the title.">
         <input
+          aria-describedby="subtitle-hint"
           id="subtitle"
           name="subtitle"
           type="text"
@@ -310,6 +353,7 @@ export function ArticleAdminForm({ action, defaultValues, redirectOnSuccess }: A
 
       <Field id="author_name" label="Author">
         <input
+          aria-describedby="author_name-hint"
           id="author_name"
           name="author_name"
           type="text"
@@ -325,6 +369,7 @@ export function ArticleAdminForm({ action, defaultValues, redirectOnSuccess }: A
         hint="Use ## for headings, ### for sub-headings, > for block quotes. Double line breaks create new paragraphs."
       >
         <textarea
+          aria-describedby="body-hint"
           id="body"
           name="body"
           rows={16}
@@ -336,6 +381,7 @@ export function ArticleAdminForm({ action, defaultValues, redirectOnSuccess }: A
 
       <Field id="tags" label="Tags" hint="Comma-separated, e.g. Atlanta, Food, Culture">
         <input
+          aria-describedby="tags-hint"
           id="tags"
           name="tags"
           type="text"
@@ -349,8 +395,10 @@ export function ArticleAdminForm({ action, defaultValues, redirectOnSuccess }: A
         id="meta_description"
         label="Meta Description"
         hint="Used for SEO. Keep under 160 characters."
+        next="Used for search results. Up to 160 characters."
       >
         <textarea
+          aria-describedby="meta_description-hint"
           id="meta_description"
           name="meta_description"
           rows={2}
@@ -366,10 +414,10 @@ export function ArticleAdminForm({ action, defaultValues, redirectOnSuccess }: A
           name="action"
           value="save"
           disabled={isPending}
-          className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-charcoal/10 hover:bg-charcoal/20 disabled:opacity-60 disabled:cursor-not-allowed text-brand-black font-subhead font-bold text-sm transition-colors"
+          className={`inline-flex items-center gap-2 h-10 px-5 rounded-full bg-charcoal/10 hover:bg-charcoal/20 disabled:opacity-60 disabled:cursor-not-allowed text-brand-black font-subhead font-bold text-sm transition-colors ${isPublished ? NEW_APPROVE : NEW_SECONDARY}`}
         >
           {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-          Save Draft
+          <Words today="Save Draft">{isPublished ? 'Save Changes' : 'Save Draft'}</Words>
         </button>
         {isPublished ? (
           <button
@@ -377,7 +425,7 @@ export function ArticleAdminForm({ action, defaultValues, redirectOnSuccess }: A
             name="action"
             value="unpublish"
             disabled={isPending}
-            className="inline-flex items-center gap-2 h-10 px-5 rounded-full border border-charcoal/20 text-brand-black font-subhead font-bold text-sm hover:bg-charcoal/5 disabled:opacity-60 transition-colors"
+            className={`inline-flex items-center gap-2 h-10 px-5 rounded-full border border-charcoal/20 text-brand-black font-subhead font-bold text-sm hover:bg-charcoal/5 disabled:opacity-60 transition-colors ${NEW_SECONDARY}`}
           >
             Unpublish
           </button>
@@ -387,7 +435,7 @@ export function ArticleAdminForm({ action, defaultValues, redirectOnSuccess }: A
             name="action"
             value="publish"
             disabled={isPending}
-            className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-amber-gold hover:bg-light-gold disabled:opacity-60 disabled:cursor-not-allowed text-brand-black font-subhead font-bold text-sm transition-colors"
+            className={`inline-flex items-center gap-2 h-10 px-5 rounded-full bg-amber-gold hover:bg-light-gold disabled:opacity-60 disabled:cursor-not-allowed text-brand-black font-subhead font-bold text-sm transition-colors ${NEW_APPROVE}`}
           >
             {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             Publish
@@ -436,15 +484,19 @@ export function GuideAdminForm({ action, defaultValues, redirectOnSuccess }: Gui
       {state && 'error' in state && (
         <div
           role="alert"
-          className="flex items-start gap-2 rounded-lg bg-red-50 border border-red-200 px-4 py-3"
+          className={`flex items-start gap-2 rounded-lg bg-red-50 border border-red-200 px-4 py-3 ${NEW_ALERT}`}
         >
-          <AlertCircle className="size-4 text-red-500 flex-shrink-0 mt-0.5" aria-hidden="true" />
-          <p className="font-body text-sm text-red-700">{state.error}</p>
+          <AlertCircle
+            className="size-4 text-red-500 flex-shrink-0 mt-0.5 look-new:size-5 look-new:text-[#9E2A2A]"
+            aria-hidden="true"
+          />
+          <p className={`font-body text-sm text-red-700 ${NEW_WORDS}`}>{state.error}</p>
         </div>
       )}
 
-      <Field id="title" label="Title *">
+      <Field id="title" label="Title" required example="Atlanta City Guide">
         <input
+          aria-describedby="title-hint"
           id="title"
           name="title"
           type="text"
@@ -456,8 +508,14 @@ export function GuideAdminForm({ action, defaultValues, redirectOnSuccess }: Gui
         />
       </Field>
 
-      <Field id="slug" label="Slug" hint="Auto-generated from title if left blank.">
+      <Field
+        id="slug"
+        label="Slug"
+        hint="Auto-generated from title if left blank."
+        example="atlanta-city-guide"
+      >
         <input
+          aria-describedby="slug-hint"
           id="slug"
           name="slug"
           type="text"
@@ -468,8 +526,9 @@ export function GuideAdminForm({ action, defaultValues, redirectOnSuccess }: Gui
         />
       </Field>
 
-      <Field id="subtitle" label="Subtitle">
+      <Field id="subtitle" label="Subtitle" example="Your insider guide to Black-owned Atlanta">
         <input
+          aria-describedby="subtitle-hint"
           id="subtitle"
           name="subtitle"
           type="text"
@@ -480,8 +539,9 @@ export function GuideAdminForm({ action, defaultValues, redirectOnSuccess }: Gui
         />
       </Field>
 
-      <Field id="city" label="City">
+      <Field id="city" label="City" example="Atlanta">
         <input
+          aria-describedby="city-hint"
           id="city"
           name="city"
           type="text"
@@ -494,6 +554,7 @@ export function GuideAdminForm({ action, defaultValues, redirectOnSuccess }: Gui
 
       <Field id="description" label="Description">
         <textarea
+          aria-describedby="description-hint"
           id="description"
           name="description"
           rows={4}
@@ -507,8 +568,10 @@ export function GuideAdminForm({ action, defaultValues, redirectOnSuccess }: Gui
         id="meta_description"
         label="Meta Description"
         hint="Used for SEO. Keep under 160 characters."
+        next="Used for search results. Up to 160 characters."
       >
         <textarea
+          aria-describedby="meta_description-hint"
           id="meta_description"
           name="meta_description"
           rows={2}
@@ -524,9 +587,9 @@ export function GuideAdminForm({ action, defaultValues, redirectOnSuccess }: Gui
           name="action"
           value="save"
           disabled={isPending}
-          className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-charcoal/10 hover:bg-charcoal/20 disabled:opacity-60 disabled:cursor-not-allowed text-brand-black font-subhead font-bold text-sm transition-colors"
+          className={`inline-flex items-center gap-2 h-10 px-5 rounded-full bg-charcoal/10 hover:bg-charcoal/20 disabled:opacity-60 disabled:cursor-not-allowed text-brand-black font-subhead font-bold text-sm transition-colors ${isPublished ? NEW_APPROVE : NEW_SECONDARY}`}
         >
-          Save Draft
+          <Words today="Save Draft">{isPublished ? 'Save Changes' : 'Save Draft'}</Words>
         </button>
         {isPublished ? (
           <button
@@ -534,7 +597,7 @@ export function GuideAdminForm({ action, defaultValues, redirectOnSuccess }: Gui
             name="action"
             value="unpublish"
             disabled={isPending}
-            className="inline-flex items-center gap-2 h-10 px-5 rounded-full border border-charcoal/20 text-brand-black font-subhead font-bold text-sm hover:bg-charcoal/5 disabled:opacity-60 transition-colors"
+            className={`inline-flex items-center gap-2 h-10 px-5 rounded-full border border-charcoal/20 text-brand-black font-subhead font-bold text-sm hover:bg-charcoal/5 disabled:opacity-60 transition-colors ${NEW_SECONDARY}`}
           >
             Unpublish
           </button>
@@ -544,7 +607,7 @@ export function GuideAdminForm({ action, defaultValues, redirectOnSuccess }: Gui
             name="action"
             value="publish"
             disabled={isPending}
-            className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-amber-gold hover:bg-light-gold disabled:opacity-60 disabled:cursor-not-allowed text-brand-black font-subhead font-bold text-sm transition-colors"
+            className={`inline-flex items-center gap-2 h-10 px-5 rounded-full bg-amber-gold hover:bg-light-gold disabled:opacity-60 disabled:cursor-not-allowed text-brand-black font-subhead font-bold text-sm transition-colors ${NEW_APPROVE}`}
           >
             {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             Publish

@@ -70,6 +70,8 @@ const flush = () => new Promise((r) => setTimeout(r, 0))
 
 describe('rejectReceiptAction (ticket 165)', () => {
   beforeEach(() => {
+    // Today's look sends at once; the new one waits for Undo (see 428).
+    vi.stubEnv('FEATURE_SIGNED_IN_REFRESH', 'false')
     h.state.updated = null
     h.state.sendImpl = async () => {}
     h.sendReceiptNeedsFixEmail.mockClear()
