@@ -10,6 +10,7 @@ import { toTitleCase } from '@/lib/text/title-case'
 import type { ItemHelp } from '@/lib/ai/itemHelp'
 import { reviewReplyHelp } from '@/lib/ai/itemHelpServer'
 import { TIER_MEANING } from '@/components/ui/status-badge'
+import type { MarkedTier } from '@/lib/listings/quietPill'
 import {
   getCtaHref,
   getEntityCtaLabel,
@@ -318,6 +319,8 @@ export interface HappeningView {
 export interface BadgeView {
   label: string
   tier: 0 | 1 | 2 | 3 | null
+  /** Set when the badge is drawn as the quiet pill (ticket 435). */
+  quiet?: MarkedTier
 }
 
 /** A footer link. Null href on the sample pages, where links are held. */
@@ -361,6 +364,8 @@ export interface LiveInput {
   hasReviewed: boolean
   /** The page's own path, for the sign-in return. */
   path: string
+  /** Discover refresh (ticket 435): draw the trust level as the quiet pill. */
+  quietStatus?: boolean
 }
 
 export interface ChapterData {
@@ -636,7 +641,11 @@ export function buildChapterData(
     ...(entity.ownership_label === 'black_owned' ? [{ label: 'Black-Owned', tier: null }] : []),
     ...(live
       ? entity.trust_tier !== 'unclaimed'
-        ? [TIER_BADGE[entity.trust_tier]]
+        ? [
+            viewer?.quietStatus
+              ? { ...TIER_BADGE[entity.trust_tier], quiet: entity.trust_tier }
+              : TIER_BADGE[entity.trust_tier],
+          ]
         : []
       : entity.trust_tier === 'verified'
         ? [TIER_BADGE.verified]

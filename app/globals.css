@@ -416,6 +416,14 @@
 [data-discover='new'] .blacq-popup-tier {
   font-size: 12px;
 }
+/* Ticket 435: the level is a pill under the facts, so the name can come first
+   and has to clear the close button itself. */
+[data-discover='new'] .blacq-popup-name:first-child {
+  margin-right: 40px;
+}
+.blacq-popup-mark {
+  margin: -4px 0 12px;
+}
 .blacq-popup-name {
   margin: 0;
   font-family: var(--font-headline);

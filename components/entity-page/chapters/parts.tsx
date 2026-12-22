@@ -14,6 +14,7 @@ import type {
 } from './model'
 import { initials, pad } from './model'
 import { TrustMark } from '@/components/brand/TrustMark'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { ContactLink } from '@/components/entity-page/ContactLink'
 import { DistanceFromYou } from '@/components/entity-page/DistanceFromYou'
 import { EntityLocationMap } from '@/components/entity-page/EntityLocationMap'
@@ -248,7 +249,9 @@ export function Facts({ data }: { data: ChapterData }) {
       {/* Round means trust, square means a label (Creative DR-004): a trust
           tier gets the round mark, Black-Owned keeps the square marker. */}
       {data.badges.map((b) =>
-        b.tier !== null ? (
+        b.quiet ? (
+          <StatusBadge key={b.label} tier={b.quiet} quiet />
+        ) : b.tier !== null ? (
           <span key={b.label} className="badge tier">
             <TrustMark tier={b.tier} />
             {b.label}

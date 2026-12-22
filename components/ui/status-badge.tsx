@@ -1,8 +1,9 @@
 import type { LucideIcon } from 'lucide-react'
-import { CheckCircle, Star } from 'lucide-react'
+import { BadgeCheck, CheckCircle, CircleCheck, Star } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { TrustBadgeExplainer } from '@/components/ui/TrustBadgeExplainer'
+import { QUIET_PILL, quietPillClass, type MarkedTier } from '@/lib/listings/quietPill'
 import { cn } from '@/lib/utils'
 
 type TrustTier = 'unclaimed' | 'claimed' | 'verified' | 'certified'
@@ -16,6 +17,12 @@ interface StatusBadgeProps {
    * cannot sit inside a link: leave it off for badges rendered in cards.
    */
   explain?: boolean
+  /**
+   * One Quiet Pill (ticket 435, pick 4A): soft grey with an amber icon, and
+   * Certified as the one dark pill. A page with no owner draws nothing. Opt-in,
+   * so admin and every other caller keep the colours in TIER_CONFIG.
+   */
+  quiet?: boolean
 }
 
 interface TierConfig {
@@ -64,12 +71,37 @@ export const TIER_MEANING: Record<TrustTier, string> = {
     'Earned, not granted. A verified business that has kept its page complete and earned real community standing.',
 }
 
+const QUIET_ICON: Record<MarkedTier, LucideIcon> = {
+  claimed: CircleCheck,
+  verified: BadgeCheck,
+  certified: Star,
+}
+
 export function StatusBadge({
   tier,
   size = 'small',
   className,
   explain = false,
+  quiet = false,
 }: StatusBadgeProps) {
+  if (quiet) {
+    if (tier === 'unclaimed') return null
+    const Icon = QUIET_ICON[tier]
+    const pill = (
+      <span data-trust-tier={tier} className={cn(quietPillClass(tier), className)}>
+        <Icon size={14} className={cn('shrink-0', QUIET_PILL[tier].icon)} aria-hidden="true" />
+        {QUIET_PILL[tier].label}
+      </span>
+    )
+    return explain ? (
+      <TrustBadgeExplainer label={QUIET_PILL[tier].label} meaning={TIER_MEANING[tier]}>
+        {pill}
+      </TrustBadgeExplainer>
+    ) : (
+      pill
+    )
+  }
+
   const config = TIER_CONFIG[tier]
   const iconSize = size === 'small' ? 11 : 13
 
