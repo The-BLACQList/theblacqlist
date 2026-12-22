@@ -12,7 +12,9 @@ import { WeekSkeleton } from '@/components/account/AccountHomeIslands'
 import { signOutAction } from '@/lib/actions/auth/signOut'
 import { greetingDate, greetingLine } from '@/lib/account/greeting'
 import { memberHome, memberTimezone } from '@/lib/account/memberReads'
+import { discoverForYouOn } from '@/lib/discover/flag'
 import { isFeatureEnabled } from '@/lib/env'
+import { interestChoices } from '@/lib/onboarding/interests'
 import type { createClient } from '@/lib/supabase/server'
 
 type Client = Awaited<ReturnType<typeof createClient>>
@@ -80,7 +82,7 @@ export async function ForYouHome({
         </Suspense>
       </div>
       <div id="tune-picks" className="scroll-mt-24">
-        <TuneChips initial={interests} />
+        <TuneChips initial={interests} choices={interestChoices(discoverForYouOn())} />
       </div>
       <div id="your-places" className="scroll-mt-24">
         <Suspense fallback={<PlacesSkeleton />}>

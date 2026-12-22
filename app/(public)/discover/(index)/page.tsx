@@ -20,8 +20,7 @@ import { SearchAssist } from '@/components/discovery/SearchAssist'
 import { mapHref } from '@/lib/listings/viewHref'
 import { parseCuePicks, withoutCuePicks } from '@/lib/listings/cuePicksParam'
 import { DiscoverRows, LoadingRows } from '@/components/discovery/rows/DiscoverRows'
-import { DiscoverPlaceLine } from '@/components/discovery/place/DiscoverPlaceLine'
-import { PlaceBar } from '@/components/discovery/place/PlaceBar'
+import { PersonTop, PersonTopLoading } from '@/components/discovery/PersonTop'
 import { SharedPointProvider } from '@/components/discovery/place/SharedPoint'
 import { DiscoverTabs } from '@/components/discovery/DiscoverTabs'
 import { TabEmptyState } from '@/components/discovery/TabEmptyState'
@@ -371,10 +370,10 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
     </h1>
   )
 
-  const barLoading = (
+  const barLoading = (categories = true) => (
     <div className={cn('border-b border-charcoal/10 bg-white', refresh && 'max-md:hidden')}>
       <Container>
-        <QuickBarSkeleton tab={tab} refresh={refresh} exact={forYou} />
+        <QuickBarSkeleton tab={tab} refresh={refresh} exact={forYou} categories={categories} />
       </Container>
     </div>
   )
@@ -413,13 +412,21 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
 
       {data ? (
         <>
-          <Suspense fallback={barLoading}>
-            <BarWhenReady data={data} />
-          </Suspense>
-          {/* The city, on Businesses for now (ticket 441); 446 adds the other tabs. */}
-          {tab === 'businesses' && (
-            <Suspense fallback={<PlaceBar />}>
-              <DiscoverPlaceLine jump={withRows} />
+          {/* Who's looking, on Businesses for now (ticket 441); 446 adds the other tabs. */}
+          {tab === 'businesses' ? (
+            <Suspense fallback={await PersonTopLoading({ bar: barLoading, browsing: withRows })}>
+              <PersonTop
+                browsing={withRows}
+                bar={(categories) => (
+                  <Suspense fallback={barLoading(categories)}>
+                    <BarWhenReady data={data} />
+                  </Suspense>
+                )}
+              />
+            </Suspense>
+          ) : (
+            <Suspense fallback={barLoading()}>
+              <BarWhenReady data={data} />
             </Suspense>
           )}
           <Suspense
@@ -437,7 +444,7 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
         <Suspense
           fallback={
             <>
-              {barLoading}
+              {barLoading()}
               <Container className={refresh ? 'pt-3 pb-24 md:pt-4' : 'pt-1 pb-8 md:pt-4'}>
                 <DiscoveryGrid entities={[]} total={0} isLoading refresh={refresh} />
               </Container>

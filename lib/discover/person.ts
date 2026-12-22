@@ -2,13 +2,14 @@ import 'server-only'
 
 import { cache } from 'react'
 import { cookies } from 'next/headers'
+import { combineChunks, stringFromBase64URL } from '@supabase/ssr'
 
 import { loadActiveCities, type ActiveCity, type MemberHome } from '@/lib/account/homePlace'
 import { memberHome } from '@/lib/account/memberReads'
 import { activeCityBySlug, cityLabel, DISCOVER_CITY_COOKIE, discoverPlace } from '@/lib/discover/place'
 import type { DiscoverRow } from '@/lib/discover/rows'
 import { loadDiscoverRows } from '@/lib/discover/rowsData'
-import { INTERESTS_METADATA_KEY } from '@/lib/onboarding/interests'
+import { ALL_INTERESTS, INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
 import { createClient } from '@/lib/supabase/server'
 
 // Personalized Discover (ticket 443): who is looking, read once per page view
@@ -88,9 +89,31 @@ async function readRows(): Promise<DiscoverRow[]> {
   })
 }
 
-/** What to draw while the rows are being decided. Only a guess, from cookies that are already here. */
-export async function guessRowKinds(): Promise<DiscoverRow['kind'][]> {
+const AUTH_COOKIE = /^(sb-.+-auth-token)(\.\d+)?$/
+
+/**
+ * Who is probably looking, from cookies that are already here. Only for sizing
+ * what's drawn while the page loads: nobody has checked it, so it must never
+ * decide what someone gets to see. `interests` is null when it can't be told.
+ */
+export async function guessPerson(): Promise<{ signedIn: boolean; interests: string[] | null }> {
   const jar = await cookies()
-  if (jar.getAll().some((c) => /^sb-.+-auth-token(\.\d+)?$/.test(c.name) && c.value)) return ['forYou', 'moreLike', 'new']
-  return jar.get(DISCOVER_CITY_COOKIE)?.value ? ['city', 'new'] : []
+  const key = jar.getAll().find((c) => AUTH_COOKIE.test(c.name) && c.value)?.name.replace(AUTH_COOKIE, '$1')
+  if (!key) return { signedIn: false, interests: null }
+  try {
+    const raw = (await combineChunks(key, (name) => jar.get(name)?.value)) ?? ''
+    const session = JSON.parse(raw.startsWith('base64-') ? stringFromBase64URL(raw.slice(7)) : raw)
+    if (!session?.user) return { signedIn: true, interests: null }
+    const saved = readSavedInterests(session.user.user_metadata?.[INTERESTS_METADATA_KEY], ALL_INTERESTS.length)
+    return { signedIn: true, interests: saved.map((i) => i.slug) }
+  } catch {
+    return { signedIn: true, interests: null }
+  }
+}
+
+/** Which rows to draw while the real ones are being decided. */
+export async function guessRowKinds(): Promise<DiscoverRow['kind'][]> {
+  const { signedIn, interests } = await guessPerson()
+  if (signedIn) return interests?.length === 0 ? ['city', 'new'] : ['forYou', 'moreLike', 'new']
+  return (await cookies()).get(DISCOVER_CITY_COOKIE)?.value ? ['city', 'new'] : []
 }

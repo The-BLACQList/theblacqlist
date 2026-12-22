@@ -33,6 +33,8 @@ import { loadDayCard } from '@/lib/account/dayPlanData'
 import { PLAN_HIDE_COOKIE, readPlanHide } from '@/lib/account/planHide'
 import { keepPick } from '@/lib/account/yourMonthData'
 import { WEEK_CARD_LABEL } from '@/lib/account/yourWeek'
+import { discoverForYouOn } from '@/lib/discover/flag'
+import { interestChoices } from '@/lib/onboarding/interests'
 import { createServiceClient, type createClient } from '@/lib/supabase/server'
 
 type Client = Awaited<ReturnType<typeof createClient>>
@@ -105,7 +107,7 @@ export async function RefreshMemberHome({
         </Suspense>
       </div>
       <div id="tune-picks" className="scroll-mt-24">
-        <TuneChips initial={interests} />
+        <TuneChips initial={interests} choices={interestChoices(discoverForYouOn())} />
       </div>
       <Suspense fallback={null}>
         <PickUpIsland {...reads} />
