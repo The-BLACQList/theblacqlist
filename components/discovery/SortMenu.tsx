@@ -31,7 +31,12 @@ export function SortMenu({ refresh = false }: { refresh?: boolean }) {
     <QuickMenu
       plain
       className="-my-3"
-      label={`Sort: ${sortLabel(currentOption.value, currentOption.label)}`}
+      label={
+        refresh
+          ? sortLabel(currentOption.value, currentOption.label)
+          : `Sort: ${sortLabel(currentOption.value, currentOption.label)}`
+      }
+      spokenPrefix={refresh ? 'Sort: ' : undefined}
       panelLabel="Sort Results"
     >
       {(close) => (

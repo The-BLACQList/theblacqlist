@@ -51,6 +51,21 @@ export function MapPhoneControls({ onZoomIn, onZoomOut, onLocate }: Props) {
   )
 }
 
+/** Zoom in and out. The computer map's, and the listing page's own map (ticket 440). */
+export function MapZoom({ onZoomIn, onZoomOut }: Pick<Props, 'onZoomIn' | 'onZoomOut'>) {
+  return (
+    <div className="overflow-hidden rounded-xl shadow-[0_6px_20px_rgba(29,28,29,0.2)]">
+      <button type="button" onClick={onZoomIn} aria-label="Zoom in" className={BTN}>
+        <Plus className="size-5" aria-hidden="true" />
+      </button>
+      <span aria-hidden="true" className="block h-px bg-hairline" />
+      <button type="button" onClick={onZoomOut} aria-label="Zoom out" className={BTN}>
+        <Minus className="size-5" aria-hidden="true" />
+      </button>
+    </div>
+  )
+}
+
 /** Desktop zoom and locate controls, bottom-right of the map. */
 export function MapControls({ onZoomIn, onZoomOut, onLocate }: Props) {
   return (
@@ -59,15 +74,7 @@ export function MapControls({ onZoomIn, onZoomOut, onLocate }: Props) {
       aria-label="Map controls"
       className="absolute bottom-8 right-4 z-20 flex flex-col gap-2"
     >
-      <div className="overflow-hidden rounded-xl shadow-[0_6px_20px_rgba(29,28,29,0.2)]">
-        <button type="button" onClick={onZoomIn} aria-label="Zoom in" className={BTN}>
-          <Plus className="size-5" aria-hidden="true" />
-        </button>
-        <span aria-hidden="true" className="block h-px bg-hairline" />
-        <button type="button" onClick={onZoomOut} aria-label="Zoom out" className={BTN}>
-          <Minus className="size-5" aria-hidden="true" />
-        </button>
-      </div>
+      <MapZoom onZoomIn={onZoomIn} onZoomOut={onZoomOut} />
       <button
         type="button"
         onClick={onLocate}

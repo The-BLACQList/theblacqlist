@@ -1,6 +1,6 @@
 # Ticket 440: The Listing Map and the Example Logo Pin
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Not started
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #688 `c2c0a33e` 2026-12-22 (flag off in prod)
 **Depends on:** 439.
 **Branch:** main.
 **Gates:** none. No migration.
@@ -36,3 +36,15 @@ From the plan: 2, 6, 9–12, 16, 17.
 - Listings with several locations still show them all.
 - A walk at 320, 390 and 1280 shows no sideways scroll, nothing under 12px and targets of 44px or more.
 - `entity-location-map` and `multi-location` tests pass.
+
+## As Built (2026-12-22)
+
+- **The logo pin check.** Uploaded logos draw correctly on the gold pin on staging, on the main map and on the listing page. The staging pages used are Verified; nobody has a claimed-only Starter page with a logo there, and the rule (`hasLogoPin()`) treats both the same.
+- **One mark in both places.** `lib/map/listingMark.ts` works out a listing's mark by the main map feed's rules, and both maps draw it with the same code (`pinBody()` in `components/map/photoPin.ts`). Gold with a logo, dark with a letter, or a larger dot. Its other places are small dark dots.
+- **Buttons.** Zoom is the main map's own stack, and Open in Maps is a 44px pill. The map is a little taller so the pill never sits on the main pin.
+- **Map credit.** Bottom left under Open in Maps, always open, on white. Board 7A had it at the right, where Ask Cue floats.
+- **Pages in chapters.** Their own link and picture styles hid the words in Open in Maps (they do on main today). Fixed with the flag on.
+- **Main map, found on the way.** A neighbour's pin could sit on top of the open preview card and its Directions button. The card now stays on top, and pins stay under the map's own buttons.
+- **For Business.** A gold pin with a plain shop icon on a picture of our own map, labelled "Example Pin · Starter and Up", under "Your Logo on the Map". The picture is a still, so the page loads no map.
+- **Not checked:** a real phone, a screen reader.
+- **After Creative's check:** picking a business on a phone now brings its card to the front of the strip (438 left it where it was), and a mark the keyboard lands on slides fully into view.

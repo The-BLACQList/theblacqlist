@@ -8,6 +8,7 @@ import { getPlanAvailability, isPlanPurchasable, isTierOpen } from '@/lib/stripe
 import { EXAMPLE_VARIANT_LABEL, type ExampleVariant } from '@/lib/example/fixtures'
 import { LOOK_NAMES, type PageLook } from '@/lib/entity-page/category-sections'
 import { TrustMark } from '@/components/brand/TrustMark'
+import { ExamplePin } from '@/components/map/ExamplePin'
 import { Reveal } from '@/components/motion/Reveal'
 import { PricingPlans } from '../pricing/PricingPlans'
 
@@ -27,7 +28,14 @@ export const metadata: Metadata = {
 // stylesheet, and drops the section numbers. The facts are ticket 206's,
 // trimmed. Marketing owns the words (WF-042 copy deck).
 
-type Row = { title: string; body: string; plan: 'free' | 'starter' | 'freeToStart'; note?: string }
+type Row = {
+  title: string
+  body: string
+  plan: 'free' | 'starter' | 'freeToStart'
+  note?: string
+  /** Shows the example logo pin under the words (ticket 440). */
+  pin?: true
+}
 
 const PLAN_LABEL: Record<Row['plan'], string> = {
   free: 'Free',
@@ -76,6 +84,7 @@ const ROWS: Row[] = [
     title: 'Your Logo on the Map',
     body: "Your logo as your map pin, once your page is claimed. Your plan doesn't change where you sit on the map.",
     plan: 'starter',
+    pin: true,
   },
   {
     title: 'Reviews You Can Answer',
@@ -298,6 +307,9 @@ export default async function ForBusinessPage() {
                   <div className="mt-1 md:mt-0">
                     <p className="font-body text-[15px] text-charcoal">{row.body}</p>
                     {row.note && <p className="font-body text-sm text-charcoal mt-2">{row.note}</p>}
+                    {row.pin && isFeatureEnabled('discoverRefresh') && (
+                      <ExamplePin plan={PLAN_LABEL[row.plan]} />
+                    )}
                   </div>
                 </li>
               ))}
