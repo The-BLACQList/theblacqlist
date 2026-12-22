@@ -83,7 +83,7 @@ export const LANDMARK_STORIES: Record<LandmarkId, LandmarkStory> = {
   bronzeville: {
     label: 'Historic District',
     story:
-      'Bronzeville grew during the Great Migration, when Black Southerners moved north to cities like Chicago. It became known as the Black Metropolis, a center of Black business, music, arts and politics. In 2023, Congress named the Bronzeville-Black Metropolis National Heritage Area.',
+      'Bronzeville grew during the Great Migration, when Black Southerners moved north to cities like Chicago. It became known as the Black Metropolis, a center of Black business, music, arts and politics. In 2023, it became the Bronzeville-Black Metropolis National Heritage Area.',
     source: nps('places/bronzeville-black-metropolis-national-heritage-area.htm'),
     also: [],
   },

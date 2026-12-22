@@ -71,7 +71,7 @@ Seven artists founded Project Row Houses in 1993 and restored 22 shotgun houses 
 
 ### Bronzeville · Historic District
 
-Bronzeville grew during the Great Migration, when Black Southerners moved north to cities like Chicago. It became known as the Black Metropolis, a center of Black business, music, arts and politics. In 2023, Congress named the Bronzeville-Black Metropolis National Heritage Area.
+Bronzeville grew during the Great Migration, when Black Southerners moved north to cities like Chicago. It became known as the Black Metropolis, a center of Black business, music, arts and politics. In 2023, it became the Bronzeville-Black Metropolis National Heritage Area.
 
 - Everything: nps.gov
 - Pages: <https://www.nps.gov/places/bronzeville-black-metropolis-national-heritage-area.htm>
