@@ -20,6 +20,7 @@ import {
 import { messageButtonLabel, postingKind } from '@/lib/messaging/postings'
 import { directionsUrl } from '@/lib/listings/directions'
 import { locationPins, type LocationPin } from '@/lib/listings/locationPins'
+import type { ListingMark } from '@/lib/map/listingMark'
 import { resolveEntityCover } from '@/lib/listings/exampleAssets'
 import { normalizeSocialUrl, SOCIAL_PLATFORMS } from '@/lib/listings/social'
 
@@ -343,6 +344,8 @@ export interface LiveView {
   messagingClosed: boolean
   directionsHref: string | null
   pins: LocationPin[]
+  /** Discover refresh (ticket 440): the business's mark for its map. */
+  mark?: ListingMark
   lat: number | null
   lng: number | null
   /** 'write' shows the review form; 'sign_in' links to sign-in; null hides it. */
@@ -366,6 +369,8 @@ export interface LiveInput {
   path: string
   /** Discover refresh (ticket 435): draw the trust level as the quiet pill. */
   quietStatus?: boolean
+  /** Discover refresh (ticket 440): the business's mark for its map. */
+  mark?: ListingMark
 }
 
 export interface ChapterData {
@@ -549,6 +554,7 @@ function liveView(entity: EntityPageData, viewer: LiveInput): LiveView {
           })
         : null,
     pins: locationPins(entity),
+    mark: viewer.mark,
     lat: d.lat ?? null,
     lng: d.lng ?? null,
     review: !canReview ? null : viewer.userId ? 'write' : 'sign_in',
