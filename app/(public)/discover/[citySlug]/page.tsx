@@ -21,6 +21,12 @@ import {
 import { Container } from '@/components/layout/container'
 import { pageOpenGraph, pageTwitter } from '@/lib/seo/share'
 import { SearchRow } from '@/components/discovery/SearchRow'
+import {
+  TopRowFilters,
+  TopRowFiltersData,
+  TopRowFiltersProvider,
+} from '@/components/discovery/TopRowFilters'
+import { cn } from '@/lib/utils'
 import { QuickBar, QuickBarSkeleton } from '@/components/discovery/QuickBar'
 import { SortMenu } from '@/components/discovery/SortMenu'
 import { ActiveFilterChips } from '@/components/discovery/ActiveFilterChips'
@@ -196,7 +202,19 @@ async function CityContent({
     <>
       {/* The same Quick Bar as /discover, minus the city picker in All
           Filters: the route is the city. */}
-      <div className="border-b border-charcoal/10 bg-white">
+      {refresh && (
+        <TopRowFiltersData
+          data={{
+            total: result.total,
+            showDeals: isFeatureEnabled('coupons'),
+            showOrderWhereSold: isFeatureEnabled('orderWhereSold'),
+            categories: categories ?? [],
+            groups,
+            counts,
+          }}
+        />
+      )}
+      <div className={cn('border-b border-charcoal/10 bg-white', refresh && 'max-md:hidden')}>
         <Container>
           <QuickBar
             hideCityFilter
@@ -212,9 +230,19 @@ async function CityContent({
         </Container>
       </div>
 
-      <Container className="pt-1 pb-8 md:pt-4">
+      <Container className={refresh ? 'pt-3 pb-24 md:pt-4' : 'pt-1 pb-8 md:pt-4'}>
+        {refresh && (
+          // Phones have no Quick Bar (ticket 437), so every pick is a chip here.
+          <ActiveFilterChips
+            className="mb-2 md:hidden"
+            hideCityFilter
+            refresh
+            groups={groups}
+            categories={categories ?? []}
+          />
+        )}
         <ActiveFilterChips
-          className="mb-2"
+          className={refresh ? 'mb-2 max-md:hidden' : 'mb-2'}
           hideCityFilter
           hideKeys={shown.keys}
           hideAttrs={shown.attrs}
@@ -287,14 +315,30 @@ export default async function CityPage({ params, searchParams }: PageProps) {
   const canonical = canonicalTabQuery(query)
   if (canonical !== null) redirect(`/discover/${citySlug}${canonical}`)
   const tab = parseDiscoverTab(query.tab)
+  const row = (
+    <div className={refresh ? 'mb-3 md:mb-5' : 'mt-2 md:mt-4'}>
+      <Suspense>
+        <SearchRow
+          placeholder={`${tabMeta(tab).searchLabel} in ${city.name}…`}
+          targetPath={`/discover/${citySlug}`}
+          view="list"
+          viewHref={mapHref(query, city.slug)}
+          refresh={refresh}
+          filters={refresh && <TopRowFilters tab={tab} hideCityFilter />}
+        />
+      </Suspense>
+    </div>
+  )
 
-  return (
+  const page = (
     <>
       {/* Search, then the city as a one-line title, then the tabs (ticket
           323: the same compact top as /discover, so the first results show
           on a phone's first screen). Breadcrumb and metro from md up. */}
       <div className="bg-white">
-        <Container className="pt-2 md:pt-5">
+        <Container className={refresh ? 'pt-2 md:pt-2.5' : 'pt-2 md:pt-5'}>
+          {/* The row leads with the refresh, where the map has it too (ticket 437). */}
+          {refresh && row}
           <nav
             aria-label="Breadcrumb"
             className="hidden items-center gap-1.5 font-subhead text-sm text-charcoal-soft mb-2 md:flex"
@@ -314,17 +358,7 @@ export default async function CityPage({ params, searchParams }: PageProps) {
           {city.metro_area && (
             <p className="hidden font-body text-sm text-charcoal-soft mt-1 md:block">{city.metro_area}</p>
           )}
-          <div className="mt-2 md:mt-4">
-            <Suspense>
-              <SearchRow
-                placeholder={`${tabMeta(tab).searchLabel} in ${city.name}…`}
-                targetPath={`/discover/${citySlug}`}
-                view="list"
-                viewHref={mapHref(query, city.slug)}
-                refresh={refresh}
-              />
-            </Suspense>
-          </div>
+          {!refresh && row}
           <DiscoverTabs
             active={tab}
             basePath={`/discover/${citySlug}`}
@@ -344,12 +378,12 @@ export default async function CityPage({ params, searchParams }: PageProps) {
       <Suspense
         fallback={
           <>
-            <div className="border-b border-charcoal/10 bg-white">
+            <div className={cn('border-b border-charcoal/10 bg-white', refresh && 'max-md:hidden')}>
               <Container>
                 <QuickBarSkeleton tab={tab} refresh={refresh} />
               </Container>
             </div>
-            <Container className="pt-1 pb-8 md:pt-4">
+            <Container className={refresh ? 'pt-3 pb-24 md:pt-4' : 'pt-1 pb-8 md:pt-4'}>
               <DiscoveryGrid entities={[]} total={0} isLoading refresh={refresh} />
             </Container>
           </>
@@ -358,5 +392,12 @@ export default async function CityPage({ params, searchParams }: PageProps) {
         <CityContent city={city} searchParams={searchParams} />
       </Suspense>
     </>
+  )
+  return refresh ? (
+    <TopRowFiltersProvider>
+      <div data-discover="new">{page}</div>
+    </TopRowFiltersProvider>
+  ) : (
+    page
   )
 }

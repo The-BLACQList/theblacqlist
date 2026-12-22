@@ -556,8 +556,8 @@ test.describe('Site tour', () => {
     await expect(page).toHaveURL(/\/map/, { timeout: 25_000 })
     const ring = page.locator('.blq-tour-ring')
     await expect(ring).toHaveAttribute('d', /^M/, { timeout: 15_000 })
-    // Only the map is lit: the search row and chips stay dimmed and off (DR-006).
-    const chips = page.locator('[data-map-chips]')
+    // Only the map is lit: the top row stays dimmed and off (DR-006).
+    const chips = page.locator('[data-map-phonebar]')
     const chipsBottom = await chips.evaluate((el) => el.getBoundingClientRect().bottom)
     const lightTop = await page
       .locator('.blq-tour-shade')

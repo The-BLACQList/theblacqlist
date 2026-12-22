@@ -11,7 +11,7 @@ import type { LatLng } from '@/lib/map/distance'
 import type { DiscoveryEntity } from '@/types'
 import { BUSINESS_LEVELS, LEVEL_META } from '@/lib/listings/levels'
 import { LISTINGS_PAGE_SIZE_DEFAULT, showingCount } from '@/lib/listings/showing'
-import { resultsLabel } from '@/lib/listings/quickBar'
+import { resultsLabel, tabCountLabel } from '@/lib/listings/quickBar'
 import type { DiscoverTab } from '@/lib/listings/kind'
 import { focusHref } from '@/lib/listings/viewHref'
 
@@ -426,6 +426,11 @@ export function DiscoveryGrid({
           >
             Show All
           </Link>
+        </div>
+      ) : controls && refresh ? (
+        <div className="mb-2 flex items-center justify-between gap-3 md:mb-3">
+          <p className="font-subhead text-sm font-semibold text-brand-black">{tabCountLabel(total, tab)}</p>
+          {controls}
         </div>
       ) : controls ? (
         <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 md:mb-3">

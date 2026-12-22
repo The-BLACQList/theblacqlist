@@ -4,6 +4,12 @@ import { redirect } from 'next/navigation'
 
 import { Container } from '@/components/layout/container'
 import { SearchRow } from '@/components/discovery/SearchRow'
+import {
+  TopRowFilters,
+  TopRowFiltersData,
+  TopRowFiltersProvider,
+} from '@/components/discovery/TopRowFilters'
+import { cn } from '@/lib/utils'
 import { discoverTitle } from '@/components/discovery/DiscoverBanner'
 import { QuickBar, QuickBarSkeleton } from '@/components/discovery/QuickBar'
 import { SortMenu } from '@/components/discovery/SortMenu'
@@ -138,7 +144,20 @@ async function DiscoverContent({
     <>
       {/* The Quick Bar (ticket 323): All Filters pinned left, the tab's own
           quick filters, then the category rows. No sidebar at any width. */}
-      <div className="border-b border-charcoal/10 bg-white">
+      {refresh && (
+        <TopRowFiltersData
+          data={{
+            total: result.total,
+            showDeals: isFeatureEnabled('coupons'),
+            showOrderWhereSold: isFeatureEnabled('orderWhereSold'),
+            cities: cities ?? [],
+            categories: categories ?? [],
+            groups,
+            counts,
+          }}
+        />
+      )}
+      <div className={cn('border-b border-charcoal/10 bg-white', refresh && 'max-md:hidden')}>
         <Container>
           <QuickBar
             showDeals={isFeatureEnabled('coupons')}
@@ -154,9 +173,19 @@ async function DiscoverContent({
         </Container>
       </div>
 
-      <Container className="pt-1 pb-8 md:pt-4">
+      <Container className={refresh ? 'pt-3 pb-24 md:pt-4' : 'pt-1 pb-8 md:pt-4'}>
+        {refresh && (
+          // Phones have no Quick Bar (ticket 437), so every pick is a chip here.
+          <ActiveFilterChips
+            className="mb-2 md:hidden"
+            refresh
+            groups={groups}
+            categories={categories ?? []}
+            cities={cities ?? []}
+          />
+        )}
         <ActiveFilterChips
-          className="mb-2"
+          className={refresh ? 'mb-2 max-md:hidden' : 'mb-2'}
           hideKeys={shown.keys}
           hideAttrs={shown.attrs}
           refresh={refresh}
@@ -224,18 +253,23 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
   const canonical = canonicalDiscoverQuery(params)
   if (canonical !== null) redirect(`/discover${canonical}`)
   const tab = parseDiscoverTab(params.tab)
+  const title = (
+    <h1
+      className={`sr-only font-headline text-brand-black md:not-sr-only ${refresh ? 'md:mt-5' : 'md:mb-4'} md:block md:text-3xl`}
+    >
+      {discoverTitle(tabEntityType(tab) ?? (typeof params.type === 'string' ? params.type : null))}
+    </h1>
+  )
 
-  return (
+  const page = (
     // As tall as its loader, so the footer never jumps in on a short page (ticket 272).
-    <div className="min-h-screen">
+    <div className="min-h-screen" data-discover={refresh ? 'new' : undefined}>
       {/* One line of title where the photo banner was (ticket 323), so the
           first results show on a phone's first screen. On phones the title is
           for screen readers only: the tabs say where you are. */}
       <div className="bg-white">
-        <Container className="pt-2 md:pt-6">
-          <h1 className="sr-only font-headline text-brand-black md:not-sr-only md:mb-4 md:block md:text-3xl">
-            {discoverTitle(tabEntityType(tab) ?? (typeof params.type === 'string' ? params.type : null))}
-          </h1>
+        <Container className={refresh ? 'pt-2 md:pt-2.5' : 'pt-2 md:pt-6'}>
+          {!refresh && title}
           <Suspense>
             {/* List | Map at the end of the row, where the map has it too (ticket 348). */}
             <SearchRow
@@ -244,8 +278,11 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
               view="list"
               viewHref={mapHref(params)}
               refresh={refresh}
+              filters={refresh && <TopRowFilters tab={tab} />}
             />
           </Suspense>
+          {/* The row leads with the refresh, where the map has it too (ticket 437). */}
+          {refresh && title}
           <DiscoverTabs active={tab} basePath="/discover" params={params} className="md:mt-2" refresh={refresh} />
         </Container>
       </div>
@@ -253,12 +290,12 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
       <Suspense
         fallback={
           <>
-            <div className="border-b border-charcoal/10 bg-white">
+            <div className={cn('border-b border-charcoal/10 bg-white', refresh && 'max-md:hidden')}>
               <Container>
                 <QuickBarSkeleton tab={tab} refresh={refresh} />
               </Container>
             </div>
-            <Container className="pt-1 pb-8 md:pt-4">
+            <Container className={refresh ? 'pt-3 pb-24 md:pt-4' : 'pt-1 pb-8 md:pt-4'}>
               <DiscoveryGrid entities={[]} total={0} isLoading refresh={refresh} />
             </Container>
           </>
@@ -268,4 +305,5 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
       </Suspense>
     </div>
   )
+  return refresh ? <TopRowFiltersProvider>{page}</TopRowFiltersProvider> : page
 }

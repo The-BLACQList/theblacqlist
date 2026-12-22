@@ -42,6 +42,12 @@ function useIsDesktop(): boolean {
 interface AllFiltersSheetProps extends FacetSidebarProps {
   /** Results for the current URL, from the server. The footer button says it. */
   total: number
+  /** Discover refresh (ticket 437): the button in the top row, "Filters". */
+  row?: boolean
+  /** The top row is up before the search answers: the sheet says so. */
+  pending?: boolean
+  /** Above the filters: the phone map's Businesses, Creators and Events. */
+  lead?: React.ReactNode
 }
 
 /**
@@ -52,8 +58,11 @@ interface AllFiltersSheetProps extends FacetSidebarProps {
  *
  * The button stays pinned at the left of the Quick Bar and carries the number
  * of filters set, Near Me counted once.
+ *
+ * In the top row (ticket 437) it is an icon on phones, and a city on its own
+ * is a place, not a filter: it neither lights the button nor counts.
  */
-export function AllFiltersSheet({ total, ...filters }: AllFiltersSheetProps) {
+export function AllFiltersSheet({ total, row = false, pending = false, lead, ...filters }: AllFiltersSheetProps) {
   const [open, setOpen] = useState(false)
   const isDesktop = useIsDesktop()
   const { searchParams, setParams } = useFacetParams()
@@ -61,17 +70,41 @@ export function AllFiltersSheet({ total, ...filters }: AllFiltersSheetProps) {
   const hasLocation = parseLocationFromQuery((key) => searchParams.get(key)) !== null
   const count = allFiltersCount((k) => searchParams.get(k), {
     hasLocation,
-    hideCity: filters.hideCityFilter,
+    hideCity: row || filters.hideCityFilter,
   })
 
   const clearableKeys = [
-    ...(filters.hideCityFilter ? FACET_KEYS.filter((k) => k !== 'city') : FACET_KEYS),
+    ...(row || filters.hideCityFilter ? FACET_KEYS.filter((k) => k !== 'city') : FACET_KEYS),
     ...LOCATION_KEYS,
   ]
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
+        {row ? (
+          <button
+            type="button"
+            data-top-filters=""
+            className={cn(
+              'relative inline-flex h-11 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full border font-subhead text-sm font-semibold transition-colors max-md:w-11 md:px-4',
+              'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber',
+              count > 0
+                ? 'border-brand-black bg-brand-black text-white'
+                : 'border-[#85838A] bg-white text-brand-black hover:border-brand-black'
+            )}
+          >
+            <SlidersHorizontal className="size-[18px]" aria-hidden="true" />
+            <span className="max-md:sr-only">Filters</span>
+            {count > 0 && (
+              <span className="tabular-nums max-md:absolute max-md:-right-1 max-md:-top-1 max-md:grid max-md:h-5 max-md:min-w-5 max-md:place-items-center max-md:rounded-full max-md:border max-md:border-brand-black max-md:bg-white max-md:px-1 max-md:text-xs max-md:leading-none max-md:text-brand-black">
+                <span className="max-md:hidden">(</span>
+                {count}
+                <span className="max-md:hidden">)</span>
+                <span className="sr-only"> Set</span>
+              </span>
+            )}
+          </button>
+        ) : (
         <button
           type="button"
           className={cn(
@@ -86,6 +119,7 @@ export function AllFiltersSheet({ total, ...filters }: AllFiltersSheetProps) {
           All Filters
           {count > 0 && <span className="tabular-nums">({count})</span>}
         </button>
+        )}
       </SheetTrigger>
       <SheetContent
         side={isDesktop ? 'right' : 'bottom'}
@@ -98,13 +132,20 @@ export function AllFiltersSheet({ total, ...filters }: AllFiltersSheetProps) {
         )}
       >
         <SheetHeader className="border-b border-charcoal/10 px-5 pt-5 pb-3 text-left">
-          <SheetTitle className="font-headline text-xl text-brand-black">All Filters</SheetTitle>
+          <SheetTitle className="font-headline text-xl text-brand-black">{row ? 'Filters' : 'All Filters'}</SheetTitle>
           <SheetDescription className="sr-only">
             Narrow the results. Each pick applies as you make it.
           </SheetDescription>
         </SheetHeader>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
-          <FacetSidebar {...filters} />
+          {lead}
+          {pending ? (
+            <p role="status" className="py-6 font-subhead text-sm text-charcoal">
+              Loading Filters…
+            </p>
+          ) : (
+            <FacetSidebar {...filters} />
+          )}
         </div>
         <div className="flex items-center gap-3 border-t border-charcoal/10 bg-white px-5 py-3">
           {count > 0 && (
@@ -125,7 +166,7 @@ export function AllFiltersSheet({ total, ...filters }: AllFiltersSheetProps) {
               'text-white transition-colors hover:bg-charcoal'
             )}
           >
-            Show {resultsLabel(total)}
+            {pending ? 'Show Results' : <>Show {resultsLabel(total)}</>}
           </button>
         </div>
       </SheetContent>

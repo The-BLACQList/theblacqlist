@@ -1,6 +1,6 @@
 # Ticket 437: Top Row and Switch on Discover and the Map
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Not started
+**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
 **Depends on:** 434.
 **Branch:** main.
 **Gates:** none. No migration.
@@ -43,3 +43,14 @@ From the plan: 9–12, 17, 18.
 - The Tester Tour still finds search, results and the map.
 - A walk at 320, 390 and 1280 shows no sideways scroll, nothing under 12px and targets of 44px or more.
 - `view-switch`, `discover-*`, `map-top-bar-348`, `map-ask-cue-335` and the map e2e specs pass.
+
+## As Built (2026-12-22)
+
+- **The row:** `SearchRow` draws search, Filters, then List | Map, 44px high, at the same height on Discover, city pages, `/search` and the map. `/search` has no Filters button, since it loads no filter data.
+- **Filters** (`TopRowFilters.tsx`): an icon with a number on phones, "Filters (2)" from tablets up. It is on the page before the search answers, and the sheet fills in when the answer lands. The city has its own place, so it is not counted or cleared there.
+- **The map's top bar** is the one row. Below `lg` the Businesses, Creators and Events tabs sit at the top of the Filters sheet.
+- **The quick filters** stay on Discover from tablets up. Phones have them in the sheet, which gained a Professionals box so nothing was lost.
+- **The search hint** on a phone is one word, "Search", because the longer hint was cut off. The spoken name did not change.
+- **The results line** reads "765 Businesses" at the left and "Best Match" at the right. A screen reader still hears "Sort".
+- **Ask Cue** is the one floating button: round on phones, at the left above the sheet on the phone map, and lined up with the zoom buttons above the credit on the wide map. Report a Problem moved into the site menu on these pages (`ReportMenuItem.tsx`).
+- **Known limit:** part-way down a list, the round button can rest on a card's Save or See on Map. Scrolling moves it off, and keyboard focus never lands under it. Today's wider pill does the same.

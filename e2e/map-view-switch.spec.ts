@@ -2,8 +2,8 @@ import { test, expect, type Page } from '@playwright/test'
 
 // Ticket 347 rounds 2 and 3 (founder 2026-12-10): one search, two views, one
 // top bar. The map filters as you type and writes the words without a Back step per letter; a
-// List | Map switch (computers) and a dark pill (phones) carry the search
-// between the views. /map is filled with made-up listings so the test doesn't
+// List | Map switch at the end of the top row, at every width since ticket 437,
+// carries the search between the views. /map is filled with made-up listings so the test doesn't
 // lean on seed data.
 const names = ['Hair Studio One', 'Hair Loft', 'Soul Food Kitchen', 'Taco Stand', 'Bookshop']
 const features = names.map((name, i) => ({
@@ -54,19 +54,19 @@ async function mockMap(page: Page, total = 2) {
   )
 }
 
-/** Fixed buttons and links the pill's box meets. */
+/** Fixed buttons and links that sit on the top row or the map credit. */
 function overlaps(page: Page) {
   return page.evaluate(() => {
-    const pill = document.querySelector('[data-view-pill]')!.getBoundingClientRect()
+    const kept = [...document.querySelectorAll('[data-top-row] a, [data-top-row] button, .maplibregl-ctrl-attrib')]
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.width > 0)
     const hits: string[] = []
     for (const el of document.querySelectorAll('a, button')) {
-      if (el.matches('[data-view-pill]') || el.closest('[data-view-pill]')) continue
       if (getComputedStyle(el).position !== 'fixed') continue
       const r = el.getBoundingClientRect()
       if (r.width === 0 || r.height === 0) continue
-      const meets =
-        r.left < pill.right && r.right > pill.left && r.top < pill.bottom && r.bottom > pill.top
-      if (meets) hits.push(el.textContent?.trim() || el.getAttribute('aria-label') || el.tagName)
+      if (kept.some((k) => r.left < k.right && r.right > k.left && r.top < k.bottom && r.bottom > k.top))
+        hits.push(el.textContent?.trim() || el.getAttribute('aria-label') || el.tagName)
     }
     return hits
   })
@@ -93,7 +93,7 @@ for (const [width, height] of [
   [360, 740],
   [360, 560],
 ] as const) {
-  test(`the phone pill at ${width}x${height} goes to the list and overlaps nothing`, async ({
+  test(`the phone switch at ${width}x${height} goes to the list and nothing sits on the row`, async ({
     browser,
     baseURL,
   }) => {
@@ -108,9 +108,10 @@ for (const [width, height] of [
     const sheet = page.locator('[data-map-sheet]')
     await expect(sheet.locator('h2')).toContainText('in view', { timeout: 40_000 })
 
-    const pill = page.locator('[data-view-pill]')
-    await expect(pill).toBeVisible()
-    await expect(pill).toHaveAttribute('href', '/discover/atlanta-ga?q=hair')
+    const list = page.locator('[data-view-switch]').getByRole('link', { name: 'List' })
+    await expect(list).toBeVisible()
+    await expect(list).toHaveAttribute('href', '/discover/atlanta-ga?q=hair')
+    await expect(page.locator('[data-view-pill]')).toHaveCount(0)
     expect(await overlaps(page)).toEqual([])
     await context.close()
   })
@@ -127,12 +128,12 @@ test('on a computer, List | Map on the map goes back to the same search', async 
     'href',
     '/discover?q=hair&tab=creators'
   )
-  await expect(page.locator('[data-view-pill]')).toBeHidden()
+  await expect(page.locator('[data-view-pill]')).toHaveCount(0)
   // Ticket 348: in the top bar, at the end of the search row, as on Discover.
   await expect(page.locator('[data-map-phonebar] [data-view-switch]')).toBeVisible()
 })
 
-test('the Quick Bar on the map writes the address and stays on the map (ticket 348)', async ({
+test('Filters on the map writes the address and stays on the map (tickets 348, 437)', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -142,13 +143,14 @@ test('the Quick Bar on the map writes the address and stays on the map (ticket 3
     if (r.url().includes('/api/map/search')) asked.push(new URL(r.url()).search)
   })
   await page.goto('/map?city=atlanta-ga')
-  const openNow = page.locator('[data-map-chips]').getByRole('button', { name: 'Open Now' })
+  await page.locator('[data-top-filters]').click({ timeout: 40_000 })
+  const openNow = page.getByRole('dialog').getByRole('checkbox', { name: /Open Now/ })
   await expect(openNow).toBeVisible({ timeout: 40_000 })
-  // The bare map asked for the Quick Bar alone.
+  // The bare map asked for the filters alone.
   expect(asked.some((s) => s.includes('only=facets'))).toBe(true)
   await openNow.click()
   await expect(page).toHaveURL(/\/map\?.*open_now=1/)
-  await expect(openNow).toHaveAttribute('aria-pressed', 'true')
+  await expect(openNow).toBeChecked()
   await expect.poll(() => asked.some((s) => s.includes('open_now=1') && !s.includes('only='))).toBe(true)
   // The city stays: it is where the camera is.
   await expect(page).toHaveURL(/city=atlanta-ga/)
@@ -156,7 +158,7 @@ test('the Quick Bar on the map writes the address and stays on the map (ticket 3
 
 // Ticket 349: three of the five results have no pin. The map says so: a line
 // with See in List on a computer, the count on the sheet heading on a phone
-// (the List pill leads on); with every result on the map it says nothing.
+// (the switch in the top row leads on); with every result on the map it says nothing.
 test('results with no pin get a line on a computer (ticket 349)', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await mockMap(page, 5)
@@ -173,7 +175,7 @@ test('on a phone the count rides on the sheet heading (ticket 349)', async ({ pa
   await page.goto('/map?q=hair')
   const heading = page.locator('[data-map-sheet] h2')
   await expect(heading).toContainText('· 3 Not on the Map', { timeout: 40_000 })
-  await expect(page.locator('[data-view-pill]')).toBeVisible()
+  await expect(page.locator('[data-view-switch]').getByRole('link', { name: 'List' })).toBeVisible()
 })
 
 test('no line when every result has a pin (ticket 349)', async ({ page }) => {
