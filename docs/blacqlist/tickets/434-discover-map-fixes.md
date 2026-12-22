@@ -50,5 +50,7 @@ From the plan: 4, 6, 9–12, 17, 18.
 - **Save button:** `SaveIconButton` has its own `refresh` prop, because `save-controls` tests do not let callers restyle it.
 - **Also raised to 44px or 12px, beyond the list above:** card tags, the sort menu, Where to Buy rows, the ZIP box and Go, the filter sheet's Close, the city breadcrumb and the map's city select. "See in List", "Show All" and "How Ranking Works" are underlined.
 - **Left under 44px on purpose:** the business name on a card (the 44px View Page button beside it opens the same page), "Open the Map" inside a sentence, and the map credit links and toggle.
+- **No-results line:** reads "Or browse by area. Open the Map". The old "every business at once" was not true: the map leaves out listings with no location (Creative check, 22 Dec).
+- **Near Me sits above zoom on phones** (below it on desktop), because zoom hides when the sheet opens and Near Me should not move.
 - **Not changed:** the home map band and the cards on the home page and in Related.
 - **Seen, same on main:** on phones the "Map imagery is taking a while" message sits behind the List pill. Ticket 437 removes the floating pills.

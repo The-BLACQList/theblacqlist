@@ -15,6 +15,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 
+import { SearchAssistPanel } from '@/components/discovery/SearchAssist'
 import { SaveIconButton } from '@/components/ui/save-icon-button'
 import { MapPhoneControls } from '@/components/map/MapControls'
 import { OffMapLine } from '@/components/map/OffMapLine'
@@ -23,6 +24,10 @@ import { CuePicksLine } from '@/components/map/MapPanel'
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8')
 const css = read('app/globals.css')
 const noop = () => {}
+const assistData = {
+  query: 'zzzz', exactTotal: 0, scopeLabel: null, chips: [], gaps: [], uncovered: [],
+  nearestToYou: null, elsewhere: null, online: null, explore: { categories: [], cities: [] },
+}
 
 describe('phone zoom', () => {
   const html = renderToStaticMarkup(h(MapPhoneControls, { onZoomIn: noop, onZoomOut: noop, onLocate: noop }))
@@ -55,6 +60,22 @@ describe('links told apart without colour', () => {
       expect(render(true)).toMatch(/underline-offset-2 underline /)
       expect(render(false)).toMatch(/underline-offset-2 hover:underline /)
     }
+  })
+})
+
+describe('the no-results line', () => {
+  // The map leaves out listings with no location, so "every business" is not true there.
+  const line = (refresh: boolean) =>
+    renderToStaticMarkup(h(SearchAssistPanel, { data: assistData, mapHref: '/map', refresh })).match(
+      /<p class="font-subhead text-sm text-charcoal">Or .*?<\/p>/
+    )?.[0]
+
+  it('says browse by area with an underlined link when on', () => {
+    expect(line(true)).toMatch(/Or browse by area\. <a [^>]*\bunderline underline-offset-2"[^>]*>Open the Map<\/a>/)
+  })
+
+  it('keeps today’s words when off', () => {
+    expect(line(false)).toMatch(/Or see every business at once\. <a [^>]*>Open the map<\/a>/)
   })
 })
 

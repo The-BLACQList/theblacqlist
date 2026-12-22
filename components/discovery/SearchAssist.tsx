@@ -172,10 +172,21 @@ export function SearchAssistPanel({
             </div>
           )}
           <p className="font-subhead text-sm text-charcoal">
-            Or see every business at once.{' '}
-            <Link href={mapHref} className={link}>
-              {refresh ? 'Open the Map' : 'Open the map'}
-            </Link>
+            {refresh ? (
+              <>
+                Or browse by area.{' '}
+                <Link href={mapHref} className={link}>
+                  Open the Map
+                </Link>
+              </>
+            ) : (
+              <>
+                Or see every business at once.{' '}
+                <Link href={mapHref} className={link}>
+                  Open the map
+                </Link>
+              </>
+            )}
           </p>
         </div>
       )}
