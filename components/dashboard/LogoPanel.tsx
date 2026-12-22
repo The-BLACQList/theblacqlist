@@ -162,7 +162,7 @@ export function LogoPanel({
             type="button"
             disabled={busy}
             onClick={() => fileRef.current?.click()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand-black px-3 font-subhead text-xs font-semibold text-white hover:bg-charcoal disabled:opacity-50"
+            className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-brand-black px-3 font-subhead text-xs font-semibold text-white hover:bg-charcoal disabled:opacity-50"
           >
             {busy ? (
               <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
@@ -184,7 +184,7 @@ export function LogoPanel({
                   else setError(result.error)
                 })
               }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 font-subhead text-xs font-semibold text-charcoal-soft hover:bg-charcoal/5 disabled:opacity-50"
+              className="inline-flex h-11 items-center gap-1.5 rounded-lg px-3 font-subhead text-xs font-semibold text-charcoal-soft hover:bg-charcoal/5 disabled:opacity-50"
             >
               <Trash2 className="size-3.5" aria-hidden="true" /> Remove
             </button>
