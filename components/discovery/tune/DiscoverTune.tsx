@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, type FocusEvent, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, Check, Heart } from 'lucide-react'
 
 import { TuneFrame } from '@/components/discovery/tune/TuneFrame'
@@ -159,6 +159,11 @@ export function TuneBox() {
   )
 }
 
+/** The keyboard only: a browser leaves a chip half out of the line when it takes focus. A tap never moves the line. */
+function bringIntoView({ currentTarget }: FocusEvent<HTMLButtonElement>) {
+  if (currentTarget.matches(':focus-visible')) currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+}
+
 function TuneChipLine({ picked, toggle }: { picked: readonly string[]; toggle: (slug: string) => void }) {
   const line = useRef<HTMLUListElement>(null)
   const can = useScrollEnds(line)
@@ -182,6 +187,7 @@ function TuneChipLine({ picked, toggle }: { picked: readonly string[]; toggle: (
                 type="button"
                 aria-pressed={on}
                 onClick={() => toggle(slug)}
+                onFocus={bringIntoView}
                 className={cn(
                   // On, the tick and its gap take the room the sides give up, so a chip never changes width.
                   'inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border font-subhead text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ground',
