@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { Words } from '@/components/admin/refresh/form'
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
 import { AdminCount, AdminEmpty, AdminTable, storedWord } from '@/components/admin/AdminKit'
@@ -82,10 +83,15 @@ export default async function AdminAiToolsPage() {
 
       {/* System status */}
       <div className={`${PANEL} px-5 py-4 flex items-center gap-3`}>
-        <div className="size-2.5 rounded-full bg-amber-400 shrink-0" aria-hidden="true" />
+        <div
+          className="size-2.5 rounded-full bg-amber-400 shrink-0 look-new:bg-ink"
+          aria-hidden="true"
+        />
         <div>
           <p className="font-subhead text-sm font-semibold text-brand-black look-new:text-base look-new:text-ink">
-            Provider: Mock mode — No AI provider connected
+            <Words today="Provider: Mock mode — No AI provider connected">
+              Mock Mode · No AI Provider Connected
+            </Words>
           </p>
           <p className={`${NOTE} mt-0.5`}>
             The Anthropic API is not configured. All suggestions are generated from mock data. See{' '}
@@ -143,7 +149,11 @@ export default async function AdminAiToolsPage() {
                 cellClass: 'font-mono text-[11px] text-charcoal-faint max-w-[120px] truncate',
                 cell: (row) => (
                   <span className="look-new:font-mono look-new:text-sm look-new:text-ink">
-                    {row.listing_id ? row.listing_id.slice(0, 8) + '…' : '—'}
+                    {row.listing_id ? (
+                      row.listing_id.slice(0, 8) + '…'
+                    ) : (
+                      <Words today="—">None</Words>
+                    )}
                   </span>
                 ),
               },
@@ -190,17 +200,19 @@ export default async function AdminAiToolsPage() {
 
       {/* Prompt templates */}
       <div className={`${PANEL} overflow-hidden`}>
-        <div className="px-5 py-4 border-b border-charcoal/10">
+        <div className="px-5 py-4 border-b border-charcoal/10 look-new:border-[#E7E6EB]">
           <h2 className={`${CARD_TITLE} text-sm`}>
             Prompt Templates
             <AdminCount n={promptKeys.length} />
           </h2>
           <p className={`${NOTE} mt-0.5`}>
-            Defined in <span className="font-mono">lib/ai/prompts.ts</span> — no API calls, string
-            constants only.
+            Defined in <span className="font-mono">lib/ai/prompts.ts</span>
+            <Words today=" — no API calls, string constants only.">
+              . Text only, no API calls.
+            </Words>
           </p>
         </div>
-        <ul className="divide-y divide-charcoal/5">
+        <ul className="divide-y divide-charcoal/5 look-new:divide-[#E7E6EB]">
           {promptKeys.map((key) => (
             <li key={key} className="px-5 py-3">
               <span className="font-mono text-xs text-brand-black look-new:break-words look-new:text-sm look-new:text-ink">
@@ -218,7 +230,10 @@ export default async function AdminAiToolsPage() {
           {[
             {
               phase: 'Foundation (now)',
+              next: 'Foundation · Now',
               detail: 'Data model, checklist, placeholder UI, prompt templates — no API calls',
+              nextDetail:
+                'Data model, checklist, placeholder UI and prompt templates. No API calls.',
             },
             { phase: 'V2 Mock', detail: 'Hardcoded mock suggestions; approval workflow active' },
             {
@@ -229,15 +244,17 @@ export default async function AdminAiToolsPage() {
               phase: 'V3 Autonomous',
               detail: 'Background agents; ai_agent_runs table; continuous curation',
             },
-          ].map(({ phase, detail }) => (
+          ].map(({ phase, next, detail, nextDetail }) => (
             <div
               key={phase}
               className="flex items-start gap-3 look-new:max-md:flex-col look-new:max-md:gap-0"
             >
               <span className="font-subhead text-xs font-semibold text-charcoal-soft w-36 shrink-0 mt-0.5 look-new:text-base look-new:text-ink">
-                {phase}
+                {next ? <Words today={phase}>{next}</Words> : phase}
               </span>
-              <span className={NOTE}>{detail}</span>
+              <span className={NOTE}>
+                {nextDetail ? <Words today={detail}>{nextDetail}</Words> : detail}
+              </span>
             </div>
           ))}
         </div>

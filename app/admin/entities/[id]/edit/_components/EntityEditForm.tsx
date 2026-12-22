@@ -49,7 +49,7 @@ export function EntityEditForm({ listingId, name, tagline, details }: Props) {
           className={`flex items-center gap-2 rounded-lg bg-green-50 border border-green-200 px-4 py-3 ${NEW_BOX}`}
         >
           <CheckCircle
-            className={`size-4 text-green-600 shrink-0 look-new:size-5 look-new:text-ink`}
+            className="size-4 text-green-600 shrink-0 look-new:size-5 look-new:text-ink"
             aria-hidden="true"
           />
           <p className={`font-subhead text-sm text-green-700 ${NEW_WORDS}`}>Changes saved.</p>
@@ -61,7 +61,7 @@ export function EntityEditForm({ listingId, name, tagline, details }: Props) {
           role="alert"
         >
           <AlertCircle
-            className={`size-4 text-red-500 shrink-0 look-new:size-5 look-new:text-[#9E2A2A]`}
+            className="size-4 text-red-500 shrink-0 look-new:size-5 look-new:text-[#9E2A2A]"
             aria-hidden="true"
           />
           <p className={`font-body text-sm text-red-700 ${NEW_WORDS}`}>{state.error}</p>

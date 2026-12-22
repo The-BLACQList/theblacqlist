@@ -5,6 +5,8 @@ import { useState } from 'react'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { InviteTesterForm } from '@/components/admin/TesterTourActions'
 import { MintTesterLinkForm } from '@/components/admin/TesterLinkCard'
+import { FOCUS_RING } from '@/components/account/refresh/look'
+import { PANEL } from '@/components/admin/adminClasses'
 
 type Open = 'invite' | 'link' | null
 
@@ -72,13 +74,13 @@ export function TesterBoardHeader({ taken, cap }: { taken: number; cap: number }
         <section
           id="tester-add-panel"
           aria-labelledby="tester-add-heading"
-          className="rounded-xl border border-charcoal/10 bg-white p-5"
+          className={`${PANEL} p-5`}
         >
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2
                 id="tester-add-heading"
-                className="font-subhead text-sm font-bold uppercase tracking-wide text-ink"
+                className="font-subhead text-sm font-bold uppercase tracking-wide text-ink look-new:font-headline look-new:text-[20px] look-new:font-medium look-new:normal-case look-new:leading-[1.25] look-new:tracking-normal"
               >
                 {open === 'invite' ? 'Invite by Listing' : 'Make a One-Tap Link'}
               </h2>
@@ -91,7 +93,7 @@ export function TesterBoardHeader({ taken, cap }: { taken: number; cap: number }
             <button
               type="button"
               onClick={() => setOpen(null)}
-              className="min-h-11 rounded-lg px-3 font-subhead text-sm font-semibold text-[#55545a] hover:text-ink"
+              className={`min-h-11 rounded-lg px-3 font-subhead text-sm font-semibold text-[#55545a] hover:text-ink look-new:text-base look-new:text-ink look-new:underline-offset-4 look-new:hover:underline ${FOCUS_RING}`}
             >
               Close
             </button>

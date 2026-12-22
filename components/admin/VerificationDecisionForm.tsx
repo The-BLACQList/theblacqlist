@@ -45,7 +45,7 @@ export function VerificationDecisionForm({ listingId }: Props) {
           name="notes"
           rows={3}
           placeholder="Document your decision or any issues found…"
-          className={`w-full rounded-lg border border-charcoal/15 px-3 py-2 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 resize-none look-new:placeholder:text-charcoal ${NEW_FIELD}`}
+          className={`w-full rounded-lg border border-charcoal/15 px-3 py-2 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 resize-none look-new:placeholder:text-transparent ${NEW_FIELD}`}
         />
       </div>
 

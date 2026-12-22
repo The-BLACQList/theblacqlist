@@ -77,9 +77,7 @@ export default async function AdminGuidesPage() {
               cell: (g) => (
                 <>
                   <p className={CELL.name}>{g.title}</p>
-                  <p
-                    className={`font-body text-xs text-charcoal-faint mt-0.5 look-new:text-sm look-new:text-charcoal`}
-                  >
+                  <p className="font-body text-xs text-charcoal-faint mt-0.5 look-new:text-sm look-new:text-charcoal">
                     {g.slug}
                   </p>
                 </>

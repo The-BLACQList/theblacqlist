@@ -98,7 +98,7 @@ export function BusinessInviteForm({ businessName, emailedAt, optedOut, siteUrl 
         {sent && (
           <p
             role="status"
-            className={`font-body text-xs text-green-800 look-new:font-subhead look-new:text-base look-new:text-ink`}
+            className="font-body text-xs text-green-800 look-new:font-subhead look-new:text-base look-new:text-ink"
           >
             Sent. Emailed on {formatShortDate(sent.emailedAt)}.{sent.note ? ` ${sent.note}` : ''}
           </p>
@@ -184,7 +184,7 @@ export function BusinessInviteForm({ businessName, emailedAt, optedOut, siteUrl 
             </p>
             <p className="break-words">{businessInviteBody(businessName, siteUrl)}</p>
             <p className="font-semibold">Button: Add your business</p>
-            <hr className={`border-charcoal/10 look-new:border-[#E7E6EB]`} />
+            <hr className="border-charcoal/10 look-new:border-[#E7E6EB]" />
             <p className={`text-xs text-charcoal-soft ${NEW_HINT}`}>{BUSINESS_INVITE_ADDRESS}</p>
             <p className={`text-xs text-charcoal-soft ${NEW_HINT}`}>{BUSINESS_INVITE_STOP_LINE}</p>
             <p className={`text-xs text-charcoal-soft ${NEW_HINT}`}>

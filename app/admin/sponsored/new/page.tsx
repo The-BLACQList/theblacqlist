@@ -40,9 +40,7 @@ export default async function NewSponsoredPlacementPage() {
         <h2 className="font-subhead text-xs font-semibold text-charcoal-soft mb-1 look-new:mb-2 look-new:font-headline look-new:text-[20px] look-new:font-medium look-new:leading-[1.25] look-new:text-ink">
           <Words today="How placements work">How Placements Work</Words>
         </h2>
-        <ul
-          className={`font-body text-xs text-charcoal-soft space-y-1 list-disc list-inside look-new:list-outside look-new:space-y-2 look-new:pl-5 look-new:text-base look-new:text-charcoal`}
-        >
+        <ul className="font-body text-xs text-charcoal-soft space-y-1 list-disc list-inside look-new:list-outside look-new:space-y-2 look-new:pl-5 look-new:text-base look-new:text-charcoal">
           <li>
             Positions 1–3 reserve the first, second, and third card slots in discover results.
           </li>

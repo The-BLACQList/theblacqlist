@@ -141,7 +141,7 @@ export function EntityQueueControls({ query, entityType, locationType, status }:
           }
           className={`h-9 rounded-lg border border-charcoal/20 bg-white px-3 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:h-11 look-new:max-w-full ${NEW_FIELD}`}
         >
-          <option value="">All types</option>
+          <option value="">All Types</option>
           {ENTITY_TYPES.map(({ value, label }) => (
             <option key={value} value={value}>
               {label}
@@ -165,7 +165,7 @@ export function EntityQueueControls({ query, entityType, locationType, status }:
           }
           className={`h-9 rounded-lg border border-charcoal/20 bg-white px-3 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:h-11 look-new:max-w-full ${NEW_FIELD}`}
         >
-          <option value="">All location types</option>
+          <option value="">All Location Types</option>
           {LOCATION_TYPES.map(({ value, label }) => (
             <option key={value} value={value}>
               {label}

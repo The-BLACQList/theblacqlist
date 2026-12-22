@@ -77,9 +77,7 @@ export default async function AdminBlacqlightPage() {
               cell: (a) => (
                 <>
                   <p className={CELL.name}>{a.title}</p>
-                  <p
-                    className={`font-body text-xs text-charcoal-faint mt-0.5 look-new:text-sm look-new:text-charcoal`}
-                  >
+                  <p className="font-body text-xs text-charcoal-faint mt-0.5 look-new:text-sm look-new:text-charcoal">
                     {a.slug}
                   </p>
                 </>

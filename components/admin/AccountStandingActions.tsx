@@ -158,9 +158,7 @@ export function AccountStandingActions({
 
   if (disabledReason) {
     return (
-      <p
-        className={`font-body text-sm text-charcoal-soft look-new:text-base look-new:text-charcoal`}
-      >
+      <p className="font-body text-sm text-charcoal-soft look-new:text-base look-new:text-charcoal">
         {disabledReason}
       </p>
     )
@@ -171,7 +169,7 @@ export function AccountStandingActions({
       {notice && (
         <p
           role="status"
-          className={`font-body text-sm text-green-700 look-new:font-subhead look-new:text-base look-new:font-semibold look-new:text-ink`}
+          className="font-body text-sm text-green-700 look-new:font-subhead look-new:text-base look-new:font-semibold look-new:text-ink"
         >
           {notice}
         </p>
@@ -184,9 +182,7 @@ export function AccountStandingActions({
           >
             Restrict Account
           </h3>
-          <p
-            className={`font-body text-xs text-charcoal-soft look-new:text-base look-new:text-charcoal`}
-          >
+          <p className="font-body text-xs text-charcoal-soft look-new:text-base look-new:text-charcoal">
             They can&apos;t post anything new. Their pages stay up but leave Discover and search.
             They get an email with the reason and 14 days to appeal.
           </p>
@@ -209,7 +205,7 @@ export function AccountStandingActions({
       {status !== 'banned' && (
         <section
           aria-labelledby="ban-h"
-          className={`space-y-3 rounded-lg border border-red-200 bg-red-50/40 p-4 look-new:rounded-none look-new:border-0 look-new:border-t look-new:border-[#E7E6EB] look-new:bg-transparent look-new:px-0 look-new:pb-0 look-new:pt-6`}
+          className="space-y-3 rounded-lg border border-red-200 bg-red-50/40 p-4 look-new:rounded-none look-new:border-0 look-new:border-t look-new:border-[#E7E6EB] look-new:bg-transparent look-new:px-0 look-new:pb-0 look-new:pt-6"
         >
           <h3
             id="ban-h"
@@ -217,9 +213,7 @@ export function AccountStandingActions({
           >
             Ban Account
           </h3>
-          <p
-            className={`font-body text-xs text-charcoal-soft look-new:text-base look-new:text-charcoal`}
-          >
+          <p className="font-body text-xs text-charcoal-soft look-new:text-base look-new:text-charcoal">
             They can&apos;t sign in and are signed out everywhere. Every page, review, reply and
             message they posted is hidden, and their pages can&apos;t be added again. Their paid
             plan is cancelled with no refund. Their data is kept as evidence.
@@ -263,9 +257,7 @@ export function AccountStandingActions({
           >
             Run the Ban Steps Again
           </h3>
-          <p
-            className={`font-body text-xs text-charcoal-soft look-new:text-base look-new:text-charcoal`}
-          >
+          <p className="font-body text-xs text-charcoal-soft look-new:text-base look-new:text-charcoal">
             <Words today="Use this if a ban step failed (sign-in block, sign-out or plan cancel). No new email is sent.">
               Use this if the sign-in block, the sign-out or the plan cancel failed. No new email is
               sent.
@@ -293,9 +285,7 @@ export function AccountStandingActions({
           >
             Appeal Received
           </h3>
-          <p
-            className={`font-body text-xs text-charcoal-soft look-new:text-base look-new:text-charcoal`}
-          >
+          <p className="font-body text-xs text-charcoal-soft look-new:text-base look-new:text-charcoal">
             Press this when their reply arrives in the support inbox. They get one appeal.
           </p>
           <StandingForm action={withNotice(appealReceivedAction)} userId={userId} queueId={null}>
@@ -317,9 +307,7 @@ export function AccountStandingActions({
           >
             Lift {status === 'banned' ? 'Ban' : 'Restriction'}
           </h3>
-          <p
-            className={`font-body text-xs text-charcoal-soft look-new:text-base look-new:text-charcoal`}
-          >
+          <p className="font-body text-xs text-charcoal-soft look-new:text-base look-new:text-charcoal">
             {status === 'banned'
               ? 'They can sign in and post again. Hidden pages, reviews, replies and messages stay hidden; put pages back one at a time.'
               : 'They can post again and their pages come back to Discover and search.'}{' '}

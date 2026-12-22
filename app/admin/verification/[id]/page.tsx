@@ -110,7 +110,7 @@ export default async function VerificationDetailPage({ params }: Props) {
         actions={
           <Link
             href={`/admin/entities/${listing.id}`}
-            className={`shrink-0 font-subhead text-xs text-charcoal-soft hover:text-brand-black look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:text-sm look-new:font-semibold look-new:text-amber look-new:underline-offset-4 look-new:hover:underline`}
+            className="shrink-0 font-subhead text-xs text-charcoal-soft hover:text-brand-black look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:text-sm look-new:font-semibold look-new:text-amber look-new:underline-offset-4 look-new:hover:underline"
           >
             {refresh ? 'Open the Full Page Record' : 'Full Entity →'}
           </Link>

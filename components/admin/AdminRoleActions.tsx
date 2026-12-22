@@ -34,7 +34,7 @@ export function AdminRoleActions({ userId, name, adminRoles, isSelf }: Props) {
   }
 
   return (
-    <div className={`flex items-center justify-end gap-2 look-new:max-md:justify-start`}>
+    <div className="flex items-center justify-end gap-2 look-new:max-md:justify-start">
       {error && (
         <p
           role="alert"
@@ -50,7 +50,7 @@ export function AdminRoleActions({ userId, name, adminRoles, isSelf }: Props) {
           <button
             type="submit"
             disabled={isPending}
-            className={`font-subhead text-xs font-semibold text-red-600 hover:text-red-800 disabled:opacity-50 look-new:inline-flex look-new:min-h-11 look-new:min-w-11 look-new:items-center look-new:whitespace-nowrap look-new:text-sm look-new:underline-offset-4 look-new:hover:underline look-new:text-[#9E2A2A] look-new:hover:text-[#9E2A2A]`}
+            className="font-subhead text-xs font-semibold text-red-600 hover:text-red-800 disabled:opacity-50 look-new:inline-flex look-new:min-h-11 look-new:min-w-11 look-new:items-center look-new:whitespace-nowrap look-new:text-sm look-new:underline-offset-4 look-new:hover:underline look-new:text-[#9E2A2A] look-new:hover:text-[#9E2A2A]"
           >
             Revoke Admin<span className="sr-only hidden look-new:inline"> for {name}</span>
           </button>
@@ -61,7 +61,7 @@ export function AdminRoleActions({ userId, name, adminRoles, isSelf }: Props) {
           <button
             type="submit"
             disabled={isPending}
-            className={`font-subhead text-xs font-semibold text-amber hover:text-light-gold disabled:opacity-50 look-new:inline-flex look-new:min-h-11 look-new:min-w-11 look-new:items-center look-new:whitespace-nowrap look-new:text-sm look-new:underline-offset-4 look-new:hover:underline look-new:hover:text-amber`}
+            className="font-subhead text-xs font-semibold text-amber hover:text-light-gold disabled:opacity-50 look-new:inline-flex look-new:min-h-11 look-new:min-w-11 look-new:items-center look-new:whitespace-nowrap look-new:text-sm look-new:underline-offset-4 look-new:hover:underline look-new:hover:text-amber"
           >
             Make Admin<span className="sr-only hidden look-new:inline">, {name}</span>
           </button>

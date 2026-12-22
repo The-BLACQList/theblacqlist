@@ -7,7 +7,7 @@ import { isFeatureEnabled } from '@/lib/env'
 import { REFLECTION_GATED_STEPS, TOUR_STEPS, type TourStepKey } from '@/lib/tour/steps'
 import { TOUR_STEP_COPY } from '@/lib/tour/verify'
 import { AdminCount, AdminEmpty, AdminTable, AdminTabs } from '@/components/admin/AdminKit'
-import { CELL } from '@/components/admin/adminClasses'
+import { CELL, PANEL } from '@/components/admin/adminClasses'
 import { StatusPill, type StatusKind } from '@/components/signed-in/kit/StatusPill'
 import { RevokeLinkButton } from '@/components/admin/TesterLinkCard'
 import { TesterBoard } from '@/components/admin/TesterBoard'
@@ -24,6 +24,8 @@ import {
   walkStates,
   type BoardTester,
 } from '@/lib/tester/board'
+import { NEW_BOX, NEW_WORDS } from '@/components/admin/refresh/buttons'
+import { Words } from '@/components/admin/refresh/form'
 
 export const metadata: Metadata = { title: 'Testers' }
 
@@ -214,10 +216,11 @@ export default async function AdminTestersPage({
       <TesterBoardHeader taken={spotsTaken} cap={TESTER_CAP} />
 
       {!tourFlagOn && (
-        <div className="rounded-xl border border-amber-200 bg-amber-gold/10 px-4 py-3">
-          <p className="font-subhead text-sm text-amber-800">
-            The tester tour flag is <strong>off</strong> in this environment (FEATURE_TESTER_TOUR).
-            Testers can be managed here, but they will not see the tour rail until the flag is on.
+        <div className={`rounded-xl border border-amber-200 bg-amber-gold/10 px-4 py-3 ${NEW_BOX}`}>
+          <p className={`font-subhead text-sm text-amber-800 ${NEW_WORDS}`}>
+            The tester tour flag is <strong>off</strong> in this environment
+            <Words today=" (FEATURE_TESTER_TOUR)"> · FEATURE_TESTER_TOUR</Words>. Testers can be
+            managed here, but they will not see the tour rail until the flag is on.
           </p>
         </div>
       )}
@@ -319,7 +322,7 @@ function LinksStrip({ links }: { links: TesterLinkRow[] }) {
         Links That Still Work
       </h2>
       {live.length === 0 ? (
-        <p className={`font-body text-sm ${MUTED}`}>
+        <p className={`font-body text-sm look-new:text-base ${MUTED}`}>
           None right now. Make a link to invite someone new.
         </p>
       ) : (
@@ -327,7 +330,7 @@ function LinksStrip({ links }: { links: TesterLinkRow[] }) {
           {live.slice(0, LINKS_SHOWN).map((l) => (
             <li
               key={l.id}
-              className="rounded-lg border border-charcoal/15 bg-white px-3 py-2 font-body text-sm text-ink"
+              className="rounded-lg border border-charcoal/15 bg-white px-3 py-2 font-body text-sm text-ink look-new:rounded-xl look-new:border-[#E7E6EB] look-new:text-base"
             >
               <span className="font-subhead font-semibold">{l.label}</span>
               <span className={MUTED}>
@@ -344,7 +347,7 @@ function LinksStrip({ links }: { links: TesterLinkRow[] }) {
         </ul>
       )}
       <details className="group">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center font-subhead text-sm font-semibold text-ink underline decoration-charcoal/30 underline-offset-2 hover:decoration-amber-gold">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center font-subhead text-sm font-semibold text-ink underline decoration-charcoal/30 underline-offset-2 hover:decoration-amber-gold look-new:text-base look-new:hover:decoration-ink">
           See All Links
           <AdminCount n={links.length} />
         </summary>
@@ -406,7 +409,7 @@ function LinksTable({ links }: { links: TesterLinkRow[] }) {
           head: 'Action',
           cell: (l) =>
             (l.status.state === 'unused' || l.status.state === 'in_use') && (
-              <RevokeLinkButton inviteId={l.id} />
+              <RevokeLinkButton inviteId={l.id} label={l.label} />
             ),
         }}
       />
@@ -445,11 +448,7 @@ function AnswersByQuestion({
         const entries = reflections.filter((r) => r.step === step)
         const copy = TOUR_STEP_COPY[step]
         return (
-          <section
-            key={step}
-            aria-labelledby={`q-${step}`}
-            className="rounded-xl border border-charcoal/10 bg-white p-5"
-          >
+          <section key={step} aria-labelledby={`q-${step}`} className={`${PANEL} p-5`}>
             <h2
               id={`q-${step}`}
               className="font-subhead text-sm font-bold text-ink look-new:font-headline look-new:text-[20px] look-new:font-medium look-new:leading-[1.25] look-new:tracking-normal"
@@ -460,10 +459,16 @@ function AnswersByQuestion({
               </span>
             </h2>
             {copy.prompt && (
-              <p className={`mt-1 font-body text-sm italic ${MUTED}`}>{copy.prompt}</p>
+              <p
+                className={`mt-1 font-body text-sm italic look-new:text-base look-new:not-italic ${MUTED}`}
+              >
+                {copy.prompt}
+              </p>
             )}
             {entries.length === 0 ? (
-              <p className={`mt-3 font-body text-sm ${MUTED}`}>No one has answered this yet.</p>
+              <p className={`mt-3 font-body text-sm look-new:text-base ${MUTED}`}>
+                No one has answered this yet.
+              </p>
             ) : (
               <ul className="mt-3 space-y-3">
                 {entries.map((entry) => (
@@ -484,9 +489,11 @@ function AnswersByQuestion({
 
 function AnswerItem({ entry, number }: { entry: ReflectionEntry; number: number | null }) {
   return (
-    <li className="border-l-2 border-gold pl-3">
-      <p className="font-body text-sm text-ink whitespace-pre-wrap">{entry.text}</p>
-      <p className={`mt-1 font-body text-xs ${MUTED}`}>
+    <li className="border-l-2 border-gold pl-3 look-new:border-[#85838A]">
+      <p className="font-body text-sm text-ink whitespace-pre-wrap look-new:break-words look-new:text-base">
+        {entry.text}
+      </p>
+      <p className={`mt-1 font-body text-xs look-new:text-sm ${MUTED}`}>
         {number !== null ? (
           <Link
             href={`/admin/testers?tester=${String(number).padStart(2, '0')}`}

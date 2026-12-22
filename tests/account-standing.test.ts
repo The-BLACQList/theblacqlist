@@ -31,7 +31,9 @@ vi.mock('@/lib/admin/guard', () => ({
 }))
 vi.mock('next/cache', () => ({ revalidatePath: h.revalidatePath }))
 vi.mock('@/lib/email/resend', () => ({ sendEmail: h.sendEmail }))
-vi.mock('@/lib/services/billing/accountDeletion', () => ({ cancelPlansForDeletedAccount: h.cancelPlans }))
+vi.mock('@/lib/services/billing/accountDeletion', () => ({
+  cancelPlansForDeletedAccount: h.cancelPlans,
+}))
 vi.mock('@/lib/security/rate-limit', () => ({ checkRateLimit: h.rateLimit }))
 vi.mock('@/lib/supabase/server', () => ({
   createClient: async () => ({ auth: { getUser: async () => ({ data: { user: h.user } }) } }),
@@ -57,7 +59,10 @@ import {
 } from '@/lib/actions/admin/accountStanding'
 import { reportReviewAction } from '@/lib/actions/reviews/reportReview'
 import { removeOwnerReplyAction, removeReviewAction } from '@/lib/actions/admin/removeReviewContent'
-import { ACCOUNT_RESTRICTED_SUBJECT, AccountRestrictedEmail } from '@/lib/email/templates/account-restricted'
+import {
+  ACCOUNT_RESTRICTED_SUBJECT,
+  AccountRestrictedEmail,
+} from '@/lib/email/templates/account-restricted'
 import { ACCOUNT_BANNED_SUBJECT, AccountBannedEmail } from '@/lib/email/templates/account-banned'
 import {
   ACCOUNT_STANDING_LIFTED_SUBJECT,
@@ -96,7 +101,10 @@ function adminService(opts: {
   standing?: StandingRow | null
   updateUserError?: { message: string } | null
 }) {
-  const rpc = vi.fn(async (fn: string, _args: Record<string, unknown>) => opts.rpc?.[fn] ?? { data: 'ok', error: null })
+  const rpc = vi.fn(
+    async (fn: string, _args: Record<string, unknown>) =>
+      opts.rpc?.[fn] ?? { data: 'ok', error: null }
+  )
   const updateUserById = vi.fn(async (_id: string, _attrs: Record<string, unknown>) => ({
     data: {},
     error: opts.updateUserError ?? null,
@@ -111,13 +119,25 @@ function adminService(opts: {
   return { rpc, updateUserById, getUserById }
 }
 
-const restrictFields = { user_id: TARGET, reason_code: 'against_mission', note: 'Told a customer to leave.' }
-const banFields = { user_id: TARGET, reason_code: 'hate_or_discrimination', note: 'Slur in a reply.', confirm: 'BAN' }
+const restrictFields = {
+  user_id: TARGET,
+  reason_code: 'against_mission',
+  note: 'Told a customer to leave.',
+}
+const banFields = {
+  user_id: TARGET,
+  reason_code: 'hate_or_discrimination',
+  note: 'Slur in a reply.',
+  confirm: 'BAN',
+}
 
 beforeEach(() => {
   vi.clearAllMocks()
   vi.spyOn(console, 'error').mockImplementation(() => {})
-  h.getAdminSession.mockResolvedValue({ user: { id: ADMIN, email: 'a@example.com' }, role: 'admin' })
+  h.getAdminSession.mockResolvedValue({
+    user: { id: ADMIN, email: 'a@example.com' },
+    role: 'admin',
+  })
   h.getAdminRole.mockResolvedValue(null)
   h.cancelPlans.mockResolvedValue({ canceled: [] })
   h.rateLimit.mockResolvedValue(true)
@@ -147,10 +167,18 @@ describe('standing rules', () => {
   })
 
   it('needs a known reason and a note', () => {
-    expect(parseStandingInput(form({ note: 'x' }))).toEqual({ ok: false, error: 'Choose a reason.' })
+    expect(parseStandingInput(form({ note: 'x' }))).toEqual({
+      ok: false,
+      error: 'Choose a reason.',
+    })
     expect(parseStandingInput(form({ reason_code: 'nope', note: 'x' }))).toHaveProperty('ok', false)
-    expect(parseStandingInput(form({ reason_code: 'other', note: '   ' }))).toHaveProperty('ok', false)
-    expect(parseStandingInput(form({ reason_code: 'other', note: 'x'.repeat(1001) }))).toHaveProperty('ok', false)
+    expect(parseStandingInput(form({ reason_code: 'other', note: '   ' }))).toHaveProperty(
+      'ok',
+      false
+    )
+    expect(
+      parseStandingInput(form({ reason_code: 'other', note: 'x'.repeat(1001) }))
+    ).toHaveProperty('ok', false)
     expect(parseStandingInput(form({ reason_code: 'other', note: '  ok  ' }))).toEqual({
       ok: true,
       reasonCode: 'other',
@@ -174,21 +202,26 @@ describe('assertCanPost', () => {
   it('lets an account in good standing post', async () => {
     expect(await assertCanPost('u', standingClient({ data: null, error: null }))).toBeNull()
     expect(
-      await assertCanPost('u', standingClient({ data: row({ lifted_at: '2026-12-02T00:00:00Z' }), error: null }))
+      await assertCanPost(
+        'u',
+        standingClient({ data: row({ lifted_at: '2026-12-02T00:00:00Z' }), error: null })
+      )
     ).toBeNull()
   })
 
   it('stops a restricted or banned account', async () => {
-    expect(await assertCanPost('u', standingClient({ data: row(), error: null }))).toBe(ACCOUNT_CANT_POST_ERROR)
-    expect(await assertCanPost('u', standingClient({ data: row({ status: 'banned' }), error: null }))).toBe(
+    expect(await assertCanPost('u', standingClient({ data: row(), error: null }))).toBe(
       ACCOUNT_CANT_POST_ERROR
     )
+    expect(
+      await assertCanPost('u', standingClient({ data: row({ status: 'banned' }), error: null }))
+    ).toBe(ACCOUNT_CANT_POST_ERROR)
   })
 
   it('fails closed when the check itself fails', async () => {
-    expect(await assertCanPost('u', standingClient({ data: null, error: { message: 'down' } }))).toBe(
-      STANDING_CHECK_FAILED_ERROR
-    )
+    expect(
+      await assertCanPost('u', standingClient({ data: null, error: { message: 'down' } }))
+    ).toBe(STANDING_CHECK_FAILED_ERROR)
   })
 })
 
@@ -266,18 +299,29 @@ describe('banAccountAction', () => {
     expect(rpc.mock.calls.map((c) => c[0])).toEqual(['admin_ban_account', 'admin_end_sessions'])
     expect(updateUserById).toHaveBeenCalledWith(TARGET, { ban_duration: BAN_DURATION })
     expect(BAN_DURATION).toBe('876000h')
-    expect(h.cancelPlans).toHaveBeenCalledWith(h.service, { id: TARGET, email: 'target@example.com' }, {
-      reason: 'account_banned',
-    })
+    expect(h.cancelPlans).toHaveBeenCalledWith(
+      h.service,
+      { id: TARGET, email: 'target@example.com' },
+      {
+        reason: 'account_banned',
+      }
+    )
     expect(h.sendEmail).toHaveBeenCalledTimes(1)
-    const sent = h.sendEmail.mock.calls[0]![0] as unknown as { subject: string; react: React.ReactElement }
+    const sent = h.sendEmail.mock.calls[0]![0] as unknown as {
+      subject: string
+      react: React.ReactElement
+    }
     expect(sent.subject).toBe(ACCOUNT_BANNED_SUBJECT)
     expect(renderToStaticMarkup(sent.react)).toContain('no refund')
-    expect(h.writeAuditLog).toHaveBeenCalledWith(expect.objectContaining({ action: 'ban_account_signin_blocked' }))
+    expect(h.writeAuditLog).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'ban_account_signin_blocked' })
+    )
   })
 
   it('re-runs the outside steps for an account already banned, with no second email', async () => {
-    const { updateUserById } = adminService({ rpc: { admin_ban_account: { data: 'already_banned', error: null } } })
+    const { updateUserById } = adminService({
+      rpc: { admin_ban_account: { data: 'already_banned', error: null } },
+    })
     const res = await banAccountAction(null, form(banFields))
     expect(res).toMatchObject({ success: true, message: expect.stringContaining('Already banned') })
     expect(updateUserById).toHaveBeenCalled()
@@ -287,20 +331,28 @@ describe('banAccountAction', () => {
 
   it('says which step failed and sends no email', async () => {
     adminService({ updateUserError: { message: 'auth down' } })
-    expect(await banAccountAction(null, form(banFields))).toEqual({ error: expect.stringContaining('sign-in') })
+    expect(await banAccountAction(null, form(banFields))).toEqual({
+      error: expect.stringContaining('sign-in'),
+    })
     expect(h.cancelPlans).not.toHaveBeenCalled()
 
     adminService({ rpc: { admin_end_sessions: { data: null, error: { message: 'x' } } } })
-    expect(await banAccountAction(null, form(banFields))).toEqual({ error: expect.stringContaining('sessions') })
+    expect(await banAccountAction(null, form(banFields))).toEqual({
+      error: expect.stringContaining('sessions'),
+    })
 
     adminService({})
     h.cancelPlans.mockRejectedValueOnce(new Error('stripe down'))
-    expect(await banAccountAction(null, form(banFields))).toEqual({ error: expect.stringContaining('paid plan') })
+    expect(await banAccountAction(null, form(banFields))).toEqual({
+      error: expect.stringContaining('paid plan'),
+    })
     expect(h.sendEmail).not.toHaveBeenCalled()
   })
 
   it('stops before the outside steps when the database refused', async () => {
-    const { updateUserById } = adminService({ rpc: { admin_ban_account: { data: null, error: { message: 'x' } } } })
+    const { updateUserById } = adminService({
+      rpc: { admin_ban_account: { data: null, error: { message: 'x' } } },
+    })
     expect(await banAccountAction(null, form(banFields))).toHaveProperty('error')
     expect(updateUserById).not.toHaveBeenCalled()
   })
@@ -311,18 +363,28 @@ describe('banAccountAction', () => {
 describe('liftStandingAction', () => {
   it('needs a note', async () => {
     const { rpc } = adminService({ standing: row() })
-    expect(await liftStandingAction(null, form({ user_id: TARGET, note: ' ' }))).toHaveProperty('error')
+    expect(await liftStandingAction(null, form({ user_id: TARGET, note: ' ' }))).toHaveProperty(
+      'error'
+    )
     expect(rpc).not.toHaveBeenCalled()
   })
 
   it('lifts a restriction without touching sign-in', async () => {
     const { rpc, updateUserById } = adminService({ standing: row() })
-    expect(await liftStandingAction(null, form({ user_id: TARGET, note: 'Talked it through.' }))).toMatchObject({
+    expect(
+      await liftStandingAction(null, form({ user_id: TARGET, note: 'Talked it through.' }))
+    ).toMatchObject({
       success: true,
     })
-    expect(rpc).toHaveBeenCalledWith('admin_lift_standing', { p_user_id: TARGET, p_admin_id: ADMIN, p_note: 'Talked it through.' })
+    expect(rpc).toHaveBeenCalledWith('admin_lift_standing', {
+      p_user_id: TARGET,
+      p_admin_id: ADMIN,
+      p_note: 'Talked it through.',
+    })
     expect(updateUserById).not.toHaveBeenCalled()
-    expect(h.sendEmail.mock.calls[0]![0]).toMatchObject({ subject: ACCOUNT_STANDING_LIFTED_SUBJECT })
+    expect(h.sendEmail.mock.calls[0]![0]).toMatchObject({
+      subject: ACCOUNT_STANDING_LIFTED_SUBJECT,
+    })
   })
 
   it('lifting a ban lets them sign in again', async () => {
@@ -343,7 +405,9 @@ describe('liftStandingAction', () => {
 describe('appealReceivedAction', () => {
   it('records the one appeal and explains each refusal', async () => {
     adminService({})
-    expect(await appealReceivedAction(null, form({ user_id: TARGET }))).toMatchObject({ success: true })
+    expect(await appealReceivedAction(null, form({ user_id: TARGET }))).toMatchObject({
+      success: true,
+    })
     for (const [data, words] of [
       ['already_received', 'only one'],
       ['too_late', '14 days'],
@@ -390,7 +454,10 @@ describe('reportReviewAction', () => {
   it('queues a review report for an admin, racist reports first', async () => {
     const insert = reportService(publishedReview)
     expect(
-      await reportReviewAction(null, form({ review_id: REVIEW, reason: 'hate_or_discrimination', note: 'slur' }))
+      await reportReviewAction(
+        null,
+        form({ review_id: REVIEW, reason: 'hate_or_discrimination', note: 'slur' })
+      )
     ).toEqual({ success: true })
     expect(insert).toHaveBeenCalledWith({
       queue_type: 'review_report',
@@ -412,30 +479,44 @@ describe('reportReviewAction', () => {
 
   it('a reply report names the owner', async () => {
     const insert = reportService(publishedReview)
-    await reportReviewAction(null, form({ review_id: REVIEW, target: 'reply', reason: 'harassment' }))
-    expect(insert.mock.calls[0]![0]).toMatchObject({ details: { target: 'reply', reported_user_id: 'owner-1' } })
+    await reportReviewAction(
+      null,
+      form({ review_id: REVIEW, target: 'reply', reason: 'harassment' })
+    )
+    expect(insert.mock.calls[0]![0]).toMatchObject({
+      details: { target: 'reply', reported_user_id: 'owner-1' },
+    })
   })
 
   it('refuses your own post, a hidden review, a missing reply and the rate limit', async () => {
     h.user = { id: 'reviewer-1' }
     let insert = reportService(publishedReview)
-    expect(await reportReviewAction(null, form({ review_id: REVIEW, reason: 'spam' }))).toHaveProperty('error')
+    expect(
+      await reportReviewAction(null, form({ review_id: REVIEW, reason: 'spam' }))
+    ).toHaveProperty('error')
     h.user = { id: 'reporter-1' }
     insert = reportService({ ...publishedReview, status: 'removed' })
-    expect(await reportReviewAction(null, form({ review_id: REVIEW, reason: 'spam' }))).toHaveProperty('error')
+    expect(
+      await reportReviewAction(null, form({ review_id: REVIEW, reason: 'spam' }))
+    ).toHaveProperty('error')
     insert = reportService({ ...publishedReview, owner_response: null })
     expect(
       await reportReviewAction(null, form({ review_id: REVIEW, target: 'reply', reason: 'spam' }))
     ).toHaveProperty('error')
     h.rateLimit.mockResolvedValueOnce(false)
-    expect(await reportReviewAction(null, form({ review_id: REVIEW, reason: 'spam' }))).toHaveProperty('error')
+    expect(
+      await reportReviewAction(null, form({ review_id: REVIEW, reason: 'spam' }))
+    ).toHaveProperty('error')
     expect(insert).not.toHaveBeenCalled()
   })
 })
 
 // ── Single-post removal ──────────────────────────────────────────────────────
 
-function removalService(review: Record<string, unknown> | null, updated: unknown[] = [{ id: REVIEW }]) {
+function removalService(
+  review: Record<string, unknown> | null,
+  updated: unknown[] = [{ id: REVIEW }]
+) {
   const updates: Array<Record<string, unknown>> = []
   const queueUpdate = vi.fn()
   const from = vi.fn((table: string) => {
@@ -474,24 +555,41 @@ const reviewRow = {
 describe('removeReviewAction / removeOwnerReplyAction', () => {
   it('removes a live review with a note and resolves the report', async () => {
     const { updates, queueUpdate } = removalService(reviewRow)
-    expect(await removeReviewAction(null, form({ review_id: REVIEW, note: 'Hate speech', queue_id: QUEUE }))).toEqual({
+    expect(
+      await removeReviewAction(
+        null,
+        form({ review_id: REVIEW, note: 'Hate speech', queue_id: QUEUE })
+      )
+    ).toEqual({
       success: true,
     })
-    expect(updates[0]).toMatchObject({ status: 'removed', reviewed_by: ADMIN, rejection_reason: 'Hate speech' })
+    expect(updates[0]).toMatchObject({
+      status: 'removed',
+      reviewed_by: ADMIN,
+      rejection_reason: 'Hate speech',
+    })
     expect(queueUpdate).toHaveBeenCalledWith(expect.objectContaining({ status: 'resolved' }))
-    expect(h.writeAuditLog).toHaveBeenCalledWith(expect.objectContaining({ action: 'remove_review' }))
+    expect(h.writeAuditLog).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'remove_review' })
+    )
   })
 
   it('only a live review, and only with a note', async () => {
     removalService({ ...reviewRow, status: 'pending_approval' })
-    expect(await removeReviewAction(null, form({ review_id: REVIEW, note: 'x' }))).toHaveProperty('error')
+    expect(await removeReviewAction(null, form({ review_id: REVIEW, note: 'x' }))).toHaveProperty(
+      'error'
+    )
     removalService(reviewRow)
-    expect(await removeReviewAction(null, form({ review_id: REVIEW, note: ' ' }))).toHaveProperty('error')
+    expect(await removeReviewAction(null, form({ review_id: REVIEW, note: ' ' }))).toHaveProperty(
+      'error'
+    )
   })
 
   it('keeps the removed reply text in the audit row', async () => {
     const { updates } = removalService(reviewRow)
-    expect(await removeOwnerReplyAction(null, form({ review_id: REVIEW, note: 'Slur' }))).toEqual({ success: true })
+    expect(await removeOwnerReplyAction(null, form({ review_id: REVIEW, note: 'Slur' }))).toEqual({
+      success: true,
+    })
     expect(updates[0]).toEqual({ owner_response: null, owner_responded_at: null })
     expect(h.writeAuditLog).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -504,8 +602,12 @@ describe('removeReviewAction / removeOwnerReplyAction', () => {
   it('refuses non-admins', async () => {
     h.getAdminSession.mockResolvedValue(null)
     removalService(reviewRow)
-    expect(await removeReviewAction(null, form({ review_id: REVIEW, note: 'x' }))).toHaveProperty('error')
-    expect(await removeOwnerReplyAction(null, form({ review_id: REVIEW, note: 'x' }))).toHaveProperty('error')
+    expect(await removeReviewAction(null, form({ review_id: REVIEW, note: 'x' }))).toHaveProperty(
+      'error'
+    )
+    expect(
+      await removeOwnerReplyAction(null, form({ review_id: REVIEW, note: 'x' }))
+    ).toHaveProperty('error')
   })
 })
 
@@ -513,7 +615,10 @@ describe('removeReviewAction / removeOwnerReplyAction', () => {
 
 describe('standing emails', () => {
   const restricted = renderToStaticMarkup(
-    AccountRestrictedEmail({ reasonPlain: STANDING_REASON_PLAIN.against_mission, appealBy: 'December 15, 2026' })
+    AccountRestrictedEmail({
+      reasonPlain: STANDING_REASON_PLAIN.against_mission,
+      appealBy: 'December 15, 2026',
+    })
   )
   const banned = renderToStaticMarkup(
     AccountBannedEmail({
@@ -540,7 +645,11 @@ describe('standing emails', () => {
   })
 
   it('use Title Case subjects that name The BLACQList', () => {
-    for (const s of [ACCOUNT_RESTRICTED_SUBJECT, ACCOUNT_BANNED_SUBJECT, ACCOUNT_STANDING_LIFTED_SUBJECT]) {
+    for (const s of [
+      ACCOUNT_RESTRICTED_SUBJECT,
+      ACCOUNT_BANNED_SUBJECT,
+      ACCOUNT_STANDING_LIFTED_SUBJECT,
+    ]) {
       expect(s).toContain('The BLACQList')
       expect(s).not.toContain('—')
     }
@@ -549,7 +658,7 @@ describe('standing emails', () => {
 
 // ── Out of Discover ──────────────────────────────────────────────────────────
 
-describe('a restricted owner\'s pages leave Discover, search and the map', () => {
+describe("a restricted owner's pages leave Discover, search and the map", () => {
   const HELD = ".eq('discover_hold', false)"
   const where: Array<[string, number]> = [
     ['lib/services/search.ts', 2],
@@ -585,9 +694,14 @@ describe('found in the staging test pass', () => {
 
   it('the admin sees the success line after the pressed form is swapped out', () => {
     const src = read('components/admin/AccountStandingActions.tsx')
-    for (const a of ['restrictAccountAction', 'banAccountAction', 'liftStandingAction', 'appealReceivedAction']) {
+    for (const a of [
+      'restrictAccountAction',
+      'banAccountAction',
+      'liftStandingAction',
+      'appealReceivedAction',
+    ]) {
       expect(src).toContain(`action={withNotice(${a})}`)
     }
-    expect(src).toMatch(/\{notice && \(\s*<p role="status"/)
+    expect(src).toMatch(/\{notice && \(\s*<p\s+role="status"/)
   })
 })

@@ -151,7 +151,7 @@ export function EntityApprovalActions({ listingId, listingName }: Props) {
               value={rejectReason}
               onChange={(e) => setRejectReason(e.target.value)}
               placeholder="Explain why this listing is being rejected…"
-              className={`w-full px-3 py-2 rounded-lg border border-red-300 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-red-400/40 resize-none look-new:placeholder:text-charcoal ${NEW_FIELD}`}
+              className={`w-full px-3 py-2 rounded-lg border border-red-300 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-red-400/40 resize-none look-new:placeholder:text-transparent ${NEW_FIELD}`}
             />
             <p className="font-body text-xs text-charcoal-soft mt-0.5 text-right look-new:font-subhead look-new:text-[13px] look-new:tabular-nums look-new:text-charcoal">
               {rejectReason.length}/500

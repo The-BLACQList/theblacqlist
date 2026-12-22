@@ -77,9 +77,7 @@ export function SponsoredPlacementForm({ cities, categories }: Props) {
         </label>
         <FormHint id="listing_search-hint" next="Search by name, then choose one." />
         {selectedListing ? (
-          <div
-            className={`flex items-center justify-between rounded-lg border border-charcoal/20 bg-pale-lavender/30 px-4 py-2.5 look-new:gap-3 look-new:rounded-xl look-new:border-[#E7E6EB] look-new:bg-[#F4F4F7] look-new:py-1`}
-          >
+          <div className="flex items-center justify-between rounded-lg border border-charcoal/20 bg-pale-lavender/30 px-4 py-2.5 look-new:gap-3 look-new:rounded-xl look-new:border-[#E7E6EB] look-new:bg-[#F4F4F7] look-new:py-1">
             <span className={`font-body text-sm text-brand-black ${NEW_WORDS}`}>
               {selectedListing.name}
             </span>
@@ -89,7 +87,7 @@ export function SponsoredPlacementForm({ cities, categories }: Props) {
                 setSelectedListing(null)
                 setListingSearch('')
               }}
-              className={`font-body text-xs text-charcoal-soft hover:text-charcoal underline look-new:inline-flex look-new:min-h-11 look-new:min-w-11 look-new:items-center look-new:font-subhead look-new:text-base look-new:font-semibold look-new:text-amber look-new:underline-offset-4 look-new:hover:text-ink`}
+              className="font-body text-xs text-charcoal-soft hover:text-charcoal underline look-new:inline-flex look-new:min-h-11 look-new:min-w-11 look-new:items-center look-new:font-subhead look-new:text-base look-new:font-semibold look-new:text-amber look-new:underline-offset-4 look-new:hover:text-ink"
             >
               Change<span className="sr-only hidden look-new:inline"> Listing</span>
             </button>
@@ -116,7 +114,7 @@ export function SponsoredPlacementForm({ cities, categories }: Props) {
                         setSelectedListing(l)
                         setListingResults([])
                       }}
-                      className={`w-full text-left px-4 py-2.5 font-body text-sm text-brand-black hover:bg-pale-lavender/40 transition-colors look-new:min-h-11 look-new:text-base look-new:hover:bg-[#F4F4F7]`}
+                      className="w-full text-left px-4 py-2.5 font-body text-sm text-brand-black hover:bg-pale-lavender/40 transition-colors look-new:min-h-11 look-new:text-base look-new:hover:bg-[#F4F4F7]"
                     >
                       {l.name}
                     </button>
@@ -151,7 +149,7 @@ export function SponsoredPlacementForm({ cities, categories }: Props) {
           name="city_id"
           className={`w-full rounded-lg border border-charcoal/20 px-4 py-2.5 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 bg-white ${NEW_FIELD}`}
         >
-          <option value="">All cities</option>
+          <option value="">All Cities</option>
           {cities.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -179,7 +177,7 @@ export function SponsoredPlacementForm({ cities, categories }: Props) {
           name="category_id"
           className={`w-full rounded-lg border border-charcoal/20 px-4 py-2.5 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 bg-white ${NEW_FIELD}`}
         >
-          <option value="">All categories</option>
+          <option value="">All Categories</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -198,7 +196,7 @@ export function SponsoredPlacementForm({ cities, categories }: Props) {
             *
           </span>
         </legend>
-        <div className={`flex gap-3 look-new:flex-wrap look-new:gap-x-6 look-new:gap-y-1`}>
+        <div className="flex gap-3 look-new:flex-wrap look-new:gap-x-6 look-new:gap-y-1">
           {[1, 2, 3].map((pos) => (
             <label key={pos} className="flex items-center gap-2 cursor-pointer look-new:min-h-11">
               <input
@@ -218,7 +216,7 @@ export function SponsoredPlacementForm({ cities, categories }: Props) {
       </fieldset>
 
       {/* Date range */}
-      <div className={`grid grid-cols-2 gap-4 look-new:grid-cols-1 look-new:sm:grid-cols-2`}>
+      <div className="grid grid-cols-2 gap-4 look-new:grid-cols-1 look-new:sm:grid-cols-2">
         <div>
           <label
             htmlFor="starts_at"
@@ -266,7 +264,7 @@ export function SponsoredPlacementForm({ cities, categories }: Props) {
         </p>
       )}
 
-      <div className={`flex gap-3 pt-2 look-new:flex-wrap`}>
+      <div className="flex gap-3 pt-2 look-new:flex-wrap">
         <button
           type="submit"
           disabled={pending || !selectedListing}

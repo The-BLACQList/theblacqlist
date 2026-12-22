@@ -20,6 +20,7 @@ import { StandingBadge } from '@/components/admin/StandingBadge'
 import { AdminCount, AdminRow } from '@/components/admin/AdminKit'
 import { CHIP_NOTE, DETAIL_TITLE, LINE, NOTE, PANEL, TAG_NEW } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { isFeatureEnabled } from '@/lib/env'
 
 export const metadata: Metadata = { title: 'User' }
 
@@ -117,7 +118,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Page
                 empty="None"
                 plain={ROW_PLAIN}
                 label="User ID"
-                value={<span className="font-mono text-xs break-all">{id}</span>}
+                value={<span className="font-mono text-xs break-all look-new:text-sm">{id}</span>}
               />
               <AdminRow
                 empty="None"
@@ -147,7 +148,9 @@ export default async function AdminUserDetailPage({ params, searchParams }: Page
                       ? status === 'banned'
                         ? 'Banned'
                         : 'Restricted'
-                      : `Lifted (was ${standing.status})`
+                      : isFeatureEnabled('signedInRefresh')
+                        ? `Lifted · Was ${standing.status === 'banned' ? 'Banned' : 'Restricted'}`
+                        : `Lifted (was ${standing.status})`
                   }
                 />
                 <AdminRow
@@ -202,16 +205,19 @@ export default async function AdminUserDetailPage({ params, searchParams }: Page
             {listings.length === 0 ? (
               <p className={LINE}>None.</p>
             ) : (
-              <ul className="divide-y divide-charcoal/8">
+              <ul className="divide-y divide-charcoal/8 look-new:divide-[#E7E6EB]">
                 {listings.map((l) => (
-                  <li key={l.id} className="flex items-center justify-between gap-3 py-2">
+                  <li
+                    key={l.id}
+                    className="flex items-center justify-between gap-3 py-2 look-new:flex-wrap"
+                  >
                     <Link
                       href={`/admin/entities/${l.id}`}
                       className="font-subhead text-sm font-semibold text-brand-black hover:text-amber look-new:inline-flex look-new:min-h-11 look-new:items-center"
                     >
                       {l.name}
                     </Link>
-                    <span className="flex items-center gap-2">
+                    <span className="flex items-center gap-2 look-new:flex-wrap">
                       {l.discover_hold && (
                         <span className={`${CHIP_NOTE} ${TAG_NEW}`}>Out of Discover</span>
                       )}
