@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { CardGrid } from '@/components/ui/card-grid'
 import { Skeleton } from '@/components/ui/skeleton'
 import { EntityCard } from '@/components/entities/EntityCard'
+import { DiscoverCard } from '@/components/entities/DiscoverCard'
 import { JobCard } from '@/components/jobs/JobCard'
 import { toJobCardData } from '@/lib/listings/jobCard'
 import { CardDistanceProvider } from '@/components/entities/CardDistance'
@@ -78,6 +79,23 @@ interface DiscoveryGridProps {
 /** The words-only link the empty states use. Discover refresh underlines it (ticket 434). */
 const plainLinkClass =
   'font-subhead text-sm text-amber hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber rounded-sm'
+
+/** The refresh's cards before they arrive: short, with no grey photo blocks (ticket 436). */
+function LoadingCards() {
+  return (
+    <CardGrid cols={{ base: 1, sm: 2, lg: 3, xl: 4 }} gap="md">
+      {Array.from({ length: 8 }).map((_, i) => (
+        <div key={i} aria-hidden="true" className="rounded-2xl border border-[#E7E6EB] bg-white p-4">
+          <Skeleton className="h-4 w-2/5" />
+          <Skeleton className="mt-2 h-6 w-4/5" />
+          <Skeleton className="mt-2 h-4 w-1/2" />
+          <Skeleton className="mt-3 h-14 w-full" />
+          <Skeleton className="mt-4 h-11 w-28 rounded-full" />
+        </div>
+      ))}
+    </CardGrid>
+  )
+}
 
 function LoadingGrid() {
   return (
@@ -323,7 +341,7 @@ export function DiscoveryGrid({
   refresh = false,
 }: DiscoveryGridProps) {
   const linkClass = refresh ? `${plainLinkClass} underline underline-offset-2` : plainLinkClass
-  if (isLoading) return <LoadingGrid />
+  if (isLoading) return refresh ? <LoadingCards /> : <LoadingGrid />
   if (error) return <ErrorState message={error} />
   // Both unavailable states come before the empty check on purpose: they also
   // arrive with zero entities, and the empty state would read as an answer.
@@ -355,23 +373,33 @@ export function DiscoveryGrid({
 
   const showing = showingCount({ entities, total, currentPage, pageSize })
 
+  const mapHrefFor = (entity: DiscoveryEntity) =>
+    mapViewHref && entity.lat != null && entity.lng != null
+      ? focusHref(mapViewHref, entity.id)
+      : undefined
+  // The first picture in view loads first; a card with none has nothing to load.
+  const firstCover = entities.slice(0, 4).findIndex((e) => e.cover_image_path)
+
   const grid = (
     <CardGrid cols={{ base: 1, sm: 2, lg: 3, xl: 4 }} gap="md">
       {entities.map((entity, i) =>
         entity.entity_type === 'job' ? (
           <JobCard key={entity.id} job={toJobCardData(entity)} refresh={refresh} />
+        ) : refresh ? (
+          <DiscoverCard
+            key={entity.id}
+            entity={entity}
+            isPriority={i === firstCover}
+            showDistance={showDistance}
+            mapHref={mapHrefFor(entity)}
+          />
         ) : (
           <EntityCard
             key={entity.id}
             entity={entity}
             isPriority={i === 0}
             showDistance={showDistance}
-            refresh={refresh}
-            mapHref={
-              mapViewHref && entity.lat != null && entity.lng != null
-                ? focusHref(mapViewHref, entity.id)
-                : undefined
-            }
+            mapHref={mapHrefFor(entity)}
           />
         )
       )}

@@ -207,7 +207,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
 
       {/* Results */}
       <Container className="py-8">
-        <Suspense fallback={<DiscoveryGrid entities={[]} total={0} isLoading />}>
+        <Suspense fallback={<DiscoveryGrid entities={[]} total={0} isLoading refresh={refresh} />}>
           <SearchResults searchParams={searchParams} />
         </Suspense>
       </Container>

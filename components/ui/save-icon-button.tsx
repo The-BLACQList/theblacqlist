@@ -39,6 +39,9 @@ interface SaveIconButtonProps {
   className?: string
   /** Discover refresh (ticket 434): 44px, a black focus ring, no paler hover. */
   refresh?: boolean
+  /** Beside the words instead of over a photo (ticket 436): an ink bookmark,
+   *  filled when saved, with no disc behind it. */
+  plain?: boolean
 }
 
 export function SaveIconButton({
@@ -47,6 +50,7 @@ export function SaveIconButton({
   initialIsSaved = false,
   className,
   refresh = false,
+  plain = false,
 }: SaveIconButtonProps) {
   const [isSaved, setIsSaved] = useState(initialIsSaved)
   const [failed, setFailed] = useState(false)
@@ -168,22 +172,31 @@ export function SaveIconButton({
         data-tour="save-listing"
         aria-label={isSaved ? `Remove ${listingName} from saved` : `Save ${listingName}`}
         aria-pressed={isSaved}
-        className={cn(
-          'absolute top-2 right-2 flex h-10 w-10 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold focus-visible:ring-offset-1',
-          isSaved
-            ? // Solid gold, not gold-at-20%: over an arbitrary cover photo a
-              // translucent tint is invisible. #000 on #c4a065 is 8.5:1.
-              'bg-amber-gold text-brand-black ring-1 ring-white/70 hover:bg-light-gold'
-            : 'bg-black/50 text-white hover:bg-black/70',
-          failed && 'ring-2 ring-red-500',
-          popping && 'blacq-save-pop',
-          refresh && 'size-11 focus-visible:ring-brand-black focus-visible:ring-offset-2',
-          refresh && isSaved && 'hover:bg-amber-gold',
-          className
-        )}
+        className={
+          plain
+            ? cn(
+                'relative flex size-11 shrink-0 items-center justify-center rounded-full text-ink transition-colors hover:bg-ink/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-black',
+                failed && 'ring-2 ring-inset ring-red-500',
+                popping && 'blacq-save-pop',
+                className
+              )
+            : cn(
+                'absolute top-2 right-2 flex h-10 w-10 items-center justify-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold focus-visible:ring-offset-1',
+                isSaved
+                  ? // Solid gold, not gold-at-20%: over an arbitrary cover photo a
+                    // translucent tint is invisible. #000 on #c4a065 is 8.5:1.
+                    'bg-amber-gold text-brand-black ring-1 ring-white/70 hover:bg-light-gold'
+                  : 'bg-black/50 text-white hover:bg-black/70',
+                failed && 'ring-2 ring-red-500',
+                popping && 'blacq-save-pop',
+                refresh && 'size-11 focus-visible:ring-brand-black focus-visible:ring-offset-2',
+                refresh && isSaved && 'hover:bg-amber-gold',
+                className
+              )
+        }
       >
         <Bookmark
-          size={18}
+          size={plain ? 20 : 18}
           fill={isSaved ? 'currentColor' : 'none'}
           aria-hidden="true"
         />

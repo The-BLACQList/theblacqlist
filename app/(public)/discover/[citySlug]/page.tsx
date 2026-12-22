@@ -350,7 +350,7 @@ export default async function CityPage({ params, searchParams }: PageProps) {
               </Container>
             </div>
             <Container className="pt-1 pb-8 md:pt-4">
-              <DiscoveryGrid entities={[]} total={0} isLoading />
+              <DiscoveryGrid entities={[]} total={0} isLoading refresh={refresh} />
             </Container>
           </>
         }

@@ -4,7 +4,7 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { BadgeCheck, ShieldCheck } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { StatusBadge } from '@/components/ui/status-badge'
+import { MapGridCard, MapStripCard } from '@/components/map/MapCoverLogoCard'
 import { isOpenNow } from '@/lib/listings/openStatus'
 import { resolveRemoteImage } from '@/lib/listings/coverImage'
 import { formatMiles } from '@/lib/map/distance'
@@ -26,8 +26,10 @@ interface Props {
   distance: number | null
   onSelect: (listing: MapListing) => void
   onHover: (id: string | null) => void
-  /** Discover refresh (ticket 434): the picked card is ringed in Ink, not gold. */
+  /** Discover refresh (ticket 436): Discover's card in the grid, the logo in the strip. */
   refresh?: boolean
+  /** The signed-in visitor saved this one. Only the refreshed grid card shows it. */
+  saved?: boolean
 }
 
 // The strip's card, and its shape on a short screen (ticket 285): a row, so the
@@ -57,7 +59,13 @@ function TierMark({ tier }: { tier: MapListing['trustTier'] }) {
  * One business as a photo card. The whole card selects its pin; the page link
  * appears once the card is selected so a keyboard user always has a way in.
  */
-export function MapListingCard({
+export function MapListingCard({ refresh = false, saved = false, ...props }: Props) {
+  if (!refresh) return <PhotoCard {...props} />
+  const { variant, ...card } = props
+  return variant === 'grid' ? <MapGridCard {...card} saved={saved} /> : <MapStripCard {...card} />
+}
+
+function PhotoCard({
   listing,
   selected,
   hovered,
@@ -65,8 +73,7 @@ export function MapListingCard({
   distance,
   onSelect,
   onHover,
-  refresh = false,
-}: Props) {
+}: Omit<Props, 'refresh' | 'saved'>) {
   const photo = resolveRemoteImage(listingPhoto(listing))
   const open = listing.hours ? isOpenNow(listing.hours) : null
   const hasRating = listing.avgRating !== null && listing.reviewCount > 0
@@ -78,9 +85,7 @@ export function MapListingCard({
         'rounded-[18px] bg-white p-1.5 transition-shadow duration-150',
         variant === 'strip' ? STRIP_CARD : 'w-full',
         selected
-          ? refresh
-            ? 'ring-[3px] ring-inset ring-ink shadow-md'
-            : 'ring-2 ring-gold shadow-md'
+          ? 'ring-2 ring-gold shadow-md'
           : hovered
             ? 'ring-2 ring-ink'
             : 'ring-1 ring-hairline'
@@ -132,18 +137,11 @@ export function MapListingCard({
               .join(' · ')}
           </span>
           <span className="mt-1 flex items-center gap-1.5 text-[12.5px] font-semibold text-amber">
-            {refresh ? (
-              <StatusBadge tier={listing.trustTier} quiet />
-            ) : (
-              <>
-                <TierMark tier={listing.trustTier} />
-                {TIER_LABEL[listing.trustTier]}
-              </>
-            )}
+            <TierMark tier={listing.trustTier} />
+            {TIER_LABEL[listing.trustTier]}
             {hasRating && (
               <span className="font-normal text-charcoal">
-                {refresh && listing.trustTier === 'unclaimed' ? '' : '· '}
-                {listing.avgRating!.toFixed(1)} stars, {listing.reviewCount} reviews
+                · {listing.avgRating!.toFixed(1)} stars, {listing.reviewCount} reviews
               </span>
             )}
           </span>

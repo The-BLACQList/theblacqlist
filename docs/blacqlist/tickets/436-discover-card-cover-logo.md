@@ -1,6 +1,6 @@
 # Ticket 436: The New Card: Cover on Top, Logo by the Name
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Not started
+**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
 **Depends on:** 435.
 **Branch:** main.
 **Gates:** none. No migration.
@@ -46,3 +46,14 @@ From the plan: 4–9, 10, 13–18.
 - Creative has seen the phone map strip, which they have not checked yet.
 - A walk at 320, 390 and 1280 shows no sideways scroll, nothing under 12px and targets of 44px or more.
 - Card, Discover, See on Map, map and card-distance tests pass.
+
+## As Built (2026-12-22)
+
+- **One shell, two callers:** `components/entities/CoverLogoCard.tsx` draws the four states. `DiscoverCard` fills it on Discover and Search; `MapGridCard` and `MapStripCard` (`components/map/MapCoverLogoCard.tsx`) fill it on the map. `EntityCard` did not change, so home, Related, Cue's guides, `/events` and the city category pages keep it.
+- **Desktop grid:** a cover card takes two rows, and rows fit their content. Equal rows were tried and dropped: one long card made every short card tall and empty.
+- **Cover height:** the cover takes the spare height beside two short cards, up to a square. 188px on phones, 130px on cards 300px wide or less.
+- **The strip on the phone map:** logo, category, name, then hours or place. "View Page" appears on the picked card only.
+- **Map list:** one column, because two columns were too narrow for a logo beside a name.
+- **Save on the map (new):** the refreshed map cards have a Save button, as Discover's do. The map feed is one cached file for everyone, so `GET /api/saves/ids` returns the signed-in visitor's saved ids (private, never cached; signed out gives an empty list). `lib/saves/useMapSaves.ts` keeps the marks in step and finishes a Save that sign-in interrupted.
+- **Covers in the map feed:** with the flag on, every stored cover is sent. `pinImage()` now checks the level, so no pin on the map changed.
+- **Cover text (C3):** no description is stored for covers, so the alt is empty.
