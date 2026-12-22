@@ -61,7 +61,7 @@ A ★ in the Today column means we already do it, in our own way.
 | 10 | Passport | None | Nothing (288 dropped stamps) | **Forsake** (no gamification) |
 | 11 | Business Growth OS | Partial | Business Home: Needs You, 30-day snapshot, Finish Your Page, share card, Owner Cue | **Extend**: the top owner bet |
 | 12 | Opportunity Exchange | Partial | Jobs (off at launch), Events (Growth), sponsor inquiry | **Forsake** the B2B parts. Jobs stays off (founder, 2026-11-27) |
-| 13 | Business Matchmaker | Partial | Open to Partnerships switch and filter, business levels, stockists (213, `staging/shop`) | **Forsake** as written. B2B matching stays with The Collective phase 2 (`platform-scope.md`) |
+| 13 | Business Matchmaker | Partial | Open to Partnerships switch and filter, business levels, stockists (213, `staging/shop`) | **Forsake** as written. Partner picks and intros, with no ordering, are now planned in [`grow-your-network-plan.md`](grow-your-network-plan.md) (founder, 2026-12-22) |
 | 14 | Demand Intelligence | Partial | Zero-result search log and search analytics, admin only | **Later**: category level, banded, held when the numbers are small (D3) |
 | 15 | Replenishment Center | Partial | 219: Shop This List Again, Reorder a Saved List, "Weekly · day" label | **Extend**: opt-in reorder reminder tied to the list's repeat label |
 | 16 | Circles | None | Nothing | **Forsake** (no follower graph or social) |
