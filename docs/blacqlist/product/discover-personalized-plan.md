@@ -1,6 +1,6 @@
 # The BLACQList: Personalized Discover
 
-**Status:** 441–446 built and in review together, 447 planned. Written 2026-12-22.
+**Status:** 441–446 merged 2026-12-22, switch off in production; 447 planned. Written 2026-12-22.
 **Source:** `main` at 3a5d1581, read-only, plus counts from the live site on 2026-12-22.
 **Goal:** Open Discover on places that fit the person: their city, their interests and what they saved. The full list stays below, in the same order for everyone.
 **Flag:** `FEATURE_DISCOVER_FOR_YOU` (`discoverForYou` in `lib/env.ts`), added by 441. Default rule: on in Preview, off in Production until the founder says yes. It does nothing unless `FEATURE_DISCOVER_REFRESH` is also on, because it uses that card and top row.
