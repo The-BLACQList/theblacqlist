@@ -1,6 +1,6 @@
 # Ticket 440: The Listing Map and the Example Logo Pin
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #688 `c2c0a33e` 2026-12-22 (flag off in prod)
 **Depends on:** 439.
 **Branch:** main.
 **Gates:** none. No migration.

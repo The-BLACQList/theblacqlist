@@ -1,6 +1,6 @@
 # Ticket 439: Map Marks, Legend and Labels
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #687 `3ddef619` 2026-12-22 (flag off in prod)
 **Depends on:** 434.
 **Branch:** main.
 **Gates:** none. No migration.
