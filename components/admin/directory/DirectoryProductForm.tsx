@@ -84,7 +84,8 @@ export function DirectoryProductForm({
     const high = dollarsToCents(v.price_high || v.price_low)
     const local: Record<string, string> = {}
     if (!Number.isFinite(low)) local.price_low_cents = 'Enter a price like 4.99.'
-    if (!Number.isFinite(high)) local.price_high_cents = 'Enter a price like 6.99.'
+    // Empty is fine: one price. Only a price that was typed can be wrong.
+    if (v.price_high && !Number.isFinite(high)) local.price_high_cents = 'Enter a price like 6.99.'
     if (Object.keys(local).length) {
       setErrors(local)
       setError('Please fix the errors below.')

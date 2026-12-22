@@ -129,7 +129,7 @@ function Card({ card, on }: { card: ReviewCard; on: boolean }) {
                   href={`/marketplace/products/${p.slug}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`text-amber hover:text-light-gold ${MK_LINK_SM}`}
+                  className={`text-amber hover:text-light-gold look-new:gap-1 ${MK_LINK_SM}`}
                 >
                   View in Shop <span className="sr-only hidden look-new:inline">, {p.name} </span>→
                 </Link>

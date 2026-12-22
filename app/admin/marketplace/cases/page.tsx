@@ -293,7 +293,7 @@ export default async function AdminShopCasesPage({
                 )}
               </div>
               <div
-                className={`rounded-lg border border-hairline p-3 look-new:border-transparent ${MK_INSET}`}
+                className={`rounded-lg border border-hairline p-3 look-new:border-0 ${MK_INSET}`}
               >
                 <h4 className={SIDE}>The Shop</h4>
                 <p className={QUOTE}>

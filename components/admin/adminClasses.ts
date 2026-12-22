@@ -22,7 +22,7 @@ export const CELL = {
 
 /** The tag's new look on its own, for chips whose look today is not TAG's. */
 export const TAG_NEW =
-  'look-new:inline-flex look-new:min-h-[26px] look-new:items-center look-new:border-transparent look-new:bg-[#ECEBEF] look-new:px-2.5 look-new:text-[13px] look-new:font-medium look-new:text-ink'
+  'look-new:inline-flex look-new:rounded-full look-new:min-h-[26px] look-new:items-center look-new:border-transparent look-new:bg-[#ECEBEF] look-new:px-2.5 look-new:text-[13px] look-new:font-medium look-new:text-ink'
 
 /** A fact beside the status: a tag, never a pill (rule 36, kit/Tag). */
 export const TAG =

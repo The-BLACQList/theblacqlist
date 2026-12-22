@@ -50,7 +50,7 @@ export function OrderSearch({
       {clearHref && q && (
         <Link
           href={clearHref}
-          className={`self-center font-subhead text-sm text-charcoal hover:underline ${MK_LINK}`}
+          className={`self-center font-subhead text-sm text-charcoal hover:underline ${MK_LINK} look-new:self-end`}
         >
           Clear
         </Link>
