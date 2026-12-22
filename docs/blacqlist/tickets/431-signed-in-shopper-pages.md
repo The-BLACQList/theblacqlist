@@ -1,6 +1,6 @@
 # Ticket 431: Signed-In Refresh, Shopper Pages
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Not started
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #690 `5e26ef46` 2026-12-22 to staging/shop
 **Depends on:** the main → staging/shop sync PR, 419.
 **Branch:** staging/shop.
 **Gates:** none. No migration.
@@ -28,3 +28,21 @@ From the plan's numbered rules: 10–14, 24, 39.
 - With the flag on, every touched page matches board v3 at 320, 390 and 1440, in Filled, Thin and Empty, with no sideways scroll, nothing under 12px and targets of 44px or more.
 - The test-bound wording and the source-reading unit tests in the plan still pass.
 - A walk kit `qa/walk-431-…` covers phone and desktop.
+
+## As Built (2026-12-22)
+
+Built with 430 on `feat/430-signed-in-shop`, behind `FEATURE_SIGNED_IN_REFRESH`.
+
+- **My Orders:** `MyOrdersView` in `components/signed-in/member/ShopperViews.tsx`. One row per order: seller, status tag, reference, date and total. The page's Primary is Visit the Shop.
+- **Saved Lists:** today's `SavedLists.tsx`, with `PageHeader`, `EmptyState`, `Notice` and `Switch` from the kit. The Primary is Write a New List. Repeated buttons name their list for screen readers.
+- **Saved Items:** `SavedItemsView`. Rows instead of the card grid.
+- **Photos:** a row shows the seller's own photo or no photo at all, never a stand-in.
+- **Save button on Shop items:** the saved state is Near-Black in the new look.
+
+### Tests
+
+`tests/signed-in-shopper-431.test.ts`.
+
+### Walk
+
+One kit covers both tickets: `qa/walk-430-2026-12-22`. Results are in [430](430-signed-in-seller-pages.md).
