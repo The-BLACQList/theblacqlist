@@ -3,9 +3,18 @@ import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 import { AdminEmpty, AdminTable } from '@/components/admin/AdminKit'
 import { CELL, NOTE, PANEL, SECTION, STAT } from '@/components/admin/adminClasses'
+import { AnalyticsNew } from '@/components/admin/refresh/AnalyticsNew'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { StatusPill, type StatusKind } from '@/components/signed-in/kit/StatusPill'
+import {
+  countByCity,
+  countEmptySearches,
+  countPlacesListed,
+  getEmptySearches,
+  readCityRows,
+} from '@/lib/admin/analyticsCounts'
 import { requireAdmin } from '@/lib/admin/guard'
+import { isFeatureEnabled } from '@/lib/env'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/server'
 
@@ -160,7 +169,7 @@ export default async function AdminAnalyticsPage() {
     topQueriesResult,
     jobLogResult,
     recentListingsResult,
-    cityListingsResult,
+    cityRows,
   ] = await Promise.all([
     supabase.from('profiles').select('id', { count: 'exact', head: true }),
 
@@ -208,12 +217,8 @@ export default async function AdminAnalyticsPage() {
       .gte('published_at', since90d)
       .not('published_at', 'is', null),
 
-    // City leaderboard — top 10 cities by published listing count
-    service
-      .from('listings')
-      .select('cities(name, slug), id')
-      .eq('status', 'published')
-      .is('deleted_at', null),
+    // City leaderboard: every published listing, not the first 1,000 (ticket 427)
+    readCityRows(service),
   ])
 
   const totalUsers = totalUsersResult.count ?? 0
@@ -260,20 +265,38 @@ export default async function AdminAnalyticsPage() {
   const listingGrowthBuckets = buildPublishedWeeklyBuckets(recentListings, 13)
   const maxListingCount = Math.max(...listingGrowthBuckets.map((b) => b.count), 1)
 
-  // City leaderboard — aggregate client-side
-  type CityRef = { name: string; slug: string } | null
-  const cityCountMap: Record<string, { name: string; slug: string; count: number }> = {}
-  for (const row of (cityListingsResult.data ?? []) as { id: string; cities: CityRef }[]) {
-    const city = row.cities
-    if (!city) continue
-    const key = city.slug
-    if (!cityCountMap[key]) cityCountMap[key] = { name: city.name, slug: city.slug, count: 0 }
-    cityCountMap[key]!.count++
+  const cityCounts = countByCity(cityRows)
+  const totalListings = cityCounts.reduce((s, c) => s + c.count, 0)
+  const cityLeaderboard = cityCounts.slice(0, 10)
+
+  if (isFeatureEnabled('signedInRefresh')) {
+    const since30d = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString()
+    const [places, emptySearches7d, topEmpty] = await Promise.all([
+      countPlacesListed(),
+      countEmptySearches(since7d),
+      getEmptySearches(since30d),
+    ])
+    return (
+      <AnalyticsNew
+        data={{
+          members: totalUsers,
+          places,
+          emptySearches7d,
+          topEmpty,
+          topPages: topListings.slice(0, 5).map((l) => ({
+            id: l.listing_id,
+            name: l.listing_name,
+            city: l.city_name,
+            views: l.total_views,
+          })),
+          topCities: cityCounts.slice(0, 5),
+          memberWeeks: weeklyBuckets,
+          placeWeeks: listingGrowthBuckets,
+          runs: jobLog,
+        }}
+      />
+    )
   }
-  const totalListings = Object.values(cityCountMap).reduce((s, c) => s + c.count, 0)
-  const cityLeaderboard = Object.values(cityCountMap)
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 10)
 
   return (
     <div className="space-y-8">
