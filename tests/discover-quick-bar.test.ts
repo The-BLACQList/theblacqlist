@@ -243,7 +243,7 @@ describe('call sites', () => {
       const src = read(file)
       expect(src, file).toContain('<QuickBar')
       // `exact` holds the real bar's height on the index page, only with For You on (ticket 443).
-      expect(src, file).toMatch(/<QuickBarSkeleton tab=\{tab\} refresh=\{refresh\}( exact=\{forYou\})? \/>/)
+      expect(src, file).toMatch(/<QuickBarSkeleton tab=\{tab\} refresh=\{refresh\}( exact=\{forYou\} categories=\{categories\})? \/>/)
       expect(src, file).toContain('controls={<SortMenu refresh={refresh} />}')
       expect(src, file).toContain('hideKeys={shown.keys}')
       expect(src, file).toContain('hideAttrs={shown.attrs}')

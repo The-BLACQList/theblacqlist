@@ -9,7 +9,7 @@ import { buildEntityUrl } from '@/lib/listings/url'
 import { entityLogo } from '@/lib/listings/logo'
 import { homeCityFor } from '@/lib/account/homePlace'
 import { isFeatureEnabled } from '@/lib/env'
-import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
+import { ALL_INTERESTS, INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
 import { homeCityFirst, recommendCategoryIds, type CategoryRow } from '@/lib/account/recommend'
 import { placeLine } from '@/components/signed-in/member/ActivityView'
 import { RecommendedView } from '@/components/signed-in/member/RecommendedView'
@@ -41,7 +41,7 @@ export default async function RecommendedPage() {
   // Behind accountHome since 379. Flag off, it is saved categories only.
   const useAccountHome = isFeatureEnabled('accountHome')
   const interests = useAccountHome
-    ? readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], 10).map((i) => i.slug)
+    ? readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], ALL_INTERESTS.length).map((i) => i.slug)
     : []
   let homeCityId: string | null = null
   let categoryIds = savedCategoryIds

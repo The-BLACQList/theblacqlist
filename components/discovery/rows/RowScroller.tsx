@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 
+import { slideBy, useScrollEnds } from '@/components/discovery/useScrollEnds'
 import { cn } from '@/lib/utils'
 
 const arrow =
@@ -23,33 +24,14 @@ interface RowScrollerProps {
  */
 export function RowScroller({ heading, columns, children }: RowScrollerProps) {
   const list = useRef<HTMLUListElement>(null)
-  const [can, setCan] = useState({ back: false, next: false })
-
-  useEffect(() => {
-    const el = list.current
-    if (!el) return
-    const measure = () => {
-      const back = el.scrollLeft > 4
-      const next = el.scrollLeft + el.clientWidth < el.scrollWidth - 4
-      setCan((was) => (was.back === back && was.next === next ? was : { back, next }))
-    }
-    measure()
-    const sizes = new ResizeObserver(measure)
-    sizes.observe(el)
-    el.addEventListener('scroll', measure, { passive: true })
-    return () => {
-      sizes.disconnect()
-      el.removeEventListener('scroll', measure)
-    }
-  }, [])
+  const can = useScrollEnds(list)
 
   const move = (direction: 1 | -1) => {
     const el = list.current
     const card = el?.firstElementChild as HTMLElement | null
     if (!el || !card) return
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const step = Math.max(1, Math.floor(el.clientWidth / card.offsetWidth)) * card.offsetWidth
-    el.scrollBy({ left: direction * step, behavior: reduce ? 'auto' : 'smooth' })
+    slideBy(el, direction * step)
   }
 
   return (

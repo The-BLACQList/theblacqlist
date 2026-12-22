@@ -28,10 +28,10 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
 
-import { TuneChips, interestSummary } from '@/components/account/forYou/TuneChips'
+import { TuneChips } from '@/components/account/forYou/TuneChips'
 import { TUNE_UNTIL } from '@/lib/account/picks'
 import { setInterestsAction } from '@/lib/actions/account/setInterests'
-import { ONBOARDING_INTERESTS, toggleInterest } from '@/lib/onboarding/interests'
+import { interestSummary, ONBOARDING_INTERESTS, toggleInterest } from '@/lib/onboarding/interests'
 
 describe('setInterestsAction', () => {
   beforeEach(() => {
@@ -134,7 +134,7 @@ describe('on the page', () => {
     const home = readFileSync(path.resolve(__dirname, '..', 'components/account/forYou/ForYouHome.tsx'), 'utf8')
     expect(forYouReturn).toContain('<ForYouHome')
     expect(home).toMatch(
-      /<PicksIsland[^\n]*\n\s*<\/Suspense>\n\s*<\/div>\n\s*<div id="tune-picks"[^>]*>\s*<TuneChips initial=\{interests\} \/>/
+      /<PicksIsland[^\n]*\n\s*<\/Suspense>\n\s*<\/div>\n\s*<div id="tune-picks"[^>]*>\s*<TuneChips initial=\{interests\} choices=\{interestChoices\(discoverForYouOn\(\)\)\} \/>/
     )
     expect(home).not.toMatch(/interests\.length < TUNE_UNTIL/)
     expect(src).not.toMatch(/memberHome\) \{[\s\S]*<TuneChips/)

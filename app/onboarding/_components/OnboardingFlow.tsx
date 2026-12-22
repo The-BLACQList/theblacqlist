@@ -9,7 +9,7 @@ import { CityCombobox } from '@/components/onboarding/CityCombobox'
 import { setOnboardingRoleAction } from '@/lib/actions/account/setOnboardingRole'
 import type { PlaceSuggestion } from '@/lib/geo/placeQueries'
 import type { OnboardingRole } from '@/lib/auth/onboardingRole'
-import { ONBOARDING_INTERESTS } from '@/lib/onboarding/interests'
+import { ONBOARDING_INTERESTS, type Interest } from '@/lib/onboarding/interests'
 import { safeNextOrNull } from '@/lib/services/auth/safeNext'
 import { cn } from '@/lib/utils'
 
@@ -42,9 +42,15 @@ interface OnboardingFlowProps {
    * email.
    */
   savedNext?: string | null
+  /** Ticket 444: the interests offered. The first ten unless the page says more. */
+  choices?: readonly Interest[]
 }
 
-export function OnboardingFlow({ savedRole, savedNext }: OnboardingFlowProps) {
+export function OnboardingFlow({
+  savedRole,
+  savedNext,
+  choices = ONBOARDING_INTERESTS,
+}: OnboardingFlowProps) {
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -264,7 +270,7 @@ export function OnboardingFlow({ savedRole, savedNext }: OnboardingFlowProps) {
               </p>
 
               <div className="flex flex-wrap gap-2 mb-6">
-                {ONBOARDING_INTERESTS.map(({ slug, label }) => {
+                {choices.map(({ slug, label }) => {
                   const active = selectedCategories.includes(slug)
                   return (
                     <button
