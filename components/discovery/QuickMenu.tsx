@@ -25,6 +25,8 @@ interface QuickMenuProps {
   count?: number
   /** Plain-text style instead of a pill (the Sort button on the results line). */
   plain?: boolean
+  /** Said before the label by a screen reader, not shown. */
+  spokenPrefix?: string
   /** The accessible name of the panel. */
   panelLabel: string
   /** Gets `close` so a pick that should close the menu can. */
@@ -42,7 +44,7 @@ interface QuickMenuProps {
  * (focus goes back to the button) and when the page scrolls or resizes, since
  * a fixed panel would otherwise float away from its button.
  */
-export function QuickMenu({ label, count = 0, plain = false, panelLabel, children, className }: QuickMenuProps) {
+export function QuickMenu({ label, count = 0, plain = false, spokenPrefix, panelLabel, children, className }: QuickMenuProps) {
   const panelId = useId()
   const buttonRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
@@ -102,6 +104,7 @@ export function QuickMenu({ label, count = 0, plain = false, panelLabel, childre
           className
         )}
       >
+        {spokenPrefix && <span className="sr-only">{spokenPrefix}</span>}
         {label}
         {!plain && count > 0 && <span className="tabular-nums">({count})</span>}
         <ChevronDown

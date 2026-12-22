@@ -1590,6 +1590,54 @@ body:has([data-map-side]) .stack-over-assistant {
   }
 }
 
+/* Discover refresh (ticket 437): Ask Cue is the only thing that floats over
+   Discover and the map. On a phone it is the round mark (its name stays "Ask
+   Cue"); on the map it takes the left corner above the card sheet, clear of the
+   credit. The report pill steps out: the site menu holds Report a Problem
+   (components/nav/ReportMenuItem.tsx). Focus never lands under the button. */
+body:has([data-discover='new']) .report-pill {
+  display: none;
+}
+@media (width < 48rem) {
+  body:has([data-discover='new']) [data-assistant='on'] {
+    width: 3rem;
+    height: 3rem;
+    padding-inline: 6px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  body:has([data-discover='new']) [data-assistant='on'] > span {
+    flex: none;
+  }
+  html:has([data-discover='new']) {
+    scroll-padding-bottom: 5rem;
+  }
+}
+@media (width < 64rem) {
+  body:has([data-discover='new'] [data-map-sheet]) [data-assistant='on'] {
+    right: auto;
+    left: 1rem;
+    width: 3rem;
+    height: 3rem;
+    padding-inline: 6px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  body:has([data-discover='new'] [data-map-sheet]) [data-assistant='on'] > span {
+    flex: none;
+  }
+}
+/* On the wide map the button lines up with the zoom buttons, both clear of the
+   credit line under them. */
+@media (width >= 64rem) {
+  body:has([data-discover='new'] [data-tour='map']) [data-assistant='on'] {
+    bottom: 3rem;
+  }
+  [data-discover='new'] [data-tour='map'] [aria-label='Map controls'] {
+    bottom: 3rem;
+  }
+}
+
 /* The owner Cue (ticket 203) takes the dashboard's bottom-right corner, like the
    visitor Cue. With the Tester Tour showing, the tour keeps the corner and the
    Ask Cue button sits just above it: TourRail writes its height plus a gap to

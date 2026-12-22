@@ -51,6 +51,7 @@ import { cueMapPicks } from '@/lib/map/cuePicks'
 import { listHref } from '@/lib/listings/viewHref'
 import { offMapCount } from '@/lib/map/offMap'
 import { CUE_PICKS_KEY } from '@/lib/listings/cuePicksParam'
+import { cn } from '@/lib/utils'
 import { ViewPill } from '@/components/discovery/ViewPill'
 import { cameBack, cameraAddress, readCamera, saveCamera } from '@/lib/map/cameraMemory'
 
@@ -787,7 +788,11 @@ function MapExplorer({ refresh }: { refresh: boolean }) {
         {message && (
           <p
             role="status"
-            className="absolute right-4 top-4 z-30 max-w-[280px] rounded-xl bg-ground px-3.5 py-2.5 text-xs text-white shadow-lg max-lg:top-auto max-lg:bottom-[calc(var(--map-sheet-h,22rem)+0.75rem)] max-lg:left-4"
+            className={cn(
+              'absolute right-4 top-4 z-30 max-w-[280px] rounded-xl bg-ground px-3.5 py-2.5 text-xs text-white shadow-lg max-lg:top-auto max-lg:bottom-[calc(var(--map-sheet-h,22rem)+0.75rem)]',
+              // Beside the round Ask Cue, which has that corner (ticket 437).
+              refresh ? 'max-lg:left-20' : 'max-lg:left-4'
+            )}
           >
             {message}
           </p>
@@ -796,7 +801,8 @@ function MapExplorer({ refresh }: { refresh: boolean }) {
         <p role="status" className="sr-only">
           {cueSaid}
         </p>
-        <ViewPill href={listHref(address)} to="list" refresh={refresh} />
+        {/* With the refresh the switch is in the top row at every width (ticket 437). */}
+        {!refresh && <ViewPill href={listHref(address)} to="list" refresh={refresh} />}
       </div>
       </div>
     </div>

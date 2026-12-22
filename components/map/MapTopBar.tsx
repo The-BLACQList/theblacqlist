@@ -7,6 +7,7 @@ import { discoverTitle } from '@/components/discovery/DiscoverBanner'
 import { DiscoverTabs } from '@/components/discovery/DiscoverTabs'
 import { QuickBar, QuickBarSkeleton } from '@/components/discovery/QuickBar'
 import { SearchRow } from '@/components/discovery/SearchRow'
+import { TopRowFilters } from '@/components/discovery/TopRowFilters'
 import type { TreeCategory } from '@/lib/categories/tree'
 import type { DiscoverSearchParams } from '@/lib/listings/discover-params'
 import type { FacetCounts, FacetGroupData } from '@/lib/listings/facets'
@@ -70,6 +71,9 @@ interface MapTopBarProps {
  * - Phones keep the same white band without the category rows
  *   (founder 2026-12-10); categories stay in All Filters.
  * - A map opened from /search mirrors /search: the search row alone.
+ * - With the Discover refresh (ticket 437, the founder's One Compact Row) the
+ *   band is the top row alone: search, Filters, the tabs from `lg`, the
+ *   switch. On phones the tabs sit at the top of Filters, with categories.
  * - The site tour lights the map under this band (`data-map-phonebar`,
  *   components/site-tour/SiteTour.tsx).
  */
@@ -89,6 +93,11 @@ export function MapTopBar({
   const tab = parseDiscoverTab(params.tab)
   const type = params.type ?? null
 
+  // The tabs move the address without a page load, here as in the sheet.
+  const tabs = (className: string) => (
+    <DiscoverTabs active={tab} basePath="/map" params={params} className={className} refresh />
+  )
+
   const search = (
     <div className="relative min-w-0 map-tiny:sm:flex-1">
       <SearchRow
@@ -102,7 +111,19 @@ export function MapTopBar({
         onValueChange={onType}
         onSubmit={onSearch}
         refresh={refresh}
-      />
+        filters={
+          refresh && !fromSearch ? (
+            <TopRowFilters
+              tab={tab}
+              data={facets}
+              hideCityFilter
+              lead={tabs('mb-4 lg:hidden')}
+            />
+          ) : undefined
+        }
+      >
+        {refresh && !fromSearch && tabs('hidden border-b-0 px-2 lg:block')}
+      </SearchRow>
       <div aria-live="polite" className="absolute inset-x-0 top-full z-30 mt-1 max-w-2xl">
         {placeHit ? (
           <button
@@ -144,6 +165,34 @@ export function MapTopBar({
         }),
       })
     : null
+
+  if (refresh) {
+    return (
+      <div
+        data-map-phonebar=""
+        className="relative z-10 shrink-0 border-b border-charcoal/10 bg-white"
+      >
+        <Container className="py-2 md:py-2.5">
+          <h1 className="sr-only">{discoverTitle(tabEntityType(tab) ?? type)}</h1>
+          {search}
+        </Container>
+        {facets && (
+          // What is on, one tap from off. Phones have the number on Filters
+          // and keep the height for the map.
+          <Container className="empty:hidden max-lg:hidden">
+            <ActiveFilterChips
+              className="pb-2.5"
+              hideCityFilter
+              refresh
+              groups={facets.groups}
+              categories={facets.categories}
+              cities={facets.cities}
+            />
+          </Container>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div

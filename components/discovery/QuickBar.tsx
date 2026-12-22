@@ -131,9 +131,12 @@ export function QuickBar({ tab, total, categoriesFrom, ...filters }: QuickBarPro
     <div className="flex flex-col gap-1.5 pt-1.5 pb-2 md:gap-2 md:pt-2 md:pb-3">
       <div role="group" aria-label="Quick filters" className={swipeRow}>
         {/* Pinned: stays at the left edge while the row scrolls under it. */}
+        {/* With the refresh it is the Filters button in the top row (ticket 437). */}
+        {!filters.refresh && (
         <div className="sticky left-0 z-10 -my-0.5 shrink-0 bg-white py-0.5 pr-1 before:absolute before:inset-y-0 before:right-full before:w-4 before:bg-white md:before:w-6 lg:before:w-8">
           <AllFiltersSheet tab={tab} total={total} {...filters} />
         </div>
+        )}
 
         {tab === 'businesses' && (
           <button
@@ -328,7 +331,7 @@ export function QuickBarSkeleton({
   return (
     <div className="flex flex-col gap-1.5 pt-1.5 pb-2 md:gap-2 md:pt-2 md:pb-3" aria-hidden="true">
       <div className="flex gap-2 overflow-hidden">
-        <div className={`${pill} w-36`} />
+        {!refresh && <div className={`${pill} w-36`} />}
         {tab === 'businesses' && <div className={`${pill} w-40`} />}
         {tab === 'businesses' && <div className={`${pill} w-52`} />}
         <div className={`${pill} w-28`} />
