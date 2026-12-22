@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Section } from '@/components/layout/section'
 import { PageHeader } from '@/components/layout/page-header'
+import { discoverForYouOn } from '@/lib/discover/flag'
 
 export const metadata: Metadata = {
   title: 'How Ranking Works',
@@ -54,8 +55,13 @@ export const revalidate = false
  * Since 2026-10-05 Featured is awarded weekly by award_weekly_featured
  * (ticket 123); the section says how, and section 6 says it is not for sale.
  * [Decision — founder, 2026-09-24] relevance first on a keyword search.
+ *
+ * 2026-12-22 (ticket 443): with Personalized Discover on, section 6 says how
+ * the rows above All Businesses are chosen. The list itself is unchanged.
  */
 export default function HowRankingWorksPage() {
+  // Read when the site is built, so turning the switch on needs a new deploy to show here.
+  const forYou = discoverForYouOn()
   return (
     <>
       <Section variant="pale-lavender">
@@ -238,6 +244,14 @@ export default function HowRankingWorksPage() {
                 reviews, visits, and owner replies are things people do. There is no plan that adds
                 to them.
               </li>
+              {forYou && (
+                <li>
+                  <span className="font-semibold">
+                    Rows above All Businesses are chosen from your city, interests and saves.
+                  </span>{' '}
+                  Nobody can pay to be in them.
+                </li>
+              )}
             </ul>
           </section>
 
@@ -270,7 +284,9 @@ export default function HowRankingWorksPage() {
               </Link>
               .
             </p>
-            <p className="text-sm text-charcoal-soft">Last updated 25 September 2026.</p>
+            <p className="text-sm text-charcoal-soft">
+              {forYou ? 'Last updated 22 December 2026.' : 'Last updated 25 September 2026.'}
+            </p>
           </section>
         </div>
       </Section>
