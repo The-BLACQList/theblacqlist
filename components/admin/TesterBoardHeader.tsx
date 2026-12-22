@@ -41,11 +41,6 @@ export function TesterBoardHeader({ taken, cap }: { taken: number; cap: number }
             </span>
           </>
         }
-        plain={{
-          wrap: 'flex flex-wrap items-end justify-between gap-4',
-          title: 'font-headline text-2xl text-ink',
-          sub: 'mt-0.5 font-body text-sm text-ink',
-        }}
         actions={
           <div className="flex flex-wrap gap-2">
             <button

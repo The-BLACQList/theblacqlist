@@ -7,7 +7,7 @@ import {
 } from '@/lib/actions/admin/testerLinks'
 import { TESTER_CAP } from '@/lib/tester/cap'
 import { NEW_APPROVE, NEW_BOX, NEW_DANGER, NEW_ERROR, NEW_FIELD, NEW_LABEL, NEW_SECONDARY, NEW_WORDS } from '@/components/admin/refresh/buttons'
-import { NEW_HINT, NEW_NO_EXAMPLE, NEW_TICK, OptionalMark, Words } from '@/components/admin/refresh/form'
+import { NEW_HINT, NEW_NO_EXAMPLE, NEW_TICK, OptionalMark } from '@/components/admin/refresh/form'
 
 const LABEL_CLASS = `block font-subhead text-sm font-semibold text-brand-black ${NEW_LABEL}`
 const HINT_CLASS = `font-body text-xs text-charcoal-soft mt-0.5 ${NEW_HINT}`
@@ -67,9 +67,9 @@ export function MintTesterLinkForm() {
                 ) : value === 'owner' ? (
                   'Listing Owner'
                 ) : (
-                  <Words today={`Shared (up to ${TESTER_CAP} people)`}>
+                  <>
                     Shared · Up to {TESTER_CAP} People
-                  </Words>
+                  </>
                 )}
               </label>
             ))}
@@ -103,16 +103,14 @@ export function MintTesterLinkForm() {
           <div>
             <label htmlFor="link-listing" className={LABEL_CLASS}>
               Listing ID or Slug
-              <OptionalMark today="(Optional)" />
+              <OptionalMark />
             </label>
             <p className={HINT_CLASS}>
               Leave blank if they don&rsquo;t have a page yet. With a listing, the link signs in as
               its owner. Without one, they start on the choices to claim or create their page, and
               their free month goes on it once it&rsquo;s live.
-              <span className="hidden look-new:inline">
                 {' '}
                 Example: harlem-coffee-co, or the listing ID.
-              </span>
             </p>
             <input
               id="link-listing"
@@ -128,7 +126,7 @@ export function MintTesterLinkForm() {
           <div>
             <label htmlFor="link-email" className={LABEL_CLASS}>
               {kind === 'supporter' ? 'Supporter Email' : 'Owner Email'}
-              <OptionalMark today="(Optional)" />
+              <OptionalMark />
             </label>
             <p className={HINT_CLASS}>
               {kind === 'owner' ? 'Only for an owner with no page yet. ' : ''}

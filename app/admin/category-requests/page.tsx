@@ -218,7 +218,6 @@ export default async function AdminCategoryRequestsPage({ searchParams }: PagePr
         pages={totalPages}
         total={count}
         href={(page) => `/admin/category-requests?status=${status}&page=${page}`}
-        plain="below"
       />
     </div>
   )

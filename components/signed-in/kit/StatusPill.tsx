@@ -73,36 +73,29 @@ export function statusWord(status: string): string {
 }
 
 /**
- * AdminStatusBadge draws this. The plain classes are the badge's look today,
- * from components/admin/adminStatus.ts, and look-new: draws the four kinds. Pass `kind` when a page
+ * AdminStatusBadge draws this. Pass `kind` when a page
  * knows better than the stored value.
  */
 export function StatusPill({
   status,
   label,
   kind,
-  plain,
+  className = '',
 }: {
   status: string
   label?: string
   kind?: StatusKind
-  /** Today's shape and colours, on the few pages whose chip is not the badge. */
-  plain?: string
+  /** Where it sits, e.g. self-start. Never its colours. */
+  className?: string
 }) {
-  const today = ADMIN_STATUS[status]
-  const word = label ?? today?.label ?? statusWord(status)
+  const word = label ?? ADMIN_STATUS[status] ?? statusWord(status)
   const which = kind ?? statusKind(status)
   const { cls, Icon } = KIND[which]
   return (
     <span
       data-kit="status-pill"
       data-kind={which}
-      className={`${
-        plain ??
-        `inline-flex items-center rounded-full border px-2 py-0.5 font-subhead text-xs font-semibold ${
-          today?.className ?? 'border-charcoal/15 bg-charcoal/5 text-charcoal-soft'
-        }`
-      } look-new:inline-flex look-new:h-[26px] look-new:items-center look-new:rounded-full look-new:border look-new:text-xs look-new:shrink-0 look-new:whitespace-nowrap look-new:gap-1.5 look-new:px-2.5 look-new:py-0 ${cls}`}
+      className={`font-subhead font-semibold look-new:inline-flex look-new:h-[26px] look-new:items-center look-new:rounded-full look-new:border look-new:text-xs look-new:shrink-0 look-new:whitespace-nowrap look-new:gap-1.5 look-new:px-2.5 look-new:py-0 ${cls} ${className}`.trim()}
     >
       <Icon
         className={`hidden size-3 shrink-0 look-new:block ${which === 'plain' ? 'fill-current' : ''}`}

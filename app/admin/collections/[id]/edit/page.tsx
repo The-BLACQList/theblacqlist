@@ -27,7 +27,6 @@ import {
   NEW_INNER,
   NEW_NO_EXAMPLE,
   NEW_SLOT,
-  Words,
 } from '@/components/admin/refresh/form'
 
 export const metadata: Metadata = { title: 'Edit Collection' }
@@ -41,7 +40,7 @@ function formAction<S>(action: (prev: S, fd: FormData) => Promise<S>) {
   return action.bind(null, null as S) as unknown as (formData: FormData) => Promise<void>
 }
 
-const inputCls = `w-full h-9 px-3 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/60 ${NEW_FIELD} ${NEW_NO_EXAMPLE}`
+const inputCls = `h-9 px-3 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/60 ${NEW_FIELD} ${NEW_NO_EXAMPLE}`
 const textareaCls = `w-full px-3 py-2 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/60 resize-y ${NEW_FIELD} ${NEW_NO_EXAMPLE}`
 
 export default async function EditCollectionPage({ params }: Props) {
@@ -90,7 +89,6 @@ export default async function EditCollectionPage({ params }: Props) {
         title="Edit Collection"
         sub={collection.title}
         back={{ href: '/admin/collections', label: 'Collections' }}
-        plain={{ back: 'arrow' }}
       />
 
       {/* Collection details */}
@@ -170,7 +168,7 @@ export default async function EditCollectionPage({ params }: Props) {
                         maxLength={40}
                         defaultValue={listing.headline ?? ''}
                         placeholder="Pill (optional), e.g. Editor's pick"
-                        className={`${inputCls} max-w-[220px] look-new:max-w-none`}
+                        className={`${inputCls} w-full max-w-[220px] look-new:max-w-none`}
                       />
                     </div>
                     <div className={`${NEW_SLOT} look-new:self-end`}>
@@ -181,7 +179,7 @@ export default async function EditCollectionPage({ params }: Props) {
                         type="number"
                         defaultValue={listing.display_order}
                         aria-label={`Order of ${listing.name}`}
-                        className={`${inputCls} w-20 look-new:w-24 look-new:shrink-0`}
+                        className={`${inputCls} look-new:w-24 look-new:shrink-0`}
                       />
                     </div>
                   </div>
@@ -246,12 +244,9 @@ export default async function EditCollectionPage({ params }: Props) {
             type="submit"
             className={`h-9 px-4 rounded-lg bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-xs transition-colors shrink-0 ${NEW_SECONDARY}`}
           >
-            <Words today="Add">Add Business</Words>
+            Add Business
           </button>
         </form>
-        <p className="font-body text-xs text-charcoal-faint look-new:hidden">
-          Paste a listing UUID from the Entities admin to add it to this collection.
-        </p>
       </div>
 
       {/* Editorial sections */}
@@ -259,16 +254,7 @@ export default async function EditCollectionPage({ params }: Props) {
         <div>
           <h2 className={DETAIL_TITLE}>Editorial Sections</h2>
           <p className={`font-subhead text-xs text-charcoal-soft mt-0.5 ${NEW_HINT}`}>
-            <Words
-              today={
-                <>
-                  Narrative blocks shown below the business list (e.g. &ldquo;How we chose
-                  these&rdquo;).
-                </>
-              }
-            >
               Shown below the business list, such as &ldquo;How We Chose These&rdquo;.
-            </Words>
           </p>
         </div>
 
@@ -295,7 +281,7 @@ export default async function EditCollectionPage({ params }: Props) {
                         required
                         defaultValue={section.heading}
                         placeholder="Section heading"
-                        className={`${inputCls} flex-1 look-new:min-w-0`}
+                        className={`${inputCls} w-full flex-1 look-new:min-w-0`}
                       />
                     </div>
                     <div className={NEW_SLOT}>
@@ -306,7 +292,7 @@ export default async function EditCollectionPage({ params }: Props) {
                         type="number"
                         defaultValue={section.display_order}
                         aria-label={`Order of ${section.heading}`}
-                        className={`${inputCls} w-20 look-new:w-24 look-new:shrink-0`}
+                        className={`${inputCls} look-new:w-24 look-new:shrink-0`}
                       />
                     </div>
                   </div>
@@ -366,7 +352,7 @@ export default async function EditCollectionPage({ params }: Props) {
         >
           <input type="hidden" name="collection_id" value={id} />
           <h3 className="font-subhead text-xs font-semibold text-brand-black tracking-normal pt-2 look-new:text-base">
-            <Words today="Add a section">Add a Section</Words>
+            Add a Section
           </h3>
           <div className="look-new:min-w-0">
             <NewLabel htmlFor="new-heading">Heading</NewLabel>
@@ -377,7 +363,7 @@ export default async function EditCollectionPage({ params }: Props) {
               type="text"
               required
               placeholder="Section heading"
-              className={inputCls}
+              className={`${inputCls} w-full`}
             />
           </div>
           <div className="look-new:min-w-0">

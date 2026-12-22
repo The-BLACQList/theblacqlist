@@ -124,9 +124,6 @@ export function EntityApprovalActions({ listingId, listingName }: Props) {
               className={`block font-subhead text-sm font-semibold text-red-800 mb-1 look-new:mb-2 ${NEW_LABEL}`}
             >
               Rejection Reason{' '}
-              <span aria-hidden="true" className="look-new:hidden">
-                *
-              </span>
             </label>
             <select
               aria-label="Preset rejection reason"

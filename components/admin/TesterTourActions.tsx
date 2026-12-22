@@ -13,7 +13,7 @@ import {
   NEW_SECONDARY,
   NEW_WORDS,
 } from '@/components/admin/refresh/buttons'
-import { NEW_HINT, NEW_NO_EXAMPLE, Words } from '@/components/admin/refresh/form'
+import { NEW_HINT, NEW_NO_EXAMPLE } from '@/components/admin/refresh/form'
 
 export function InviteTesterForm() {
   const [state, dispatch, pending] = useActionState(inviteTesterAction, null)
@@ -33,10 +33,8 @@ export function InviteTesterForm() {
         <p className={`font-body text-xs text-charcoal-soft mt-0.5 ${NEW_HINT}`}>
           The listing&rsquo;s owner becomes the tester, and their free month lands on their own
           listing.
-          <span className="hidden look-new:inline">
             {' '}
             Example: harlem-coffee-co, or the listing ID.
-          </span>
         </p>
         <input
           id="invite-listing"
@@ -54,10 +52,8 @@ export function InviteTesterForm() {
       )}
       {succeeded && (
         <p role="status" className={`font-body text-sm text-green-700 ${NEW_WORDS}`}>
-          <Words today="Enrolled. The tester sees the tour rail on their next signed-in page view (while the tour flag is on).">
             Enrolled. The tester sees the tour rail on their next signed-in page view while the tour
             flag is on.
-          </Words>
         </p>
       )}
       <button
@@ -144,7 +140,7 @@ export function EndEnrollmentButton({
           {pending ? (
             'Ending…'
           ) : (
-            <Words today={`Yes, end ${testerLabel}`}>Yes, End {testerLabel}</Words>
+            <>Yes, End {testerLabel}</>
           )}
         </button>
       </form>

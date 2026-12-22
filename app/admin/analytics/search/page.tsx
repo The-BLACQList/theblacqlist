@@ -16,14 +16,6 @@ type Period = (typeof VALID_PERIODS)[number]
 
 const PERIOD_DAYS: Record<Period, number> = { '7d': 7, '30d': 30, '90d': 90 }
 
-const PLAIN_TABLE = {
-  table: 'w-full text-sm min-w-[480px]',
-  panel: 'rounded-xl border border-charcoal/10 bg-white overflow-x-auto',
-  head: 'px-4 py-2.5 font-subhead text-xs text-charcoal-soft uppercase tracking-wide',
-  cell: 'px-4 py-2.5',
-  row: 'hover:bg-[#f9f9fb]',
-}
-const PLAIN_EMPTY = 'rounded-xl border border-charcoal/10 bg-white overflow-hidden'
 const RANK = 'font-body text-xs text-charcoal-faint look-new:text-sm look-new:text-charcoal'
 const NUMBER =
   'font-body text-sm text-charcoal-soft look-new:font-subhead look-new:tabular-nums look-new:text-charcoal'
@@ -98,7 +90,6 @@ export default async function SearchAnalyticsPage({ searchParams }: Props) {
         title="Search Analytics"
         sub="Searches that found nothing: the gaps in the directory. Logged without who searched, and deleted after 90 days."
         back={{ href: '/admin/analytics', label: 'Analytics' }}
-        plain={{ back: 'small' }}
       />
 
       {/* Filters */}
@@ -132,8 +123,6 @@ export default async function SearchAnalyticsPage({ searchParams }: Props) {
             compact
             title="No Empty Searches"
             body="Every search in this period found something."
-            plainBox={PLAIN_EMPTY}
-            plainBody="font-body text-sm text-charcoal-soft text-center py-8 px-4"
           />
         ) : (
           <AdminTable
@@ -142,7 +131,7 @@ export default async function SearchAnalyticsPage({ searchParams }: Props) {
             rows={zeroQueries.map((r, i) => ({ ...r, rank: i + 1 }))}
             rowKey={(r) => r.query}
             rowClass={(r) => (r.count > 10 ? 'bg-amber-50 look-new:bg-white' : '')}
-            plain={PLAIN_TABLE}
+            tableClass="min-w-[480px]"
             columns={[
               {
                 key: 'n',
@@ -163,8 +152,7 @@ export default async function SearchAnalyticsPage({ searchParams }: Props) {
                     </span>
                     {r.count > 10 && (
                       <span className="ml-2 font-body text-[10px] text-amber-700 font-semibold look-new:inline-flex look-new:min-h-[26px] look-new:items-center look-new:rounded-full look-new:bg-[#ECEBEF] look-new:px-2.5 look-new:font-subhead look-new:text-[13px] look-new:font-medium look-new:text-ink">
-                        <span className="look-new:hidden">High frequency</span>
-                        <span className="hidden look-new:inline">Searched Often</span>
+                        Searched Often
                       </span>
                     )}
                   </>
@@ -180,7 +168,6 @@ export default async function SearchAnalyticsPage({ searchParams }: Props) {
                 key: 'last',
                 head: 'Last Searched',
                 align: 'right',
-                hideBelow: 'md',
                 cell: (r) => (
                   <span className={NUMBER}>
                     {new Date(r.last_searched).toLocaleDateString('en-US', {

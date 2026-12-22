@@ -5,7 +5,7 @@ import { useState } from 'react'
 
 import type { BoardTester, WalkState } from '@/lib/tester/board'
 import { EndEnrollmentButton } from '@/components/admin/TesterTourActions'
-import { MUTED, PILL_BASE, PILL_CLASS, PILL_KIND } from '@/components/admin/testerBoardStyles'
+import { MUTED, PILL_KIND } from '@/components/admin/testerBoardStyles'
 import { NEW_SECONDARY } from '@/components/admin/refresh/buttons'
 import { StatusPill } from '@/components/signed-in/kit/StatusPill'
 
@@ -51,7 +51,6 @@ export function TesterDetailPanel({ tester }: Props) {
             status={tester.status.state}
             label={tester.status.label}
             kind={PILL_KIND[tester.status.state]}
-            plain={`${PILL_BASE} ${PILL_CLASS[tester.status.state]}`}
           />
         </div>
         <p className={`font-body text-sm break-all look-new:text-base ${MUTED}`}>

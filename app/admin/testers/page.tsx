@@ -25,7 +25,6 @@ import {
   type BoardTester,
 } from '@/lib/tester/board'
 import { NEW_BOX, NEW_WORDS } from '@/components/admin/refresh/buttons'
-import { Words } from '@/components/admin/refresh/form'
 
 export const metadata: Metadata = { title: 'Testers' }
 
@@ -107,14 +106,6 @@ interface TesterLinkRow {
   created_at: string
 }
 
-const LINK_STATUS_CLASS: Record<TesterLinkStatus['state'], string> = {
-  unused: 'bg-blue-50 text-blue-800 border-blue-200',
-  in_use: 'bg-green-50 text-green-800 border-green-200',
-  used_up: 'bg-charcoal/10 text-charcoal-soft border-charcoal/15',
-  expired: 'bg-charcoal/10 text-charcoal-soft border-charcoal/15',
-  revoked: 'bg-red-50 text-red-700 border-red-200',
-}
-
 const LINK_KIND: Record<TesterLinkStatus['state'], StatusKind> = {
   unused: 'waiting',
   in_use: 'done',
@@ -123,10 +114,6 @@ const LINK_KIND: Record<TesterLinkStatus['state'], StatusKind> = {
   revoked: 'no',
 }
 
-const TAB_BASE =
-  'flex min-h-11 items-center gap-1.5 px-4 rounded-full border text-sm font-semibold font-subhead transition-colors'
-const TAB_ON = 'bg-brand-black text-white border-brand-black'
-const TAB_OFF = 'bg-white text-ink border-charcoal/15 hover:border-charcoal/40'
 const MUTED = 'text-[#55545a]'
 
 export default async function AdminTestersPage({
@@ -219,7 +206,7 @@ export default async function AdminTestersPage({
         <div className={`rounded-xl border border-amber-200 bg-amber-gold/10 px-4 py-3 ${NEW_BOX}`}>
           <p className={`font-subhead text-sm text-amber-800 ${NEW_WORDS}`}>
             The tester tour flag is <strong>off</strong> in this environment
-            <Words today=" (FEATURE_TESTER_TOUR)"> · FEATURE_TESTER_TOUR</Words>. Testers can be
+             · FEATURE_TESTER_TOUR. Testers can be
             managed here, but they will not see the tour rail until the flag is on.
           </p>
         </div>
@@ -237,13 +224,6 @@ export default async function AdminTestersPage({
             count: allReflections.length,
           },
         ]}
-        plain={{
-          list: 'flex flex-wrap gap-2',
-          tab: TAB_BASE,
-          on: TAB_ON,
-          off: TAB_OFF,
-          count: 'opacity-70',
-        }}
       />
 
       {view === 'answers' ? (
@@ -368,12 +348,6 @@ function LinksTable({ links }: { links: TesterLinkRow[] }) {
         showCaption={false}
         rows={links.map((l) => ({ ...l, status: testerLinkStatus(l, now) }))}
         rowKey={(l) => l.id}
-        plain={{
-          panel: 'overflow-x-auto rounded-lg border border-charcoal/10',
-          head: 'px-4 py-2 font-subhead text-xs text-charcoal-soft uppercase tracking-wide',
-          cell: 'px-4 py-2',
-          row: '',
-        }}
         columns={[
           {
             key: 'label',
@@ -394,14 +368,12 @@ function LinksTable({ links }: { links: TesterLinkRow[] }) {
                 status={l.status.state}
                 label={l.status.label}
                 kind={LINK_KIND[l.status.state]}
-                plain={`inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-semibold font-subhead ${LINK_STATUS_CLASS[l.status.state]}`}
               />
             ),
           },
           {
             key: 'expires',
             head: 'Expires',
-            hideBelow: 'md',
             cell: (l) => <span className={CELL.text}>{formatDate(l.expires_at)}</span>,
           },
         ]}
@@ -437,7 +409,6 @@ function AnswersByQuestion({
       <AdminEmpty
         title="No Answers Yet"
         body="Answers show here when a tester writes one on a step of the tour."
-        plainBody={`font-subhead text-sm ${MUTED}`}
       />
     )
   }

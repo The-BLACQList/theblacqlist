@@ -6,7 +6,7 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
 import { AdminEmpty, AdminPager, AdminTabs } from '@/components/admin/AdminKit'
 import { ReviewCard } from '@/components/signed-in/kit/ReviewCard'
-import { CELL, CHIP_ALERT, CHIP_NOTE, EVIDENCE, TAG } from '@/components/admin/adminClasses'
+import { CELL, EVIDENCE, TAG } from '@/components/admin/adminClasses'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import {
   QueueRows,
@@ -182,7 +182,6 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
         eyebrow={queueEyebrow()}
         title="Message Reports"
         sub="Reports from customers and business owners about in-app messages."
-        plain={{ back: 'tight', title: 'font-headline text-2xl text-brand-black mt-1' }}
       />
 
       <QueueTabs hints={MOVE_KEYS}>
@@ -220,11 +219,7 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
               return (
                 <ReviewCard
                   key={r.id}
-                  plain={{
-                    card: 'rounded-xl border border-charcoal/10 bg-white p-4 space-y-3',
-                    row: 'flex flex-wrap items-start justify-between gap-3',
-                    lead: 'space-y-1',
-                  }}
+                  split
                   pills={
                     <>
                       <span className={TAG}>
@@ -233,10 +228,10 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
                           : 'No reason'}
                       </span>
                       {r.priority >= 2 && (
-                        <StatusPill status="high_priority" kind="no" plain={CHIP_ALERT} />
+                        <StatusPill status="high_priority" kind="no" />
                       )}
                       <AdminStatusBadge status={r.status} />
-                      {isSuspended && <StatusPill status="messaging_suspended" plain={CHIP_NOTE} />}
+                      {isSuspended && <StatusPill status="messaging_suspended" />}
                     </>
                   }
                   meta={
@@ -247,12 +242,8 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
                       </p>
                       <p className={CELL.machine}>
                         Reporter {shortId(r.submitted_by)}{' '}
-                        <span className="look-new:hidden">
-                          ({d.reporterRole ?? 'unknown'}) → reported
-                        </span>
-                        <span className="hidden look-new:inline">
                           · {d.reporterRole ?? 'unknown'} · Reported
-                        </span>{' '}
+                        {' '}
                         {shortId(d.reportedUserId)}
                       </p>
                     </>
@@ -330,7 +321,6 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
         pages={totalPages}
         total={count}
         href={(page) => `${PATH}?status=${status}&page=${page}`}
-        plain="quiet"
       />
     </div>
   )

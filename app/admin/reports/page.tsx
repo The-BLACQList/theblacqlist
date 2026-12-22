@@ -183,9 +183,8 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
         eyebrow={queueEyebrow()}
         title="Reports & Corrections"
         sub="Handle user-submitted correction requests, flagged listings and photo reports."
-        plain={{ meta: 'block look-new:flex look-new:gap-6' }}
         meta={
-          <>
+          <div className="flex flex-wrap gap-6">
             {isFeatureEnabled('messaging') && (
               <Link href="/admin/reports/messages" className={`inline-block mt-2 ${MORE}`}>
                 Message Reports →
@@ -194,7 +193,7 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
             <Link href="/admin/reports/reviews" className={`inline-block mt-2 ml-4 ${MORE}`}>
               Review Reports →
             </Link>
-          </>
+          </div>
         }
       />
 
@@ -217,12 +216,6 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
           label,
           href: `/admin/reports?status=${status}&type=${value}`,
         }))}
-        plain={{
-          list: 'flex gap-2',
-          tab: 'px-3 py-1 rounded-full border font-subhead text-xs font-semibold',
-          on: 'bg-brand-black text-white border-brand-black',
-          off: 'border-charcoal/15 text-charcoal-soft hover:border-charcoal/30 hover:text-brand-black',
-        }}
       />
 
       <QueueRows>
@@ -251,7 +244,6 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
               {
                 key: 'type',
                 head: 'Type',
-                hideBelow: 'md',
                 cell: ({ item }) => (
                   <span className="font-subhead text-xs text-charcoal-soft look-new:text-sm look-new:text-charcoal">
                     {TYPE_LABELS[item.queue_type] ?? statusWord(item.queue_type)}
@@ -266,7 +258,6 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
               {
                 key: 'submitted',
                 head: 'Submitted',
-                hideBelow: 'md',
                 cell: ({ item }) => (
                   <span className={CELL.text}>{formatDate(item.created_at)}</span>
                 ),

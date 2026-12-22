@@ -9,7 +9,6 @@ import { standingInForce, type StandingStatus } from '@/lib/account/standingRule
 import { AdminCount, AdminEmpty, AdminPager, AdminTable } from '@/components/admin/AdminKit'
 import { CELL, TAG_NEW } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
-import { Words } from '@/components/admin/refresh/form'
 
 export const metadata: Metadata = { title: 'Users' }
 
@@ -150,7 +149,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
                       (user.email ? (
                         <Email value={user.email} />
                       ) : (
-                        <Words today="—">No Email</Words>
+                        'No Email'
                       ))}
                   </p>
                   {displayName && user.email && (
@@ -165,7 +164,6 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
             {
               key: 'admin',
               head: 'Admin Roles',
-              hideBelow: 'md',
               cell: ({ adminRoles, isAdmin }) => (
                 <>
                   {isAdmin ? (
@@ -181,7 +179,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
                     </div>
                   ) : (
                     <span className={CELL.none}>
-                      <Words today="—">None</Words>
+                      None
                     </span>
                   )}
                 </>
@@ -195,17 +193,15 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
             {
               key: 'joined',
               head: 'Joined',
-              hideBelow: 'lg',
               cell: ({ user }) => (
                 <span className={CELL.text}>
-                  {user.created_at ? formatDate(user.created_at) : <Words today="—">Unknown</Words>}
+                  {user.created_at ? formatDate(user.created_at) : 'Unknown'}
                 </span>
               ),
             },
             {
               key: 'last',
               head: 'Last Sign In',
-              hideBelow: 'lg',
               cell: ({ user }) => (
                 <span className={CELL.text}>
                   {user.last_sign_in_at ? formatDate(user.last_sign_in_at) : 'Never'}

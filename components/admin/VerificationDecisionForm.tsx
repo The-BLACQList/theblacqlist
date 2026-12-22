@@ -37,7 +37,7 @@ export function VerificationDecisionForm({ listingId }: Props) {
           htmlFor="ver-notes"
           className={`block font-subhead text-xs text-charcoal-soft uppercase tracking-wide mb-1.5 ${NEW_LABEL}`}
         >
-          Admin Notes <span className="look-new:hidden">(Optional)</span>
+          Admin Notes 
           <span className="hidden font-normal text-charcoal look-new:inline">· Optional</span>
         </label>
         <textarea

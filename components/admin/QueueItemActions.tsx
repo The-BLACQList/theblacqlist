@@ -47,9 +47,6 @@ export function QueueItemActions({ queueId, revalidatePath = '/admin/reports', n
           Resolve
         </button>
       </form>
-      <span aria-hidden="true" className="text-charcoal/20 look-new:hidden">
-        ·
-      </span>
       <form action={dismissDispatch}>
         <input type="hidden" name="queue_id" value={queueId} />
         <input type="hidden" name="decision" value="dismissed" />

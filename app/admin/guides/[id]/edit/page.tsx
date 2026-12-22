@@ -19,8 +19,6 @@ import {
   NEW_INNER,
   NEW_NO_EXAMPLE,
   OptionalMark,
-  RequiredStar,
-  Words,
 } from '@/components/admin/refresh/form'
 
 export const metadata: Metadata = { title: 'Edit Guide' }
@@ -61,7 +59,6 @@ export default async function EditGuidePage({ params }: Props) {
         title="Edit Guide"
         sub={guide.title}
         back={{ href: '/admin/guides', label: 'Guides' }}
-        plain={{ back: 'arrow' }}
       />
 
       {/* Guide details */}
@@ -138,7 +135,7 @@ export default async function EditGuidePage({ params }: Props) {
           className="space-y-3 pt-2 border-t border-charcoal/10 look-new:space-y-4 look-new:border-[#E7E6EB]"
         >
           <h3 className="font-subhead text-xs font-semibold text-brand-black tracking-normal pt-1 look-new:text-base">
-            <Words today="Add section">Add a Section</Words>
+            Add a Section
           </h3>
           <input type="hidden" name="guide_id" value={id} />
           <input type="hidden" name="display_order" value={nextOrder} />
@@ -148,7 +145,6 @@ export default async function EditGuidePage({ params }: Props) {
               className={`block font-subhead text-sm font-semibold text-brand-black ${NEW_LABEL}`}
             >
               Heading
-              <RequiredStar />
             </label>
             <FormHint id="heading-hint" example="Best Brunch Spots" />
             <input

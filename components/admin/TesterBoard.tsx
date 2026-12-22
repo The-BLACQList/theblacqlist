@@ -5,8 +5,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { formatTesterNumber } from '@/lib/tester/cap'
 import { needsYou, needsYouReason, type BoardTester } from '@/lib/tester/board'
 import { TesterDetailPanel } from '@/components/admin/TesterDetailPanel'
-import { MUTED, PILL_BASE, PILL_CLASS, PILL_KIND, SEGMENT_CLASS } from '@/components/admin/testerBoardStyles'
-import { Words } from '@/components/admin/refresh/form'
+import { MUTED, PILL_KIND, SEGMENT_CLASS } from '@/components/admin/testerBoardStyles'
 import { PANEL } from '@/components/admin/adminClasses'
 import { StatusPill } from '@/components/signed-in/kit/StatusPill'
 
@@ -102,7 +101,7 @@ export function TesterBoard({ testers, cap, initialNumber, links }: Props) {
                 key={`open-${i}`}
                 className="flex min-h-32 items-center justify-center rounded-xl border border-dashed border-charcoal/25 font-subhead text-sm text-[#55545a] look-new:border-[#85838A] look-new:text-base look-new:text-charcoal"
               >
-                <Words today="Open spot">Open Spot</Words>
+                Open Spot
               </li>
             ))}
           </ul>
@@ -178,19 +177,17 @@ function SpotTile({
       type="button"
       aria-pressed={pressed}
       onClick={() => onSelect(tester.number)}
-      className={`flex h-full min-h-32 w-full flex-col gap-1.5 rounded-xl border bg-white p-3 text-left transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
+      className={`flex h-full min-h-32 w-full flex-col gap-1.5 rounded-xl border p-3 text-left transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink ${
         pressed
           ? 'border-ink shadow-[0_0_0_3px_rgba(196,160,101,0.45)] look-new:bg-[#ECEBEF] look-new:shadow-[inset_4px_0_0_#1D1C1D]'
-          : 'border-charcoal/15 hover:border-charcoal/40 look-new:border-[#E7E6EB] look-new:hover:border-[#85838A]'
+          : 'bg-white border-charcoal/15 hover:border-charcoal/40 look-new:border-[#E7E6EB] look-new:hover:border-[#85838A]'
       } ${flagged ? 'border-l-4 border-l-gold look-new:border-l look-new:border-l-inherit' : ''}`}
     >
       <span className="flex items-baseline justify-between gap-2">
         <span className="font-headline text-[22px] leading-none text-ink">
           {String(tester.number).padStart(2, '0')}
           <span className="sr-only">
-            <Words today={` (${formatTesterNumber(tester.number)})`}>
-              {` · ${formatTesterNumber(tester.number)}`}
-            </Words>
+ {` · ${formatTesterNumber(tester.number)}`}
           </span>
         </span>
         <span className={`font-subhead text-xs look-new:text-sm ${MUTED}`}>
@@ -212,7 +209,7 @@ function SpotTile({
         status={tester.status.state}
         label={tester.status.label}
         kind={PILL_KIND[tester.status.state]}
-        plain={`${PILL_BASE} ${PILL_CLASS[tester.status.state]} self-start`}
+        className="self-start"
       />
     </button>
   )

@@ -198,7 +198,6 @@ export default async function AdminEntitiesPage({ searchParams }: PageProps) {
               {
                 key: 'type',
                 head: 'Type',
-                hideBelow: 'md',
                 cell: ({ listing }) => (
                   <>
                     <span className={CELL.text}>
@@ -218,7 +217,6 @@ export default async function AdminEntitiesPage({ searchParams }: PageProps) {
               {
                 key: 'category',
                 head: 'Category',
-                hideBelow: 'lg',
                 cell: ({ category }) => <span className={CELL.text}>{category?.name ?? '—'}</span>,
               },
               {
@@ -229,7 +227,6 @@ export default async function AdminEntitiesPage({ searchParams }: PageProps) {
               {
                 key: 'submitted',
                 head: 'Submitted',
-                hideBelow: 'md',
                 cell: ({ listing }) => (
                   <span className={CELL.text}>{formatDate(listing.created_at)}</span>
                 ),

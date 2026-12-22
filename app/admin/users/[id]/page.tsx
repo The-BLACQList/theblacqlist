@@ -28,8 +28,6 @@ interface PageProps {
   searchParams: Promise<{ queue?: string }>
 }
 
-const ROW_PLAIN = { dt: 'w-40' }
-
 function when(iso: string | null | undefined) {
   return iso ? new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York' }) : null
 }
@@ -104,7 +102,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Page
             )}
           </>
         }
-        plain={{ back: 'row', wrap: 'block', meta: 'flex flex-wrap items-center gap-2 mt-1.5' }}
+        backRow
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -112,22 +110,19 @@ export default async function AdminUserDetailPage({ params, searchParams }: Page
           <div className={`${PANEL} p-5`}>
             <h2 className={`${DETAIL_TITLE} mb-3`}>Account</h2>
             <dl>
-              <AdminRow empty="None" plain={ROW_PLAIN} label="Email" value={user.email ?? null} />
+              <AdminRow empty="None" label="Email" value={user.email ?? null} />
               <AdminRow
                 empty="None"
-                plain={ROW_PLAIN}
                 label="User ID"
                 value={<span className="font-mono text-xs break-all look-new:text-sm">{id}</span>}
               />
               <AdminRow
                 empty="None"
-                plain={ROW_PLAIN}
                 label="Joined"
                 value={when(user.created_at)}
               />
               <AdminRow
                 empty="None"
-                plain={ROW_PLAIN}
                 label="Last Sign In"
                 value={when(user.last_sign_in_at) ?? 'Never'}
               />
@@ -140,7 +135,6 @@ export default async function AdminUserDetailPage({ params, searchParams }: Page
               <dl>
                 <AdminRow
                   empty="None"
-                  plain={ROW_PLAIN}
                   label="Status"
                   value={
                     status
@@ -152,38 +146,32 @@ export default async function AdminUserDetailPage({ params, searchParams }: Page
                 />
                 <AdminRow
                   empty="None"
-                  plain={ROW_PLAIN}
                   label="Reason"
                   value={reasonLabel ?? standing.reason_code}
                 />
                 <AdminRow
                   empty="None"
-                  plain={ROW_PLAIN}
                   label="Note"
                   value={<p className="whitespace-pre-wrap">{standing.note}</p>}
                 />
                 <AdminRow
                   empty="None"
-                  plain={ROW_PLAIN}
                   label="Set"
                   value={when(standing.set_at)}
                 />
                 <AdminRow
                   empty="None"
-                  plain={ROW_PLAIN}
                   label="Appeal By"
                   value={formatAppealDate(standing.appeal_until)}
                 />
                 <AdminRow
                   empty="None"
-                  plain={ROW_PLAIN}
                   label="Appeal Received"
                   value={when(standing.appeal_received_at)}
                 />
                 {standing.lifted_at && (
                   <AdminRow
                     empty="None"
-                    plain={ROW_PLAIN}
                     label="Lifted"
                     value={when(standing.lifted_at)}
                   />

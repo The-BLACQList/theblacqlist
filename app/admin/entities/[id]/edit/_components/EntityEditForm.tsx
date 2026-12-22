@@ -4,7 +4,7 @@ import { useActionState } from 'react'
 import { Loader2, CheckCircle, AlertCircle } from 'lucide-react'
 import { updateEntityContentAction } from '@/lib/actions/admin/updateEntityContent'
 import { NEW_ALERT, NEW_APPROVE, NEW_BOX, NEW_FIELD, NEW_LABEL, NEW_WORDS } from '@/components/admin/refresh/buttons'
-import { FormHint, NEW_NO_EXAMPLE, OptionalMark, RequiredStar } from '@/components/admin/refresh/form'
+import { FormHint, NEW_NO_EXAMPLE, OptionalMark } from '@/components/admin/refresh/form'
 import { DETAIL_TITLE, PANEL } from '@/components/admin/adminClasses'
 
 interface EntityDetails {
@@ -74,7 +74,6 @@ export function EntityEditForm({ listingId, name, tagline, details }: Props) {
         <div>
           <label htmlFor="name" className={labelCls}>
             Business Name
-            <RequiredStar className="text-red-500" />
           </label>
           <input
             id="name"
@@ -151,7 +150,7 @@ export function EntityEditForm({ listingId, name, tagline, details }: Props) {
             Website URL
             <OptionalMark />
           </label>
-          <FormHint id="website_url-hint" next="Start with https://" />
+          <FormHint id="website_url-hint" text="Start with https://" />
           <input
             id="website_url"
             aria-describedby="website_url-hint"
@@ -222,7 +221,7 @@ export function EntityEditForm({ listingId, name, tagline, details }: Props) {
       <div className={`${PANEL} p-5 space-y-4 look-new:p-6`}>
         <div>
           <h2 className={DETAIL_TITLE}>Social Links</h2>
-          <FormHint id="social-hint" next="Paste the full link, starting with https://" />
+          <FormHint id="social-hint" text="Paste the full link, starting with https://" />
         </div>
         {(
           [

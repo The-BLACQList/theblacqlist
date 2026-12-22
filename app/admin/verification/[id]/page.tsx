@@ -15,13 +15,6 @@ import { statusWord } from '@/components/signed-in/kit/StatusPill'
 
 export const metadata: Metadata = { title: 'Verify Listing' }
 
-/** Today's rows here are taller, with caps labels. */
-const ROW_PLAIN = {
-  row: 'flex gap-4 py-3 border-b border-charcoal/5 last:border-0',
-  dt: 'w-40 uppercase tracking-wide',
-  dd: '',
-}
-
 interface Props {
   params: Promise<{ id: string }>
 }
@@ -112,31 +105,28 @@ export default async function VerificationDetailPage({ params }: Props) {
             Open the Full Page Record
           </Link>
         }
-        plain={{ back: 'over' }}
       />
 
       {/* Listing info */}
       <div className={`${PANEL} p-6`}>
         <h2 className={`${DETAIL_TITLE} mb-4`}>Listing Details</h2>
         <dl>
-          <AdminRow plain={ROW_PLAIN} label="Status" value={statusWord(listing.status)} />
-          <AdminRow plain={ROW_PLAIN} label="Trust Tier" value={statusWord(listing.trust_tier)} />
+          <AdminRow label="Status" value={statusWord(listing.status)} />
+          <AdminRow label="Trust Tier" value={statusWord(listing.trust_tier)} />
           <AdminRow
-            plain={ROW_PLAIN}
             label="Verification"
             value={
               listing.verification_status ? statusWord(listing.verification_status) : 'Not Yet Set'
             }
           />
-          <AdminRow plain={ROW_PLAIN} label="Email" value={details?.email} />
-          <AdminRow plain={ROW_PLAIN} label="Phone" value={details?.phone} />
-          <AdminRow plain={ROW_PLAIN} label="Website" value={details?.website_url} />
+          <AdminRow label="Email" value={details?.email} />
+          <AdminRow label="Phone" value={details?.phone} />
+          <AdminRow label="Website" value={details?.website_url} />
           {listing.verification_notes && (
-            <AdminRow plain={ROW_PLAIN} label="Admin Notes" value={listing.verification_notes} />
+            <AdminRow label="Admin Notes" value={listing.verification_notes} />
           )}
           {listing.verified_at && (
             <AdminRow
-              plain={ROW_PLAIN}
               label="Verified At"
               value={new Date(listing.verified_at).toLocaleString('en-US', {
                 month: 'short',

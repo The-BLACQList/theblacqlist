@@ -12,13 +12,6 @@ export const metadata: Metadata = { title: 'Marketplace' }
 
 type ListingRef = { name: string; slug: string } | null
 
-const PLAIN_TABLE = {
-  headRow: 'border-b border-charcoal/10 bg-[#f5f5f7]',
-  head: 'px-5 py-3 font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide',
-  cell: 'px-5 py-3',
-  row: 'hover:bg-[#f5f5f7]/60 transition-colors',
-}
-
 const VIEW_LINK =
   'font-subhead text-xs text-amber hover:text-light-gold look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:text-sm look-new:font-semibold look-new:underline-offset-4 look-new:hover:text-amber look-new:hover:underline'
 
@@ -71,7 +64,6 @@ export default async function AdminMarketplacePage() {
       <PageHeader
         title="Marketplace"
         sub="Products and services listed in The BLACQList Marketplace."
-        plain={{ sub: 'font-body text-sm text-charcoal-soft mt-0.5' }}
       />
 
       {/* Stats */}
@@ -114,8 +106,6 @@ export default async function AdminMarketplacePage() {
             compact
             title="No Products Yet"
             body="New products show here."
-            plainBox="rounded-xl border border-charcoal/10 bg-white overflow-hidden px-5 py-8 text-center"
-            plainBody="font-body text-sm text-charcoal-soft"
           />
         ) : (
           <AdminTable
@@ -123,7 +113,6 @@ export default async function AdminMarketplacePage() {
             showCaption={false}
             rows={products ?? []}
             rowKey={(p) => p.id}
-            plain={PLAIN_TABLE}
             columns={[
               {
                 key: 'name',
@@ -134,7 +123,6 @@ export default async function AdminMarketplacePage() {
               {
                 key: 'listing',
                 head: 'Vendor',
-                hideBelow: 'md',
                 cell: (p) => <ListingLink listing={p.listings as ListingRef} />,
               },
               {
@@ -185,8 +173,6 @@ export default async function AdminMarketplacePage() {
             compact
             title="No Services Yet"
             body="New services show here."
-            plainBox="rounded-xl border border-charcoal/10 bg-white overflow-hidden px-5 py-8 text-center"
-            plainBody="font-body text-sm text-charcoal-soft"
           />
         ) : (
           <AdminTable
@@ -194,7 +180,6 @@ export default async function AdminMarketplacePage() {
             showCaption={false}
             rows={services ?? []}
             rowKey={(s) => s.id}
-            plain={PLAIN_TABLE}
             columns={[
               {
                 key: 'name',
@@ -205,7 +190,6 @@ export default async function AdminMarketplacePage() {
               {
                 key: 'listing',
                 head: 'Provider',
-                hideBelow: 'md',
                 cell: (s) => <ListingLink listing={s.listings as ListingRef} />,
               },
               {

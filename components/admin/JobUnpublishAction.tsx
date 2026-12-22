@@ -81,7 +81,7 @@ export function JobUnpublishAction({ listingId, listingName }: Props) {
               htmlFor="unpublish-note"
               className={`block font-subhead text-sm font-semibold text-red-800 mb-1 ${NEW_LABEL}`}
             >
-              Note for the Record <span className="look-new:hidden">(Optional)</span>
+              Note for the Record 
               <span className="hidden font-normal text-charcoal look-new:inline">· Optional</span>
             </label>
             <p

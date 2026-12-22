@@ -16,14 +16,7 @@ import {
   NEW_SECONDARY,
   NEW_WORDS,
 } from '@/components/admin/refresh/buttons'
-import {
-  FormHint,
-  NEW_NO_EXAMPLE,
-  NEW_TICK,
-  OptionalMark,
-  RequiredStar,
-  Words,
-} from '@/components/admin/refresh/form'
+import { FormHint, NEW_NO_EXAMPLE, NEW_TICK, OptionalMark } from '@/components/admin/refresh/form'
 
 // ─── Shared field styles ──────────────────────────────────────────────────────
 
@@ -31,7 +24,7 @@ const inputCls = `w-full h-11 px-3 rounded-lg border border-charcoal/20 bg-white
 
 const textareaCls = `w-full px-3 py-2.5 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/60 resize-y ${NEW_FIELD} ${NEW_NO_EXAMPLE}`
 
-/** `next` and `example` are the new look's: the hint without its brackets, and the placeholder. */
+/** `next` replaces the hint where it reads better; `example` is what the placeholder said. */
 function Field({
   id,
   label,
@@ -57,14 +50,12 @@ function Field({
           className={`block font-subhead text-sm font-semibold text-brand-black mb-1 ${NEW_LABEL}`}
         >
           {label}
-          {required ? <RequiredStar /> : <OptionalMark />}
+          {required ? null : <OptionalMark />}
         </label>
         <FormHint
           id={`${id}-hint`}
-          today={hint}
-          next={next}
+          text={next ?? hint}
           example={example}
-          className="font-body text-xs text-charcoal-soft mb-1.5"
         />
       </div>
       {children}
@@ -234,9 +225,7 @@ export function CollectionAdminForm({
           className={`rounded border-charcoal/30 accent-amber-gold ${NEW_TICK}`}
         />
         <span className={`font-body text-sm text-brand-black ${NEW_WORDS}`}>
-          <Words today="Active (visible on the public collections page)">
             Active · Shows on the Public Collections Page
-          </Words>
         </span>
       </label>
 
@@ -417,7 +406,7 @@ export function ArticleAdminForm({ action, defaultValues, redirectOnSuccess }: A
           className={`inline-flex items-center gap-2 h-10 px-5 rounded-full bg-charcoal/10 hover:bg-charcoal/20 disabled:opacity-60 disabled:cursor-not-allowed text-brand-black font-subhead font-bold text-sm transition-colors ${isPublished ? NEW_APPROVE : NEW_SECONDARY}`}
         >
           {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-          <Words today="Save Draft">{isPublished ? 'Save Changes' : 'Save Draft'}</Words>
+          {isPublished ? 'Save Changes' : 'Save Draft'}
         </button>
         {isPublished ? (
           <button
@@ -589,7 +578,7 @@ export function GuideAdminForm({ action, defaultValues, redirectOnSuccess }: Gui
           disabled={isPending}
           className={`inline-flex items-center gap-2 h-10 px-5 rounded-full bg-charcoal/10 hover:bg-charcoal/20 disabled:opacity-60 disabled:cursor-not-allowed text-brand-black font-subhead font-bold text-sm transition-colors ${isPublished ? NEW_APPROVE : NEW_SECONDARY}`}
         >
-          <Words today="Save Draft">{isPublished ? 'Save Changes' : 'Save Draft'}</Words>
+          {isPublished ? 'Save Changes' : 'Save Draft'}
         </button>
         {isPublished ? (
           <button

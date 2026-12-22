@@ -32,21 +32,12 @@ export const TAG =
 export const EVIDENCE =
   'rounded-lg bg-[#f9f9fb] border border-charcoal/8 px-3 py-2 font-body text-sm text-charcoal whitespace-pre-wrap look-new:break-words look-new:rounded-xl look-new:border-[#E7E6EB] look-new:bg-[#F4F4F7] look-new:p-4 look-new:text-base look-new:text-ink'
 
-/** Today's two solid chips beside a report. */
-export const CHIP_ALERT =
-  'rounded-full bg-red-50 px-2 py-0.5 font-subhead text-[11px] font-semibold text-red-700'
 export const CHIP_NOTE =
   'rounded-full bg-charcoal/8 px-2 py-0.5 font-subhead text-[11px] font-semibold text-charcoal'
 
 /** The page's one Primary: a gold pill today, ink in the new look (rules 7 and 11). */
 export const ADMIN_PRIMARY =
   'look-new:h-auto look-new:min-h-11 look-new:rounded-full look-new:bg-ink look-new:px-5 look-new:font-subhead look-new:text-base look-new:font-semibold look-new:text-white look-new:hover:bg-[#08080A]'
-
-/** The borderless status chip on Guides, Collections and BLACQlight today. */
-export const CHIP = (on: boolean) =>
-  `inline-flex items-center rounded-full px-2 py-0.5 text-xs font-subhead font-semibold ${
-    on ? 'bg-green-50 text-green-700' : 'bg-charcoal/5 text-charcoal-soft'
-  }`
 
 /** A section heading: 12px caps today, the 20px card title in the new look. */
 export const SECTION =

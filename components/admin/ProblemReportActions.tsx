@@ -94,9 +94,6 @@ export function ProblemReportActions({ reportId, status, prRef, name }: Props) {
                     Mark Triaged
                   </button>
                 </form>
-                <span aria-hidden="true" className="text-charcoal/20 look-new:hidden">
-                  ·
-                </span>
               </>
             )}
             <form action={dismissDispatch}>

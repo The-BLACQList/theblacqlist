@@ -6,7 +6,7 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
 import { AdminEmpty, AdminPager, AdminTabs } from '@/components/admin/AdminKit'
 import { ReviewCard } from '@/components/signed-in/kit/ReviewCard'
-import { CELL, CHIP_ALERT, CHIP_NOTE, EVIDENCE, TAG } from '@/components/admin/adminClasses'
+import { CELL, EVIDENCE, TAG } from '@/components/admin/adminClasses'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import {
   QueueRows,
@@ -131,7 +131,6 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
         eyebrow={queueEyebrow()}
         title="Review Reports"
         sub="Reports about published reviews and owner replies."
-        plain={{ back: 'tight', title: 'font-headline text-2xl text-brand-black mt-1' }}
       />
 
       <QueueTabs hints={MOVE_KEYS}>
@@ -172,11 +171,7 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
               return (
                 <ReviewCard
                   key={r.id}
-                  plain={{
-                    card: 'rounded-xl border border-charcoal/10 bg-white p-4 space-y-3',
-                    row: 'flex flex-wrap items-start justify-between gap-3',
-                    lead: 'space-y-1',
-                  }}
+                  split
                   pills={
                     <>
                       <span className={TAG}>
@@ -185,10 +180,10 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
                           : 'No reason'}
                       </span>
                       {r.priority >= 2 && (
-                        <StatusPill status="high_priority" kind="no" plain={CHIP_ALERT} />
+                        <StatusPill status="high_priority" kind="no" />
                       )}
                       <AdminStatusBadge status={r.status} />
-                      {!stillUp && <StatusPill status="already_down" plain={CHIP_NOTE} />}
+                      {!stillUp && <StatusPill status="already_down" />}
                     </>
                   }
                   meta={
@@ -199,8 +194,7 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
                       </p>
                       <p className={CELL.machine}>
                         Reporter {shortId(r.submitted_by)}{' '}
-                        <span className="look-new:hidden">→ reported</span>
-                        <span className="hidden look-new:inline">· Reported</span>{' '}
+                        · Reported{' '}
                         {shortId(d.reportedUserId)}
                       </p>
                     </>
@@ -285,7 +279,6 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
         pages={totalPages}
         total={count}
         href={(page) => `${PATH}?status=${status}&page=${page}`}
-        plain="quiet"
       />
     </div>
   )

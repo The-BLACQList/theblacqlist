@@ -73,9 +73,6 @@ export function TrustTierActions({ listingId, currentTier }: Props) {
           className={`font-subhead text-xs text-charcoal-soft ${NEW_LABEL}`}
         >
           Reason{' '}
-          <span aria-hidden="true" className="look-new:hidden">
-            *
-          </span>
         </label>
         <textarea
           id="trust-tier-reason"

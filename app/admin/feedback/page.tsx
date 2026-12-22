@@ -171,18 +171,12 @@ export default async function AdminFeedbackPage({ searchParams }: PageProps) {
                         {r.user_agent}
                       </p>
                     )}
-                    <p className="mt-2 font-body text-xs text-charcoal-soft md:hidden look-new:hidden">
-                      {reporterLabel(r.user_id)}
-                      {r.role ? ` · ${ROLE_LABELS[r.role] ?? r.role}` : ''}
-                      {` · ${formatDateTime(r.created_at)}`}
-                    </p>
                   </>
                 ),
               },
               {
                 key: 'from',
                 head: 'From',
-                hideBelow: 'md',
                 cell: (r) => (
                   <>
                     <p className="font-body text-xs text-charcoal look-new:font-subhead look-new:text-sm">
@@ -199,7 +193,6 @@ export default async function AdminFeedbackPage({ searchParams }: PageProps) {
               {
                 key: 'sent',
                 head: 'Sent',
-                hideBelow: 'lg',
                 cell: (r) => (
                   <span className="font-body text-xs text-charcoal-soft whitespace-nowrap look-new:font-subhead look-new:text-sm look-new:text-charcoal">
                     {formatDateTime(r.created_at)}
@@ -220,13 +213,12 @@ export default async function AdminFeedbackPage({ searchParams }: PageProps) {
                 </div>
               ),
             }}
-            plain={{ row: 'hover:bg-[#f9f9fb] transition-colors align-top' }}
+            rowClass={() => 'align-top'}
           />
         )}
       </QueueRows>
 
       <AdminPager
-        plain="below"
         page={pageNum}
         pages={totalPages}
         total={count}

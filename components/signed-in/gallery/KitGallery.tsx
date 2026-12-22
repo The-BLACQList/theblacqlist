@@ -39,8 +39,8 @@ const CLAIMS: Claim[] = [
 
 const COLUMNS: Column<Claim>[] = [
   { key: 'place', head: 'Place', cell: (c) => c.place, rowHeader: true },
-  { key: 'person', head: 'Claimed By', cell: (c) => c.person, hideBelow: 'md' },
-  { key: 'sent', head: 'Sent', cell: (c) => c.sent, hideBelow: 'lg' },
+  { key: 'person', head: 'Claimed By', cell: (c) => c.person },
+  { key: 'sent', head: 'Sent', cell: (c) => c.sent },
   {
     key: 'tags',
     head: 'Category',
@@ -51,7 +51,6 @@ const COLUMNS: Column<Claim>[] = [
         ))}
       </span>
     ),
-    hideBelow: 'lg',
   },
   { key: 'status', head: 'Status', cell: (c) => <StatusPill status={c.status} /> },
 ]

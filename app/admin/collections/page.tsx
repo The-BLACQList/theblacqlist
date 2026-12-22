@@ -5,7 +5,7 @@ import { Plus } from 'lucide-react'
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
 import { AdminEmpty, AdminTable } from '@/components/admin/AdminKit'
-import { ADMIN_PRIMARY, CELL, CHIP } from '@/components/admin/adminClasses'
+import { ADMIN_PRIMARY, CELL } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { StatusPill } from '@/components/signed-in/kit/StatusPill'
 
@@ -56,8 +56,6 @@ export default async function AdminCollectionsPage() {
       {items.length === 0 ? (
         <AdminEmpty
           title="No Collections Yet"
-          plainTitle="No Collections Yet"
-          plainBody="font-body text-sm text-charcoal-soft mb-4"
           body="Create your first collection to curate listings for the public site."
           actions={
             <Link
@@ -84,13 +82,11 @@ export default async function AdminCollectionsPage() {
             {
               key: 'slug',
               head: 'Slug',
-              hideBelow: 'md',
               cell: (c) => <span className={CELL.text}>{c.slug}</span>,
             },
             {
               key: 'listings',
               head: 'Listings',
-              hideBelow: 'lg',
               cell: (c) => <span className={CELL.text}>{countMap[c.id] ?? 0}</span>,
             },
             {
@@ -99,14 +95,12 @@ export default async function AdminCollectionsPage() {
               cell: (c) => (
                 <StatusPill
                   status={c.is_active ? 'active' : 'inactive'}
-                  plain={CHIP(c.is_active)}
                 />
               ),
             },
             {
               key: 'created',
               head: 'Created',
-              hideBelow: 'md',
               cell: (c) => <span className={CELL.text}>{formatDate(c.created_at)}</span>,
             },
           ]}
@@ -115,7 +109,6 @@ export default async function AdminCollectionsPage() {
             cell: (c) => (
               <Link href={`/admin/collections/${c.id}/edit`} className={CELL.link}>
                 Edit<span className="sr-only hidden look-new:inline"> {c.title}</span>
-                <span className="look-new:hidden"> →</span>
               </Link>
             ),
           }}

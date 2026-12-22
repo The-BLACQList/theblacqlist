@@ -230,7 +230,6 @@ function UnpublishForm({
               {reason !== 'other' && (
                 <>
                   {' '}
-                  <span className="look-new:hidden">(Optional)</span>
                   <span className="hidden font-normal text-charcoal look-new:inline">
                     · Optional
                   </span>

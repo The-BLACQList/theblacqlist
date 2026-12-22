@@ -71,11 +71,8 @@ export function SponsoredPlacementForm({ cities, categories }: Props) {
           className={`block font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide mb-1.5 ${NEW_LABEL}`}
         >
           Listing{' '}
-          <span aria-hidden="true" className="look-new:hidden">
-            *
-          </span>
         </label>
-        <FormHint id="listing_search-hint" next="Search by name, then choose one." />
+        <FormHint id="listing_search-hint" text="Search by name, then choose one." />
         {selectedListing ? (
           <div className="flex items-center justify-between rounded-lg border border-charcoal/20 bg-pale-lavender/30 px-4 py-2.5 look-new:gap-3 look-new:rounded-xl look-new:border-[#E7E6EB] look-new:bg-[#F4F4F7] look-new:py-1">
             <span className={`font-body text-sm text-brand-black ${NEW_WORDS}`}>
@@ -137,12 +134,9 @@ export function SponsoredPlacementForm({ cities, categories }: Props) {
           className={`block font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide mb-1.5 ${NEW_LABEL}`}
         >
           City{' '}
-          <span className="font-normal text-charcoal-faint normal-case look-new:hidden">
-            (leave blank for all cities)
-          </span>
           <OptionalMark />
         </label>
-        <FormHint id="city_id-hint" next="Leave as is to show in all cities." />
+        <FormHint id="city_id-hint" text="Leave as is to show in all cities." />
         <select
           id="city_id"
           aria-describedby="city_id-hint"
@@ -165,12 +159,9 @@ export function SponsoredPlacementForm({ cities, categories }: Props) {
           className={`block font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide mb-1.5 ${NEW_LABEL}`}
         >
           Category{' '}
-          <span className="font-normal text-charcoal-faint normal-case look-new:hidden">
-            (leave blank for all categories)
-          </span>
           <OptionalMark />
         </label>
-        <FormHint id="category_id-hint" next="Leave as is to show in all categories." />
+        <FormHint id="category_id-hint" text="Leave as is to show in all categories." />
         <select
           id="category_id"
           aria-describedby="category_id-hint"
@@ -192,9 +183,6 @@ export function SponsoredPlacementForm({ cities, categories }: Props) {
           className={`font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide mb-2 ${NEW_LABEL}`}
         >
           Position{' '}
-          <span aria-hidden="true" className="look-new:hidden">
-            *
-          </span>
         </legend>
         <div className="flex gap-3 look-new:flex-wrap look-new:gap-x-6 look-new:gap-y-1">
           {[1, 2, 3].map((pos) => (
@@ -223,9 +211,6 @@ export function SponsoredPlacementForm({ cities, categories }: Props) {
             className={`block font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide mb-1.5 ${NEW_LABEL}`}
           >
             Starts{' '}
-            <span aria-hidden="true" className="look-new:hidden">
-              *
-            </span>
           </label>
           <input
             id="starts_at"
@@ -241,9 +226,6 @@ export function SponsoredPlacementForm({ cities, categories }: Props) {
             className={`block font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide mb-1.5 ${NEW_LABEL}`}
           >
             Ends{' '}
-            <span aria-hidden="true" className="look-new:hidden">
-              *
-            </span>
           </label>
           <input
             id="ends_at"

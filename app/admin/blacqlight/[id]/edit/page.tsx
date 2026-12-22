@@ -9,7 +9,6 @@ import { ArticleAdminForm } from '@/components/editorial/AdminEditorialForm'
 import { PANEL } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { NEW_BOX, NEW_WORDS } from '@/components/admin/refresh/buttons'
-import { Words } from '@/components/admin/refresh/form'
 
 export const metadata: Metadata = { title: 'Edit Article' }
 
@@ -42,7 +41,6 @@ export default async function EditArticlePage({ params }: Props) {
         title="Edit Article"
         sub={article.title}
         back={{ href: '/admin/blacqlight', label: 'BLACQLight' }}
-        plain={{ back: 'arrow' }}
       />
 
       <div className={`${PANEL} p-6`}>
@@ -58,7 +56,7 @@ export default async function EditArticlePage({ params }: Props) {
           className={`rounded-lg bg-amber-gold/10 border border-amber-gold/20 px-4 py-3 ${NEW_BOX}`}
         >
           <p className={`font-subhead text-sm text-brand-black ${NEW_WORDS}`}>
-            <Words today="This article is live at">Live Page:</Words>{' '}
+            Live Page:{' '}
             <Link
               href={`/blacqlight/${article.slug}`}
               target="_blank"

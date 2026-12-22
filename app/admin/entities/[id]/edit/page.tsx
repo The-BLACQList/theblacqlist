@@ -51,7 +51,6 @@ export default async function AdminEntityEditPage({ params }: Props) {
         title="Edit Listing"
         sub={listing.name}
         back={{ href: `/admin/entities/${id}`, label: 'Back to Listing' }}
-        plain={{ back: 'arrow' }}
       />
 
       <EntityEditForm

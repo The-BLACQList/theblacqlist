@@ -104,11 +104,7 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
             <AdminStatusBadge status={listing.trust_tier} />
           </>
         }
-        plain={{
-          back: 'row',
-          wrap: 'flex flex-col md:flex-row md:items-start gap-4',
-          meta: 'flex items-center gap-2 mt-1',
-        }}
+        backRow
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

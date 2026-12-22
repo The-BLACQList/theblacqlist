@@ -44,7 +44,7 @@ export function RemoveReviewContentForm({
         htmlFor={noteId}
         className={`block font-subhead text-xs font-semibold text-charcoal-soft ${NEW_LABEL}`}
       >
-        Why <span className="look-new:hidden">(Admins Only)</span>
+        Why 
       </label>
       <p id={`${noteId}-hint`} className="hidden font-subhead text-sm text-charcoal look-new:block">
         Only admins see this.

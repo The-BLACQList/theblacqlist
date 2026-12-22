@@ -16,13 +16,7 @@ import {
   NEW_SECONDARY,
   NEW_WORDS,
 } from '@/components/admin/refresh/buttons'
-import {
-  NEW_HINT,
-  NEW_NO_EXAMPLE,
-  NEW_TICK,
-  OptionalMark,
-  Words,
-} from '@/components/admin/refresh/form'
+import { NEW_HINT, NEW_NO_EXAMPLE, NEW_TICK, OptionalMark } from '@/components/admin/refresh/form'
 import { PANEL } from '@/components/admin/adminClasses'
 
 type CopyState = 'idle' | 'copied' | 'failed'
@@ -126,7 +120,7 @@ function RadioCards<T extends string>({
               />
               <span className="flex flex-col min-w-0">
                 <span className="font-subhead text-sm font-semibold text-brand-black leading-snug look-new:text-base look-new:text-ink">
-                  {option.next ? <Words today={option.label}>{option.next}</Words> : option.label}
+                  {option.next ? option.next : option.label}
                 </span>
                 <span className="font-subhead text-xs text-charcoal-soft leading-snug mt-0.5 look-new:text-sm look-new:text-charcoal">
                   {option.description}
@@ -216,7 +210,7 @@ export function EmailPreviewForm() {
             link for an invite people can forward, or a one-person link. A fresh link also works for
             someone already testing: it picks up where they left off. This form posts, so the link
             never lands in a URL or a server log.
-            <span className="hidden look-new:inline"> Example: https://theblacqlist.com/t#…</span>
+             Example: https://theblacqlist.com/t#…
           </p>
           <input
             id="tester-link"
@@ -251,14 +245,13 @@ export function EmailPreviewForm() {
             className={`block font-subhead text-sm font-semibold text-brand-black ${NEW_LABEL}`}
           >
             First Name
-            <span className="font-normal text-charcoal-soft look-new:hidden"> (optional)</span>
             <OptionalMark />
           </label>
           <p className={`font-body text-xs text-charcoal-soft mt-0.5 ${NEW_HINT}`}>
             {emailKind === 'invite'
               ? 'Leave it blank and the greeting reads “You’re in early.”'
               : 'Leave it blank and the greeting reads “Thank you.”'}
-            <span className="hidden look-new:inline"> Example: Andrea</span>
+             Example: Andrea
           </p>
           <input
             id="first-name"
@@ -279,13 +272,12 @@ export function EmailPreviewForm() {
               className={`block font-subhead text-sm font-semibold text-brand-black ${NEW_LABEL}`}
             >
               Opening Date
-              <span className="font-normal text-charcoal-soft look-new:hidden"> (optional)</span>
               <OptionalMark />
             </label>
             <p className={`font-body text-xs text-charcoal-soft mt-0.5 ${NEW_HINT}`}>
               Written out, as it should read in the email. Leave it blank and it says &ldquo;We open
               to everyone soon.&rdquo;
-              <span className="hidden look-new:inline"> Example: Tuesday, 17 November</span>
+               Example: Tuesday, 17 November
             </p>
             <input
               id="opening-date"
@@ -321,7 +313,7 @@ export function EmailPreviewForm() {
           <div className={`${PANEL} p-5 space-y-3`}>
             <div>
               <p className="font-subhead text-xs text-charcoal-soft uppercase tracking-wide look-new:text-sm look-new:normal-case look-new:tracking-normal look-new:text-charcoal">
-                <Words today="Subject line">Subject Line</Words>
+                Subject Line
               </p>
               <p className={`font-body text-sm text-brand-black mt-1 ${NEW_WORDS}`}>
                 {rendered.subject}

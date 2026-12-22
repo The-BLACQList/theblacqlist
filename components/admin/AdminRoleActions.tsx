@@ -3,7 +3,6 @@
 import { useActionState } from 'react'
 import { grantAdminRoleAction, revokeAdminRoleAction } from '@/lib/actions/admin/manageAdminRole'
 import { NEW_ERROR } from '@/components/admin/refresh/buttons'
-import { Words } from '@/components/admin/refresh/form'
 
 interface Props {
   userId: string
@@ -28,7 +27,7 @@ export function AdminRoleActions({ userId, name, adminRoles, isSelf }: Props) {
   if (isSelf) {
     return (
       <span className="font-body text-xs text-charcoal-faint italic look-new:font-subhead look-new:text-sm look-new:not-italic look-new:text-charcoal">
-        <Words today="you">You</Words>
+        You
       </span>
     )
   }

@@ -9,8 +9,6 @@ export interface Column<T> {
   cell: (row: T) => ReactNode
   /** The column that names the row: a <th scope="row">. One per table. */
   rowHeader?: boolean
-  /** Today's look hides this column on small screens. The new look never drops a column. */
-  hideBelow?: 'md' | 'lg'
   align?: 'right'
   /** Extra classes for one column's head and cells, e.g. a width. */
   headClass?: string
@@ -19,30 +17,19 @@ export interface Column<T> {
   cardTag?: (row: T) => ReactNode
 }
 
-const HIDE: Record<'md' | 'lg', string> = {
-  md: 'hidden md:table-cell look-new:table-cell',
-  lg: 'hidden lg:table-cell look-new:table-cell',
-}
-
 /**
  * Ticket 417, Q4 (Admin C): one table for every admin list and the data pages.
  *
- *   - A caption names it. Today's tables are named by aria-label, so in the
- *     plain look the caption is screen-reader only; the new look shows it.
+ *   - A caption names it. `showCaption={false}` keeps it for screen readers only.
  *   - Column heads are <th scope="col">, and one cell per row is a row header.
  *   - The action column has a name ("Action"), read by screen readers only.
- *   - On a phone, the new look turns each row into a card that keeps EVERY
- *     column (today's look drops columns there).
+ *   - On a phone each row becomes a card that keeps EVERY column.
  *   - The scroll box is a named, focusable region, so a keyboard can scroll it
  *     and nothing pushes the page sideways (rule 13).
  *   - Below 1280px the menu leaves about 690px, so cells sit closer together and
  *     the action column is not cut off.
  *   - `hidden`: a table for screen readers only (chart values, rule 22), inside
  *     a VisuallyHidden div, never with sr-only on the table (rule 21).
- *
- * The plain classes are the header and rows copied across 17 admin pages today.
- * Ticket 426 moved those pages here, so `plain` carries a page's own classes
- * where they differ.
  */
 export function DataTable<T>({
   caption,
@@ -57,7 +44,7 @@ export function DataTable<T>({
   detail,
   footer,
   cardSide = false,
-  plain = {},
+  tableClass = '',
 }: {
   caption: string
   columns: Column<T>[]
@@ -73,19 +60,12 @@ export function DataTable<T>({
   rowClass?: (row: T) => string
   /** A second row under this one, across the table (the correction reports). */
   detail?: (row: T) => ReactNode
-  /** The pager. Inside the panel today, under the table or cards in the new look. */
+  /** The pager, under the table or cards. */
   footer?: ReactNode
   /** Phone cards with each value beside its label, for lists of short facts. */
   cardSide?: boolean
-  plain?: {
-    panel?: string
-    table?: string
-    headRow?: string
-    head?: string
-    cell?: string
-    row?: string
-    body?: string
-  }
+  /** Extra classes for the table itself, e.g. a least width. */
+  tableClass?: string
 }) {
   if (hidden) {
     return (
@@ -121,10 +101,9 @@ export function DataTable<T>({
     )
   }
 
-  const head = `${plain.head ?? 'px-4 py-3 font-subhead text-xs uppercase tracking-wide text-charcoal-soft'} look-new:h-10 look-new:whitespace-nowrap look-new:px-4 look-new:max-xl:px-2.5 look-new:py-0 look-new:font-semibold look-new:tracking-[0.08em] look-new:text-charcoal`
-  const cellPad = `${plain.cell ?? 'px-4 py-3'} look-new:px-4 look-new:py-3.5 look-new:max-xl:px-2.5`
+  const head = `px-4 py-3 font-subhead text-xs uppercase tracking-wide text-charcoal-soft look-new:h-10 look-new:whitespace-nowrap look-new:px-4 look-new:max-xl:px-2.5 look-new:py-0 look-new:font-semibold look-new:tracking-[0.08em] look-new:text-charcoal`
+  const cellPad = `px-4 py-3 look-new:px-4 look-new:py-3.5 look-new:max-xl:px-2.5`
   const side = (c: Column<T>) => (c.align === 'right' ? 'text-right' : 'text-left')
-  const hide = (c: Column<T>) => (c.hideBelow ? HIDE[c.hideBelow] : '')
   const label = columns.find((c) => c.rowHeader) ?? columns[0]!
   const span = columns.length + (action ? 1 : 0)
   const region = { role: 'region', 'aria-label': caption, tabIndex: 0 }
@@ -133,9 +112,9 @@ export function DataTable<T>({
     <div data-kit="data-table">
       <div
         {...region}
-        className={`${plain.panel ?? 'overflow-hidden rounded-xl border border-charcoal/10 bg-white'} relative look-new:overflow-x-auto look-new:rounded-2xl look-new:border look-new:border-[#E7E6EB] look-new:bg-white look-new:max-md:hidden ${FOCUS_RING}`}
+        className={`overflow-hidden rounded-xl border border-charcoal/10 bg-white relative look-new:overflow-x-auto look-new:rounded-2xl look-new:border look-new:border-[#E7E6EB] look-new:bg-white look-new:max-md:hidden ${FOCUS_RING}`}
       >
-        <table className={plain.table ?? 'w-full text-sm'}>
+        <table className={`w-full text-sm ${tableClass}`.trim()}>
           <caption
             className={
               showCaption
@@ -147,26 +126,26 @@ export function DataTable<T>({
           </caption>
           <thead>
             <tr
-              className={`${plain.headRow ?? 'border-b border-charcoal/10 bg-[#f9f9fb]'} look-new:border-[#E7E6EB] look-new:bg-white`}
+              className={`border-b border-charcoal/10 bg-[#f9f9fb] look-new:border-[#E7E6EB] look-new:bg-white`}
             >
               {columns.map((c) => (
                 <th
                   key={c.key}
                   scope="col"
-                  className={`${side(c)} ${head} ${hide(c)} ${c.headClass ?? ''}`}
+                  className={`${side(c)} ${head} ${c.headClass ?? ''}`}
                 >
                   {c.head}
                 </th>
               ))}
               {action && (
-                <th scope="col" className={`${plain.cell ?? 'px-4 py-3'} font-normal`}>
+                <th scope="col" className={`px-4 py-3 font-normal`}>
                   <span className="sr-only">{action.head}</span>
                 </th>
               )}
             </tr>
           </thead>
           <tbody
-            className={`${plain.body ?? 'divide-y divide-charcoal/5'} look-new:divide-[#E7E6EB]`}
+            className={`divide-y divide-charcoal/5 look-new:divide-[#E7E6EB]`}
           >
             {rows.map((r) => {
               const key = rowKey(r)
@@ -177,12 +156,12 @@ export function DataTable<T>({
                   <tr
                     data-queue-row={key}
                     aria-current={on ? 'true' : undefined}
-                    className={`${plain.row ?? 'transition-colors hover:bg-[#f9f9fb]'} look-new:hover:bg-[#F4F4F7] look-new:focus-within:bg-[#F4F4F7] look-new:focus-within:shadow-[inset_3px_0_0_#1D1C1D] ${
+                    className={`transition-colors hover:bg-[#f9f9fb] look-new:hover:bg-[#F4F4F7] look-new:focus-within:bg-[#F4F4F7] look-new:focus-within:shadow-[inset_3px_0_0_#1D1C1D] ${
                       on ? 'look-new:bg-[#F4F4F7] look-new:shadow-[inset_3px_0_0_#1D1C1D]' : ''
                     } ${rowClass?.(r) ?? ''}`.trim()}
                   >
                     {columns.map((c) => {
-                      const cls = `${side(c)} ${cellPad} ${hide(c)} ${c.cellClass ?? ''}`
+                      const cls = `${side(c)} ${cellPad} ${c.cellClass ?? ''}`
                       return c.rowHeader ? (
                         <th
                           key={c.key}
@@ -218,10 +197,9 @@ export function DataTable<T>({
             })}
           </tbody>
         </table>
-        
       </div>
 
-      {/* Phone cards, new look only: every column kept, the row header as the title. */}
+      {/* Phone cards: every column kept, the row header as the title. */}
       <ul
         aria-label={caption}
         className="m-0 hidden list-none flex-col gap-3 p-0 look-new:max-md:flex"

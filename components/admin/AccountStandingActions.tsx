@@ -18,7 +18,6 @@ import {
 } from '@/lib/account/standingRules'
 import { cn } from '@/lib/utils'
 import { NEW_APPROVE, NEW_DANGER, NEW_ERROR, NEW_FIELD, NEW_LABEL, NEW_SECONDARY } from '@/components/admin/refresh/buttons'
-import { Words } from '@/components/admin/refresh/form'
 
 /**
  * Ticket 303. The admin's Restrict, Ban, Lift and Appeal Received controls on
@@ -91,7 +90,7 @@ function ReasonAndNote({ idPrefix }: { idPrefix: string }) {
       </div>
       <div>
         <label htmlFor={`${idPrefix}-note`} className={LABEL}>
-          What Happened<Words today=" (Admins Only)"> · Admins Only</Words>
+          What Happened · Admins Only
         </label>
         <textarea
           id={`${idPrefix}-note`}
@@ -258,10 +257,8 @@ export function AccountStandingActions({
             Run the Ban Steps Again
           </h3>
           <p className="font-body text-xs text-charcoal-soft look-new:text-base look-new:text-charcoal">
-            <Words today="Use this if a ban step failed (sign-in block, sign-out or plan cancel). No new email is sent.">
               Use this if the sign-in block, the sign-out or the plan cancel failed. No new email is
               sent.
-            </Words>
           </p>
           <StandingForm action={withNotice(banAccountAction)} userId={userId} queueId={queueId}>
             {(pending, state) => (
@@ -318,7 +315,7 @@ export function AccountStandingActions({
               <>
                 <div>
                   <label htmlFor="lift-note" className={LABEL}>
-                    Why<Words today=" (Admins Only)"> · Admins Only</Words>
+                    Why · Admins Only
                   </label>
                   <textarea
                     id="lift-note"

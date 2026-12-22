@@ -59,7 +59,6 @@ export default async function AdminUnlistedBusinessesPage() {
       back={{ href: '/admin/receipts', label: 'Back to Receipts' }}
       title="Not on the List"
       sub="Businesses shoppers have added receipts from that aren't on The BLACQList yet."
-      plain={{ back: 'plain' }}
     />
   )
 
@@ -91,8 +90,6 @@ export default async function AdminUnlistedBusinessesPage() {
         <AdminEmpty
           title="Nothing Here Yet"
           body="Every receipt so far is matched to a business on The BLACQList."
-          plainTitle="Nothing Here Yet"
-          plainBody="font-body text-xs text-charcoal-soft mt-1"
         />
       ) : (
         <ul className="rounded-xl border border-charcoal/10 bg-white divide-y divide-charcoal/5 look-new:m-0 look-new:flex look-new:list-none look-new:flex-col look-new:gap-3 look-new:divide-y-0 look-new:rounded-none look-new:border-0 look-new:bg-transparent look-new:p-0">
@@ -102,7 +99,6 @@ export default async function AdminUnlistedBusinessesPage() {
             return (
               <ReviewCard
                 key={group.key}
-                plain={{ card: 'p-5 space-y-3', lead: 'block' }}
                 actions={
                   <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
                     <BusinessInviteForm
