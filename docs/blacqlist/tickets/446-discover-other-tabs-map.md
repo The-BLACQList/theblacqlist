@@ -1,6 +1,6 @@
 # Ticket 446: Creators, Events and the Map
 
-**Phase:** V1.5 · **Priority:** P2 · **Status:** Not started
+**Phase:** V1.5 · **Priority:** P2 · **Status:** Built, waiting for review
 **Depends on:** 443.
 **Branch:** main.
 **Gates:** none. No migration.
@@ -37,3 +37,18 @@ From the plan: 1, 6, 8–10, 15.
 - A Back to the map, a shared link and See on Map each open where they do today.
 - A city with 2 creators shows no row. A city with no events goes straight to the full list with no empty heading.
 - Page 2 of Events doesn't repeat or skip an event.
+
+## Results (2026-12-22)
+
+- **Flag off:** Discover (all three tabs), the map and How Ranking Works give the same HTML as main, signed out and signed in. Only build-generated form action ids differ. Compared with `FEATURE_DISCOVER_REFRESH` on; not compared with it off.
+- **Creators:** Atlanta and Chicago each show a row of 4. Houston, with too few, shows none.
+- **Events:** staging has no coming events, so this was checked with stand-in dates on 30 staging places (nothing written). 5 Atlanta events came first, then 25 by date. Pages 1 and 2 held all 30 with no repeat. An empty Events tab shows no heading.
+- **Map:** same counts on six addresses with and without a city. Search, city, See on Map and Events links open where they did.
+- **Back to the map:** it lost the person's place on main too, with or without this work. The page is drawn during the Back event, before `cameBack` knew about it. Fixed in `lib/map/cameraMemory.ts`. **This fix is not behind the flag.**
+- **Rows and flagged places:** `listed()` in `lib/discover/rowsData.ts` now leaves out flagged places. 442 missed that.
+
+**Known limits**
+
+- A Sponsored event on page 1 can also appear at its own date on a later page, as today.
+- With no city, Events are in date order with no headings.
+- Not checked: Safari, a real phone, VoiceOver.

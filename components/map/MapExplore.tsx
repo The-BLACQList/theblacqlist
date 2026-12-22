@@ -40,6 +40,7 @@ import {
   mapCityFromQuery,
   mapFacetsQuery,
   mapFiltersFromQuery,
+  mapOpensOnCity,
   mapSearchQuery,
   typedQueryHref,
 } from '@/lib/map/urlFilters'
@@ -123,15 +124,24 @@ function rememberCamera(m: MlMap) {
   })
 }
 
-export function MapExplore({ refresh = false }: { refresh?: boolean }) {
+/** A person's city, for where the map opens (ticket 446). Its own middle, never where they are. */
+export interface MapOpening {
+  slug: string
+  center: [number, number]
+}
+
+/** How close a city we haven't framed opens. */
+const OPENING_ZOOM = 11
+
+export function MapExplore({ refresh = false, openOn = null }: { refresh?: boolean; openOn?: MapOpening | null }) {
   return (
     <FacetNavContext.Provider value={pushFilters}>
-      <MapExplorer refresh={refresh} />
+      <MapExplorer refresh={refresh} openOn={openOn} />
     </FacetNavContext.Provider>
   )
 }
 
-function MapExplorer({ refresh }: { refresh: boolean }) {
+function MapExplorer({ refresh, openOn }: { refresh: boolean; openOn: MapOpening | null }) {
   const containerRef = useRef<HTMLDivElement>(null)
   /** The map box with the phone bar and sheet over it (useFollowSelection). */
   const mapBoxRef = useRef<HTMLDivElement>(null)
@@ -360,7 +370,13 @@ function MapExplorer({ refresh }: { refresh: boolean }) {
   // Map init
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return
-    const opening = cityView(citySlug)
+    // The address's city, or on a bare map theirs (ticket 446). Camera only:
+    // the city filter stays off, so everyone gets the same pins and counts.
+    const opening =
+      cityView(citySlug) ??
+      (openOn && mapOpensOnCity(searchParams)
+        ? (cityView(openOn.slug) ?? { center: openOn.center, zoom: OPENING_ZOOM })
+        : undefined)
     // Back or Forward to this address opens where you left it (ticket 352),
     // and the city, Near Me and Cue's picks don't move the camera off it.
     const here = cameraAddress(window.location.pathname, window.location.search)

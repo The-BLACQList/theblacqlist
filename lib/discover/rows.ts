@@ -7,6 +7,8 @@
 //   New in {City}      published in the last 30 days
 //   In {City}
 //
+// The Creators tab has one row of its own, Creators in {City} (446).
+//
 // Two rows, and a third on desktop when New in {City} isn't already one of
 // them. A row has three or four places. Under three, For You widens to places
 // that sell online and any other row is left out. A place shows once across
@@ -74,7 +76,7 @@ export interface RowsInput {
   online: readonly RowCandidate[]
 }
 
-export type RowKind = 'forYou' | 'moreLike' | 'new' | 'city'
+export type RowKind = 'forYou' | 'moreLike' | 'new' | 'city' | 'creators'
 export type RowReasonKind = 'interest' | 'saved' | 'new' | 'online'
 
 export interface RowPlace {
@@ -293,6 +295,27 @@ export function composeRows(input: RowsInput): DiscoverRow[] {
   return rows
 }
 
+/**
+ * The Creators tab's one row (ticket 446), or null with fewer than three. No
+ * reasons: that tab doesn't use interests or saves, except to leave out the
+ * creators they already saved.
+ */
+export function composeCreatorsRow(input: {
+  seed: string
+  city: { name: string; slug: string }
+  savedIds: ReadonlySet<string>
+  creators: readonly RowCandidate[]
+}): DiscoverRow | null {
+  const items = weekOrder(
+    input.creators.filter((c) => !input.savedIds.has(c.listingId)),
+    `${input.seed}:creators`
+  )
+    .slice(0, ROW_MAX)
+    .map(plain)
+  if (items.length < ROW_MIN) return null
+  return { kind: 'creators', desktopOnly: false, places: items, ...words('creators', input.city, null) }
+}
+
 function words(
   kind: RowKind,
   city: RowsInput['city'],
@@ -315,5 +338,11 @@ function words(
       }
     case 'city':
       return { heading: `In ${city?.name}`, line: null, seeAllHref: `/discover/${city?.slug}` }
+    case 'creators':
+      return {
+        heading: `Creators in ${city?.name}`,
+        line: null,
+        seeAllHref: `/discover/${city?.slug}?tab=creators`,
+      }
   }
 }

@@ -6,7 +6,7 @@ import { Check, ChevronDown, SlidersHorizontal } from 'lucide-react'
 
 import { TUNE_UNTIL } from '@/lib/account/picks'
 import { setInterestsAction } from '@/lib/actions/account/setInterests'
-import { ONBOARDING_INTERESTS, toggleInterest } from '@/lib/onboarding/interests'
+import { interestSummary, ONBOARDING_INTERESTS, toggleInterest, type Interest } from '@/lib/onboarding/interests'
 import { cn } from '@/lib/utils'
 
 /**
@@ -22,7 +22,14 @@ import { cn } from '@/lib/utils'
  * with 3 or more sees one Your Interests row with Change, which opens the
  * chips again; Done closes them. Founder pick 2026-12-20.
  */
-export function TuneChips({ initial }: { initial: string[] }) {
+export function TuneChips({
+  initial,
+  choices = ONBOARDING_INTERESTS,
+}: {
+  initial: string[]
+  /** The chips to offer (444). */
+  choices?: readonly Interest[]
+}) {
   const [picked, setPicked] = useState<string[]>(initial)
   const saved = useRef<string[]>(initial)
   const [error, setError] = useState<string | null>(null)
@@ -118,7 +125,7 @@ export function TuneChips({ initial }: { initial: string[] }) {
       </div>
 
       <ul id="tune-chips" ref={chipsRef} aria-describedby="tune-hint" className="mt-5 flex list-none flex-wrap gap-2 p-0 m-0">
-        {ONBOARDING_INTERESTS.map((i) => {
+        {choices.map((i) => {
           const on = picked.includes(i.slug)
           return (
             <li key={i.slug}>
@@ -179,12 +186,4 @@ export function TuneChips({ initial }: { initial: string[] }) {
       )}
     </section>
   )
-}
-
-/** "Food & Dining, Beauty & Grooming +2": the first two picked, then how many more. */
-export function interestSummary(slugs: readonly string[]): string {
-  const labels = slugs.flatMap((slug) => ONBOARDING_INTERESTS.find((i) => i.slug === slug)?.label ?? [])
-  if (labels.length === 0) return 'None Picked Yet'
-  const shown = labels.slice(0, 2).join(', ')
-  return labels.length > 2 ? `${shown} +${labels.length - 2}` : shown
 }

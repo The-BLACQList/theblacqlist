@@ -65,7 +65,8 @@ describe('firstSearchValues', () => {
 
 describe('every page normalises searchParams before reading it', () => {
   const PAGES: Array<[string, number]> = [
-    ['app/(public)/discover/(index)/page.tsx', 2],
+    // Once: the page hands the same values to everything under it (ticket 443).
+    ['app/(public)/discover/(index)/page.tsx', 1],
     ['app/(public)/discover/[citySlug]/page.tsx', 2],
     ['app/(public)/search/page.tsx', 2],
   ]

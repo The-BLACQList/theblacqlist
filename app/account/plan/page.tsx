@@ -9,7 +9,7 @@ import { loadPlanDay } from '@/lib/account/dayPlanData'
 import { daysBetween, isDateKey } from '@/lib/account/planDay'
 import { PLAN_NEAR_COOKIE, readPlanNear } from '@/lib/account/planNear'
 import { isFeatureEnabled } from '@/lib/env'
-import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
+import { ALL_INTERESTS, INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
 import { createClient } from '@/lib/supabase/server'
 import { getRequestUser } from '@/lib/supabase/requestUser'
 
@@ -37,7 +37,7 @@ export default async function PlanYourDayPage({ searchParams }: Props) {
   const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(wanted ? `/account/plan?date=${wanted}` : '/account/plan')}`)
 
-  const interests = readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], 10).map((i) => i.slug)
+  const interests = readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], ALL_INTERESTS.length).map((i) => i.slug)
   const picks = await picksFor(supabase, user.id, interestsKey(interests)).catch(() => ({ cover: null, more: [] }))
   // Where they are, when this browser shared it (founder 12-20); else their area.
   const near = readPlanNear((await cookies()).get(PLAN_NEAR_COOKIE)?.value)
