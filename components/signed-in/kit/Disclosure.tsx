@@ -32,10 +32,14 @@ export function Disclosure({
         onClick={() => setOpen((o) => !o)}
         className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-xl text-left font-subhead text-base font-semibold text-ink ${FOCUS_RING}`}
       >
-        <span>
-          {label}
-          {item && <span className="sr-only">, {item}</span>}
-        </span>
+        {item ? (
+          <span>
+            {label}
+            <span className="sr-only">, {item}</span>
+          </span>
+        ) : (
+          label
+        )}
         <ChevronDown
           className={`size-4 shrink-0 transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
           aria-hidden="true"

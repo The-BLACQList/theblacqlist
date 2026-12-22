@@ -13,7 +13,8 @@ import { Copy, EyeOff, MoreHorizontal, Package, Pencil } from 'lucide-react'
 
 import { actionName } from '@/components/account/refresh/look'
 import { useLookNew } from '@/components/signed-in/LookNew'
-import { StatusPill, type StatusKind } from '@/components/signed-in/kit/StatusPill'
+import { StatusPill } from '@/components/signed-in/kit/StatusPill'
+import { STAGE_KIND } from '@/components/signed-in/shop/ProductPageHeader'
 import { Tag } from '@/components/signed-in/kit/Tag'
 import {
   N_ERROR,
@@ -61,12 +62,6 @@ const MENU_ITEM =
   'look-new:min-h-11 look-new:px-4 look-new:text-base look-new:hover:bg-[#ECEBEF] flex w-full min-h-[40px] items-center gap-2 px-3 text-left font-subhead text-xs font-semibold text-brand-black hover:bg-off-white disabled:opacity-50'
 
 /** The four kinds of status pill (rule 9), by what the seller sees. */
-const STAGE_KIND: Record<string, StatusKind> = {
-  live: 'done',
-  in_review: 'waiting',
-  not_approved: 'no',
-  hidden: 'no',
-}
 
 function supabaseHosted(src: string): boolean {
   return /^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\//.test(src)

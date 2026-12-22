@@ -15,6 +15,10 @@ import { Plus, Trash2 } from 'lucide-react'
 import { OPTIONS_MAX, OPTION_VALUES_MAX, variantLabel } from '@/lib/marketplace/productSchema'
 import { OptionalTag, RequiredTag } from '@/components/forms/Field'
 import { cn } from '@/lib/utils'
+import { FieldErrorText } from '@/components/signed-in/shop/FieldErrorText'
+import { useLookNew } from '@/components/signed-in/LookNew'
+import { Switch } from '@/components/signed-in/kit/Switch'
+import { N_CHECK, N_HINT, N_INPUT, N_LABEL, N_LINK } from '@/components/signed-in/shop/look'
 
 export interface EditorOption {
   name: string
@@ -33,8 +37,18 @@ export interface EditorVariant {
   looks_different: boolean
 }
 
-const inputCls =
-  'w-full h-9 rounded-lg border border-charcoal/20 bg-white px-2 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold'
+const inputCls = cn(
+  'w-full h-9 rounded-lg border border-charcoal/20 bg-white px-2 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold',
+  N_INPUT
+)
+const badCls = 'border-red-400 look-new:border-2 look-new:border-[#9E2A2A]'
+const labelCls = cn('block font-subhead text-sm font-semibold text-brand-black', N_LABEL)
+const optionLabelCls = cn('block font-subhead text-xs font-semibold text-brand-black', N_LABEL)
+const hintCls = cn('font-body text-xs text-charcoal-faint', N_HINT)
+/** On a phone each variant is its own block in the new look: no table to scroll. */
+const cellCls =
+  'look-new:px-3 look-new:max-md:block look-new:max-md:w-full look-new:max-md:p-0 look-new:max-md:before:mb-1 look-new:max-md:before:block look-new:max-md:before:font-subhead look-new:max-md:before:text-sm look-new:max-md:before:text-charcoal look-new:max-md:before:content-[attr(data-label)]'
+const tickCls = 'look-new:grid look-new:size-11 look-new:cursor-pointer look-new:place-items-center'
 
 const keyOf = (a: string | null, b: string | null) => `${a ?? ''}\u0000${b ?? ''}`
 
@@ -100,6 +114,7 @@ export function VariantsEditor({
   /** Told whether any row counts its stock. */
   onTracksStock?: (tracks: boolean) => void
 }) {
+  const lookNew = useLookNew()
   const [options, setOptions] = useState<EditorOption[]>(initialOptions)
   const [drafts, setDrafts] = useState<string[]>(initialOptions.map((o) => o.values.join(', ')))
   const [variants, setVariants] = useState<EditorVariant[]>(() => buildVariants(initialOptions, initialVariants))
@@ -192,28 +207,64 @@ export function VariantsEditor({
       {simple && only && (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2" data-variants-simple>
           <div className="space-y-1">
-            <label htmlFor="variant-0-price" className="block font-subhead text-sm font-semibold text-brand-black">
-              Price $<RequiredTag />
+            <label htmlFor="variant-0-price" className={labelCls}>
+              {lookNew ? 'Price' : 'Price $'}
+              <RequiredTag />
             </label>
+            {lookNew && (
+              <p id="variant-0-price-hint" className={hintCls}>
+                In dollars, before shipping.
+              </p>
+            )}
             <input
               id="variant-0-price"
               aria-required="true"
               aria-invalid={errors['variants.0'] ? true : undefined}
-              aria-describedby={errors['variants.0'] ? 'variant-0-error' : undefined}
-              className={cn(inputCls, 'h-10', errors['variants.0'] && 'border-red-400')}
+              aria-describedby={
+                [lookNew && 'variant-0-price-hint', errors['variants.0'] && 'variant-0-error'].filter(Boolean).join(' ') ||
+                undefined
+              }
+              className={cn(inputCls, 'h-10', errors['variants.0'] && badCls)}
               inputMode="decimal"
               value={only.price}
-              placeholder="0.00"
+              placeholder={lookNew ? undefined : '0.00'}
               onChange={(e) => updateRow(0, { price: e.target.value })}
             />
-            {errors['variants.0'] && (
-              <p id="variant-0-error" role="alert" className="mt-1 text-xs text-red-600">
-                {errors['variants.0']}
-              </p>
-            )}
+            <FieldErrorText id="variant-0-error" text={errors['variants.0']} className="mt-1" />
           </div>
+          {lookNew ? (
+            <div className="grid content-start gap-3">
+              {only.stock_mode === 'tracked' && (
+                <div className="space-y-1">
+                  <label htmlFor="variant-0-stock" className={labelCls}>
+                    How Many You Have
+                  </label>
+                  <p id="variant-0-stock-hint" className={hintCls}>
+                    Turn on Unlimited if you make to order.
+                  </p>
+                  <input
+                    id="variant-0-stock"
+                    aria-describedby="variant-0-stock-hint"
+                    className={inputCls}
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={only.quantity}
+                    onChange={(e) => updateRow(0, { quantity: Math.max(0, Math.floor(Number(e.target.value) || 0)) })}
+                  />
+                </div>
+              )}
+              <Switch
+                id="variant-0-unlimited"
+                label="Unlimited"
+                sub={only.stock_mode === 'unlimited' ? 'We do not count your stock. It never shows as sold out.' : undefined}
+                checked={only.stock_mode === 'unlimited'}
+                onCheckedChange={(on) => updateRow(0, { stock_mode: on ? 'unlimited' : 'tracked' })}
+              />
+            </div>
+          ) : (
           <div className="space-y-1">
-            <label htmlFor="variant-0-stock" className="block font-subhead text-sm font-semibold text-brand-black">
+            <label htmlFor="variant-0-stock" className={labelCls}>
               Stock
             </label>
             <div className="flex items-center gap-2">
@@ -239,9 +290,10 @@ export function VariantsEditor({
               )}
             </div>
           </div>
+          )}
           {showSku && (
             <div className="space-y-1">
-              <label htmlFor="variant-0-sku" className="block font-subhead text-sm font-semibold text-brand-black">
+              <label htmlFor="variant-0-sku" className={labelCls}>
                 SKU
                 <OptionalTag />
               </label>
@@ -258,56 +310,54 @@ export function VariantsEditor({
       )}
 
       {!simple && (
-      <div className="overflow-x-auto rounded-lg border border-charcoal/10">
-        <table className="w-full min-w-[40rem] text-left">
-          <thead className="bg-[#f5f5f7] font-subhead text-xs text-charcoal-soft">
+      <div className="overflow-x-auto rounded-lg border border-charcoal/10 look-new:rounded-xl look-new:border-[#E7E6EB]">
+        <table className="w-full min-w-[40rem] text-left look-new:min-w-0 look-new:max-md:block">
+          <thead className="bg-[#f5f5f7] font-subhead text-xs text-charcoal-soft look-new:bg-[#ECEBEF] look-new:text-charcoal look-new:max-md:hidden">
             <tr>
-              <th className="px-2 py-2 font-semibold">Variant</th>
-              <th className="px-2 py-2 font-semibold">
-                Price $<RequiredTag />
+              <th className="px-2 py-2 font-semibold look-new:px-3">Variant</th>
+              <th className="px-2 py-2 font-semibold look-new:px-3">
+                {lookNew ? 'Price in Dollars' : 'Price $'}
+                <RequiredTag />
               </th>
               {showSku && (
-                <th className="px-2 py-2 font-semibold">
-                  SKU<OptionalTag />
+                <th className="px-2 py-2 font-semibold look-new:px-3">
+                  SKU
+                  <OptionalTag className="look-new:text-xs" />
                 </th>
               )}
-              <th className="px-2 py-2 font-semibold">Stock</th>
-              <th className="px-2 py-2 font-semibold">Active</th>
+              <th className="px-2 py-2 font-semibold look-new:px-3">Stock</th>
+              <th className="px-2 py-2 font-semibold look-new:px-3">Active</th>
               {productKind === 'physical' && usable.length > 0 && (
-                <th className="px-2 py-2 font-semibold">Looks Different</th>
+                <th className="px-2 py-2 font-semibold look-new:px-3">Looks Different</th>
               )}
             </tr>
           </thead>
-          <tbody className="font-body text-sm">
+          <tbody className="font-body text-sm look-new:text-base look-new:max-md:block">
             {variants.map((v, i) => {
               const label = variantLabel(v)
               const error = errors[`variants.${i}`]
               return (
-                <tr key={keyOf(v.option1_value, v.option2_value)} className="border-t border-charcoal/10 align-top">
-                  <td className="px-2 py-2 text-brand-black">
+                <tr key={keyOf(v.option1_value, v.option2_value)} className="border-t border-charcoal/10 align-top look-new:border-[#E7E6EB] look-new:max-md:grid look-new:max-md:gap-4 look-new:max-md:p-4 look-new:max-md:first:border-t-0">
+                  <td className="px-2 py-2 text-brand-black look-new:px-3 look-new:font-semibold look-new:max-md:block look-new:max-md:p-0 look-new:md:pt-5">
                     {label}
                   </td>
-                  <td className="px-2 py-2 w-32">
+                  <td className={cn('px-2 py-2 w-32', cellCls)} data-label="Price in Dollars">
                     <input
                       id={`variant-${i}-price`}
                       aria-label={`Price for ${label}`}
                       aria-required="true"
                       aria-invalid={error ? true : undefined}
                       aria-describedby={error ? `variant-${i}-error` : undefined}
-                      className={cn(inputCls, error && 'border-red-400')}
+                      className={cn(inputCls, error && badCls)}
                       inputMode="decimal"
                       value={v.price}
-                      placeholder="0.00"
+                      placeholder={lookNew ? undefined : '0.00'}
                       onChange={(e) => updateRow(i, { price: e.target.value })}
                     />
-                    {error && (
-                      <p id={`variant-${i}-error`} role="alert" className="mt-1 text-xs text-red-600">
-                        {error}
-                      </p>
-                    )}
+                    <FieldErrorText id={`variant-${i}-error`} text={error} className="mt-1" />
                   </td>
                   {showSku && (
-                    <td className="px-2 py-2 w-32">
+                    <td className={cn('px-2 py-2 w-32', cellCls)} data-label="SKU · Optional">
                       <input
                         aria-label={`SKU for ${label}`}
                         className={inputCls}
@@ -317,7 +367,7 @@ export function VariantsEditor({
                       />
                     </td>
                   )}
-                  <td className="px-2 py-2 w-44">
+                  <td className={cn('px-2 py-2 w-44', cellCls)} data-label="Stock">
                     <div className="flex items-center gap-2">
                       <select
                         aria-label={`Stock for ${label}`}
@@ -331,7 +381,7 @@ export function VariantsEditor({
                       {v.stock_mode === 'tracked' && (
                         <input
                           aria-label={`Quantity for ${label}`}
-                          className={`${inputCls} w-20`}
+                          className={`${inputCls} w-20 look-new:w-24`}
                           type="number"
                           min={0}
                           step={1}
@@ -341,24 +391,32 @@ export function VariantsEditor({
                       )}
                     </div>
                   </td>
-                  <td className="px-2 py-2">
-                    <input
-                      type="checkbox"
-                      aria-label={`${label} is for sale`}
-                      className="size-4 accent-amber-gold"
-                      checked={v.is_active}
-                      onChange={(e) => updateRow(i, { is_active: e.target.checked })}
-                    />
-                  </td>
-                  {productKind === 'physical' && usable.length > 0 && (
-                    <td className="px-2 py-2">
+                  <td className={cn('px-2 py-2', cellCls)} data-label="Active">
+                    <label className={tickCls}>
                       <input
                         type="checkbox"
-                        aria-label={`${label} looks different and needs its own real photo`}
-                        className="size-4 accent-amber-gold"
-                        checked={v.looks_different}
-                        onChange={(e) => updateRow(i, { looks_different: e.target.checked })}
+                        aria-label={lookNew ? `Active, ${label}` : `${label} is for sale`}
+                        className={cn('size-4 accent-amber-gold', N_CHECK)}
+                        checked={v.is_active}
+                        onChange={(e) => updateRow(i, { is_active: e.target.checked })}
                       />
+                    </label>
+                  </td>
+                  {productKind === 'physical' && usable.length > 0 && (
+                    <td className={cn('px-2 py-2', cellCls)} data-label="Looks Different">
+                      <label className={tickCls}>
+                        <input
+                          type="checkbox"
+                          aria-label={
+                            lookNew
+                              ? `Looks Different, ${label}. It needs its own real photo.`
+                              : `${label} looks different and needs its own real photo`
+                          }
+                          className={cn('size-4 accent-amber-gold', N_CHECK)}
+                          checked={v.looks_different}
+                          onChange={(e) => updateRow(i, { looks_different: e.target.checked })}
+                        />
+                      </label>
                     </td>
                   )}
                 </tr>
@@ -368,13 +426,9 @@ export function VariantsEditor({
         </table>
       </div>
       )}
-      {errors.variants && (
-        <p role="alert" className="font-body text-xs text-red-600">
-          {errors.variants}
-        </p>
-      )}
+      <FieldErrorText text={errors.variants} />
       {productKind === 'physical' && usable.length > 0 && (
-        <p className="font-body text-xs text-charcoal-faint">
+        <p className={hintCls}>
           Tick Looks Different when a variant needs its own photo, such as a different colour. It then needs a real
           photo of its own before you send the product for review.
         </p>
@@ -385,24 +439,30 @@ export function VariantsEditor({
           <button
             type="button"
             onClick={addOption}
-            className="inline-flex items-center gap-1.5 font-subhead text-sm font-semibold text-brand-black hover:underline"
+            className={cn('inline-flex items-center gap-1.5 font-subhead text-sm font-semibold text-brand-black hover:underline', N_LINK)}
           >
             <Plus className="size-4" aria-hidden="true" />
             {options.length === 0 ? 'Add Sizes or Colours' : 'Add an Option'}
           </button>
         )}
         {options.map((o, i) => (
-          <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[10rem_1fr_auto] sm:items-start">
+          <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[10rem_1fr_auto] sm:items-start look-new:gap-4">
             <div className="space-y-1">
-              <label htmlFor={`option-name-${i}`} className="block font-subhead text-xs font-semibold text-brand-black">
+              <label htmlFor={`option-name-${i}`} className={optionLabelCls}>
                 Option {i + 1}
               </label>
+              {lookNew && (
+                <p id={`option-name-${i}-hint`} className={hintCls}>
+                  Such as {i === 0 ? 'Size' : 'Colour'}.
+                </p>
+              )}
               <input
                 id={`option-name-${i}`}
+                aria-describedby={lookNew ? `option-name-${i}-hint` : undefined}
                 className={inputCls}
                 maxLength={30}
                 value={o.name}
-                placeholder={i === 0 ? 'Size' : 'Colour'}
+                placeholder={lookNew ? undefined : i === 0 ? 'Size' : 'Colour'}
                 enterKeyHint="next"
                 onKeyDown={(e) => {
                   if (e.key !== 'Enter') return
@@ -418,14 +478,14 @@ export function VariantsEditor({
               />
             </div>
             <div className="space-y-1">
-              <label htmlFor={`option-values-${i}`} className="block font-subhead text-xs font-semibold text-brand-black">
+              <label htmlFor={`option-values-${i}`} className={optionLabelCls}>
                 Choices, Separated by Commas
               </label>
               <input
                 id={`option-values-${i}`}
                 className={inputCls}
                 value={drafts[i] ?? ''}
-                placeholder={i === 0 ? 'Small, Medium, Large' : 'Black, Gold'}
+                placeholder={lookNew ? undefined : i === 0 ? 'Small, Medium, Large' : 'Black, Gold'}
                 aria-describedby={`option-values-${i}-hint`}
                 enterKeyHint="done"
                 onChange={(e) => {
@@ -440,7 +500,7 @@ export function VariantsEditor({
                 }}
                 onBlur={(e) => applyChoices(i, e.target.value, true)}
               />
-              <p id={`option-values-${i}-hint`} className="font-body text-xs text-charcoal-faint">
+              <p id={`option-values-${i}-hint`} className={hintCls}>
                 Type a comma or press Enter after each choice. They show up above.
               </p>
             </div>
@@ -452,24 +512,20 @@ export function VariantsEditor({
                   drafts.filter((_, j) => j !== i)
                 )
               }
-              className="inline-flex h-9 justify-self-start sm:mt-5 items-center gap-1 rounded-lg px-2 font-subhead text-xs text-charcoal-soft hover:bg-charcoal/5"
+              className="inline-flex h-9 justify-self-start sm:mt-5 items-center gap-1 rounded-lg px-2 font-subhead text-xs text-charcoal-soft hover:bg-charcoal/5 look-new:size-11 look-new:justify-center look-new:rounded-full look-new:text-ink look-new:sm:mt-[54px]"
               aria-label={`Remove Option ${i + 1}`}
             >
               <Trash2 className="size-4" aria-hidden="true" />
             </button>
           </div>
         ))}
-        {errors.options && (
-          <p role="alert" className="font-body text-xs text-red-600">
-            {errors.options}
-          </p>
-        )}
+        <FieldErrorText text={errors.options} />
       </div>
 
 
       {showLowStock && tracksStock && (
         <div className="space-y-1 max-w-xs">
-          <label htmlFor="low_stock_threshold" className="block font-subhead text-sm font-semibold text-brand-black">
+          <label htmlFor="low_stock_threshold" className={labelCls}>
             Low Stock Alert
             <OptionalTag />
           </label>
@@ -483,12 +539,8 @@ export function VariantsEditor({
             placeholder="5"
             className={inputCls}
           />
-          <p className="font-body text-xs text-charcoal-faint">The stock level that counts as low for each variant.</p>
-          {errors.low_stock_threshold && (
-            <p role="alert" className="font-body text-xs text-red-600">
-              {errors.low_stock_threshold}
-            </p>
-          )}
+          <p className={hintCls}>The stock level that counts as low for each variant.</p>
+          <FieldErrorText text={errors.low_stock_threshold} />
         </div>
       )}
     </fieldset>

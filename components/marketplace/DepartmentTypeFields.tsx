@@ -6,6 +6,9 @@
 import { useState } from 'react'
 
 import { RequiredTag } from '@/components/forms/Field'
+import { FieldErrorText } from '@/components/signed-in/shop/FieldErrorText'
+import { N_HINT, N_INPUT, N_LABEL } from '@/components/signed-in/shop/look'
+import { cn } from '@/lib/utils'
 
 import {
   DEPARTMENT_LABELS,
@@ -15,8 +18,12 @@ import {
   type ProductDepartment,
 } from '@/lib/marketplace/departments'
 
-const selectCls =
-  'w-full h-10 rounded-lg border border-charcoal/20 bg-white px-3 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold disabled:bg-[#f5f5f7]'
+const selectCls = cn(
+  'w-full h-10 rounded-lg border border-charcoal/20 bg-white px-3 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold disabled:bg-[#f5f5f7]',
+  N_INPUT,
+  'look-new:disabled:bg-[#ECEBEF] look-new:aria-[invalid=true]:border-2 look-new:aria-[invalid=true]:border-[#9E2A2A]'
+)
+const labelCls = cn('block font-subhead text-sm font-semibold text-brand-black', N_LABEL)
 
 export function DepartmentTypeFields({
   defaultDepartment,
@@ -46,7 +53,7 @@ export function DepartmentTypeFields({
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div className="space-y-1">
-        <label htmlFor="department" className="block font-subhead text-sm font-semibold text-brand-black">
+        <label htmlFor="department" className={labelCls}>
           Department
           <RequiredTag />
         </label>
@@ -61,6 +68,7 @@ export function DepartmentTypeFields({
             onChange?.(e.target.value, '')
           }}
           className={selectCls}
+          aria-invalid={errors.department ? true : undefined}
           aria-describedby={errors.department ? 'department-error' : undefined}
         >
           <option value="">Choose a department</option>
@@ -71,18 +79,14 @@ export function DepartmentTypeFields({
           ))}
         </select>
         {note && (
-          <p className="font-body text-xs text-charcoal-faint" data-department-note>
+          <p className={cn('font-body text-xs text-charcoal-faint', N_HINT)} data-department-note>
             {note}
           </p>
         )}
-        {errors.department && (
-          <p id="department-error" role="alert" className="font-body text-xs text-red-600">
-            {errors.department}
-          </p>
-        )}
+        <FieldErrorText id="department-error" text={errors.department} />
       </div>
       <div className="space-y-1">
-        <label htmlFor="product_type" className="block font-subhead text-sm font-semibold text-brand-black">
+        <label htmlFor="product_type" className={labelCls}>
           Type
           <RequiredTag />
         </label>
@@ -97,6 +101,7 @@ export function DepartmentTypeFields({
             onChange?.(department, e.target.value)
           }}
           className={selectCls}
+          aria-invalid={errors.product_type ? true : undefined}
           aria-describedby={errors.product_type ? 'product-type-error' : undefined}
         >
           <option value="">{types.length ? 'Choose a type' : 'Choose a department first'}</option>
@@ -106,11 +111,7 @@ export function DepartmentTypeFields({
             </option>
           ))}
         </select>
-        {errors.product_type && (
-          <p id="product-type-error" role="alert" className="font-body text-xs text-red-600">
-            {errors.product_type}
-          </p>
-        )}
+        <FieldErrorText id="product-type-error" text={errors.product_type} />
       </div>
     </div>
   )

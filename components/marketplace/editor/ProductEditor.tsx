@@ -23,7 +23,7 @@
 
 import { useActionState, useEffect, useRef, useState, useTransition, type ReactNode } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, ChevronDown, ImagePlus, Loader2 } from 'lucide-react'
+import { Check, ChevronDown, Circle, CircleCheck, ImagePlus, Loader2 } from 'lucide-react'
 
 import type { ProductActionState } from '@/lib/marketplace/productSave'
 import { archiveProductAction, updateProductAction } from '@/lib/actions/marketplace/updateProduct'
@@ -38,6 +38,24 @@ import {
 } from '@/lib/marketplace/restricted'
 import { OptionalTag, RequiredNote, RequiredTag } from '@/components/forms/Field'
 import { DepartmentTypeFields } from '@/components/marketplace/DepartmentTypeFields'
+import { ErrorSummary } from '@/components/signed-in/kit/FormSection'
+import { Switch } from '@/components/signed-in/kit/Switch'
+import { useLookNew } from '@/components/signed-in/LookNew'
+import { FieldErrorText } from '@/components/signed-in/shop/FieldErrorText'
+import {
+  N_BODY,
+  N_CARD,
+  N_CHECK,
+  N_CHOICE,
+  N_H2,
+  N_HINT,
+  N_INPUT,
+  N_LABEL,
+  N_NOTE,
+  N_PRIMARY,
+  N_PROBLEM,
+  N_SECONDARY,
+} from '@/components/signed-in/shop/look'
 import { FRESH_FOOD_NOTE, SELLER_DEPARTMENTS } from '@/lib/marketplace/prohibited'
 import { cn } from '@/lib/utils'
 import { VariantsEditor, priceLooksValid, type EditorOption, type EditorVariant } from './VariantsEditor'
@@ -80,10 +98,18 @@ const RETURN_CHOICES = [
   { value: 30, label: '30 Days' },
 ] as const
 
-const inputCls =
-  'w-full h-10 rounded-lg border border-charcoal/20 bg-white px-3 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold'
-const labelCls = 'block font-subhead text-sm font-semibold text-brand-black'
-const legendCls = 'font-subhead text-base font-semibold text-brand-black'
+const inputCls = cn(
+  'w-full h-10 rounded-lg border border-charcoal/20 bg-white px-3 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold',
+  N_INPUT,
+  'look-new:aria-[invalid=true]:border-2 look-new:aria-[invalid=true]:border-[#9E2A2A]'
+)
+const labelCls = cn('block font-subhead text-sm font-semibold text-brand-black', N_LABEL)
+const legendCls = cn('font-subhead text-base font-semibold text-brand-black', N_H2)
+const hintCls = cn('font-body text-xs text-charcoal-faint', N_HINT)
+const checkCls = cn('size-4 accent-amber-gold', N_CHECK)
+
+/** The ids that describe a field: its hint, its error, or nothing. */
+const says = (...ids: (string | false | null | undefined)[]) => ids.filter(Boolean).join(' ') || undefined
 
 export type SectionKey = 'basics' | 'photos' | 'price' | 'shipping' | 'more'
 
@@ -135,13 +161,25 @@ export function problemTarget(problem: string): FixTarget {
   return { section: 'photos', field: 'product-photos' }
 }
 
-function FieldError({ id, text }: { id: string; text?: string }) {
-  if (!text) return null
-  return (
-    <p id={id} role="alert" className="font-body text-xs text-red-600">
-      {text}
+const FieldError = FieldErrorText
+
+/** The new look's hint, as words under the label (rule 27). Today it is a placeholder. */
+function Hint({ id, children }: { id: string; children: ReactNode }) {
+  return useLookNew() ? (
+    <p id={id} className={hintCls}>
+      {children}
     </p>
-  )
+  ) : null
+}
+
+/** The field a save error links to in the new look's summary. */
+export function errorFieldId(key: string): string {
+  const row = /^variants\.(\d+)/.exec(key)
+  if (row) return `variant-${row[1]}-price`
+  if (key === 'variants') return 'variant-0-price'
+  if (key === 'options') return 'section-price'
+  if (key === 'product_kind') return 'section-basics'
+  return key
 }
 
 const dollars = (cents: number) => (cents / 100).toFixed(2)
@@ -190,6 +228,7 @@ export function ProductEditor({
   autosave?: boolean
 }) {
   const router = useRouter()
+  const lookNew = useLookNew()
   const [archiving, startArchive] = useTransition()
   const [archiveError, setArchiveError] = useState<string | null>(null)
 
@@ -296,6 +335,9 @@ export function ProductEditor({
     more: false,
   }))
   const [changing, setChanging] = useState(physical && profile === 'new')
+
+  // The new look shows the shop's own choices in the fields: nothing to unfold.
+  const showShipping = changing || lookNew
 
   function goTo(t: FixTarget) {
     if (t.section === 'shipping') setChanging(true)
@@ -412,15 +454,19 @@ export function ProductEditor({
         e.preventDefault()
         if (e.target.id === 'name') startDraft()
       }}
-      className="grid grid-cols-1 gap-6 pb-28 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:pb-0"
+      className="grid grid-cols-1 gap-6 pb-28 lg:grid-cols-[minmax(0,1fr)_18rem] lg:items-start lg:pb-0 look-new:pb-0 look-new:lg:grid-cols-[minmax(0,1fr)_300px]"
     >
-      <div className="min-w-0 space-y-4">
+      <div className="min-w-0 space-y-4 look-new:space-y-6">
         {productId && <input type="hidden" name="product_id" value={productId} />}
         {productId && <input type="hidden" name="listing_id" value={product?.listing_id ?? listingId} />}
         <input type="hidden" name="product_kind" value={kind} />
 
-        <p className="font-subhead text-xs font-semibold text-charcoal-soft" data-save-status>
-          {statusLabel} · {savedText}
+        {/* In the new look the page's header carries the status pill. */}
+        <p
+          className={cn('font-subhead text-xs font-semibold text-charcoal-soft', N_HINT, 'look-new:font-normal')}
+          data-save-status
+        >
+          {lookNew ? savedText : `${statusLabel} · ${savedText}`}
         </p>
         <SaveMessage state={state} onGo={goTo} />
         <RequiredNote />
@@ -437,7 +483,7 @@ export function ProductEditor({
           {!productId && (
             <div className="space-y-1">
               <label htmlFor="listing_id" className={labelCls}>
-                Page
+                {lookNew ? 'Sold By' : 'Page'}
                 <RequiredTag />
               </label>
               <select
@@ -474,9 +520,14 @@ export function ProductEditor({
                 {(['physical', 'digital'] as const).map((k) => (
                   <label
                     key={k}
-                    className={`flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-3 ${
-                      kind === k ? 'border-amber-gold bg-amber-gold/10' : 'border-charcoal/20'
-                    }`}
+                    className={cn(
+                      'flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-3',
+                      kind === k
+                        ? 'border-amber-gold bg-amber-gold/10 look-new:border-ink look-new:bg-[#ECEBEF]'
+                        : 'border-charcoal/20 look-new:border-[#85838A]',
+                      N_CHOICE,
+                      'look-new:rounded-xl look-new:max-sm:w-full'
+                    )}
                   >
                     <input
                       type="radio"
@@ -488,16 +539,16 @@ export function ProductEditor({
                         setKind(k)
                         setChanging(k === 'physical' && profile === 'new')
                       }}
-                      className="accent-amber-gold"
+                      className={cn('accent-amber-gold', N_CHECK)}
                     />
-                    <span className="font-subhead text-sm font-semibold text-brand-black">
+                    <span className={cn('font-subhead text-sm font-semibold text-brand-black', N_LABEL)}>
                       {k === 'physical' ? 'A Physical Product' : 'A Digital Download'}
                     </span>
                   </label>
                 ))}
               </div>
             ) : (
-              <p className="font-body text-sm text-charcoal-soft">
+              <p className={cn('font-body text-sm text-charcoal-soft', N_BODY)}>
                 {kind === 'physical' ? 'A Physical Product' : 'A Digital Download'}
               </p>
             )}
@@ -509,6 +560,7 @@ export function ProductEditor({
               Product Name
               <RequiredTag />
             </label>
+            <Hint id="name-hint">What shoppers will search for.</Hint>
             <input
               id="name"
               name="name"
@@ -516,10 +568,10 @@ export function ProductEditor({
               value={name}
               onChange={(e) => setName(e.target.value)}
               onBlur={() => startDraft()}
-              placeholder="Handmade Candle Set"
+              placeholder={lookNew ? undefined : 'Handmade Candle Set'}
               aria-required="true"
               aria-invalid={fieldErrors.name ? true : undefined}
-              aria-describedby={fieldErrors.name ? 'name-error' : undefined}
+              aria-describedby={says(lookNew && 'name-hint', fieldErrors.name && 'name-error')}
               className={inputCls}
             />
             <FieldError id="name-error" text={fieldErrors.name} />
@@ -529,14 +581,16 @@ export function ProductEditor({
               Description
               <OptionalTag />
             </label>
+            <Hint id="description-hint">What it is, what is in it and how big it is.</Hint>
             <textarea
               id="description"
               name="description"
               rows={4}
               maxLength={5000}
               defaultValue={product?.description ?? ''}
-              placeholder="Materials, size, how to use it, what comes in the box."
-              className={`${inputCls} h-auto py-2`}
+              placeholder={lookNew ? undefined : 'Materials, size, how to use it, what comes in the box.'}
+              aria-describedby={says(lookNew && 'description-hint', lookNew && fieldErrors.description && 'description-error')}
+              className={cn(inputCls, 'h-auto py-2 look-new:h-auto look-new:py-3')}
             />
             <FieldError id="description-error" text={fieldErrors.description} />
           </div>
@@ -554,33 +608,33 @@ export function ProductEditor({
           {kind === 'digital' && (
             <fieldset className="space-y-1">
               <legend className={labelCls}>Made with AI</legend>
-              <label className="flex items-center gap-2">
+              <label className={cn('flex items-center gap-2', N_CHOICE)}>
                 <input
                   type="checkbox"
                   name="made_with_ai"
                   value="1"
                   defaultChecked={product?.made_with_ai ?? false}
-                  className="size-4 accent-amber-gold"
+                  className={checkCls}
                 />
-                <span className="font-body text-sm text-charcoal">AI made a real part of what buyers download.</span>
+                <span className={cn('font-body text-sm text-charcoal', N_BODY)}>AI made a real part of what buyers download.</span>
               </label>
-              <p className="font-body text-xs text-charcoal-faint">Spelling and grammar tools don&apos;t count.</p>
+              <p className={hintCls}>Spelling and grammar tools don&apos;t count.</p>
             </fieldset>
           )}
         </Section>
 
         {restricted && (
           <fieldset
-            className="space-y-2 rounded-xl border border-amber-gold/40 bg-amber-gold/10 p-5"
+            className={cn('space-y-2 rounded-xl border border-amber-gold/40 bg-amber-gold/10 p-5', N_CARD)}
             data-restricted={restricted}
           >
-            <legend className={`${legendCls} px-1`}>{RESTRICTED_TITLES[restricted]} Has Extra Rules</legend>
-            <ul className="list-disc space-y-1 pl-5 font-body text-sm text-charcoal">
+            <legend className={cn(legendCls, 'px-1 look-new:float-left look-new:mb-2 look-new:w-full look-new:px-0')}>{RESTRICTED_TITLES[restricted]} Has Extra Rules</legend>
+            <ul className={cn('list-disc space-y-1 pl-5 font-body text-sm text-charcoal', N_BODY, 'look-new:clear-both')}>
               {RESTRICTED_CONDITIONS[restricted].map((c) => (
                 <li key={c}>{c}</li>
               ))}
             </ul>
-            <label className="flex items-center gap-2 pt-1">
+            <label className={cn('flex items-center gap-2 pt-1', N_CHOICE)}>
               <input
                 id="restricted_attest"
                 type="checkbox"
@@ -588,9 +642,9 @@ export function ProductEditor({
                 value="1"
                 checked={attest}
                 onChange={(e) => setAttestFor(e.target.checked ? restricted : null)}
-                className="size-4 accent-amber-gold"
+                className={checkCls}
               />
-              <span className="font-subhead text-sm font-semibold text-brand-black">
+              <span className={cn('font-subhead text-sm font-semibold text-brand-black', N_LABEL)}>
                 {RESTRICTED_CONFIRM_LABEL}
                 <RequiredTag />
               </span>
@@ -620,25 +674,21 @@ export function ProductEditor({
               id="product-photos"
               tabIndex={-1}
               data-photos-waiting
-              className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-charcoal/20 bg-[#f5f5f7] px-6 py-10 text-center outline-none"
+              className="flex flex-col items-center gap-2 rounded-xl border-2 border-dashed border-charcoal/20 bg-[#f5f5f7] px-6 py-10 text-center outline-none look-new:border look-new:border-[#85838A] look-new:bg-white"
             >
               {drafting ? (
-                <Loader2 className="size-8 animate-spin text-charcoal-faint" aria-hidden="true" />
+                <Loader2 className="size-8 animate-spin text-charcoal-faint look-new:text-charcoal" aria-hidden="true" />
               ) : (
-                <ImagePlus className="size-8 text-charcoal-faint" aria-hidden="true" />
+                <ImagePlus className="size-8 text-charcoal-faint look-new:text-charcoal" aria-hidden="true" />
               )}
-              <p className="font-subhead text-sm font-semibold text-charcoal">
+              <p className={cn('font-subhead text-sm font-semibold text-charcoal', N_LABEL)}>
                 {drafting ? 'Saving Your Draft' : 'Type a Product Name and Photos Open Here'}
               </p>
-              <p className="font-body text-xs text-charcoal-soft">
+              <p className={cn('font-body text-xs text-charcoal-soft', N_BODY)}>
                 Your draft saves on its own once it has a name. Nothing shows in the Shop until you send it for
                 review.
               </p>
-              {draftError && (
-                <p role="alert" className="font-body text-xs text-red-600">
-                  {draftError}
-                </p>
-              )}
+              <FieldError text={draftError ?? undefined} />
             </div>
           )}
         </Section>
@@ -663,18 +713,21 @@ export function ProductEditor({
             onPriceReady={setPriceReady}
             onTracksStock={setTracksStock}
           />
+          {lookNew && (
+            <Switch id="use-skus" label="Use SKUs" sub="Your own stock codes." checked={showSku} onCheckedChange={setShowSku} />
+          )}
         </Section>
 
         {/* ── Shipping and Returns ── */}
         <section
           data-section="shipping"
           data-section-done={shippingDone ? 'true' : 'false'}
-          className="space-y-3 rounded-xl border border-charcoal/10 bg-white p-5"
+          className={cn('space-y-3 rounded-xl border border-charcoal/10 bg-white p-5', N_CARD, 'look-new:space-y-4')}
         >
           <div className="flex flex-wrap items-center gap-3">
-            {shippingDone ? <DoneDot /> : <TodoDot />}
+            {!lookNew && (shippingDone ? <DoneDot /> : <TodoDot />)}
             <h2 className={legendCls}>{physical ? 'Shipping and Returns' : 'Returns'}</h2>
-            {!changing && (
+            {!showShipping && (
               <p className="ml-auto font-subhead text-xs text-charcoal-soft">
                 {usesShop ? 'Your Shop Settings' : 'Set for This Product'} ·{' '}
                 <button
@@ -688,7 +741,7 @@ export function ProductEditor({
               </p>
             )}
           </div>
-          {!changing && (
+          {!showShipping && (
             <div className="space-y-0.5 pl-9 font-body text-sm text-charcoal" data-shipping-summary>
               {physical && currentProfile && (
                 <p>
@@ -698,7 +751,7 @@ export function ProductEditor({
               <p>Returns: {returnLabel}</p>
             </div>
           )}
-          <div hidden={!changing} className="space-y-4">
+          <div hidden={!showShipping} className="space-y-4">
             {physical && (
               <div className="space-y-3">
                 <div className="space-y-1">
@@ -726,50 +779,57 @@ export function ProductEditor({
                   <FieldError id="profile-error" text={fieldErrors.shipping_profile_id} />
                 </div>
                 {profile === 'new' && (
-                  <div className="grid grid-cols-1 gap-3 rounded-lg border border-charcoal/10 p-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-3 rounded-lg border border-charcoal/10 p-4 sm:grid-cols-2 look-new:gap-4 look-new:rounded-xl look-new:border-[#E7E6EB]">
                     <div className="space-y-1 sm:col-span-2">
                       <label htmlFor="new_profile_name" className={labelCls}>
                         Profile Name
                         <RequiredTag />
                       </label>
+                      <Hint id="new-profile-name-hint">Such as Standard Shipping.</Hint>
                       <input
                         id="new_profile_name"
                         name="new_profile_name"
                         maxLength={80}
-                        placeholder="Standard Shipping"
+                        placeholder={lookNew ? undefined : 'Standard Shipping'}
                         value={newProfileName}
                         onChange={(e) => setNewProfileName(e.target.value)}
                         aria-required="true"
                         aria-invalid={fieldErrors.new_profile_name ? true : undefined}
-                        aria-describedby={fieldErrors.new_profile_name ? 'new-profile-name-error' : undefined}
+                        aria-describedby={says(lookNew && 'new-profile-name-hint', fieldErrors.new_profile_name && 'new-profile-name-error')}
                         className={inputCls}
                       />
                       <FieldError id="new-profile-name-error" text={fieldErrors.new_profile_name} />
                     </div>
                     <div className="space-y-1">
                       <label htmlFor="new_profile_base" className={labelCls}>
-                        First Item $
+                        {lookNew ? 'First Item' : 'First Item $'}
                         <OptionalTag />
                       </label>
+                      <Hint id="new-profile-base-hint">In dollars.</Hint>
                       <input
                         id="new_profile_base"
                         name="new_profile_base"
                         inputMode="decimal"
-                        placeholder="6.00"
+                        placeholder={lookNew ? undefined : '6.00'}
+                        aria-invalid={lookNew && fieldErrors.new_profile_base ? true : undefined}
+                        aria-describedby={says(lookNew && 'new-profile-base-hint', lookNew && fieldErrors.new_profile_base && 'new-profile-base-error')}
                         className={inputCls}
                       />
                       <FieldError id="new-profile-base-error" text={fieldErrors.new_profile_base} />
                     </div>
                     <div className="space-y-1">
                       <label htmlFor="new_profile_additional" className={labelCls}>
-                        Each Extra Item $
+                        {lookNew ? 'Each Extra Item' : 'Each Extra Item $'}
                         <OptionalTag />
                       </label>
+                      <Hint id="new-profile-additional-hint">In dollars.</Hint>
                       <input
                         id="new_profile_additional"
                         name="new_profile_additional"
                         inputMode="decimal"
-                        placeholder="2.00"
+                        placeholder={lookNew ? undefined : '2.00'}
+                        aria-invalid={lookNew && fieldErrors.new_profile_additional ? true : undefined}
+                        aria-describedby={says(lookNew && 'new-profile-additional-hint', lookNew && fieldErrors.new_profile_additional && 'new-profile-additional-error')}
                         className={inputCls}
                       />
                       <FieldError id="new-profile-additional-error" text={fieldErrors.new_profile_additional} />
@@ -804,20 +864,24 @@ export function ProductEditor({
               </div>
             )}
 
-            <fieldset className="space-y-2">
+            <fieldset
+              id={lookNew ? 'return_policy_days' : undefined}
+              tabIndex={lookNew ? -1 : undefined}
+              className="space-y-2 outline-none"
+            >
               <legend className={labelCls}>Returns</legend>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-3 look-new:gap-x-6 look-new:gap-y-0">
                 {RETURN_CHOICES.map((c) => (
-                  <label key={c.value} className="flex cursor-pointer items-center gap-2">
+                  <label key={c.value} className={cn('flex cursor-pointer items-center gap-2', N_CHOICE)}>
                     <input
                       type="radio"
                       name="return_policy_days"
                       value={String(c.value)}
                       checked={returnDays === c.value}
                       onChange={() => setReturnDays(c.value)}
-                      className="accent-amber-gold"
+                      className={cn('accent-amber-gold', N_CHECK)}
                     />
-                    <span className="font-body text-sm text-charcoal">{c.label}</span>
+                    <span className={cn('font-body text-sm text-charcoal', N_BODY, 'look-new:text-ink')}>{c.label}</span>
                   </label>
                 ))}
               </div>
@@ -828,17 +892,19 @@ export function ProductEditor({
                 Return Note
                 <OptionalTag />
               </label>
+              <Hint id="return-note-hint">Such as unworn items in their box.</Hint>
               <input
                 id="return_policy_note"
                 name="return_policy_note"
                 maxLength={300}
                 defaultValue={product?.return_policy_note ?? ''}
-                placeholder="Unworn items in their box."
+                placeholder={lookNew ? undefined : 'Unworn items in their box.'}
+                aria-describedby={says(lookNew && 'return-note-hint')}
                 className={inputCls}
               />
             </div>
           </div>
-          <p className="rounded-lg bg-[#f5f5f7] px-3 py-2 font-body text-xs text-charcoal-soft">
+          <p className={cn('rounded-lg bg-[#f5f5f7] px-3 py-2 font-body text-xs text-charcoal-soft', N_BODY, 'look-new:bg-transparent look-new:p-0')}>
             {BUYER_PROTECTION_TEXT}
           </p>
         </section>
@@ -849,38 +915,41 @@ export function ProductEditor({
           title="More Options"
           open={open.more}
           onToggle={() => setOpen((o) => ({ ...o, more: !o.more }))}
-          summary="Tags, Compare-At Price, Low Stock Alert, SKU"
+          summary={`Tags, Compare-At Price, Low Stock Alert${lookNew ? '' : ', SKU'}`}
         >
           <div className="space-y-1">
             <label htmlFor="tags" className={labelCls}>
               Tags
               <OptionalTag />
             </label>
+            <Hint id="tags-hint">Up to 10, separated by commas.</Hint>
             <input
               id="tags"
               name="tags"
               defaultValue={product?.tags ?? ''}
-              placeholder="candles, handmade, gifts"
+              placeholder={lookNew ? undefined : 'candles, handmade, gifts'}
+              aria-describedby={says(lookNew && 'tags-hint')}
               className={inputCls}
             />
-            <p className="font-body text-xs text-charcoal-faint">Up to 10, separated by commas.</p>
+            {!lookNew && <p className={hintCls}>Up to 10, separated by commas.</p>}
           </div>
           <div className="max-w-xs space-y-1">
             <label htmlFor="compare_at_price" className={labelCls}>
-              Compare-At Price $
+              {lookNew ? 'Compare-At Price' : 'Compare-At Price $'}
               <OptionalTag />
             </label>
+            <Hint id="compare-hint">In dollars. A higher original price, shown crossed out.</Hint>
             <input
               id="compare_at_price"
               name="compare_at_price"
               inputMode="decimal"
               defaultValue={product?.compare_at_price ?? ''}
-              placeholder="0.00"
+              placeholder={lookNew ? undefined : '0.00'}
               aria-invalid={fieldErrors.compare_at_price ? true : undefined}
-              aria-describedby={fieldErrors.compare_at_price ? 'compare-error' : undefined}
+              aria-describedby={says(lookNew && 'compare-hint', fieldErrors.compare_at_price && 'compare-error')}
               className={inputCls}
             />
-            <p className="font-body text-xs text-charcoal-faint">A higher original price, shown crossed out.</p>
+            {!lookNew && <p className={hintCls}>A higher original price, shown crossed out.</p>}
             <FieldError id="compare-error" text={fieldErrors.compare_at_price} />
           </div>
           {tracksStock && (
@@ -889,6 +958,7 @@ export function ProductEditor({
                 Low Stock Alert
                 <OptionalTag />
               </label>
+              <Hint id="low-stock-hint">The stock level that counts as low for each item.</Hint>
               <input
                 id="low_stock_threshold"
                 name="low_stock_threshold"
@@ -896,45 +966,51 @@ export function ProductEditor({
                 min={0}
                 max={1000}
                 defaultValue={product?.low_stock_threshold ?? ''}
-                placeholder="5"
+                placeholder={lookNew ? undefined : '5'}
+                aria-invalid={lookNew && fieldErrors.low_stock_threshold ? true : undefined}
+                aria-describedby={says(lookNew && 'low-stock-hint', lookNew && fieldErrors.low_stock_threshold && 'low-stock-error')}
                 className={inputCls}
               />
-              <p className="font-body text-xs text-charcoal-faint">The stock level that counts as low for each item.</p>
+              {!lookNew && <p className={hintCls}>The stock level that counts as low for each item.</p>}
               <FieldError id="low-stock-error" text={fieldErrors.low_stock_threshold} />
             </div>
           )}
-          <label className="flex flex-wrap items-center gap-2">
-            <input
-              type="checkbox"
-              checked={showSku}
-              onChange={(e) => setShowSku(e.target.checked)}
-              className="size-4 accent-amber-gold"
-            />
-            <span className="font-subhead text-sm font-semibold text-brand-black">Use SKUs</span>
-            <span className="font-body text-xs text-charcoal-faint">Your own stock codes, shown under Price and Stock.</span>
-          </label>
+          {!lookNew && (
+            <label className="flex flex-wrap items-center gap-2">
+              <input
+                type="checkbox"
+                checked={showSku}
+                onChange={(e) => setShowSku(e.target.checked)}
+                className={checkCls}
+              />
+              <span className="font-subhead text-sm font-semibold text-brand-black">Use SKUs</span>
+              <span className="font-body text-xs text-charcoal-faint">Your own stock codes, shown under Price and Stock.</span>
+            </label>
+          )}
         </Section>
 
         <FieldError id="form-error" text={fieldErrors.form} />
 
         {/* Phone: Save Draft and Archive sit at the end; Send for Review is in the bar. */}
-        <div className="flex flex-wrap items-center gap-3 pt-2">
-          <SubmitButton intent="draft" pending={isPending} className="lg:hidden">
-            Save Draft
-          </SubmitButton>
-          {product && product.status !== 'archived' && (
-            <button
-              type="button"
-              onClick={archive}
-              disabled={archiving}
-              className="ml-auto inline-flex h-11 items-center gap-2 rounded-full px-4 font-subhead text-sm text-charcoal-soft hover:bg-charcoal/5 disabled:opacity-60"
-            >
-              {archiving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
-              Archive
-            </button>
-          )}
-        </div>
-        {archiveError && (
+        {!lookNew && (
+          <div className="flex flex-wrap items-center gap-3 pt-2">
+            <SubmitButton intent="draft" pending={isPending} className="lg:hidden">
+              Save Draft
+            </SubmitButton>
+            {product && product.status !== 'archived' && (
+              <button
+                type="button"
+                onClick={archive}
+                disabled={archiving}
+                className="ml-auto inline-flex h-11 items-center gap-2 rounded-full px-4 font-subhead text-sm text-charcoal-soft hover:bg-charcoal/5 disabled:opacity-60"
+              >
+                {archiving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                Archive
+              </button>
+            )}
+          </div>
+        )}
+        {!lookNew && archiveError && (
           <p role="alert" className="font-body text-xs text-red-600">
             {archiveError}
           </p>
@@ -942,62 +1018,118 @@ export function ProductEditor({
       </div>
 
       {/* ── The rail ── */}
-      <aside className="hidden lg:sticky lg:top-6 lg:block" aria-labelledby="rail-title" data-review-rail>
-        <div className="space-y-4 rounded-xl border border-charcoal/10 bg-white p-5">
-          <div className="flex items-baseline justify-between gap-2">
-            <h2 id="rail-title" className="font-subhead text-sm font-semibold text-brand-black">
-              Before You Send for Review
-            </h2>
-            <span className="shrink-0 font-subhead text-xs font-bold text-amber" data-left={left.length}>
-              {left.length === 0 ? 'Ready' : `${left.length} Left`}
-            </span>
-          </div>
-          <ul className="space-y-1">
-            {items.map((i) => (
-              <li key={i.key} data-check={i.key} data-check-done={i.done ? 'true' : 'false'}>
-                <button
-                  type="button"
-                  onClick={() => goTo(i.target)}
-                  className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-charcoal/5"
-                >
-                  {i.done ? <DoneDot small /> : <TodoDot small />}
-                  <span
-                    className={cn('font-body text-sm', i.done ? 'text-charcoal-soft line-through' : 'text-brand-black')}
-                  >
-                    {i.label}
-                  </span>
-                  <span className="sr-only">{i.done ? ', Done' : ', Still Needed'}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <div className="space-y-2 border-t border-charcoal/10 pt-4">
+      <aside className="hidden lg:sticky lg:top-6 lg:block look-new:block look-new:lg:top-24" aria-labelledby="rail-title" data-review-rail>
+        <div className={cn('space-y-4 rounded-xl border border-charcoal/10 bg-white p-5', N_CARD)}>
+          {lookNew ? (
+            <>
+              <div className="space-y-3">
+                <h2 id="rail-title" className={legendCls}>
+                  Before You Send for Review
+                </h2>
+                <p className={hintCls} data-left={left.length}>
+                  {items.length - left.length} of {items.length} done.
+                </p>
+                <div className="h-2 overflow-hidden rounded-full bg-[#ECEBEF]" aria-hidden="true">
+                  <div
+                    className="h-full rounded-full bg-ink"
+                    style={{ width: `${((items.length - left.length) / items.length) * 100}%` }}
+                  />
+                </div>
+              </div>
+              <ul>
+                {items.map((i) => (
+                  <li key={i.key} data-check={i.key} data-check-done={i.done ? 'true' : 'false'}>
+                    <button
+                      type="button"
+                      onClick={() => goTo(i.target)}
+                      className="flex min-h-11 w-full items-center gap-3 rounded-xl px-2 py-1 text-left font-subhead text-base text-ink hover:bg-[#ECEBEF] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ground"
+                    >
+                      {i.done ? (
+                        <CircleCheck className="size-5 shrink-0 text-ink" aria-hidden="true" />
+                      ) : (
+                        <Circle className="size-5 shrink-0 text-[#85838A]" aria-hidden="true" />
+                      )}
+                      <span className="min-w-0 flex-1">{i.label}</span>
+                      <span className={cn('shrink-0 text-sm', i.done ? 'text-charcoal' : 'font-semibold text-ink')}>
+                        {i.done ? 'Done' : 'Missing'}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <>
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 id="rail-title" className="font-subhead text-sm font-semibold text-brand-black">
+                  Before You Send for Review
+                </h2>
+                <span className="shrink-0 font-subhead text-xs font-bold text-amber" data-left={left.length}>
+                  {left.length === 0 ? 'Ready' : `${left.length} Left`}
+                </span>
+              </div>
+              <ul className="space-y-1">
+                {items.map((i) => (
+                  <li key={i.key} data-check={i.key} data-check-done={i.done ? 'true' : 'false'}>
+                    <button
+                      type="button"
+                      onClick={() => goTo(i.target)}
+                      className="flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left hover:bg-charcoal/5"
+                    >
+                      {i.done ? <DoneDot small /> : <TodoDot small />}
+                      <span
+                        className={cn('font-body text-sm', i.done ? 'text-charcoal-soft line-through' : 'text-brand-black')}
+                      >
+                        {i.label}
+                      </span>
+                      <span className="sr-only">{i.done ? ', Done' : ', Still Needed'}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <div className="space-y-2 border-t border-charcoal/10 pt-4 look-new:space-y-3 look-new:border-[#E7E6EB]">
             <SubmitButton intent="review" pending={isPending} primary disabled={!productId} className="w-full justify-center">
               Send for Review
             </SubmitButton>
             <SubmitButton intent="draft" pending={isPending} className="w-full justify-center">
               Save Draft
             </SubmitButton>
+            {lookNew && product && product.status !== 'archived' && (
+              <button
+                type="button"
+                onClick={archive}
+                disabled={archiving}
+                className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full font-subhead text-base font-semibold text-ink underline underline-offset-4 hover:bg-[#ECEBEF] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ground disabled:opacity-60"
+              >
+                {archiving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                Archive
+              </button>
+            )}
+            {lookNew && <FieldError text={archiveError ?? undefined} />}
           </div>
         </div>
       </aside>
 
-      {/* ── The phone bar ── */}
-      <div
-        className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-charcoal/10 bg-white px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] lg:hidden"
-        data-review-bar
-      >
-        <button
-          type="button"
-          onClick={() => left[0] && goTo(left[0].target)}
-          className="min-w-0 flex-1 truncate text-left font-subhead text-sm font-semibold text-brand-black"
+      {/* ── The phone bar: the new look has the checklist and buttons at the end instead ── */}
+      {!lookNew && (
+        <div
+          className="fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-charcoal/10 bg-white px-4 py-3 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] lg:hidden"
+          data-review-bar
         >
-          {left.length === 0 ? 'Ready for Review' : `${left.length} Left Before Review`}
-        </button>
-        <SubmitButton intent="review" pending={isPending} primary disabled={!productId}>
-          Send for Review
-        </SubmitButton>
-      </div>
+          <button
+            type="button"
+            onClick={() => left[0] && goTo(left[0].target)}
+            className="min-w-0 flex-1 truncate text-left font-subhead text-sm font-semibold text-brand-black"
+          >
+            {left.length === 0 ? 'Ready for Review' : `${left.length} Left Before Review`}
+          </button>
+          <SubmitButton intent="review" pending={isPending} primary disabled={!productId}>
+            Send for Review
+          </SubmitButton>
+        </div>
+      )}
     </form>
   )
 }
@@ -1040,11 +1172,30 @@ function Section({
   summary?: string
   children: ReactNode
 }) {
+  const lookNew = useLookNew()
+  // The new look leaves every section open; only More Options folds (rule 28).
+  if (lookNew && done !== undefined) {
+    return (
+      <section
+        data-section={id}
+        data-section-done={done ? 'true' : 'false'}
+        aria-labelledby={`section-${id}-title`}
+        className={cn('border bg-white', N_CARD)}
+      >
+        <h2 id={`section-${id}-title`} className={legendCls}>
+          {title}
+        </h2>
+        <div id={`section-${id}`} tabIndex={-1} className="mt-4 space-y-5 outline-none">
+          {children}
+        </div>
+      </section>
+    )
+  }
   return (
     <section
       data-section={id}
       data-section-done={done === undefined ? undefined : done ? 'true' : 'false'}
-      className="rounded-xl border border-charcoal/10 bg-white"
+      className="rounded-xl border border-charcoal/10 bg-white look-new:rounded-2xl look-new:border-[#E7E6EB]"
     >
       <h2 className="m-0">
         <button
@@ -1053,25 +1204,25 @@ function Section({
           aria-controls={`section-${id}`}
           onClick={onToggle}
           data-testid={`section-toggle-${id}`}
-          className="flex w-full items-center gap-3 px-5 py-4 text-left"
+          className="flex w-full items-center gap-3 px-5 py-4 text-left look-new:rounded-2xl look-new:md:px-6 look-new:focus-visible:outline-solid look-new:focus-visible:outline-2 look-new:focus-visible:outline-offset-2 look-new:focus-visible:outline-ground"
         >
           {done === undefined ? null : done ? <DoneDot /> : <TodoDot />}
-          <span className="flex min-w-0 flex-1 items-baseline gap-3">
+          <span className="flex min-w-0 flex-1 items-baseline gap-3 look-new:flex-col look-new:gap-1">
             <span className={legendCls}>{title}</span>
             {done && <span className="sr-only">, Done</span>}
             {!open && summary && (
-              <span className="truncate font-body text-sm text-charcoal-soft" aria-hidden="true">
+              <span className={cn('truncate font-body text-sm text-charcoal-soft', N_HINT, 'look-new:whitespace-normal')} aria-hidden="true">
                 {summary}
               </span>
             )}
           </span>
           <ChevronDown
-            className={cn('size-4 shrink-0 text-charcoal-faint transition-transform', open && 'rotate-180')}
+            className={cn('size-4 shrink-0 text-charcoal-faint transition-transform look-new:size-5 look-new:text-ink', open && 'rotate-180')}
             aria-hidden="true"
           />
         </button>
       </h2>
-      <div id={`section-${id}`} hidden={!open} className="space-y-4 px-5 pb-5">
+      <div id={`section-${id}`} hidden={!open} className="space-y-4 px-5 pb-5 look-new:space-y-5 look-new:md:px-6 look-new:md:pb-6">
         {children}
       </div>
     </section>
@@ -1104,6 +1255,7 @@ function SubmitButton({
         primary
           ? 'bg-brand-black text-white hover:bg-charcoal'
           : 'border border-charcoal/20 text-brand-black hover:bg-charcoal/5',
+        primary ? N_PRIMARY : N_SECONDARY,
         className
       )}
     >
@@ -1132,24 +1284,31 @@ function SaveMessage({ state, onGo }: { state: ProductActionState; onGo: (t: Fix
 }
 
 function SaveMessageBody({ state, onGo }: { state: NonNullable<ProductActionState>; onGo: (t: FixTarget) => void }) {
+  const lookNew = useLookNew()
   if ('error' in state) {
+    const fields = Object.entries(state.fieldErrors ?? {}).filter(([k, m]) => k !== 'form' && m)
+    if (lookNew && fields.length > 0) {
+      return (
+        <ErrorSummary id="product-errors" errors={fields.map(([k, m]) => ({ id: errorFieldId(k), message: m as string }))} />
+      )
+    }
     return (
-      <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3">
-        <p className="font-subhead text-sm text-red-700">{state.error}</p>
+      <div role="alert" className={cn('rounded-lg border border-red-200 bg-red-50 px-4 py-3', N_PROBLEM)}>
+        <p className="font-subhead text-sm text-red-700 look-new:text-base look-new:text-ink">{state.error}</p>
       </div>
     )
   }
   if (state.problems?.length) {
     return (
-      <div role="status" className="space-y-1 rounded-lg border border-amber-gold/40 bg-amber-gold/10 px-4 py-3">
-        <p className="font-subhead text-sm font-semibold text-brand-black">Saved. Before It Can Go for Review:</p>
-        <ul className="list-disc pl-5 font-body text-sm text-charcoal">
+      <div role="status" className={cn('space-y-1 rounded-lg border border-amber-gold/40 bg-amber-gold/10 px-4 py-3', N_NOTE)}>
+        <p className={cn('font-subhead text-sm font-semibold text-brand-black', N_LABEL)}>Saved. Before It Can Go for Review:</p>
+        <ul className="list-disc pl-5 font-body text-sm text-charcoal look-new:text-base">
           {state.problems.map((p) => (
             <li key={p}>
               <button
                 type="button"
                 onClick={() => onGo(problemTarget(p))}
-                className="text-left underline underline-offset-2 hover:text-brand-black"
+                className="text-left underline underline-offset-2 hover:text-brand-black look-new:min-h-11 look-new:text-ink"
               >
                 {p}
               </button>
@@ -1166,8 +1325,8 @@ function SaveMessageBody({ state, onGo }: { state: NonNullable<ProductActionStat
         ? 'Saved. Your Product Is Live.'
         : 'Sent for Review. It Shows in the Shop Once It Is Approved.'
   return (
-    <div role="status" className="rounded-lg border border-green-200 bg-green-50 px-4 py-3">
-      <p className="font-subhead text-sm text-green-800">{text}</p>
+    <div role="status" className={cn('rounded-lg border border-green-200 bg-green-50 px-4 py-3', N_NOTE)}>
+      <p className="font-subhead text-sm text-green-800 look-new:text-base look-new:text-ink">{text}</p>
     </div>
   )
 }

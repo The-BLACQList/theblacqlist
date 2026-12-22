@@ -6,6 +6,11 @@ import { ArrowLeft } from 'lucide-react'
 import { requireOwner } from '@/lib/dashboard/guard'
 import { createClient } from '@/lib/supabase/server'
 import { sellingOpen } from '@/lib/marketplace/sellerAccess'
+import { isFeatureEnabled } from '@/lib/env'
+import { ProductPageHeader } from '@/components/signed-in/shop/ProductPageHeader'
+import { PAGE } from '@/components/signed-in/member/look'
+import { N_CARD, N_LABEL, N_NOTE } from '@/components/signed-in/shop/look'
+import { cn } from '@/lib/utils'
 import { ProductEditor } from '@/components/marketplace/editor/ProductEditor'
 import { ProductPhotos } from '@/components/marketplace/editor/ProductPhotos'
 import { ProductFilesPanel } from '@/components/marketplace/editor/ProductFilesPanel'
@@ -33,45 +38,62 @@ export default async function EditProductPage({ params, searchParams }: Props) {
   if (!ws) notFound()
   const { product, listing, kind, stage } = ws
 
+  const lookNew = isFeatureEnabled('signedInRefresh')
+  const noteCls = cn(
+    'rounded-lg bg-pale-lavender/60 px-4 py-3 font-body text-sm text-brand-black',
+    N_NOTE
+  )
+
   return (
-    <div className="max-w-6xl space-y-6">
-      <div>
-        <Link
-          href="/dashboard/products"
-          className="inline-flex items-center gap-1.5 font-subhead text-xs text-charcoal-faint hover:text-charcoal mb-3"
-        >
-          <ArrowLeft className="size-3" aria-hidden="true" />
-          Back to Products
-        </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-headline text-2xl text-brand-black">Edit Product</h1>
-          <span
-            className="rounded-full bg-charcoal/10 px-2.5 py-0.5 font-subhead text-xs font-semibold text-charcoal"
-            data-product-stage={stage}
+    <div className={lookNew ? `${PAGE} lg:max-w-[1120px]` : 'max-w-6xl space-y-6'}>
+      {lookNew ? (
+        <ProductPageHeader
+          title={product.name}
+          on={listing.name}
+          stage={stage}
+          stageLabel={STAGE_LABELS[stage]}
+        />
+      ) : (
+        <div>
+          <Link
+            href="/dashboard/products"
+            className="inline-flex items-center gap-1.5 font-subhead text-xs text-charcoal-faint hover:text-charcoal mb-3"
           >
-            {STAGE_LABELS[stage]}
-          </span>
+            <ArrowLeft className="size-3" aria-hidden="true" />
+            Back to Products
+          </Link>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="font-headline text-2xl text-brand-black">Edit Product</h1>
+            <span
+              className="rounded-full bg-charcoal/10 px-2.5 py-0.5 font-subhead text-xs font-semibold text-charcoal"
+              data-product-stage={stage}
+            >
+              {STAGE_LABELS[stage]}
+            </span>
+          </div>
+          <p className="font-body text-sm text-charcoal-soft mt-0.5">
+            {product.name} on {listing.name}
+          </p>
         </div>
-        <p className="font-body text-sm text-charcoal-soft mt-0.5">
-          {product.name} on {listing.name}
-        </p>
-      </div>
+      )}
 
       {created === '1' && (
-        <p role="status" className="rounded-lg bg-pale-lavender/60 px-4 py-3 font-body text-sm text-brand-black">
-          Saved as a Draft. Add your photos{kind === 'digital' ? ' and the download file' : ''}, then send it for review.
+        <p role="status" className={noteCls}>
+          Saved as a Draft. Add your photos{kind === 'digital' ? ' and the download file' : ''},
+          then send it for review.
         </p>
       )}
 
       {copied === '1' && (
-        <p role="status" className="rounded-lg bg-pale-lavender/60 px-4 py-3 font-body text-sm text-brand-black" data-testid="product-copied">
-          Copy Saved as a Draft. Photos{kind === 'digital' ? ' and files' : ''} stay with the first product, so add your own here, then send it for review.
+        <p role="status" className={noteCls} data-testid="product-copied">
+          Copy Saved as a Draft. Photos{kind === 'digital' ? ' and files' : ''} stay with the first
+          product, so add your own here, then send it for review.
         </p>
       )}
 
       {ws.imported && stage === 'draft' && (
-        <div role="status" className="rounded-lg bg-pale-lavender/60 px-4 py-3 font-body text-sm text-brand-black" data-testid="product-imported">
-          <p className="font-subhead font-semibold">Imported From Shopify</p>
+        <div role="status" className={noteCls} data-testid="product-imported">
+          <p className={cn('font-subhead font-semibold', N_LABEL)}>Imported From Shopify</p>
           <p className="mt-0.5">
             {kind === 'digital'
               ? 'Check the price, add the download file, then send it for review.'
@@ -109,8 +131,17 @@ export default async function EditProductPage({ params, searchParams }: Props) {
 
       {/* Ticket 213: stores that carry it. A download has no shelf. */}
       {kind === 'physical' && (
-        <div className="max-w-3xl rounded-xl border border-charcoal/10 bg-white p-6">
-          <WhereToBuy product={{ kind: 'marketplace', id: product.id }} returnPath={`/dashboard/products/${product.id}/edit`} />
+        <div
+          className={cn(
+            'max-w-3xl rounded-xl border border-charcoal/10 bg-white p-6',
+            N_CARD,
+            'look-new:max-w-none look-new:lg:mr-[324px]'
+          )}
+        >
+          <WhereToBuy
+            product={{ kind: 'marketplace', id: product.id }}
+            returnPath={`/dashboard/products/${product.id}/edit`}
+          />
         </div>
       )}
     </div>
