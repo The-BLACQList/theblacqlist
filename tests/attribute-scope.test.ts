@@ -11,9 +11,11 @@ import { describe, it, expect } from 'vitest'
 
 import {
   GROUP_CATEGORY_SCOPE,
+  attrsForCategory,
   discoverGroups,
   groupFitsCategory,
   isCategoryScopedGroup,
+  leadCuisineGroup,
   listingGroups,
   topCategorySlug,
   type CategoryRef,
@@ -266,5 +268,45 @@ describe('loadAttributeGroups with an empty Cuisine group', () => {
       fakeClient([row('amenities', [{ slug: 'wifi', is_active: true }])])
     )
     expect(groups.map((g) => g.slug)).toEqual(['amenities'])
+  })
+})
+
+describe('leadCuisineGroup (ticket 460)', () => {
+  const lead = (categorySlug: string | null, type: string | null = null, groups = ALL) =>
+    leadCuisineGroup(groups, { categorySlug, type, categories: CATEGORIES })?.slug ?? null
+
+  it('leads under Food & Dining, its kinds, and the Restaurants collection', () => {
+    expect(lead('food-dining')).toBe('cuisine')
+    expect(lead('restaurants')).toBe('cuisine')
+    expect(lead(null, 'restaurant')).toBe('cuisine')
+  })
+
+  it('does not lead anywhere else, even inside an old Restaurants link', () => {
+    expect(lead(null)).toBeNull()
+    expect(lead('beauty-grooming')).toBeNull()
+    expect(lead('barber-shops', 'restaurant')).toBeNull()
+    expect(lead('no-such-category')).toBeNull()
+  })
+
+  it('is null when the group is missing or empty', () => {
+    expect(lead('food-dining', null, [AMENITIES])).toBeNull()
+    expect(lead('food-dining', null, [group('cuisine', [])])).toBeNull()
+  })
+})
+
+describe('attrsForCategory (ticket 460)', () => {
+  const next = (slug: string) =>
+    attrsForCategory(['wifi', 'caribbean', 'west-african'], slug, { groups: ALL, categories: CATEGORIES })
+
+  it('drops picked cuisines on a move to another group, and nothing else', () => {
+    expect(next('beauty-grooming')).toEqual(['wifi'])
+    expect(next('barber-shops')).toEqual(['wifi'])
+  })
+
+  it('keeps them within Food & Dining and when the category is cleared', () => {
+    const all = ['wifi', 'caribbean', 'west-african']
+    expect(next('restaurants')).toEqual(all)
+    expect(next('food-dining')).toEqual(all)
+    expect(next('')).toEqual(all)
   })
 })
