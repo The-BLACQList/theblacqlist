@@ -22,6 +22,12 @@ vi.mock('@/lib/security/rate-limit', () => ({
   getClientIp: () => '203.0.113.9',
 }))
 vi.mock('@/lib/listings/query', () => ({ matchListingIds: async () => state.match }))
+vi.mock('@/lib/map/offMapServer', () => ({
+  readNoPoint: async () => [
+    { id: 'b', citySlug: 'atlanta-ga' },
+    { id: 'not-a-match', citySlug: 'atlanta-ga' },
+  ],
+}))
 vi.mock('@/lib/supabase/server', () => {
   const chain = {
     select: () => chain,
@@ -73,6 +79,13 @@ describe('/api/map/search?only=facets', () => {
     expect(body).toMatchObject({ total: 2, categories: [], cities: [] })
     const full = await (await call('?q=hair')).json()
     expect(full.ids).toEqual(['a', 'b'])
+  })
+
+  it('counts the matches with no point by city, with the Discover refresh on (ticket 438)', async () => {
+    process.env.FEATURE_DISCOVER_REFRESH = 'true'
+    expect((await (await call('?only=facets')).json()).offMap).toEqual({ 'atlanta-ga': 1 })
+    process.env.FEATURE_DISCOVER_REFRESH = 'false'
+    expect(await (await call('?only=facets')).json()).not.toHaveProperty('offMap')
   })
 
   it('carries the Deals and Order Where Sold flags (/map is a static page)', async () => {

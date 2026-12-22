@@ -275,7 +275,7 @@ describe('wiring', () => {
   })
 
   it('the city picker writes the address and the camera follows it', () => {
-    expect(explore).toContain('onCity: (slug: string) => {')
+    expect(explore).toContain('const onCity = (slug: string) => {')
     expect(explore).toContain("else params.set('city', slug)")
     expect(explore).toContain('if (cameraCity.current === citySlug) return')
   })

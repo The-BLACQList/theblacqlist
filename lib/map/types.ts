@@ -1,3 +1,5 @@
+import type { DiscoverTab } from '@/lib/listings/kind'
+import type { MapCounts } from '@/lib/map/mapCounts'
 import type { OffMapCount } from '@/lib/map/offMap'
 import type { WeeklyHours } from '@/types'
 
@@ -131,6 +133,12 @@ export interface MapResultsProps {
    * when every result has a pin.
    */
   offMap?: OffMapCount | null
+  /** "671 On the Map" and the rest (ticket 438). With the refresh only. */
+  counts?: MapCounts | null
+  /** The tab the heading names; null for a map from /search, which has every kind. */
+  tab?: DiscoverTab | null
+  /** Returns to the view a business was opened from. Null when none was. */
+  onBack?: (() => void) | null
   /** Discover refresh (ticket 434): Ink on the selected card, underlined links, weights to 600. */
   refresh?: boolean
 }

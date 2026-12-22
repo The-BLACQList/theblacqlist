@@ -8,6 +8,7 @@ import { DiscoverTabs } from '@/components/discovery/DiscoverTabs'
 import { QuickBar, QuickBarSkeleton } from '@/components/discovery/QuickBar'
 import { SearchRow } from '@/components/discovery/SearchRow'
 import { TopRowFilters } from '@/components/discovery/TopRowFilters'
+import { MapCityPill } from '@/components/map/MapCityPill'
 import type { TreeCategory } from '@/lib/categories/tree'
 import type { DiscoverSearchParams } from '@/lib/listings/discover-params'
 import type { FacetCounts, FacetGroupData } from '@/lib/listings/facets'
@@ -53,6 +54,9 @@ interface MapTopBarProps {
   placeHit: MapPlace | null
   onGoToPlace: () => void
   facets: MapFacets | null
+  /** Where the camera is, and moving it (ticket 438): the city pill, from `lg`. */
+  citySlug: string
+  onCity: (slug: string) => void
   /** Discover refresh (ticket 434), read by the page on the server. */
   refresh?: boolean
 }
@@ -85,6 +89,8 @@ export function MapTopBar({
   placeHit,
   onGoToPlace,
   facets,
+  citySlug,
+  onCity,
   refresh = false,
 }: MapTopBarProps) {
   const address = query.toString()
@@ -122,6 +128,9 @@ export function MapTopBar({
           ) : undefined
         }
       >
+        {refresh && (
+          <MapCityPill id="map-city-select" citySlug={citySlug} onCity={onCity} className="hidden lg:block" />
+        )}
         {refresh && !fromSearch && tabs('hidden border-b-0 px-2 lg:block')}
       </SearchRow>
       <div aria-live="polite" className="absolute inset-x-0 top-full z-30 mt-1 max-w-2xl">
