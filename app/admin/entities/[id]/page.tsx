@@ -99,6 +99,7 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
           </>
         }
         plain={{
+          back: 'row',
           wrap: 'flex flex-col md:flex-row md:items-start gap-4',
           meta: 'flex items-center gap-2 mt-1',
         }}

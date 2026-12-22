@@ -135,8 +135,8 @@ describe('FilterTabs', () => {
     expect(out).toMatch(/<li class="hidden look-new:block"><a [^>]*href="\/a">All/)
   })
   it('hides a zero tab in the new look unless it is current', () => {
-    expect(out).toMatch(/<li class="look-new:hidden"><a [^>]*href="\/a\?s=w">Withdrawn/)
-    expect(out).not.toMatch(/<li class="look-new:hidden"><a aria-current/)
+    expect(out).toMatch(/<li class="contents look-new:hidden"><a [^>]*href="\/a\?s=w">Withdrawn/)
+    expect(out).not.toMatch(/<li class="contents look-new:hidden"><a aria-current/)
   })
 })
 

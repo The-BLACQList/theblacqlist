@@ -142,9 +142,18 @@ export function AdminEmpty({
  * A number beside a heading: "(3)" today, "· 3" in the new look, which keeps
  * brackets out of labels (rule 34).
  */
-export function AdminCount({ n, word = '' }: { n: number; word?: string }) {
-  if (!isFeatureEnabled('signedInRefresh')) return <> ({n + word})</>
-  return <> · {n.toLocaleString('en-US') + word}</>
+export function AdminCount({
+  n,
+  word = '',
+  lead = ' ',
+}: {
+  n: number
+  word?: string
+  /** '' where the page already leaves the space. */
+  lead?: string
+}) {
+  if (!isFeatureEnabled('signedInRefresh')) return <>{`${lead}(${n}${word})`}</>
+  return <>{`${lead}· ${n.toLocaleString('en-US')}${word}`}</>
 }
 
 /**

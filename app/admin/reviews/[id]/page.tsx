@@ -116,6 +116,7 @@ export default async function AdminReviewDetailPage({ params }: PageProps) {
           </>
         }
         plain={{
+          back: 'row',
           wrap: 'flex flex-col md:flex-row md:items-start gap-4',
           meta: 'flex items-center gap-3 mt-1.5',
         }}

@@ -105,7 +105,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
             All registered users and their platform roles.
             {totalCount > 0 && (
               <span className="ml-1 text-charcoal-faint look-new:text-charcoal">
-                <AdminCount n={totalCount} word=" total" />
+                <AdminCount n={totalCount} word=" total" lead="" />
               </span>
             )}
           </>

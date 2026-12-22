@@ -104,7 +104,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Page
             )}
           </>
         }
-        plain={{ wrap: 'block', meta: 'flex flex-wrap items-center gap-2 mt-1.5' }}
+        plain={{ back: 'row', wrap: 'block', meta: 'flex flex-wrap items-center gap-2 mt-1.5' }}
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

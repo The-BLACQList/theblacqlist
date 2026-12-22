@@ -223,7 +223,7 @@ export default async function AdminTestersPage({
       )}
 
       <AdminTabs
-        label="Tester views"
+        label="Tester Views"
         current={view === 'answers' ? '/admin/testers?view=answers' : '/admin/testers'}
         keepEmpty
         tabs={[

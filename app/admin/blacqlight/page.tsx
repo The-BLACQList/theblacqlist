@@ -49,7 +49,7 @@ export default async function AdminBlacqlightPage() {
       {items.length === 0 ? (
         <AdminEmpty
           title="No Articles Yet"
-          plainTitle="No articles yet"
+          plainTitle="No Articles Yet"
           plainBody="font-body text-sm text-charcoal-soft mb-4"
           plain="Write your first BLACQLight story."
           body="Write your first BLACQLight story."

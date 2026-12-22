@@ -49,7 +49,7 @@ export default async function AdminGuidesPage() {
       {items.length === 0 ? (
         <AdminEmpty
           title="No Guides Yet"
-          plainTitle="No guides yet"
+          plainTitle="No Guides Yet"
           plainBody="font-body text-sm text-charcoal-soft mb-4"
           plain="Create your first city guide."
           body="Create your first city guide."

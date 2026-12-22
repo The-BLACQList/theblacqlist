@@ -192,7 +192,7 @@ export default async function AdminReceiptsPage({ searchParams }: Props) {
           body={
             activeFilter === 'needs_admin' || activeFilter === 'waiting' ? emptyLine : undefined
           }
-          plainTitle="No receipts"
+          plainTitle="No Receipts"
           plainBody="font-body text-xs text-charcoal-soft mt-1"
         />
       ) : (

@@ -91,7 +91,7 @@ export default async function AdminUnlistedBusinessesPage() {
           title="Nothing Here Yet"
           plain="Every receipt so far is matched to a business on The BLACQList."
           body="Every receipt so far is matched to a business on The BLACQList."
-          plainTitle="Nothing here yet"
+          plainTitle="Nothing Here Yet"
           plainBody="font-body text-xs text-charcoal-soft mt-1"
         />
       ) : (
