@@ -1,6 +1,6 @@
 # 460: Make the Cuisine Filter Easy to Find
 
-**Status:** In review
+**Status:** Merged #701 `c4f941dd`, 2026-12-22
 **Priority:** P1 · **Phase:** V1.5 · **Depends on:** 316 (the filter), 313 (the 15 cuisines)
 
 ## Why
