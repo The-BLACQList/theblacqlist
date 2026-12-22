@@ -1,6 +1,6 @@
 # Ticket 436: The New Card: Cover on Top, Logo by the Name
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #684 `e951ee5f` 2026-12-22 (flag off in prod)
 **Depends on:** 435.
 **Branch:** main.
 **Gates:** none. No migration.

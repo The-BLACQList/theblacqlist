@@ -1,6 +1,6 @@
 # Ticket 435: One Quiet Status Pill
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #683 `fb7532ca` 2026-12-22 (flag off in prod)
 **Depends on:** 434.
 **Branch:** main.
 **Gates:** none. No migration.
