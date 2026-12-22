@@ -25,6 +25,9 @@ interface EntityCardProps {
   showDistance?: boolean
   /** The map opened on this card's pin (ticket 352). Shows "See on Map". */
   mapHref?: string
+  /** Discover refresh (ticket 434): 12px chips, weights to 600, an underlined
+   *  map link, a 44px save button. Home and Related keep today's card. */
+  refresh?: boolean
 }
 
 // Only events and jobs keep a type pill: "Event" and "Job" tell a shopper
@@ -57,9 +60,12 @@ const LOCATION_COPY: Record<LocationType, { standalone?: string; suffix?: string
   traveling: { suffix: 'Mobile' },
 }
 
-function getLocationString(entity: DiscoveryEntity): string {
+function getLocationString(entity: DiscoveryEntity, refresh: boolean): string {
   const { location_type, city } = entity
-  const copy = LOCATION_COPY[location_type]
+  const copy =
+    refresh && location_type === 'service_area'
+      ? { ...LOCATION_COPY.service_area, suffix: 'Comes to You' }
+      : LOCATION_COPY[location_type]
   if (copy?.standalone) return copy.standalone
   if (city) {
     const base = `${city.name}, ${city.state_abbr}`
@@ -84,9 +90,14 @@ export function EntityCard({
   isPriority = false,
   showDistance = false,
   mapHref,
+  refresh = false,
 }: EntityCardProps) {
+  const chipText = refresh ? 'text-xs' : 'text-[11px]'
+  const badgeText = refresh
+    ? 'text-xs font-subhead font-semibold'
+    : 'text-[10px] font-subhead font-bold'
   const href = getEntityHref(entity)
-  const locationStr = getLocationString(entity)
+  const locationStr = getLocationString(entity, refresh)
   const cover = resolveCoverImage(entity.cover_image_path, entity.entity_type, entity.id)
   const categoryHref = categoryFilterHref(entity.category)
   // Grower, Maker or Supplier only. Local is the default and goes unsaid.
@@ -132,18 +143,27 @@ export function EntityCard({
           listingName={entity.name}
           initialIsSaved={entity.isSaved ?? false}
           className="z-10"
+          refresh={refresh}
         />
 
         {/* Featured / Sponsored badge */}
         {(entity.is_featured || entity.is_sponsored) && (
           <div className="absolute top-2 left-2 z-10">
             {entity.is_featured && (
-              <span className="inline-block rounded-full bg-amber-gold text-brand-black text-[10px] font-subhead font-bold px-2 py-0.5 uppercase tracking-wide">
+              <span className={cn(
+                  'inline-block rounded-full bg-amber-gold text-brand-black',
+                  badgeText,
+                  'px-2 py-0.5 uppercase tracking-wide'
+                )}>
                 Featured
               </span>
             )}
             {entity.is_sponsored && !entity.is_featured && (
-              <span className="inline-block rounded-full bg-charcoal/70 text-white text-[10px] font-subhead font-bold px-2 py-0.5 uppercase tracking-wide">
+              <span className={cn(
+                  'inline-block rounded-full bg-charcoal/70 text-white',
+                  badgeText,
+                  'px-2 py-0.5 uppercase tracking-wide'
+                )}>
                 Sponsored
               </span>
             )}
@@ -163,7 +183,13 @@ export function EntityCard({
             <Link
               href={categoryHref as Route}
               aria-label={`More in ${entity.category.name}`}
-              className="relative inline-flex items-center rounded-full border border-charcoal/30 text-charcoal text-[11px] font-subhead font-semibold px-2 py-0.5 hover:bg-charcoal/5 hover:border-charcoal/50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-black after:absolute after:-inset-y-2 after:inset-x-0 after:content-['']"
+              className={cn(
+                'relative inline-flex items-center rounded-full border border-charcoal/30 text-charcoal',
+                chipText,
+                'font-subhead font-semibold px-2 py-0.5 hover:bg-charcoal/5 hover:border-charcoal/50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-black after:absolute',
+                refresh ? 'after:-inset-y-3' : 'after:-inset-y-2',
+                "after:inset-x-0 after:content-['']"
+              )}
             >
               {entity.category.name}
             </Link>
@@ -172,7 +198,13 @@ export function EntityCard({
             <Link
               href={levelHref as Route}
               aria-label={`More ${LEVEL_META[entity.primary_level].emptyNoun}`}
-              className="relative inline-flex items-center rounded-full border border-dashed border-charcoal/30 text-charcoal text-[11px] font-subhead font-semibold px-2 py-0.5 hover:bg-charcoal/5 hover:border-charcoal/50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-black after:absolute after:-inset-y-2 after:inset-x-0 after:content-['']"
+              className={cn(
+                'relative inline-flex items-center rounded-full border border-dashed border-charcoal/30 text-charcoal',
+                chipText,
+                'font-subhead font-semibold px-2 py-0.5 hover:bg-charcoal/5 hover:border-charcoal/50 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-black after:absolute',
+                refresh ? 'after:-inset-y-3' : 'after:-inset-y-2',
+                "after:inset-x-0 after:content-['']"
+              )}
             >
               {levelText}
             </Link>
@@ -184,13 +216,23 @@ export function EntityCard({
           {typePill && (
             <Badge
               variant="outline"
-              className="rounded-full border-charcoal/30 text-charcoal text-[11px] font-subhead font-semibold px-2 py-0.5 h-auto"
+              className={cn(
+                'rounded-full border-charcoal/30 text-charcoal',
+                chipText,
+                'font-subhead font-semibold px-2 py-0.5 h-auto'
+              )}
             >
               {typePill}
             </Badge>
           )}
           {partnersText && (
-            <span className="inline-flex items-center gap-1 rounded-full border border-charcoal/30 text-charcoal text-[11px] font-subhead font-semibold px-2 py-0.5">
+            <span
+              className={cn(
+                'inline-flex items-center gap-1 rounded-full border border-charcoal/30 text-charcoal',
+                chipText,
+                'font-subhead font-semibold px-2 py-0.5'
+              )}
+            >
               <Handshake className="size-3 shrink-0" aria-hidden="true" />
               {partnersText}
             </span>
@@ -218,7 +260,11 @@ export function EntityCard({
               href={mapHref as Route}
               data-see-on-map=""
               aria-label={`See on Map: ${entity.name}`}
-              className="relative shrink-0 whitespace-nowrap text-xs font-subhead font-semibold text-amber hover:underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-black after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-['']"
+              className={cn(
+                'relative shrink-0 whitespace-nowrap text-xs font-subhead font-semibold text-amber',
+                refresh ? 'underline' : 'hover:underline',
+                "underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-black after:absolute after:-inset-x-2 after:-inset-y-3.5 after:content-['']"
+              )}
             >
               See on Map
             </Link>
@@ -242,7 +288,11 @@ export function EntityCard({
             {entity.identity_chips.map((chip) => (
               <span
                 key={chip}
-                className="inline-block rounded-full bg-pale-lavender text-brand-black text-[10px] font-subhead font-semibold px-2 py-0.5"
+                className={cn(
+                  'inline-block rounded-full bg-pale-lavender text-brand-black',
+                  refresh ? 'text-xs' : 'text-[10px]',
+                  'font-subhead font-semibold px-2 py-0.5'
+                )}
               >
                 {chip}
               </span>
@@ -260,7 +310,11 @@ export function EntityCard({
           <Button
             asChild
             variant="outline"
-            className="w-full border-brand-black text-brand-black font-body font-bold rounded-full min-h-[44px] h-auto hover:bg-brand-black hover:text-white transition-colors"
+            className={cn(
+              'w-full border-brand-black text-brand-black font-body',
+              refresh ? 'font-semibold' : 'font-bold',
+              'rounded-full min-h-[44px] h-auto hover:bg-brand-black hover:text-white transition-colors'
+            )}
           >
             {delivery ? (
               <SponsoredLink {...delivery} href={href}>

@@ -13,6 +13,8 @@ interface ViewSwitchProps {
   /** The same search in the other view (lib/listings/viewHref.ts). */
   href: string
   className?: string
+  /** Discover refresh (ticket 434): each side is 44px to tap; the look stays. */
+  refresh?: boolean
 }
 
 /**
@@ -21,7 +23,7 @@ interface ViewSwitchProps {
  * link carries the whole search, and Cue's picks on its search page.
  * Computers and tablets; phones get ViewPill.
  */
-export function ViewSwitch({ current, href, className }: ViewSwitchProps) {
+export function ViewSwitch({ current, href, className, refresh = false }: ViewSwitchProps) {
   const picks = useViewPicks()
   const other = current === 'list' ? withCuePicks(href, picks) : href
   const item =
@@ -51,6 +53,7 @@ export function ViewSwitch({ current, href, className }: ViewSwitchProps) {
             href={other}
             className={cn(
               item,
+              refresh && "relative after:absolute after:inset-x-0 after:-inset-y-1 after:content-['']",
               'text-charcoal hover:bg-pale-lavender hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber'
             )}
           >

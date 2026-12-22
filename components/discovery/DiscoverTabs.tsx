@@ -15,6 +15,8 @@ interface DiscoverTabsProps {
   basePath: string
   params: DiscoverSearchParams
   className?: string
+  /** Discover refresh (ticket 434): 44px tabs on phones. */
+  refresh?: boolean
 }
 
 /**
@@ -25,7 +27,7 @@ interface DiscoverTabsProps {
  * On the map (ticket 348) the same tabs move the address without a page load,
  * through FacetNavContext, so the map stays where it is.
  */
-export function DiscoverTabs({ active, basePath, params, className }: DiscoverTabsProps) {
+export function DiscoverTabs({ active, basePath, params, className, refresh = false }: DiscoverTabsProps) {
   const navigate = useContext(FacetNavContext)
   return (
     <nav aria-label="What to discover" className={cn('border-b border-charcoal/15', className)}>
@@ -49,7 +51,9 @@ export function DiscoverTabs({ active, basePath, params, className }: DiscoverTa
                     : undefined
                 }
                 className={cn(
-                  '-mb-px inline-flex min-h-10 items-center md:min-h-12 border-b-2 font-subhead text-base transition-colors',
+                  '-mb-px inline-flex',
+                  refresh ? 'min-h-11' : 'min-h-10',
+                  'items-center md:min-h-12 border-b-2 font-subhead text-base transition-colors',
                   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber',
                   isActive
                     ? 'border-brand-black font-semibold text-brand-black'

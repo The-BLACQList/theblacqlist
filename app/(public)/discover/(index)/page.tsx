@@ -54,6 +54,8 @@ async function DiscoverContent({
 }: {
   searchParams: DiscoverPageProps['searchParams']
 }) {
+  // Discover and Map Refresh (ticket 434). Off, everything below is today's.
+  const refresh = isFeatureEnabled('discoverRefresh')
   const params = firstSearchValues(await searchParams)
   const page = parsePage(params.page)
   const tab = parseDiscoverTab(params.tab)
@@ -105,6 +107,7 @@ async function DiscoverContent({
       params={parseDiscoverParams(params, { tabs: true })}
       exactTotal={result.total}
       mapHref={viewHref}
+      refresh={refresh}
     />
   ) : undefined
 
@@ -142,6 +145,7 @@ async function DiscoverContent({
             showOrderWhereSold={isFeatureEnabled('orderWhereSold')}
             tab={tab}
             total={result.total}
+            refresh={refresh}
             cities={cities ?? []}
             categories={categories ?? []}
             groups={groups}
@@ -155,6 +159,7 @@ async function DiscoverContent({
           className="mb-2"
           hideKeys={shown.keys}
           hideAttrs={shown.attrs}
+          refresh={refresh}
           groups={groups}
           categories={categories ?? []}
           cities={cities ?? []}
@@ -169,6 +174,7 @@ async function DiscoverContent({
           <DiscoveryGrid
             entities={picked}
             total={picked.length}
+            refresh={refresh}
             query={params.q}
             showDistance
             mapViewHref={viewHref}
@@ -182,6 +188,7 @@ async function DiscoverContent({
         <DiscoveryGrid
           entities={result.entities}
           total={result.total}
+          refresh={refresh}
           query={params.q}
           nextPageUrl={nextPageUrl}
           currentPage={page}
@@ -198,7 +205,7 @@ async function DiscoverContent({
           clearFiltersUrl={tabHref('/discover', tab, {})}
           assist={assist}
           tab={tab}
-          controls={<SortMenu />}
+          controls={<SortMenu refresh={refresh} />}
         />
         )}
       </Container>
@@ -207,6 +214,7 @@ async function DiscoverContent({
 }
 
 export default async function DiscoverPage({ searchParams }: DiscoverPageProps) {
+  const refresh = isFeatureEnabled('discoverRefresh')
   const params = firstSearchValues(await searchParams)
 
   // Old "Open now" links (`?open=now`, `?open_now=true`) land on the canonical
@@ -235,9 +243,10 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
               targetPath="/discover"
               view="list"
               viewHref={mapHref(params)}
+              refresh={refresh}
             />
           </Suspense>
-          <DiscoverTabs active={tab} basePath="/discover" params={params} className="md:mt-2" />
+          <DiscoverTabs active={tab} basePath="/discover" params={params} className="md:mt-2" refresh={refresh} />
         </Container>
       </div>
 
@@ -246,7 +255,7 @@ export default async function DiscoverPage({ searchParams }: DiscoverPageProps) 
           <>
             <div className="border-b border-charcoal/10 bg-white">
               <Container>
-                <QuickBarSkeleton tab={tab} />
+                <QuickBarSkeleton tab={tab} refresh={refresh} />
               </Container>
             </div>
             <Container className="pt-1 pb-8 md:pt-4">

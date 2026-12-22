@@ -231,6 +231,13 @@
   outline: 3px solid var(--color-gold);
   outline-offset: 3px;
 }
+/* Discover refresh (ticket 434): gold is too faint on sand, so the focused pin
+   gets a black ring with a white one inside it, clear on any map colour. */
+[data-discover='new'] .blacq-pin-btn:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px #fff;
+}
 .blacq-pin-body {
   position: relative;
   display: block;
@@ -405,6 +412,9 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-amber);
+}
+[data-discover='new'] .blacq-popup-tier {
+  font-size: 12px;
 }
 .blacq-popup-name {
   margin: 0;
@@ -1532,6 +1542,11 @@ html:has([data-one-bar]) {
   [data-tour='map']:has([data-map-sheet='open']) [data-map-locate] {
     visibility: hidden;
   }
+}
+/* The phone zoom (ticket 434) stands lower than Near me, so an open sheet covers
+   it on every phone, tall ones too. */
+[data-tour='map']:has([data-map-sheet='open']) [data-map-zoom] {
+  visibility: hidden;
 }
 /* On The Collective, a sideways phone has floors down the left edge and the card
    down the right, so the pills sit on the map between them. The page writes the

@@ -12,6 +12,9 @@ import { getSearchAssist, type NearbyCity, type SearchAssistData } from '@/lib/s
 const linkClass =
   'font-subhead text-sm text-amber hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber rounded-sm'
 
+/** Links inside a sentence, underlined so color is not the only cue (ticket 434). */
+const sentenceLinkClass = `${linkClass} underline underline-offset-2`
+
 const chipClass =
   'inline-flex items-center gap-2 min-h-[44px] rounded-full border border-charcoal/20 bg-white px-4 py-2 font-subhead text-sm text-brand-black hover:bg-pale-lavender focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber'
 
@@ -26,12 +29,12 @@ function plural(n: number, one: string, many: string): string {
   return `${n.toLocaleString()} ${n === 1 ? one : many}`
 }
 
-function NearbyLine({ prefix, city }: { prefix: string; city: NearbyCity }) {
+function NearbyLine({ prefix, city, link }: { prefix: string; city: NearbyCity; link: string }) {
   return (
     <p className="font-subhead text-sm text-charcoal">
       {prefix && `${prefix} `}The closest city we cover is {city.name}, about{' '}
       {plural(city.miles, 'mile', 'miles')} away.{' '}
-      <Link href={city.href} className={linkClass}>
+      <Link href={city.href} className={link}>
         Browse {city.name}
       </Link>
     </p>
@@ -47,11 +50,15 @@ function chipCount(chip: SearchAssistData['chips'][number], scopeLabel: string |
 export function SearchAssistPanel({
   data,
   mapHref = '/map',
+  refresh = false,
 }: {
   data: SearchAssistData
   /** The map with the same search (lib/listings/viewHref.ts, ticket 346). */
   mapHref?: string
+  /** Discover refresh (ticket 434): underlined links. */
+  refresh?: boolean
 }) {
+  const link = refresh ? sentenceLinkClass : linkClass
   const { query, exactTotal, scopeLabel, chips, gaps, uncovered, nearestToYou, elsewhere, online, explore } =
     data
 
@@ -70,14 +77,14 @@ export function SearchAssistPanel({
         <div className="flex flex-col gap-2">
           {uncovered.map((u) =>
             u.nearest ? (
-              <NearbyLine key={u.label} prefix={`We don't list businesses in ${u.label} yet.`} city={u.nearest} />
+              <NearbyLine key={u.label} prefix={`We don't list businesses in ${u.label} yet.`} city={u.nearest} link={link} />
             ) : (
               <p key={u.label} className="font-subhead text-sm text-charcoal">
                 We don&apos;t list businesses in {u.label} yet.
               </p>
             )
           )}
-          {nearestToYou && <NearbyLine prefix="" city={nearestToYou} />}
+          {nearestToYou && <NearbyLine prefix="" city={nearestToYou} link={link} />}
         </div>
       )}
 
@@ -104,7 +111,7 @@ export function SearchAssistPanel({
         <p className="font-subhead text-sm text-charcoal max-w-prose">
           We don&apos;t have any listings in {gaps.join(' or ')} yet. Know a business that belongs
           here?{' '}
-          <Link href="/add-business" className={linkClass}>
+          <Link href="/add-business" className={link}>
             Add it
           </Link>
         </p>
@@ -116,7 +123,7 @@ export function SearchAssistPanel({
             <li className="font-subhead text-sm text-charcoal">
               {plural(elsewhere.count, 'business matches', 'businesses match')} &quot;{quoted(query)}&quot; in
               other places.{' '}
-              <Link href={elsewhere.href} className={linkClass}>
+              <Link href={elsewhere.href} className={link}>
                 Search everywhere
               </Link>
             </li>
@@ -125,7 +132,7 @@ export function SearchAssistPanel({
             <li className="font-subhead text-sm text-charcoal">
               {plural(online.count, 'business that works', 'businesses that work')} online{' '}
               {online.count === 1 ? 'matches' : 'match'} &quot;{quoted(online.words)}&quot;.{' '}
-              <Link href={online.href} className={linkClass}>
+              <Link href={online.href} className={link}>
                 See online businesses
               </Link>
             </li>
@@ -166,8 +173,8 @@ export function SearchAssistPanel({
           )}
           <p className="font-subhead text-sm text-charcoal">
             Or see every business at once.{' '}
-            <Link href={mapHref} className={linkClass}>
-              Open the map
+            <Link href={mapHref} className={link}>
+              {refresh ? 'Open the Map' : 'Open the map'}
             </Link>
           </p>
         </div>
@@ -182,7 +189,9 @@ export async function SearchAssist(props: {
   exactTotal: number
   /** The map with the same search (lib/listings/viewHref.ts, ticket 346). */
   mapHref?: string
+  refresh?: boolean
 }) {
+  const link = props.refresh ? sentenceLinkClass : linkClass
   let data: SearchAssistData
   try {
     data = await getSearchAssist(props)
@@ -196,11 +205,11 @@ export async function SearchAssist(props: {
         </h2>
         <p className="font-subhead text-sm text-charcoal">
           We couldn&apos;t load suggestions just now.{' '}
-          <Link href="/discover" className={linkClass}>
+          <Link href="/discover" className={link}>
             Browse every business
           </Link>{' '}
           or{' '}
-          <Link href={props.mapHref ?? '/map'} className={linkClass}>
+          <Link href={props.mapHref ?? '/map'} className={link}>
             open the map
           </Link>
           .
@@ -208,5 +217,5 @@ export async function SearchAssist(props: {
       </section>
     )
   }
-  return <SearchAssistPanel data={data} mapHref={props.mapHref} />
+  return <SearchAssistPanel data={data} mapHref={props.mapHref} refresh={props.refresh} />
 }

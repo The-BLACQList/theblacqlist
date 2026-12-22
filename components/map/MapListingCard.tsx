@@ -25,6 +25,8 @@ interface Props {
   distance: number | null
   onSelect: (listing: MapListing) => void
   onHover: (id: string | null) => void
+  /** Discover refresh (ticket 434): the picked card is ringed in Ink, not gold. */
+  refresh?: boolean
 }
 
 // The strip's card, and its shape on a short screen (ticket 285): a row, so the
@@ -54,7 +56,16 @@ function TierMark({ tier }: { tier: MapListing['trustTier'] }) {
  * One business as a photo card. The whole card selects its pin; the page link
  * appears once the card is selected so a keyboard user always has a way in.
  */
-export function MapListingCard({ listing, selected, hovered, variant, distance, onSelect, onHover }: Props) {
+export function MapListingCard({
+  listing,
+  selected,
+  hovered,
+  variant,
+  distance,
+  onSelect,
+  onHover,
+  refresh = false,
+}: Props) {
   const photo = resolveRemoteImage(listingPhoto(listing))
   const open = listing.hours ? isOpenNow(listing.hours) : null
   const hasRating = listing.avgRating !== null && listing.reviewCount > 0
@@ -65,7 +76,13 @@ export function MapListingCard({ listing, selected, hovered, variant, distance, 
       className={cn(
         'rounded-[18px] bg-white p-1.5 transition-shadow duration-150',
         variant === 'strip' ? STRIP_CARD : 'w-full',
-        selected ? 'ring-2 ring-gold shadow-md' : hovered ? 'ring-2 ring-ink' : 'ring-1 ring-hairline'
+        selected
+          ? refresh
+            ? 'ring-[3px] ring-inset ring-ink shadow-md'
+            : 'ring-2 ring-gold shadow-md'
+          : hovered
+            ? 'ring-2 ring-ink'
+            : 'ring-1 ring-hairline'
       )}
     >
       <button

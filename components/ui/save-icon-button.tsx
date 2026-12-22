@@ -37,6 +37,8 @@ interface SaveIconButtonProps {
   listingName: string
   initialIsSaved?: boolean
   className?: string
+  /** Discover refresh (ticket 434): 44px, a black focus ring, no paler hover. */
+  refresh?: boolean
 }
 
 export function SaveIconButton({
@@ -44,6 +46,7 @@ export function SaveIconButton({
   listingName,
   initialIsSaved = false,
   className,
+  refresh = false,
 }: SaveIconButtonProps) {
   const [isSaved, setIsSaved] = useState(initialIsSaved)
   const [failed, setFailed] = useState(false)
@@ -174,6 +177,8 @@ export function SaveIconButton({
             : 'bg-black/50 text-white hover:bg-black/70',
           failed && 'ring-2 ring-red-500',
           popping && 'blacq-save-pop',
+          refresh && 'size-11 focus-visible:ring-brand-black focus-visible:ring-offset-2',
+          refresh && isSaved && 'hover:bg-amber-gold',
           className
         )}
       >

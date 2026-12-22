@@ -20,7 +20,7 @@ interface Props extends MapViewProps, MapResultsProps {
  */
 export function MapPanel(props: Props) {
   const { citySlug, onCity, showingCue, onShowAll, near } = props
-  const { reduceMotion, selectedId, loading, loadError, inViewCount, offMap, discoverHref } = props
+  const { reduceMotion, selectedId, loading, loadError, inViewCount, offMap, discoverHref, refresh = false } = props
   const scrollRef = useRef<HTMLDivElement>(null)
 
   // A pin click selects a card that may be off-screen in the panel: bring it in.
@@ -47,11 +47,11 @@ export function MapPanel(props: Props) {
           ) : (
             <span />
           )}
-          <MapCitySelect citySlug={citySlug} onCity={onCity} />
+          <MapCitySelect citySlug={citySlug} onCity={onCity} refresh={refresh} />
         </div>
         {near && <p className="text-[12.5px] text-charcoal">Only businesses with a map pin show here.</p>}
-        {showingCue && <CuePicksLine onShowAll={onShowAll} />}
-        {offMap && !loading && !loadError && <OffMapLine offMap={offMap} href={discoverHref ?? '/discover'} />}
+        {showingCue && <CuePicksLine onShowAll={onShowAll} refresh={refresh} />}
+        {offMap && !loading && !loadError && <OffMapLine offMap={offMap} href={discoverHref ?? '/discover'} refresh={refresh} />}
       </div>
       <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto px-6 pb-6">
         <MapResultsList {...props} variant="grid" />
@@ -65,7 +65,11 @@ export function MapPanel(props: Props) {
  * zoom it moves the map and narrows nothing; panning out still shows the
  * neighbours.
  */
-function MapCitySelect({ citySlug, onCity }: Pick<MapViewProps, 'citySlug' | 'onCity'>) {
+function MapCitySelect({
+  citySlug,
+  onCity,
+  refresh,
+}: Pick<MapViewProps, 'citySlug' | 'onCity'> & { refresh: boolean }) {
   const known = CITY_CHOICES.some((c) => c.slug === citySlug)
   return (
     <div className="shrink-0">
@@ -76,7 +80,7 @@ function MapCitySelect({ citySlug, onCity }: Pick<MapViewProps, 'citySlug' | 'on
         id="map-city-select"
         value={known ? citySlug : ''}
         onChange={(e) => e.target.value && onCity(e.target.value)}
-        className="min-h-9 max-w-[180px] rounded-full border border-charcoal/20 bg-white px-3 font-subhead text-sm font-semibold text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
+        className={`${refresh ? 'min-h-11' : 'min-h-9'} max-w-[180px] rounded-full border border-charcoal/20 bg-white px-3 font-subhead text-sm font-semibold text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber`}
       >
         {!known && <option value="">This City</option>}
         {CITY_CHOICES.map(({ slug, label }) => (
@@ -94,7 +98,15 @@ function MapCitySelect({ citySlug, onCity }: Pick<MapViewProps, 'citySlug' | 'on
  * Discover's list, so both views say it one way. Show All brings the search
  * back.
  */
-export function CuePicksLine({ onShowAll, className }: { onShowAll: () => void; className?: string }) {
+export function CuePicksLine({
+  onShowAll,
+  className,
+  refresh = false,
+}: {
+  onShowAll: () => void
+  className?: string
+  refresh?: boolean
+}) {
   return (
     <div className={className ?? 'flex flex-wrap items-center gap-x-2 gap-y-1'}>
       <p className="font-subhead text-sm font-semibold text-brand-black">Cue’s Picks</p>
@@ -104,7 +116,7 @@ export function CuePicksLine({ onShowAll, className }: { onShowAll: () => void; 
       <button
         type="button"
         onClick={onShowAll}
-        className="-my-3 inline-flex min-h-11 items-center font-subhead text-sm font-semibold text-amber underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
+        className={`-my-3 inline-flex min-h-11 items-center font-subhead text-sm font-semibold text-amber underline-offset-2 ${refresh ? 'underline' : 'hover:underline'} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber`}
       >
         Show All
       </button>

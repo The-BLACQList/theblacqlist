@@ -34,6 +34,8 @@ interface ActiveFilterChipsProps {
   /** Attribute values a Quick Bar menu already shows (Creators: Niche, Platform). */
   hideAttrs?: readonly string[]
   className?: string
+  /** Discover refresh (ticket 434): 44px chips. */
+  refresh?: boolean
 }
 
 interface Chip {
@@ -49,6 +51,7 @@ export function ActiveFilterChips({
   hideKeys = [],
   hideAttrs = [],
   className,
+  refresh = false,
 }: ActiveFilterChipsProps) {
   const { searchParams, setParam, setParams, getCsv, removeCsv } = useFacetParams()
 
@@ -156,7 +159,7 @@ export function ActiveFilterChips({
           key={`${chip.label}-${i}`}
           type="button"
           onClick={chip.onRemove}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-charcoal/20 bg-pale-lavender px-3 text-sm font-subhead font-semibold text-brand-black hover:bg-pale-lavender/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
+          className={cn('inline-flex', refresh ? 'min-h-11' : 'min-h-9', 'items-center gap-1.5 rounded-full border border-charcoal/20 bg-pale-lavender px-3 text-sm font-subhead font-semibold text-brand-black hover:bg-pale-lavender/70 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber')}
         >
           {chip.label}
           <X className="size-3.5" aria-hidden="true" />
@@ -169,7 +172,7 @@ export function ActiveFilterChips({
         <button
           type="button"
           onClick={() => setParams(clearEntries(clearableKeys, searchParams.get('sort')))}
-          className="inline-flex min-h-9 items-center px-1 text-sm font-subhead font-semibold text-charcoal underline underline-offset-2 hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
+          className={cn('inline-flex', refresh ? 'min-h-11' : 'min-h-9', 'items-center px-1 text-sm font-subhead font-semibold text-charcoal underline underline-offset-2 hover:text-brand-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber')}
         >
           Clear All
         </button>

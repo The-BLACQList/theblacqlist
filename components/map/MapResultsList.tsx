@@ -30,6 +30,7 @@ export function MapResultsList({
   discoverHref = '/discover',
   variant,
   className,
+  refresh = false,
 }: Props) {
   const wider = near ? widerRadius(near.radiusMiles) : null
   const message = loadError ? (
@@ -37,7 +38,7 @@ export function MapResultsList({
       <p className="text-sm text-charcoal">Couldn&apos;t load the map listings.</p>
       <Link
         href={discoverHref}
-        className="inline-flex min-h-11 items-center text-sm font-bold text-amber underline underline-offset-2"
+        className={`inline-flex min-h-11 items-center text-sm ${refresh ? 'font-semibold' : 'font-bold'} text-amber underline underline-offset-2`}
       >
         Browse on Discover Instead
       </Link>
@@ -49,7 +50,7 @@ export function MapResultsList({
         <button
           type="button"
           onClick={() => onRadius(wider)}
-          className="mt-1 inline-flex min-h-11 items-center text-sm font-bold text-amber underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
+          className={`mt-1 inline-flex min-h-11 items-center text-sm ${refresh ? 'font-semibold' : 'font-bold'} text-amber underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber`}
         >
           Show {wider} Miles
         </button>
@@ -101,6 +102,7 @@ export function MapResultsList({
                 distance={near ? distanceMiles(near, listing) : null}
                 onSelect={onSelect}
                 onHover={onHover}
+                refresh={refresh}
               />
             </li>
           ))}

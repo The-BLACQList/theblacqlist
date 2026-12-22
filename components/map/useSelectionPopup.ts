@@ -13,10 +13,12 @@ interface Options {
   /** Phones show the selection in the sheet instead of a card on the map. */
   enabled: boolean
   onClose: () => void
+  /** Discover refresh (ticket 434): the button says "View Page". */
+  refresh?: boolean
 }
 
 /** The preview card beside the selected pin (desktop). */
-export function useSelectionPopup({ map, listing, mark, enabled, onClose }: Options) {
+export function useSelectionPopup({ map, listing, mark, enabled, onClose, refresh = false }: Options) {
   const popupRef = useRef<maplibregl.Popup | null>(null)
   const close = useRef(onClose)
   useEffect(() => {
@@ -44,14 +46,14 @@ export function useSelectionPopup({ map, listing, mark, enabled, onClose }: Opti
       className: 'blacq-map-popup-wrap',
     })
       .setLngLat([listing.lng, listing.lat])
-      .setDOMContent(buildPopupContent(listing))
+      .setDOMContent(buildPopupContent(listing, refresh))
       .addTo(map)
     popupRef.current = popup
     // Guarded: only a genuine user close (the x or a bare-map click) deselects.
     popup.on('close', () => {
       if (popupRef.current === popup) close.current()
     })
-  }, [map, listing, mark, enabled])
+  }, [map, listing, mark, enabled, refresh])
 
   useEffect(() => {
     return () => {

@@ -94,6 +94,7 @@ export type FeatureFlag =
   | 'planAi'
   | 'semanticSearch'
   | 'signedInRefresh'
+  | 'discoverRefresh'
   | 'siteImport'
   | 'siteTour'
   | 'testerTour'
@@ -169,6 +170,13 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // signed-in and admin page keeps today's look. No email, no model: the
   // default (on in Preview, off in Production until the founder says yes).
   signedInRefresh: 'FEATURE_SIGNED_IN_REFRESH',
+  // Discover and Map Refresh (tickets 434–440, discover-map-refresh plan
+  // 2026-12-22): the compact Discover row, the Blend 1 cards and the quieter
+  // map. Server pages read it and pass `refresh` down; the map root carries
+  // data-discover="new" for its CSS-only rules. Off, every page renders
+  // today's HTML. No email, no model: the default (on in Preview, off in
+  // Production until the founder says yes).
+  discoverRefresh: 'FEATURE_DISCOVER_REFRESH',
   // The habit features (ticket 361 on, Shop launch plan 2026-12-15): the
   // Notifications page, the opt-in cards, and every habit email and alert
   // (Weekly Edit, owner weekly note, saved-list alerts, A Business Replied,
