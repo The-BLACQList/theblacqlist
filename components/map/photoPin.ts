@@ -10,6 +10,8 @@ export interface PinSpec {
    * preview card beside the pin already names the business.
    */
   named: boolean
+  /** Ticket 439: a selected pin gets a white ring with a thin dark edge. */
+  refresh?: boolean
 }
 
 /** Changes whenever the element has to be rebuilt rather than re-classed. */
@@ -58,7 +60,7 @@ const SVG_NS = 'http://www.w3.org/2000/svg'
  * and the preview, not on the pin.
  */
 export function buildPinElement(spec: PinSpec, handlers: PinHandlers): HTMLElement {
-  const { listing, selected, named } = spec
+  const { listing, selected, named, refresh = false } = spec
   const paid = listing.logoPin
   const raw = pinImage(listing)
   const image = raw ? resolveRemoteImage(raw.src) : null
@@ -66,6 +68,7 @@ export function buildPinElement(spec: PinSpec, handlers: PinHandlers): HTMLEleme
   const root = document.createElement('div')
   root.className = `blacq-pin ${paid ? 'blacq-pin-paid' : 'blacq-pin-plain'}`
   if (selected) root.classList.add('blacq-pin-selected')
+  if (refresh) root.dataset.pin = listing.id
   // MapLibre would otherwise label every marker "Map marker".
   root.setAttribute('role', 'group')
   root.setAttribute('aria-label', listing.name)
@@ -83,6 +86,14 @@ export function buildPinElement(spec: PinSpec, handlers: PinHandlers): HTMLEleme
   svg.setAttribute('class', 'blacq-pin-shape')
   svg.setAttribute('viewBox', '0 0 44 54')
   svg.setAttribute('aria-hidden', 'true')
+  if (selected && refresh) {
+    for (const part of ['edge', 'ring']) {
+      const outline = document.createElementNS(SVG_NS, 'path')
+      outline.setAttribute('d', PIN_PATH)
+      outline.setAttribute('class', `blacq-pin-${part}`)
+      svg.appendChild(outline)
+    }
+  }
   const path = document.createElementNS(SVG_NS, 'path')
   path.setAttribute('d', PIN_PATH)
   svg.appendChild(path)

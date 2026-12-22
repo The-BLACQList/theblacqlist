@@ -1651,6 +1651,63 @@ body:has([data-discover='new']) .report-pill {
   }
 }
 
+/* Discover refresh (ticket 439): the marks. A gold pin gets a dark outline, as
+   gold is too faint on sand. A selected pin gets a white ring with a thin dark
+   edge, drawn as two wider outlines behind it, and its name sits beside it. */
+[data-discover='new'] .blacq-pin-paid .blacq-pin-shape path {
+  stroke: var(--color-ink);
+  stroke-width: 2;
+}
+[data-discover='new'] .blacq-pin-hover:not(.blacq-pin-selected).blacq-pin-paid .blacq-pin-shape path {
+  stroke-width: 3.5;
+}
+[data-discover='new'] .blacq-pin-hover:not(.blacq-pin-selected).blacq-pin-plain .blacq-pin-shape path {
+  stroke: #fff;
+  stroke-width: 4;
+}
+[data-discover='new'] .blacq-pin-selected.blacq-pin-plain .blacq-pin-shape path {
+  stroke: none;
+}
+[data-discover='new'] .blacq-pin-selected .blacq-pin-shape path.blacq-pin-edge {
+  stroke: var(--color-ink);
+  stroke-width: 10;
+}
+[data-discover='new'] .blacq-pin-selected .blacq-pin-shape path.blacq-pin-ring {
+  stroke: #fff;
+  stroke-width: 7.5;
+}
+[data-discover='new'] .blacq-pin-name {
+  /* On the left: the map's buttons run down the right edge of a phone. */
+  top: 38.9%;
+  right: calc(100% + 8px);
+  left: auto;
+  transform: translateY(-50%);
+  margin: 0;
+  width: max-content;
+  max-width: min(180px, calc(50vw - 56px));
+  padding: 7px 10px;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--color-ink);
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.25);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 17px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+[data-discover='new'] .blacq-dot-name {
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+[data-discover='new'] .blacq-dot-name .blacq-pin-name {
+  top: 0;
+  right: 22px;
+}
+
 /* The owner Cue (ticket 203) takes the dashboard's bottom-right corner, like the
    visitor Cue. With the Tester Tour showing, the tour keeps the corner and the
    Ask Cue button sits just above it: TourRail writes its height plus a gap to
