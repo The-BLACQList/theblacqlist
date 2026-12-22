@@ -75,8 +75,8 @@ describe('public totals', () => {
   })
 
   it('covers every app reader of spend_events', () => {
-    // Public figures go through SHARED_READ. The writer is the only other one.
-    const NOT_PUBLIC = ['lib/spend/applyReceiptReview.ts']
+    // Public figures go through SHARED_READ. The writer and its undo are the only others.
+    const NOT_PUBLIC = ['lib/spend/applyReceiptReview.ts', 'lib/spend/reverseReceiptReview.ts']
     const found = execSync('grep -rl "from(\'spend_events\')" app lib components', { cwd: ROOT })
       .toString()
       .trim()

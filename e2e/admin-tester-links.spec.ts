@@ -30,7 +30,7 @@ test.describe('admin tester links', () => {
     await page.getByRole('button', { name: 'Make a link' }).click()
 
     await page.getByRole('radio', { name: 'Listing owner' }).check()
-    const listing = page.getByLabel('Listing ID or slug (optional)')
+    const listing = page.locator('#link-listing')
     await expect(listing).toBeVisible()
     await expect(listing).toHaveValue('')
 
@@ -82,8 +82,8 @@ test.describe('admin tester links', () => {
 
     await page.getByRole('radio', { name: 'Listing owner' }).check()
     await page.getByLabel('Label', { exact: true }).fill('E2E-both')
-    await page.getByLabel('Listing ID or slug (optional)').fill('any-page')
-    await page.getByLabel('Owner email (optional)').fill('owner@example.com')
+    await page.locator('#link-listing').fill('any-page')
+    await page.locator('#link-email').fill('owner@example.com')
     await page.getByRole('button', { name: 'Make link' }).click()
 
     await expect(page.getByText(/Leave the email blank/)).toBeVisible()
@@ -99,8 +99,8 @@ test.describe('admin tester links', () => {
     await page.goto('/admin/testers')
     // The form sits behind the header button since ticket 137.
     await page.getByRole('button', { name: 'Make a link' }).click()
-    await page.getByRole('radio', { name: 'Shared (up to 15 people)' }).check()
-    await expect(page.getByLabel(/email \(optional\)/)).toHaveCount(0)
+    await page.getByRole('radio', { name: /^Shared/ }).check()
+    await expect(page.locator('#link-email')).toHaveCount(0)
     await page.getByLabel('Label', { exact: true }).fill(`E2E-${Date.now().toString(36).slice(-6)}`)
     await page.getByRole('button', { name: 'Make link' }).click()
     await expect(page.getByText(/safe to share/)).toBeVisible()

@@ -29,6 +29,7 @@ import {
 } from '@/lib/listings/howYouGetIt'
 import { parseLocationFromQuery } from '@/lib/listings/location-params'
 import { BAR_COLLECTION_TYPE, CREATOR_MENU_GROUPS, categoryRows } from '@/lib/listings/quickBar'
+import { attrsForCategory, leadCuisineGroup } from '@/lib/listings/attributeScope'
 import type { DiscoverTab } from '@/lib/listings/kind'
 
 /** Near Me failing in the bar. Short, and true on a city page too (the city picker lives in All Filters). */
@@ -62,7 +63,9 @@ interface QuickBarProps extends FacetSidebarProps {
  * - **Businesses:** Professionals · Products & Services · Near Me · Open Now ·
  *   How You Get It ▾, and the category groups. A group opens its
  *   subcategories in a second row. Professionals narrows the group row to its
- *   own groups. The two first buttons are the home page doors of the same
+ *   own groups. Under Food & Dining the second row starts with Cuisine ▾
+ *   (ticket 460); picked cuisines keep their chips, since phones can hide this
+ *   bar. The two first buttons are the home page doors of the same
  *   names (ticket 343, founder 2026-12-09): Professionals is the
  *   `?type=professional` collection, Products & Services is They Come to You +
  *   Online & Shipped, so How You Get It ▾ shows "2" while it is on.
@@ -130,8 +133,32 @@ export function QuickBar({ tab, total, categoriesFrom, ...filters }: QuickBarPro
     .map((key) => ({ key, group: filters.groups.find((g) => g.slug === CREATOR_MENU_GROUPS[key]) }))
     .filter((m): m is { key: keyof typeof CREATOR_MENU_GROUPS; group: NonNullable<typeof m.group> } => !!m.group)
 
+  // Cuisine starts the kinds row under Food & Dining (ticket 460). A cuisine
+  // with nothing in it is left out unless it is picked, as in categoryRows.
+  const cuisine =
+    tab === 'businesses'
+      ? leadCuisineGroup(filters.groups, {
+          categorySlug: activeSlug,
+          type: searchParams.get('type'),
+          categories: filters.categories ?? [],
+        })
+      : null
+  const cuisines = (cuisine?.values ?? []).filter(
+    (v) => countsOff || attrs.includes(v.slug) || (filters.counts.attribute[v.id] ?? 0) > 0
+  )
+
+  function setCategory(slug: string) {
+    setParams({
+      category: slug,
+      attrs: attrsForCategory(attrs, slug, {
+        groups: filters.groups,
+        categories: filters.categories ?? [],
+      }).join(','),
+    })
+  }
+
   function pickCategory(slug: string) {
-    setParam('category', activeSlug === slug ? '' : slug)
+    setCategory(activeSlug === slug ? '' : slug)
   }
 
   return (
@@ -292,13 +319,32 @@ export function QuickBar({ tab, total, categoriesFrom, ...filters }: QuickBarPro
         </div>
       )}
 
-      {subs.length > 0 && activeGroup && (
+      {((subs.length > 0 && activeGroup) || cuisines.length > 0) && (
         <div
           role="group"
-          aria-label={`Kinds of ${activeGroup.name}`}
+          aria-label={activeGroup ? `Kinds of ${activeGroup.name}` : 'Cuisine'}
           className={cn(swipeRow, categoriesFrom === 'lg' && 'max-lg:hidden')}
         >
-          {subs.map((c) => {
+          {cuisine && cuisines.length > 0 && (
+            <QuickMenu
+              label={cuisine.name}
+              count={cuisines.filter((v) => attrs.includes(v.slug)).length}
+              panelLabel={cuisine.name}
+            >
+              {() =>
+                cuisines.map((v) => (
+                  <MenuOption
+                    key={v.id}
+                    checked={attrs.includes(v.slug)}
+                    onToggle={() => toggleCsv('attrs', v.slug)}
+                  >
+                    {v.name}
+                  </MenuOption>
+                ))
+              }
+            </QuickMenu>
+          )}
+          {activeGroup && subs.map((c) => {
             const on = activeSlug === c.slug
             return (
               <button
@@ -306,7 +352,7 @@ export function QuickBar({ tab, total, categoriesFrom, ...filters }: QuickBarPro
                 type="button"
                 aria-pressed={on}
                 // Off again goes back up to the whole group, not to nothing.
-                onClick={() => setParam('category', on ? activeGroup.slug : c.slug)}
+                onClick={() => setCategory(on ? activeGroup.slug : c.slug)}
                 className={cn(
                   'inline-flex',
                   filters.refresh ? 'min-h-11' : 'min-h-10',

@@ -17,6 +17,8 @@ import {
   ownerWeeklySubject,
 } from '@/lib/email/templates/habit-weekly'
 import { PREF_COPY, type NotifyPref } from '@/lib/notify/kinds'
+import { FOCUS_RING } from '@/components/account/refresh/look'
+import { PANEL } from '@/components/admin/adminClasses'
 
 // Tickets 365, 378 and 384: the habit emails with sample words, for the founder's GATE-COMMS
 // copy OK before FEATURE_HABITS goes on. Nothing is sent here. The footer
@@ -157,20 +159,30 @@ export const HABIT_PREVIEWS: { key: string; subject: string; email: ReactElement
 ]
 
 export async function HabitEmailPreviews() {
-  const rendered = await Promise.all(HABIT_PREVIEWS.map(async (p) => ({ ...p, html: await render(p.email) })))
+  const rendered = await Promise.all(
+    HABIT_PREVIEWS.map(async (p) => ({ ...p, html: await render(p.email) }))
+  )
   return (
     <section className="space-y-3" data-habit-email-previews="">
       <div>
-        <h2 className="font-headline text-xl text-brand-black">Habit Emails</h2>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-          The emails members turn on in Notifications: a new post from a business they saved, A Business
-          Replied, the Thursday Weekly Edit and the owner weekly note. Each needs your copy OK before
-          FEATURE_HABITS goes on. Sample words, nothing is sent.
+        <h2 className="font-headline text-xl text-brand-black look-new:text-[20px] look-new:font-medium look-new:leading-[1.25] look-new:text-ink">
+          Habit Emails
+        </h2>
+        <p className="font-subhead text-sm text-charcoal-soft mt-0.5 look-new:text-base look-new:text-charcoal">
+          The emails members turn on in Notifications: a new post from a business they saved, A
+          Business Replied, the Thursday Weekly Edit and the owner weekly note. Each needs your copy
+          OK before FEATURE_HABITS goes on. Sample words, nothing is sent.
         </p>
       </div>
       {rendered.map((p) => (
-        <details key={p.key} className="rounded-xl border border-charcoal/10 bg-white" data-habit-email={p.key}>
-          <summary className="cursor-pointer px-4 py-3 font-subhead text-sm font-semibold text-brand-black">
+        <details
+          key={p.key}
+          className={`${PANEL} look-new:overflow-hidden`}
+          data-habit-email={p.key}
+        >
+          <summary
+            className={`cursor-pointer px-4 py-3 font-subhead text-sm font-semibold text-brand-black look-new:min-h-11 look-new:text-base look-new:text-ink ${FOCUS_RING}`}
+          >
             {p.subject}
           </summary>
           <iframe

@@ -36,7 +36,7 @@ export function AdminPendingAlert({ count }: Props) {
       </div>
       <Link
         href="/admin/entities?status=pending"
-        className="inline-flex items-center justify-center h-9 px-4 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold transition-colors shrink-0"
+        className="inline-flex items-center justify-center h-9 px-4 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold transition-colors shrink-0 look-new:h-11 look-new:rounded-full look-new:bg-ink look-new:px-5 look-new:text-base look-new:font-semibold look-new:text-white look-new:hover:bg-charcoal"
       >
         Review Submissions
       </Link>

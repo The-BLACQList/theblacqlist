@@ -3,9 +3,37 @@ import Link from 'next/link'
 
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
+import { AdminEmpty, AdminTable } from '@/components/admin/AdminKit'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
+import { CARD_TITLE, CELL, PANEL } from '@/components/admin/adminClasses'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 export const metadata: Metadata = { title: 'Marketplace' }
+
+type ListingRef = { name: string; slug: string } | null
+
+const PLAIN_TABLE = {
+  headRow: 'border-b border-charcoal/10 bg-[#f5f5f7]',
+  head: 'px-5 py-3 font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide',
+  cell: 'px-5 py-3',
+  row: 'hover:bg-[#f5f5f7]/60 transition-colors',
+}
+
+const VIEW_LINK =
+  'font-subhead text-xs text-amber hover:text-light-gold look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:text-sm look-new:font-semibold look-new:underline-offset-4 look-new:hover:text-amber look-new:hover:underline'
+
+function ListingLink({ listing }: { listing: ListingRef }) {
+  if (!listing) return null
+  return (
+    <Link
+      href={`/vendors/${listing.slug}`}
+      className="font-body text-xs text-charcoal-soft hover:text-charcoal look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:font-subhead look-new:text-sm look-new:text-charcoal look-new:underline look-new:underline-offset-4"
+      target="_blank"
+    >
+      {listing.name}
+    </Link>
+  )
+}
 
 export default async function AdminMarketplacePage() {
   await requireAdmin()
@@ -24,8 +52,6 @@ export default async function AdminMarketplacePage() {
       .limit(20),
   ])
 
-  type ListingRef = { name: string; slug: string } | null
-
   const productCounts = {
     active: (products ?? []).filter((p) => p.status === 'active').length,
     draft: (products ?? []).filter((p) => p.status === 'draft').length,
@@ -42,12 +68,11 @@ export default async function AdminMarketplacePage() {
 
   return (
     <div className="space-y-8 max-w-5xl">
-      <div>
-        <h1 className="font-headline text-2xl text-brand-black">Marketplace</h1>
-        <p className="font-body text-sm text-charcoal-soft mt-0.5">
-          Products and services listed in The BLACQList Marketplace.
-        </p>
-      </div>
+      <PageHeader
+        title="Marketplace"
+        sub="Products and services listed in The BLACQList Marketplace."
+        plain={{ sub: 'font-body text-sm text-charcoal-soft mt-0.5' }}
+      />
 
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -57,11 +82,13 @@ export default async function AdminMarketplacePage() {
           { label: 'Active Services', count: serviceCounts.active },
           { label: 'Draft Services', count: serviceCounts.draft },
         ].map(({ label, count }) => (
-          <div key={label} className="rounded-xl border border-charcoal/10 bg-white p-5">
-            <p className="font-subhead text-xs text-charcoal-soft uppercase tracking-wide mb-1">
+          <div key={label} className={`${PANEL} p-5`}>
+            <p className="font-subhead text-xs text-charcoal-soft uppercase tracking-wide mb-1 look-new:text-sm look-new:normal-case look-new:tracking-normal look-new:text-charcoal">
               {label}
             </p>
-            <p className="font-headline text-4xl text-brand-black">{count.toLocaleString()}</p>
+            <p className="font-headline text-4xl text-brand-black look-new:font-medium look-new:tabular-nums look-new:text-ink">
+              {count.toLocaleString()}
+            </p>
           </div>
         ))}
       </div>
@@ -69,173 +96,145 @@ export default async function AdminMarketplacePage() {
       {/* Recent products */}
       <section aria-labelledby="products-heading">
         <div className="flex items-center justify-between mb-3">
-          <h2
-            id="products-heading"
-            className="font-subhead text-base font-semibold text-brand-black"
-          >
+          <h2 id="products-heading" className={`${CARD_TITLE} text-base`}>
             Recent Products
           </h2>
           <Link
             href="/marketplace/products"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-subhead text-xs text-amber hover:text-light-gold"
+            className={VIEW_LINK}
           >
             View Public Marketplace →
           </Link>
         </div>
-        <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden">
-          {(products ?? []).length === 0 ? (
-            <p className="px-5 py-8 font-body text-sm text-charcoal-soft text-center">
-              No products yet.
-            </p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-charcoal/10 bg-[#f5f5f7]">
-                  <th className="px-5 py-3 text-left font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide">
-                    Product
-                  </th>
-                  <th className="px-5 py-3 text-left font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide hidden md:table-cell">
-                    Vendor
-                  </th>
-                  <th className="px-5 py-3 text-left font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide">
-                    Status
-                  </th>
-                  <th className="px-5 py-3 text-right font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide">
-                    View
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-charcoal/5">
-                {(products ?? []).map((p) => {
-                  const listing = p.listings as ListingRef
-                  return (
-                    <tr key={p.id} className="hover:bg-[#f5f5f7]/60 transition-colors">
-                      <td className="px-5 py-3">
-                        <p className="font-subhead text-sm font-semibold text-brand-black">
-                          {p.name}
-                        </p>
-                      </td>
-                      <td className="px-5 py-3 hidden md:table-cell">
-                        {listing && (
-                          <Link
-                            href={`/vendors/${listing.slug}`}
-                            className="font-body text-xs text-charcoal-soft hover:text-charcoal"
-                            target="_blank"
-                          >
-                            {listing.name}
-                          </Link>
-                        )}
-                      </td>
-                      <td className="px-5 py-3">
-                        <AdminStatusBadge status={p.status} />
-                      </td>
-                      <td className="px-5 py-3 text-right">
-                        {p.status === 'active' && p.global_slug && (
-                          <Link
-                            href={`/marketplace/products/${p.global_slug}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="font-subhead text-xs text-amber hover:text-light-gold"
-                          >
-                            View →
-                          </Link>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          )}
-        </div>
+        {(products ?? []).length === 0 ? (
+          <AdminEmpty
+            heading="h3"
+            compact
+            title="No Products Yet"
+            body="New products show here."
+            plain="No products yet."
+            plainBox="rounded-xl border border-charcoal/10 bg-white overflow-hidden px-5 py-8 text-center"
+            plainBody="font-body text-sm text-charcoal-soft"
+          />
+        ) : (
+          <AdminTable
+            caption="Recent Products"
+            showCaption={false}
+            rows={products ?? []}
+            rowKey={(p) => p.id}
+            plain={PLAIN_TABLE}
+            columns={[
+              {
+                key: 'name',
+                head: 'Product',
+                rowHeader: true,
+                cell: (p) => <p className={CELL.name}>{p.name}</p>,
+              },
+              {
+                key: 'listing',
+                head: 'Vendor',
+                hideBelow: 'md',
+                cell: (p) => <ListingLink listing={p.listings as ListingRef} />,
+              },
+              {
+                key: 'status',
+                head: 'Status',
+                cell: (p) => <AdminStatusBadge status={p.status} />,
+              },
+              {
+                key: 'view',
+                head: 'View',
+                align: 'right',
+                cell: (p) =>
+                  p.status === 'active' &&
+                  p.global_slug && (
+                    <Link
+                      href={`/marketplace/products/${p.global_slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={VIEW_LINK}
+                    >
+                      View →
+                    </Link>
+                  ),
+              },
+            ]}
+          />
+        )}
       </section>
 
       {/* Recent services */}
       <section aria-labelledby="services-heading">
         <div className="flex items-center justify-between mb-3">
-          <h2
-            id="services-heading"
-            className="font-subhead text-base font-semibold text-brand-black"
-          >
+          <h2 id="services-heading" className={`${CARD_TITLE} text-base`}>
             Recent Services
           </h2>
           <Link
             href="/marketplace/services"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-subhead text-xs text-amber hover:text-light-gold"
+            className={VIEW_LINK}
           >
             View Public Marketplace →
           </Link>
         </div>
-        <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden">
-          {(services ?? []).length === 0 ? (
-            <p className="px-5 py-8 font-body text-sm text-charcoal-soft text-center">
-              No services yet.
-            </p>
-          ) : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-charcoal/10 bg-[#f5f5f7]">
-                  <th className="px-5 py-3 text-left font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide">
-                    Service
-                  </th>
-                  <th className="px-5 py-3 text-left font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide hidden md:table-cell">
-                    Provider
-                  </th>
-                  <th className="px-5 py-3 text-left font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide">
-                    Status
-                  </th>
-                  <th className="px-5 py-3 text-right font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide">
-                    View
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-charcoal/5">
-                {(services ?? []).map((s) => {
-                  const listing = s.listings as ListingRef
-                  return (
-                    <tr key={s.id} className="hover:bg-[#f5f5f7]/60 transition-colors">
-                      <td className="px-5 py-3">
-                        <p className="font-subhead text-sm font-semibold text-brand-black">
-                          {s.name}
-                        </p>
-                      </td>
-                      <td className="px-5 py-3 hidden md:table-cell">
-                        {listing && (
-                          <Link
-                            href={`/vendors/${listing.slug}`}
-                            className="font-body text-xs text-charcoal-soft hover:text-charcoal"
-                            target="_blank"
-                          >
-                            {listing.name}
-                          </Link>
-                        )}
-                      </td>
-                      <td className="px-5 py-3">
-                        <AdminStatusBadge status={s.status} />
-                      </td>
-                      <td className="px-5 py-3 text-right">
-                        {s.status === 'active' && s.global_slug && (
-                          <Link
-                            href={`/marketplace/services/${s.global_slug}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="font-subhead text-xs text-amber hover:text-light-gold"
-                          >
-                            View →
-                          </Link>
-                        )}
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          )}
-        </div>
+        {(services ?? []).length === 0 ? (
+          <AdminEmpty
+            heading="h3"
+            compact
+            title="No Services Yet"
+            body="New services show here."
+            plain="No services yet."
+            plainBox="rounded-xl border border-charcoal/10 bg-white overflow-hidden px-5 py-8 text-center"
+            plainBody="font-body text-sm text-charcoal-soft"
+          />
+        ) : (
+          <AdminTable
+            caption="Recent Services"
+            showCaption={false}
+            rows={services ?? []}
+            rowKey={(s) => s.id}
+            plain={PLAIN_TABLE}
+            columns={[
+              {
+                key: 'name',
+                head: 'Service',
+                rowHeader: true,
+                cell: (s) => <p className={CELL.name}>{s.name}</p>,
+              },
+              {
+                key: 'listing',
+                head: 'Provider',
+                hideBelow: 'md',
+                cell: (s) => <ListingLink listing={s.listings as ListingRef} />,
+              },
+              {
+                key: 'status',
+                head: 'Status',
+                cell: (s) => <AdminStatusBadge status={s.status} />,
+              },
+              {
+                key: 'view',
+                head: 'View',
+                align: 'right',
+                cell: (s) =>
+                  s.status === 'active' &&
+                  s.global_slug && (
+                    <Link
+                      href={`/marketplace/services/${s.global_slug}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={VIEW_LINK}
+                    >
+                      View →
+                    </Link>
+                  ),
+              },
+            ]}
+          />
+        )}
       </section>
     </div>
   )

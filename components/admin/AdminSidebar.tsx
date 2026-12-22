@@ -42,7 +42,7 @@ export function AdminSidebar({ role, counts }: Props) {
       footer={
         <Link
           href="/account"
-          className="flex min-h-11 items-center rounded-lg px-3 font-subhead text-[15px] font-semibold text-white hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+          className="flex min-h-11 items-center rounded-lg px-3 font-subhead text-[15px] font-semibold text-white look-new:text-base hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
         >
           Back to My Account
         </Link>

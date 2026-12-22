@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Undo2 } from 'lucide-react'
 
 import { FOCUS_RING } from '@/components/account/refresh/look'
@@ -9,7 +9,7 @@ export interface ToastMessage {
   /** Changes for every new toast, so the timer starts again. */
   id: string
   /** "Approved Rock Steady Atlanta, $61.20. It moved to Approved." */
-  message: string
+  message: ReactNode
   /** The Undo button's name, words first: "Undo Approval: Rock Steady Atlanta". */
   undoName?: string
   onUndo?: () => void
@@ -52,7 +52,7 @@ export function ToastRegion({
       data-kit="toast-region"
       className={`pointer-events-none fixed inset-x-0 z-50 flex justify-center px-4 ${
         lift ? 'bottom-[calc(5rem+env(safe-area-inset-bottom,0px))]' : 'bottom-[calc(1rem+env(safe-area-inset-bottom,0px))]'
-      } md:bottom-6`}
+      } md:bottom-6 lg:[main:has([data-sticky-bar])_&]:bottom-28`}
     >
       {/* Keyed, so each new toast starts its own 10 seconds, unpaused. */}
       {toast && <ToastCard key={toast.id} toast={toast} onClose={onClose} seconds={seconds} />}

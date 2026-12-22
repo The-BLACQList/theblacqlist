@@ -15,11 +15,14 @@ import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Search, X } from 'lucide-react'
 
+import { NEW_FIELD } from '@/components/admin/refresh/buttons'
 import { ENTITY_TYPES, LOCATION_TYPES } from '@/components/discovery/facetConstants'
 import { MIN_ADMIN_QUERY_LENGTH, sanitizeAdminQuery } from '@/lib/admin/entitySearch'
 
 /** Matches components/spend/ListingCombobox.tsx:48 — one typeahead convention. */
 const DEBOUNCE_MS = 250
+
+const LABEL = 'font-subhead text-xs text-charcoal-soft look-new:text-sm look-new:font-semibold look-new:text-ink'
 
 interface Props {
   /** The query the server actually ran, already sanitised. */
@@ -39,7 +42,12 @@ export function EntityQueueControls({ query, entityType, locationType, status }:
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // A pending keystroke must not fire after the founder has navigated away.
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current) }, [])
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current)
+    },
+    []
+  )
 
   function navigate(mutate: (params: URLSearchParams) => void) {
     const params = new URLSearchParams(searchParams.toString())
@@ -91,11 +99,8 @@ export function EntityQueueControls({ query, entityType, locationType, status }:
 
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <div className="flex flex-col gap-1 min-w-[16rem] flex-1">
-        <label
-          htmlFor="admin-entity-search"
-          className="font-subhead text-xs text-charcoal-soft"
-        >
+      <div className="flex flex-col gap-1 min-w-[16rem] flex-1 look-new:gap-1.5">
+        <label htmlFor="admin-entity-search" className={LABEL}>
           Search
         </label>
         <div className="relative">
@@ -116,13 +121,13 @@ export function EntityQueueControls({ query, entityType, locationType, status }:
             }}
             placeholder="Name or tagline…"
             autoComplete="off"
-            className="h-9 w-full rounded-lg border border-charcoal/20 bg-white pl-9 pr-3 font-body text-sm text-brand-black placeholder:text-charcoal-soft focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+            className={`h-9 w-full rounded-lg border border-charcoal/20 bg-white pl-9 pr-3 font-body text-sm text-brand-black placeholder:text-charcoal-soft focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:h-11 look-new:pl-10 look-new:placeholder:text-charcoal ${NEW_FIELD}`}
           />
         </div>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="admin-entity-type" className="font-subhead text-xs text-charcoal-soft">
+      <div className="flex flex-col gap-1 look-new:max-w-full look-new:gap-1.5">
+        <label htmlFor="admin-entity-type" className={LABEL}>
           Type
         </label>
         <select
@@ -134,9 +139,9 @@ export function EntityQueueControls({ query, entityType, locationType, status }:
               else params.delete('type')
             })
           }
-          className="h-9 rounded-lg border border-charcoal/20 bg-white px-3 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+          className={`h-9 rounded-lg border border-charcoal/20 bg-white px-3 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:h-11 look-new:max-w-full ${NEW_FIELD}`}
         >
-          <option value="">All types</option>
+          <option value="">All Types</option>
           {ENTITY_TYPES.map(({ value, label }) => (
             <option key={value} value={value}>
               {label}
@@ -145,8 +150,8 @@ export function EntityQueueControls({ query, entityType, locationType, status }:
         </select>
       </div>
 
-      <div className="flex flex-col gap-1">
-        <label htmlFor="admin-entity-location" className="font-subhead text-xs text-charcoal-soft">
+      <div className="flex flex-col gap-1 look-new:max-w-full look-new:gap-1.5">
+        <label htmlFor="admin-entity-location" className={LABEL}>
           Location Type
         </label>
         <select
@@ -158,9 +163,9 @@ export function EntityQueueControls({ query, entityType, locationType, status }:
               else params.delete('location_type')
             })
           }
-          className="h-9 rounded-lg border border-charcoal/20 bg-white px-3 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+          className={`h-9 rounded-lg border border-charcoal/20 bg-white px-3 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:h-11 look-new:max-w-full ${NEW_FIELD}`}
         >
-          <option value="">All location types</option>
+          <option value="">All Location Types</option>
           {LOCATION_TYPES.map(({ value, label }) => (
             <option key={value} value={value}>
               {label}
@@ -173,7 +178,7 @@ export function EntityQueueControls({ query, entityType, locationType, status }:
         <button
           type="button"
           onClick={clearAll}
-          className="mb-1 inline-flex items-center gap-1 font-body text-xs text-charcoal-soft underline underline-offset-2 transition-colors hover:text-brand-black"
+          className="mb-1 inline-flex items-center gap-1 font-body text-xs text-charcoal-soft underline underline-offset-2 transition-colors hover:text-brand-black look-new:mb-0 look-new:min-h-11 look-new:font-subhead look-new:text-sm look-new:font-semibold look-new:text-amber look-new:hover:text-ink"
         >
           <X className="size-3" aria-hidden="true" />
           Clear Filters

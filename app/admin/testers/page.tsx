@@ -6,6 +6,9 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { isFeatureEnabled } from '@/lib/env'
 import { REFLECTION_GATED_STEPS, TOUR_STEPS, type TourStepKey } from '@/lib/tour/steps'
 import { TOUR_STEP_COPY } from '@/lib/tour/verify'
+import { AdminCount, AdminEmpty, AdminTable, AdminTabs } from '@/components/admin/AdminKit'
+import { CELL, PANEL } from '@/components/admin/adminClasses'
+import { StatusPill, type StatusKind } from '@/components/signed-in/kit/StatusPill'
 import { RevokeLinkButton } from '@/components/admin/TesterLinkCard'
 import { TesterBoard } from '@/components/admin/TesterBoard'
 import { TesterBoardHeader } from '@/components/admin/TesterBoardHeader'
@@ -21,6 +24,8 @@ import {
   walkStates,
   type BoardTester,
 } from '@/lib/tester/board'
+import { NEW_BOX, NEW_WORDS } from '@/components/admin/refresh/buttons'
+import { Words } from '@/components/admin/refresh/form'
 
 export const metadata: Metadata = { title: 'Testers' }
 
@@ -110,8 +115,16 @@ const LINK_STATUS_CLASS: Record<TesterLinkStatus['state'], string> = {
   revoked: 'bg-red-50 text-red-700 border-red-200',
 }
 
+const LINK_KIND: Record<TesterLinkStatus['state'], StatusKind> = {
+  unused: 'waiting',
+  in_use: 'done',
+  used_up: 'plain',
+  expired: 'plain',
+  revoked: 'no',
+}
+
 const TAB_BASE =
-  'inline-flex min-h-11 items-center gap-1.5 px-4 rounded-full border text-sm font-semibold font-subhead transition-colors'
+  'flex min-h-11 items-center gap-1.5 px-4 rounded-full border text-sm font-semibold font-subhead transition-colors'
 const TAB_ON = 'bg-brand-black text-white border-brand-black'
 const TAB_OFF = 'bg-white text-ink border-charcoal/15 hover:border-charcoal/40'
 const MUTED = 'text-[#55545a]'
@@ -203,31 +216,35 @@ export default async function AdminTestersPage({
       <TesterBoardHeader taken={spotsTaken} cap={TESTER_CAP} />
 
       {!tourFlagOn && (
-        <div className="rounded-xl border border-amber-200 bg-amber-gold/10 px-4 py-3">
-          <p className="font-subhead text-sm text-amber-800">
-            The tester tour flag is <strong>off</strong> in this environment (FEATURE_TESTER_TOUR).
-            Testers can be managed here, but they will not see the tour rail until the flag is on.
+        <div className={`rounded-xl border border-amber-200 bg-amber-gold/10 px-4 py-3 ${NEW_BOX}`}>
+          <p className={`font-subhead text-sm text-amber-800 ${NEW_WORDS}`}>
+            The tester tour flag is <strong>off</strong> in this environment
+            <Words today=" (FEATURE_TESTER_TOUR)"> · FEATURE_TESTER_TOUR</Words>. Testers can be
+            managed here, but they will not see the tour rail until the flag is on.
           </p>
         </div>
       )}
 
-      <nav aria-label="Tester views" className="flex flex-wrap gap-2">
-        <Link
-          href="/admin/testers"
-          aria-current={view === 'spots' ? 'page' : undefined}
-          className={`${TAB_BASE} ${view === 'spots' ? TAB_ON : TAB_OFF}`}
-        >
-          Spots
-        </Link>
-        <Link
-          href="/admin/testers?view=answers"
-          aria-current={view === 'answers' ? 'page' : undefined}
-          className={`${TAB_BASE} ${view === 'answers' ? TAB_ON : TAB_OFF}`}
-        >
-          All Answers
-          <span className="opacity-70">{allReflections.length}</span>
-        </Link>
-      </nav>
+      <AdminTabs
+        label="Tester Views"
+        current={view === 'answers' ? '/admin/testers?view=answers' : '/admin/testers'}
+        keepEmpty
+        tabs={[
+          { label: 'Spots', href: '/admin/testers' },
+          {
+            label: 'All Answers',
+            href: '/admin/testers?view=answers',
+            count: allReflections.length,
+          },
+        ]}
+        plain={{
+          list: 'flex flex-wrap gap-2',
+          tab: TAB_BASE,
+          on: TAB_ON,
+          off: TAB_OFF,
+          count: 'opacity-70',
+        }}
+      />
 
       {view === 'answers' ? (
         <AnswersByQuestion reflections={allReflections} numberById={numberById} />
@@ -300,12 +317,12 @@ function LinksStrip({ links }: { links: TesterLinkRow[] }) {
     <section aria-labelledby="links-heading" className="space-y-3">
       <h2
         id="links-heading"
-        className="font-subhead text-xs font-bold uppercase tracking-wide text-ink"
+        className="font-subhead text-xs font-bold uppercase tracking-wide text-ink look-new:font-headline look-new:text-[20px] look-new:font-medium look-new:normal-case look-new:tracking-normal"
       >
         Links That Still Work
       </h2>
       {live.length === 0 ? (
-        <p className={`font-body text-sm ${MUTED}`}>
+        <p className={`font-body text-sm look-new:text-base ${MUTED}`}>
           None right now. Make a link to invite someone new.
         </p>
       ) : (
@@ -313,7 +330,7 @@ function LinksStrip({ links }: { links: TesterLinkRow[] }) {
           {live.slice(0, LINKS_SHOWN).map((l) => (
             <li
               key={l.id}
-              className="rounded-lg border border-charcoal/15 bg-white px-3 py-2 font-body text-sm text-ink"
+              className="rounded-lg border border-charcoal/15 bg-white px-3 py-2 font-body text-sm text-ink look-new:rounded-xl look-new:border-[#E7E6EB] look-new:text-base"
             >
               <span className="font-subhead font-semibold">{l.label}</span>
               <span className={MUTED}>
@@ -330,8 +347,9 @@ function LinksStrip({ links }: { links: TesterLinkRow[] }) {
         </ul>
       )}
       <details className="group">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center font-subhead text-sm font-semibold text-ink underline decoration-charcoal/30 underline-offset-2 hover:decoration-amber-gold">
-          See All Links ({links.length})
+        <summary className="inline-flex min-h-11 cursor-pointer items-center font-subhead text-sm font-semibold text-ink underline decoration-charcoal/30 underline-offset-2 hover:decoration-amber-gold look-new:text-base look-new:hover:decoration-ink">
+          See All Links
+          <AdminCount n={links.length} />
         </summary>
         <LinksTable links={links} />
       </details>
@@ -344,64 +362,65 @@ function LinksStrip({ links }: { links: TesterLinkRow[] }) {
 function LinksTable({ links }: { links: TesterLinkRow[] }) {
   const now = new Date()
   return (
-    <div className="mt-3 overflow-x-auto rounded-lg border border-charcoal/10">
-      <table className="w-full text-sm">
-        <caption className="sr-only">One-tap links</caption>
-        <thead>
-          <tr className="border-b border-charcoal/10 bg-[#f9f9fb]">
-            <th className="text-left px-4 py-2 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-              Label
-            </th>
-            <th className="text-left px-4 py-2 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-              For
-            </th>
-            <th className="text-left px-4 py-2 font-subhead text-xs text-charcoal-soft uppercase tracking-wide">
-              Status
-            </th>
-            <th className="text-left px-4 py-2 font-subhead text-xs text-charcoal-soft uppercase tracking-wide hidden md:table-cell">
-              Expires
-            </th>
-            <th className="px-4 py-2" />
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-charcoal/5">
-          {links.map((link) => {
-            const status = testerLinkStatus(link, now)
-            const live = status.state === 'unused' || status.state === 'in_use'
-            return (
-              <tr key={link.id}>
-                <td className="px-4 py-2 font-subhead text-sm font-semibold text-brand-black">
-                  {link.label}
-                </td>
-                <td className="px-4 py-2 font-body text-xs text-charcoal-soft">
-                  {link.kind === 'shared'
-                    ? 'Shared, anyone'
-                    : link.kind === 'supporter'
-                      ? 'Supporter'
-                      : link.listing_id === null
-                        ? 'Owner, no page yet'
-                        : 'Listing owner'}
-                </td>
-                <td className="px-4 py-2">
-                  <span
-                    className={`inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-semibold font-subhead ${LINK_STATUS_CLASS[status.state]}`}
-                  >
-                    {status.label}
-                  </span>
-                </td>
-                <td className="px-4 py-2 hidden md:table-cell font-body text-xs text-charcoal-soft">
-                  {formatDate(link.expires_at)}
-                </td>
-                <td className="px-4 py-2 text-right">
-                  {live && <RevokeLinkButton inviteId={link.id} />}
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
+    <div className="mt-3">
+      <AdminTable
+        caption="One-tap links"
+        showCaption={false}
+        rows={links.map((l) => ({ ...l, status: testerLinkStatus(l, now) }))}
+        rowKey={(l) => l.id}
+        plain={{
+          panel: 'overflow-x-auto rounded-lg border border-charcoal/10',
+          head: 'px-4 py-2 font-subhead text-xs text-charcoal-soft uppercase tracking-wide',
+          cell: 'px-4 py-2',
+          row: '',
+        }}
+        columns={[
+          {
+            key: 'label',
+            head: 'Label',
+            rowHeader: true,
+            cell: (l) => <span className={CELL.name}>{l.label}</span>,
+          },
+          {
+            key: 'for',
+            head: 'For',
+            cell: (l) => <span className={CELL.text}>{linkFor(l)}</span>,
+          },
+          {
+            key: 'status',
+            head: 'Status',
+            cell: (l) => (
+              <StatusPill
+                status={l.status.state}
+                label={l.status.label}
+                kind={LINK_KIND[l.status.state]}
+                plain={`inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-semibold font-subhead ${LINK_STATUS_CLASS[l.status.state]}`}
+              />
+            ),
+          },
+          {
+            key: 'expires',
+            head: 'Expires',
+            hideBelow: 'md',
+            cell: (l) => <span className={CELL.text}>{formatDate(l.expires_at)}</span>,
+          },
+        ]}
+        action={{
+          head: 'Action',
+          cell: (l) =>
+            (l.status.state === 'unused' || l.status.state === 'in_use') && (
+              <RevokeLinkButton inviteId={l.id} label={l.label} />
+            ),
+        }}
+      />
     </div>
   )
+}
+
+function linkFor(link: TesterLinkRow): string {
+  if (link.kind === 'shared') return 'Shared, anyone'
+  if (link.kind === 'supporter') return 'Supporter'
+  return link.listing_id === null ? 'Owner · No Page Yet' : 'Listing Owner'
 }
 
 // Every answer, grouped by the question it answers, newest first within each.
@@ -415,11 +434,12 @@ function AnswersByQuestion({
 }) {
   if (reflections.length === 0) {
     return (
-      <div className="rounded-xl border border-charcoal/10 bg-white px-6 py-12 text-center">
-        <p className={`font-subhead text-sm ${MUTED}`}>
-          No answers yet. They appear here the moment a tester writes one on a step of the tour.
-        </p>
-      </div>
+      <AdminEmpty
+        title="No Answers Yet"
+        body="Answers show here when a tester writes one on a step of the tour."
+        plain="No answers yet. They appear here the moment a tester writes one on a step of the tour."
+        plainBody={`font-subhead text-sm ${MUTED}`}
+      />
     )
   }
   return (
@@ -428,22 +448,27 @@ function AnswersByQuestion({
         const entries = reflections.filter((r) => r.step === step)
         const copy = TOUR_STEP_COPY[step]
         return (
-          <section
-            key={step}
-            aria-labelledby={`q-${step}`}
-            className="rounded-xl border border-charcoal/10 bg-white p-5"
-          >
-            <h2 id={`q-${step}`} className="font-subhead text-sm font-bold text-ink">
+          <section key={step} aria-labelledby={`q-${step}`} className={`${PANEL} p-5`}>
+            <h2
+              id={`q-${step}`}
+              className="font-subhead text-sm font-bold text-ink look-new:font-headline look-new:text-[20px] look-new:font-medium look-new:leading-[1.25] look-new:tracking-normal"
+            >
               {copy.title}
-              <span className={`ml-2 font-normal ${MUTED}`}>
+              <span className={`ml-2 font-normal look-new:font-subhead look-new:text-sm ${MUTED}`}>
                 {entries.length} {entries.length === 1 ? 'answer' : 'answers'}
               </span>
             </h2>
             {copy.prompt && (
-              <p className={`mt-1 font-body text-sm italic ${MUTED}`}>{copy.prompt}</p>
+              <p
+                className={`mt-1 font-body text-sm italic look-new:text-base look-new:not-italic ${MUTED}`}
+              >
+                {copy.prompt}
+              </p>
             )}
             {entries.length === 0 ? (
-              <p className={`mt-3 font-body text-sm ${MUTED}`}>No one has answered this yet.</p>
+              <p className={`mt-3 font-body text-sm look-new:text-base ${MUTED}`}>
+                No one has answered this yet.
+              </p>
             ) : (
               <ul className="mt-3 space-y-3">
                 {entries.map((entry) => (
@@ -464,13 +489,15 @@ function AnswersByQuestion({
 
 function AnswerItem({ entry, number }: { entry: ReflectionEntry; number: number | null }) {
   return (
-    <li className="border-l-2 border-gold pl-3">
-      <p className="font-body text-sm text-ink whitespace-pre-wrap">{entry.text}</p>
-      <p className={`mt-1 font-body text-xs ${MUTED}`}>
+    <li className="border-l-2 border-gold pl-3 look-new:border-[#85838A]">
+      <p className="font-body text-sm text-ink whitespace-pre-wrap look-new:break-words look-new:text-base">
+        {entry.text}
+      </p>
+      <p className={`mt-1 font-body text-xs look-new:text-sm ${MUTED}`}>
         {number !== null ? (
           <Link
             href={`/admin/testers?tester=${String(number).padStart(2, '0')}`}
-            className="font-semibold text-amber underline underline-offset-2 hover:text-ink"
+            className="font-semibold text-amber underline underline-offset-2 hover:text-ink look-new:inline-flex look-new:min-h-11 look-new:items-center"
           >
             {formatTesterNumber(number)}
           </Link>

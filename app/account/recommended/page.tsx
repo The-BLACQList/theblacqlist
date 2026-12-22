@@ -6,6 +6,7 @@ import type { Metadata } from 'next'
 import { createClient } from '@/lib/supabase/server'
 import { getRequestUser } from '@/lib/supabase/requestUser'
 import { buildEntityUrl } from '@/lib/listings/url'
+import { entityLogo } from '@/lib/listings/logo'
 import { homeCityFor } from '@/lib/account/homePlace'
 import { isFeatureEnabled } from '@/lib/env'
 import { ALL_INTERESTS, INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
@@ -68,6 +69,7 @@ export default async function RecommendedPage() {
     tagline: string | null
     entity_type: string
     trust_tier: string
+    logo_path: string | null
     cities: { name: string; slug: string; states: { code: string } | null } | null
     listing_details_business: { website_url: string | null } | null
   }
@@ -78,7 +80,7 @@ export default async function RecommendedPage() {
       .from('listings')
       .select(
         `
-        id, city_id, name, slug, tagline, entity_type, trust_tier,
+        id, city_id, name, slug, tagline, entity_type, trust_tier, logo_path,
         cities!listings_city_id_fkey(name, slug, states!cities_state_id_fkey(code)),
         listing_details_business(website_url)
       `
@@ -120,6 +122,7 @@ export default async function RecommendedPage() {
           href: buildEntityUrl(l.entity_type, l.cities?.slug, l.slug),
           tagline: l.tagline,
           place: placeLine(l.cities),
+          logo: entityLogo(l),
         }))}
       />
     )

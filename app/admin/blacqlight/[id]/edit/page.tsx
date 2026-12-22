@@ -1,12 +1,15 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
 
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
 import { updateArticleAction } from '@/lib/actions/editorial/articles'
 import { ArticleAdminForm } from '@/components/editorial/AdminEditorialForm'
+import { PANEL } from '@/components/admin/adminClasses'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { NEW_BOX, NEW_WORDS } from '@/components/admin/refresh/buttons'
+import { Words } from '@/components/admin/refresh/form'
 
 export const metadata: Metadata = { title: 'Edit Article' }
 
@@ -35,19 +38,14 @@ export default async function EditArticlePage({ params }: Props) {
 
   return (
     <div className="max-w-[720px] space-y-6">
-      <div>
-        <Link
-          href="/admin/blacqlight"
-          className="inline-flex items-center gap-1.5 font-subhead text-xs font-semibold text-charcoal-soft hover:text-amber mb-4 transition-colors"
-        >
-          <ArrowLeft className="size-3.5" aria-hidden="true" />
-          BLACQLight
-        </Link>
-        <h1 className="font-headline text-2xl text-brand-black">Edit Article</h1>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5">{article.title}</p>
-      </div>
+      <PageHeader
+        title="Edit Article"
+        sub={article.title}
+        back={{ href: '/admin/blacqlight', label: 'BLACQLight' }}
+        plain={{ back: 'arrow' }}
+      />
 
-      <div className="rounded-xl border border-charcoal/10 bg-white p-6">
+      <div className={`${PANEL} p-6`}>
         <ArticleAdminForm
           action={updateArticleAction}
           defaultValues={defaultValues}
@@ -56,13 +54,15 @@ export default async function EditArticlePage({ params }: Props) {
       </div>
 
       {article.status === 'published' && (
-        <div className="rounded-lg bg-amber-gold/10 border border-amber-gold/20 px-4 py-3">
-          <p className="font-subhead text-sm text-brand-black">
-            This article is live at{' '}
+        <div
+          className={`rounded-lg bg-amber-gold/10 border border-amber-gold/20 px-4 py-3 ${NEW_BOX}`}
+        >
+          <p className={`font-subhead text-sm text-brand-black ${NEW_WORDS}`}>
+            <Words today="This article is live at">Live Page:</Words>{' '}
             <Link
               href={`/blacqlight/${article.slug}`}
               target="_blank"
-              className="underline underline-offset-2 hover:text-amber"
+              className="underline underline-offset-2 hover:text-amber look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:break-all look-new:font-semibold look-new:text-amber look-new:underline-offset-4"
             >
               /blacqlight/{article.slug}
             </Link>
