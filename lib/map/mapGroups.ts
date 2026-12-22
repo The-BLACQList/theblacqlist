@@ -28,6 +28,22 @@ export function inReadingOrder<T extends { x: number; y: number }>(marks: readon
   return rows.flatMap((r) => r.sort((a, b) => a.x - b.x))
 }
 
+interface Edges {
+  left: number
+  top: number
+  right: number
+  bottom: number
+}
+
+/** How far to pan so a mark and its focus ring show whole; null when they do already. */
+export function panIntoView(mark: Edges, clear: Edges, gap = 10): [number, number] | null {
+  const along = (from: number, to: number, start: number, end: number) =>
+    from < start + gap ? from - start - gap : to > end - gap ? to - end + gap : 0
+  const x = along(mark.left, mark.right, clear.left, clear.right)
+  const y = along(mark.top, mark.bottom, clear.top, clear.bottom)
+  return x || y ? [Math.round(x), Math.round(y)] : null
+}
+
 export function sameGroups(a: readonly MapGroup[], b: readonly MapGroup[]): boolean {
   return (
     a.length === b.length &&

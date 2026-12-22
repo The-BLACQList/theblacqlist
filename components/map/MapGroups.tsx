@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import type { GeoJSONSource, Map as MlMap } from 'maplibre-gl'
 
-import { readGroups, sameGroups, type MapGroup } from '@/lib/map/mapGroups'
+import { panIntoView, readGroups, sameGroups, type MapGroup } from '@/lib/map/mapGroups'
 
 interface Props {
   map: MlMap | null
@@ -73,6 +73,23 @@ export function MapGroups({ map, boxRef, reduceMotion, onOpen, onBack }: Props) 
       map.off('movestart', move)
     }
   }, [map, boxRef])
+
+  // A pin or group the keyboard lands on slides fully into the part that shows.
+  useEffect(() => {
+    const box = boxRef.current
+    if (!map || !box) return
+    const show = (e: FocusEvent) => {
+      const el = e.target instanceof Element ? e.target.closest('.blacq-pin-btn, [data-group]') : null
+      if (!el?.matches(':focus-visible')) return
+      const m = el.getBoundingClientRect()
+      const b = box.getBoundingClientRect()
+      const floor = box.querySelector('[data-map-sheet]')?.getBoundingClientRect().top ?? b.bottom
+      const by = panIntoView(m, { left: b.left, top: b.top, right: b.right, bottom: Math.min(floor, b.bottom) })
+      if (by) map.panBy(by, { duration: reduceMotion ? 0 : 200 })
+    }
+    box.addEventListener('focusin', show)
+    return () => box.removeEventListener('focusin', show)
+  }, [map, boxRef, reduceMotion])
 
   // Escape on a pin, a group or the list's heading goes back out of the group.
   useEffect(() => {

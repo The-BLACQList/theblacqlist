@@ -47,3 +47,4 @@ From the plan: 2, 6, 9–12, 16, 17.
 - **Main map, found on the way.** A neighbour's pin could sit on top of the open preview card and its Directions button. The card now stays on top, and pins stay under the map's own buttons.
 - **For Business.** A gold pin with a plain shop icon on a picture of our own map, labelled "Example Pin · Starter and Up", under "Your Logo on the Map". The picture is a still, so the page loads no map.
 - **Not checked:** a real phone, a screen reader.
+- **After Creative's check:** picking a business on a phone now brings its card to the front of the strip (438 left it where it was), and a mark the keyboard lands on slides fully into view.

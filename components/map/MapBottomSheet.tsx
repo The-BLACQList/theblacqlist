@@ -60,10 +60,15 @@ export function MapBottomSheet(props: Props) {
     if (refresh && card && box) {
       const c = card.getBoundingClientRect()
       const b = box.getBoundingClientRect()
+      const behavior = reduceMotion ? 'auto' : 'smooth'
+      // The strip scrolls sideways in its own row; the open cards scroll down in the box.
+      const row = card.closest('ul') ?? box
+      const r = row.getBoundingClientRect()
+      // Its left edge is where the row snaps; aiming at its middle jumped back a card.
+      row.scrollTo({ left: row.scrollLeft + c.left - r.left, behavior })
       box.scrollBy({
-        left: c.left + c.width / 2 - (b.left + b.width / 2),
         top: c.top < b.top ? c.top - b.top : Math.max(0, Math.min(c.bottom - b.bottom, c.top - b.top)),
-        behavior: reduceMotion ? 'auto' : 'smooth',
+        behavior,
       })
       return
     }

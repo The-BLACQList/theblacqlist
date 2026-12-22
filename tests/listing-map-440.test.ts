@@ -1,6 +1,7 @@
 // Ticket 440: a business wears the same mark on its own page's map as on the
 // main map, and For Business shows an example logo pin that is nobody's.
 
+import { panIntoView } from '@/lib/map/mapGroups'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -89,4 +90,27 @@ describe('the example pin on For Business', () => {
     expect(page).toMatch(/title: 'Your Logo on the Map',[\s\S]{0,260}pin: true/)
     expect(page).toContain("row.pin && isFeatureEnabled('discoverRefresh')")
   })
+})
+
+describe('a mark the keyboard lands on', () => {
+  const clear = { left: 0, top: 100, right: 390, bottom: 600 }
+  const mark = (x: number, y: number) => ({ left: x, top: y, right: x + 40, bottom: y + 40 })
+
+  it('stays put when it already shows whole', () => {
+    expect(panIntoView(mark(100, 300), clear)).toBeNull()
+  })
+
+  it('slides in from the top row, the sheet and either side', () => {
+    expect(panIntoView(mark(100, 90), clear)).toEqual([0, -20])
+    expect(panIntoView(mark(100, 580), clear)).toEqual([0, 30])
+    expect(panIntoView(mark(-20, 300), clear)).toEqual([-30, 0])
+    expect(panIntoView(mark(370, 300), clear)).toEqual([30, 0])
+  })
+})
+
+it('the phone strip scrolls the row that holds the cards', () => {
+  const sheet = read('components/map/MapBottomSheet.tsx')
+  expect(sheet).toContain("card.closest('ul') ?? box")
+  expect(sheet).toContain('row.scrollTo({ left: row.scrollLeft + c.left - r.left')
+  expect(read('components/map/MapResultsList.tsx')).toMatch(/<ul[\s\S]{0,260}overflow-x-auto/)
 })
