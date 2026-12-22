@@ -113,7 +113,7 @@ export default async function EditGuidePage({ params }: Props) {
                     </button>
                   </form>
                 </div>
-                <h3 className="font-subhead text-sm font-semibold text-brand-black look-new:text-base">
+                <h3 className="font-subhead text-sm font-semibold text-brand-black tracking-normal look-new:text-base">
                   {section.heading}
                 </h3>
                 {section.body && (
@@ -137,7 +137,7 @@ export default async function EditGuidePage({ params }: Props) {
           }
           className="space-y-3 pt-2 border-t border-charcoal/10 look-new:space-y-4 look-new:border-[#E7E6EB]"
         >
-          <h3 className="font-subhead text-xs font-semibold text-brand-black pt-1 look-new:text-base">
+          <h3 className="font-subhead text-xs font-semibold text-brand-black tracking-normal pt-1 look-new:text-base">
             <Words today="Add section">Add a Section</Words>
           </h3>
           <input type="hidden" name="guide_id" value={id} />

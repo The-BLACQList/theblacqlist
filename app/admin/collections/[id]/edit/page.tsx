@@ -122,7 +122,7 @@ export default async function EditCollectionPage({ params }: Props) {
               >
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="min-w-0">
-                    <h3 className="font-subhead text-sm font-semibold text-brand-black truncate look-new:text-base look-new:whitespace-normal">
+                    <h3 className="font-subhead text-sm font-semibold text-brand-black tracking-normal truncate look-new:text-base look-new:whitespace-normal">
                       {listing.name}
                     </h3>
                     {listing.tagline && (
@@ -185,7 +185,7 @@ export default async function EditCollectionPage({ params }: Props) {
                       />
                     </div>
                   </div>
-                  <div className={NEW_SLOT}>
+                  <div className="look-new:min-w-0">
                     <NewLabel htmlFor={`blurb-${listing.itemId}`} optional>
                       Blurb
                     </NewLabel>
@@ -310,7 +310,7 @@ export default async function EditCollectionPage({ params }: Props) {
                       />
                     </div>
                   </div>
-                  <div className={NEW_SLOT}>
+                  <div className="look-new:min-w-0">
                     <NewLabel htmlFor={`body-${section.id}`} optional>
                       Text
                     </NewLabel>
@@ -365,10 +365,10 @@ export default async function EditCollectionPage({ params }: Props) {
           className="space-y-2 pt-2 border-t border-charcoal/10 look-new:space-y-4 look-new:border-[#E7E6EB]"
         >
           <input type="hidden" name="collection_id" value={id} />
-          <h3 className="font-subhead text-xs font-semibold text-brand-black pt-2 look-new:text-base">
+          <h3 className="font-subhead text-xs font-semibold text-brand-black tracking-normal pt-2 look-new:text-base">
             <Words today="Add a section">Add a Section</Words>
           </h3>
-          <div className={NEW_SLOT}>
+          <div className="look-new:min-w-0">
             <NewLabel htmlFor="new-heading">Heading</NewLabel>
             <input
               id="new-heading"
@@ -380,7 +380,7 @@ export default async function EditCollectionPage({ params }: Props) {
               className={inputCls}
             />
           </div>
-          <div className={NEW_SLOT}>
+          <div className="look-new:min-w-0">
             <NewLabel htmlFor="new-body" optional>
               Text
             </NewLabel>
