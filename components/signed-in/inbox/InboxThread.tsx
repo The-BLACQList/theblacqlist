@@ -9,6 +9,8 @@ import { ReportDialog } from '@/components/messaging/ReportDialog'
 import { formatMessageTime } from '@/lib/messaging/format'
 import type { Thread } from '@/lib/messaging/loaders'
 import type { PostingDetails } from '@/lib/messaging/postings'
+import type { ReplyOptions } from '@/lib/messaging/quickReplies'
+
 import { Composer } from './Composer'
 
 /**
@@ -17,9 +19,9 @@ import { Composer } from './Composer'
  * "View Page"; bubbles (theirs on the inset grey, mine in ink); the composer
  * in the footer. The behaviour is ThreadView's: Report the person or one
  * message, the reply notice when a reply isn't allowed, and the read mark.
- * Member side only for now; the owner inbox moves in ticket 425.
+ * Ticket 425: the owner inbox uses it too, with its quick and saved replies.
  */
-export function InboxThread({ thread }: { thread: Thread }) {
+export function InboxThread({ thread, replies }: { thread: Thread; replies?: ReplyOptions }) {
   const name = thread.counterpartName
   const viewLabel = thread.posting ? (thread.posting.kind === 'job' ? 'View Job' : 'View Event') : 'View Page'
   const meta = thread.sentAsPageName ? `You're writing as ${thread.sentAsPageName}` : thread.listingName !== name ? thread.listingName : null
@@ -95,7 +97,7 @@ export function InboxThread({ thread }: { thread: Thread }) {
 
       <div className="border-t border-[#E7E6EB] p-4 md:px-6">
         {thread.canReply ? (
-          <Composer conversationId={thread.id} />
+          <Composer conversationId={thread.id} replies={replies} />
         ) : (
           <div role="status">
             <Notice>{thread.replyNotice ?? "You can't reply to this conversation."}</Notice>

@@ -9,6 +9,9 @@ import { HiddenContentNotice } from '@/components/dashboard/HiddenContentNotice'
 import { sellsPublicly } from '@/lib/marketplace/visibility'
 import { growthIsOpen } from '@/lib/marketplace/entitlements'
 import { STOREFRONT_HIDDEN_FOOTNOTE } from '@/lib/stripe/downgrade'
+import { isFeatureEnabled } from '@/lib/env'
+import { CatalogListView } from '@/components/signed-in/owner/CatalogListView'
+import { listPrice } from '@/components/signed-in/owner/catalogWords'
 
 export const metadata: Metadata = { title: 'Products | Dashboard' }
 
@@ -68,6 +71,28 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
   const hiddenCount = products.filter((x) => x.hidden).length
   // Hidden items sit on pages below Growth, so Growth shows them again (ticket 143).
   const offerGrowth = hiddenCount > 0 && (await growthIsOpen())
+
+  // Ticket 425 (Signed-In Refresh): the List template. Off, the page below is unchanged.
+  if (isFeatureEnabled('signedInRefresh')) {
+    return (
+      <CatalogListView
+        kind="product"
+        rows={products.map((p) => ({
+          id: p.id,
+          name: p.name,
+          slug: p.global_slug,
+          status: p.status,
+          listingName: listingNameById[p.listing_id] ?? 'Unknown Page',
+          price: p.price_display_text ?? (p.price_cents ? listPrice(p.price_cents) : null),
+          hidden: p.hidden,
+        }))}
+        created={created}
+        hiddenCount={hiddenCount}
+        hiddenFootnote={STOREFRONT_HIDDEN_FOOTNOTE}
+        offerGrowth={offerGrowth}
+      />
+    )
+  }
 
   return (
     <div className="max-w-4xl space-y-6">

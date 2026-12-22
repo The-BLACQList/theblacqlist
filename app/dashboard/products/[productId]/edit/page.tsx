@@ -6,6 +6,9 @@ import { ArrowLeft } from 'lucide-react'
 import { requireOwner } from '@/lib/dashboard/guard'
 import { createClient } from '@/lib/supabase/server'
 import { ProductForm } from '@/components/marketplace/ProductForm'
+import { CatalogEditorFrame } from '@/components/signed-in/owner/CatalogEditorFrame'
+import { ProductEditor } from '@/components/signed-in/owner/ProductEditor'
+import { isFeatureEnabled } from '@/lib/env'
 import { updateProductAction } from '@/lib/actions/marketplace/updateProduct'
 
 interface Props {
@@ -42,6 +45,35 @@ export default async function EditProductPage({ params }: Props) {
   if (!ownsListing) notFound()
 
   const tagsValue = Array.isArray(product.tags) ? (product.tags as string[]).join(', ') : ''
+
+  if (isFeatureEnabled('signedInRefresh')) {
+    return (
+      <CatalogEditorFrame kind="product" item={{ name: product.name, status: product.status ?? 'draft' }}>
+        <ProductEditor
+          action={updateProductAction}
+          listings={listings ?? []}
+          defaultListingId={product.listing_id}
+          defaultValues={{
+            product_id: product.id,
+            name: product.name,
+            description: product.description ?? '',
+            price_dollars: product.price_cents ? String(product.price_cents / 100) : '',
+            compare_price_dollars: product.compare_at_price_cents
+              ? String(product.compare_at_price_cents / 100)
+              : '',
+            price_display_text: product.price_display_text ?? '',
+            cover_image_url: product.cover_image_url ?? '',
+            tags: tagsValue,
+            shipping_options: product.shipping_options ?? 'shipping',
+            return_policy_note: product.return_policy_note ?? '',
+            external_purchase_url: product.external_purchase_url ?? '',
+            status: product.status ?? 'draft',
+          }}
+          submitLabel="Save Changes"
+        />
+      </CatalogEditorFrame>
+    )
+  }
 
   return (
     <div className="max-w-2xl space-y-6">
