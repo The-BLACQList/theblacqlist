@@ -2,25 +2,31 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Section } from '@/components/layout/section'
 import { PageHeader } from '@/components/layout/page-header'
-import { COOKIE_POLICY_UPDATE, type PolicyVersion } from '@/lib/legal/policyUpdate'
+import { COOKIE_POLICY_UPDATE, DISCOVER_CITY_UPDATE, type PolicyVersion } from '@/lib/legal/policyUpdate'
 
 interface CookiePolicyProps {
   /** `current` is the June 30 text. `next` adds the October 2026 update (ticket 139). */
   version: PolicyVersion
   /** Shown under the title, for the "update coming" or "preview" note. */
   notice?: ReactNode
+  /** The city pick on Discover is on (ticket 441, discoverForYouOn). Names its cookie and moves the date. */
+  discoverCity?: boolean
 }
 
 // [Needs professional review] The `isNext` block is the October 2026 update
 // from docs/blacqlist/legal/ai-and-site-import-policy-update-2026-10.md.
-export function CookiePolicy({ version, notice }: CookiePolicyProps) {
+export function CookiePolicy({ version, notice, discoverCity = false }: CookiePolicyProps) {
   const isNext = version === 'next'
   return (
     <>
       <Section variant="pale-lavender">
         <PageHeader
           title="Cookie Policy"
-          subtitle={isNext ? `Last updated: ${COOKIE_POLICY_UPDATE.postedOnLabel}` : 'Last updated: June 30, 2026'}
+          subtitle={
+            isNext
+              ? `Last updated: ${(discoverCity ? DISCOVER_CITY_UPDATE : COOKIE_POLICY_UPDATE).postedOnLabel}`
+              : 'Last updated: June 30, 2026'
+          }
         />
         {notice}
       </Section>
@@ -104,6 +110,25 @@ export function CookiePolicy({ version, notice }: CookiePolicyProps) {
                   </li>
                 </ul>
               </div>
+
+              {/* Ticket 441. */}
+              {discoverCity && (
+                <div>
+                  <h3 className="font-subhead font-semibold text-brand-black mb-2">
+                    Your City on Discover
+                  </h3>
+                  <p>
+                    When you pick a city on Discover, or tap Use My Location there, we set one
+                    first-party cookie so Discover keeps showing that city while you browse.
+                  </p>
+                  <ul className="list-disc list-inside space-y-1 pl-2 mt-2 text-sm">
+                    <li>
+                      <strong>bl_city</strong>: the city you picked, such as atlanta-ga, and nothing
+                      else. Kept until you close your browser
+                    </li>
+                  </ul>
+                </div>
+              )}
 
               <div>
                 <h3 className="font-subhead font-semibold text-brand-black mb-2">

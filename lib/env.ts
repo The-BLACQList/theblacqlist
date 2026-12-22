@@ -95,6 +95,7 @@ export type FeatureFlag =
   | 'semanticSearch'
   | 'signedInRefresh'
   | 'discoverRefresh'
+  | 'discoverForYou'
   | 'siteImport'
   | 'siteTour'
   | 'testerTour'
@@ -177,6 +178,14 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // today's HTML. No email, no model: the default (on in Preview, off in
   // Production until the founder says yes).
   discoverRefresh: 'FEATURE_DISCOVER_REFRESH',
+  // Personalized Discover (tickets 441 on, discover-personalized plan
+  // 2026-12-22): the place line, the city sheet and the rows above All
+  // Businesses. Read it through discoverForYouOn() (lib/discover/flag.ts): it
+  // does nothing unless discoverRefresh is on too. It also shows the Privacy
+  // and Cookie Policy lines about the city cookie, so the cookie and its
+  // wording go live together (GATE-PUBLISH). The default (on in Preview, off
+  // in Production until the founder says yes).
+  discoverForYou: 'FEATURE_DISCOVER_FOR_YOU',
   // The habit features (ticket 361 on, Shop launch plan 2026-12-15): the
   // Notifications page, the opt-in cards, and every habit email and alert
   // (Weekly Edit, owner weekly note, saved-list alerts, A Business Replied,

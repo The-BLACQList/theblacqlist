@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useSyncExternalStore } from 'react'
+import { useState } from 'react'
 import { SlidersHorizontal } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
@@ -19,25 +19,9 @@ import {
   LOCATION_KEYS,
   clearEntries,
 } from '@/components/discovery/useFacetParams'
+import { useIsDesktop } from '@/components/discovery/useIsDesktop'
 import { parseLocationFromQuery } from '@/lib/listings/location-params'
 import { allFiltersCount, resultsLabel } from '@/lib/listings/quickBar'
-
-const DESKTOP = '(min-width: 768px)'
-
-function subscribe(onChange: () => void) {
-  const mq = window.matchMedia(DESKTOP)
-  mq.addEventListener('change', onChange)
-  return () => mq.removeEventListener('change', onChange)
-}
-
-/** md and up. False on the server, which is fine: the sheet only opens in the browser. */
-function useIsDesktop(): boolean {
-  return useSyncExternalStore(
-    subscribe,
-    () => window.matchMedia(DESKTOP).matches,
-    () => false
-  )
-}
 
 interface AllFiltersSheetProps extends FacetSidebarProps {
   /** Results for the current URL, from the server. The footer button says it. */
