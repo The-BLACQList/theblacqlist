@@ -155,7 +155,7 @@ export function BrandForm({ brandId, initial }: { brandId?: string; initial: Bra
 
       <fieldset className="space-y-4 rounded-lg border border-charcoal/10 p-4 look-new:min-w-0 look-new:space-y-5 look-new:rounded-xl look-new:border-[#E7E6EB]">
         <legend
-          className={`px-1 font-subhead text-sm font-semibold text-brand-black ${MK_CARD_TITLE}`}
+          className={`px-1 font-subhead text-sm font-semibold text-brand-black ${MK_CARD_TITLE} look-new:mb-0`}
         >
           Source
         </legend>

@@ -19,6 +19,7 @@ function Field({
   id,
   label,
   hint,
+  optional = false,
   error,
   children,
 }: {
@@ -26,6 +27,7 @@ function Field({
   label: string
   /** The new look's words under the label, where today has a placeholder. */
   hint?: string
+  optional?: boolean
   error?: string
   children: ReactNode
 }) {
@@ -34,6 +36,7 @@ function Field({
     <div className="space-y-1">
       <label htmlFor={id} className={cn('block font-subhead text-xs font-semibold text-brand-black', N_LABEL)}>
         {label}
+        {lookNew && optional && <span className="font-normal text-charcoal"> · Optional</span>}
       </label>
       {lookNew && hint && (
         <p id={`${id}-hint`} className={N_HINT}>
@@ -86,7 +89,7 @@ export function StoreFields({ idPrefix, errors = {} }: { idPrefix: string; error
         <Field id={id('name')} label="Store Name" hint="Such as Kroger Ponce de Leon." error={errors.name}>
           <input id={id('name')} name="name" aria-describedby={says('name', true)} placeholder={lookNew ? undefined : 'Kroger Ponce de Leon'} aria-invalid={bad('name')} className={inputCls} />
         </Field>
-        <Field id={id('banner')} label={lookNew ? 'Chain · Optional' : 'Chain (If Any)'} hint="Such as Kroger." error={errors.banner}>
+        <Field id={id('banner')} label={lookNew ? 'Chain' : 'Chain (If Any)'} optional hint="Such as Kroger." error={errors.banner}>
           <input id={id('banner')} name="banner" aria-describedby={says('banner', true)} placeholder={lookNew ? undefined : 'Kroger'} className={inputCls} />
         </Field>
       </div>
@@ -97,14 +100,14 @@ export function StoreFields({ idPrefix, errors = {} }: { idPrefix: string; error
             <input id={id('address')} name="address" aria-describedby={says('address')} autoComplete="off" aria-invalid={bad('address')} className={inputCls} />
           </Field>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-[2fr_1fr_1fr]">
-            <Field id={id('city')} label="City" error={errors.city}>
-              <input id={id('city')} name="city" aria-describedby={says('city')} aria-invalid={bad('city')} className={inputCls} />
+            <Field id={id('city')} label="City" hint="Such as Atlanta." error={errors.city}>
+              <input id={id('city')} name="city" aria-describedby={says('city', true)} aria-invalid={bad('city')} className={inputCls} />
             </Field>
             <Field id={id('state')} label="State" hint="Such as GA." error={errors.state}>
               <input id={id('state')} name="state" aria-describedby={says('state', true)} maxLength={2} placeholder={lookNew ? undefined : 'GA'} aria-invalid={bad('state')} className={inputCls} />
             </Field>
-            <Field id={id('zip')} label="ZIP Code" error={errors.zip}>
-              <input id={id('zip')} name="zip" aria-describedby={says('zip')} inputMode="numeric" maxLength={10} aria-invalid={bad('zip')} className={inputCls} />
+            <Field id={id('zip')} label="ZIP Code" hint="Such as 30303." error={errors.zip}>
+              <input id={id('zip')} name="zip" aria-describedby={says('zip', true)} inputMode="numeric" maxLength={10} aria-invalid={bad('zip')} className={inputCls} />
             </Field>
           </div>
         </>

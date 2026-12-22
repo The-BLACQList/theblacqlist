@@ -168,7 +168,7 @@ export function PhotoField({
                 if (file) void upload(file)
                 e.target.value = ''
               }}
-              className="font-body text-sm text-charcoal look-new:min-h-11 look-new:w-full look-new:min-w-0 look-new:content-center look-new:text-base look-new:text-ink"
+              className="font-body text-sm text-charcoal look-new:min-h-11 look-new:w-full look-new:min-w-0 look-new:content-center look-new:text-base look-new:text-ink look-new:file:mr-3 look-new:file:min-h-11 look-new:file:cursor-pointer look-new:file:rounded-full look-new:file:border look-new:file:border-solid look-new:file:border-[#85838A] look-new:file:bg-white look-new:file:px-5 look-new:file:font-semibold look-new:file:text-ink"
             />
             {busy && (
               <p role="status" className={`font-body text-xs text-charcoal-soft ${NEW_HINT}`}>
