@@ -39,7 +39,7 @@ export function useSelectionPopup({ map, listing, mark, enabled, onClose, refres
     const { clientWidth, clientHeight } = map.getContainer()
     const popup = new maplibregl.Popup({
       anchor: popupAnchor(point.x, point.y, clientWidth, clientHeight),
-      offset: popupOffset(mark),
+      offset: popupOffset(mark, refresh),
       closeButton: true,
       closeOnClick: false,
       maxWidth: 'none',
@@ -52,6 +52,28 @@ export function useSelectionPopup({ map, listing, mark, enabled, onClose, refres
     // Guarded: only a genuine user close (the x or a bare-map click) deselects.
     popup.on('close', () => {
       if (popupRef.current === popup) close.current()
+    })
+    if (!refresh) return
+    // Ticket 439: Escape closes the card, and the keyboard goes back to the pin
+    // it opened from, or to the business's card in the list when it is a dot.
+    const element = popup.getElement()
+    const leave = () => {
+      popup.remove()
+      window.setTimeout(() => {
+        const id = CSS.escape(listing.id)
+        document
+          .querySelector<HTMLElement>(`[data-pin="${id}"] button, [data-listing-id="${id}"] button`)
+          ?.focus({ preventScroll: true })
+      }, 0)
+    }
+    element.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return
+      e.stopPropagation()
+      leave()
+    })
+    // `detail` is 0 when a key, not the mouse, pressed the close button.
+    element.querySelector('.maplibregl-popup-close-button')?.addEventListener('click', (e) => {
+      if ((e as MouseEvent).detail === 0) leave()
     })
   }, [map, listing, mark, enabled, refresh])
 

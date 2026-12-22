@@ -406,7 +406,7 @@ export function LiveMap({ live }: { live: LiveView }) {
   if (!live.pins.length) return null
   return (
     <figure className="map map-live">
-      <EntityLocationMap pins={live.pins} directionsHref={live.directionsHref} />
+      <EntityLocationMap pins={live.pins} directionsHref={live.directionsHref} mark={live.mark} />
     </figure>
   )
 }

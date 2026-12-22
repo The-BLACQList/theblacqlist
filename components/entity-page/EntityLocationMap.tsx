@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { Navigation } from 'lucide-react'
 import type { LocationPin } from '@/lib/listings/locationPins'
+import type { ListingMark } from '@/lib/map/listingMark'
 import { cn } from '@/lib/utils'
 
 /** SAND.ground from components/map/mapStyle — copied so this file pulls no basemap code. */
@@ -64,6 +65,8 @@ interface Props {
   /** The Google Maps directions link from lib/listings/directions. */
   directionsHref: string | null
   className?: string
+  /** Discover refresh (ticket 440): the business's own mark from the main map. */
+  mark?: ListingMark
 }
 
 /**
@@ -71,7 +74,7 @@ interface Props {
  * together, with the directions link on top so there is always a way out.
  * Shown on live and example pages alike whenever a location has coordinates.
  */
-export function EntityLocationMap({ pins, directionsHref, className }: Props) {
+export function EntityLocationMap({ pins, directionsHref, className, mark }: Props) {
   const [mapRef, near] = useNearViewport<HTMLDivElement>()
   if (pins.length === 0) return null
   const label = pins.length === 1 ? 'Map of the location' : `Map of ${pins.length} locations`
@@ -80,19 +83,25 @@ export function EntityLocationMap({ pins, directionsHref, className }: Props) {
       data-testid="location-map"
       role="group"
       aria-label={label}
+      data-discover={mark && 'new'}
       className={cn('relative overflow-hidden rounded-xl border border-charcoal/10', className)}
     >
-      <div ref={mapRef} className="h-56 md:h-64">
-        {near ? <LocationMapCanvas pins={pins} /> : <MapPlaceholder />}
+      <div ref={mapRef} className={mark ? 'h-64 md:h-72' : 'h-56 md:h-64'}>
+        {near ? <LocationMapCanvas pins={pins} mark={mark} /> : <MapPlaceholder />}
       </div>
       {directionsHref && (
         <a
           href={directionsHref}
           target="_blank"
           rel="noopener noreferrer"
-          className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-white/95 border border-charcoal/10 shadow-sm font-subhead text-xs font-bold text-brand-black hover:border-gold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
+          className={
+            mark
+              ? // Above the map credit, which sits in the corner below it.
+                'absolute bottom-10 left-3 inline-flex items-center gap-2 h-11 px-4 rounded-[22px] bg-white shadow-[0_6px_20px_rgba(29,28,29,0.2)] font-subhead text-sm font-semibold text-ink hover:bg-off-white transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber'
+              : 'absolute bottom-3 left-3 inline-flex items-center gap-1.5 h-9 px-3.5 rounded-full bg-white/95 border border-charcoal/10 shadow-sm font-subhead text-xs font-bold text-brand-black hover:border-gold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber'
+          }
         >
-          <Navigation className="size-3.5 text-amber" aria-hidden="true" />
+          <Navigation className={mark ? 'size-4' : 'size-3.5 text-amber'} aria-hidden="true" />
           Open in Maps
         </a>
       )}

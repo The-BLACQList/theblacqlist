@@ -10,6 +10,7 @@ import { trackContactTap } from '@/lib/analytics/contactTap'
 import { directionsUrl } from '@/lib/listings/directions'
 import { upcomingOverrides } from '@/lib/listings/hoursOverrides'
 import { locationPins } from '@/lib/listings/locationPins'
+import type { ListingMark } from '@/lib/map/listingMark'
 import { normalizeSocialUrl } from '@/lib/listings/social'
 import { formatTime, isOpenNow } from '@/lib/listings/openStatus'
 import { LOCATION_TYPE_META } from '@/lib/constants/listing'
@@ -60,9 +61,11 @@ function OpenStatusIndicator({
 
 interface Props {
   entity: EntityPageData
+  /** Discover refresh (ticket 440): the business's mark for its map. */
+  mark?: ListingMark
 }
 
-export function EntityAtAGlance({ entity }: Props) {
+export function EntityAtAGlance({ entity, mark }: Props) {
   const { details } = entity
   const hasAddress = details.address && details.city_name && details.state_abbr
   // "Serving …" is added here, so an owner who wrote "Serving metro Atlanta"
@@ -162,7 +165,12 @@ export function EntityAtAGlance({ entity }: Props) {
                 )}
                 {pins.length > 0 && (
                   <SectionMark id="map">
-                    <EntityLocationMap pins={pins} directionsHref={mapsHref} className="mt-4" />
+                    <EntityLocationMap
+                      pins={pins}
+                      directionsHref={mapsHref}
+                      className="mt-4"
+                      mark={mark}
+                    />
                   </SectionMark>
                 )}
               </div>

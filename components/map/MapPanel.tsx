@@ -46,7 +46,7 @@ export function MapPanel(props: Props) {
       >
         <div className="flex flex-col gap-1 px-4 pb-3 pt-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <h2 ref={headingRef} tabIndex={-1} className="font-headline text-[20px] font-medium leading-7 text-ink outline-none">
+            <h2 ref={headingRef} tabIndex={-1} data-map-list-heading="" className="font-headline text-[20px] font-medium leading-7 text-ink outline-none">
               {!settled ? 'On the Map' : near ? `${total} Within ${near.radiusMiles} mi` : onMapHeading(total, tab)}
             </h2>
             {settled && (

@@ -38,9 +38,12 @@ export function usePinMarkers({ map, ready, pins, hoverId, onSelect, onHover }: 
     const live = entries.current
     const wanted = new Map(pins.map((p) => [p.listing.id, p]))
 
+    // Selecting a pin rebuilds it, so the keyboard keeps its place (ticket 439).
+    let held: string | null = null
     for (const [id, entry] of live) {
       const spec = wanted.get(id)
       if (!spec || pinKey(spec) !== entry.key) {
+        if (spec?.refresh && entry.marker.getElement().contains(document.activeElement)) held = id
         entry.marker.remove()
         live.delete(id)
       }
@@ -60,6 +63,7 @@ export function usePinMarkers({ map, ready, pins, hoverId, onSelect, onHover }: 
       const element = live.get(spec.listing.id)?.marker.getElement()
       if (element) element.style.zIndex = String(spec.selected ? pins.length + 1 : pins.length - i)
     })
+    if (held) live.get(held)?.marker.getElement().querySelector('button')?.focus({ preventScroll: true })
   }, [map, ready, pins])
 
   // Hover on a card lights its square with an ink halo.

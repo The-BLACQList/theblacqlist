@@ -37,6 +37,8 @@ export const SELECTED_PIN_HEIGHT = 76
 export const NAME_PILL_HEIGHT = 32
 /** A selected dot's radius plus its ring (components/map/mapLayers.ts). */
 export const SELECTED_DOT_RADIUS = 9
+/** The same with the refresh's bigger selected dot (ticket 439). */
+export const SELECTED_DOT_REACH = 14.5
 const GAP = 12
 
 /** How far above the coordinate the selected pin's round head and top are. */
@@ -49,19 +51,20 @@ export const TILE_TOP_LIFT = SELECTED_PIN_HEIGHT
  * the tile, above it, or below the name pill. A dot (any other business) is
  * centred on its point, so the card just clears its ring.
  */
-export function popupOffset(mark: 'tile' | 'dot' = 'tile'): PopupOffset {
+export function popupOffset(mark: 'tile' | 'dot' = 'tile', refresh = false): PopupOffset {
   if (mark === 'dot') {
-    const r = SELECTED_DOT_RADIUS + GAP
+    const dot = refresh ? SELECTED_DOT_REACH : SELECTED_DOT_RADIUS
+    const r = dot + GAP
     return {
       center: [0, 0],
       top: [0, r],
       bottom: [0, -r],
       left: [r, 0],
       right: [-r, 0],
-      'top-left': [r, -SELECTED_DOT_RADIUS],
-      'top-right': [-r, -SELECTED_DOT_RADIUS],
-      'bottom-left': [r, SELECTED_DOT_RADIUS],
-      'bottom-right': [-r, SELECTED_DOT_RADIUS],
+      'top-left': [r, -dot],
+      'top-right': [-r, -dot],
+      'bottom-left': [r, dot],
+      'bottom-right': [-r, dot],
     }
   }
   const side = SELECTED_TILE / 2 + GAP

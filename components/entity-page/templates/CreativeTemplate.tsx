@@ -1,3 +1,5 @@
+import { isFeatureEnabled } from '@/lib/env'
+import { listingMark } from '@/lib/map/listingMark'
 import type { EntityTemplateProps } from '@/lib/entity-page/template'
 import { Reveal } from '@/components/motion/Reveal'
 import { TemplateHero } from '@/components/entity-page/templates/TemplateHero'
@@ -90,7 +92,10 @@ export function CreativeTemplate({
           hours, phone or email. */}
       <SectionMark id="at-a-glance">
         <div id="visit" className="scroll-mt-32">
-          <EntityAtAGlance entity={entity} />
+          <EntityAtAGlance
+            entity={entity}
+            mark={isFeatureEnabled('discoverRefresh') ? listingMark(entity) : undefined}
+          />
         </div>
       </SectionMark>
 

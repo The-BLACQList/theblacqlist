@@ -1,6 +1,6 @@
 # Ticket 439: Map Marks, Legend and Labels
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Not started
+**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
 **Depends on:** 434.
 **Branch:** main.
 **Gates:** none. No migration.
@@ -40,3 +40,16 @@ From the plan: 1, 2, 4, 6, 10–12, 17.
 - A keyboard user can open a group, reach a business and get back out.
 - Zooming is no slower than on main (`map-zoom-perf`).
 - A walk at 320, 390 and 1280 shows no sideways scroll, nothing under 12px and targets of 44px or more.
+
+## As Built (2026-12-22)
+
+- **Dots.** Solid dark, a white ring and a hairline of dark outside it, so they no longer fade on built-up areas. The dark against land, buildings, parks and water computes to 10.8:1 or better.
+- **Landmarks.** A white diamond with a charcoal edge. Gold now only means a claimed business with a logo.
+- **Selected.** The pin or dot grows, with a white ring and a thin dark edge. On a phone its name sits beside it, on the left, because the map's buttons run down the right. On a computer the preview card beside the mark names it.
+- **Legend.** Only the marks in view, drawn as the map draws them: a gold pin when a logo pin is in view, a dark pin when a plain one is. Computers only, as before.
+- **Labels.** Inter for names and Jost for the counts in groups. The site serves the letters itself from `public/map-fonts` (`scripts/build-map-glyphs.mjs` makes them). Italics and other alphabets stay in the host's Noto. Nothing on the map is under 12px. Road numbers sit in a small quiet sign.
+- **Keyboard.** Each group in view is a button, in reading order. Enter opens it and moves to the first pin or group inside, or to the list when there are only dots. Escape goes back to the view before. Escape on a preview card closes it and returns to its pin.
+- **Fingers.** A tap within 22px of a dot or group now picks it. A dot is 13px across.
+- **Zoom.** Against ticket 438, where the map is the same size, the new marks cost nothing measurable (best of 7 rounds: 2,524 ms then 2,542 ms of browser work). Against main it is about 15% more work (2,150 ms then 2,501 ms), because ticket 438 made the computer map much bigger. Measured on a local build without a graphics card, so check the feel on a real phone.
+- **Font files skip the sign-in check** in `proxy.ts`, as images do.
+- **Not checked:** a real phone, a screen reader.
