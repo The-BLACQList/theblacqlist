@@ -55,7 +55,7 @@ export function ShopItemCard({ item, now }: { item: ShopItem; now?: Date }) {
         {fresh && (
           <span
             data-testid="shop-card-new"
-            className="absolute left-2 top-2 rounded-full bg-brand-black px-2 py-0.5 font-body text-[length:var(--shop-badge)] font-bold tracking-wide text-white"
+            className="absolute left-2 top-2 rounded-full bg-brand-black px-2 py-0.5 font-body text-[length:var(--shop-pill)] font-bold tracking-wide text-white"
           >
             New
           </span>

@@ -84,12 +84,12 @@
    grey, and the 11px words become 12 and 13. */
 :root {
   --shop-inset: #ece8e1;
-  --shop-badge: 11px;
+  --shop-pill: 11px;
   --shop-eyebrow: 11px;
 }
 :root[data-shop-look='new'] {
   --shop-inset: #ecebef;
-  --shop-badge: 12px;
+  --shop-pill: 12px;
   --shop-eyebrow: 13px;
 }
 

@@ -106,7 +106,9 @@ export function ShopForm({
   useEffect(() => {
     if (Object.keys(errors).length === 0) return
     ref.current
-      ?.querySelector<HTMLElement>('[data-kit="error-summary"], [aria-invalid="true"]')
+      ?.querySelector<HTMLElement>(
+        '[data-kit="error-summary"], [aria-invalid="true"], [data-invalid="true"]'
+      )
       ?.focus()
   }, [errors])
 

@@ -107,7 +107,7 @@ export function OrderDetailView({
             tone="problem"
             title={
               openCase
-                ? 'The Shopper Asked for Help With This Order'
+                ? 'The Shopper Asked for Help with This Order'
                 : 'This Order Has an Open Card Dispute'
             }
             action={
@@ -249,7 +249,7 @@ export function OrderDetailView({
                 )}
                 {threadHref && (
                   <Link href={threadHref} className={TEXT_LINK} data-testid="order-message">
-                    Messages With This Shopper
+                    Messages with This Shopper
                   </Link>
                 )}
               </div>
