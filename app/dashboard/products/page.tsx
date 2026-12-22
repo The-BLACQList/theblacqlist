@@ -35,6 +35,7 @@ import {
 import { ProofUploadCard } from '@/components/marketplace/ProofUploadCard'
 import { ProductsManager, type ManagedRow } from '@/components/marketplace/sell/ProductsManager'
 import { ProductsToolbar } from '@/components/marketplace/sell/ProductsToolbar'
+import { ProductsView } from '@/components/signed-in/shop/ProductsView'
 
 // ======================================================================
 export const metadata: Metadata = { title: 'Products | Dashboard' }
@@ -187,6 +188,52 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
 
   const addHref = chosen ? `/dashboard/products/new?listing=${chosen.id}` : '/dashboard/products/new'
   const importHref = chosen ? `/dashboard/products/import?listing=${chosen.id}` : '/dashboard/products/import'
+  const hiddenNotice = (
+    <HiddenContentNotice
+      counts={hiddenCount > 0 ? [{ kind: 'products', hidden: hiddenCount, limit: 0 }] : []}
+      footnote={STOREFRONT_HIDDEN_FOOTNOTE}
+      offerGrowth={offerGrowth}
+    />
+  )
+  const proofCards = proofs.map((r) => {
+    const p = productById.get(r.product_id)
+    if (!p) return null
+    return (
+      <ProofUploadCard
+        key={r.id}
+        requestId={r.id}
+        productName={p.name}
+        shopName={listingNameById[p.listing_id] ?? ''}
+        dueLabel={formatNoticeDate(new Date(r.due_at))}
+        note={r.note}
+        status={r.status}
+        late={r.overdue_at !== null}
+      />
+    )
+  })
+
+  if (isFeatureEnabled('signedInRefresh'))
+    return (
+      <ProductsView
+        created={created}
+        archived={archived}
+        paused={paused}
+        hiddenNotice={hiddenNotice}
+        proofs={proofCards}
+        editorOpen={editorOpen}
+        pages={pages}
+        chosenId={chosen?.id ?? null}
+        params={params}
+        total={products.length}
+        counts={counts}
+        matching={matching.length}
+        rows={managed}
+        view={view}
+        addHref={addHref}
+        importHref={importHref}
+      />
+    )
+
   const chipClass = (on: boolean) =>
     `inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 font-subhead text-xs font-semibold ${
       on ? 'border-amber-gold bg-amber-50 text-brand-black' : 'border-charcoal/15 bg-white text-charcoal hover:bg-off-white'
@@ -200,11 +247,7 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
           Product Archived. It is hidden from the Shop and nothing was deleted.
         </p>
       )}
-      <HiddenContentNotice
-        counts={hiddenCount > 0 ? [{ kind: 'products', hidden: hiddenCount, limit: 0 }] : []}
-        footnote={STOREFRONT_HIDDEN_FOOTNOTE}
-        offerGrowth={offerGrowth}
-      />
+      {hiddenNotice}
 
       {paused && (
         <p role="status" className="rounded-lg bg-red-50 px-4 py-3 font-body text-sm text-red-800" data-shop-paused="">
@@ -213,22 +256,7 @@ export default async function DashboardProductsPage({ searchParams }: Props) {
         </p>
       )}
 
-      {proofs.map((r) => {
-        const p = productById.get(r.product_id)
-        if (!p) return null
-        return (
-          <ProofUploadCard
-            key={r.id}
-            requestId={r.id}
-            productName={p.name}
-            shopName={listingNameById[p.listing_id] ?? ''}
-            dueLabel={formatNoticeDate(new Date(r.due_at))}
-            note={r.note}
-            status={r.status}
-            late={r.overdue_at !== null}
-          />
-        )
-      })}
+      {proofCards}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>

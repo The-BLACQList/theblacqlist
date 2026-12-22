@@ -6,6 +6,8 @@ export interface FilterTab {
   label: string
   href: string
   count?: number
+  /** A test id on the chip; its count then says data-count too (ticket 430). */
+  testId?: string
 }
 
 /**
@@ -61,6 +63,7 @@ export function FilterTabs({
               <Link
                 href={t.href}
                 aria-current={on ? 'page' : undefined}
+                data-testid={t.testId}
                 className={`block transition-colors ${tab0} look-new:mb-0 look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:gap-2 look-new:whitespace-nowrap look-new:rounded-full look-new:border look-new:px-4 look-new:py-2 look-new:text-base look-new:font-medium ${
                   on
                     ? `${on0} look-new:border-ink look-new:bg-ink look-new:font-semibold look-new:text-white`
@@ -70,6 +73,7 @@ export function FilterTabs({
                 {t.label}
                 {t.count !== undefined && (
                   <span
+                    data-count={t.testId ? t.count : undefined}
                     className={`${plain.count ?? 'hidden'} tabular-nums look-new:inline look-new:opacity-100`}
                   >
                     {t.count}

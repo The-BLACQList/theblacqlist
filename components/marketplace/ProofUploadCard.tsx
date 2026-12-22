@@ -3,6 +3,7 @@
 import { useActionState, useState } from 'react'
 import { Camera, Loader2 } from 'lucide-react'
 
+import { N_BODY, N_CARD, N_ERROR, N_PRIMARY } from '@/components/signed-in/shop/look'
 import { uploadProofPhotoAction } from '@/lib/actions/marketplace/proofPhoto'
 import { PROOF_MAX_BYTES } from '@/lib/marketplace/moderation'
 
@@ -36,34 +37,34 @@ export function ProofUploadCard({
 
   return (
     <div
-      className="rounded-xl border border-amber-gold/40 bg-amber-50/60 p-5 space-y-3"
+      className={`rounded-xl border border-amber-gold/40 bg-amber-50/60 p-5 space-y-3 look-new:space-y-4 ${N_CARD}`}
       data-proof-request={requestId}
       data-proof-status={sent ? 'uploaded' : 'requested'}
     >
       <div className="flex items-start gap-3">
         <Camera className="size-5 shrink-0 text-charcoal mt-0.5" aria-hidden="true" />
         <div className="space-y-1">
-          <p className="font-subhead text-sm font-semibold text-brand-black">
+          <p className="font-subhead text-sm font-semibold text-brand-black look-new:text-base look-new:text-ink">
             {sent ? 'Proof Photo Sent' : 'Send a Proof Photo'}: {productName}
           </p>
           {sent ? (
-            <p className="font-body text-sm text-charcoal">
+            <p className={`font-body text-sm text-charcoal ${N_BODY}`}>
               Thanks. The BLACQList team will take a look and email you.
             </p>
           ) : (
             <>
-              <p className="font-body text-sm text-charcoal">
+              <p className={`font-body text-sm text-charcoal ${N_BODY}`}>
                 Take a photo of the item next to a handwritten note that says {shopName} and today&rsquo;s date.
                 It stays private to The BLACQList team.
               </p>
-              <p className="font-body text-sm text-charcoal">
+              <p className={`font-body text-sm text-charcoal ${N_BODY}`}>
                 {late
                   ? 'This product is hidden until a photo is approved.'
                   : `Send it by ${dueLabel}. It stays in the Shop while you do.`}
               </p>
             </>
           )}
-          {note && !sent && <p className="font-body text-sm text-charcoal-soft">Note from Our Team: {note}</p>}
+          {note && !sent && <p className={`font-body text-sm text-charcoal-soft ${N_BODY}`}>Note from Our Team: {note}</p>}
         </div>
       </div>
 
@@ -77,12 +78,12 @@ export function ProofUploadCard({
             required
             aria-label="Proof Photo"
             onChange={(e) => setTooBig((e.target.files?.[0]?.size ?? 0) > PROOF_MAX_BYTES)}
-            className="font-body text-sm text-charcoal file:mr-3 file:min-h-[44px] file:cursor-pointer file:rounded-full file:border-0 file:bg-amber-gold file:px-5 file:font-subhead file:text-sm file:font-bold file:text-brand-black hover:file:bg-light-gold"
+            className="font-body text-sm text-charcoal file:mr-3 file:min-h-[44px] file:cursor-pointer file:rounded-full file:border-0 file:bg-amber-gold file:px-5 file:font-subhead file:text-sm file:font-bold file:text-brand-black hover:file:bg-light-gold look-new:max-w-full look-new:text-base look-new:file:border look-new:file:border-solid look-new:file:border-[#85838A] look-new:file:bg-white look-new:file:text-base look-new:file:font-semibold look-new:file:text-ink look-new:hover:file:bg-white"
           />
           <button
             type="submit"
             disabled={pending || tooBig}
-            className="inline-flex items-center gap-2 h-9 px-4 rounded-full bg-amber-gold text-brand-black font-subhead font-bold text-xs hover:bg-light-gold disabled:opacity-50"
+            className={`inline-flex items-center gap-2 h-9 px-4 rounded-full bg-amber-gold text-brand-black font-subhead font-bold text-xs hover:bg-light-gold disabled:opacity-50 ${N_PRIMARY}`}
           >
             {pending && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
             Send Photo
@@ -90,12 +91,12 @@ export function ProofUploadCard({
         </form>
       )}
       {tooBig && (
-        <p role="alert" className="font-body text-sm text-red-700">
+        <p role="alert" className={`font-body text-sm text-red-700 ${N_ERROR}`}>
           That photo is over 10 MB. Try a smaller one.
         </p>
       )}
       {state && !state.ok && (
-        <p role="alert" className="font-body text-sm text-red-700">
+        <p role="alert" className={`font-body text-sm text-red-700 ${N_ERROR}`}>
           {state.error}
         </p>
       )}

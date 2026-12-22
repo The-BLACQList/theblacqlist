@@ -24,6 +24,12 @@ export const N_BODY = 'look-new:text-base look-new:text-charcoal'
 export const N_ERROR =
   'look-new:font-subhead look-new:text-sm look-new:font-normal look-new:text-[#9E2A2A]'
 
+/** Kit Notice, on a message that keeps today's element. */
+export const N_NOTE =
+  'look-new:rounded-xl look-new:border look-new:border-[#E7E6EB] look-new:bg-[#ECEBEF] look-new:p-4 look-new:text-base look-new:text-ink'
+export const N_PROBLEM =
+  'look-new:rounded-xl look-new:border-2 look-new:border-[#9E2A2A] look-new:bg-white look-new:p-4 look-new:text-base look-new:text-ink'
+
 export const N_CARD =
   'look-new:rounded-2xl look-new:border-[#E7E6EB] look-new:bg-white look-new:p-5 look-new:md:p-6'
 export const N_H2 =
