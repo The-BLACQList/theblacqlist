@@ -62,8 +62,11 @@ export function readCamera(address: string): SavedCamera | null {
 
 /**
  * Whether this visit came by Back or Forward. In the app, popstate fires
- * before the map mounts, so the last one is noted here with its address. A
- * whole-page Back (the page loaded fresh) says so in its navigation entry.
+ * before the map mounts, so the last one is noted here with its address. When
+ * the page is ready at once, React draws it inside the popstate event itself,
+ * before the listener below gets its turn, so the event under way counts too
+ * (ticket 446). A whole-page Back (the page loaded fresh) says so in its
+ * navigation entry.
  * Asking twice gives the same answer (React may mount twice in development).
  */
 let lastPop: { address: string; at: number } | null = null
@@ -75,6 +78,7 @@ if (typeof window !== 'undefined') {
 }
 
 export function cameBack(address: string, now = Date.now()): boolean {
+  if (globalThis.event?.type === 'popstate') return cameraAddress(location.pathname, location.search) === address
   if (lastPop) return lastPop.address === address && now - lastPop.at < BACK_WINDOW_MS
   const nav = performance.getEntriesByType?.('navigation')[0] as
     | PerformanceNavigationTiming

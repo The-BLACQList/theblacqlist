@@ -29,6 +29,7 @@ const HEADING_ICON: Record<RowKind, LucideIcon | null> = {
   moreLike: Bookmark,
   new: Sparkles,
   city: MapPin,
+  creators: MapPin,
 }
 
 const REASON_ICON: Record<RowReasonKind, LucideIcon> = {
@@ -44,7 +45,7 @@ const cardHeight = (kind: RowKind) => (kind === 'forYou' ? 'h-[21.75rem]' : 'h-[
 /** The next card peeks in at every phone width. Four fit from xl, in RowScroller's grid. */
 const CARD_WIDTH = 'w-[min(282px,calc(100vw-68px))] shrink-0 snap-start xl:w-auto'
 
-const hasLine = (kind: RowKind) => kind !== 'city'
+const hasLine = (kind: RowKind) => kind !== 'city' && kind !== 'creators'
 
 const rowClass = (desktopOnly: boolean) => cn('pt-3.5', desktopOnly && 'hidden lg:block')
 
@@ -109,17 +110,20 @@ function LoadingRowCards({ kind, count }: { kind: RowKind; count: number }) {
   )
 }
 
+/** What the list under the rows is: the tab they're on. */
+export type ListName = 'All Businesses' | 'All Creators'
+
 /** The line and space that end the rows, and the list's own heading. */
-export function AllBusinessesHeading() {
+export function ListHeading({ name }: { name: ListName }) {
   return (
     <Container className="pt-6 lg:pt-8">
       <div className="border-t border-[#E7E6EB] pt-6 lg:pt-8">
         <h2
-          id={ALL_BUSINESSES_ID}
+          id={name === 'All Businesses' ? ALL_BUSINESSES_ID : 'all-creators'}
           tabIndex={-1}
           className={cn(TYPE.h2, 'scroll-mt-4 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ground')}
         >
-          All Businesses
+          {name}
         </h2>
       </div>
     </Container>
@@ -146,7 +150,15 @@ function SignUpLine() {
 }
 
 /** The rows a person will probably get, before we know. Every size here is the real row's. */
-export function LoadingRows({ kinds, signUp }: { kinds: readonly RowKind[]; signUp: boolean }) {
+export function LoadingRows({
+  kinds,
+  signUp,
+  list = 'All Businesses',
+}: {
+  kinds: readonly RowKind[]
+  signUp: boolean
+  list?: ListName
+}) {
   if (kinds.length === 0) return null
   return (
     <>
@@ -168,7 +180,7 @@ export function LoadingRows({ kinds, signUp }: { kinds: readonly RowKind[]; sign
         ))}
       </Container>
       {signUp && <SignUpLine />}
-      <AllBusinessesHeading />
+      <ListHeading name={list} />
     </>
   )
 }
@@ -215,11 +227,13 @@ export function DiscoverRows({
   rows,
   mapViewHref,
   signUp,
+  list = 'All Businesses',
 }: {
   rows: readonly DiscoverRow[]
   mapViewHref: string
   /** For someone signed out: one line about what an account adds. */
   signUp: boolean
+  list?: ListName
 }) {
   if (rows.length === 0) return null
   const places = loadListingsByIds(rows.flatMap((r) => r.places.map((p) => p.listingId))).then(
@@ -250,7 +264,7 @@ export function DiscoverRows({
         </Container>
       </CardDistanceProvider>
       {signUp && <SignUpLine />}
-      <AllBusinessesHeading />
+      <ListHeading name={list} />
     </>
   )
 }

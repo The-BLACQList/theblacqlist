@@ -131,7 +131,7 @@ describe('the page', () => {
     expect(load.length).toBeGreaterThan(500)
     expect(load).not.toMatch(/discoverForYouOn|discoverPerson|decideRows|interests|bl_city/)
   })
-  it('shows rows only on Businesses with nothing searched, filtered or paged', () => {
-    expect(src).toContain("const withRows = tab === 'businesses' && browsingAll(params)")
+  it('shows rows only on Businesses and Creators (446), with nothing searched, filtered or paged', () => {
+    expect(src).toContain("const withRows = tab !== 'events' && browsingAll(params)")
   })
 })

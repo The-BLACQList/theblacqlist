@@ -95,6 +95,13 @@ describe('cameBack', () => {
     expect(cameBack('/map?q=hair')).toBe(true)
     expect(cameBack('/map?q=barber')).toBe(false)
   })
+
+  it('is true while the Back is still under way, for that address only (446)', () => {
+    vi.stubGlobal('location', { pathname: '/map', search: '?q=hair&focus=x' })
+    vi.stubGlobal('event', { type: 'popstate' })
+    expect(cameBack('/map?q=hair')).toBe(true)
+    expect(cameBack('/map')).toBe(false)
+  })
 })
 
 describe('wiring', () => {
