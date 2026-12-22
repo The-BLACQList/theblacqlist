@@ -1,6 +1,6 @@
 # Ticket 425: Signed-In Refresh, Owner Messages, Receipts, Products and Services
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review (flag off in prod)
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #680 `e080c764` 2026-12-22 (flag off in prod)
 **Depends on:** 420, 423.
 **Branch:** main.
 **Gates:** none. No migration.
