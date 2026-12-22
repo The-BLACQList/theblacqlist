@@ -4,6 +4,7 @@ import Image from 'next/image'
 import type { Metadata } from 'next'
 import { Star } from 'lucide-react'
 
+import { isFeatureEnabled } from '@/lib/env'
 import { requireAdmin } from '@/lib/admin/guard'
 import { resolveUserLabels, UNKNOWN_USER_LABEL } from '@/lib/admin/userLabel'
 import { createServiceClient } from '@/lib/supabase/server'
@@ -11,9 +12,13 @@ import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { ReviewModerationActions } from '@/components/admin/ReviewModerationActions'
 import { RemoveReviewContentForm } from '@/components/admin/RemoveReviewContentForm'
 import { buildEntityUrl } from '@/lib/listings/url'
+import { ReviewDetailNew } from '@/components/admin/refresh/ReviewDetailNew'
 import { AdminCount, AdminRow } from '@/components/admin/AdminKit'
 import { CELL, DETAIL_TITLE, ID_LINE, LINE, NOTE, PANEL, QUIET_BOX, QUIET_TEXT } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+
+// Ticket 428: a decision email waits 30 seconds for an Undo, after the answer.
+export const maxDuration = 60
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -51,6 +56,7 @@ function StarRating({ rating }: { rating: number }) {
 export default async function AdminReviewDetailPage({ params }: PageProps) {
   await requireAdmin()
   const { id } = await params
+  if (isFeatureEnabled('signedInRefresh')) return <ReviewDetailNew id={id} />
   const serviceClient = createServiceClient()
 
   const { data: review } = await serviceClient

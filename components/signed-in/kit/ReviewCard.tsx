@@ -57,7 +57,11 @@ export function ReviewCard({
     )
   }
   return (
-    <li data-kit="review-card" className={card}>
+    <li
+      data-kit="review-card"
+      data-queue-row={newLook ? '' : undefined}
+      className={`${card} look-new:focus-visible:outline-2 look-new:focus-visible:outline-offset-2 look-new:focus-visible:outline-ground`}
+    >
       <div className={leadClass}>
         {lead}
         {!plain.row && children}

@@ -15,6 +15,8 @@ export interface Column<T> {
   /** Extra classes for one column's head and cells, e.g. a width. */
   headClass?: string
   cellClass?: string
+  /** What this column is on a phone card: a tag beside the title, not a row. */
+  cardTag?: (row: T) => ReactNode
 }
 
 const HIDE: Record<'md' | 'lg', string> = {
@@ -54,6 +56,7 @@ export function DataTable<T>({
   rowClass,
   detail,
   footer,
+  cardSide = false,
   plain = {},
 }: {
   caption: string
@@ -73,6 +76,8 @@ export function DataTable<T>({
   detail?: (row: T) => ReactNode
   /** The pager. Inside the panel today, under the table or cards in the new look. */
   footer?: ReactNode
+  /** Phone cards with each value beside its label, for lists of short facts. */
+  cardSide?: boolean
   plain?: {
     panel?: string
     table?: string
@@ -171,8 +176,9 @@ export function DataTable<T>({
               return (
                 <Fragment key={key}>
                   <tr
+                    data-queue-row={newLook ? key : undefined}
                     aria-current={on ? 'true' : undefined}
-                    className={`${plain.row ?? 'transition-colors hover:bg-[#f9f9fb]'} look-new:hover:bg-[#F4F4F7] ${
+                    className={`${plain.row ?? 'transition-colors hover:bg-[#f9f9fb]'} look-new:hover:bg-[#F4F4F7] look-new:focus-within:bg-[#F4F4F7] look-new:focus-within:shadow-[inset_3px_0_0_#1D1C1D] ${
                       on ? 'look-new:bg-[#F4F4F7] look-new:shadow-[inset_3px_0_0_#1D1C1D]' : ''
                     } ${rowClass?.(r) ?? ''}`.trim()}
                   >
@@ -193,7 +199,7 @@ export function DataTable<T>({
                       )
                     })}
                     {action && (
-                      <td className={`${cellPad} text-right look-new:whitespace-nowrap`}>
+                      <td className={`${cellPad} text-right look-new:whitespace-nowrap`} data-queue-open="">
                         {action.cell(r)}
                       </td>
                     )}
@@ -224,17 +230,28 @@ export function DataTable<T>({
             return (
               <li
                 key={rowKey(r)}
+                data-queue-row={rowKey(r)}
                 aria-current={rowKey(r) === current ? 'true' : undefined}
                 className="grid min-w-0 gap-3 rounded-2xl border border-[#E7E6EB] bg-white p-4"
               >
-                <div className="min-w-0 break-words font-subhead text-base font-semibold text-ink">
-                  {label.cell(r)}
+                <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+                  <div className="min-w-0 break-words font-subhead text-base font-semibold text-ink">
+                    {label.cell(r)}
+                  </div>
+                  {columns.map((c) => c.cardTag && <Fragment key={c.key}>{c.cardTag(r)}</Fragment>)}
                 </div>
                 <dl className="m-0 grid gap-2">
                   {columns
-                    .filter((c) => c !== label)
+                    .filter((c) => c !== label && !c.cardTag)
                     .map((c) => (
-                      <div key={c.key} className="grid gap-0.5">
+                      <div
+                        key={c.key}
+                        className={
+                          cardSide
+                            ? 'flex flex-wrap justify-between gap-x-4 [&>dd]:text-right'
+                            : 'grid gap-0.5'
+                        }
+                      >
                         <dt className="font-subhead text-[13px] text-charcoal">{c.head}</dt>
                         <dd className="m-0 min-w-0 break-words font-subhead text-base text-ink">
                           {c.cell(r)}
@@ -243,7 +260,7 @@ export function DataTable<T>({
                     ))}
                 </dl>
                 {more}
-                {action && <div className="flex flex-wrap gap-3">{action.cell(r)}</div>}
+                {action && <div className="flex flex-wrap gap-3" data-queue-open="">{action.cell(r)}</div>}
               </li>
             )
           })}

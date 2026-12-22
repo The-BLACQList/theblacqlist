@@ -1,11 +1,13 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
 
+import { isFeatureEnabled } from '@/lib/env'
 import { requireAdmin } from '@/lib/admin/guard'
 import { resolveUserLabels, UNKNOWN_USER_LABEL } from '@/lib/admin/userLabel'
 import { createServiceClient } from '@/lib/supabase/server'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { AdminEmpty, AdminPager, AdminTable, AdminTabs } from '@/components/admin/AdminKit'
+import { ClaimsNew } from '@/components/admin/refresh/ClaimsNew'
 import { CELL } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
@@ -34,6 +36,7 @@ export default async function AdminClaimsPage({ searchParams }: PageProps) {
   const { status = 'pending', page = '1' } = await searchParams
 
   const pageNum = Math.max(1, parseInt(page))
+  if (isFeatureEnabled('signedInRefresh')) return <ClaimsNew status={status} page={pageNum} />
   const limit = 25
   const offset = (pageNum - 1) * limit
 
