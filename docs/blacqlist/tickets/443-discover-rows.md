@@ -71,6 +71,7 @@ From the plan: 5–15.
 - The rows caused no layout shift on a slowed connection at 320, 390 and 1280, for a visitor and for a member with no city, no interests, one interest, and saves.
 - The list has the same order and count for a visitor with and without a city, on pages 1 and 2. The list read isn't given the person at all.
 - Rows are absent for a search, category, sort, page 2, Creators and Events.
+- The Site Tour, on main and on this branch side by side: the seven tests that needed another look all pass here except "owner path: every step, then Claim Your Page", which fails the same way on main. The other 30 passed on this branch.
 - Back returns to the same spot and rows, including after saving on a business page. The save changes the rows on the next visit.
 
 **Not checked:** a real phone, VoiceOver, dark mode.
