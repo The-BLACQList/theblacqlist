@@ -48,6 +48,8 @@ export type VisitKind =
   | 'shop'
   | 'class'
   | 'general'
+  /** A salon, barber, nail, skincare or massage visit: only a Self-Care day picks one (ticket 476). */
+  | 'care'
   | 'service'
 
 export type WindowKey = 'morning' | 'afternoon' | 'evening' | 'daytime'
@@ -126,8 +128,10 @@ export interface PlannerPlace {
   category?: string | null
   /** An event's purpose, from its subcategory and title (dayWords.eventPurpose). Places work theirs out by the clock. */
   purpose?: Purpose | null
-  /** A pick's reason for the why line: "Like a Place You Saved", "Because You Chose Art". */
+  /** A pick's reason for the why line, or a nearby place's when it matches an interest: "Because You Chose Art". */
   pickWhy?: string | null
+  /** A nearby place that matches one of the member's interests: ahead of other places nearby (ticket 476). */
+  match?: boolean
 }
 
 /** Why a stop is in the day, under its time (founder 12-20, V3 B). Worked out, never typed or stored. */
@@ -143,6 +147,7 @@ export type Purpose =
   | 'A Show'
   | 'A Class'
   | 'Shopping'
+  | 'Self-Care'
   | 'An Event'
 
 /** A stop as the plan keeps it: the place, how long, and a start it waits for (lunch at 11:30, say). */
@@ -157,7 +162,9 @@ export interface PlanStop {
 
 // Kinds from the category the owner picked. Appointment-only services (a
 // dentist, an accountant, a salon) aren't part of a day out: Build My Day
-// leaves them out, though a saved one can still be added by hand.
+// leaves them out, though a saved one can still be added by hand. Self-care
+// (ticket 476) is the exception: a Self-Care day books one. Never medical or
+// therapy categories.
 const KIND_BY_CATEGORY: Record<string, VisitKind> = {
   'Cafes & Coffee': 'coffee',
   'Bakeries & Pastry Shops': 'coffee',
@@ -190,6 +197,16 @@ const KIND_BY_CATEGORY: Record<string, VisitKind> = {
   'Furniture & Decor': 'shop',
   'Tailoring & Alterations': 'service',
   'Authors & Writers': 'service',
+  'Hair Salons': 'care',
+  "Barber Shops & Men's Grooming": 'care',
+  "Men's Grooming": 'care',
+  'Braiding & Extensions': 'care',
+  'Locs & Natural Hair': 'care',
+  'Nail Salons & Spas': 'care',
+  'Estheticians & Skincare': 'care',
+  'Lash & Brow': 'care',
+  'Makeup Artists': 'care',
+  'Massage Therapy': 'care',
 }
 const KIND_BY_PARENT: Record<string, VisitKind> = {
   'Food & Dining': 'meal',
@@ -206,6 +223,11 @@ export function visitKind(category: string | null | undefined, parent: string | 
 }
 
 const FOOD: ReadonlySet<VisitKind> = new Set(['coffee', 'meal', 'treat', 'drinks'])
+
+/** Kept by appointment: never an automatic stop, except the one a Self-Care day books. */
+export function byAppointment(kind: VisitKind): boolean {
+  return kind === 'service' || kind === 'care'
+}
 
 /**
  * Farms and community gardens are often private land (Creative B2): Build My
@@ -248,6 +270,7 @@ export function defaultMinutes(kind: VisitKind, at: number): number {
       return 120
     case 'class':
       return 60
+    case 'care':
     case 'service':
       return 60
     default:
@@ -268,6 +291,8 @@ function fitsTime(kind: VisitKind, at: number): boolean {
       return at >= 12 * 60
     case 'class':
       return at < 18 * 60
+    case 'care':
+      return at >= 9 * 60 && at < 18 * 60
     case 'service':
       return false
     default:
@@ -603,7 +628,8 @@ function place(
   const busy = byStart(s.busy)
   let travel = prev ? travelBetween(prev.place, p, s.mode) : null
   let arrive = prev ? prev.ends + travel!.minutes : s.start
-  const help: string[] = []
+  // A theater or venue with nothing listed that day may be dark (ticket 476).
+  const help: string[] = p.kind === 'care' ? ['Book Ahead'] : p.kind === 'show' && !p.event ? ["Check What's On"] : []
   let starts = Math.max(arrive, at ?? 0)
   let length = minutes
   if (p.event) {
@@ -737,9 +763,39 @@ export function clampMinutes(m: number): number {
 // ─── Build My Day ────────────────────────────────────────────────────────────
 
 const SOURCE_WEIGHT: Record<PlaceSource, number> = { saved: 0, event: 4, pick: 8, nearby: 16 }
+/** Saves, then picks, then places that match an interest, then other places nearby (ticket 476). */
+const weightOf = (p: PlannerPlace) => (p.source === 'nearby' && p.match ? 12 : SOURCE_WEIGHT[p.source])
+
+/** One sort of stop a kind of day asks for (ticket 476, lib/account/dayKinds.ts). */
+export interface DayWant {
+  key: string
+  test: (p: PlannerPlace) => boolean
+  /** What the day is about: every day of this kind has at least one. */
+  lead?: true
+  /** The most in one day (1 when not set). */
+  max?: number
+  /** Not before this time of day. */
+  from?: number
+  /** No start after this. */
+  until?: number
+  /** Not looked for until the day has reached this time, so lunch doesn't cut the morning short. */
+  due?: number
+  /** Only in a Full day. */
+  full?: true
+}
+
+/** A kind of day: its stops in the order they're looked for, each step the best of its wants. */
+export interface DayShape {
+  steps: readonly (readonly DayWant[])[]
+  /** Something to do between two food stops, when the day has room. */
+  between?: true
+}
+
+type Tier = readonly VisitKind[] | 'preferred' | { wants: readonly DayWant[] }
 
 interface Choice {
   place: PlannerPlace
+  want?: DayWant
   starts: number
   minutes: number
   score: number
@@ -767,7 +823,7 @@ function onePerPlace<T extends { place: PlannerPlace }>(options: readonly T[]): 
 function choose(
   pool: readonly PlannerPlace[],
   used: ReadonlySet<string>,
-  tiers: readonly (readonly VisitKind[] | 'preferred')[],
+  tiers: readonly Tier[],
   ctx: {
     prev: Pick<PlannerPlace, 'lat' | 'lng'> | null
     /** `prev` is home: its distance ranks the first stop but adds no travel time. */
@@ -789,13 +845,16 @@ function choose(
     let best: Choice | null = null
     for (const p of pool) {
       if (used.has(placeKey(p)) || p.event || p.closed || p.kind === 'service' || !buildable(p) || !autoPickable(p, ctx.prefer)) continue
-      const inTier = tier === 'preferred' ? ctx.prefer.has(p.id) : tier.includes(p.kind)
-      if (!inTier) continue
+      const want = typeof tier === 'object' && 'wants' in tier ? tier.wants.find((w) => w.test(p)) : undefined
+      if (!want) {
+        const inTier = tier === 'preferred' ? ctx.prefer.has(p.id) : 'wants' in tier ? false : tier.includes(p.kind)
+        if (!inTier || byAppointment(p.kind)) continue
+      }
       const travel = ctx.prev ? travelBetween(ctx.prev, p, ctx.mode) : null
       // From home the limit is the drive's: a walking day can start a drive away.
       if (travel?.miles != null && travel.miles > MAX_LEG_MILES[ctx.fromHome ? 'drive' : ctx.mode]) continue
       const arrive = ctx.prevEnds + (ctx.fromHome ? 0 : (travel?.minutes ?? 0))
-      let starts = Math.max(arrive, ctx.floor ?? 0)
+      let starts = Math.max(arrive, ctx.floor ?? 0, want?.from ?? 0)
       if (!fitsTime(p.kind, starts) && tier !== 'preferred') continue
       const minutes = defaultMinutes(p.kind, starts)
       if (p.hours) {
@@ -803,18 +862,19 @@ function choose(
         if (starts + minutes > p.hours.close) continue
       }
       if (starts + minutes > ctx.deadline) continue
+      if (want?.until !== undefined && starts > want.until) continue
       const wait = starts - arrive
       if (wait > (ctx.maxWait ?? MAX_WAIT)) continue
       if (ctx.freeUntil !== undefined && starts - Math.max(arrive, ctx.freeUntil) > MAX_WAIT) continue
       const score =
         (travel?.minutes ?? 0) +
-        SOURCE_WEIGHT[p.source] +
+        weightOf(p) +
         (p.hours ? 0 : 6) +
         (p.kind === ctx.prevKind ? 12 : 0) +
         wait / 2 +
         (ctx.prefer.has(p.id) ? -60 : 0)
       if (!best || score < best.score || (score === best.score && p.name < best.place.name)) {
-        best = { place: p, starts, minutes, score }
+        best = { place: p, starts, minutes, score, ...(want ? { want } : {}) }
       }
     }
     if (best) return best
@@ -823,7 +883,7 @@ function choose(
 }
 
 /** What this stop of the day should be, by the time and what the day has had. */
-type Plan = { tiers: (readonly VisitKind[] | 'preferred')[]; floor?: number; meal?: 'lunch' | 'dinner'; maxWait?: number }
+type Plan = { tiers: Tier[]; floor?: number; meal?: 'lunch' | 'dinner'; maxWait?: number }
 
 const ANY: readonly VisitKind[] = ['meal', 'coffee', 'culture', 'shop', 'show', 'class', 'treat', 'drinks', 'general']
 
@@ -849,6 +909,28 @@ function tiersFor(step: number, at: number, day: { lunch: boolean; dinner: boole
   return { tiers: ['preferred', ACTIVITY, ['treat', 'show']] }
 }
 
+/** The day so far, for a kind of day. */
+interface ShapeDay {
+  shape: DayShape
+  full: boolean
+  /** Stops of each want so far, by key. */
+  had: Map<string, number>
+  hasLead: boolean
+  /** Stops still to come, this one included. */
+  left: number
+  prevFood: boolean
+}
+
+/** What this stop of a kind of day should be. The last stop is kept for a lead until the day has one. */
+function shapeTiers(d: ShapeDay, at: number): Plan {
+  const open = (w: DayWant) => (d.had.get(w.key) ?? 0) < (w.max ?? 1) && (!w.full || d.full) && at >= (w.due ?? 0)
+  const only = (w: DayWant) => open(w) && (d.hasLead || d.left > 1 || !!w.lead)
+  const steps = d.shape.steps.map((s) => s.filter(only)).filter((s) => s.length > 0)
+  // Something to do between two food stops; a meal that's due still comes first.
+  const wait = (s: readonly DayWant[]) => !!d.shape.between && d.prevFood && d.left > 2 && s.some((w) => w.lead && w.due === undefined)
+  return { tiers: [...steps.filter((s) => !wait(s)), ...steps.filter(wait)].map((wants) => ({ wants })) }
+}
+
 /** When nothing fits the afternoon, a day that runs into the evening may wait up to two hours for dinner (shown as a set time). */
 const DINNER_WAIT: Plan = { tiers: ['preferred', ['meal'], EVENING, ACTIVITY], floor: DINNER_FROM, meal: 'dinner', maxWait: DINNER_GAP }
 
@@ -863,11 +945,12 @@ function lookLater(
   used: ReadonlySet<string>,
   ctx: Parameters<typeof choose>[3],
   step: number,
-  day: { lunch: boolean; dinner: boolean }
+  day: { lunch: boolean; dinner: boolean },
+  shaped: ShapeDay | null
 ): { choice: Choice; plan: Plan } | null {
   const from = Math.max(ctx.prevEnds, ctx.floor ?? 0)
   for (let at = (Math.floor(from / 15) + 1) * 15; at < ctx.deadline; at += 15) {
-    const plan = tiersFor(step, at, day, false, ctx.deadline)
+    const plan = shaped ? shapeTiers(shaped, at) : tiersFor(step, at, day, false, ctx.deadline)
     const choice = choose(pool, used, plan.tiers, {
       ...ctx,
       floor: Math.max(at, plan.floor ?? 0),
@@ -883,16 +966,25 @@ export interface BuildResult {
   stops: PlanStop[]
   /** Nothing in the pool fits the window: "Nothing Open Then Near You". */
   empty: boolean
+  /** A kind of day: how many stops are what the day is about. */
+  leads?: number
 }
 
-type BuildOptions = Schedule & {
+export type BuildOptions = Schedule & {
   /** Where the day starts from (home), for the first stop's distance. */
   origin?: LatLng | null
   /** Places to use first (Tell Us Your Day). */
   prefer?: readonly string[]
   /** Just One Stop: one place in the window. */
   oneStop?: boolean
+  /** Pick a Kind of Day (ticket 476): what the day leads with and how it fills. */
+  shape?: DayShape
+  /** With `shape`: up to 3 stops, or up to 6. */
+  pace?: 'easy' | 'full'
 }
+
+/** The most stops at each pace. */
+export const PACE_STOPS = { easy: 3, full: BUILD_STOPS } as const
 
 /**
  * Build My Day: a timed day inside the window, around Busy, from the pool.
@@ -903,7 +995,9 @@ type BuildOptions = Schedule & {
  */
 export function buildDay(pool: readonly PlannerPlace[], opts: BuildOptions): BuildResult {
   const built = buildFrom(pool, opts)
-  if (opts.origin || opts.oneStop || built.stops.length > 1) return built
+  // A kind of day looks further whenever it has room left (ticket 476).
+  const enough = opts.shape ? PACE_STOPS[opts.pace ?? 'full'] : 2
+  if (opts.origin || opts.oneStop || built.stops.length >= enough) return built
   // With no start point the pool can hold several cities, and the first stop
   // can be the only place in its own (ticket 470). Take the area with the
   // fullest day instead, unless that drops a save or a place they asked for.
@@ -912,7 +1006,7 @@ export function buildDay(pool: readonly PlannerPlace[], opts: BuildOptions): Bui
   let best = built
   for (const area of areasOf(pool, MAX_LEG_MILES[opts.mode])) {
     const b = buildFrom(area, opts)
-    if (b.stops.length > best.stops.length && kept(b) >= kept(built)) best = b
+    if (b.stops.length > best.stops.length && kept(b) >= kept(built) && (b.leads ?? 0) >= (built.leads ?? 0)) best = b
   }
   return best
 }
@@ -932,24 +1026,53 @@ function areasOf(pool: readonly PlannerPlace[], miles: number): PlannerPlace[][]
   )
 }
 
+/** The want an event answers on this kind of day. A gathering we can't place (a vigil, a memorial) answers none. */
+function eventWant(p: PlannerPlace, shape: DayShape): DayWant | undefined {
+  if (!p.event || p.closed || p.kind === 'general' || byAppointment(p.kind) || !p.purpose || p.purpose === 'An Event') return undefined
+  const { starts } = p.event
+  return shape.steps.flat().find((w) => w.lead && w.test(p) && starts >= (w.from ?? 0) && starts <= (w.until ?? MIDNIGHT))
+}
+
+/** The events a kind of day holds: the member's saved ones that suit it, or the nearest listed one. One of each sort. */
+function shapeEvents(pool: readonly PlannerPlace[], opts: BuildOptions, shape: DayShape): PlannerPlace[] {
+  const from = opts.origin ?? null
+  const miles = (p: PlannerPlace) => {
+    const at = pointOf(p)
+    return from && at ? distanceMiles(from, at) : null
+  }
+  const suits = pool.filter((p) => eventWant(p, shape))
+  const saved = suits.filter((p) => p.source === 'saved')
+  const near = suits
+    .filter((p) => hasStreet(p) && miles(p) !== null && miles(p)! <= MAX_LEG_MILES.drive)
+    .sort((a, b) => miles(a)! - miles(b)! || a.name.localeCompare(b.name))
+  const keys = new Set<string>()
+  return (saved.length ? saved : near.slice(0, 1)).filter((p) => {
+    const key = eventWant(p, shape)!.key
+    return !keys.has(key) && !!keys.add(key)
+  })
+}
+
 /** One pass over the pool, from the first stop that fits. */
 function buildFrom(pool: readonly PlannerPlace[], opts: BuildOptions): BuildResult {
-  const total = opts.oneStop ? 1 : BUILD_STOPS
+  const { shape } = opts
+  const total = opts.oneStop ? 1 : shape ? PACE_STOPS[opts.pace ?? 'full'] : BUILD_STOPS
   const prefer = new Set(opts.prefer ?? [])
   const used = new Set<string>()
   const spans = freeSpans(opts)
   const inSpan = (from: number, to: number) => spans.some((sp) => from >= sp.start && to <= sp.end)
-  const fixed = pool
-    .filter(
-      (p) =>
-        p.event &&
-        (prefer.has(p.id) || p.source === 'saved') &&
-        inSpan(p.event.starts, p.event.starts + p.event.minutes)
-    )
+  const held = (p: PlannerPlace) => !!p.event && inSpan(p.event.starts, p.event.starts + p.event.minutes)
+  const fixed = (shape ? shapeEvents(pool.filter(held), opts, shape) : pool.filter((p) => held(p) && (prefer.has(p.id) || p.source === 'saved')))
     .sort((a, b) => a.event!.starts - b.event!.starts)
     .slice(0, total)
   const stops: PlanStop[] = []
   const day = { lunch: false, dinner: false }
+  const had = new Map<string, number>()
+  let leads = 0
+  const count = (w: DayWant | undefined) => {
+    if (!w) return
+    had.set(w.key, (had.get(w.key) ?? 0) + 1)
+    if (w.lead) leads += 1
+  }
   const origin = opts.origin ? { lat: opts.origin.lat, lng: opts.origin.lng } : null
   let span = 0
   let prev: PlannerPlace | null = null
@@ -963,7 +1086,20 @@ function buildFrom(pool: readonly PlannerPlace[], opts: BuildOptions): BuildResu
   while (stops.length < total && span < spans.length) {
     const deadline = spans[span]!.end
     const next = fixed[0] && fixed[0].event!.starts < deadline ? fixed[0] : null
-    const plan = tiersFor(stops.length, ends, day, !!opts.oneStop, deadline)
+    // An event still to come counts: it is the lead, and its sort isn't picked twice.
+    const coming = new Map(had)
+    if (shape) for (const e of fixed) coming.set(eventWant(e, shape)!.key, (coming.get(eventWant(e, shape)!.key) ?? 0) + 1)
+    const shaped: ShapeDay | null = shape
+      ? {
+          shape,
+          full: opts.pace !== 'easy',
+          had: coming,
+          hasLead: leads > 0 || fixed.length > 0,
+          left: total - stops.length,
+          prevFood: !!prev && FOOD.has(prev.kind),
+        }
+      : null
+    const plan = shaped ? shapeTiers(shaped, ends) : tiersFor(stops.length, ends, day, !!opts.oneStop, deadline)
     // With only the held events left to fit, they go next.
     const room = total - stops.length > fixed.length
     const ctx = {
@@ -984,12 +1120,12 @@ function buildFrom(pool: readonly PlannerPlace[], opts: BuildOptions): BuildResu
       if (waitsForMeal) choice = choose(pool, used, ['preferred'], ctx)
       choice ??= choose(pool, used, plan.tiers, { ...ctx, floor: Math.max(floor, plan.floor ?? 0), maxWait: plan.maxWait })
       if (!choice && waitsForMeal) choice = choose(pool, used, [ANY], ctx)
-      if (!choice && !day.dinner && !opts.oneStop && deadline >= DINNER_FROM + 60 && ends >= DINNER_FROM - DINNER_GAP && ends < DINNER_FROM) {
+      if (!choice && !shape && !day.dinner && !opts.oneStop && deadline >= DINNER_FROM + 60 && ends >= DINNER_FROM - DINNER_GAP && ends < DINNER_FROM) {
         choice = choose(pool, used, DINNER_WAIT.tiers, { ...ctx, floor: Math.max(floor, DINNER_WAIT.floor ?? 0), maxWait: DINNER_WAIT.maxWait })
         used_plan = DINNER_WAIT
       }
-      if (!choice && !opts.oneStop) {
-        const later = lookLater(pool, used, ctx, stops.length, day)
+      if (!choice && (shape || !opts.oneStop)) {
+        const later = lookLater(pool, used, ctx, stops.length, day, shaped)
         if (later) {
           choice = later.choice
           used_plan = later.plan
@@ -1001,6 +1137,7 @@ function buildFrom(pool: readonly PlannerPlace[], opts: BuildOptions): BuildResu
       if (!choice || after > next.event!.starts) {
         fixed.shift()
         used.add(placeKey(next))
+        if (shape) count(eventWant(next, shape))
         stops.push({ id: next.id, minutes: clampMinutes(next.event!.minutes) })
         prev = next
         ends = next.event!.starts + next.event!.minutes
@@ -1020,6 +1157,7 @@ function buildFrom(pool: readonly PlannerPlace[], opts: BuildOptions): BuildResu
       continue
     }
     used.add(placeKey(choice.place))
+    count(choice.want)
     const arrive = Math.max(floor, ends + (prev ? travelBetween(prev, choice.place, opts.mode).minutes : 0))
     // Where the finished day would put it with no set time: before a Busy time
     // it was planned for after, if it fits there (lunch at 10 AM).
@@ -1033,7 +1171,7 @@ function buildFrom(pool: readonly PlannerPlace[], opts: BuildOptions): BuildResu
     prevEnds = ends
     floor = 0
   }
-  return { stops, empty: stops.length === 0 }
+  return { stops, empty: stops.length === 0, ...(shape ? { leads } : {}) }
 }
 
 // ─── Editing ─────────────────────────────────────────────────────────────────
@@ -1086,9 +1224,9 @@ export interface PlaceOption {
   miles: number | null
 }
 
-const group = (k: VisitKind) => (FOOD.has(k) ? 'food' : 'do')
+const group = (k: VisitKind) => (FOOD.has(k) ? 'food' : k === 'care' ? 'care' : 'do')
 
-/** Three places to swap in for stop `index`: the same sort of stop, open then, nearest the stop before. */
+/** Three places to swap in for stop `index`: the same sort of stop (self-care for self-care), open then, nearest the stop before. */
 export function swapOptions(
   timed: readonly TimedStop[],
   index: number,
@@ -1117,7 +1255,7 @@ export function addOptions(timed: readonly TimedStop[], pool: readonly PlannerPl
   const used = new Set(timed.map((t) => placeKey(t.place)))
   const last = timed[timed.length - 1]?.place ?? null
   return onePerPlace(rankOptions(
-    pool.filter((p) => !used.has(placeKey(p)) && !p.closed && (p.kind !== 'service' || p.source === 'saved')),
+    pool.filter((p) => !used.has(placeKey(p)) && !p.closed && (!byAppointment(p.kind) || p.source === 'saved')),
     last,
     mode
   ))
@@ -1127,7 +1265,7 @@ function rankOptions(places: PlannerPlace[], from: PlannerPlace | null, mode: Tr
   return places
     .map((p) => {
       const t = from ? travelBetween(from, p, mode) : null
-      return { place: p, miles: t?.miles ?? null, score: (t?.minutes ?? 0) + SOURCE_WEIGHT[p.source] }
+      return { place: p, miles: t?.miles ?? null, score: (t?.minutes ?? 0) + weightOf(p) }
     })
     .sort((a, b) => a.score - b.score || a.place.name.localeCompare(b.place.name))
     .map(({ place: p, miles }) => ({ place: p, miles }))
@@ -1294,6 +1432,8 @@ export type DayCard =
       /** The chip chosen to start: This Saturday when it's a chip. */
       chosen: string
       reminder: ReminderState
+      /** They have saves, picks or interests to start from: the line under the buttons (ticket 476). */
+      knows: boolean
     }
 
 /**
@@ -1312,6 +1452,7 @@ export function composeDayCard(input: {
   /** The pool has at least one place Build My Day could use. */
   canBuild: boolean
   reminder: ReminderState
+  knows?: boolean
 }): DayCard {
   const next = input.next
   if (next && next.timed.length > 0) {
@@ -1338,7 +1479,7 @@ export function composeDayCard(input: {
     }
   }
   if (!input.canBuild || input.chips.length === 0) return { show: false }
-  return { show: true, mode: 'start', chips: [...input.chips], chosen: input.chosen, reminder: input.reminder }
+  return { show: true, mode: 'start', chips: [...input.chips], chosen: input.chosen, reminder: input.reminder, knows: input.knows ?? false }
 }
 
 /**
@@ -1397,5 +1538,5 @@ export function nextUp(timed: readonly TimedStop[], now: number, startLeave?: nu
 
 /** True when Build My Day has at least one place to use. */
 export function canBuild(pool: readonly PlannerPlace[]): boolean {
-  return pool.some((p) => !p.closed && (p.event || p.kind !== 'service'))
+  return pool.some((p) => !p.closed && (p.event || !byAppointment(p.kind)))
 }

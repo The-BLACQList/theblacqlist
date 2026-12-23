@@ -1149,7 +1149,7 @@ describe('the card', () => {
 
   it('shows date chips to start when there’s no plan, or every planned place is gone', () => {
     const start = composeDayCard({ next: null, others: [], chips, chosen: startChip(dates), canBuild: true, reminder: 'off' })
-    expect(start).toEqual({ show: true, mode: 'start', chips, chosen: '2026-12-26', reminder: 'off' })
+    expect(start).toEqual({ show: true, mode: 'start', chips, chosen: '2026-12-26', reminder: 'off', knows: false })
     const emptied = composeDayCard({
       next: { date: '2026-12-26', start: 600, until: 1080, busy: [], timed: [], mode: 'drive' },
       others,

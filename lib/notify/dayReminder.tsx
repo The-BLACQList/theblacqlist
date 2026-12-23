@@ -67,6 +67,7 @@ export function emailItems(timed: readonly TimedStop[], busy: readonly Busy[]): 
           where: emailWhere(i.stop.place, purposeOf(i.stop.place, i.stop.starts)),
           travel: legLine(i.stop),
           hours: i.stop.hoursLine,
+          ...(i.stop.place.kind === 'care' ? { bookAhead: true as const } : {}),
         }
   )
 }

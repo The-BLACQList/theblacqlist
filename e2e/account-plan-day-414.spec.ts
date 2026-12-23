@@ -132,7 +132,7 @@ test.describe('Plan Your Day (414)', () => {
     }
   })
 
-  test('the card offers a day, Plan This Day builds it, and Hide This Card has an Undo', async ({ page }) => {
+  test('the card offers a day, Quick Plan builds it, and Hide This Card has an Undo', async ({ page }) => {
     await page.goto('/account')
     const card = page.getByTestId('plan-day')
     test.skip((await card.count()) === 0, 'no Plan Your Day card on this account')
