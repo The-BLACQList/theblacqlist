@@ -3,7 +3,10 @@ import Link from 'next/link'
 import { Section } from '@/components/layout/section'
 import { PageHeader } from '@/components/layout/page-header'
 import {
+  HABIT_EMAILS_UPDATE,
+  IMPORT_UPDATE,
   importUpdateSubtitle,
+  latestLabel,
   PRIVACY_PROVIDERS_UPDATE,
   type PolicyVersion,
 } from '@/lib/legal/policyUpdate'
@@ -24,6 +27,11 @@ interface PrivacyPolicyProps {
   /** The city pick on Discover is on (ticket 441, discoverForYouOn). Adds its line. */
   discoverCity?: boolean
   /**
+   * The optional emails are on (ticket 361, FEATURE_HABITS). Adds their line, so
+   * the page names them exactly while we can send them, and never before.
+   */
+  habitEmails?: boolean
+  /**
    * The dated update (ticket 475, IMPORT_UPDATE): the fuller website import
    * (more pages, the product list, AI suggestions and kept finds), and the
    * wording fixes that ride with it. On at /privacy/upcoming, and on /privacy
@@ -42,9 +50,16 @@ export function PrivacyPolicy({
   notice,
   meaningSearch = false,
   discoverCity = false,
+  habitEmails = false,
   importUpdate = false,
 }: PrivacyPolicyProps) {
   const isNext = version === 'next'
+  // Each part moves the date on its own, so the title shows the newest one.
+  const postedOn = latestLabel(
+    PRIVACY_PROVIDERS_UPDATE.postedOnLabel,
+    ...(importUpdate ? [IMPORT_UPDATE.postedOnLabel] : []),
+    ...(habitEmails ? [HABIT_EMAILS_UPDATE.postedOnLabel] : [])
+  )
   return (
     <>
       <Section variant="pale-lavender">
@@ -52,9 +67,9 @@ export function PrivacyPolicy({
           title="Privacy Policy"
           subtitle={
             isNext && importUpdate
-              ? importUpdateSubtitle()
+              ? importUpdateSubtitle(new Date(), postedOn)
               : isNext
-                ? `Last updated: ${PRIVACY_PROVIDERS_UPDATE.postedOnLabel}`
+                ? `Last updated: ${postedOn}`
                 : 'Last updated: June 30, 2026'
           }
         />
@@ -223,6 +238,9 @@ export function PrivacyPolicy({
                   <li>Send transactional emails you have requested (account verification, claim status updates, password reset)</li>
                   <li>Generate aggregated community spend data for public display on the Circulation Map</li>
                 </>
+              )}
+              {habitEmails && (
+                <li>Send you optional emails you turn on, like the Weekly Edit, a weekly note about your business, new posts from places you saved, replies from a business, and plan reminders. They&apos;re off until you turn them on, and every one has an unsubscribe link</li>
               )}
               {isNext ? (
                 <li>Show business owners how their page is doing, as totals (page views, saves, and taps on buttons)</li>
@@ -741,6 +759,7 @@ export function PrivacyPolicy({
                       {importUpdate
                         ? 'Delivers our emails, like account, claim, review, receipt, booking and billing messages, and policy notices'
                         : 'Transactional email delivery'}
+                      {habitEmails && ', and the optional emails you turn on'}
                     </td>
                     <td className="border-b border-gray-200 p-3">
                       <a
