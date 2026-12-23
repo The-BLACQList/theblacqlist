@@ -1,6 +1,6 @@
 # Ticket 451: Fold the New Look In and Remove the Switch
 
-**Phase:** V1.5 · **Priority:** P2 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P2 · **Status:** Merged #707 (`f9f5e8a5`) 2026-12-22
 **Depends on:** 450 (old pages and flag removed).
 **Branch:** main.
 **Gates:** none. No migration. Live on merge.
