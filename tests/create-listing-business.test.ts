@@ -21,6 +21,7 @@ const h = vi.hoisted(() => ({
     geocodeCalls: [] as Array<Record<string, unknown>>,
     geocodeResult: { lat: 33.75, lng: -84.38 } as null | { lat: number; lng: number },
   },
+  recordSource: vi.fn(async () => undefined),
 }))
 
 function builder(table: string) {
@@ -99,6 +100,7 @@ vi.mock('@/lib/listings/geocode', () => ({
 }))
 vi.mock('@/lib/security/rate-limit', () => ({ checkRateLimit: async () => true }))
 vi.mock('@/lib/analytics/server', () => ({ trackServerEvent: () => undefined }))
+vi.mock('@/lib/analytics/recordSource', () => ({ recordSource: h.recordSource }))
 
 const { createListingAction } = await import('@/lib/actions/listings/createListing')
 
@@ -134,6 +136,7 @@ function setCategory(slug: string, parentSlug: string | null, name = slug) {
 }
 
 beforeEach(() => {
+  h.recordSource.mockClear()
   h.state.cities = []
   h.state.requestError = null
   h.state.inserts = {}
@@ -147,6 +150,13 @@ beforeEach(() => {
 })
 
 describe('createListingAction, business path', () => {
+  it('saves where the owner came from, once, with the new page (485)', async () => {
+    await createListingAction(null, form())
+    expect(h.recordSource).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      listing_id: 'listing-1',
+    })
+  })
+
   it('seeds the one line from the first sentence when it is empty', async () => {
     const res = await createListingAction(null, form())
     expect(res).toMatchObject({ success: true })

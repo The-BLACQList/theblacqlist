@@ -77,6 +77,7 @@ export async function signUpAction(_prev: SignUpState, formData: FormData): Prom
     ...(touch.utm_source && { signup_utm_source: touch.utm_source }),
     ...(touch.utm_medium && { signup_utm_medium: touch.utm_medium }),
     ...(touch.utm_campaign && { signup_utm_campaign: touch.utm_campaign }),
+    ...(touch.utm_content && { signup_utm_content: touch.utm_content }),
     ...(touch.referrer && { signup_referrer: touch.referrer }),
   }
 

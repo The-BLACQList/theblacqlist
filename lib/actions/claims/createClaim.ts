@@ -1,6 +1,7 @@
 'use server'
 
 import { after } from 'next/server'
+import { recordSource } from '@/lib/analytics/recordSource'
 import { trackServerEvent } from '@/lib/analytics/server'
 import { getAppUrl } from '@/lib/env'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
@@ -190,6 +191,9 @@ export async function createClaimAction(
     status: 'pending',
     priority: 0,
   })
+
+  // ── Where the claimant first came from (ticket 485, best effort) ───────────
+  await recordSource(serviceClient, { claim_id: claim.id })
 
   // ── Analytics event (after the response, best effort) ──────────────────────
   trackServerEvent({

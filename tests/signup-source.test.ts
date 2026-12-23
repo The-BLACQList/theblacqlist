@@ -1,13 +1,14 @@
 // =============================================================================
-// Ticket 234: where a sign-up came from
+// Tickets 234 and 485: where a sign-up came from
 // =============================================================================
-// proxy.ts keeps a signed-out visitor's first outside arrival (campaign tags or
-// the referring site) in the bl_ft cookie; signUpAction saves it with the new
+// proxy.ts keeps a visitor's first outside arrival (campaign tags or the
+// referring site) in the bl_ft cookie; signUpAction saves it with the new
 // account and on the sign_up_completed event. Pinned here:
 //
 //   - only the host of a referring site is kept, never the full address;
 //   - our own pages are not a referrer;
-//   - first touch wins, and signed-in visitors and API calls are left alone;
+//   - first touch wins, signed-in visitors count too (485), API calls don't;
+//   - coming back from Stripe or an email link is not an arrival;
 //   - a tampered cookie can't write anything outside the safe alphabet;
 //   - after the coming-soon gate comes down, a plain sign-up is 'public', not
 //     'invite'.
@@ -135,6 +136,7 @@ describe('cleaning what arrives', () => {
       utm_source: 'instagram',
       utm_medium: 'social',
       utm_campaign: 'fall-launch',
+      utm_content: 'owner-story-03',
       referrer: 'l.instagram.com',
     }
     expect(decodeFirstTouch(encodeFirstTouch(t))).toEqual(t)
@@ -143,8 +145,30 @@ describe('cleaning what arrives', () => {
     })
   })
 
+  it('still reads a cookie set before utm_content was added', () => {
+    expect(decodeFirstTouch('v1|instagram|social|fall-launch|l.instagram.com')).toEqual({
+      utm_source: 'instagram',
+      utm_medium: 'social',
+      utm_campaign: 'fall-launch',
+      referrer: 'l.instagram.com',
+    })
+  })
+
+  it('does not count coming back from a service we sent the person to', () => {
+    for (const from of [
+      'https://checkout.stripe.com/c/pay/x',
+      'https://connect.stripe.com/',
+      'https://abc.supabase.co/auth/v1/verify',
+      'https://vercel.com/',
+    ])
+      expect(referrerHost(from, 'theblacqlist.com')).toBeUndefined()
+    expect(referrerHost('https://notstripe.com/', 'theblacqlist.com')).toBe('notstripe.com')
+  })
+
   it('reads a tampered or unknown cookie as nothing, or cleans it', () => {
     expect(decodeFirstTouch('v2|a|b|c|d.com')).toBeNull()
+    expect(decodeFirstTouch('v3|a|b|c|d|e.com')).toBeNull()
+    expect(decodeFirstTouch('v1|a|b|c|d|e.com')).toBeNull()
     expect(decodeFirstTouch('garbage')).toBeNull()
     expect(decodeFirstTouch('v1||||')).toBeNull()
     expect(decodeFirstTouch('v1|Evil Value"; x|||not a host')).toEqual({
@@ -208,10 +232,25 @@ describe('the proxy keeps the first outside arrival', () => {
     expect(res.cookies.get(FIRST_TOUCH_COOKIE)).toBeUndefined()
   })
 
-  it('sets nothing for a signed-in visitor, an API call or a form post', async () => {
+  it('counts a signed-in visitor too, so their claim can carry a source', async () => {
     h.getUser.mockResolvedValue({ data: { user: { id: 'user-1' } } })
-    expect((await proxy(visit('/?utm_source=x'))).cookies.get(FIRST_TOUCH_COOKIE)).toBeUndefined()
-    h.getUser.mockResolvedValue({ data: { user: null } })
+    const res = await proxy(visit('/claim?utm_source=facebook&utm_content=owner-story-03'))
+    expect(decodeFirstTouch(res.cookies.get(FIRST_TOUCH_COOKIE)?.value)).toEqual({
+      utm_source: 'facebook',
+      utm_content: 'owner-story-03',
+    })
+  })
+
+  it('keeps the tags when a signed-out visitor is sent to sign in first', async () => {
+    const res = await proxy(visit('/add-business?utm_source=tiktok&utm_campaign=always-on'))
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/sign-in')
+    expect(decodeFirstTouch(res.cookies.get(FIRST_TOUCH_COOKIE)?.value)).toEqual({
+      utm_source: 'tiktok',
+      utm_campaign: 'always-on',
+    })
+  })
+
+  it('sets nothing for an API call or a form post', async () => {
     expect(
       (await proxy(visit('/api/search?utm_source=x'))).cookies.get(FIRST_TOUCH_COOKIE)
     ).toBeUndefined()
