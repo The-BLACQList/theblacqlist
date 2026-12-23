@@ -1,6 +1,6 @@
 # Ticket 453: Photos, Video and Ticket Sales on Events
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #702 (`7d4350a5`) 2026-12-22
 **Depends on:** 449 (Add an Event in the New Look), 300 (Real Photos Rule), 119 (photo limits).
 **Branch:** main, stacked on 449.
 **Gates:** GATE-DATA. `20270117000000_event_tickets.sql` must run on production **before** the merge: event pages read the new columns by name. It is on staging. No new flag. Live on merge.

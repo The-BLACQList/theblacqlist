@@ -1,8 +1,7 @@
 // =============================================================================
 // Ticket 423 (Signed-In Refresh): Owner Page Tools
 // =============================================================================
-// Every page tool renders in ToolPage while FEATURE_SIGNED_IN_REFRESH is on and
-// keeps today's markup while it is off. Special Hours is rebuilt on board v3.
+// Every page tool renders in ToolPage. Special Hours is rebuilt on board v3.
 // vitest runs in node, so views render to static markup.
 // =============================================================================
 
@@ -54,10 +53,9 @@ type ToolProps = ComponentProps<typeof ToolPage>
 
 const PAGE = { id: 'p1', name: 'Sweet Hands Bakery', status: 'published' }
 
-describe('every page tool gates on the refresh flag', () => {
-  it.each(TOOLS)('%s branches on signedInRefresh and uses the frame', (name) => {
+describe('every page tool', () => {
+  it.each(TOOLS)('%s uses the frame', (name) => {
     const src = read(TOOL(name))
-    expect(src).toContain("isFeatureEnabled('signedInRefresh')")
     expect(src).toMatch(/<ToolPage\b|<EventsTool\b|<EditHeader\b/)
   })
 

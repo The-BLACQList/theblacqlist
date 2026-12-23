@@ -12,7 +12,6 @@ import { CELL, DETAIL_TITLE, LINE, NOTE, PANEL, QUIET_TEXT } from '@/components/
 import { queueEyebrow } from '@/components/admin/refresh/QueueShell'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { statusWord } from '@/components/signed-in/kit/StatusPill'
-import { isFeatureEnabled } from '@/lib/env'
 
 export const metadata: Metadata = { title: 'Verify Listing' }
 
@@ -91,8 +90,6 @@ export default async function VerificationDetailPage({ params }: Props) {
     if (signed.data?.signedUrl) signedDocs.push({ path, url: signed.data.signedUrl })
   }
 
-  const refresh = isFeatureEnabled('signedInRefresh')
-
   return (
     <div className="space-y-6 max-w-2xl">
       <PageHeader
@@ -112,7 +109,7 @@ export default async function VerificationDetailPage({ params }: Props) {
             href={`/admin/entities/${listing.id}`}
             className="shrink-0 font-subhead text-xs text-charcoal-soft hover:text-brand-black look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:text-sm look-new:font-semibold look-new:text-amber look-new:underline-offset-4 look-new:hover:underline"
           >
-            {refresh ? 'Open the Full Page Record' : 'Full Entity →'}
+            Open the Full Page Record
           </Link>
         }
         plain={{ back: 'over' }}
@@ -159,7 +156,7 @@ export default async function VerificationDetailPage({ params }: Props) {
           Verification Documents
           {docPaths.length > 0 && (
             <span className="ml-2 font-subhead text-xs text-charcoal-soft font-normal look-new:text-sm look-new:text-charcoal">
-              {docPaths.length} {refresh ? 'File' : 'file'}
+              {docPaths.length} File
               {docPaths.length !== 1 ? 's' : ''}
             </span>
           )}
@@ -188,10 +185,10 @@ export default async function VerificationDetailPage({ params }: Props) {
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={refresh ? `View ${filename}` : undefined}
+                    aria-label={`View ${filename}`}
                     className={`shrink-0 ${CELL.link}`}
                   >
-                    {refresh ? 'View' : 'View →'}
+                    View
                   </a>
                 </li>
               )
@@ -227,9 +224,7 @@ export default async function VerificationDetailPage({ params }: Props) {
       ) : (
         <div className={`${PANEL} px-6 py-8 text-center`}>
           <p className={QUIET_TEXT}>
-            {refresh
-              ? 'No verification request is waiting for this Page.'
-              : 'No pending verification request for this listing.'}
+            No verification request is waiting for this Page.
           </p>
         </div>
       )}

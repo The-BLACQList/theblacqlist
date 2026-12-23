@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 const read = (p: string) => readFileSync(join(process.cwd(), p), 'utf8').replace(/\s+/g, ' ')
 const privacy = read('app/(public)/privacy/PrivacyPolicy.tsx')
 const terms = read('app/(public)/terms/TermsOfService.tsx')
-const communitySpend = read('app/account/community-spend/page.tsx')
+const communitySpend = read('components/signed-in/member/CollectiveView.tsx')
 
 describe('legal wording (ticket 318)', () => {
   it('describes spend data as aggregated, not anonymized', () => {

@@ -10,7 +10,8 @@ import {
   groupKey,
   groupUnlistedReceipts,
 } from '@/lib/spend/unlisted'
-import { AdminEmpty, AdminReviewCard } from '@/components/admin/AdminKit'
+import { AdminEmpty } from '@/components/admin/AdminKit'
+import { ReviewCard } from '@/components/signed-in/kit/ReviewCard'
 import { CELL } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { BusinessInviteForm } from './BusinessInviteForm'
@@ -89,7 +90,6 @@ export default async function AdminUnlistedBusinessesPage() {
       {groups.length === 0 ? (
         <AdminEmpty
           title="Nothing Here Yet"
-          plain="Every receipt so far is matched to a business on The BLACQList."
           body="Every receipt so far is matched to a business on The BLACQList."
           plainTitle="Nothing Here Yet"
           plainBody="font-body text-xs text-charcoal-soft mt-1"
@@ -100,7 +100,7 @@ export default async function AdminUnlistedBusinessesPage() {
             const send = sends.get(group.key)
             const optedOut = send?.opted_out ?? false
             return (
-              <AdminReviewCard
+              <ReviewCard
                 key={group.key}
                 plain={{ card: 'p-5 space-y-3', lead: 'block' }}
                 actions={
@@ -148,7 +148,7 @@ export default async function AdminUnlistedBusinessesPage() {
                     <span className="sr-only">: {group.displayName}</span>
                   </Link>
                 </div>
-              </AdminReviewCard>
+              </ReviewCard>
             )
           })}
         </ul>

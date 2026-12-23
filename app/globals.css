@@ -1578,10 +1578,9 @@ body:has([data-assistant='on']) .stack-over-assistant {
 @custom-variant map-tiny (@media (width < 64rem) and (height < 500px));
 
 /* Signed-In Refresh (ticket 417): the new look for signed-in and admin pages.
-   SignedInFrame and the admin layout put data-look="new" on their root while
-   FEATURE_SIGNED_IN_REFRESH is on. The kit's plain classes are today's look,
-   and its look-new: classes carry the new one, so a page can move onto the kit
-   with nothing changing while the flag is off. */
+   SignedInFrame and the admin layout put data-look="new" on their root. Shared
+   parts carry the older look in their plain classes and the new one in their
+   look-new: classes. */
 @custom-variant look-new (&:where([data-look=new], [data-look=new] *));
 
 /* Build rule 3 (U05, N1): weights stop at 600 in the new look, b and strong

@@ -26,7 +26,6 @@ import { NEW_ALERT, NEW_WORDS } from '@/components/admin/refresh/buttons'
 import { queueEyebrow } from '@/components/admin/refresh/QueueShell'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { statusWord } from '@/components/signed-in/kit/StatusPill'
-import { isFeatureEnabled } from '@/lib/env'
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -90,8 +89,6 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
   // Submitter label: display_name → auth email. Never the raw UUID — that is
   // what the "Submitted by" row used to render (Finding 8).
   const submitterLabel = await resolveUserLabel(serviceClient, listing.submitted_by)
-
-  const refresh = isFeatureEnabled('signedInRefresh')
   const attestedOn =
     listing.ownership_attested_at && new Date(listing.ownership_attested_at).toLocaleDateString()
 
@@ -149,23 +146,10 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
               <AdminRow
                 label="Ownership Attested"
                 value={
-                  refresh ? (
-                    listing.ownership_attested ? (
-                      ['Yes', attestedOn].filter(Boolean).join(' · ')
-                    ) : (
-                      'No'
-                    )
-                  ) : listing.ownership_attested ? (
-                    <span className="inline-flex items-center gap-1 text-green-700 font-semibold">
-                      ✓ Yes
-                      {attestedOn && (
-                        <span className="font-normal text-charcoal-soft">— {attestedOn}</span>
-                      )}
-                    </span>
+                  listing.ownership_attested ? (
+                    ['Yes', attestedOn].filter(Boolean).join(' · ')
                   ) : (
-                    <span className="inline-flex items-center gap-1 text-amber-600 font-semibold">
-                      ✗ Not attested
-                    </span>
+                    'No'
                   )
                 }
               />
@@ -249,16 +233,10 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
             ) : (
               <div className={QUIET_BOX}>
                 <p className={QUIET_TEXT}>
-                  {refresh ? (
-                    <>
-                      This Page is{' '}
-                      <strong className="font-semibold">{statusWord(listing.status)}</strong>.
-                    </>
-                  ) : (
-                    <>
-                      This listing is <strong>{listing.status}</strong>. No further action needed.
-                    </>
-                  )}
+                  <>
+                    This Page is{' '}
+                    <strong className="font-semibold">{statusWord(listing.status)}</strong>.
+                  </>
                 </p>
               </div>
             )}

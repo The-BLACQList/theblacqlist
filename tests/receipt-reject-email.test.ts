@@ -45,10 +45,19 @@ const h = vi.hoisted(() => {
       return b
     },
   }))
-  return { state, sendReceiptNeedsFixEmail, createServiceClient }
+  const sendUnlessUndone = vi.fn(
+    async (_c: unknown, _d: Record<string, unknown>, send: () => Promise<unknown>) => {
+      await send()
+    }
+  )
+  return { state, sendReceiptNeedsFixEmail, createServiceClient, sendUnlessUndone }
 })
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
+// The email waits for Undo inside after(). The wait and the check that the
+// decision still stands are tested in signed-in-admin-428; here it runs at once.
+vi.mock('next/server', () => ({ after: (run: () => unknown) => void run() }))
+vi.mock('@/lib/admin/undoEmail', () => ({ sendUnlessUndone: h.sendUnlessUndone }))
 vi.mock('@/lib/supabase/server', () => ({ createServiceClient: h.createServiceClient }))
 vi.mock('@/lib/admin/guard', () => ({
   getAdminSession: vi.fn(async () => ({ user: { id: 'admin-1' } })),
@@ -70,11 +79,10 @@ const flush = () => new Promise((r) => setTimeout(r, 0))
 
 describe('rejectReceiptAction (ticket 165)', () => {
   beforeEach(() => {
-    // Today's look sends at once; the new one waits for Undo (see 428).
-    vi.stubEnv('FEATURE_SIGNED_IN_REFRESH', 'false')
     h.state.updated = null
     h.state.sendImpl = async () => {}
     h.sendReceiptNeedsFixEmail.mockClear()
+    h.sendUnlessUndone.mockClear()
   })
 
   it('saves a preset reason and passes it to the email', async () => {
@@ -87,6 +95,13 @@ describe('rejectReceiptAction (ticket 165)', () => {
     expect(h.state.updated).toMatchObject({
       status: 'rejected',
       rejection_reason: 'Looks like a duplicate',
+    })
+    // The email is held against this very decision.
+    expect(h.sendUnlessUndone.mock.calls[0]?.[1]).toEqual({
+      table: 'receipt_uploads',
+      id: 'r-0002',
+      status: 'rejected',
+      reviewedAt: h.state.updated?.reviewed_at,
     })
     expect(h.sendReceiptNeedsFixEmail).toHaveBeenCalledTimes(1)
     expect(h.sendReceiptNeedsFixEmail.mock.calls[0]?.[1]).toMatchObject({

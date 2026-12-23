@@ -76,11 +76,11 @@ function Footer({ displayName }: { displayName: string }) {
  */
 export function SignedInShell({
   data,
-  newLookSearch,
+  search,
 }: {
   data: ShellData
-  /** Set only with the new look on (ticket 418): the one phone bar's Search. */
-  newLookSearch?: ReactNode
+  /** The one phone bar's Search (ticket 418). */
+  search: ReactNode
 }) {
   const pathname = usePathname()
   const pageId = pickPageId(pathname, data.pages, data.cookiePageId)
@@ -122,15 +122,11 @@ export function SignedInShell({
       }
       afterGroups={data.isOwner ? undefined : <OwnBusinessCard />}
       footer={<Footer displayName={data.displayName} />}
-      oneBar={
-        newLookSearch
-          ? {
-              title: barPageName(pathname, groups, context),
-              search: newLookSearch,
-              siteGroup: siteGroup(data.flags.collectiveSoon),
-            }
-          : undefined
-      }
+      oneBar={{
+        title: barPageName(pathname, groups, context),
+        search,
+        siteGroup: siteGroup(data.flags.collectiveSoon),
+      }}
     />
   )
 }

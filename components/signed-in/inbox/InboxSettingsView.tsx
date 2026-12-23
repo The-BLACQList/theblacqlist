@@ -24,7 +24,7 @@ import type { OwnedPosting, OwnerListingOption } from '@/lib/messaging/loaders'
 
 /**
  * Ticket 420 (Signed-In Refresh): Messages → Inbox Settings on the Forms
- * template. Drawn only while FEATURE_SIGNED_IN_REFRESH is on. The same four
+ * template. The same four
  * sections and the same saves as today; the switches are kit Switches (rule
  * 28), the saved-reply form uses Field (rules 25 to 27), and every repeated
  * action says which item it is for (rule 19).
@@ -159,7 +159,7 @@ export function InboxSettingsView({
   )
 }
 
-/** SavedRepliesManager's behaviour, on the kit's form parts. Nothing here sends a message. */
+/** Add and delete saved replies. Nothing here sends a message. */
 function SavedReplies({ initial }: { initial: SavedReply[] }) {
   const [replies, setReplies] = useState(initial)
   const [title, setTitle] = useState('')

@@ -1,7 +1,6 @@
 // =============================================================================
 // Ticket 426 (Signed-In Refresh): admin onto the kit, structure only.
-//   * off: today's tab order, counts, pager words, card order, no phone cards
-//   * on: All first, no brackets, evidence before the decision, cards on phones
+//   * All first, no brackets, evidence before the decision, cards on phones
 //   * no admin page draws its own h1 or table head, or prints a raw status
 // =============================================================================
 
@@ -9,18 +8,18 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import {
   AdminCount,
   AdminEmpty,
   AdminPager,
-  AdminReviewCard,
   AdminRow,
   AdminTable,
   AdminTabs,
 } from '@/components/admin/AdminKit'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
+import { ReviewCard } from '@/components/signed-in/kit/ReviewCard'
 import { statusKind, statusWord } from '@/components/signed-in/kit/StatusPill'
 
 const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(el)
@@ -29,9 +28,6 @@ const text = (h: string) =>
     .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
-const flag = (on: boolean) => vi.stubEnv('FEATURE_SIGNED_IN_REFRESH', on ? 'true' : 'false')
-
-afterEach(() => vi.unstubAllEnvs())
 
 const ROOT = path.join(__dirname, '..')
 const ADMIN = path.join(ROOT, 'app/admin')
@@ -62,12 +58,7 @@ describe('AdminTabs', () => {
   const order = () =>
     text(html(createElement(AdminTabs, { label: 'Status', tabs, current: tabs[0]!.href })))
 
-  it('keeps the order each page has today', () => {
-    flag(false)
-    expect(order()).toBe('Pending Done All')
-  })
-  it('puts All first in the new look', () => {
-    flag(true)
+  it('puts All first', () => {
     expect(order()).toBe('All Pending Done')
   })
 })
@@ -80,34 +71,24 @@ describe('AdminCount and AdminPager', () => {
       )
     )
 
-  it('off: brackets and the words each pager has today', () => {
-    flag(false)
-    expect(html(createElement(AdminCount, { n: 3 }))).toBe(' (3)')
-    expect(html(createElement(AdminCount, { n: 29, word: ' total', lead: '' }))).toBe('(29 total)')
-    expect(pager()).toBe('41 total · page 2 of 3 ← Prev Next →')
-    expect(pager('below')).toBe('Page 2 of 3 · 41 total Previous Next')
-    expect(pager('quiet')).toBe('Page 2 of 3 Previous Next')
-  })
-  it('on: no brackets, one pager', () => {
-    flag(true)
+  it('no brackets, one pager', () => {
     expect(html(createElement(AdminCount, { n: 1200 }))).toBe(' · 1,200')
     for (const p of ['panel', 'below', 'quiet'] as const)
       expect(pager(p)).toBe('Page 2 of 3 · 41 Total Previous Next')
   })
   it('draws nothing for a single page', () => {
-    flag(true)
     expect(html(createElement(AdminPager, { page: 1, pages: 1, total: 4, href: () => '' }))).toBe(
       ''
     )
   })
 })
 
-describe('AdminReviewCard', () => {
+describe('ReviewCard', () => {
   const card = (plain?: { row?: string }) =>
     text(
       html(
         createElement(
-          AdminReviewCard,
+          ReviewCard,
           {
             title: 'TITLE',
             meta: createElement('i', null, 'META'),
@@ -118,12 +99,7 @@ describe('AdminReviewCard', () => {
         )
       )
     )
-  it('keeps a page whose decision sits beside the title as it is while off', () => {
-    flag(false)
-    expect(card({ row: 'flex' })).toBe('TITLE META DECIDE EVIDENCE')
-  })
-  it('always puts the evidence before the decision in the new look', () => {
-    flag(true)
+  it('always puts the evidence before the decision', () => {
     expect(card({ row: 'flex' })).toBe('TITLE META EVIDENCE DECIDE')
     expect(card()).toBe('TITLE META EVIDENCE DECIDE')
   })
@@ -139,12 +115,7 @@ describe('AdminTable', () => {
         columns: [{ key: 'n', head: 'Name', cell: (r) => r.n }],
       })
     )
-  it('off: the table alone', () => {
-    flag(false)
-    expect(table().match(/Rock Steady/g)).toHaveLength(1)
-  })
-  it('on: the same row as a card for phones too', () => {
-    flag(true)
+  it('draws the same row as a card for phones too', () => {
     expect(table().match(/Rock Steady/g)).toHaveLength(2)
   })
 })
@@ -157,14 +128,9 @@ describe('small parts', () => {
     )
     expect(text(html(createElement(AdminRow, { label: 'Phone', value: 'Yes' })))).toBe('Phone Yes')
   })
-  it('AdminEmpty keeps the old sentence off, title and one line on', () => {
-    const e = () =>
-      text(html(createElement(AdminEmpty, { title: 'No Claims Yet', plain: 'No claims found.' })))
-    flag(false)
-    expect(e()).toContain('No claims found.')
-    flag(true)
-    expect(e()).toContain('Nothing has this status right now.')
-    expect(e()).not.toContain('No claims found.')
+  it('AdminEmpty says a title and one line', () => {
+    const e = text(html(createElement(AdminEmpty, { title: 'No Claims Yet' })))
+    expect(e).toBe('No Claims Yet Nothing has this status right now.')
   })
   it('statuses are words, never stored values', () => {
     expect(statusWord('under_review')).toBe('Under Review')

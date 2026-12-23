@@ -187,8 +187,8 @@ export function ReportProblemButton() {
             back.focus()
           }}
         >
-          {/* p-6 matches DeleteAccountSection; pr-8 keeps the title clear of
-              the absolutely-positioned close button. */}
+          {/* pr-8 keeps the title clear of the absolutely-positioned close
+              button. */}
           <div className="p-6">
             <DialogHeader className="pr-8">
               <DialogTitle>Report a Problem</DialogTitle>

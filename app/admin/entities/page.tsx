@@ -168,7 +168,6 @@ export default async function AdminEntitiesPage({ searchParams }: PageProps) {
             title={
               searching ? 'No Matches' : `No ${status === 'all' ? '' : `${statusLabel} `}Entities`
             }
-            plain={emptyLine}
             body={searching ? emptyLine : undefined}
           />
         ) : (

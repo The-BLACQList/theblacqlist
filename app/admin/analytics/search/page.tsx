@@ -132,7 +132,6 @@ export default async function SearchAnalyticsPage({ searchParams }: Props) {
             compact
             title="No Empty Searches"
             body="Every search in this period found something."
-            plain="No zero-result searches in this period."
             plainBox={PLAIN_EMPTY}
             plainBody="font-body text-sm text-charcoal-soft text-center py-8 px-4"
           />

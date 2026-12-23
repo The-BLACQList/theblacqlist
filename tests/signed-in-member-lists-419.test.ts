@@ -1,7 +1,7 @@
 // =============================================================================
 // Ticket 419 (Signed-In Refresh): Recently Viewed, My Claims and Recommended
 // for You on the List template.
-//   * each page draws its view only behind signedInRefresh, today's markup otherwise
+//   * each page draws its view
 //   * Filled / Thin / Empty for each view (rule 39)
 //   * Claims: status chips with counts, zero hidden; Title Case pills; the
 //     Withdraw button only on waiting claims, named for its page (A5)
@@ -46,17 +46,15 @@ const claim = (o: Partial<MemberClaim> = {}): MemberClaim => ({
   ...o,
 })
 
-describe('page branches', () => {
+describe('pages', () => {
   for (const [file, view] of [
     ['app/account/activity/page.tsx', 'ActivityView'],
     ['app/account/claims/page.tsx', 'ClaimsView'],
     ['app/account/recommended/page.tsx', 'RecommendedView'],
   ] as const) {
-    it(`${file} draws ${view} only while signedInRefresh is on`, () => {
+    it(`${file} draws ${view}`, () => {
       const src = readFileSync(path.join(process.cwd(), file), 'utf8')
-      expect(src).toMatch(new RegExp(`if \\(isFeatureEnabled\\('signedInRefresh'\\)\\) \\{[\\s\\S]*?return \\(?\\s*<${view}`))
-      // Today's markup is still there for the flag-off path.
-      expect(src).toContain('<main>')
+      expect(src).toMatch(new RegExp(`return \\(?\\s*<${view}`))
     })
   }
 })
@@ -248,13 +246,3 @@ describe('ClaimsView', () => {
   })
 })
 
-describe('ClaimWithdrawButton keeps today\'s look with no newLook', async () => {
-  const { ClaimWithdrawButton } = await import('@/components/claim/ClaimWithdrawButton')
-  it('renders today\'s classes and no aria-label', () => {
-    const h = html(createElement(ClaimWithdrawButton, { claimId: 'x' }))
-    expect(h).toContain(
-      'class="inline-flex items-center gap-1.5 font-subhead text-xs font-semibold text-charcoal-soft hover:text-red-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"'
-    )
-    expect(h).not.toContain('aria-label')
-  })
-})

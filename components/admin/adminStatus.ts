@@ -1,7 +1,6 @@
 /**
- * Every stored status an admin page shows: its word and today's colours. The
- * signed-in kit's StatusPill draws these colours until FEATURE_SIGNED_IN_REFRESH
- * is on, then its own four kinds (tickets 417 and 426).
+ * Every stored status an admin page shows: its word and its kind
+ * of StatusPill (tickets 417 and 426).
  */
 export const ADMIN_STATUS: Record<string, { label: string; className: string }> = {
   // Listing statuses

@@ -70,7 +70,7 @@ export interface OwnerInbox {
 
 /**
  * Ticket 425 (Signed-In Refresh): /dashboard/messages and one conversation, on
- * 420's Inbox template. Drawn only while FEATURE_SIGNED_IN_REFRESH is on.
+ * 420's Inbox template.
  *
  * The tabs and page filter are FilterTabs chips (44px, no gold, rule 7). An
  * unread count rides in the tab's words. The list and the thread sit side by

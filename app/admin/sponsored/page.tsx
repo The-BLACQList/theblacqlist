@@ -14,7 +14,6 @@ import { ADMIN_PRIMARY, SECTION } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { StatusPill } from '@/components/signed-in/kit/StatusPill'
 import { CancelPlacementButton } from './CancelPlacementButton'
-import { isFeatureEnabled } from '@/lib/env'
 import { Words } from '@/components/admin/refresh/form'
 
 export const metadata: Metadata = { title: 'Sponsored Placements | Admin' }
@@ -62,7 +61,6 @@ function PlacementTable({
         compact
         title={`No ${name} Placements`}
         body="New placements show here."
-        plain="None"
         plainBox="px-1 py-3"
         plainBody="font-body text-sm text-charcoal-soft"
       />
@@ -104,7 +102,7 @@ function PlacementTable({
         },
         {
           key: 'position',
-          head: isFeatureEnabled('signedInRefresh') ? 'Position' : 'Pos.',
+          head: 'Position',
           cell: (row) => <span className={SOFT}>{row.position ?? <Words today="—">Not Set</Words>}</span>,
         },
         {
@@ -131,7 +129,7 @@ function PlacementTable({
         },
         {
           key: 'impressions',
-          head: isFeatureEnabled('signedInRefresh') ? 'Times Shown' : 'Impr.',
+          head: 'Times Shown',
           align: 'right',
           cell: (row) => (
             <span className={`${SOFT} tabular-nums`}>

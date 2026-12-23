@@ -18,7 +18,6 @@ import {
 import { PlanLimitNote } from '@/components/dashboard/PlanLimitNote'
 import { highestTier } from '@/lib/services/billing/ownerPlan'
 import { UnlinkSelfButton } from '@/components/dashboard/UnlinkSelfButton'
-import { isFeatureEnabled } from '@/lib/env'
 import { ToolNote, ToolPage } from '@/components/signed-in/owner/ToolPage'
 import { TEXT_LINK } from '@/components/signed-in/member/look'
 
@@ -43,18 +42,6 @@ interface PageRow {
   save_count: number | null
   review_count: number | null
   cities: { name: string } | null
-}
-
-const NOTE =
-  'rounded-xl border border-charcoal/10 bg-white px-5 py-4 font-body text-sm text-charcoal'
-
-function Heading({ name }: { name: string }) {
-  return (
-    <div>
-      <h1 className="font-headline text-2xl text-brand-black">Locations</h1>
-      <p className="font-body text-sm text-charcoal-soft mt-0.5">{name}</p>
-    </div>
-  )
 }
 
 function toOwnerLocation(p: PageRow): OwnerLocation {
@@ -88,8 +75,7 @@ export default async function LocationsPage({ params }: Props) {
   const pages = (pageData ?? []) as unknown as PageRow[]
   const self = pages.find((p) => p.id === entityId)
   if (!self) notFound()
-  // Ticket 423: the ToolPage frame while the refresh is on; today's markup otherwise.
-  const fresh = isFeatureEnabled('signedInRefresh')
+  // Ticket 423: the ToolPage frame.
   const tool = {
     page: self,
     tool: 'locations',
@@ -98,21 +84,12 @@ export default async function LocationsPage({ params }: Props) {
   }
 
   if (!isBusiness(self)) {
-    if (fresh)
-      return (
-        <ToolPage {...tool}>
-          <ToolNote>
-            Locations are for business pages. A {self.entity_type} page can&rsquo;t be linked.
-          </ToolNote>
-        </ToolPage>
-      )
     return (
-      <div className="max-w-2xl space-y-4">
-        <Heading name={self.name} />
-        <p className={NOTE}>
+      <ToolPage {...tool}>
+        <ToolNote>
           Locations are for business pages. A {self.entity_type} page can&rsquo;t be linked.
-        </p>
-      </div>
+        </ToolNote>
+      </ToolPage>
     )
   }
 
@@ -121,21 +98,12 @@ export default async function LocationsPage({ params }: Props) {
     .select(LOCATION_LINK_COLUMNS)
     .eq('owner_user_id', owner.user.id)
   if (pagesError || linksRead.error) {
-    if (fresh)
-      return (
-        <ToolPage {...tool}>
-          <ToolNote problem>
-            We couldn&rsquo;t load your locations right now. Try again in a moment.
-          </ToolNote>
-        </ToolPage>
-      )
     return (
-      <div className="max-w-2xl space-y-4">
-        <Heading name={self.name} />
-        <p className={NOTE}>
-          We couldn&rsquo;t load your locations right now. Please try again in a moment.
-        </p>
-      </div>
+      <ToolPage {...tool}>
+        <ToolNote problem>
+          We couldn&rsquo;t load your locations right now. Try again in a moment.
+        </ToolNote>
+      </ToolPage>
     )
   }
   const links = toLocationLinkRows(linksRead.data)
@@ -145,60 +113,34 @@ export default async function LocationsPage({ params }: Props) {
   const asLocation = links.find((l) => l.location_listing_id === self.id)
   if (asLocation) {
     const primary = byId.get(asLocation.primary_listing_id)
-    if (fresh)
-      return (
-        <ToolPage {...tool}>
-          <section
-            aria-labelledby="linked-to"
-            className="grid gap-3 rounded-2xl border border-[#E7E6EB] bg-white p-5 md:p-6"
-          >
-            <h2
-              id="linked-to"
-              className="font-headline text-[20px] font-medium leading-[1.25] text-ink"
-            >
-              Linked Location
-            </h2>
-            <p className="font-body text-base text-ink">
-              This page is a linked location of{' '}
-              {primary ? (
-                <Link href={`/dashboard/pages/${primary.id}/locations`} className={TEXT_LINK}>
-                  {primary.name}
-                </Link>
-              ) : (
-                'another of your pages'
-              )}
-              . Unlink it to take it out of the group.
-            </p>
-            <div>
-              <UnlinkSelfButton locationId={self.id} name={self.name} />
-            </div>
-          </section>
-        </ToolPage>
-      )
     return (
-      <div className="max-w-2xl space-y-4">
-        <Heading name={self.name} />
-        <div className={NOTE}>
-          <p>
+      <ToolPage {...tool}>
+        <section
+          aria-labelledby="linked-to"
+          className="grid gap-3 rounded-2xl border border-[#E7E6EB] bg-white p-5 md:p-6"
+        >
+          <h2
+            id="linked-to"
+            className="font-headline text-[20px] font-medium leading-[1.25] text-ink"
+          >
+            Linked Location
+          </h2>
+          <p className="font-body text-base text-ink">
             This page is a linked location of{' '}
             {primary ? (
-              <Link
-                href={`/dashboard/pages/${primary.id}/locations`}
-                className="font-semibold underline underline-offset-2"
-              >
+              <Link href={`/dashboard/pages/${primary.id}/locations`} className={TEXT_LINK}>
                 {primary.name}
               </Link>
             ) : (
               'another of your pages'
             )}
-            . Linked pages show each other under Also At.
+            . Unlink it to take it out of the group.
           </p>
-          <p className="mt-2 text-charcoal-soft">Unlink it to take it out of the group.</p>
-          <div className="mt-4">
+          <div>
             <UnlinkSelfButton locationId={self.id} name={self.name} />
           </div>
-        </div>
-      </div>
+        </section>
+      </ToolPage>
     )
   }
 
@@ -222,34 +164,11 @@ export default async function LocationsPage({ params }: Props) {
   const total = locationLimit('premium') ?? 3
   const premiumOpen = covers ? false : await premiumIsOpen()
 
-  if (fresh)
-    return (
-      <ToolPage {...tool}>
-        {!covers && (
-          <PlanLimitNote upgradeTo={premiumOpen ? 'Premium' : null}>
-            Premium links up to {total} locations of one business: this page and {total - 1} more.
-          </PlanLimitNote>
-        )}
-        {(covers || linked.length > 0) && (
-          <LocationsManager
-            primary={toOwnerLocation(self)}
-            linked={linked}
-            candidates={candidates}
-            covers={covers}
-            slotsLeft={covers ? Math.max(0, slots - linked.length) : 0}
-            total={covers ? slots + 1 : total}
-          />
-        )}
-      </ToolPage>
-    )
-
   return (
-    <div className="max-w-3xl space-y-6">
-      <Heading name={self.name} />
+    <ToolPage {...tool}>
       {!covers && (
         <PlanLimitNote upgradeTo={premiumOpen ? 'Premium' : null}>
           Premium links up to {total} locations of one business: this page and {total - 1} more.
-          Linked pages show each other under Also At.
         </PlanLimitNote>
       )}
       {(covers || linked.length > 0) && (
@@ -262,6 +181,6 @@ export default async function LocationsPage({ params }: Props) {
           total={covers ? slots + 1 : total}
         />
       )}
-    </div>
+    </ToolPage>
   )
 }

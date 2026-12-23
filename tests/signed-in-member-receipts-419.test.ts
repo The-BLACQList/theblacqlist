@@ -1,7 +1,7 @@
 // =============================================================================
 // Ticket 419 (Signed-In Refresh): My Receipts on the List template, and the
 // light treatment on its subpages (Add, Edit, Counted, Share).
-//   * every page draws its new view only behind signedInRefresh, today's markup otherwise
+//   * every page draws its view
 //   * Filled: one Primary, chips All / Counted / Waiting / Needs a Fix, zero hidden
 //   * rows: place name first, a Title Case pill, amount and date, facts as Tags,
 //     today's actions named per receipt
@@ -69,25 +69,18 @@ const PAGES = {
   share: ['app/account/receipts/[id]/share/page.tsx', 'ReceiptShareView'],
 } as const
 
-describe('page branches', () => {
+describe('pages', () => {
   for (const [name, [file, comp]] of Object.entries(PAGES)) {
     const src = readFileSync(path.join(process.cwd(), file), 'utf8')
-    it(`${name} draws ${comp} only while signedInRefresh is on`, () => {
-      expect(src).toMatch(new RegExp(`if \\(isFeatureEnabled\\('signedInRefresh'\\)\\) \\{[\\s\\S]*?return \\(\\s*<${comp}`))
+    it(`${name} draws ${comp}`, () => {
+      expect(src).toMatch(new RegExp(`return \\(\\s*<${comp}`))
     })
   }
-  it('counted and share draw the load-failed view behind the flag too', () => {
+  it('counted and share draw the load-failed view too', () => {
     for (const file of [PAGES.counted[0], PAGES.share[0]]) {
       const src = readFileSync(path.join(process.cwd(), file), 'utf8')
-      expect(src).toContain("if (isFeatureEnabled('signedInRefresh')) return <ReceiptLoadFailedView />")
-      expect(src).toContain('We couldn&apos;t load this receipt.')
+      expect(src).toContain('return <ReceiptLoadFailedView />')
     }
-  })
-  it("the list keeps today's markup and wording for the flag-off path", () => {
-    const src = readFileSync(path.join(process.cwd(), PAGES.list[0]), 'utf8')
-    expect(src).toContain('Track your support for Black-owned businesses')
-    expect(src).toContain('lineHref={receiptLineHref(r)}')
-    expect(src).toContain('Counted so Far')
   })
 })
 

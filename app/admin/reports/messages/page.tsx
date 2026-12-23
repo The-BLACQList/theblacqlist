@@ -4,7 +4,8 @@ import type { Metadata } from 'next'
 import { actionName } from '@/components/account/refresh/look'
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
-import { AdminEmpty, AdminPager, AdminReviewCard, AdminTabs } from '@/components/admin/AdminKit'
+import { AdminEmpty, AdminPager, AdminTabs } from '@/components/admin/AdminKit'
+import { ReviewCard } from '@/components/signed-in/kit/ReviewCard'
 import { CELL, CHIP_ALERT, CHIP_NOTE, EVIDENCE, TAG } from '@/components/admin/adminClasses'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import {
@@ -207,7 +208,6 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
         ) : reports.length === 0 ? (
           <AdminEmpty
             title={`No ${STATUS_TABS.find((t) => t.value === status)?.label ?? ''} Reports`}
-            plain={`No ${status} message reports.`}
           />
         ) : (
           <ul className="space-y-4 look-new:m-0 look-new:list-none look-new:p-0">
@@ -218,7 +218,7 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
               const context = contexts[i] ?? []
               const place = (d.listingId && listingNames.get(d.listingId)) ?? 'unknown business'
               return (
-                <AdminReviewCard
+                <ReviewCard
                   key={r.id}
                   plain={{
                     card: 'rounded-xl border border-charcoal/10 bg-white p-4 space-y-3',
@@ -318,7 +318,7 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
                       })}
                     </ol>
                   )}
-                </AdminReviewCard>
+                </ReviewCard>
               )
             })}
           </ul>

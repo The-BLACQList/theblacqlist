@@ -14,8 +14,7 @@ import type { BusiestDay } from '@/lib/analytics/insightsLook'
 import { PageViewsChart, type ChartPoint } from './PageViewsChart'
 
 /**
- * Ticket 424 (Signed-In Refresh): the owner's Insights page in the new look,
- * drawn only while FEATURE_SIGNED_IN_REFRESH is on (board v3, "Insights").
+ * Ticket 424 (Signed-In Refresh): the owner's Insights page (board v3, "Insights").
  * Counts and periods only, never people, reach or causes (DR-008). The page
  * (app/dashboard/pages/[entityId]/analytics/page.tsx) reads every number; this
  * view only lays them out.
@@ -353,7 +352,7 @@ export function InsightsView(props: InsightsViewProps) {
   )
 }
 
-/** Free plan: no page views (DR-008 keeps the lock), in the new look. */
+/** Free plan: no page views (DR-008 keeps the lock). */
 export function InsightsLocked({ page, href }: { page: { name: string }; href: string }) {
   return (
     <div className={PAGE} data-testid="insights-page" data-state="locked">

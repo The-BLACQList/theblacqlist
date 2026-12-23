@@ -56,13 +56,11 @@ function TopList({ id, title, rows }: { id: string; title: string; rows: Collect
 }
 
 /**
- * Ticket 421: The Collective on the Data template. Shown only while
- * FEATURE_SIGNED_IN_REFRESH is on; the page keeps today's markup otherwise.
+ * Ticket 421: The Collective on the Data template.
  * The page does every read and every threshold check, unchanged: `totals` is
  * null below AGGREGATE_MIN_TRANSACTIONS counted receipts, and the top lists
  * hold only rows at or over it. This view never sums or counts on its own.
- * Today's dark hero becomes two StatTiles (the Data template has no dark
- * block); bars are Ink on the outlined track, scaled to each list's top row,
+ * The totals are two StatTiles (the Data template has no dark block); bars are Ink on the outlined track, scaled to each list's top row,
  * with every value written as text (rules 22, 23).
  */
 export function CollectiveView({

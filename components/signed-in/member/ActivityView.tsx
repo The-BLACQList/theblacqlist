@@ -73,8 +73,7 @@ export function PlaceRows({ places, label }: { places: MemberPlace[]; label: str
 }
 
 /**
- * Ticket 419: Recently Viewed on the List template. Shown only while
- * FEATURE_SIGNED_IN_REFRESH is on; the page keeps today's markup otherwise.
+ * Ticket 419: Recently Viewed on the List template.
  * No status to filter by, so no chips.
  */
 export function ActivityView({ places }: { places: MemberPlace[] }) {

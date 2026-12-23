@@ -41,7 +41,9 @@ describe('the analytics_advanced gate', () => {
   it('is what the analytics page checks', () => {
     const page = read('app/dashboard/pages/[entityId]/analytics/page.tsx')
     expect(page).toContain("canAccess(listing.tier, 'analytics_advanced')")
-    expect(page).toContain('Advanced Analytics Comes with Growth')
+    expect(read('components/signed-in/owner/InsightsView.tsx')).toContain(
+      'Advanced Analytics Comes with Growth'
+    )
   })
 })
 

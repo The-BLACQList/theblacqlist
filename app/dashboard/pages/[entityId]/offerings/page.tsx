@@ -4,7 +4,6 @@ import { createClient } from '@/lib/supabase/server'
 import { requireOwner } from '@/lib/dashboard/guard'
 import { OfferingsList } from '@/components/dashboard/OfferingsList'
 import { AddOfferingForm } from '@/components/dashboard/AddOfferingForm'
-import { isFeatureEnabled } from '@/lib/env'
 import { ToolPage } from '@/components/signed-in/owner/ToolPage'
 
 interface Props {
@@ -52,51 +51,27 @@ export default async function OfferingsPage({ params }: Props) {
     group_label: groupMap.get(s.id) ?? null,
   }))
 
-  // Ticket 423: the ToolPage frame while the refresh is on; today's markup otherwise.
-  if (isFeatureEnabled('signedInRefresh'))
-    return (
-      <ToolPage
-        page={listing}
-        tool="offerings"
-        title="Offerings"
-        sub="Add what you offer: services, products or classes."
-      >
-        <section
-          aria-labelledby="offerings-list"
-          className="grid gap-4 rounded-2xl border border-[#E7E6EB] bg-white p-5 md:p-6"
-        >
-          <h2
-            id="offerings-list"
-            className="font-headline text-[20px] font-medium leading-[1.25] text-ink"
-          >
-            Services &amp; Offerings
-          </h2>
-          <OfferingsList services={servicesWithGroups} />
-        </section>
-        <AddOfferingForm listingId={listing.id} />
-      </ToolPage>
-    )
-
+  // Ticket 423: the ToolPage frame.
   return (
-    <div className="max-w-2xl space-y-6">
-      <div>
-        <h1 className="font-headline text-2xl text-brand-black">Offerings</h1>
-        <p className="font-body text-sm text-charcoal-soft mt-0.5">{listing.name}</p>
-      </div>
-
-      <div className="rounded-xl border border-charcoal/10 bg-white">
-        <div className="px-5 py-4 border-b border-charcoal/8">
-          <h2 className="font-headline text-base text-brand-black">Services & Offerings</h2>
-          <p className="font-body text-xs text-charcoal-soft mt-0.5">
-            Add what your business offers: services, products, or classes.
-          </p>
-        </div>
-        <div className="px-5 py-4">
-          <OfferingsList services={servicesWithGroups} />
-        </div>
-      </div>
-
+    <ToolPage
+      page={listing}
+      tool="offerings"
+      title="Offerings"
+      sub="Add what you offer: services, products or classes."
+    >
+      <section
+        aria-labelledby="offerings-list"
+        className="grid gap-4 rounded-2xl border border-[#E7E6EB] bg-white p-5 md:p-6"
+      >
+        <h2
+          id="offerings-list"
+          className="font-headline text-[20px] font-medium leading-[1.25] text-ink"
+        >
+          Services &amp; Offerings
+        </h2>
+        <OfferingsList services={servicesWithGroups} />
+      </section>
       <AddOfferingForm listingId={listing.id} />
-    </div>
+    </ToolPage>
   )
 }

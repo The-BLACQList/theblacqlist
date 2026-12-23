@@ -21,7 +21,7 @@ function formatDate(iso: string) {
   })
 }
 
-/** An email that wraps before its @ in the new look, so no word is cut in two. */
+/** An email that wraps before its @, so no word is cut in two. */
 function Email({ value }: { value: string }) {
   const at = value.lastIndexOf('@')
   if (at < 1) return value
@@ -129,7 +129,6 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
       {users.length === 0 ? (
         <AdminEmpty
           title="No Users"
-          plain="No users found."
           body="People show up here when they sign up."
         />
       ) : (

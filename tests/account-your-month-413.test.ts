@@ -21,9 +21,9 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('@/lib/actions/account/beenThere', () => ({ beenThereAction: async () => ({ success: true, stamp: null }) }))
 vi.mock('@/lib/actions/account/updateShowProgress', () => ({ updateShowProgressAction: async () => ({ success: true, on: true }) }))
 
-import { PrivacySection } from '@/app/account/settings/PrivacySection'
 import { BeenThere } from '@/components/account/refresh/member/BeenThere'
 import { YourMonth } from '@/components/account/refresh/member/YourMonth'
+import { PrivacyCard } from '@/components/signed-in/member/SettingsView'
 import { pickWeekOf } from '@/lib/account/picks'
 import { inQuietWindow, isQuietDate } from '@/lib/account/quietWindow'
 import {
@@ -278,18 +278,17 @@ describe('Your {Month} on the page', () => {
 
 describe('the Progress and Stamps switch (D4)', () => {
   it('is a real switch, named for what it shows, on by default', () => {
-    const html = renderToStaticMarkup(createElement(PrivacySection, { initialOn: true }))
+    const html = renderToStaticMarkup(createElement(PrivacyCard, { initialOn: true }))
     expect(html).toContain('role="switch"')
     expect(html).toContain('aria-checked="true"')
     expect(html).toContain('Progress and Stamps')
-    expect(html).toContain('min-h-11')
+    expect(html).toContain('min-h-12')
     expect(html).not.toMatch(/Hide/)
   })
 
   it('reads off as off', () => {
-    const html = renderToStaticMarkup(createElement(PrivacySection, { initialOn: false }))
+    const html = renderToStaticMarkup(createElement(PrivacyCard, { initialOn: false }))
     expect(html).toContain('aria-checked="false"')
-    expect(html).toContain('>Off<')
   })
 })
 
@@ -302,7 +301,6 @@ const G1_FILES = [
   'lib/actions/account/updateShowProgress.ts',
   'components/account/refresh/member/BeenThere.tsx',
   'components/account/refresh/member/YourMonth.tsx',
-  'app/account/settings/PrivacySection.tsx',
 ]
 const read = (f: string) => readFileSync(path.join(ROOT, f), 'utf8')
 

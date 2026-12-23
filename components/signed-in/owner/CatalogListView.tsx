@@ -36,7 +36,7 @@ const NOUN: Record<CatalogKind, { one: string; many: string; base: string; publi
 
 /**
  * Ticket 425 (Signed-In Refresh): /dashboard/products and /dashboard/services
- * on the List template. Drawn only while FEATURE_SIGNED_IN_REFRESH is on.
+ * on the List template.
  *
  * DataTable from 768px, its phone cards below it, every column kept. The
  * stored status is a StatusPill in Title Case, never the raw value (rule 35);

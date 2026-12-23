@@ -3,7 +3,6 @@ import { createClient } from '@/lib/supabase/server'
 import { requireOwner } from '@/lib/dashboard/guard'
 import { MediaGrid } from '@/components/dashboard/MediaGrid'
 import { photoLimit } from '@/lib/stripe/features'
-import { isFeatureEnabled } from '@/lib/env'
 import { mediaTier } from '@/lib/listings/mediaTier'
 import { ToolPage } from '@/components/signed-in/owner/ToolPage'
 
@@ -57,27 +56,15 @@ export default async function MediaPage({ params }: Props) {
       forEvent={listing.entity_type === 'event'}
     />
   )
-  // Ticket 423: the ToolPage frame while the refresh is on; today's markup otherwise.
-  if (isFeatureEnabled('signedInRefresh'))
-    return (
-      <ToolPage
-        page={listing}
-        tool="media"
-        title="Media"
-        sub="Photos for this page. The one marked Banner leads."
-      >
-        {grid}
-      </ToolPage>
-    )
-
+  // Ticket 423: the ToolPage frame.
   return (
-    <div className="max-w-3xl space-y-6">
-      <div>
-        <h1 className="font-headline text-2xl text-brand-black">Media</h1>
-        <p className="font-body text-sm text-charcoal-soft mt-0.5">{listing.name}</p>
-      </div>
-
+    <ToolPage
+      page={listing}
+      tool="media"
+      title="Media"
+      sub="Photos for this page. The one marked Banner leads."
+    >
       {grid}
-    </div>
+    </ToolPage>
   )
 }

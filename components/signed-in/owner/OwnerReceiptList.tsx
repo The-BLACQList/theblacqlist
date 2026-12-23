@@ -29,12 +29,9 @@ function dollars(cents: number) {
 
 /**
  * Ticket 425 (Signed-In Refresh): the owner's receipts on the List template.
- * Drawn only while FEATURE_SIGNED_IN_REFRESH is on; ReceiptReviewList stays
- * the page off.
  *
- * Same answers and form fields as ReceiptReviewRow, in the new look: no gold
- * (rule 7), every button 44px and named for its receipt (rule 19), and the
- * receipt photo's alt says whose receipt it is (T20). The line that says what
+ * No gold (rule 7), every button 44px and named for its receipt (rule 19),
+ * and the receipt photo's alt says whose receipt it is (T20). The line that says what
  * just happened lives in the list, so it outlives the refresh that removes
  * the row (ticket 288).
  */

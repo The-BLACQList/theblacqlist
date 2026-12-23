@@ -1,5 +1,4 @@
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { requireOwner } from '@/lib/dashboard/guard'
 import { isFeatureEnabled } from '@/lib/env'
@@ -36,8 +35,7 @@ export default async function PostsPage({ params }: Props) {
     .is('deleted_at', null)
     .maybeSingle()
   if (!listing) notFound()
-  // Ticket 423: the ToolPage frame while the refresh is on; today's markup otherwise.
-  const fresh = isFeatureEnabled('signedInRefresh')
+  // Ticket 423: the ToolPage frame.
   const tool = {
     page: listing,
     tool: 'posts',
@@ -45,26 +43,13 @@ export default async function PostsPage({ params }: Props) {
     sub: 'Short posts at the top of your page and on your city page.',
   }
   if (listing.entity_type === 'job' || listing.entity_type === 'event') {
-    if (fresh)
-      return (
-        <ToolPage {...tool}>
-          <ToolNote>
-            Happening now posts are for business pages. A {listing.entity_type} already shows its
-            own dates.
-          </ToolNote>
-        </ToolPage>
-      )
     return (
-      <div className="max-w-2xl space-y-4">
-        <div>
-          <h1 className="font-headline text-2xl text-brand-black">Happening Now</h1>
-          <p className="font-body text-sm text-charcoal-soft mt-0.5">{listing.name}</p>
-        </div>
-        <p className="rounded-xl border border-charcoal/10 bg-white px-5 py-4 font-body text-sm text-charcoal">
-          Happening now posts are for business pages. A {listing.entity_type} already shows its own
-          dates.
-        </p>
-      </div>
+      <ToolPage {...tool}>
+        <ToolNote>
+          Happening now posts are for business pages. A {listing.entity_type} already shows its
+          own dates.
+        </ToolNote>
+      </ToolPage>
     )
   }
 
@@ -102,31 +87,9 @@ export default async function PostsPage({ params }: Props) {
       creativeArea={creativeArea}
     />
   )
-  if (fresh)
-    return (
-      <ToolPage {...tool} hidden="Posts">
-        {manager}
-      </ToolPage>
-    )
-
   return (
-    <div className="max-w-2xl space-y-6">
-      <div>
-        <h1 className="font-headline text-2xl text-brand-black">Happening Now</h1>
-        <p className="font-body text-sm text-charcoal-soft mt-0.5">{listing.name}</p>
-        {listing.status !== 'published' && (
-          <p className="mt-2 rounded-lg bg-pale-lavender px-3 py-2 font-body text-xs text-charcoal">
-            Your page isn&rsquo;t published yet, so posts won&rsquo;t show until it is.{' '}
-            <Link
-              href={`/dashboard/pages/${listing.id}/edit`}
-              className="font-semibold underline underline-offset-2"
-            >
-              Finish your page
-            </Link>
-          </p>
-        )}
-      </div>
+    <ToolPage {...tool} hidden="Posts">
       {manager}
-    </div>
+    </ToolPage>
   )
 }

@@ -201,7 +201,6 @@ const BASE: ViewProps = {
     cityName: 'Atlanta',
   },
   periodToggle: createElement(PeriodToggle, {
-    fresh: true,
     period: '30d',
     options: [
       { key: '7d', label: '7 days' },
@@ -366,13 +365,9 @@ describe('InsightsView', () => {
 describe('the page', () => {
   const src = read(PAGE_SRC)
 
-  it('branches on the refresh flag and keeps today’s view when it is off', () => {
-    expect(src).toContain("isFeatureEnabled('signedInRefresh')")
+  it('draws the view, or the locked view', () => {
     expect(src).toContain('<InsightsView')
     expect(src).toContain('<InsightsLocked')
-    // Today's view still reads the period's own days only.
-    expect(src).toContain('dailyAll.filter((r) => r.snapshot_date >= sinceDateStr)')
-    expect(src).toContain('label="Total Views"')
   })
 
   it('reads the busiest day from the 30 finished days, padded', () => {

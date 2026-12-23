@@ -15,7 +15,6 @@ export function ReviewCard({
   meta,
   actions,
   children,
-  newLook = true,
   plain = {},
 }: {
   /** What is being reviewed, already marked up by the page. */
@@ -27,8 +26,6 @@ export function ReviewCard({
   actions?: ReactNode
   /** The evidence. */
   children?: ReactNode
-  /** False draws today's order (admin passes the flag). */
-  newLook?: boolean
   plain?: { card?: string; row?: string; lead?: string; pills?: string }
 }) {
   const card = `${plain.card ?? 'flex flex-col gap-4 rounded-xl border border-charcoal/10 bg-white px-5 py-4 sm:flex-row sm:items-start sm:justify-between'} look-new:flex look-new:flex-col look-new:items-stretch look-new:gap-4 look-new:space-y-0 look-new:rounded-2xl look-new:border look-new:border-[#E7E6EB] look-new:bg-white look-new:p-5`
@@ -44,22 +41,10 @@ export function ReviewCard({
       {meta}
     </>
   )
-
-  if (plain.row && !newLook) {
-    return (
-      <li data-kit="review-card" className={card}>
-        <div className={plain.row}>
-          <div className={leadClass}>{lead}</div>
-          {actions}
-        </div>
-        {children}
-      </li>
-    )
-  }
   return (
     <li
       data-kit="review-card"
-      data-queue-row={newLook ? '' : undefined}
+      data-queue-row=""
       className={`${card} look-new:focus-visible:outline-2 look-new:focus-visible:outline-offset-2 look-new:focus-visible:outline-ground`}
     >
       <div className={leadClass}>

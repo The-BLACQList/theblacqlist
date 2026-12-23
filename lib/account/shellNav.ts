@@ -240,7 +240,7 @@ export function buildShellGroups(input: ShellNavInput): RailGroup[] {
 }
 
 /**
- * The phone bar's title in the new look (ticket 418, S12): the current page's
+ * The phone bar's title (ticket 418, S12): the current page's
  * menu name. Overview and Home say where you are instead ("My Account",
  * "My Business"), and so does any page the menu does not list.
  */

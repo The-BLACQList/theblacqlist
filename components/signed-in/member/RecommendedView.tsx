@@ -8,8 +8,7 @@ import { BTN_PRIMARY, PAGE } from './look'
 import { ThinNote } from './ThinNote'
 
 /**
- * Ticket 419: Recommended for You on the List template. Shown only while
- * FEATURE_SIGNED_IN_REFRESH is on; the page keeps today's markup otherwise.
+ * Ticket 419: Recommended for You on the List template.
  *
  * Two empties, as today: nothing to go on yet (no saves, no interests), or
  * nothing new right now. Each is one card with one Primary (rule 39).

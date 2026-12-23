@@ -120,7 +120,6 @@ export default async function AdminVerificationPage({ searchParams }: PageProps)
         {!items || items.length === 0 ? (
           <AdminEmpty
             title={`No ${statusLabel} Requests`}
-            plain={`No ${status} verification requests.`}
           />
         ) : (
           <AdminTable

@@ -49,7 +49,7 @@ export interface NavRailProps {
   /** Pinned to the bottom of the panel. */
   footer?: ReactNode
   /**
-   * The new look's one phone bar (ticket 418, S12). Below lg it replaces the
+   * The one phone bar (ticket 418, S12). Below lg it replaces the
    * site header and the second black bar with one 56px bar: the mark, the
    * page name, Search and Menu. `siteGroup` adds the site's links, closed, to
    * the end of the drawer, since the site header is hidden here.
