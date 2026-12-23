@@ -80,7 +80,7 @@
 | Physical | When the seller marks it shipped with a valid tracking number |
 | Physical, new seller (first 90 days or first 10 shipped orders) | 7 days after it is marked shipped |
 | Digital | 3 days after purchase |
-| Open buyer case or chargeback | Frozen until resolved |
+| Open buyer case or chargeback | That order's amount plus the dispute fee is held until resolved; 2 or more open, or signs of fraud, freeze all pending transfers |
 
 Payouts then go from the seller's Stripe balance to their bank once a week on Mondays (founder, 2026-11-15), set per account by ticket 224.
 
