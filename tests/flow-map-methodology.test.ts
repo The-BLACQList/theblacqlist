@@ -158,6 +158,14 @@ describe('the false opt-out claim is gone from the flow map', () => {
   // do not duplicate it here.
 })
 
+describe('the total is named for what it adds up (ticket 484)', () => {
+  it('says businesses on The BLACQList, since Ally businesses count too', () => {
+    const copy = renderedCopy(METHODOLOGY)
+    expect(copy).toContain('Total spent with businesses on The BLACQList:')
+    expect(copy).not.toContain('Total spent with Black-owned businesses')
+  })
+})
+
 describe('section 8 — the limitations a tidy-up would quietly delete', () => {
   it('exists at all', () => {
     const copy = renderedCopy(METHODOLOGY)

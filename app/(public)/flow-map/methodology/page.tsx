@@ -183,7 +183,7 @@ export default function FlowMapMethodologyPage() {
             </h2>
             <ul className="list-disc list-outside space-y-2 pl-5">
               <li>
-                <span className="font-semibold">Total spent with Black-owned businesses:</span>{' '}
+                <span className="font-semibold">Total spent with businesses on The BLACQList:</span>{' '}
                 every approved receipt from a business on The BLACQList added together, excluding
                 receipts whose submitter asked to be left out of community figures. The Collective
                 calls it Spent.
