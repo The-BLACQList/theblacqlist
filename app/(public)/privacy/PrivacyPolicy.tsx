@@ -8,6 +8,7 @@ import {
   type PolicyVersion,
 } from '@/lib/legal/policyUpdate'
 import { AGGREGATE_MIN_TRANSACTIONS } from '@/lib/spend/aggregate-privacy'
+import { TICKER_ROWS } from '@/lib/spend/collective-demo'
 
 interface PrivacyPolicyProps {
   /** `current` is the June 30 text. `next` adds the October 2026 update (ticket 139). */
@@ -560,7 +561,8 @@ export function PrivacyPolicy({
               <>
                 {/* Ticket 475, live on posting. This said public totals "cannot be traced back
                     to any individual". The counting rules are lib/spend/aggregate-privacy.ts and
-                    must match /flow-map/methodology, section 5. */}
+                    must match /flow-map/methodology, section 5. The number of newest receipts is
+                    TICKER_ROWS, the length of the Latest list. */}
                 <p>
                   Your receipt, its amount and your name are not shown publicly. They are visible to
                   you, to The BLACQList&apos;s admins, and, for the purpose of verifying
@@ -574,8 +576,9 @@ export function PrivacyPolicy({
                   total only once {AGGREGATE_MIN_TRANSACTIONS} or more separate purchases are behind
                   it, and community totals wait for {AGGREGATE_MIN_TRANSACTIONS} or more receipts
                   too. The Collective also shows which businesses have at least one counted receipt,
-                  and it names the businesses behind the three newest counted receipts and the day
-                  each was counted. We never show the amount on a single receipt or who added it.
+                  and it names the businesses behind the newest counted receipts, up to{' '}
+                  {TICKER_ROWS} at a time, and the day each was counted. We never show the amount on
+                  a single receipt or who added it.
                 </p>
                 <p>
                   <strong>What totals can still reveal:</strong> someone who watches a total change,

@@ -18,6 +18,7 @@ import TermsPage from '@/app/(public)/terms/page'
 import UpcomingTermsPage from '@/app/(public)/terms/upcoming/page'
 import { IMPORT_UPDATE, PRIVACY_PROVIDERS_UPDATE } from '@/lib/legal/policyUpdate'
 import { AGGREGATE_MIN_TRANSACTIONS } from '@/lib/spend/aggregate-privacy'
+import { TICKER_ROWS } from '@/lib/spend/collective-demo'
 
 const start = new Date(IMPORT_UPDATE.effectiveAt).getTime()
 const text = (el: ReactElement) =>
@@ -30,6 +31,7 @@ const corrected = (privacy: string) => {
   expect(privacy).not.toContain('cannot be traced back to any individual')
   expect(privacy).toContain("If you're signed in, we link these to your account")
   expect(privacy).toContain(`only once ${AGGREGATE_MIN_TRANSACTIONS} or more separate purchases are behind it`)
+  expect(privacy).toContain(`the newest counted receipts, up to ${TICKER_ROWS} at a time`)
   expect(privacy).toContain('could sometimes work out the amount of a single receipt')
 }
 
