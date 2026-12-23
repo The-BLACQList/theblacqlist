@@ -471,6 +471,93 @@
   outline: 3px solid var(--color-amber);
   outline-offset: 2px;
 }
+/* A landmark's story (ticket 461), in the popup and in the phone's sheet. */
+.blacq-popup.blacq-landmark {
+  width: 300px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.blacq-landmark {
+  font-family: var(--font-body);
+}
+.blacq-landmark-name {
+  margin-right: 40px;
+}
+.blacq-landmark-name:focus {
+  outline: none;
+}
+.blacq-landmark .blacq-popup-meta {
+  margin-bottom: 8px;
+}
+.blacq-landmark-story {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-ink);
+}
+.blacq-landmark-heading {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+.blacq-landmark-nearby {
+  margin: 4px 0 14px;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--color-hairline);
+}
+.blacq-landmark-nearby li {
+  border-bottom: 1px solid var(--color-hairline);
+}
+.blacq-landmark-nearby button {
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  text-align: left;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+.blacq-landmark-nearby button > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: var(--color-hairline);
+  text-underline-offset: 3px;
+}
+.blacq-landmark-nearby button:hover > span:first-child {
+  text-decoration-color: currentColor;
+}
+.blacq-landmark-nearby button > span:last-child {
+  flex: none;
+  font-size: 13px;
+  color: var(--color-charcoal);
+}
+.blacq-landmark-source {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.blacq-landmark-nearby button:focus-visible,
+.blacq-landmark-source:focus-visible {
+  outline: 3px solid var(--color-amber);
+  outline-offset: -1px;
+}
 
 /* ─── Tester Tour: spotlight ring (components/tour) ─────────────────────────
    The ring the rail draws around a step's target when a tester clicks "Show me".
@@ -1531,6 +1618,11 @@ html:has([data-one-bar]) {
   body:has([data-map-sheet]):has([data-assistant='on']) .stack-over-assistant {
     bottom: calc(var(--map-sheet-h, 22rem) + 4.5rem);
   }
+}
+/* A landmark's story lies over that sheet on a phone (ticket 461) and is taller,
+   so everything that rides on the sheet rides on the story while it is open. */
+html:has([data-landmark-sheet]) {
+  --map-sheet-h: var(--landmark-sheet-h) !important;
 }
 /* /map keeps its sheet up to `lg`, so a sideways phone needs the lift too. With
    the list open on a short window there is no map left to ride on: Ask Cue and
