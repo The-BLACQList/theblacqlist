@@ -13,7 +13,7 @@ The gold diamonds named places people know, but tapping one did nothing.
 ## What Was Done
 
 - Each of our 26 landmarks opens a card: its kind, name and city, a two- or three-sentence story, Black-Owned Nearby, Directions, and a Source link. It opens where a business card does: beside the mark on a computer, in the bottom sheet on a phone.
-- Black-Owned Nearby lists up to three of the businesses the map is showing, closest first, within a mile. With none, the section is left out. Tapping one opens its card.
+- Black-Owned Nearby lists up to three of the businesses the map is showing, closest first, within a mile. With none, the section is left out. Tapping one opens its card. It never shows at Roberts Temple or the MLK Jr. park, which are places of mourning (founder, 2026-12-22).
 - The diamond and the name both open it. A business wins wherever the two overlap (`pickAt` in `components/map/mapLayers.ts`).
 - Landmarks are drawn on a canvas, which can't take keyboard focus, so `MapLandmarks` lays a button over each one in view, as `MapGroups` does for groups.
 - The stories and sources are in `lib/map/landmarkStories.ts`, typed so a landmark without one fails the build. [landmark-stories-2026-12.md](../design/landmark-stories-2026-12.md) is the same words for review, with where each fact came from.

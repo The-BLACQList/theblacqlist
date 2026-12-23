@@ -1,7 +1,7 @@
 # Landmark stories
 
-**For:** the founder, to read before ticket 461 goes live, and whoever edits a story next.
-**Status:** Waiting for the founder's read. Your picks, 2026-12-22: Story Card, for our 26 landmarks only.
+**For:** whoever edits a story next.
+**Status:** Approved by the founder, 2026-12-22, all 26 as written. Picks: Story Card, for our 26 landmarks only.
 **Last updated:** 2026-12-22
 **Code:** `lib/map/landmarkStories.ts`. Change this doc and that file together; a test checks they match.
 
@@ -237,8 +237,11 @@ Six Source links go to Wikipedia because it holds most of the story: Emancipatio
 - Photos, because we don't hold the rights.
 - Tremé as the "oldest Black neighborhood" and Congo Square as the "birthplace of jazz."
 
-## Calls for You
+## What the Founder Decided
 
-1. **Roberts Temple.** It says plainly that Emmett Till was lynched, and names his mother, Mamie Till-Mobley. Is this how you want it said?
-2. **Black-Owned Nearby at places of mourning.** Businesses also show under Roberts Temple and the King tomb. We can leave them off there.
-3. **Roberts Temple's source.** The link is Wikipedia because the National Park Service page stopped loading for us on 2026-12-22.
+Founder, 2026-12-22:
+
+1. **Roberts Temple.** The story stays as written.
+2. **Black-Owned Nearby at places of mourning.** It never shows at Roberts Temple or the MLK Jr. park, where the Kings are buried (`NO_NEARBY` in `lib/map/landmarkCard.ts`).
+
+**Still to do:** Roberts Temple's Source link is Wikipedia because the National Park Service page stopped loading for us on 2026-12-22. Switch it once that page loads again.

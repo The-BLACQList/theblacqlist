@@ -104,6 +104,13 @@ describe('Black-Owned Nearby', () => {
     expect(ids([listing('ally', 0.1, { ownershipLabel: 'ally' }), listing('b', 0.2)])).toEqual(['b'])
   })
 
+  it('is never shown at a place of mourning, however close a business is', () => {
+    const none = LANDMARKS.filter(
+      (l) => nearbyListings([listing('b', 0, { lat: l.lat, lng: l.lng })], l).length === 0
+    ).map((l) => l.id)
+    expect(none.sort()).toEqual(['mlk-nhp', 'roberts-temple'])
+  })
+
   it('never says 0.0 mi', () => {
     expect(nearbyDistance(0)).toBe('Under 0.1 mi')
     expect(nearbyDistance(0.049)).toBe('Under 0.1 mi')

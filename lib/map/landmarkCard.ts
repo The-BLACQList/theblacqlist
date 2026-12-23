@@ -1,13 +1,15 @@
 import type { Map as MlMap } from 'maplibre-gl'
 
 import { distanceMiles, formatMiles } from '@/lib/map/distance'
-import { LANDMARKS, type LandmarkId } from '@/lib/map/landmarks'
+import { LANDMARKS, type Landmark, type LandmarkId } from '@/lib/map/landmarks'
 import { inReadingOrder } from '@/lib/map/mapGroups'
 import type { MapListing } from '@/lib/map/types'
 
 /** Black-Owned Nearby (ticket 461): the closest few, within a walk or a short drive. */
 export const NEARBY_COUNT = 3
 export const NEARBY_MILES = 1
+/** Places of mourning, where we never list businesses: the Kings' tomb, and Emmett Till's funeral (founder, 2026-12-22). */
+export const NO_NEARBY: ReadonlySet<LandmarkId> = new Set<LandmarkId>(['mlk-nhp', 'roberts-temple'])
 
 export interface NearbyListing {
   listing: MapListing
@@ -16,9 +18,11 @@ export interface NearbyListing {
 
 /**
  * The businesses on the map closest to a landmark, nearest first. Ally pages
- * are left out: the heading says Black-owned, and they are not.
+ * are left out: the heading says Black-owned, and they are not. A place of
+ * mourning gets none.
  */
-export function nearbyListings(listings: readonly MapListing[], at: { lat: number; lng: number }): NearbyListing[] {
+export function nearbyListings(listings: readonly MapListing[], at: Pick<Landmark, 'id' | 'lat' | 'lng'>): NearbyListing[] {
+  if (NO_NEARBY.has(at.id)) return []
   return listings
     .filter((listing) => listing.ownershipLabel !== 'ally')
     .map((listing) => ({ listing, miles: distanceMiles(at, listing) }))
