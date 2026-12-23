@@ -1,6 +1,7 @@
 # 472: The full layout names Ally only
 
 **Founder, 23 Dec 2026:** "fix it" (remove the automatic Black-Owned badge from the full page layout and show the Ally label there).
+**Merged:** #717 `58c1d418`, 23 Dec 2026, founder "merge it". Live 12:34 PM ET.
 
 ## What was wrong
 
