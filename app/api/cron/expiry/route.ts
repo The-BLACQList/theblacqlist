@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { refuseUnauthorizedCron } from '@/lib/cron/auth'
 import { isFeatureEnabled } from '@/lib/env'
+import { purgeOldReceiptPhotos } from '@/lib/services/expiry/receiptPhotos'
 import {
   closeExpiredJobs,
   expireStaleSuggestions,
@@ -15,7 +16,7 @@ import { sendFreeMonthReminders } from '@/lib/tour/upgradeReminder'
 
 /**
  * =============================================================================
- * Daily expiry cron — the scheduled half of six time-based rules
+ * Daily expiry cron — the scheduled half of seven time-based rules
  * =============================================================================
  *
  * The rules themselves live in `lib/services/expiry/sweeps.ts` and, for the
@@ -101,6 +102,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     failures.push('pastHoursOverrides')
     results.pastHoursOverrides = { error: err instanceof Error ? err.message : 'unknown error' }
     console.error('[cron/expiry] past special hours purge failed:', err)
+  }
+
+  // Receipt photos, 12 months after the receipt was reviewed (ticket 483).
+  try {
+    results.receiptPhotos = await purgeOldReceiptPhotos(supabase, now)
+  } catch (err) {
+    failures.push('receiptPhotos')
+    results.receiptPhotos = { error: err instanceof Error ? err.message : 'unknown error' }
+    console.error('[cron/expiry] old receipt photo purge failed:', err)
   }
 
   // Not flag-gated: the free month outlives the tour (founder, 2026-10-10).
