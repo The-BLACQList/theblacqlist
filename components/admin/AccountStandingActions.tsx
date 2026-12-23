@@ -56,7 +56,7 @@ function SubmitButton({
     <button
       type="submit"
       disabled={pending || disabled}
-      className={look}
+      className={cn('font-subhead transition-colors', look)}
     >
       {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
       {label}
