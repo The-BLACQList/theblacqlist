@@ -14,7 +14,7 @@ import {
 } from '@/lib/account/refresh/owner'
 import { pagePeriodCounts } from '@/lib/analytics/pageCounts'
 import { needsYouItems, type NeedsYouItem } from '@/lib/dashboard/home'
-import { countReviewsToAnswer } from '@/lib/dashboard/homeData'
+import { countReviewsForOwner } from '@/lib/dashboard/homeData'
 import { countReceiptsToVerify } from '@/lib/dashboard/receiptsToVerify'
 import { isFeatureEnabled } from '@/lib/env'
 import { resolveCoverImage } from '@/lib/listings/coverImage'
@@ -145,10 +145,11 @@ export const loadOwnerHome = cache(
     const limit = activePostLimit(row.tier)
     const canPost = isFeatureEnabled('happeningNow') && (limit === null || limit > 0)
     const nowIso = now.toISOString()
+    const canReply = canAccess(row.tier, 'review_response')
 
     const [finish, reviewsToAnswer, messagesUnread, receiptsToVerify, activePost, week] = await Promise.all([
       loadFinishData(supabase, row.id, userId).catch(() => null),
-      row.status === 'published' ? countReviewsToAnswer(supabase, row.id).catch(zero) : 0,
+      row.status === 'published' ? countReviewsForOwner(supabase, row.id, canReply, now).catch(zero) : 0,
       isFeatureEnabled('messaging') ? getUnreadMessageCount(supabase).catch(zero) : undefined,
       isFeatureEnabled('ownerReceiptReview') ? countReceiptsToVerify(userId, [row.id]).catch(zero) : undefined,
       canPost ? hasActivePost(supabase, row.id, nowIso) : true,
@@ -165,7 +166,7 @@ export const loadOwnerHome = cache(
       reviewsToAnswer,
       publicUrl,
       status: row.status,
-      canReply: canAccess(row.tier, 'review_response'),
+      canReply,
     })
     return {
       page: {

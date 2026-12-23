@@ -50,7 +50,13 @@ describe('needsYouItems', () => {
   it('tells a Free owner that replying comes with Starter (ticket 371)', () => {
     const [item] = needsYouItems({ ...base, reviewsToAnswer: 2, canReply: false })
     expect(item!.label).toBe('Read New Reviews')
-    expect(item!.detail).toBe('2 reviews have no reply yet. Replying comes with Starter.')
+    expect(item!.detail).toBe('2 reviews this week. Replying comes with Starter.')
+    const [one] = needsYouItems({ ...base, reviewsToAnswer: 1, canReply: false })
+    expect(one!.detail).toBe('1 review this week. Replying comes with Starter.')
+  })
+
+  it('shows a Free owner nothing about reviews in a week with none (ticket 487)', () => {
+    expect(needsYouItems({ ...base, reviewsToAnswer: 0, canReply: false })).toEqual([])
   })
 
   it('skips review replies when the page has no public address', () => {

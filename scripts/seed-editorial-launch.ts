@@ -730,7 +730,7 @@ Day four. Ask five customers who already like you to leave an honest review.
 
 Day five. Start verification from your dashboard if you have your documents handy. If you do not, this is the week to go find them.
 
-Then get back to running your business. Come back when a review lands, and answer it like yourself.`,
+Then get back to running your business. Come back when a review lands, and read it.`,
       },
     ],
   },
