@@ -761,6 +761,40 @@ describe('Build My Day', () => {
     expectFits(timed, s)
   })
 
+  describe('with no start point and places in two cities (ticket 470)', () => {
+    const two = (over: Partial<PlannerPlace> = {}) => {
+      n = 0
+      const west = { lat: 34, lng: -118.33 }
+      return [
+        place({ kind: 'coffee', name: 'Far Coffee', source: 'pick', ...over }),
+        place({ kind: 'coffee', name: 'West Coffee', ...west }),
+        place({ kind: 'shop', name: 'West Shop', ...west }),
+        place({ kind: 'meal', name: 'West Table', ...west }),
+        place({ kind: 'culture', name: 'West Gallery', ...west }),
+      ]
+    }
+    const names = (timed: readonly TimedStop[]) => timed.map((t) => t.place.name)
+
+    it('takes the city that fills the day, not a pick on its own in another', () => {
+      const { timed, s } = build(two())
+      expect(timed).toHaveLength(4)
+      expect(names(timed)).not.toContain('Far Coffee')
+      expectFits(timed, s)
+    })
+
+    it('never drops a save, or a place they asked for, to do it', () => {
+      expect(names(build(two({ source: 'saved' })).timed)).toEqual(['Far Coffee'])
+      const pool = two()
+      expect(names(build(pool, { prefer: [pool[0]!.id] }).timed)).toEqual(['Far Coffee'])
+    })
+
+    it('stays near a known start point', () => {
+      const pool = two()
+      const built = buildDay(pool, { ...sched(), origin: { lat: LAT, lng: LNG } })
+      expect(built.stops.map((x) => x.id)).toEqual([pool[0]!.id])
+    })
+  })
+
   it('starts with the places Tell Us Your Day picked', () => {
     const ids = build(town(), { prefer: ['p4', 'p9'] }).timed.map((t) => t.place.id)
     expect(ids).toContain('p4')

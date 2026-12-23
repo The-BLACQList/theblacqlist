@@ -885,6 +885,15 @@ export interface BuildResult {
   empty: boolean
 }
 
+type BuildOptions = Schedule & {
+  /** Where the day starts from (home), for the first stop's distance. */
+  origin?: LatLng | null
+  /** Places to use first (Tell Us Your Day). */
+  prefer?: readonly string[]
+  /** Just One Stop: one place in the window. */
+  oneStop?: boolean
+}
+
 /**
  * Build My Day: a timed day inside the window, around Busy, from the pool.
  * Events the member saved (or `prefer` names) that day are held at their
@@ -892,17 +901,39 @@ export interface BuildResult {
  * Every stop starts at or after From and ends by Until, clear of Busy and its
  * 15 minutes either side. Never one place twice.
  */
-export function buildDay(
-  pool: readonly PlannerPlace[],
-  opts: Schedule & {
-    /** Where the day starts from (home), for the first stop's distance. */
-    origin?: LatLng | null
-    /** Places to use first (Tell Us Your Day). */
-    prefer?: readonly string[]
-    /** Just One Stop: one place in the window. */
-    oneStop?: boolean
+export function buildDay(pool: readonly PlannerPlace[], opts: BuildOptions): BuildResult {
+  const built = buildFrom(pool, opts)
+  if (opts.origin || opts.oneStop || built.stops.length > 1) return built
+  // With no start point the pool can hold several cities, and the first stop
+  // can be the only place in its own (ticket 470). Take the area with the
+  // fullest day instead, unless that drops a save or a place they asked for.
+  const theirs = new Set([...pool.filter((p) => p.source === 'saved').map((p) => p.id), ...(opts.prefer ?? [])])
+  const kept = (b: BuildResult) => b.stops.filter((s) => theirs.has(s.id)).length
+  let best = built
+  for (const area of areasOf(pool, MAX_LEG_MILES[opts.mode])) {
+    const b = buildFrom(area, opts)
+    if (b.stops.length > best.stops.length && kept(b) >= kept(built)) best = b
   }
-): BuildResult {
+  return best
+}
+
+/** The pool by area: the places within `miles` of the first one on the map, then of the first one that leaves out, and so on. */
+function areasOf(pool: readonly PlannerPlace[], miles: number): PlannerPlace[][] {
+  const seeds: LatLng[] = []
+  for (const p of pool) {
+    const at = pointOf(p)
+    if (at && !seeds.some((seed) => distanceMiles(seed, at) <= miles)) seeds.push(at)
+  }
+  return seeds.map((seed) =>
+    pool.filter((p) => {
+      const at = pointOf(p)
+      return !!at && distanceMiles(seed, at) <= miles
+    })
+  )
+}
+
+/** One pass over the pool, from the first stop that fits. */
+function buildFrom(pool: readonly PlannerPlace[], opts: BuildOptions): BuildResult {
   const total = opts.oneStop ? 1 : BUILD_STOPS
   const prefer = new Set(opts.prefer ?? [])
   const used = new Set<string>()
