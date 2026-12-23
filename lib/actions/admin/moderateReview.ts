@@ -35,16 +35,18 @@ export async function moderateReviewAction(
 
   const { data: review } = await serviceClient
     .from('reviews')
-    .select('id, status, listing_id, listings(slug, entity_type, cities(slug))')
+    .select('id, status, published_at, listing_id, listings(slug, entity_type, cities(slug))')
     .eq('id', reviewId)
     .maybeSingle()
 
   if (!review) return { error: 'Review not found.' }
 
   const now = new Date().toISOString()
+  // Ticket 479: approving again never moves the date a review first went live.
+  const publishedAt = (review as { published_at?: string | null }).published_at ?? now
   const updateData =
     decision === 'published'
-      ? { status: 'published', published_at: now, reviewed_at: now, reviewed_by: admin.user.id }
+      ? { status: 'published', published_at: publishedAt, reviewed_at: now, reviewed_by: admin.user.id }
       : {
           status: 'rejected',
           rejection_reason: rejectionReason,

@@ -270,6 +270,8 @@ export interface ReviewItem {
   rating: number
   title: string | null
   body: string | null
+  /** Ticket 479: when the member wrote it. The page shows this date. */
+  created_at: string | null
   published_at: string | null
   is_verified_purchase: boolean
   reviewer_display_name?: string | null

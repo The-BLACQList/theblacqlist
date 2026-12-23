@@ -469,11 +469,12 @@ async function loadEntityPage(slug: string): Promise<EntityPageData | null> {
       supabase
         .from('reviews')
         .select(
-          'id, rating, title, body, published_at, is_verified_purchase, reviewer_user_id, owner_response, owner_responded_at'
+          'id, rating, title, body, created_at, published_at, is_verified_purchase, reviewer_user_id, owner_response, owner_responded_at'
         )
         .eq('listing_id', raw.id)
         .eq('status', 'published')
-        .order('published_at', { ascending: false })
+        // Ticket 479: newest written first, to match the dates shown.
+        .order('created_at', { ascending: false })
         .limit(10)
     ),
     soft('related_local', relatedLocalQuery),
@@ -770,6 +771,7 @@ async function loadEntityPage(slug: string): Promise<EntityPageData | null> {
     rating: r.rating,
     title: r.title ?? null,
     body: r.body ?? null,
+    created_at: r.created_at ?? null,
     published_at: r.published_at ?? null,
     is_verified_purchase: r.is_verified_purchase,
     reviewer_display_name: r.reviewer_user_id
