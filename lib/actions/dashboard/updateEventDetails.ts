@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getOwnerSession } from '@/lib/dashboard/guard'
+import { eventCityFor } from '@/lib/events/eventCity'
 import { submittedZone, wallTimeToIso } from '@/lib/events/eventZone'
 import { mapEventVenue } from '@/lib/listings/eventGeocode'
 import { buildEntityUrl } from '@/lib/listings/url'
@@ -48,7 +49,7 @@ export async function updateEventDetailsAction(
   const supabase = await createClient()
   const { data: listing } = await supabase
     .from('listings')
-    .select('id, slug, status, entity_type, cities(slug)')
+    .select('id, slug, status, entity_type, city_id, cities(slug)')
     .eq('id', listingId)
     .eq('owner_user_id', owner.user.id)
     .is('deleted_at', null)
@@ -72,6 +73,12 @@ export async function updateEventDetailsAction(
   }
 
   const sb = supabase as unknown as SupabaseClient
+  const { data: before } = await sb
+    .from('listing_details_event')
+    .select('is_online, city_text, state')
+    .eq('listing_id', listingId)
+    .maybeSingle()
+
   const { error } = await sb
     .from('listing_details_event')
     .update({
@@ -91,17 +98,36 @@ export async function updateEventDetailsAction(
   if (error) return { error: 'Failed to save event details. Please try again.' }
 
   // Ticket 414: the venue's map point, for Plan Your Day. Best effort.
-  await mapEventVenue(sb, listingId, { isOnline, venueAddress, cityText, state: stateText })
+  const venue = { isOnline, venueAddress, cityText, state: stateText }
+  const point = await mapEventVenue(sb, listingId, venue)
+
+  // Ticket 457: the city Plan Your Day and This Week find it by. An event that
+  // has one keeps it until its city changes, so a city our team set stays.
+  // Undefined means leave it alone.
+  const sameCity =
+    !before ||
+    (before.is_online === isOnline && before.city_text === cityText && before.state === stateText)
+  const city = listing.city_id && sameCity ? undefined : await eventCityFor(sb, venue, point ?? null)
 
   // Keep the parent listing's location_type consistent with the online toggle.
-  await supabase
+  const { error: placeError } = await supabase
     .from('listings')
-    .update({ location_type: isOnline ? 'virtual' : 'physical' })
+    .update({
+      location_type: isOnline ? 'virtual' : 'physical',
+      ...(city !== undefined ? { city_id: city?.id ?? null } : {}),
+    })
     .eq('id', listingId)
+  if (placeError) {
+    console.error(JSON.stringify({ level: 'error', op: 'event_place', listingId, code: placeError.code }))
+  }
 
-  if (listing.status === 'published') {
-    const citySlug = (listing.cities as { slug: string } | null)?.slug
-    if (citySlug && listing.slug) revalidatePath(buildEntityUrl(listing.entity_type, citySlug, listing.slug))
+  // The city is part of the page's address, so a move refreshes both.
+  if (listing.status === 'published' && listing.slug) {
+    const oldSlug = (listing.cities as { slug: string } | null)?.slug
+    const newSlug = city === undefined || placeError ? oldSlug : city?.slug
+    for (const path of new Set([oldSlug, newSlug].map((s) => buildEntityUrl(listing.entity_type, s, listing.slug!)))) {
+      revalidatePath(path)
+    }
   }
   revalidatePath(`/dashboard/pages/${listingId}/edit`)
 

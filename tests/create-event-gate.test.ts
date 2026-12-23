@@ -10,6 +10,15 @@ const CATEGORY_ID = '11111111-1111-4111-8111-111111111111'
 const GROUP_ID = '77777777-7777-4777-8777-777777777777'
 const HOST_ID = '33333333-3333-4333-8333-333333333333'
 
+const CHICAGO = {
+  id: 'chi',
+  name: 'Chicago',
+  slug: 'chicago-il',
+  latitude: 41.878,
+  longitude: -87.63,
+  states: { code: 'IL' },
+}
+
 const h = vi.hoisted(() => ({
   state: {
     paidPostings: true,
@@ -20,6 +29,7 @@ const h = vi.hoisted(() => ({
     owned: {} as Record<string, { id: string; entity_type: string }>,
     listingFilters: [] as unknown[][],
     inserts: {} as Record<string, Array<Record<string, unknown>>>,
+    listingUpdates: [] as Array<Record<string, unknown>>,
   },
 }))
 
@@ -42,6 +52,10 @@ function builder(table: string) {
     ;(h.state.inserts[table] ??= []).push(row)
     return chain
   }
+  chain.update = (row: Record<string, unknown>) => {
+    if (table === 'listings') h.state.listingUpdates.push(row)
+    return chain
+  }
   chain.maybeSingle = async () => {
     if (table === 'categories') {
       // A subcategory (ticket 314); the parent lookup reads the same row.
@@ -56,7 +70,8 @@ function builder(table: string) {
     return { data: null, error: null }
   }
   chain.single = async () => ({ data: { id: 'event-1' }, error: null })
-  chain.then = (resolve: (v: unknown) => unknown) => resolve({ data: null, error: null })
+  chain.then = (resolve: (v: unknown) => unknown) =>
+    resolve({ data: table === 'cities' ? [CHICAGO] : null, error: null })
   return chain
 }
 
@@ -109,6 +124,7 @@ beforeEach(() => {
   h.state.owned = { [HOST_ID]: { id: HOST_ID, entity_type: 'business' } }
   h.state.listingFilters = []
   h.state.inserts = {}
+  h.state.listingUpdates = []
 })
 
 describe('createListingAction for events: the plan gate', () => {
@@ -185,5 +201,23 @@ describe('createListingAction for events: the host page', () => {
 
     expect(result).toHaveProperty('error')
     expect(h.state.inserts.listings).toBeUndefined()
+  })
+})
+
+describe('createListingAction for events: the city (ticket 457)', () => {
+  it('links the event to the typed city', async () => {
+    const result = await createListingAction(null, form({ city_text: 'Chicago', state_text: 'IL' }))
+
+    expect(result).toMatchObject({ success: true })
+    expect(h.state.listingUpdates).toEqual([{ city_id: 'chi' }])
+    expect(eventDetails()).toMatchObject({ city_text: 'Chicago', state: 'IL' })
+  })
+
+  it('saves an event with no city, or online, without one', async () => {
+    expect(await createListingAction(null, form())).toMatchObject({ success: true })
+    expect(
+      await createListingAction(null, form({ city_text: 'Chicago', state_text: 'IL', is_online: 'true' }))
+    ).toMatchObject({ success: true })
+    expect(h.state.listingUpdates).toEqual([])
   })
 })
