@@ -9,6 +9,8 @@
 // no row.
 // =============================================================================
 
+import type { ResolvedImage } from '@/types'
+
 export const LOOKED_ROW = 6
 export const BECAUSE_MIN = 2
 
@@ -17,6 +19,8 @@ export interface LookedPlace {
   name: string
   href: string
   imageSrc: string | null
+  /** The business's logo (claimed pages only), for a card with no photo (474). */
+  logo?: ResolvedImage | null
   categoryId: string | null
   categoryName: string | null
   cityId: string | null

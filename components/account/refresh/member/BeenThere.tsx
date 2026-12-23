@@ -86,7 +86,7 @@ export function BeenThere({
         onClick={onTap}
         data-testid="been-there"
         data-stamped={stamp !== null}
-        className={`${TARGET} gap-1.5 px-4 font-subhead text-[15px] font-semibold disabled:opacity-70 ${PILL_RADIUS} ${look} ${FOCUS_RING}`}
+        className={`${TARGET} gap-1.5 px-4 font-subhead text-base font-semibold disabled:opacity-70 ${PILL_RADIUS} ${look} ${FOCUS_RING}`}
       >
         {stamp !== null ? (
           <span

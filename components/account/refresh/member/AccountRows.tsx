@@ -20,7 +20,7 @@ export function AccountRows({ rows, title = 'Your Account' }: { rows: AccountRow
               href={r.href}
               className={`group flex min-h-14 items-center gap-3 px-4 py-2 md:px-5 ${FOCUS_RING}`}
             >
-              <span className="min-w-0 flex-1 truncate font-subhead text-[15px] font-semibold text-ink group-hover:underline underline-offset-4">
+              <span className="min-w-0 flex-1 truncate font-subhead text-base font-semibold text-ink group-hover:underline underline-offset-4">
                 {r.title}
               </span>
               {r.meta && (

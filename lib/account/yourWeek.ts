@@ -18,6 +18,7 @@
 
 import { localClock } from '@/lib/notify/clock'
 import { cleanTimezone, FALLBACK_TIMEZONE, offsetMs } from '@/lib/notify/timezone'
+import type { ResolvedImage } from '@/types'
 
 export const WEEK_CARDS = 3
 export const NEW_BUSINESS_DAYS = 14
@@ -43,6 +44,8 @@ export interface WeekCard {
   byline: string | null
   href: string
   imageSrc: string | null
+  /** The business's logo (claimed pages only), for a card with no photo (474). */
+  logo?: ResolvedImage | null
   listingId: string
   listingName: string
   categoryId: string | null

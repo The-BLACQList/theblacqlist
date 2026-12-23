@@ -17,8 +17,8 @@ export const REMINDER_SWITCH_HREF = '/account/notifications#notify-day_plan'
 export const PLANNER_HREF = '/account/plan'
 
 const eyebrow = 'font-subhead text-[13px] font-semibold uppercase tracking-[0.08em] text-charcoal'
-const link = `${TARGET} font-subhead text-[15px] font-semibold text-ink underline underline-offset-4 disabled:opacity-70 ${FOCUS_RING}`
-const primary = `${TARGET} bg-ground px-5 font-subhead text-[15px] font-semibold text-white hover:bg-ground/90 ${PILL_RADIUS} ${FOCUS_RING}`
+const link = `${TARGET} font-subhead text-base font-semibold text-ink underline underline-offset-4 disabled:opacity-70 ${FOCUS_RING}`
+const primary = `${TARGET} bg-ground px-5 font-subhead text-base font-semibold text-white hover:bg-ground/90 ${PILL_RADIUS} ${FOCUS_RING}`
 const shell = `grid gap-3 border border-[#E7E6EB] bg-white p-4 md:p-6 ${CARD_RADIUS}`
 
 /**
@@ -86,7 +86,7 @@ export function PlanYourDay({ card }: { card: Shown }) {
         data-state="hidden"
         className={`flex flex-wrap items-center gap-x-4 gap-y-1 border border-[#E7E6EB] bg-white px-5 py-3 ${CARD_RADIUS}`}
       >
-        <p className="font-subhead text-[15px] text-ink">Hidden Until After {dayLabel(through)}.</p>
+        <p className="font-subhead text-base text-ink">Hidden Until After {dayLabel(through)}.</p>
         <button type="button" disabled={pending} onClick={() => hide(null)} className={link}>
           Undo
         </button>
@@ -109,7 +109,7 @@ export function PlanYourDay({ card }: { card: Shown }) {
               <p className="font-headline text-[22px] leading-tight tabular-nums text-ink" data-testid="plan-day-next-line">
                 {nu.line}
               </p>
-              <p className="font-subhead text-[15px] font-semibold text-ink">{nu.what}</p>
+              <p className="font-subhead text-base font-semibold text-ink">{nu.what}</p>
             </>
           )}
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -119,7 +119,7 @@ export function PlanYourDay({ card }: { card: Shown }) {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Directions to ${nu.name}`}
-                className={`${TARGET} gap-2 border border-ground/30 bg-white px-4 font-subhead text-[15px] font-semibold text-ink hover:border-ground ${PILL_RADIUS} ${FOCUS_RING}`}
+                className={`${TARGET} gap-2 border border-ground/30 bg-white px-4 font-subhead text-base font-semibold text-ink hover:border-ground ${PILL_RADIUS} ${FOCUS_RING}`}
                 data-testid="plan-day-directions"
               >
                 <MapPin className="size-4" aria-hidden="true" />
@@ -168,7 +168,7 @@ export function PlanYourDay({ card }: { card: Shown }) {
               {/* Round 5: the row says what ("1 PM Lunch · Long Table Kitchen"). */}
               <p className="grid grid-cols-[76px_minmax(0,1fr)] items-center gap-3">
                 <span className="font-subhead text-sm font-semibold tabular-nums text-charcoal">{r.time}</span>
-                <span className="flex min-w-0 items-center gap-1.5 font-subhead text-[15px] text-ink">
+                <span className="flex min-w-0 items-center gap-1.5 font-subhead text-base text-ink">
                   <span className="shrink-0 font-semibold">{r.purpose}</span>
                   <span aria-hidden="true">·</span>
                   <Link href={r.href} className={`${TARGET} min-w-0 text-ink underline-offset-4 hover:underline ${FOCUS_RING}`}>
@@ -195,7 +195,7 @@ export function PlanYourDay({ card }: { card: Shown }) {
               <li key={o.date} className="border-b border-[#E7E6EB]">
                 <Link
                   href={`${PLANNER_HREF}?date=${o.date}`}
-                  className={`flex min-h-11 items-center justify-between gap-3 py-2 font-subhead text-[15px] text-ink no-underline ${FOCUS_RING}`}
+                  className={`flex min-h-11 items-center justify-between gap-3 py-2 font-subhead text-base text-ink no-underline ${FOCUS_RING}`}
                 >
                   <span className="font-semibold">{o.label}</span>
                   <span className="flex items-center gap-1.5 text-sm text-charcoal">
@@ -234,7 +234,7 @@ export function PlanYourDay({ card }: { card: Shown }) {
             return (
               <label
                 key={c.date}
-                className={`${TARGET} cursor-pointer gap-1.5 bg-white font-subhead text-[15px] font-semibold text-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ground ${PILL_RADIUS} ${
+                className={`${TARGET} cursor-pointer gap-1.5 bg-white font-subhead text-base font-semibold text-ink has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ground ${PILL_RADIUS} ${
                   on ? 'border-2 border-ground pl-[9px] pr-[10px]' : 'border border-[#85838A] px-[11px] hover:border-ground'
                 }`}
                 data-testid="plan-day-chip"

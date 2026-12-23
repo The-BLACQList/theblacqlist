@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Check, ChevronDown, SlidersHorizontal } from 'lucide-react'
 
+import { CARD_RADIUS, FOCUS_RING, TYPE } from '@/components/account/refresh/look'
 import { TUNE_UNTIL } from '@/lib/account/picks'
 import { setInterestsAction } from '@/lib/actions/account/setInterests'
 import { interestSummary, ONBOARDING_INTERESTS, toggleInterest, type Interest } from '@/lib/onboarding/interests'
@@ -72,14 +73,14 @@ export function TuneChips({
     return (
       <section
         aria-labelledby="tune-heading"
-        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-[6px] border border-hairline bg-white p-5 md:px-7"
+        className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border border-[#E7E6EB] bg-white p-5 md:px-8 ${CARD_RADIUS}`}
       >
         <div className="min-w-0">
-          <h2 id="tune-heading" className="flex items-center gap-2 font-subhead text-base font-semibold text-ink">
-            <SlidersHorizontal className="size-5 text-amber-700" aria-hidden="true" />
+          <h2 id="tune-heading" className={`flex items-center gap-2 ${TYPE.rowTitle}`}>
+            <SlidersHorizontal className="size-5 text-amber" aria-hidden="true" />
             Your Interests
           </h2>
-          <p className="mt-1 font-body text-sm text-charcoal">{interestSummary(picked)}</p>
+          <p className={`mt-1 ${TYPE.meta}`}>{interestSummary(picked)}</p>
         </div>
         <button
           ref={changeRef}
@@ -90,7 +91,7 @@ export function TuneChips({
             setReopened(true)
             setOpen(true)
           }}
-          className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-charcoal/30 bg-white px-4 font-subhead text-sm font-semibold text-ink hover:border-brand-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold focus-visible:ring-offset-1"
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border border-[#85838A] bg-white px-4 font-subhead text-sm font-semibold text-ink hover:border-brand-black ${FOCUS_RING}`}
         >
           Change
           <ChevronDown className="size-4" aria-hidden="true" />
@@ -102,22 +103,22 @@ export function TuneChips({
   return (
     <section
       aria-labelledby="tune-heading"
-      className="rounded-[6px] border border-hairline bg-white p-5 md:p-7"
+      className={`border border-[#E7E6EB] bg-white p-5 md:p-8 ${CARD_RADIUS}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
-          <h2 id="tune-heading" className="flex items-center gap-2 font-headline text-[24px] leading-tight text-ink">
-            <SlidersHorizontal className="size-5 text-amber-700" aria-hidden="true" />
+          <h2 id="tune-heading" className={`flex items-center gap-2 ${TYPE.cardTitle}`}>
+            <SlidersHorizontal className="size-5 text-amber" aria-hidden="true" />
             Tune Your Picks
           </h2>
-          <p id="tune-hint" className="mt-1 font-body text-sm text-charcoal">
+          <p id="tune-hint" className={`mt-1 ${TYPE.body}`}>
             Pick {TUNE_UNTIL} or more and your picks follow what you like.
           </p>
         </div>
         <p
           className={cn(
             'rounded-full px-3 py-1 font-subhead text-xs font-semibold',
-            done ? 'bg-brand-black text-gold' : 'border border-hairline text-charcoal'
+            done ? 'bg-brand-black text-gold' : 'border border-[#85838A] text-charcoal'
           )}
         >
           {done ? `${picked.length} Picked` : `${picked.length} of ${TUNE_UNTIL} Picked`}
@@ -134,10 +135,11 @@ export function TuneChips({
                 aria-pressed={on}
                 onClick={() => toggle(i.slug)}
                 className={cn(
-                  'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 font-subhead text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold focus-visible:ring-offset-1',
+                  'inline-flex min-h-11 items-center gap-1.5 rounded-full border px-4 font-subhead text-sm font-semibold transition-colors',
+                  FOCUS_RING,
                   on
                     ? 'border-brand-black bg-brand-black text-gold'
-                    : 'border-charcoal/30 bg-white text-ink hover:border-brand-black'
+                    : 'border-[#85838A] bg-white text-ink hover:border-brand-black'
                 )}
               >
                 {on && <Check className="size-4" aria-hidden="true" />}
@@ -149,19 +151,19 @@ export function TuneChips({
       </ul>
 
       {error && (
-        <p role="alert" className="mt-3 font-body text-sm text-red-700">
+        <p role="alert" className="mt-3 font-body text-base text-[#9E2A2A]">
           {error}
         </p>
       )}
       <div role="status" className="empty:hidden">
         {done && changed && !error && (
           <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
-            <p className="font-body text-sm text-charcoal">Saved. Your picks now follow what you like.</p>
+            <p className={TYPE.body}>Saved. Your picks now follow what you like.</p>
             <button
               type="button"
               onClick={() => startRefresh(() => router.refresh())}
               disabled={refreshing}
-              className="inline-flex min-h-11 items-center rounded-[3px] bg-gold px-5 font-subhead text-sm font-semibold text-brand-black hover:bg-light-gold disabled:opacity-60"
+              className={`inline-flex min-h-11 items-center rounded-full bg-ground px-5 font-subhead text-sm font-semibold text-white hover:bg-ground/90 disabled:opacity-60 ${FOCUS_RING}`}
             >
               See Your New Picks
             </button>
@@ -178,7 +180,7 @@ export function TuneChips({
               focusTo.current = 'change'
               setOpen(false)
             }}
-            className="inline-flex min-h-11 items-center rounded-full border border-charcoal/30 bg-white px-5 font-subhead text-sm font-semibold text-ink hover:border-brand-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold focus-visible:ring-offset-1"
+            className={`inline-flex min-h-11 items-center rounded-full border border-[#85838A] bg-white px-5 font-subhead text-sm font-semibold text-ink hover:border-brand-black ${FOCUS_RING}`}
           >
             Done
           </button>

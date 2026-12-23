@@ -3,7 +3,7 @@
 //   * G0: the next Thursday is named in the member's zone, and lists end
 //   * the greeting's one line never says "0 New"
 //   * Found for You: reason as headline; type-led with no photo (DR-011, E3)
-//   * beside it: Your Places, Updated, else This Week Near You, with an end card
+//   * beside it: Your Places, Updated, with an end card; the week for owners only (474)
 //   * More Finds: four cards, a reason and one fact each (the place's own city, E1)
 //   * Pick Up squares: 3 on phone, 6 on desktop, never a grey icon tile
 //   * R06: a photo shows once per page
@@ -101,19 +101,24 @@ describe('beside Found for You', () => {
     const plan = sidePlan({ news: [side('a'), side('b'), side('c'), side('d')], week, hasPlace: true, city: null })
     expect(plan.kind).toBe('places')
     expect(plan.items).toHaveLength(3)
-    expect(plan.weekTaken).toBe(false)
     expect(plan.more.href).toBe('/account/saved')
   })
 
-  it('falls back to This Week Near You with no news, and takes it from lower down', () => {
-    const plan = sidePlan({ news: [], week, hasPlace: true, city: { name: 'Decatur', slug: 'decatur' } })
-    expect(plan).toMatchObject({ kind: 'week', title: 'This Week Near You', weekTaken: true })
-    expect(plan.more).toEqual({ href: '/decatur', label: 'All of Decatur' })
+  it('is nothing for members with no news: the week keeps its own spot lower down (474)', () => {
+    expect(sidePlan({ news: [], week, hasPlace: true, city: { name: 'Decatur', slug: 'decatur' } })).toMatchObject({ kind: 'none', items: [] })
   })
 
-  it('leaves the week below when they have no home place, so the City card stays', () => {
-    expect(sidePlan({ news: [], week, hasPlace: false, city: null })).toMatchObject({ kind: 'none', weekTaken: false })
-    expect(sidePlan({ news: [], week: [], hasPlace: true, city: null }).kind).toBe('none')
+  it('is This Week Near You for owners with no news, who have no such section', () => {
+    const plan = sidePlan({ news: [], week, hasPlace: true, city: { name: 'Decatur', slug: 'decatur' }, weekBeside: true })
+    expect(plan).toMatchObject({ kind: 'week', title: 'This Week Near You' })
+    expect(plan.items).toHaveLength(3)
+    expect(plan.more).toEqual({ href: '/decatur', label: 'All of Decatur' })
+    expect(sidePlan({ news: [side('a')], week, hasPlace: true, city: null, weekBeside: true }).kind).toBe('places')
+  })
+
+  it('leaves the week out with no home place or no cards', () => {
+    expect(sidePlan({ news: [], week, hasPlace: false, city: null, weekBeside: true }).kind).toBe('none')
+    expect(sidePlan({ news: [], week: [], hasPlace: true, city: null, weekBeside: true }).kind).toBe('none')
   })
 })
 
@@ -250,16 +255,11 @@ describe('Your Account rows', () => {
 
 describe('the page', () => {
   const src = readFileSync(path.join(process.cwd(), 'app/account/(overview)/page.tsx'), 'utf8')
-  const home = readFileSync(path.join(process.cwd(), 'components/account/refresh/member/RefreshMemberHome.tsx'), 'utf8')
 
   it('gives members the round 3 page only behind FEATURE_ACCOUNT_REFRESH, round 2 otherwise', () => {
     expect(src).toMatch(/if \(isFeatureEnabled\('accountRefresh'\)\) \{\s*return \(\s*<RefreshMemberHome/)
     expect(src).toContain('<ForYouHome')
   })
 
-  it('keeps the order: greeting, finds, Pick Up, This Week, rows', () => {
-    const order = ['<ForYouGreeting', '<FindsIsland', '<PickUpIsland', '<WeekBelowIsland', '<AccountRows'].map((t) => home.indexOf(t))
-    expect(order.every((i) => i > 0)).toBe(true)
-    expect([...order].sort((a, b) => a - b)).toEqual(order)
-  })
+  // Order: tests/account-order-text-cards-474.test.ts.
 })

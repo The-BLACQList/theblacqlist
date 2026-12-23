@@ -75,6 +75,12 @@ export function findFact(p: {
   return p.cityName ?? p.categoryName ?? undefined
 }
 
+/** A text card's one line (474): what it is and where. "Restaurants · Atlanta". */
+export function whatAndWhere(p: Parameters<typeof findFact>[0]): string | undefined {
+  const where = p.cityName ? findFact(p) : null
+  return [p.categoryName, where].filter(Boolean).join(' · ') || undefined
+}
+
 /**
  * R06: a photo shows once per page. Call it for each block in page order with
  * one shared `seen`; a repeat loses its photo, so it renders set in type.
@@ -163,43 +169,40 @@ export interface SidePlan {
   kind: 'places' | 'week' | 'none'
   title: string
   items: SideItem[]
-  /** The week went beside the hero, so This Week Near You lower down is left out. */
-  weekTaken: boolean
   /** The end card's link. */
   more: { href: string; label: string }
 }
 
 /**
- * Beside Found for You: Your Places, Updated when a saved place has news;
- * otherwise This Week Near You (never "0 New"). The week only moves up when it
- * has cards and the member has a home place, so the City card lower down is
- * never lost.
+ * Beside Found for You: Your Places, Updated when a saved place has news. With
+ * no news, members get the find at full width, because This Week Near You has
+ * its own spot lower down (474). Owners have no such section, so for them
+ * (`weekBeside`) the week goes here when it has cards and they have a home place.
  */
 export function sidePlan(input: {
   news: readonly SideItem[]
   week: readonly SideItem[]
   hasPlace: boolean
   city: { name: string; slug: string } | null
+  weekBeside?: boolean
 }): SidePlan {
   if (input.news.length > 0) {
     return {
       kind: 'places',
       title: 'Your Places, Updated',
       items: input.news.slice(0, SIDE_ROWS),
-      weekTaken: false,
       more: { href: '/account/saved', label: 'All Saved Places' },
     }
   }
-  if (input.week.length > 0 && input.hasPlace) {
+  if (input.weekBeside && input.week.length > 0 && input.hasPlace) {
     return {
       kind: 'week',
       title: 'This Week Near You',
       items: input.week.slice(0, SIDE_ROWS),
-      weekTaken: true,
       more: input.city ? { href: `/${input.city.slug}`, label: `All of ${input.city.name}` } : { href: '/discover', label: 'Discover More' },
     }
   }
-  return { kind: 'none', title: '', items: [], weekTaken: false, more: { href: '/discover', label: 'Discover More' } }
+  return { kind: 'none', title: '', items: [], more: { href: '/discover', label: 'Discover More' } }
 }
 
 // ---------------------------------------------------------------------------

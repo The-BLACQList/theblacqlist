@@ -184,6 +184,10 @@ The plan rules in `lib/stripe/features.ts` don't change. The Free plan has no an
 - The January Year of Finds recap (part of G1 on the board): a later ticket.
 - G2, G3 and O3.
 
+**Changed on 23 Dec 2026 (founder):**
+- 473: suggestions fill from the home city first; other cities only when it runs out.
+- 474: member order is "Find, Then Go": finds, Your Interests, Pick Up, This Week Near You, Plan Your Day, Your Month, Your Account. This replaces Your Month above More Finds. Places with no photo are short text cards.
+
 ---
 
 ## Checks

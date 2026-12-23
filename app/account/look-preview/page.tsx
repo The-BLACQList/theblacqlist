@@ -88,13 +88,13 @@ export default function LookPreviewPage() {
           sub="New on Thursdays."
           action={{ href: '/account/recommended', label: 'See More' }}
         />
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid items-start gap-4 md:grid-cols-2">
           <TypeLedFind
             eyebrow="Found for You"
             reason="Because you saved Ember Room, and you like Food & Dining."
             name="Sable & Steam"
             href="/account/look-preview"
-            fact="East Point · Open 7 AM to 3 PM"
+            fact="Restaurants · East Point"
           >
             <button type="button" aria-label={actionName('Save', 'Sable & Steam')} className={`${pill} bg-ground text-white`}>
               Save
@@ -112,7 +112,7 @@ export default function LookPreviewPage() {
             reason="Two new reviews this week. Reply while they're fresh."
             name="Kiln & Clay Studio"
             href="/account/look-preview"
-            fact="Decatur"
+            fact="Art & Craft · Decatur"
           >
             <button type="button" aria-label={actionName('Reply', 'Kiln & Clay Studio')} className={`${pill} bg-ground text-white`}>
               Reply

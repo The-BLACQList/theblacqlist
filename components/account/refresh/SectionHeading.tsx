@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import { FOCUS_RING, TARGET } from '@/components/account/refresh/look'
+import { FOCUS_RING, TARGET, TYPE } from '@/components/account/refresh/look'
 
 /**
  * Ticket 408, Creative A4: every round 3 section starts with a real h2, so
@@ -22,10 +22,10 @@ export function SectionHeading({
   return (
     <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
       <div className="min-w-0">
-        <h2 id={id} className="font-headline text-[24px] leading-tight text-ink md:text-[28px]">
+        <h2 id={id} className={TYPE.h2}>
           {title}
         </h2>
-        {sub && <p className="mt-1 font-subhead text-sm text-charcoal">{sub}</p>}
+        {sub && <p className={`mt-1 ${TYPE.meta}`}>{sub}</p>}
       </div>
       {action && (
         <Link

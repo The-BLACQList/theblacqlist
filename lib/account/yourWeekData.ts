@@ -16,6 +16,7 @@ import { lastFullWeekStart } from '@/lib/featured/buckets'
 import { resolveMediaPath } from '@/lib/listings/coverImage'
 import { dealsAllowed, isLiveDeal, type DealStatus } from '@/lib/listings/deals'
 import { loadHappeningNowFeed } from '@/lib/listings/happeningNowFeed'
+import { entityLogo } from '@/lib/listings/logo'
 import { buildEntityUrl } from '@/lib/listings/url'
 import type { createClient } from '@/lib/supabase/server'
 
@@ -35,6 +36,8 @@ interface ListingJoin {
   entity_type: string
   tier?: string | null
   cover_image_path: string | null
+  logo_path: string | null
+  trust_tier: string
   category_id: string | null
   city_id: string | null
   categories: { name: string } | null
@@ -42,7 +45,7 @@ interface ListingJoin {
 }
 
 const LISTING_COLS =
-  'id, name, slug, entity_type, tier, cover_image_path, category_id, city_id, status, deleted_at, categories(name), cities!listings_city_id_fkey(name, slug, states!cities_state_id_fkey(code))'
+  'id, name, slug, entity_type, tier, trust_tier, cover_image_path, logo_path, category_id, city_id, status, deleted_at, categories(name), cities!listings_city_id_fkey(name, slug, states!cities_state_id_fkey(code))'
 
 function card(
   kind: WeekCard['kind'],
@@ -59,6 +62,7 @@ function card(
     imageSrc: fields.imageSrc === undefined ? resolveMediaPath(l.cover_image_path) : fields.imageSrc,
     listingId: l.id,
     listingName: l.name,
+    logo: entityLogo(l),
     categoryId: l.category_id,
     categoryName: l.categories?.name ?? null,
     sortAt: fields.sortAt,

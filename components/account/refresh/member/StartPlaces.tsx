@@ -41,7 +41,7 @@ function StartCard({ place: p }: { place: StartPlace }) {
           </Link>
         </h3>
         <p className="font-subhead text-sm text-charcoal">{fact}</p>
-        <SaveIconButton listingId={p.listingId} listingName={p.name} className="top-3 right-3" />
+        <SaveIconButton refresh listingId={p.listingId} listingName={p.name} className="top-3 right-3" />
       </article>
     )
   }
@@ -54,7 +54,7 @@ function StartCard({ place: p }: { place: StartPlace }) {
         <span className="truncate font-headline text-[19px] leading-tight text-ink group-hover:underline underline-offset-4">{p.name}</span>
         <span className="font-subhead text-sm text-charcoal">{fact}</span>
       </Link>
-      <SaveIconButton listingId={p.listingId} listingName={p.name} />
+      <SaveIconButton refresh listingId={p.listingId} listingName={p.name} />
     </article>
   )
 }

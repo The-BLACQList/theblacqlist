@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import Link from 'next/link'
 
 import { EmptyState } from '@/components/signed-in/kit/EmptyState'
@@ -6,6 +5,8 @@ import { ListRow, ListRows } from '@/components/signed-in/kit/ListRow'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 import type { ResolvedImage } from '@/types'
+
+import { PlaceLogo } from '@/components/signed-in/PlaceLogo'
 
 import { BTN_PRIMARY, PAGE, TEXT_LINK } from './look'
 import { ThinNote } from './ThinNote'
@@ -26,22 +27,6 @@ export interface MemberPlace {
 export function placeLine(city: { name: string; states: { code: string } | null } | null): string | null {
   if (!city) return null
   return city.states?.code ? `${city.name}, ${city.states.code}` : city.name
-}
-
-/** Decorative: the name is beside it, so the link is not read out twice. */
-function PlaceLogo({ logo }: { logo: ResolvedImage }) {
-  return (
-    <span className="relative block size-14 shrink-0 overflow-hidden rounded-lg border border-[#E7E6EB] bg-white">
-      <Image
-        src={logo.src}
-        unoptimized={logo.unoptimized}
-        alt=""
-        fill
-        sizes="56px"
-        className="object-contain p-0.5"
-      />
-    </span>
-  )
 }
 
 /**

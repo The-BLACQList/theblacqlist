@@ -36,10 +36,10 @@ export function PicksSkeleton() {
       <span className="sr-only" role="status">
         Loading Your Picks
       </span>
-      <Skeleton className="aspect-[4/5] rounded-[6px] bg-hairline sm:aspect-[16/9] lg:aspect-[21/9]" />
-      <div className="flex gap-4 overflow-hidden">
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="aspect-[3/2] w-[80vw] max-w-[360px] shrink-0 rounded-[6px] bg-hairline sm:w-[340px]" />
+      <Skeleton className="h-64 rounded-2xl bg-hairline" />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-36 rounded-xl bg-hairline" />
         ))}
       </div>
     </div>

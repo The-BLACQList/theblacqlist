@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { Lock } from 'lucide-react'
 
-import { CARD_RADIUS, FOCUS_RING } from '@/components/account/refresh/look'
+import { CARD_RADIUS, FOCUS_RING, TYPE } from '@/components/account/refresh/look'
 import { BeenThere } from '@/components/account/refresh/member/BeenThere'
 import type { YourMonth as YourMonthData } from '@/lib/account/yourMonth'
 
@@ -18,7 +18,7 @@ export function YourMonth({ record }: { record: YourMonthData | null }) {
   return (
     <section aria-labelledby="your-month" className="grid gap-4" data-testid="your-month">
       <div>
-        <h2 id="your-month" className="font-headline text-[24px] leading-tight text-ink md:text-[28px]">
+        <h2 id="your-month" className={TYPE.h2}>
           {record.title}
         </h2>
         <p className="mt-1 inline-flex items-center gap-1.5 font-subhead text-sm text-charcoal">
@@ -32,18 +32,18 @@ export function YourMonth({ record }: { record: YourMonthData | null }) {
             <div className="grid min-w-0 gap-0.5">
               <Link
                 href={row.href}
-                className={`inline-flex min-h-11 items-center font-headline text-[19px] leading-tight text-ink underline-offset-4 hover:underline ${FOCUS_RING}`}
+                className={`inline-flex min-h-11 items-center ${TYPE.cardTitle} underline-offset-4 hover:underline ${FOCUS_RING}`}
               >
                 {row.name}
               </Link>
-              <p className="font-subhead text-sm text-charcoal">{row.pickLine}</p>
+              <p className={TYPE.meta}>{row.pickLine}</p>
             </div>
             <BeenThere listingId={row.listingId} name={row.name} pickWeek={row.pickWeek} stamp={row.stamp} ask />
           </li>
         ))}
       </ol>
       {record.countLine && (
-        <p className="font-subhead text-[15px] text-ink" data-testid="your-month-count">
+        <p className={TYPE.body} data-testid="your-month-count">
           {record.countLine}
         </p>
       )}

@@ -342,18 +342,16 @@ describe('R7: no holiday content, no red or green', () => {
   })
 })
 
-describe('placement (founder 12-20): above More Finds', () => {
-  it('renders between the Found for You hero and More Finds, for members and owners alike', () => {
+describe('placement (founder 12-23, 474): after Plan Your Day', () => {
+  it('has its own block on both pages, and the finds no longer hold it', () => {
     const src = read('components/account/refresh/member/RefreshMemberHome.tsx')
-    const island = src.slice(src.indexOf('export async function FindsIsland'))
-    const hero = island.indexOf('<FoundForYou')
-    const month = island.indexOf('<YourMonth ')
-    const more = island.indexOf('<MoreFinds')
-    expect(hero).toBeGreaterThan(-1)
-    expect(month).toBeGreaterThan(hero)
-    expect(more).toBeGreaterThan(month)
-    // One place only: the owner page gets it through FindsIsland.
+    const finds = src.slice(src.indexOf('export async function FindsIsland'), src.indexOf('export async function YourMonthIsland'))
+    expect(finds).not.toMatch(/<YourMonth/)
+    expect(finds).toContain('keepPick(') // the weekly pick is still kept with the finds
     expect(src.match(/<YourMonth /g)).toHaveLength(1)
-    expect(read('components/account/refresh/owner/RefreshOwnerHome.tsx')).not.toMatch(/<YourMonth/)
+    for (const page of [src, read('components/account/refresh/owner/RefreshOwnerHome.tsx')]) {
+      expect(page.match(/<YourMonthIsland /g)).toHaveLength(1)
+      expect(page.indexOf('<YourMonthIsland ')).toBeGreaterThan(page.indexOf('<PlanDayIsland '))
+    }
   })
 })

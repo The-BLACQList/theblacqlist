@@ -5,9 +5,8 @@ import { after } from 'next/server'
 import { ForYouGreeting } from '@/components/account/forYou/ForYouGreeting'
 import { PicksSkeleton } from '@/components/account/forYou/PicksIsland'
 import { TuneChips } from '@/components/account/forYou/TuneChips'
-import { WeekRow } from '@/components/account/forYou/WeekRow'
+import { WeekRowIsland } from '@/components/account/forYou/WeekRow'
 import { WeekSkeleton } from '@/components/account/AccountHomeIslands'
-import { WeeklyEditCard } from '@/components/account/WeeklyEditCard'
 import { AccountRows } from '@/components/account/refresh/member/AccountRows'
 import { FoundForYou } from '@/components/account/refresh/member/FoundForYou'
 import { MemberFooter } from '@/components/account/refresh/member/MemberFooter'
@@ -18,7 +17,7 @@ import { PlanYourDay } from '@/components/account/refresh/member/PlanYourDay'
 import { YourMonth } from '@/components/account/refresh/member/YourMonth'
 import { dayOf, greetingDate, greetingLine } from '@/lib/account/greeting'
 import { interestsKey, lookedFor, monthFor, picksFor, placesFor, weekFor } from '@/lib/account/forYouReads'
-import { memberHome, memberSavedIds, memberTimezone } from '@/lib/account/memberReads'
+import { memberHome, memberTimezone } from '@/lib/account/memberReads'
 import {
   dropLine,
   isNewMember,
@@ -49,13 +48,14 @@ interface Reads {
  * Ticket 409 (My Account round 3, members C; founder 2026-12-19). With
  * FEATURE_ACCOUNT_REFRESH on, active members get, in order:
  *   greeting (one line from their data) · Found for You, with Your Places,
- *   Updated beside it · More Finds (next Thursday named, the list ends) ·
- *   Tune Your Picks (a Your Interests row with Change at 3 or more, 433) · Pick Up Where You Left Off as
- *   squares · This Week Near You · Your Account rows · footer.
+ *   Updated beside it when there is news · More Finds (next Thursday named,
+ *   the list ends) · Your Interests (433) · Pick Up Where You Left Off · This
+ *   Week Near You · Plan Your Day (414) · Your {Month} (413) · Your Account
+ *   rows · footer.
+ * That order is "Find, Then Go" (474, founder 2026-12-23): it replaces the
+ * 12-20 pick that put Your {Month} above More Finds.
  * Built on the round 2 reads (forYouReads), each block behind its own
- * Suspense boundary. 413: Your {Month} between the hero and More Finds
- * (founder 12-20), and Been There on the hero. 414: Plan Your Day after
- * Pick Up, before This Week Near You (Creative's board, r3 v2).
+ * Suspense boundary. Been There (413) is on the hero and in Your {Month}.
  * Ticket 410: a member with no home place and no saves gets NewMemberHome
  * instead, until a city is saved.
  */
@@ -112,14 +112,19 @@ export async function RefreshMemberHome({
       <Suspense fallback={null}>
         <PickUpIsland {...reads} />
       </Suspense>
+      <div id="this-week" className="scroll-mt-24 empty:hidden">
+        <Suspense fallback={<WeekSkeleton />}>
+          <WeekRowIsland {...reads} offerEdit={offerEdit} />
+        </Suspense>
+      </div>
       <div id="plan-day-slot" className="scroll-mt-24 empty:hidden">
         <Suspense fallback={null}>
           <PlanDayIsland {...reads} />
         </Suspense>
       </div>
-      <div id="this-week" className="scroll-mt-24 empty:hidden">
-        <Suspense fallback={<WeekSkeleton />}>
-          <WeekBelowIsland {...reads} offerEdit={offerEdit} />
+      <div id="your-month-slot" className="scroll-mt-24 empty:hidden">
+        <Suspense fallback={null}>
+          <YourMonthIsland {...reads} />
         </Suspense>
       </div>
       <AccountRows rows={rows} />
@@ -129,7 +134,7 @@ export async function RefreshMemberHome({
 }
 
 /** What goes beside the hero, from the shared reads. */
-async function sideFor({ supabase, userId, interests, timezone }: Reads) {
+async function sideFor({ supabase, userId, interests, timezone }: Reads, weekBeside: boolean) {
   const key = interestsKey(interests)
   const [places, week] = await Promise.all([placesFor(supabase, userId, key), weekFor(supabase, userId, key)])
   const news: SideItem[] = places.places.flatMap((p) =>
@@ -143,7 +148,7 @@ async function sideFor({ supabase, userId, interests, timezone }: Reads) {
     href: c.href,
     imageSrc: c.imageSrc,
   }))
-  return { places, week, side: sidePlan({ news, week: weekCards, hasPlace: week.hasPlace, city: week.city }) }
+  return sidePlan({ news, week: weekCards, hasPlace: week.hasPlace, city: week.city, weekBeside })
 }
 
 export async function MemberNoteIsland(reads: Reads) {
@@ -162,11 +167,15 @@ export async function MemberNoteIsland(reads: Reads) {
   )
 }
 
-export async function FindsIsland({ now, ...reads }: Reads & { now: Date }) {
+/**
+ * Found for You and More Finds. `weekBeside` is for a page with no This Week
+ * Near You of its own (owners): the week may then sit beside the find.
+ */
+export async function FindsIsland({ now, weekBeside = false, ...reads }: Reads & { now: Date; weekBeside?: boolean }) {
   const key = interestsKey(reads.interests)
-  const [picks, { side }, month] = await Promise.all([
+  const [picks, side, month] = await Promise.all([
     picksFor(reads.supabase, reads.userId, key),
-    sideFor(reads),
+    sideFor(reads, weekBeside),
     monthFor(reads.supabase, reads.userId, key),
   ])
   // Your Places reads Since You Last Came, so this block moves the visit
@@ -189,11 +198,15 @@ export async function FindsIsland({ now, ...reads }: Reads & { now: Date }) {
         side={{ ...side, items: sideItems }}
         been={month.on ? { pickWeek: month.pickWeek, stamp: month.currentStamp } : null}
       />
-      {/* 413: Your {Month} above More Finds (founder 12-20). Not rendered when G1 is off. */}
-      {month.on && <YourMonth record={month.record} />}
       <MoreFinds picks={more} dropLine={dropLine(now, reads.timezone)} />
     </div>
   )
+}
+
+/** Your {Month} (413), after they have been out (474). Not rendered when G1 is off. */
+export async function YourMonthIsland({ supabase, userId, interests }: Reads) {
+  const month = await monthFor(supabase, userId, interestsKey(interests))
+  return month.on ? <YourMonth record={month.record} /> : null
 }
 
 export async function PickUpIsland(reads: Reads) {
@@ -210,15 +223,4 @@ export async function PlanDayIsland(reads: Reads) {
     hiddenUntil: readPlanHide(jar.get(PLAN_HIDE_COOKIE)?.value),
   })
   return card.show ? <PlanYourDay card={card} /> : null
-}
-
-/** This Week Near You, unless it already went beside the hero. */
-export async function WeekBelowIsland({ offerEdit, ...reads }: Reads & { offerEdit: boolean }) {
-  const [{ week, side }, saved] = await Promise.all([
-    sideFor(reads),
-    memberSavedIds(reads.supabase, reads.userId).catch(() => [] as string[]),
-  ])
-  // The Weekly Edit offer (361) stays on the page either way.
-  if (side.weekTaken) return offerEdit ? <WeeklyEditCard /> : null
-  return <WeekRow week={week} savedIds={new Set(saved)} timezone={reads.timezone} offerEdit={offerEdit} />
 }

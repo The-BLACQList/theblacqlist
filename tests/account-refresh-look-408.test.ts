@@ -137,6 +137,10 @@ describe('Scrim (Y01)', () => {
     expect(out).toContain('rgba(8,8,10,0.88)_56%')
     expect(out).toContain('rgba(8,8,10,0)_80%')
   })
+
+  it('sits under the words, not over them (474)', () => {
+    expect(renderToStaticMarkup(createElement(Scrim))).toContain('-z-10')
+  })
 })
 
 describe('photoAlt (A3) and actionName (A5)', () => {

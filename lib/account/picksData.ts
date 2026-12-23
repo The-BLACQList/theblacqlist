@@ -7,6 +7,7 @@ import type { WeekCard } from '@/lib/account/yourWeek'
 import { readFeatured, readFresh } from '@/lib/account/yourWeekData'
 import { ANALYTICS_EVENTS } from '@/lib/analytics/constants'
 import { resolveMediaPath } from '@/lib/listings/coverImage'
+import { entityLogo } from '@/lib/listings/logo'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { readSavedInterests } from '@/lib/onboarding/interests'
 import type { createClient } from '@/lib/supabase/server'
@@ -31,6 +32,8 @@ interface ListingRow {
   slug: string
   entity_type: string
   cover_image_path: string | null
+  logo_path: string | null
+  trust_tier: string
   category_id: string | null
   city_id: string | null
   categories: { name: string } | null
@@ -38,7 +41,7 @@ interface ListingRow {
 }
 
 const LISTING_COLS =
-  'id, name, slug, entity_type, cover_image_path, category_id, city_id, categories(name), cities!listings_city_id_fkey(name, slug, states!cities_state_id_fkey(code))'
+  'id, name, slug, entity_type, trust_tier, cover_image_path, logo_path, category_id, city_id, categories(name), cities!listings_city_id_fkey(name, slug, states!cities_state_id_fkey(code))'
 
 function place(l: ListingRow): PickPlace {
   return {
@@ -46,6 +49,7 @@ function place(l: ListingRow): PickPlace {
     name: l.name,
     href: buildEntityUrl(l.entity_type, l.cities?.slug, l.slug),
     imageSrc: resolveMediaPath(l.cover_image_path),
+    logo: entityLogo(l),
     categoryId: l.category_id,
     categoryName: l.categories?.name ?? null,
     cityName: l.cities?.name ?? null,
@@ -63,6 +67,7 @@ function fromWeekCard(
     name: c.listingName,
     href: c.href,
     imageSrc: c.imageSrc,
+    logo: c.logo ?? null,
     categoryId: c.categoryId,
     categoryName: c.categoryName,
     cityId: city.cityId,
