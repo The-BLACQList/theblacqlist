@@ -779,6 +779,8 @@ function choose(
     floor?: number
     /** Longest gap allowed before the visit starts (default MAX_WAIT). */
     maxWait?: number
+    /** Free time is kept until here; the visit then starts within MAX_WAIT of it (lookLater). */
+    freeUntil?: number
     /** The visit ends by this: the next Busy time's buffer, or Until. */
     deadline: number
   }
@@ -803,6 +805,7 @@ function choose(
       if (starts + minutes > ctx.deadline) continue
       const wait = starts - arrive
       if (wait > (ctx.maxWait ?? MAX_WAIT)) continue
+      if (ctx.freeUntil !== undefined && starts - Math.max(arrive, ctx.freeUntil) > MAX_WAIT) continue
       const score =
         (travel?.minutes ?? 0) +
         SOURCE_WEIGHT[p.source] +
@@ -849,10 +852,46 @@ function tiersFor(step: number, at: number, day: { lunch: boolean; dinner: boole
 /** When nothing fits the afternoon, a day that runs into the evening may wait up to two hours for dinner (shown as a set time). */
 const DINNER_WAIT: Plan = { tiers: ['preferred', ['meal'], EVENING, ACTIVITY], floor: DINNER_FROM, meal: 'dinner', maxWait: DINNER_GAP }
 
+/**
+ * Nothing fits right now, so look later, a quarter hour at a time, asking what
+ * each time calls for: after a 10 AM coffee with no shop or museum open yet,
+ * lunch at 11:30 (ticket 470). Between stops the free time is two hours at
+ * most, as it is for dinner; a day with no stops yet can start at any time.
+ */
+function lookLater(
+  pool: readonly PlannerPlace[],
+  used: ReadonlySet<string>,
+  ctx: Parameters<typeof choose>[3],
+  step: number,
+  day: { lunch: boolean; dinner: boolean }
+): { choice: Choice; plan: Plan } | null {
+  const from = Math.max(ctx.prevEnds, ctx.floor ?? 0)
+  for (let at = (Math.floor(from / 15) + 1) * 15; at < ctx.deadline; at += 15) {
+    const plan = tiersFor(step, at, day, false, ctx.deadline)
+    const choice = choose(pool, used, plan.tiers, {
+      ...ctx,
+      floor: Math.max(at, plan.floor ?? 0),
+      freeUntil: at,
+      maxWait: ctx.fromHome ? Infinity : DINNER_GAP,
+    })
+    if (choice) return { choice, plan }
+  }
+  return null
+}
+
 export interface BuildResult {
   stops: PlanStop[]
   /** Nothing in the pool fits the window: "Nothing Open Then Near You". */
   empty: boolean
+}
+
+type BuildOptions = Schedule & {
+  /** Where the day starts from (home), for the first stop's distance. */
+  origin?: LatLng | null
+  /** Places to use first (Tell Us Your Day). */
+  prefer?: readonly string[]
+  /** Just One Stop: one place in the window. */
+  oneStop?: boolean
 }
 
 /**
@@ -862,17 +901,39 @@ export interface BuildResult {
  * Every stop starts at or after From and ends by Until, clear of Busy and its
  * 15 minutes either side. Never one place twice.
  */
-export function buildDay(
-  pool: readonly PlannerPlace[],
-  opts: Schedule & {
-    /** Where the day starts from (home), for the first stop's distance. */
-    origin?: LatLng | null
-    /** Places to use first (Tell Us Your Day). */
-    prefer?: readonly string[]
-    /** Just One Stop: one place in the window. */
-    oneStop?: boolean
+export function buildDay(pool: readonly PlannerPlace[], opts: BuildOptions): BuildResult {
+  const built = buildFrom(pool, opts)
+  if (opts.origin || opts.oneStop || built.stops.length > 1) return built
+  // With no start point the pool can hold several cities, and the first stop
+  // can be the only place in its own (ticket 470). Take the area with the
+  // fullest day instead, unless that drops a save or a place they asked for.
+  const theirs = new Set([...pool.filter((p) => p.source === 'saved').map((p) => p.id), ...(opts.prefer ?? [])])
+  const kept = (b: BuildResult) => b.stops.filter((s) => theirs.has(s.id)).length
+  let best = built
+  for (const area of areasOf(pool, MAX_LEG_MILES[opts.mode])) {
+    const b = buildFrom(area, opts)
+    if (b.stops.length > best.stops.length && kept(b) >= kept(built)) best = b
   }
-): BuildResult {
+  return best
+}
+
+/** The pool by area: the places within `miles` of the first one on the map, then of the first one that leaves out, and so on. */
+function areasOf(pool: readonly PlannerPlace[], miles: number): PlannerPlace[][] {
+  const seeds: LatLng[] = []
+  for (const p of pool) {
+    const at = pointOf(p)
+    if (at && !seeds.some((seed) => distanceMiles(seed, at) <= miles)) seeds.push(at)
+  }
+  return seeds.map((seed) =>
+    pool.filter((p) => {
+      const at = pointOf(p)
+      return !!at && distanceMiles(seed, at) <= miles
+    })
+  )
+}
+
+/** One pass over the pool, from the first stop that fits. */
+function buildFrom(pool: readonly PlannerPlace[], opts: BuildOptions): BuildResult {
   const total = opts.oneStop ? 1 : BUILD_STOPS
   const prefer = new Set(opts.prefer ?? [])
   const used = new Set<string>()
@@ -893,6 +954,8 @@ export function buildDay(
   let span = 0
   let prev: PlannerPlace | null = null
   let ends = spans[0]?.start ?? opts.start
+  // When the stop before really ends (`ends` moves on past a Busy time).
+  let prevEnds = ends
   // After a Busy time: the trip is from the stop before it, starting when Busy
   // ends, and nothing starts inside the 15 minutes after it.
   let floor = 0
@@ -925,6 +988,13 @@ export function buildDay(
         choice = choose(pool, used, DINNER_WAIT.tiers, { ...ctx, floor: Math.max(floor, DINNER_WAIT.floor ?? 0), maxWait: DINNER_WAIT.maxWait })
         used_plan = DINNER_WAIT
       }
+      if (!choice && !opts.oneStop) {
+        const later = lookLater(pool, used, ctx, stops.length, day)
+        if (later) {
+          choice = later.choice
+          used_plan = later.plan
+        }
+      }
     }
     if (next) {
       const after = choice ? choice.starts + choice.minutes + travelBetween(choice.place, next, opts.mode).minutes : Infinity
@@ -934,6 +1004,7 @@ export function buildDay(
         stops.push({ id: next.id, minutes: clampMinutes(next.event!.minutes) })
         prev = next
         ends = next.event!.starts + next.event!.minutes
+        prevEnds = ends
         floor = 0
         continue
       }
@@ -950,12 +1021,16 @@ export function buildDay(
     }
     used.add(placeKey(choice.place))
     const arrive = Math.max(floor, ends + (prev ? travelBetween(prev, choice.place, opts.mode).minutes : 0))
-    const at = choice.starts > arrive ? choice.starts : undefined
+    // Where the finished day would put it with no set time: before a Busy time
+    // it was planned for after, if it fits there (lunch at 10 AM).
+    const free = place(choice.place, choice.minutes, undefined, prev ? { place: prev, ends: prevEnds } : null, opts)
+    const at = choice.starts > Math.min(arrive, free.starts) ? choice.starts : undefined
     stops.push({ id: choice.place.id, minutes: choice.minutes, ...(at !== undefined ? { at } : {}) })
     if (choice.place.kind === 'meal' && used_plan.meal) day[used_plan.meal] = true
     else if (choice.place.kind === 'meal') day[choice.starts >= DINNER_FROM ? 'dinner' : 'lunch'] = true
     prev = choice.place
     ends = choice.starts + choice.minutes
+    prevEnds = ends
     floor = 0
   }
   return { stops, empty: stops.length === 0 }
