@@ -1,6 +1,6 @@
 # Ticket 428: Signed-In Refresh, Admin Queues, Review Pages and Undo
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built 2026-12-22, waits for the combined Preview walk with 430–432
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #689 `812fa342` 2026-12-22 (flag off in prod)
 **Depends on:** 426. DR-007 confirmed by the founder on 2026-12-20.
 **Branch:** main.
 **Gates:** none. No migration.

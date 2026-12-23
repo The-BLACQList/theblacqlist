@@ -1,9 +1,7 @@
 // =============================================================================
 // Ticket 422 (Signed-In Refresh): owner home leftovers, Pages and Plan
 // =============================================================================
-// The kit views render only while FEATURE_SIGNED_IN_REFRESH is on. With the
-// flag off, every shared component renders exactly as before (fresh defaults
-// to false). vitest runs in node, so views render to static markup.
+// vitest runs in node, so views render to static markup.
 // =============================================================================
 
 import { readFileSync } from 'node:fs'
@@ -68,16 +66,9 @@ describe('My Pages on the kit', () => {
 })
 
 describe('GetListedEmptyState', () => {
-  it('keeps the old markup when fresh is not set', () => {
-    const off = renderToStaticMarkup(createElement(GetListedEmptyState, {}))
-    const explicit = renderToStaticMarkup(createElement(GetListedEmptyState, { fresh: false }))
-    expect(explicit).toBe(off)
-    expect(off).not.toContain('rounded-2xl border border-[#E7E6EB]')
-  })
-
   it('names the claim in review on the kit', () => {
     const html = renderToStaticMarkup(
-      createElement(GetListedEmptyState, { claimsInReview: ['Sweet Hands Bakery'], fresh: true })
+      createElement(GetListedEmptyState, { claimsInReview: ['Sweet Hands Bakery'] })
     )
     expect(html).toContain('Your Claim Is in Review')
     expect(html).toContain('Sweet Hands Bakery')
@@ -116,7 +107,7 @@ describe('Plan strip on the kit', () => {
 })
 
 describe('Upgrade cards', () => {
-  const render = (fresh?: boolean) =>
+  const render = () =>
     renderToStaticMarkup(
       createElement(UpgradePlans, {
         primaryListingId: '11111111-1111-4111-8111-111111111111',
@@ -125,16 +116,11 @@ describe('Upgrade cards', () => {
         availability: { starter: { monthly: true, annual: true } },
         jobsOpen: true,
         marketplaceOpen: true,
-        ...(fresh === undefined ? {} : { fresh }),
       })
     )
 
-  it('fresh false renders exactly as before', () => {
-    expect(render(false)).toBe(render())
-  })
-
-  it('fresh marks the cards, names the current plan and drops gold', () => {
-    const html = render(true)
+  it('marks the cards, names the current plan and drops gold', () => {
+    const html = render()
     expect(html).toContain('data-plan-card="free"')
     expect(html).toContain('Current Plan')
     expect(html).not.toContain('amber-gold')
@@ -143,7 +129,7 @@ describe('Upgrade cards', () => {
   })
 
   it('has at most one Primary across the cards', () => {
-    const html = render(true)
+    const html = render()
     expect(html.split(`class="${BTN_PRIMARY}`).length - 1).toBeLessThanOrEqual(1)
   })
 })
@@ -153,14 +139,8 @@ describe('Plan Pages', () => {
     { id: 'a', name: 'Page 1', covered: true },
     { id: 'b', name: 'Page 2', covered: false },
   ]
-  it('fresh false renders exactly as before', () => {
-    const off = renderToStaticMarkup(createElement(PlanPages, { tier: 'growth', cap: 3, pages }))
-    const explicit = renderToStaticMarkup(createElement(PlanPages, { tier: 'growth', cap: 3, pages, fresh: false }))
-    expect(explicit).toBe(off)
-  })
-
-  it('fresh uses the kit and no gold', () => {
-    const html = renderToStaticMarkup(createElement(PlanPages, { tier: 'growth', cap: 3, pages, fresh: true }))
+  it('uses the kit and no gold', () => {
+    const html = renderToStaticMarkup(createElement(PlanPages, { tier: 'growth', cap: 3, pages }))
     expect(html).toContain('On Your Plan')
     expect(html).not.toContain('amber-gold')
   })
@@ -200,14 +180,13 @@ describe("What's Left on Home (founder 12-21)", () => {
     expect(render({ show: 3, plusLabel: false })).toBe(render({ show: 3 }))
   })
 
-  it('Home folds only on the refresh, and puts Quick Actions first there', () => {
+  it('Home folds, and puts Quick Actions first', () => {
     const src = read('app/dashboard/page.tsx')
-    expect(src).toContain('show={fresh ? 3 : undefined}')
-    expect(src).toContain('plusLabel={fresh}')
-    const top = src.indexOf('{fresh && quick}')
-    expect(top).toBeGreaterThan(src.lastIndexOf('<OwnerHomeHeader'))
-    expect(top).toBeLessThan(src.indexOf('<FreeMonthNotice fresh={fresh}'))
-    expect(src.indexOf('{!fresh && quick}')).toBeGreaterThan(src.indexOf('<PageToDoList'))
+    expect(src).toMatch(/show=\{3\}\s+plusLabel\b/)
+    const header = src.lastIndexOf('<OwnerHomeHeader')
+    const quick = src.indexOf('<QuickActions')
+    expect(quick).toBeGreaterThan(header)
+    expect(quick).toBeLessThan(src.indexOf('<FreeMonthNotice', header))
   })
 })
 
@@ -218,14 +197,14 @@ describe('Source rules', () => {
     'app/dashboard/upgrade/success/page.tsx',
   ]
 
-  it('every refreshed page is gated on the flag', () => {
-    for (const p of [
-      'app/dashboard/page.tsx',
-      'app/dashboard/pages/page.tsx',
-      'app/dashboard/upgrade/page.tsx',
-      'app/dashboard/upgrade/success/page.tsx',
-    ]) {
-      expect(read(p), p).toContain("isFeatureEnabled('signedInRefresh')")
+  it('every page draws its kit view', () => {
+    for (const [p, part] of [
+      ['app/dashboard/page.tsx', '<OwnerHomeHeader'],
+      ['app/dashboard/pages/page.tsx', '<PagesView'],
+      ['app/dashboard/upgrade/page.tsx', '<UpgradePlans'],
+      ['app/dashboard/upgrade/success/page.tsx', 'BTN_PRIMARY'],
+    ] as const) {
+      expect(read(p), p).toContain(part)
     }
   })
 

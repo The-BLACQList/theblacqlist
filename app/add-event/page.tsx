@@ -3,6 +3,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getRequestUser } from '@/lib/supabase/requestUser'
 import { isFeatureEnabled } from '@/lib/env'
 import { SubmitEventForm } from '@/components/listings/SubmitEventForm'
+import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 export const metadata = {
   title: 'Add an Event',
@@ -28,17 +29,14 @@ export default async function AddEventPage() {
     .order('display_order')
 
   return (
-    <main className="min-h-screen bg-pale-lavender pt-16 pb-16 px-4">
-      <div className="max-w-[680px] mx-auto py-10">
+    <main data-signed-in="" className="min-h-screen bg-[#F4F4F7] px-4 pt-16 pb-16">
+      <div className="mx-auto max-w-[680px] py-10">
         <div className="mb-8">
-          <p className="font-subhead text-xs font-semibold uppercase tracking-widest text-amber mb-2">
-            Get Listed
-          </p>
-          <h1 className="font-headline text-3xl md:text-4xl text-brand-black mb-3">Add an Event</h1>
-          <p className="font-subhead text-sm text-charcoal leading-relaxed max-w-lg">
-            Share a Black-owned or Black-centered event. Submissions are reviewed by our team before
-            going live.
-          </p>
+          <PageHeader
+            eyebrow="Get Listed"
+            title="Add an Event"
+            sub="Share a Black-owned or Black-centered event. Submissions are reviewed by our team before going live."
+          />
         </div>
 
         <SubmitEventForm categories={categories ?? []} />

@@ -9,7 +9,7 @@ interface Props {
   /** Optional label shown next to the annual option, e.g. "Save 17%". */
   annualBadge?: string
   className?: string
-  /** Ticket 422: the kit look (44px targets, no gold), only while FEATURE_SIGNED_IN_REFRESH is on. */
+  /** Ticket 422: the kit look (44px targets, no gold) on the signed-in Plan page. /pricing keeps its own. */
   fresh?: boolean
 }
 

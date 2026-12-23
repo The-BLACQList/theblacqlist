@@ -1,6 +1,6 @@
 # Ticket 431: Signed-In Refresh, Shopper Pages
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, waits for the combined Preview walk
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #690 `5e26ef46` 2026-12-22 to staging/shop
 **Depends on:** the main → staging/shop sync PR, 419.
 **Branch:** staging/shop.
 **Gates:** none. No migration.

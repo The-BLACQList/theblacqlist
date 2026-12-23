@@ -11,9 +11,9 @@ import { PANEL } from '@/components/admin/adminClasses'
 type Open = 'invite' | 'link' | null
 
 const OUTLINE =
-  'min-h-11 rounded-lg border border-charcoal/25 bg-white px-4 font-subhead text-sm font-semibold text-ink hover:border-charcoal/50 look-new:rounded-full look-new:border-[#85838A] look-new:px-5 look-new:text-base'
+  'min-h-11 border bg-white font-subhead font-semibold text-ink hover:border-charcoal/50 rounded-full border-[#85838A] px-5 text-base'
 const SOLID =
-  'min-h-11 rounded-lg bg-ink px-4 font-subhead text-sm font-semibold text-white hover:bg-charcoal look-new:rounded-full look-new:px-5 look-new:text-base'
+  'min-h-11 bg-ink font-subhead font-semibold text-white hover:bg-charcoal rounded-full px-5 text-base'
 
 /**
  * The two ways to add a tester, tucked behind buttons so the spots come first
@@ -41,11 +41,6 @@ export function TesterBoardHeader({ taken, cap }: { taken: number; cap: number }
             </span>
           </>
         }
-        plain={{
-          wrap: 'flex flex-wrap items-end justify-between gap-4',
-          title: 'font-headline text-2xl text-ink',
-          sub: 'mt-0.5 font-body text-sm text-ink',
-        }}
         actions={
           <div className="flex flex-wrap gap-2">
             <button
@@ -80,12 +75,12 @@ export function TesterBoardHeader({ taken, cap }: { taken: number; cap: number }
             <div>
               <h2
                 id="tester-add-heading"
-                className="font-subhead text-sm font-bold uppercase tracking-wide text-ink look-new:font-headline look-new:text-[20px] look-new:font-medium look-new:normal-case look-new:leading-[1.25] look-new:tracking-normal"
+                className="text-ink font-headline text-[20px] font-medium normal-case leading-[1.25] tracking-normal"
               >
                 {open === 'invite' ? 'Invite by Listing' : 'Make a One-Tap Link'}
               </h2>
               {open === 'link' && (
-                <p className="mt-1 font-body text-xs text-[#55545a] look-new:text-base">
+                <p className="mt-1 font-body text-[#55545a] text-base">
                   One tap signs the tester in, enrolls them and opens the tour. No sign-up form.
                 </p>
               )}
@@ -93,7 +88,7 @@ export function TesterBoardHeader({ taken, cap }: { taken: number; cap: number }
             <button
               type="button"
               onClick={() => setOpen(null)}
-              className={`min-h-11 rounded-lg px-3 font-subhead text-sm font-semibold text-[#55545a] hover:text-ink look-new:text-base look-new:text-ink look-new:underline-offset-4 look-new:hover:underline ${FOCUS_RING}`}
+              className={`min-h-11 rounded-lg px-3 font-subhead font-semibold hover:text-ink text-base text-ink underline-offset-4 hover:underline ${FOCUS_RING}`}
             >
               Close
             </button>

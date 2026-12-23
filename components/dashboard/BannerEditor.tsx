@@ -309,7 +309,7 @@ export function BannerCropDialog({
                     bottom: `${(1 - safe.y1) * 100}%`,
                   }}
                 >
-                  <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap rounded-full bg-brand-black/70 px-2 py-0.5 font-subhead text-[11px] font-semibold text-white look-new:text-xs">
+                  <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap rounded-full bg-brand-black/70 px-2 py-0.5 font-subhead font-semibold text-white text-xs">
                     Keep Faces and Key Details Here
                   </span>
                 </div>
@@ -382,7 +382,7 @@ export function BannerCropDialog({
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="h-9 look-new:h-11 rounded-lg px-4 font-subhead text-sm font-semibold text-charcoal-soft hover:bg-charcoal/5 disabled:opacity-50"
+              className="h-11 rounded-lg px-4 font-subhead text-sm font-semibold text-charcoal-soft hover:bg-charcoal/5 disabled:opacity-50"
             >
               Cancel
             </button>
@@ -390,7 +390,7 @@ export function BannerCropDialog({
               type="button"
               onClick={save}
               disabled={!crop || saving}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand-black px-4 font-subhead text-sm font-semibold text-white hover:bg-charcoal disabled:opacity-50 look-new:h-11"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-black px-4 font-subhead text-sm font-semibold text-white hover:bg-charcoal disabled:opacity-50 h-11"
             >
               {saving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               Use as Banner

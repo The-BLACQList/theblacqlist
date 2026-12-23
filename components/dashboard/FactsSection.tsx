@@ -68,7 +68,7 @@ export function FactsSection({ listingId, foundedYear, priceRange, acceptsReserv
             step={1}
             placeholder={String(thisYear - 5)}
             defaultValue={foundedYear ?? ''}
-            className="mt-1.5 block h-10 w-32 rounded-lg border border-charcoal/20 px-3 font-body text-sm text-brand-black focus:border-amber-gold focus:outline-none focus:ring-2 focus:ring-amber-gold/30"
+            className="mt-1.5 block h-11 w-32 rounded-lg border border-charcoal/20 px-3 font-body text-sm text-brand-black focus:border-amber-gold focus:outline-none focus:ring-2 focus:ring-amber-gold/30"
           />
         </div>
 
@@ -88,7 +88,7 @@ export function FactsSection({ listingId, foundedYear, priceRange, acceptsReserv
                 />
                 <span
                   title={value ? PRICE_RANGE_TITLE[value] : 'Hide the Price Range'}
-                  className="inline-flex h-8 min-w-11 items-center justify-center rounded-md px-3 font-subhead text-sm font-semibold text-charcoal-soft peer-checked:bg-brand-black peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-amber-gold look-new:h-11"
+                  className="inline-flex min-w-11 items-center justify-center rounded-md px-3 font-subhead text-sm font-semibold text-charcoal-soft peer-checked:bg-brand-black peer-checked:text-white peer-focus-visible:ring-2 peer-focus-visible:ring-amber-gold h-11"
                 >
                   {value || 'Not Set'}
                   {value && <span className="sr-only">: {PRICE_RANGE_TITLE[value]}</span>}
@@ -119,7 +119,7 @@ export function FactsSection({ listingId, foundedYear, priceRange, acceptsReserv
                   name="accepts_reservations"
                   value={value}
                   defaultChecked={reservations === value}
-                  className="size-4 accent-amber-gold look-new:accent-[#08080a]"
+                  className="size-4 accent-[#08080a]"
                 />
                 {label}
               </label>
@@ -150,7 +150,7 @@ export function FactsSection({ listingId, foundedYear, priceRange, acceptsReserv
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
+              className="inline-flex items-center gap-2 px-5 rounded-lg font-subhead font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-ground text-white hover:bg-ink h-11"
             >
               {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {isPending ? 'Saving…' : saveLabel}

@@ -16,7 +16,7 @@ export const INBOX_PAGE = 'mx-auto flex max-w-[1080px] flex-col gap-6'
 
 /**
  * Ticket 420 (Signed-In Refresh): /account/messages and one conversation, on
- * the Inbox template. Drawn only while FEATURE_SIGNED_IN_REFRESH is on.
+ * the Inbox template.
  *
  * From 1024px the list sits beside the thread; below it they stack (W02), and
  * on a conversation the list steps aside so the thread has the screen, with

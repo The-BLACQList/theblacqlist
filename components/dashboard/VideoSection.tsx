@@ -150,7 +150,7 @@ function VideoItem({
             type="button"
             onClick={() => setConfirming(false)}
             disabled={isPending}
-            className="h-9 px-3 rounded-lg font-subhead text-sm font-semibold text-charcoal-soft hover:text-brand-black hover:bg-charcoal/5 look-new:h-11"
+            className="px-3 rounded-lg font-subhead text-sm font-semibold text-charcoal-soft hover:text-brand-black hover:bg-charcoal/5 h-11"
           >
             Keep It
           </button>
@@ -158,7 +158,7 @@ function VideoItem({
             type="button"
             onClick={() => run(() => removeListingVideoAction(listingId, video.id))}
             disabled={isPending}
-            className="inline-flex items-center gap-2 h-9 px-4 rounded-lg bg-red-600 text-white font-subhead font-bold text-sm hover:bg-red-700 disabled:opacity-50 look-new:h-11"
+            className="inline-flex items-center gap-2 px-4 rounded-lg bg-red-600 text-white font-subhead font-bold text-sm hover:bg-red-700 disabled:opacity-50 h-11"
           >
             {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             Remove Video
@@ -170,7 +170,7 @@ function VideoItem({
             type="button"
             onClick={() => setConfirming(true)}
             disabled={isPending}
-            className="h-9 px-3 rounded-lg font-subhead text-sm font-semibold text-red-700 hover:bg-red-50 look-new:h-11"
+            className="px-3 rounded-lg font-subhead text-sm font-semibold text-red-700 hover:bg-red-50 h-11"
           >
             Remove Video
           </button>
@@ -214,7 +214,7 @@ function AddLinkForm({ listingId, hasVideos }: { listingId: string; hasVideos: b
           type="url"
           defaultValue=""
           placeholder="https://youtube.com/watch?v=… or https://vimeo.com/…"
-          className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11"
+          className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 min-h-11"
         />
         <p className="font-body text-xs text-charcoal-soft mt-1">
           {hasVideos ? 'A new link goes to the end of the list.' : 'Save to add it to your page.'}
@@ -244,7 +244,7 @@ function AddLinkForm({ listingId, hasVideos }: { listingId: string; hasVideos: b
           <button
             type="submit"
             disabled={pending}
-            className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
+            className="inline-flex items-center gap-2 px-5 rounded-lg font-subhead font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-ground text-white hover:bg-ink h-11"
           >
             {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             {pending ? 'Saving…' : saveLabel}

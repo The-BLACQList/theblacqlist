@@ -12,16 +12,16 @@ import {
   formatShortDate,
 } from '@/lib/spend/unlisted'
 import {
-  NEW_APPROVE,
-  NEW_BOX,
-  NEW_ERROR,
-  NEW_FIELD,
-  NEW_LABEL,
-  NEW_OPEN_FORM,
-  NEW_SECONDARY,
-  NEW_WORDS,
+  KIT_APPROVE,
+  KIT_BOX,
+  KIT_ERROR,
+  KIT_FIELD,
+  KIT_LABEL,
+  KIT_OPEN_FORM,
+  KIT_SECONDARY,
+  KIT_WORDS,
 } from '@/components/admin/refresh/buttons'
-import { NEW_HINT } from '@/components/admin/refresh/form'
+import { KIT_HINT } from '@/components/admin/refresh/form'
 
 interface Props {
   businessName: string
@@ -35,9 +35,9 @@ interface Props {
 /** A loose shape check so Preview only opens on something address-like. The server validates for real. */
 const LOOKS_LIKE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-const primaryBtn = `inline-flex items-center justify-center h-11 px-5 rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 ${NEW_APPROVE}`
-const secondaryBtn = `inline-flex items-center justify-center h-11 px-5 rounded-full border border-charcoal/15 bg-white hover:bg-charcoal/5 text-brand-black font-subhead font-bold text-sm transition-colors disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 ${NEW_SECONDARY}`
-const linkBtn = `inline-flex items-center min-h-11 font-body text-xs font-semibold text-charcoal-soft underline underline-offset-2 hover:text-brand-black transition-colors look-new:min-w-11 look-new:rounded-lg look-new:font-subhead look-new:text-base look-new:text-amber look-new:underline-offset-4 look-new:hover:text-ink`
+const primaryBtn = `font-subhead transition-colors focus:outline-none ${KIT_APPROVE}`
+const secondaryBtn = `font-subhead transition-colors focus:outline-none ${KIT_SECONDARY}`
+const linkBtn = `inline-flex items-center min-h-11 font-semibold underline transition-colors min-w-11 rounded-lg font-subhead text-base text-amber underline-offset-4 hover:text-ink`
 
 /**
  * "Email this business" (ticket 168, O2 B). The founder types the address,
@@ -96,10 +96,7 @@ export function BusinessInviteForm({ businessName, emailedAt, optedOut, siteUrl 
           <span className="sr-only">: {businessName}</span>
         </button>
         {sent && (
-          <p
-            role="status"
-            className="font-body text-xs text-green-800 look-new:font-subhead look-new:text-base look-new:text-ink"
-          >
+          <p role="status" className="font-subhead text-base text-ink">
             Sent. Emailed on {formatShortDate(sent.emailedAt)}.{sent.note ? ` ${sent.note}` : ''}
           </p>
         )}
@@ -117,21 +114,15 @@ export function BusinessInviteForm({ businessName, emailedAt, optedOut, siteUrl 
   }
 
   return (
-    <form
-      action={action}
-      className={`w-full space-y-3 rounded-lg border border-charcoal/10 p-4 ${NEW_OPEN_FORM} look-new:space-y-4`}
-    >
+    <form action={action} className={`w-full border-charcoal/10 ${KIT_OPEN_FORM} space-y-4`}>
       <input type="hidden" name="business_name" value={businessName} />
       {showConfirm && <input type="hidden" name="confirm" value="yes" />}
 
       <div className="space-y-1">
-        <label
-          htmlFor={emailId}
-          className={`block font-subhead text-sm font-semibold text-brand-black ${NEW_LABEL}`}
-        >
+        <label htmlFor={emailId} className={`block font-subhead ${KIT_LABEL}`}>
           Business Email
         </label>
-        <p id={`${emailId}-hint`} className={`font-body text-xs text-charcoal-soft ${NEW_HINT}`}>
+        <p id={`${emailId}-hint`} className={`${KIT_HINT}`}>
           Used for this one email. We don&apos;t save it.
         </p>
         <input
@@ -146,12 +137,12 @@ export function BusinessInviteForm({ businessName, emailedAt, optedOut, siteUrl 
           value={email}
           readOnly={previewing}
           onChange={(e) => setEmail(e.target.value)}
-          className={`w-full rounded-lg border border-charcoal/20 bg-white px-3 py-2.5 font-body text-sm text-brand-black read-only:bg-charcoal/5 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 ${NEW_FIELD} look-new:read-only:bg-[#ECEBEF]`}
+          className={`w-full border font-body focus:outline-none ${KIT_FIELD} read-only:bg-[#ECEBEF]`}
         />
       </div>
 
       {state && 'error' in state && state !== dismissed && (
-        <p role="alert" className={`font-body text-xs text-red-700 ${NEW_ERROR}`}>
+        <p role="alert" className={`${KIT_ERROR}`}>
           {state.error}
         </p>
       )}
@@ -174,7 +165,7 @@ export function BusinessInviteForm({ businessName, emailedAt, optedOut, siteUrl 
         <>
           <section
             aria-label="Email preview"
-            className={`rounded-lg bg-charcoal/5 p-4 space-y-2 font-body text-sm text-brand-black ${NEW_BOX} ${NEW_WORDS}`}
+            className={`space-y-2 font-body ${KIT_BOX} ${KIT_WORDS}`}
           >
             <p>
               <span className="font-semibold">To:</span> {email.trim()}
@@ -184,17 +175,15 @@ export function BusinessInviteForm({ businessName, emailedAt, optedOut, siteUrl 
             </p>
             <p className="break-words">{businessInviteBody(businessName, siteUrl)}</p>
             <p className="font-semibold">Button: Add your business</p>
-            <hr className="border-charcoal/10 look-new:border-[#E7E6EB]" />
-            <p className={`text-xs text-charcoal-soft ${NEW_HINT}`}>{BUSINESS_INVITE_ADDRESS}</p>
-            <p className={`text-xs text-charcoal-soft ${NEW_HINT}`}>{BUSINESS_INVITE_STOP_LINE}</p>
-            <p className={`text-xs text-charcoal-soft ${NEW_HINT}`}>
-              Replies go to your own email address.
-            </p>
+            <hr className="border-[#E7E6EB]" />
+            <p className={`${KIT_HINT}`}>{BUSINESS_INVITE_ADDRESS}</p>
+            <p className={`${KIT_HINT}`}>{BUSINESS_INVITE_STOP_LINE}</p>
+            <p className={`${KIT_HINT}`}>Replies go to your own email address.</p>
           </section>
 
           {showConfirm ? (
             <div className="space-y-2" role="group" aria-label="Send again?">
-              <p className={`font-body text-sm text-brand-black ${NEW_WORDS}`}>
+              <p className={`font-body ${KIT_WORDS}`}>
                 {confirmDate
                   ? `${businessName} was already emailed on ${formatShortDate(confirmDate)}. Send again?`
                   : `${businessName} was already emailed. Send again?`}

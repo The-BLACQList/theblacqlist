@@ -32,7 +32,7 @@ interface Props {
 }
 
 const INPUT =
-  'w-full px-3 py-2 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11'
+  'w-full px-3 py-2 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 min-h-11'
 const LABEL = 'block font-subhead text-xs font-semibold text-charcoal-soft mb-1'
 
 export function WhereToFindSection({ listingId, initial, chains }: Props) {
@@ -85,7 +85,7 @@ export function WhereToFindSection({ listingId, initial, chains }: Props) {
           <button
             type="button"
             onClick={() => setEditing(null)}
-            className="inline-flex items-center gap-1 font-subhead text-xs font-semibold text-charcoal-soft hover:text-brand-black look-new:min-h-11"
+            className="inline-flex items-center gap-1 font-subhead text-xs font-semibold text-charcoal-soft hover:text-brand-black min-h-11"
           >
             <X className="size-3.5" aria-hidden="true" />
             Cancel
@@ -324,7 +324,7 @@ function StockistForm({
             <button
               type="button"
               onClick={() => addDraft()}
-              className="inline-flex shrink-0 items-center gap-1 h-10 px-4 rounded-full border border-charcoal/20 font-subhead text-sm font-semibold text-brand-black hover:bg-charcoal/5 look-new:h-11"
+              className="inline-flex shrink-0 items-center gap-1 px-4 rounded-full border border-charcoal/20 font-subhead text-sm font-semibold text-brand-black hover:bg-charcoal/5 h-11"
             >
               <Plus className="size-4" aria-hidden="true" />
               Add
@@ -364,7 +364,7 @@ function StockistForm({
       <button
         type="submit"
         disabled={isPending || !store.trim()}
-        className="inline-flex items-center gap-1.5 h-10 px-5 rounded-full bg-brand-black text-white font-subhead text-sm font-bold hover:bg-charcoal disabled:opacity-60 look-new:h-11"
+        className="inline-flex items-center gap-1.5 px-5 rounded-full bg-brand-black text-white font-subhead text-sm font-bold hover:bg-charcoal disabled:opacity-60 h-11"
       >
         {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
         {editing ? 'Save Store' : 'Add Store'}

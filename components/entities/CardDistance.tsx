@@ -9,6 +9,7 @@
 // logged or written to the URL.
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useSharedPoint } from '@/components/discovery/place/SharedPoint'
 import { cardDistanceLabel } from '@/lib/listings/distanceFromYou'
 import type { LatLng } from '@/lib/map/distance'
 import type { DiscoveryEntity } from '@/types'
@@ -23,6 +24,8 @@ interface ProviderProps {
 
 export function CardDistanceProvider({ origin, children }: ProviderProps) {
   const [allowed, setAllowed] = useState<LatLng | null>(null)
+  // Shared on this page a moment ago with Use My Location (ticket 441).
+  const { point: shared } = useSharedPoint()
 
   useEffect(() => {
     if (origin) return
@@ -49,7 +52,7 @@ export function CardDistanceProvider({ origin, children }: ProviderProps) {
     }
   }, [origin])
 
-  return <PositionContext.Provider value={origin ?? allowed}>{children}</PositionContext.Provider>
+  return <PositionContext.Provider value={origin ?? shared ?? allowed}>{children}</PositionContext.Provider>
 }
 
 interface Props {

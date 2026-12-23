@@ -77,7 +77,6 @@ export async function ReviewsNew(props: { status: string; page: number }) {
         {rows.length === 0 ? (
           <AdminEmpty
             title={waiting ? 'No Reviews Waiting' : `No ${word} Reviews`}
-            plain=""
             body={waiting ? 'New reviews show here, oldest first, before they go live.' : undefined}
           />
         ) : (

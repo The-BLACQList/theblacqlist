@@ -25,35 +25,27 @@ interface Props {
   /** The upgrade page's own listing, so the card can name the tester's
    *  listing when it is a different one. */
   primaryListingId: string
-  /** Ticket 422: the kit look, only while FEATURE_SIGNED_IN_REFRESH is on. */
-  fresh?: boolean
 }
 
-export function FreeMonthCard({ state, availability, primaryListingId, fresh = false }: Props) {
+export function FreeMonthCard({ state, availability, primaryListingId }: Props) {
   return (
     <section
       id="free-month"
       aria-labelledby="free-month-heading"
-      className={
-        fresh
-          ? 'scroll-mt-24 rounded-2xl border border-[#E7E6EB] bg-white p-5 md:p-6'
-          : 'mb-8 scroll-mt-24 rounded-xl border border-amber-gold/50 bg-amber-gold/5 p-5'
-      }
+      className="scroll-mt-24 rounded-2xl border border-[#E7E6EB] bg-white p-5 md:p-6"
     >
       <h2
         id="free-month-heading"
-        className={
-          fresh ? 'font-headline text-[20px] font-medium leading-[1.25] text-ink' : 'font-headline text-lg text-brand-black'
-        }
+        className="font-headline text-[20px] font-medium leading-[1.25] text-ink"
       >
         Your Free Month
       </h2>
-      <Body state={state} availability={availability} primaryListingId={primaryListingId} fresh={fresh} />
+      <Body state={state} availability={availability} primaryListingId={primaryListingId} />
     </section>
   )
 }
 
-function Body({ state, availability, primaryListingId, fresh = false }: Props) {
+function Body({ state, availability, primaryListingId }: Props) {
   if (state.status === 'used') {
     if (state.upgrade?.running) return <UpgradeRunning upgrade={state.upgrade} />
     return (
@@ -121,11 +113,7 @@ function Body({ state, availability, primaryListingId, fresh = false }: Props) {
           return (
             <li
               key={tier}
-              className={
-                fresh
-                  ? 'flex flex-col rounded-xl border border-[#E7E6EB] bg-white p-4'
-                  : 'flex flex-col rounded-lg border border-charcoal/10 bg-white p-4'
-              }
+              className="flex flex-col rounded-xl border border-[#E7E6EB] bg-white p-4"
             >
               <p className="mb-3 font-subhead text-sm font-bold text-brand-black">{name}</p>
               {open ? (

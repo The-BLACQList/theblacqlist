@@ -1,7 +1,6 @@
 // =============================================================================
 // Ticket 421 (Signed-In Refresh): My Spending and The Collective on the Data
-// template. Each page draws the new look only while FEATURE_SIGNED_IN_REFRESH
-// is on and keeps today's markup for the flag-off path. The Collective's
+// template. The Collective's
 // threshold (AGGREGATE_MIN_TRANSACTIONS) stays in the page, unchanged.
 // =============================================================================
 
@@ -20,8 +19,8 @@ const src = (f: string) => readFileSync(path.join(process.cwd(), f), 'utf8')
 const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(el)
 
 const PAGES = {
-  'app/account/spending/page.tsx': ['No Spending Tracked Yet', 'Nothing Approved Yet', 'By Month'],
-  'app/account/community-spend/page.tsx': ['Total spent by The Collective', 'No Breakdowns Yet'],
+  'app/account/spending/page.tsx': '<SpendingView',
+  'app/account/community-spend/page.tsx': '<CollectiveView',
 } as const
 
 const NEW_FILES = [
@@ -30,12 +29,10 @@ const NEW_FILES = [
   'components/signed-in/member/ShareBar.tsx',
 ]
 
-describe('both pages branch on the flag', () => {
-  for (const [file, old] of Object.entries(PAGES)) {
-    it(`${file}: a signedInRefresh branch, and today's markup stays`, () => {
-      const s = src(file)
-      expect(s).toContain("isFeatureEnabled('signedInRefresh')")
-      for (const c of old) expect(s).toContain(c)
+describe('both pages', () => {
+  for (const [file, view] of Object.entries(PAGES)) {
+    it(`${file} draws ${view}`, () => {
+      expect(src(file)).toContain(view)
     })
   }
 })

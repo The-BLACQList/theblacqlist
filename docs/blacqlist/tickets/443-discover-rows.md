@@ -1,6 +1,6 @@
 # Ticket 443: The Rows, Loading and the Ranking Note
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Not started
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #695 `46de1db2`, 2026-12-22; switch off in production
 **Depends on:** 442.
 **Branch:** main.
 **Gates:** GATE-PUBLISH for the How Ranking Works wording. No migration.
@@ -46,3 +46,32 @@ From the plan: 5–15.
 - Where All Businesses starts is measured at 320, 390 and 1280 and written here.
 - Checked on a real phone: sideways scrolling doesn't fight the page scroll. Checked with a keyboard and VoiceOver: rows read as headed lists, and each reason is read with its card.
 - The Site Tour still completes.
+
+## Built (2026-12-22)
+
+**Loading.** The page reads the list once and shares it between the filter bar and the list. The list waits up to 1.5 seconds to hear which rows go above it, so it never moves, and never waits for the rows' cards. If that time passes and the list is ready, the page opens with no rows. If the list is slower still, it keeps waiting for the rows, since that costs nothing.
+
+**Card heights.** 18.5rem, or 21.75rem in For You, where the reason needs it. The fullest card (logo, two-line name, distance, tags, two lines of words) fits with nothing cut off. A card with no tags gets a third line of words.
+
+**Where All Businesses starts,** in pixels from the top of the page, on staging data:
+
+| Who | 320 | 390 | 1280 |
+|---|---|---|---|
+| Visitor with a city | 1002 | 1002 | 1221 |
+| New member with a city | 1002 | 1002 | 1221 |
+| Member with one interest | 1070 | 1070 | 1289 |
+| Active member | 1097 | 1097 | 1672 |
+| No city (445 adds the city question) | 216 | 216 | 423 |
+
+**How Ranking Works is built once per deploy,** so after the switch goes on, that page needs a new deploy to show the new line. Its wording waits for GATE-PUBLISH.
+
+**Checked in a browser on staging data:**
+
+- Switch off, with the finished pages compared: `/discover`, a search, Events, Creators and `/how-ranking-works` match main.
+- The rows caused no layout shift on a slowed connection at 320, 390 and 1280, for a visitor and for a member with no city, no interests, one interest, and saves.
+- The list has the same order and count for a visitor with and without a city, on pages 1 and 2. The list read isn't given the person at all.
+- Rows are absent for a search, category, sort, page 2, Creators and Events.
+- The Site Tour, on main and on this branch side by side: the seven tests that needed another look all pass here except "owner path: every step, then Claim Your Page", which fails the same way on main. The other 30 passed on this branch.
+- Back returns to the same spot and rows, including after saving on a business page. The save changes the rows on the next visit.
+
+**Not checked:** a real phone, VoiceOver, dark mode.

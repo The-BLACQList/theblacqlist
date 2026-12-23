@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import type { Route } from 'next'
 import { Calendar, Handshake } from 'lucide-react'
@@ -35,6 +36,12 @@ interface Props {
   showDistance?: boolean
   /** The map opened on this card's pin (ticket 352). Shows "See on Map". */
   mapHref?: string
+  /**
+   * The short form for the rows above All Businesses (ticket 443): no cover,
+   * no Featured or Sponsored mark, one line of tags, two of words. The row
+   * sets the height. `reason` says why the place is here.
+   */
+  row?: { reason?: ReactNode }
 }
 
 const FACT = 'font-subhead text-sm text-charcoal'
@@ -50,11 +57,12 @@ export function DiscoverCard({
   isPriority = false,
   showDistance = false,
   mapHref,
+  row,
 }: Props) {
   const href = getEntityHref(entity)
-  const cover = resolveRemoteImage(
-    resolveCoverImage(entity.cover_image_path, entity.entity_type, entity.id).src
-  )
+  const cover = row
+    ? null
+    : resolveRemoteImage(resolveCoverImage(entity.cover_image_path, entity.entity_type, entity.id).src)
   const logo = entityLogo(entity)
   const categoryHref = categoryFilterHref(entity.category)
   // Grower, Maker or Supplier only. Local is the default and goes unsaid.
@@ -69,7 +77,7 @@ export function DiscoverCard({
       : ''
 
   // Set only on cards the sponsored path spliced in (lib/listings/query.ts).
-  const delivery = entity.sponsored_placement_id
+  const delivery = entity.sponsored_placement_id && !row
     ? {
         placementId: entity.sponsored_placement_id,
         listingId: entity.id,
@@ -88,8 +96,10 @@ export function DiscoverCard({
       coverFit="stack"
       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
       priority={isPriority}
+      short={!!row}
+      reason={row?.reason}
       badge={
-        entity.is_featured ? (
+        row ? null : entity.is_featured ? (
           <span className={cn(PROMO, 'bg-amber-gold text-brand-black')}>Featured</span>
         ) : entity.is_sponsored ? (
           <span className={cn(PROMO, 'bg-ink text-white')}>Sponsored</span>
@@ -102,15 +112,21 @@ export function DiscoverCard({
             aria-label={`More in ${entity.category.name}`}
             className={cn(
               CARD_EYEBROW,
+              row && 'max-w-full',
               "relative inline-block rounded-sm underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ground after:absolute after:inset-x-0 after:-bottom-2.5 after:-top-4 after:content-['']"
             )}
           >
-            {entity.category.name}
+            {row ? <span className="block truncate">{entity.category.name}</span> : entity.category.name}
           </Link>
         ) : null
       }
       name={
-        <h3 className="mt-0.5 font-headline text-xl font-medium leading-tight text-ground wrap-anywhere">
+        <h3
+          className={cn(
+            'mt-0.5 font-headline text-xl font-medium leading-tight text-ground wrap-anywhere',
+            row && 'line-clamp-2'
+          )}
+        >
           {delivery ? (
             <SponsoredLink {...delivery} href={href} className={nameClass}>
               {entity.name}
@@ -124,7 +140,7 @@ export function DiscoverCard({
       }
       facts={
         <>
-          <p className={FACT}>{getLocationString(entity, true)}</p>
+          <p className={cn(FACT, row && 'truncate')}>{getLocationString(entity, true)}</p>
           {showDistance && <CardDistance entity={entity} className={FACT} />}
           {eventDate && (
             <p className="flex items-center gap-1.5 font-subhead text-sm font-semibold text-amber">
@@ -137,6 +153,18 @@ export function DiscoverCard({
       // Trust (only when earned) → level → Ally (only when Ally) → type (events
       // only here; jobs have their own card) → partnerships → one identity tag.
       tags={
+        row ? (
+          <>
+            {entity.trust_tier !== 'unclaimed' && <StatusBadge tier={entity.trust_tier} quiet />}
+            <OwnershipBadge
+              label={entity.ownership_label}
+              entityType={entity.entity_type}
+              className={cn(CARD_TAG, 'h-auto')}
+            />
+            {/* Words, not a link: one line can cut it off, and a link nobody can see still takes focus. */}
+            {levelText && <span className={CARD_TAG}>{levelText}</span>}
+          </>
+        ) : (
         <>
           {entity.trust_tier !== 'unclaimed' && <StatusBadge tier={entity.trust_tier} quiet />}
           {levelText && levelHref && isBusinessLevel(entity.primary_level) && (
@@ -165,6 +193,7 @@ export function DiscoverCard({
           )}
           {identity && <span className={CARD_TAG}>{identity}</span>}
         </>
+        )
       }
       description={entity.description}
       save={
@@ -173,6 +202,7 @@ export function DiscoverCard({
           listingName={entity.name}
           initialIsSaved={entity.isSaved ?? false}
           plain
+          tourTarget={!row}
         />
       }
       actions={

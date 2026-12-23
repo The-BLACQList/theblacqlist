@@ -72,7 +72,7 @@ export function HoursSection({ listingId, hours: initialHours }: Props) {
             type="button"
             onClick={saveNow}
             data-hours-save-as-is=""
-            className="mt-2 inline-flex h-9 items-center rounded-lg bg-amber-gold px-4 font-subhead text-sm font-bold text-brand-black hover:bg-light-gold look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
+            className="mt-2 inline-flex items-center rounded-lg px-4 font-subhead text-sm font-bold bg-ground text-white hover:bg-ink h-11"
           >
             Save These Hours
           </button>
@@ -87,7 +87,7 @@ export function HoursSection({ listingId, hours: initialHours }: Props) {
           {DAYS.map(({ key, label }) => {
             const day = hours[key]
             return (
-              <div key={key} className="flex items-center gap-3 min-h-[36px]">
+              <div key={key} className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1.5">
                 <span className="font-subhead text-xs font-semibold text-charcoal-soft w-7 shrink-0">
                   {label}
                 </span>
@@ -104,21 +104,21 @@ export function HoursSection({ listingId, hours: initialHours }: Props) {
                 </label>
 
                 {!day.closed && (
-                  <div className="flex min-w-0 items-center gap-2">
+                  <div className="flex w-full min-w-0 items-center gap-2 pb-2 max-[359px]:flex-col max-[359px]:items-stretch sm:w-auto sm:pb-0">
                     <input
                       type="time"
                       value={day.open}
                       onChange={(e) => setDay(key, { open: e.target.value })}
                       aria-label={`${label} opening time`}
-                      className="w-28 min-w-0 px-2 py-1.5 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+                      className="min-h-11 min-w-0 flex-1 px-2 py-1.5 sm:w-32 sm:flex-none rounded-lg border border-charcoal/20 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
                     />
-                    <span className="font-body text-xs text-charcoal-faint">–</span>
+                    <span className="font-body text-xs text-charcoal-faint max-[359px]:hidden">–</span>
                     <input
                       type="time"
                       value={day.close}
                       onChange={(e) => setDay(key, { close: e.target.value })}
                       aria-label={`${label} closing time`}
-                      className="w-28 min-w-0 px-2 py-1.5 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+                      className="min-h-11 min-w-0 flex-1 px-2 py-1.5 sm:w-32 sm:flex-none rounded-lg border border-charcoal/20 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
                     />
                   </div>
                 )}
@@ -158,7 +158,7 @@ export function HoursSection({ listingId, hours: initialHours }: Props) {
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
+              className="inline-flex items-center gap-2 px-5 rounded-lg font-subhead font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-ground text-white hover:bg-ink h-11"
             >
               {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {isPending ? 'Saving…' : saveLabel}

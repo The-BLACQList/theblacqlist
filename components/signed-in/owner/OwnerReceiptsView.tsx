@@ -10,9 +10,7 @@ import { OWNER_CONNECTION_LABEL, type OwnerConnection } from '@/lib/spend/your-l
 import { OwnerReceiptList } from './OwnerReceiptList'
 
 /**
- * Ticket 425 (Signed-In Refresh): /dashboard/receipts on the List template.
- * Drawn only while FEATURE_SIGNED_IN_REFRESH is on. Same words as the page
- * off, in the new look: the connection links are Secondary, never gold
+ * Ticket 425 (Signed-In Refresh): /dashboard/receipts on the List template. The connection links are Secondary, never gold
  * (rule 7), and a load failure is the one problem Notice.
  */
 export function OwnerReceiptsView({

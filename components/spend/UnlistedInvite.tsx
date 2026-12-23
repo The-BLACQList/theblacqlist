@@ -11,20 +11,13 @@ interface Props {
   /** Read to screen readers only, so each invite on a list is told apart. */
   businessName?: string
   className?: string
-  /**
-   * The Signed-In Refresh look (ticket 419): body-size text and the kit's
-   * Amber text link. Off by default, so every other page keeps today's look.
-   */
-  newLook?: boolean
 }
 
 type Outcome = 'idle' | 'copied' | 'manual'
 
-const OLD_BUTTON =
-  'inline-flex items-center min-h-11 font-subhead text-xs font-semibold text-amber-700 underline underline-offset-2 hover:text-brand-black focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 rounded'
 // The kit's TEXT_LINK (components/signed-in/member/look.ts), inline here so
 // this shared component doesn't reach into the member pages.
-const NEW_BUTTON =
+const BUTTON =
   'inline-flex min-h-11 items-center font-subhead text-base font-semibold text-amber underline underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ground focus-visible:ring-2 focus-visible:ring-white'
 
 /**
@@ -33,7 +26,7 @@ const NEW_BUTTON =
  * clipboard when there isn't, and the text selected for copying by hand when
  * the clipboard refuses. We send nothing. Same pattern as CountedShare.
  */
-export function UnlistedInvite({ origin, businessName, className = '', newLook = false }: Props) {
+export function UnlistedInvite({ origin, businessName, className = '' }: Props) {
   const [outcome, setOutcome] = useState<Outcome>('idle')
   const [message, setMessage] = useState('')
   const manualRef = useRef<HTMLTextAreaElement>(null)
@@ -68,12 +61,12 @@ export function UnlistedInvite({ origin, businessName, className = '', newLook =
 
   return (
     <div className={className}>
-      <p className={newLook ? 'font-body text-base text-charcoal' : 'font-body text-xs text-charcoal-soft'}>
+      <p className="font-body text-base text-charcoal">
         {UNLISTED_INVITE_LEAD}{' '}
         <button
           type="button"
           onClick={handleInvite}
-          className={newLook ? NEW_BUTTON : OLD_BUTTON}
+          className={BUTTON}
         >
           {outcome === 'copied' ? 'Copied' : UNLISTED_INVITE_ACTION}
           {businessName && outcome !== 'copied' && (
@@ -90,7 +83,7 @@ export function UnlistedInvite({ origin, businessName, className = '', newLook =
         <div className="mt-1">
           <label
             htmlFor={textId}
-            className={newLook ? 'font-subhead text-sm font-semibold text-ink' : 'font-subhead text-xs font-semibold text-brand-black'}
+            className="font-subhead text-sm font-semibold text-ink"
           >
             Copy This and Send It to the Business
           </label>

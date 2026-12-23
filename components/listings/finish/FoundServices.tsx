@@ -202,7 +202,7 @@ export function FoundServices({ listingId, websiteUrl, form, onWaiting }: Props)
             <button
               type="button"
               onClick={tryAgain}
-              className="font-semibold text-amber underline underline-offset-2"
+              className="inline-flex min-h-11 items-center font-semibold text-brand-black underline underline-offset-2"
             >
               Try Again
             </button>
@@ -217,7 +217,7 @@ export function FoundServices({ listingId, websiteUrl, form, onWaiting }: Props)
   return (
     <div className="flex flex-col gap-4">
       <div
-        className="rounded-xl border border-amber-gold/40 bg-white shadow-[inset_3px_0_0_var(--color-amber)] look-new:border-[#85838A]"
+        className="rounded-xl border bg-white shadow-[inset_3px_0_0_var(--color-amber)] border-[#85838A]"
         data-found-services=""
       >
         <div className="border-b border-charcoal/8 px-5 py-4">
@@ -262,7 +262,7 @@ export function FoundServices({ listingId, websiteUrl, form, onWaiting }: Props)
             type="button"
             onClick={() => void addTicked()}
             disabled={n === 0 || saving}
-            className="inline-flex min-h-10 items-center gap-2 rounded-full bg-brand-black px-5 font-subhead text-sm font-semibold text-white disabled:opacity-50 look-new:min-h-11"
+            className="inline-flex items-center gap-2 rounded-full bg-brand-black px-5 font-subhead text-sm font-semibold text-white disabled:opacity-50 min-h-11"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             {saving ? 'Adding…' : n === 1 ? 'Add This Service' : `Add These ${n} Services`}

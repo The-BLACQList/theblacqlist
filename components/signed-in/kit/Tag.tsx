@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 /**
  * Ticket 417, build rule 36 (U09, T19): a fact is a tag, never a pill. "Ship
  * in 2 Business Days", "Name Matches", "Waiting 5 Days". Ink on the inset
- * grey, no icon, so it never reads as a status. New look only.
+ * grey, no icon, so it never reads as a status.
  */
 export function Tag({ children }: { children: ReactNode }) {
   return (

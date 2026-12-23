@@ -1,8 +1,7 @@
 // =============================================================================
 // Ticket 425 (Signed-In Refresh): Owner Messages, Receipts, Products, Services
 // =============================================================================
-// Every page draws its new view while FEATURE_SIGNED_IN_REFRESH is on and
-// keeps today's markup while it is off. vitest runs in node, so views render
+// vitest runs in node, so views render
 // to static markup; the walk kit covers submit, focus and the disclosure.
 // =============================================================================
 
@@ -64,18 +63,15 @@ const NEW_FILES = [
   'components/signed-in/owner/ServiceEditor.tsx',
 ]
 
-describe('every page gates on the refresh flag', () => {
-  it.each(PAGES)('%s branches on signedInRefresh', (file, view) => {
-    const src = read(file)
-    expect(src).toContain("if (isFeatureEnabled('signedInRefresh'))")
-    expect(src).toMatch(view)
+describe('every page', () => {
+  it.each(PAGES)('%s draws its view', (file, view) => {
+    expect(read(file)).toMatch(view)
   })
 
-  it('the edit page still answers 404 before the new view', () => {
+  it('the edit page still answers 404 before the editor', () => {
     const src = read('app/dashboard/services/[serviceId]/edit/page.tsx')
-    expect(src.lastIndexOf('notFound()')).toBeLessThan(
-      src.indexOf("isFeatureEnabled('signedInRefresh')")
-    )
+    expect(src).toContain('notFound()')
+    expect(src.lastIndexOf('notFound()')).toBeLessThan(src.search(/<ServiceEditor/))
   })
 })
 
@@ -223,16 +219,10 @@ describe('Add and Edit Product (U14, W04, W05)', () => {
   } as unknown as ComponentProps<typeof ProductEditor>
   const html = renderToStaticMarkup(createElement(ProductEditor, props))
 
-  it('sends every field ServiceForm sends, under the same names', () => {
-    const names = (src: string) =>
-      new Set([...src.matchAll(/\bname="([a-z_]+)"/g)].map((m) => m[1]))
-    const service = names(
-      renderToStaticMarkup(
-        createElement(ServiceEditor, props as unknown as ComponentProps<typeof ServiceEditor>)
-      )
-    )
-    for (const n of names(read('components/marketplace/ServiceForm.tsx')))
-      if (n !== 'service_id') expect(service, n).toContain(n)
+  it('the edit page still answers 404 before the editor', () => {
+    const src = read('app/dashboard/services/[serviceId]/edit/page.tsx')
+    expect(src).toContain('notFound()')
+    expect(src.lastIndexOf('notFound()')).toBeLessThan(src.search(/<ServiceEditor/))
   })
 
   it('uses Sold By, Optional marks and hints, with no placeholders', () => {

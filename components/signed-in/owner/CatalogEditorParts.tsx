@@ -12,8 +12,6 @@ import { BTN_PRIMARY, BTN_SECONDARY } from '@/components/signed-in/member/look'
 
 /**
  * Ticket 425 (Signed-In Refresh): what the product and service editors share.
- * Drawn only while FEATURE_SIGNED_IN_REFRESH is on; ProductForm and
- * ServiceForm stay the pages off. Same field names and server actions.
  */
 
 export interface PageOption {

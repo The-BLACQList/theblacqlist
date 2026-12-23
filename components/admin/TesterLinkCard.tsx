@@ -6,14 +6,14 @@ import {
   revokeTesterLinkAction,
 } from '@/lib/actions/admin/testerLinks'
 import { TESTER_CAP } from '@/lib/tester/cap'
-import { NEW_APPROVE, NEW_BOX, NEW_DANGER, NEW_ERROR, NEW_FIELD, NEW_LABEL, NEW_SECONDARY, NEW_WORDS } from '@/components/admin/refresh/buttons'
-import { NEW_HINT, NEW_NO_EXAMPLE, NEW_TICK, OptionalMark, Words } from '@/components/admin/refresh/form'
+import { KIT_APPROVE, KIT_BOX, KIT_DANGER, KIT_ERROR, KIT_FIELD, KIT_LABEL, KIT_SECONDARY, KIT_WORDS } from '@/components/admin/refresh/buttons'
+import { KIT_HINT, KIT_NO_EXAMPLE, KIT_TICK, OptionalMark } from '@/components/admin/refresh/form'
 
-const LABEL_CLASS = `block font-subhead text-sm font-semibold text-brand-black ${NEW_LABEL}`
-const HINT_CLASS = `font-body text-xs text-charcoal-soft mt-0.5 ${NEW_HINT}`
-const INPUT_CLASS = `mt-1.5 w-full max-w-md rounded-lg border border-charcoal/20 px-3 py-2 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:border-amber-gold focus:outline-none focus:ring-2 focus:ring-amber-gold/40 ${NEW_FIELD} ${NEW_NO_EXAMPLE}`
-const COPY_CLASS = `rounded-lg bg-brand-black px-4 py-2 font-subhead text-sm font-semibold text-white transition-colors hover:bg-charcoal disabled:opacity-50 ${NEW_SECONDARY}`
-const BUTTON_CLASS = `rounded-lg bg-brand-black px-4 py-2 font-subhead text-sm font-semibold text-white transition-colors hover:bg-charcoal disabled:opacity-50 ${NEW_APPROVE}`
+const LABEL_CLASS = `block font-subhead ${KIT_LABEL}`
+const HINT_CLASS = `mt-0.5 ${KIT_HINT}`
+const INPUT_CLASS = `mt-1.5 w-full max-w-md border font-body focus:outline-none focus:ring-2 focus:ring-amber-gold/40 ${KIT_FIELD} ${KIT_NO_EXAMPLE}`
+const COPY_CLASS = `font-subhead transition-colors ${KIT_SECONDARY}`
+const BUTTON_CLASS = `font-subhead transition-colors ${KIT_APPROVE}`
 
 /**
  * Mint a one-tap link. The link comes back once, in this component's state,
@@ -52,7 +52,7 @@ export function MintTesterLinkForm() {
             {(['supporter', 'owner', 'shared'] as const).map((value) => (
               <label
                 key={value}
-                className="inline-flex items-center gap-2 font-body text-sm text-brand-black look-new:min-h-11 look-new:text-base look-new:text-ink"
+                className="inline-flex items-center gap-2 font-body min-h-11 text-base text-ink"
               >
                 <input
                   type="radio"
@@ -60,16 +60,16 @@ export function MintTesterLinkForm() {
                   value={value}
                   checked={kind === value}
                   onChange={() => setKind(value)}
-                  className={`h-4 w-4 accent-amber-gold ${NEW_TICK}`}
+                  className={`${KIT_TICK}`}
                 />
                 {value === 'supporter' ? (
                   'Supporter'
                 ) : value === 'owner' ? (
                   'Listing Owner'
                 ) : (
-                  <Words today={`Shared (up to ${TESTER_CAP} people)`}>
+                  <>
                     Shared · Up to {TESTER_CAP} People
-                  </Words>
+                  </>
                 )}
               </label>
             ))}
@@ -103,16 +103,14 @@ export function MintTesterLinkForm() {
           <div>
             <label htmlFor="link-listing" className={LABEL_CLASS}>
               Listing ID or Slug
-              <OptionalMark today="(Optional)" />
+              <OptionalMark />
             </label>
             <p className={HINT_CLASS}>
               Leave blank if they don&rsquo;t have a page yet. With a listing, the link signs in as
               its owner. Without one, they start on the choices to claim or create their page, and
               their free month goes on it once it&rsquo;s live.
-              <span className="hidden look-new:inline">
                 {' '}
                 Example: harlem-coffee-co, or the listing ID.
-              </span>
             </p>
             <input
               id="link-listing"
@@ -128,7 +126,7 @@ export function MintTesterLinkForm() {
           <div>
             <label htmlFor="link-email" className={LABEL_CLASS}>
               {kind === 'supporter' ? 'Supporter Email' : 'Owner Email'}
-              <OptionalMark today="(Optional)" />
+              <OptionalMark />
             </label>
             <p className={HINT_CLASS}>
               {kind === 'owner' ? 'Only for an owner with no page yet. ' : ''}
@@ -147,7 +145,7 @@ export function MintTesterLinkForm() {
         )}
 
         {error && (
-          <p role="alert" className={`font-body text-sm text-red-600 ${NEW_ERROR}`}>
+          <p role="alert" className={`${KIT_ERROR}`}>
             {error}
           </p>
         )}
@@ -160,13 +158,13 @@ export function MintTesterLinkForm() {
       {minted && (
         <div
           role="status"
-          className={`rounded-lg border border-amber-200 bg-amber-gold/10 px-4 py-3 space-y-2 ${NEW_BOX}`}
+          className={`space-y-2 ${KIT_BOX}`}
         >
-          <p className={`font-subhead text-sm font-semibold text-brand-black ${NEW_WORDS}`}>
+          <p className={`font-subhead font-semibold ${KIT_WORDS}`}>
             Link for {minted.label}. It shows once, so copy it now.
           </p>
           {minted.existingAccount && (
-            <p className={`font-body text-sm text-amber-800 ${NEW_WORDS}`}>
+            <p className={`font-body ${KIT_WORDS}`}>
               This email already has an account. The link signs in to it. Revoke it below if
               that&rsquo;s not who you meant.
             </p>
@@ -177,13 +175,13 @@ export function MintTesterLinkForm() {
               value={minted.link}
               aria-label="One-tap link"
               onFocus={(e) => e.currentTarget.select()}
-              className={`w-full max-w-md rounded-lg border border-charcoal/20 bg-white px-3 py-2 font-mono text-xs text-brand-black ${NEW_FIELD}`}
+              className={`w-full max-w-md border font-mono ${KIT_FIELD}`}
             />
             <button type="button" onClick={() => copyLink(minted.link)} className={COPY_CLASS}>
               {copied ? 'Copied' : 'Copy'}
             </button>
           </div>
-          <p className="font-body text-xs text-charcoal-soft look-new:text-base look-new:text-charcoal">
+          <p className="font-body text-base text-charcoal">
             {minted.shared
               ? `Works for fourteen days, for up to ${TESTER_CAP} new people, and stops when the test is full. Each person gets their own account, so it is safe to share.`
               : 'Works five times for fourteen days. Anyone holding it signs in as this tester, so send it only to them.'}
@@ -202,7 +200,7 @@ export function RevokeLinkButton({ inviteId, label }: { inviteId: string; label:
   return (
     <div className="flex items-center justify-end gap-2">
       {error && (
-        <p className={`font-body text-xs text-red-600 max-w-[160px] text-right ${NEW_ERROR}`}>
+        <p className={`max-w-[160px] text-right ${KIT_ERROR}`}>
           {error}
         </p>
       )}
@@ -211,10 +209,10 @@ export function RevokeLinkButton({ inviteId, label }: { inviteId: string; label:
         <button
           type="submit"
           disabled={pending}
-          className={`font-subhead text-xs font-semibold text-red-600 hover:text-red-800 disabled:opacity-50 ${NEW_DANGER} look-new:md:text-sm`}
+          className={`font-subhead ${KIT_DANGER} md:text-sm`}
         >
           {pending ? 'Revoking…' : 'Revoke'}
-          <span className="sr-only hidden look-new:inline"> {label}</span>
+          <span className="sr-only inline"> {label}</span>
         </button>
       </form>
     </div>

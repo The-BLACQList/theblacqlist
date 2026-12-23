@@ -2,7 +2,7 @@
 
 import { useActionState } from 'react'
 import { actionName } from '@/components/account/refresh/look'
-import { NEW_APPROVE, NEW_ERROR, NEW_SECONDARY } from '@/components/admin/refresh/buttons'
+import { KIT_APPROVE, KIT_ERROR, KIT_SECONDARY } from '@/components/admin/refresh/buttons'
 import { resolveQueueItemAction } from '@/lib/actions/admin/resolveQueueItem'
 
 interface Props {
@@ -28,9 +28,9 @@ export function QueueItemActions({ queueId, revalidatePath = '/admin/reports', n
     (dismissState as { error?: string } | null)?.error
 
   return (
-    <div className="flex items-center gap-2 look-new:flex-wrap">
+    <div className="flex items-center gap-2 flex-wrap">
       {error && (
-        <p role="alert" className={`font-body text-xs text-red-600 ${NEW_ERROR}`}>
+        <p role="alert" className={`${KIT_ERROR}`}>
           {error}
         </p>
       )}
@@ -42,14 +42,11 @@ export function QueueItemActions({ queueId, revalidatePath = '/admin/reports', n
           type="submit"
           disabled={isPending}
           aria-label={name && actionName('Resolve', name)}
-          className={`font-subhead text-xs font-semibold text-green-700 hover:text-green-900 disabled:opacity-50 ${NEW_APPROVE}`}
+          className={`font-subhead ${KIT_APPROVE}`}
         >
           Resolve
         </button>
       </form>
-      <span aria-hidden="true" className="text-charcoal/20 look-new:hidden">
-        ·
-      </span>
       <form action={dismissDispatch}>
         <input type="hidden" name="queue_id" value={queueId} />
         <input type="hidden" name="decision" value="dismissed" />
@@ -58,7 +55,7 @@ export function QueueItemActions({ queueId, revalidatePath = '/admin/reports', n
           type="submit"
           disabled={isPending}
           aria-label={name && actionName('Dismiss', name)}
-          className={`font-subhead text-xs font-semibold text-charcoal-soft hover:text-charcoal disabled:opacity-50 ${NEW_SECONDARY}`}
+          className={`font-subhead ${KIT_SECONDARY}`}
         >
           Dismiss
         </button>

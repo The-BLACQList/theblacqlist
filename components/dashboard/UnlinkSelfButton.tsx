@@ -24,7 +24,7 @@ export function UnlinkSelfButton({ locationId, name }: { locationId: string; nam
             else router.refresh()
           })
         }}
-        className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full border border-charcoal/20 bg-white text-charcoal font-subhead text-sm font-bold disabled:opacity-50 look-new:h-11"
+        className="inline-flex items-center justify-center gap-1.5 px-4 rounded-full border border-charcoal/20 bg-white text-charcoal font-subhead text-sm font-bold disabled:opacity-50 h-11"
         aria-label={`Unlink ${name}`}
       >
         {isPending ? (

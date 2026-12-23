@@ -14,8 +14,7 @@ export interface FilterTab {
  * Ticket 417: the status filter over a list or queue. Each one is a link, so
  * the current one says aria-current="page".
  *
- * Today's look is the underlined tab strip copied across admin (amber edge
- * under the current tab, no counts). The new look (Admin C) is a row of 44px
+ * Admin C: a row of 44px
  * chips: "All" first with its count, the current one filled in ink, and a
  * zero chip hidden unless it is the current one (rule 39). A count is its own
  * number, never in brackets (rule 34).
@@ -26,56 +25,41 @@ export function FilterTabs({
   current,
   all,
   keepEmpty = false,
-  plain = {},
 }: {
   /** Names the nav, e.g. "Claim Status". */
   label: string
   tabs: FilterTab[]
   /** The href of the tab being shown. */
   current: string
-  /** The "All" tab. The new look puts it first, with its count. */
+  /** The "All" tab, put first with its count. */
   all?: FilterTab
   /** Views rather than statuses: one stays on screen with nothing in it. */
   keepEmpty?: boolean
-  /** Today's classes, where a page's strip differs from the shared one. */
-  plain?: { list?: string; tab?: string; on?: string; off?: string; count?: string }
 }) {
-  const list0 = plain.list ?? 'flex gap-1 border-b border-charcoal/10'
-  const tab0 = plain.tab ?? '-mb-px border-b-2 px-4 py-2 font-subhead text-sm font-semibold'
-  const on0 = plain.on ?? 'border-amber-gold text-amber'
-  const off0 = plain.off ?? 'border-transparent text-charcoal-soft hover:text-brand-black'
-  const list = all
-    ? [{ ...all, isAll: true }, ...tabs.map((t) => ({ ...t, isAll: false }))]
-    : tabs.map((t) => ({ ...t, isAll: false }))
+  // A status with nothing in it has no tab, unless it is the one being shown.
+  const list = (all ? [all, ...tabs] : tabs).filter(
+    (t) => t.count !== 0 || t.href === current || keepEmpty
+  )
   return (
     <nav aria-label={label} data-kit="filter-tabs">
-      <ul
-        className={`m-0 list-none p-0 ${list0} look-new:flex-wrap look-new:gap-2 look-new:border-b-0`}
-      >
+      <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
         {list.map((t) => {
           const on = t.href === current
-          const zero = t.count === 0 && !on && !keepEmpty
           return (
-            <li
-              key={t.href}
-              className={`${t.isAll ? 'hidden' : 'contents'} ${zero ? 'look-new:hidden' : 'look-new:block'}`}
-            >
+            <li key={t.href}>
               <Link
                 href={t.href}
                 aria-current={on ? 'page' : undefined}
                 data-testid={t.testId}
-                className={`block transition-colors ${tab0} look-new:mb-0 look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:gap-2 look-new:whitespace-nowrap look-new:rounded-full look-new:border look-new:px-4 look-new:py-2 look-new:text-base look-new:font-medium ${
+                className={`transition-colors font-subhead mb-0 inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-base font-medium ${
                   on
-                    ? `${on0} look-new:border-ink look-new:bg-ink look-new:font-semibold look-new:text-white`
-                    : `${off0} look-new:border-[#85838A] look-new:bg-white look-new:text-ink`
+                    ? 'border-ink bg-ink font-semibold text-white'
+                    : 'border-[#85838A] bg-white text-ink'
                 } ${FOCUS_RING}`}
               >
                 {t.label}
                 {t.count !== undefined && (
-                  <span
-                    data-count={t.testId ? t.count : undefined}
-                    className={`${plain.count ?? 'hidden'} tabular-nums look-new:inline look-new:opacity-100`}
-                  >
+                  <span data-count={t.testId ? t.count : undefined} className="tabular-nums">
                     {t.count}
                   </span>
                 )}

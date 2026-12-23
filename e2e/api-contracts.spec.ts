@@ -19,7 +19,17 @@ import { loginAsOwner } from './helpers/auth'
 
 const EVENT_URL = '/api/analytics/event'
 
+// The endpoint allows 30 requests a minute per address, counted in the staging
+// database. Every CI run reaches its own dev server from localhost, so parallel
+// runs share one counter and the later one gets 429 instead of the answer under
+// test. A made-up address per worker (2001:db8::/32 is reserved for examples)
+// gives each run its own counter; the limit itself still applies.
+const hex = () => Math.floor(Math.random() * 0x10000).toString(16)
+const TEST_ADDRESS = `2001:db8:${hex()}:${hex()}:${hex()}:${hex()}:${hex()}:${hex()}`
+
 test.describe('TA-17 — Analytics event ingestion', () => {
+  test.use({ extraHTTPHeaders: { 'x-forwarded-for': TEST_ADDRESS } })
+
   test('accepts a valid page_view', async ({ request }) => {
     const res = await request.post(EVENT_URL, {
       data: { event_name: 'page_view', entity_type: 'listing' },

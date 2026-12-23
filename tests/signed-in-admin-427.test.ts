@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('server-only', () => ({}))
 vi.mock('@/lib/supabase/server', () => ({ createServiceClient: vi.fn() }))
@@ -41,9 +41,6 @@ const zero: PendingCounts = {
   feedback: 0,
   categoryRequests: 0,
 }
-
-beforeEach(() => vi.stubEnv('FEATURE_SIGNED_IN_REFRESH', 'true'))
-afterEach(() => vi.unstubAllEnvs())
 
 describe('Waiting for You', () => {
   it('has one link and one label for every count', () => {
@@ -193,11 +190,10 @@ describe('the pages', () => {
     expect(src).toContain('await requireAdmin()')
   })
 
-  it.each(['app/admin/page.tsx', 'app/admin/analytics/page.tsx'])(
-    '%s branches on the flag',
-    (f) => {
-      const src = readFileSync(path.join(__dirname, '..', f), 'utf8')
-      expect(src).toContain("if (isFeatureEnabled('signedInRefresh'))")
-    }
-  )
+  it.each([
+    ['app/admin/page.tsx', '<OverviewNew'],
+    ['app/admin/analytics/page.tsx', '<AnalyticsNew'],
+  ])('%s draws %s', (f, view) => {
+    expect(readFileSync(path.join(__dirname, '..', f), 'utf8')).toContain(view)
+  })
 })

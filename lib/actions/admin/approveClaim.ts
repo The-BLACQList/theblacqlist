@@ -5,7 +5,6 @@ import { after } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getAdminSession, writeAuditLog } from '@/lib/admin/guard'
 import { sendUnlessUndone } from '@/lib/admin/undoEmail'
-import { isFeatureEnabled } from '@/lib/env'
 import { sendEmail } from '@/lib/email/resend'
 import { ClaimApprovedEmail } from '@/lib/email/templates/claim-approved'
 import { postJobInviteOpen } from '@/lib/listings/ownerLine'
@@ -129,7 +128,6 @@ export async function approveClaimAction(
     .in('status', ['pending', 'assigned'])
 
   // Undo (428) reads the state before from this row, so it is written first.
-  const undoable = isFeatureEnabled('signedInRefresh')
   const logged = writeAuditLog({
     adminUserId: admin.user.id,
     action: 'approve_claim',
@@ -147,7 +145,7 @@ export async function approveClaimAction(
       notes,
     },
   })
-  if (undoable) await logged
+  await logged
 
   // ── Approval email (fire-and-forget) ────────────────────────────────────────
   const send = async () => {
@@ -169,17 +167,13 @@ export async function approveClaimAction(
       })
     }
   }
-  if (undoable) {
-    after(() =>
-      sendUnlessUndone(
-        serviceClient,
-        { table: 'claims', id: claimId, status: 'approved', reviewedAt: now },
-        send
-      )
+  after(() =>
+    sendUnlessUndone(
+      serviceClient,
+      { table: 'claims', id: claimId, status: 'approved', reviewedAt: now },
+      send
     )
-  } else {
-    void send()
-  }
+  )
 
   // Sidebar pill + overview count read from the admin layout.
   revalidatePath('/admin', 'layout')

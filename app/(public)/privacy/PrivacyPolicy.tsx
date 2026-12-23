@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Section } from '@/components/layout/section'
 import { PageHeader } from '@/components/layout/page-header'
-import { PRIVACY_PROVIDERS_UPDATE, type PolicyVersion } from '@/lib/legal/policyUpdate'
+import { DISCOVER_CITY_UPDATE, PRIVACY_PROVIDERS_UPDATE, type PolicyVersion } from '@/lib/legal/policyUpdate'
 
 interface PrivacyPolicyProps {
   /** `current` is the June 30 text. `next` adds the October 2026 update (ticket 139). */
@@ -30,12 +30,22 @@ interface PrivacyPolicyProps {
    * Lists line. [Needs Privacy agent review before the Shop goes live.]
    */
   shopLists?: boolean
+  /** The city pick on Discover is on (ticket 441, discoverForYouOn). Adds its line and moves the date. */
+  discoverCity?: boolean
 }
 
 // [Needs professional review] Everything inside an `isNext` block is the
 // October 2026 update from docs/blacqlist/legal/ai-and-site-import-policy-update-2026-10.md.
 // Counsel reviews it before the notice email goes out.
-export function PrivacyPolicy({ version, notice, meaningSearch = false, shopCart = false, shopStores = false, shopLists = false }: PrivacyPolicyProps) {
+export function PrivacyPolicy({
+  version,
+  notice,
+  meaningSearch = false,
+  shopCart = false,
+  shopStores = false,
+  shopLists = false,
+  discoverCity = false,
+}: PrivacyPolicyProps) {
   const isNext = version === 'next'
   return (
     <>
@@ -44,7 +54,7 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, shopCart
           title="Privacy Policy"
           subtitle={
             isNext
-              ? `Last updated: ${PRIVACY_PROVIDERS_UPDATE.postedOnLabel}`
+              ? `Last updated: ${(discoverCity ? DISCOVER_CITY_UPDATE : PRIVACY_PROVIDERS_UPDATE).postedOnLabel}`
               : 'Last updated: June 30, 2026'
           }
         />
@@ -105,6 +115,10 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, shopCart
               {/* Ticket 230. Founder, 2026-11-16: this line moved the "Last updated" date
                   (PRIVACY_PROVIDERS_UPDATE); the notice email is held (GATE-COMMS). */}
               <li>Your home city or town, if you choose one when you join. The list of US places we suggest from is our own, so what you type goes only to us. If you tap Use My Location, your browser rounds your location to about a kilometer before sending it, and we use it only to find the nearest town. We don&apos;t save your location</li>
+              {/* Ticket 441. */}
+              {discoverCity && (
+                <li>The city you pick on Discover. We keep it in a cookie until you close your browser. If you have an account with no home city yet, a city you pick from the list is also saved as your home city. If you tap Use My Location there, your browser works out the nearest of our cities itself, and your location isn&apos;t sent to us</li>
+              )}
               <li>Receipt and spend data when you submit receipts through the community spend feature</li>
               <li>Reviews and community content you submit</li>
               {/* Ticket 242. Founder approved 2026-11-21; moved the "Last updated" date. */}

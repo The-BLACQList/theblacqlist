@@ -244,6 +244,7 @@ describe('getEnabledFeatures', () => {
       'accountRefresh',
       'aiBeta',
       'coupons',
+      'discoverForYou',
       'discoverRefresh',
       'earnedFeatured',
       'editSectionTiles',
@@ -255,7 +256,6 @@ describe('getEnabledFeatures', () => {
       'orderWhereSold',
       'paidPostings',
       'postingSubmissions',
-      'signedInRefresh',
       'siteImport',
       'testerTour',
     ])

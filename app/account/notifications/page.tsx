@@ -5,9 +5,6 @@ import { isFeatureEnabled } from '@/lib/env'
 import { NOTIFY_PREFS, PREF_COPY, type NotifyPref } from '@/lib/notify/kinds'
 import { wantsCountedEmail } from '@/lib/spend/receipt-emails'
 import { createClient } from '@/lib/supabase/server'
-
-import { ReceiptEmailsSection } from '../settings/ReceiptEmailsSection'
-import { NotificationSwitches } from './NotificationSwitches'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { NotificationsCard, ReceiptEmailsCard, SETTINGS_PAGE } from '@/components/signed-in/member/SettingsView'
 
@@ -57,33 +54,18 @@ export default async function NotificationsPage() {
 
   const countedOn = wantsCountedEmail(profileRead.error ? null : profileRead.data)
 
-  // Ticket 420: the Forms template, only while FEATURE_SIGNED_IN_REFRESH is on.
-  if (isFeatureEnabled('signedInRefresh')) {
-    return (
-      <main>
-        <div className={SETTINGS_PAGE} data-testid="notifications-view">
-          <PageHeader
-            eyebrow="My Account"
-            title="Notifications"
-            sub="Pick the emails you want from The BLACQList. Account, order and safety emails always come."
-            back={{ href: '/account/settings', label: 'Back to Settings' }}
-          />
-          <NotificationsCard prefs={prefs} initial={initial} />
-          <ReceiptEmailsCard initialOn={countedOn} />
-        </div>
-      </main>
-    )
-  }
-
+  // Ticket 420: the Forms template.
   return (
     <main>
-      <div className="max-w-[720px] mx-auto">
-        <h1 className="font-headline text-3xl text-brand-black mb-2">Notifications</h1>
-        <p className="font-subhead text-sm text-charcoal-soft mb-8">
-          Pick the emails you want from The BLACQList. Account, order and safety emails always come.
-        </p>
-        <NotificationSwitches prefs={prefs} initial={initial} />
-        <ReceiptEmailsSection initialOn={wantsCountedEmail(profileRead.error ? null : profileRead.data)} />
+      <div className={SETTINGS_PAGE} data-testid="notifications-view">
+        <PageHeader
+          eyebrow="My Account"
+          title="Notifications"
+          sub="Pick the emails you want from The BLACQList. Account, order and safety emails always come."
+          back={{ href: '/account/settings', label: 'Back to Settings' }}
+        />
+        <NotificationsCard prefs={prefs} initial={initial} />
+        <ReceiptEmailsCard initialOn={countedOn} />
       </div>
     </main>
   )

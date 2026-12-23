@@ -2,7 +2,7 @@
 
 import { useActionState } from 'react'
 import { actionName } from '@/components/account/refresh/look'
-import { NEW_DANGER, NEW_ERROR, NEW_SECONDARY } from '@/components/admin/refresh/buttons'
+import { KIT_DANGER, KIT_ERROR, KIT_SECONDARY } from '@/components/admin/refresh/buttons'
 import { liftMessagingSuspensionAction, suspendMessagingAction } from '@/lib/actions/admin/suspendMessaging'
 
 interface Props {
@@ -33,7 +33,7 @@ export function MessagingSuspensionActions({ queueId, reportedUserId, suspended,
   return (
     <div className="flex items-center gap-2">
       {error && (
-        <p role="alert" className={`font-body text-xs text-red-600 ${NEW_ERROR}`}>
+        <p role="alert" className={`${KIT_ERROR}`}>
           {error}
         </p>
       )}
@@ -44,7 +44,7 @@ export function MessagingSuspensionActions({ queueId, reportedUserId, suspended,
             type="submit"
             disabled={liftPending}
             aria-label={name && actionName('Lift Suspension', name)}
-            className={`font-subhead text-xs font-semibold text-charcoal-soft hover:text-charcoal disabled:opacity-50 ${NEW_SECONDARY}`}
+            className={`font-subhead ${KIT_SECONDARY}`}
           >
             Lift Suspension
           </button>
@@ -67,7 +67,7 @@ export function MessagingSuspensionActions({ queueId, reportedUserId, suspended,
             type="submit"
             disabled={suspendPending}
             aria-label={name && actionName('Suspend Messaging', name)}
-            className={`font-subhead text-xs font-semibold text-red-700 hover:text-red-900 disabled:opacity-50 ${NEW_DANGER}`}
+            className={`font-subhead ${KIT_DANGER}`}
           >
             Suspend Messaging
           </button>

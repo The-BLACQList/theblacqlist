@@ -84,6 +84,10 @@ describe('the counted page', () => {
     path.resolve(process.cwd(), 'app/account/receipts/[id]/counted/page.tsx'),
     'utf8'
   )
+  const view = readFileSync(
+    path.resolve(process.cwd(), 'components/signed-in/member/ReceiptSubpages.tsx'),
+    'utf8'
+  )
 
   it('reads only the signed-in member’s receipt', () => {
     expect(src).toContain(".eq('user_id', user.id)")
@@ -94,14 +98,17 @@ describe('the counted page', () => {
   // Ticket 298: the button opens the shopper's own line on the Live map.
   // Ticket 320: it reads "Make the Connection".
   it('sends the map button to the shopper’s own line', () => {
-    expect(src).toContain('href={yourLineHref(receipt.listing_id)}')
-    expect(src).toContain('{CONNECTION_LABEL}')
-    expect(src).not.toContain('See Your Line')
+    expect(src).toContain('lineHref={yourLineHref(receipt.listing_id)}')
+    expect(view).toContain('<Link href={lineHref} className={BTN_PRIMARY}>')
+    expect(view).toContain('{CONNECTION_LABEL}')
+    expect(view).not.toContain('See Your Line')
   })
 
   it('has the failure copy and a way back', () => {
-    expect(src).toContain('We couldn&apos;t load this receipt.')
-    expect(src).toContain('Back to My Receipts')
+    expect(src).toContain('<ReceiptLoadFailedView />')
+    expect(view).toContain("We Couldn't Load This Receipt")
+    expect(view).toContain('back={BACK}')
+    expect(view).toContain("href: '/account/receipts'")
   })
 
   it('animates the ring only when motion is allowed', () => {
@@ -117,10 +124,10 @@ describe('the counted page', () => {
 describe('the Counted row', () => {
   it('links an approved receipt to its counted screen', () => {
     const src = readFileSync(
-      path.resolve(process.cwd(), 'components/spend/ReceiptListRow.tsx'),
+      path.resolve(process.cwd(), 'components/signed-in/member/ReceiptsView.tsx'),
       'utf8'
     )
-    expect(src).toContain('href={countedReceiptHref(id)}')
+    expect(src).toContain('href={countedReceiptHref(r.id)}')
     expect(countedReceiptHref(RECEIPT_ID)).toBe(`/account/receipts/${RECEIPT_ID}/counted`)
   })
 })

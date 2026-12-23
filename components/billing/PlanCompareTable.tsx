@@ -21,7 +21,7 @@ interface Props {
   jobsOpen: boolean
   /** FEATURE_MARKETPLACE_OPEN. Closed, no row sells a storefront (ticket 308). */
   marketplaceOpen: boolean
-  /** Ticket 422: the kit look (Line border, Inset shading, no gold on light), only while FEATURE_SIGNED_IN_REFRESH is on. */
+  /** Ticket 422: the kit look (Line border, Inset shading, no gold on light) on the signed-in Plan page. /pricing keeps its own. */
   fresh?: boolean
 }
 

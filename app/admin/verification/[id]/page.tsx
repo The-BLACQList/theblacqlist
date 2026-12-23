@@ -12,16 +12,8 @@ import { CELL, DETAIL_TITLE, LINE, NOTE, PANEL, QUIET_TEXT } from '@/components/
 import { queueEyebrow } from '@/components/admin/refresh/QueueShell'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { statusWord } from '@/components/signed-in/kit/StatusPill'
-import { isFeatureEnabled } from '@/lib/env'
 
 export const metadata: Metadata = { title: 'Verify Listing' }
-
-/** Today's rows here are taller, with caps labels. */
-const ROW_PLAIN = {
-  row: 'flex gap-4 py-3 border-b border-charcoal/5 last:border-0',
-  dt: 'w-40 uppercase tracking-wide',
-  dd: '',
-}
 
 interface Props {
   params: Promise<{ id: string }>
@@ -91,8 +83,6 @@ export default async function VerificationDetailPage({ params }: Props) {
     if (signed.data?.signedUrl) signedDocs.push({ path, url: signed.data.signedUrl })
   }
 
-  const refresh = isFeatureEnabled('signedInRefresh')
-
   return (
     <div className="space-y-6 max-w-2xl">
       <PageHeader
@@ -110,36 +100,33 @@ export default async function VerificationDetailPage({ params }: Props) {
         actions={
           <Link
             href={`/admin/entities/${listing.id}`}
-            className="shrink-0 font-subhead text-xs text-charcoal-soft hover:text-brand-black look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:text-sm look-new:font-semibold look-new:text-amber look-new:underline-offset-4 look-new:hover:underline"
+            className="shrink-0 font-subhead hover:text-brand-black inline-flex min-h-11 items-center text-sm font-semibold text-amber underline-offset-4 hover:underline"
           >
-            {refresh ? 'Open the Full Page Record' : 'Full Entity →'}
+            Open the Full Page Record
           </Link>
         }
-        plain={{ back: 'over' }}
       />
 
       {/* Listing info */}
       <div className={`${PANEL} p-6`}>
         <h2 className={`${DETAIL_TITLE} mb-4`}>Listing Details</h2>
         <dl>
-          <AdminRow plain={ROW_PLAIN} label="Status" value={statusWord(listing.status)} />
-          <AdminRow plain={ROW_PLAIN} label="Trust Tier" value={statusWord(listing.trust_tier)} />
+          <AdminRow label="Status" value={statusWord(listing.status)} />
+          <AdminRow label="Trust Tier" value={statusWord(listing.trust_tier)} />
           <AdminRow
-            plain={ROW_PLAIN}
             label="Verification"
             value={
               listing.verification_status ? statusWord(listing.verification_status) : 'Not Yet Set'
             }
           />
-          <AdminRow plain={ROW_PLAIN} label="Email" value={details?.email} />
-          <AdminRow plain={ROW_PLAIN} label="Phone" value={details?.phone} />
-          <AdminRow plain={ROW_PLAIN} label="Website" value={details?.website_url} />
+          <AdminRow label="Email" value={details?.email} />
+          <AdminRow label="Phone" value={details?.phone} />
+          <AdminRow label="Website" value={details?.website_url} />
           {listing.verification_notes && (
-            <AdminRow plain={ROW_PLAIN} label="Admin Notes" value={listing.verification_notes} />
+            <AdminRow label="Admin Notes" value={listing.verification_notes} />
           )}
           {listing.verified_at && (
             <AdminRow
-              plain={ROW_PLAIN}
               label="Verified At"
               value={new Date(listing.verified_at).toLocaleString('en-US', {
                 month: 'short',
@@ -158,8 +145,8 @@ export default async function VerificationDetailPage({ params }: Props) {
         <h2 className={`${DETAIL_TITLE} mb-4`}>
           Verification Documents
           {docPaths.length > 0 && (
-            <span className="ml-2 font-subhead text-xs text-charcoal-soft font-normal look-new:text-sm look-new:text-charcoal">
-              {docPaths.length} {refresh ? 'File' : 'file'}
+            <span className="ml-2 font-subhead font-normal text-sm text-charcoal">
+              {docPaths.length} File
               {docPaths.length !== 1 ? 's' : ''}
             </span>
           )}
@@ -181,17 +168,17 @@ export default async function VerificationDetailPage({ params }: Props) {
                   ) : (
                     <ImageIcon className="size-4 shrink-0 text-charcoal-faint" aria-hidden="true" />
                   )}
-                  <span className="flex-1 min-w-0 font-mono text-xs text-charcoal-soft truncate look-new:overflow-visible look-new:whitespace-normal look-new:break-all look-new:text-sm look-new:text-charcoal">
+                  <span className="flex-1 min-w-0 font-mono truncate overflow-visible whitespace-normal break-all text-sm text-charcoal">
                     {filename}
                   </span>
                   <a
                     href={url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={refresh ? `View ${filename}` : undefined}
+                    aria-label={`View ${filename}`}
                     className={`shrink-0 ${CELL.link}`}
                   >
-                    {refresh ? 'View' : 'View →'}
+                    View
                   </a>
                 </li>
               )
@@ -204,7 +191,7 @@ export default async function VerificationDetailPage({ params }: Props) {
       {details?.description && (
         <div className={`${PANEL} p-6`}>
           <h2 className={`${DETAIL_TITLE} mb-3`}>Description</h2>
-          <p className="font-body text-sm text-charcoal-soft leading-relaxed look-new:text-base look-new:text-ink">
+          <p className="font-body leading-relaxed text-base text-ink">
             {details.description}
           </p>
         </div>
@@ -227,9 +214,7 @@ export default async function VerificationDetailPage({ params }: Props) {
       ) : (
         <div className={`${PANEL} px-6 py-8 text-center`}>
           <p className={QUIET_TEXT}>
-            {refresh
-              ? 'No verification request is waiting for this Page.'
-              : 'No pending verification request for this listing.'}
+            No verification request is waiting for this Page.
           </p>
         </div>
       )}

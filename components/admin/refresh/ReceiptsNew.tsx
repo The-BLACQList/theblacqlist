@@ -170,7 +170,6 @@ export async function ReceiptsNew({ tab }: { tab: AdminReceiptTab }) {
                       ? 'No Receipts Waiting for a Business'
                       : `No ${RECEIPT_TAB_WORDS[tab]} Receipts`
             }
-            plain=""
             body={
               tab === 'needs_admin'
                 ? 'New receipts show here when they need an admin to check them.'

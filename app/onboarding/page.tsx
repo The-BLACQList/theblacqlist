@@ -1,6 +1,9 @@
 import { Suspense } from 'react'
 
 import { normalizeOnboardingRole } from '@/lib/auth/onboardingRole'
+import { discoverForYouOn } from '@/lib/discover/flag'
+import { homePlaceToOffer } from '@/lib/discover/person'
+import { interestChoices } from '@/lib/onboarding/interests'
 import { getRequestUser } from '@/lib/supabase/requestUser'
 import { savedSignupNext } from '@/lib/services/auth/signupResume'
 import { OnboardingFlow } from './_components/OnboardingFlow'
@@ -13,9 +16,18 @@ export default async function OnboardingPage() {
   const user = await getRequestUser()
   const savedRole = normalizeOnboardingRole(user?.user_metadata?.onboarding_role)
 
+  const forYou = discoverForYouOn()
+  // The city they picked on Discover this visit, to start from (ticket 445).
+  const pickedPlace = forYou ? await homePlaceToOffer() : null
+
   return (
     <Suspense>
-      <OnboardingFlow savedRole={savedRole} savedNext={savedSignupNext(user)} />
+      <OnboardingFlow
+        savedRole={savedRole}
+        savedNext={savedSignupNext(user)}
+        choices={interestChoices(forYou)}
+        pickedPlace={pickedPlace}
+      />
     </Suspense>
   )
 }

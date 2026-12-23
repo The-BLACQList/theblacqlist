@@ -336,6 +336,9 @@ export interface EventDetails {
   price_text: string | null
   cta_type: string
   cta_url: string | null
+  /** Ticket 453: Sold Out shows in place of the ticket button. */
+  tickets_sold_out: boolean
+  ticket_notes: string | null
   organizer: { name: string; url: string } | null
 }
 

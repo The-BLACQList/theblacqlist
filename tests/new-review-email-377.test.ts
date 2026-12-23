@@ -68,6 +68,7 @@ import {
   shouldEmailOwner,
   starLine,
 } from '@/lib/email/newReviewCopy'
+import { UNDO_EMAIL_DELAY_MS } from '@/lib/admin/undoEmail'
 
 const OWNER = '11111111-1111-4111-8111-111111111111'
 const REVIEWER = '22222222-2222-4222-8222-222222222222'
@@ -108,8 +109,6 @@ async function sentHtml(): Promise<string> {
 }
 
 beforeEach(() => {
-  // Today's look sends at once; the new one waits for Undo (see 428).
-  vi.stubEnv('FEATURE_SIGNED_IN_REFRESH', 'false')
   vi.clearAllMocks()
   h.state.review = reviewRow()
   h.state.profile = { display_name: 'Jasmine Reed' }
@@ -323,7 +322,19 @@ describe('moderateReviewAction sends it after the publish', () => {
     expect(h.after).toHaveBeenCalledTimes(1)
     // The send runs after the response, not inside the action.
     expect(h.sendNewReviewEmail).not.toHaveBeenCalled()
-    await (h.after.mock.calls[0]![0] as () => Promise<void>)()
+    // It waits for Undo (428), then goes because the publish still stands.
+    const write = h.state.updates.find((u) => u.table === 'reviews')!.data as Record<string, unknown>
+    h.state.review = { ...h.state.review, status: 'published', reviewed_at: write.reviewed_at }
+    vi.useFakeTimers()
+    try {
+      const held = (h.after.mock.calls[0]![0] as () => Promise<void>)()
+      expect(h.sendNewReviewEmail).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(UNDO_EMAIL_DELAY_MS)
+      await held
+    } finally {
+      vi.useRealTimers()
+    }
+    expect(h.sendNewReviewEmail).toHaveBeenCalledTimes(1)
     expect(h.sendNewReviewEmail).toHaveBeenCalledWith(h.client, { reviewId: REVIEW })
   })
 

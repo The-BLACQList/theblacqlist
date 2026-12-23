@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation'
 import { Loader2, AlertCircle } from 'lucide-react'
 import { createListingAction } from '@/lib/actions/listings/createListing'
 import { groupCategoriesByParent } from '@/lib/categories/sort'
+import { submitKeeping } from '@/components/signed-in/kit/submitKeeping'
+import { DEFAULT_EVENT_BUTTON, EVENT_BUTTONS, PRICE_TEXT_MAX } from '@/lib/events/tickets'
 import { cn } from '@/lib/utils'
 import type { CategoryOption } from '@/app/add-business/page'
 
@@ -39,7 +41,7 @@ export function SubmitEventForm({ categories, host }: Props) {
   const errCls = 'text-xs font-subhead text-red-600 mt-0.5'
 
   return (
-    <form action={formAction} className="bg-white rounded-2xl border border-charcoal/10 p-6 flex flex-col gap-5">
+    <form onSubmit={submitKeeping(formAction)} className="bg-white rounded-2xl border border-charcoal/10 p-6 flex flex-col gap-5">
       <input type="hidden" name="entity_type" value="event" />
       {/* Events center a Black-owned business or creator (see attestation below),
           so they carry the black_owned ownership label. */}
@@ -114,7 +116,7 @@ export function SubmitEventForm({ categories, host }: Props) {
         </div>
       </div>
 
-      <label className="flex items-center gap-2.5 cursor-pointer look-new:min-h-11">
+      <label className="flex items-center gap-2.5 cursor-pointer min-h-11">
         <input
           type="checkbox"
           name="is_online"
@@ -155,21 +157,44 @@ export function SubmitEventForm({ categories, host }: Props) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <fieldset className="flex min-w-0 flex-col gap-4">
+        <legend className="font-headline text-base text-brand-black">Tickets &amp; Booking</legend>
+        <p className="mt-1 font-subhead text-xs text-charcoal-soft">
+          Where people buy, book or RSVP. You can add this later.
+        </p>
         <div className="flex flex-col gap-1">
           <label htmlFor="ticket_url" className={labelCls}>
-            Ticket / RSVP Link <span className="font-normal text-charcoal-soft text-xs">(optional)</span>
+            Ticket or Booking Link <span className="font-normal text-charcoal-soft text-xs">(optional)</span>
           </label>
           <input id="ticket_url" name="ticket_url" type="url" className={inputCls('ticket_url')} placeholder="https://…" />
           {fieldErr('ticket_url') && <p role="alert" className={errCls}>{fieldErr('ticket_url')}</p>}
         </div>
-        <div className="flex flex-col gap-1">
-          <label htmlFor="price_text" className={labelCls}>
-            Price <span className="font-normal text-charcoal-soft text-xs">(optional)</span>
-          </label>
-          <input id="price_text" name="price_text" type="text" className={inputCls('price_text')} placeholder="Free · $20 · $10–$50" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="flex flex-col gap-1">
+            <label htmlFor="cta_type" className={labelCls}>
+              Button Says
+            </label>
+            <select
+              id="cta_type"
+              name="cta_type"
+              defaultValue={DEFAULT_EVENT_BUTTON}
+              className={cn(inputCls('cta_type'), 'cursor-pointer')}
+            >
+              {EVENT_BUTTONS.map((b) => (
+                <option key={b.value} value={b.value}>{b.label}</option>
+              ))}
+            </select>
+            {fieldErr('cta_type') && <p role="alert" className={errCls}>{fieldErr('cta_type')}</p>}
+          </div>
+          <div className="flex flex-col gap-1">
+            <label htmlFor="price_text" className={labelCls}>
+              Price <span className="font-normal text-charcoal-soft text-xs">(optional)</span>
+            </label>
+            <input id="price_text" name="price_text" type="text" maxLength={PRICE_TEXT_MAX} className={inputCls('price_text')} placeholder="Free · $20 · $10–$50" />
+            {fieldErr('price_text') && <p role="alert" className={errCls}>{fieldErr('price_text')}</p>}
+          </div>
         </div>
-      </div>
+      </fieldset>
 
       <div className="flex flex-col gap-1">
         <label htmlFor="description" className={labelCls}>
@@ -191,7 +216,7 @@ export function SubmitEventForm({ categories, host }: Props) {
         {fieldErr('description') && <p role="alert" className={errCls}>{fieldErr('description')}</p>}
       </div>
 
-      <label className="flex items-start gap-3 cursor-pointer look-new:min-h-11">
+      <label className="flex items-start gap-3 cursor-pointer min-h-11">
         <input type="checkbox" name="ownership_attested" value="true" required className="mt-0.5 h-4 w-4 rounded border-charcoal/30 accent-brand-black" />
         <span className="font-subhead text-xs text-charcoal leading-relaxed">
           This event is hosted by or centers a Black-owned business or Black creator, consistent with The BLACQList&apos;s listing criteria.
@@ -208,13 +233,13 @@ export function SubmitEventForm({ categories, host }: Props) {
       <button
         type="submit"
         disabled={isPending}
-        className="inline-flex items-center justify-center gap-2 h-12 rounded-full bg-amber-gold text-brand-black font-subhead text-sm font-bold hover:bg-amber-gold/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink"
+        className="inline-flex items-center justify-center gap-2 h-12 rounded-full font-subhead text-sm font-bold disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-ground text-white hover:bg-ink"
       >
         {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
         {isPending ? 'Creating…' : 'Create Event Draft'}
       </button>
       <p className="font-subhead text-xs text-charcoal-soft text-center">
-        You&apos;ll land on the event editor next, where you can add photos and submit it for review.
+        Next, you&apos;ll add photos and video, then submit it for review.
       </p>
     </form>
   )

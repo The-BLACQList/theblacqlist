@@ -18,9 +18,7 @@ import type { OwnerPlan } from '@/lib/services/billing/ownerPlan'
 import { getPlanMeta } from '@/lib/stripe/plans'
 
 /**
- * Ticket 422 (Signed-In Refresh): Business Home on the kit. Shown only while
- * FEATURE_SIGNED_IN_REFRESH is on; app/dashboard/page.tsx keeps today's blocks
- * otherwise, so these are the new look itself, with no look-new: prefix.
+ * Ticket 422 (Signed-In Refresh): Business Home on the kit.
  *
  * Light header, no dark band and no gold on light. Every block keeps its
  * test ids and words. One Primary per area (rule 11): the header's, the next
@@ -31,7 +29,7 @@ const PLAN_SLUGS = ['free', 'starter', 'growth', 'premium'] as const
 
 /** A home block: white, the Line border, 16px corners. */
 export const BLOCK = 'rounded-2xl border border-[#E7E6EB] bg-white p-5 md:p-6'
-/** The kit's card title (Card, new look). */
+/** The kit's card title (Card). */
 export const BLOCK_TITLE = 'font-headline text-[20px] font-medium leading-[1.25] text-ink'
 
 export function OwnerHomeHeader({

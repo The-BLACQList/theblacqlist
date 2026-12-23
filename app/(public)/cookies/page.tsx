@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { discoverForYouOn } from '@/lib/discover/flag'
 import { PolicyUpdateBanner } from '@/components/legal/PolicyUpdateBanner'
 import { isPolicyUpdateInEffect, livePolicyVersion } from '@/lib/legal/policyUpdate'
 import { CookiePolicy } from './CookiePolicy'
@@ -22,6 +23,7 @@ export default function CookiesPage() {
       shopCart={isShopSelling()}
       shopOpen={isFeatureEnabled('marketplaceOpen')}
       version={livePolicyVersion()}
+      discoverCity={discoverForYouOn()}
       notice={
         inEffect ? undefined : (
           <PolicyUpdateBanner kind="coming" docName="Cookie Policy" href="/cookies/upcoming" />

@@ -44,7 +44,7 @@ interface Props {
 }
 
 const INPUT =
-  'w-full rounded-lg border border-charcoal/20 bg-white px-3 py-2 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40'
+  'min-h-11 w-full rounded-lg border border-charcoal/20 bg-white px-3 py-2 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40'
 const FAILED = "Couldn't save that. Try again."
 const STATUSES = (): Record<CardField, CardStatus> => ({
   category: IDLE_CARD,

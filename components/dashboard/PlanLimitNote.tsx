@@ -23,7 +23,7 @@ export function PlanLimitNote({ children, upgradeTo }: Props) {
         {upgradeTo && (
           <Link
             href="/dashboard/upgrade"
-            className="inline-flex items-center mt-2 font-subhead font-bold text-sm text-brand-black underline underline-offset-4 decoration-amber-gold hover:decoration-brand-black look-new:decoration-current look-new:min-h-11"
+            className="inline-flex items-center mt-2 font-subhead font-bold text-sm text-brand-black underline underline-offset-4 hover:decoration-brand-black decoration-current min-h-11"
           >
             Upgrade to {upgradeTo}
           </Link>

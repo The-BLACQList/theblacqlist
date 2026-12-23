@@ -60,8 +60,7 @@ export function SavedErrorView() {
 
 /**
  * Ticket 419: Saved Places on the List template (board v3 list|filled, thin,
- * empty). Shown only while FEATURE_SIGNED_IN_REFRESH is on; the page keeps
- * today's markup otherwise.
+ * empty).
  *
  * The lists are the filter chips (URL-driven, ?list=<id>). A list the member
  * made stays as a chip even when it is empty, with no count (rule 34): hiding

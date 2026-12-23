@@ -11,12 +11,7 @@ interface Props {
   readiness: PostingReadiness | null
   /** From postJobQuotaLine(); null hides the count (quota read failed). */
   quotaLine: string | null
-  /** Ticket 422: the kit look, only while FEATURE_SIGNED_IN_REFRESH is on. */
-  fresh?: boolean
 }
-
-const buttonCls =
-  'inline-flex min-h-12 w-full shrink-0 items-center justify-center rounded-full px-6 font-subhead text-sm font-semibold sm:ml-auto sm:w-auto'
 
 /**
  * "Post a job" on the dashboard overview (tickets 154 and 156). Invisible unless
@@ -24,7 +19,7 @@ const buttonCls =
  * that it shows the step the owner is on and a disabled button that says why.
  * The count line is optional so a failed quota read never hides the button.
  */
-export function PostJobCard({ readiness, quotaLine, fresh = false }: Props) {
+export function PostJobCard({ readiness, quotaLine }: Props) {
   if (!isFeatureEnabled('jobsOpen') || !isFeatureEnabled('postingSubmissions')) return null
   if (!readiness) return null
 
@@ -33,27 +28,23 @@ export function PostJobCard({ readiness, quotaLine, fresh = false }: Props) {
   return (
     <section
       aria-labelledby="post-job-heading"
-      className={
-        fresh
-          ? 'flex flex-col gap-4 rounded-2xl border border-[#E7E6EB] bg-white p-5 md:p-6'
-          : 'flex flex-col gap-4 rounded-xl border border-charcoal/10 bg-white px-5 py-4'
-      }
+      className="flex flex-col gap-4 rounded-2xl border border-[#E7E6EB] bg-white p-5 md:p-6"
     >
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <div className="flex min-w-0 items-start gap-3">
-          <Handshake className={fresh ? 'mt-0.5 size-5 shrink-0 text-ink' : 'mt-0.5 size-5 shrink-0 text-amber'} aria-hidden="true" />
+          <Handshake className="mt-0.5 size-5 shrink-0 text-ink" aria-hidden="true" />
           <div className="min-w-0">
             <h2
               id="post-job-heading"
-              className={fresh ? 'font-subhead text-base font-semibold text-ink' : 'font-subhead text-sm font-semibold text-brand-black'}
+              className="font-subhead text-base font-semibold text-ink"
             >
               Hiring?
             </h2>
             {live && quotaLine && (
-              <p className={fresh ? 'mt-1 font-body text-base text-charcoal' : 'mt-0.5 font-body text-sm text-charcoal'}>{quotaLine}</p>
+              <p className="mt-1 font-body text-base text-charcoal">{quotaLine}</p>
             )}
             {!live && (
-              <p id="post-job-reason" className={fresh ? 'mt-1 font-body text-base text-charcoal' : 'mt-0.5 font-body text-sm text-charcoal'}>
+              <p id="post-job-reason" className="mt-1 font-body text-base text-charcoal">
                 Your page needs to be live first.
               </p>
             )}
@@ -63,9 +54,7 @@ export function PostJobCard({ readiness, quotaLine, fresh = false }: Props) {
           <Link
             href="/add-job"
             className={
-              fresh
-                ? `${BTN_SECONDARY} w-full sm:ml-auto sm:w-auto`
-                : `${buttonCls} bg-amber-gold text-brand-black transition-colors hover:bg-light-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber`
+              `${BTN_SECONDARY} w-full sm:ml-auto sm:w-auto`
             }
           >
             Post a Job
@@ -75,11 +64,7 @@ export function PostJobCard({ readiness, quotaLine, fresh = false }: Props) {
             type="button"
             aria-disabled="true"
             aria-describedby="post-job-reason"
-            className={
-              fresh
-                ? 'inline-flex min-h-11 w-full shrink-0 cursor-not-allowed items-center justify-center rounded-full border border-[#E7E6EB] bg-[#F4F4F7] px-5 font-subhead text-base font-semibold text-charcoal sm:ml-auto sm:w-auto'
-                : `${buttonCls} cursor-not-allowed border border-charcoal/15 bg-off-white text-charcoal-soft`
-            }
+            className="inline-flex min-h-11 w-full shrink-0 cursor-not-allowed items-center justify-center rounded-full border border-[#E7E6EB] bg-[#F4F4F7] px-5 font-subhead text-base font-semibold text-charcoal sm:ml-auto sm:w-auto"
           >
             Post a Job
           </button>

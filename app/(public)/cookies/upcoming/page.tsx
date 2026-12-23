@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import { permanentRedirect } from 'next/navigation'
+import { discoverForYouOn } from '@/lib/discover/flag'
 import { PolicyUpdateBanner } from '@/components/legal/PolicyUpdateBanner'
 import { isPolicyUpdateInEffect } from '@/lib/legal/policyUpdate'
 import { CookiePolicy } from '../CookiePolicy'
@@ -23,6 +24,7 @@ export default function UpcomingCookiesPage() {
       shopCart={isShopSelling()}
       shopOpen={isFeatureEnabled('marketplaceOpen')}
       version="next"
+      discoverCity={discoverForYouOn()}
       notice={<PolicyUpdateBanner kind="preview" docName="Cookie Policy" href="/cookies" />}
     />
   )

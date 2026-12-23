@@ -10,7 +10,8 @@ import {
   groupKey,
   groupUnlistedReceipts,
 } from '@/lib/spend/unlisted'
-import { AdminEmpty, AdminReviewCard } from '@/components/admin/AdminKit'
+import { AdminEmpty } from '@/components/admin/AdminKit'
+import { ReviewCard } from '@/components/signed-in/kit/ReviewCard'
 import { CELL } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { BusinessInviteForm } from './BusinessInviteForm'
@@ -58,7 +59,6 @@ export default async function AdminUnlistedBusinessesPage() {
       back={{ href: '/admin/receipts', label: 'Back to Receipts' }}
       title="Not on the List"
       sub="Businesses shoppers have added receipts from that aren't on The BLACQList yet."
-      plain={{ back: 'plain' }}
     />
   )
 
@@ -89,20 +89,16 @@ export default async function AdminUnlistedBusinessesPage() {
       {groups.length === 0 ? (
         <AdminEmpty
           title="Nothing Here Yet"
-          plain="Every receipt so far is matched to a business on The BLACQList."
           body="Every receipt so far is matched to a business on The BLACQList."
-          plainTitle="Nothing Here Yet"
-          plainBody="font-body text-xs text-charcoal-soft mt-1"
         />
       ) : (
-        <ul className="rounded-xl border border-charcoal/10 bg-white divide-y divide-charcoal/5 look-new:m-0 look-new:flex look-new:list-none look-new:flex-col look-new:gap-3 look-new:divide-y-0 look-new:rounded-none look-new:border-0 look-new:bg-transparent look-new:p-0">
+        <ul className="border-charcoal/10 m-0 flex list-none flex-col gap-3 divide-y-0 rounded-none border-0 bg-transparent p-0">
           {groups.map((group) => {
             const send = sends.get(group.key)
             const optedOut = send?.opted_out ?? false
             return (
-              <AdminReviewCard
+              <ReviewCard
                 key={group.key}
-                plain={{ card: 'p-5 space-y-3', lead: 'block' }}
                 actions={
                   <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
                     <BusinessInviteForm
@@ -117,7 +113,7 @@ export default async function AdminUnlistedBusinessesPage() {
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="min-w-0 space-y-1">
-                    <p className="font-subhead text-sm font-semibold text-brand-black break-words look-new:text-base look-new:text-ink">
+                    <p className="font-subhead font-semibold break-words text-base text-ink">
                       {group.displayName}
                     </p>
                     <p className={CELL.text}>
@@ -131,7 +127,7 @@ export default async function AdminUnlistedBusinessesPage() {
                       {group.city ?? CITY_NOT_KNOWN}
                     </p>
                     {optedOut ? (
-                      <p className="font-body text-xs font-semibold text-red-800 look-new:text-sm look-new:text-ink">
+                      <p className="font-body font-semibold text-sm text-ink">
                         Said STOP
                         {send?.opted_out_at ? ` on ${formatShortDate(send.opted_out_at)}` : ''}.
                         Email is off for this business.
@@ -142,13 +138,13 @@ export default async function AdminUnlistedBusinessesPage() {
                   </div>
                   <Link
                     href={addListingHref(group.displayName)}
-                    className="inline-flex shrink-0 items-center justify-center h-11 px-5 w-full sm:w-auto rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors look-new:border look-new:border-[#85838A] look-new:bg-white look-new:text-base look-new:font-semibold look-new:text-ink look-new:hover:bg-[#F4F4F7] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60"
+                    className="inline-flex shrink-0 items-center justify-center h-11 px-5 w-full sm:w-auto rounded-full font-subhead transition-colors border border-[#85838A] bg-white text-base font-semibold text-ink hover:bg-[#F4F4F7] focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60"
                   >
                     Add as a Listing
                     <span className="sr-only">: {group.displayName}</span>
                   </Link>
                 </div>
-              </AdminReviewCard>
+              </ReviewCard>
             )
           })}
         </ul>

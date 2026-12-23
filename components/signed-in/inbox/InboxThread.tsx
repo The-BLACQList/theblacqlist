@@ -17,7 +17,7 @@ import { Composer } from './Composer'
  * Ticket 420 (Signed-In Refresh): one conversation, in the Inbox template's
  * thread card. Board v3: a header with the name (h2), one meta line and
  * "View Page"; bubbles (theirs on the inset grey, mine in ink); the composer
- * in the footer. The behaviour is ThreadView's: Report the person or one
+ * in the footer. It holds Report the person or one
  * message, the reply notice when a reply isn't allowed, and the read mark.
  * Ticket 425: the owner inbox uses it too, with its quick and saved replies.
  */

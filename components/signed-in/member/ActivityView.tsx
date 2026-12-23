@@ -1,13 +1,16 @@
+import Image from 'next/image'
 import Link from 'next/link'
 
 import { EmptyState } from '@/components/signed-in/kit/EmptyState'
 import { ListRow, ListRows } from '@/components/signed-in/kit/ListRow'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
+import type { ResolvedImage } from '@/types'
+
 import { BTN_PRIMARY, PAGE, TEXT_LINK } from './look'
 import { ThinNote } from './ThinNote'
 
-/** A place in a member list: no photo, so the row is type-led (DR-002). */
+/** A place in a member list. With no logo the row is type-led (DR-002). */
 export interface MemberPlace {
   id: string
   name: string
@@ -15,6 +18,8 @@ export interface MemberPlace {
   tagline: string | null
   /** "Atlanta, GA" */
   place: string | null
+  /** From entityLogo(): the owner's logo, on a claimed page only. */
+  logo?: ResolvedImage | null
 }
 
 /** "Atlanta, GA" from a listing's city join. */
@@ -23,9 +28,26 @@ export function placeLine(city: { name: string; states: { code: string } | null 
   return city.states?.code ? `${city.name}, ${city.states.code}` : city.name
 }
 
+/** Decorative: the name is beside it, so the link is not read out twice. */
+function PlaceLogo({ logo }: { logo: ResolvedImage }) {
+  return (
+    <span className="relative block size-14 shrink-0 overflow-hidden rounded-lg border border-[#E7E6EB] bg-white">
+      <Image
+        src={logo.src}
+        unoptimized={logo.unoptimized}
+        alt=""
+        fill
+        sizes="56px"
+        className="object-contain p-0.5"
+      />
+    </span>
+  )
+}
+
 /**
  * The rows of places shared by Recently Viewed and Recommended. Each row is
- * one link to the place: the name first (rule 19), then its line and city.
+ * one link to the place: its logo when it has one, the name (rule 19), then its
+ * line and city.
  */
 export function PlaceRows({ places, label }: { places: MemberPlace[]; label: string }) {
   return (
@@ -35,6 +57,7 @@ export function PlaceRows({ places, label }: { places: MemberPlace[]; label: str
           key={p.id}
           title={p.name}
           href={p.href}
+          media={p.logo ? <PlaceLogo logo={p.logo} /> : undefined}
           sub={
             p.tagline || p.place ? (
               <>
@@ -50,8 +73,7 @@ export function PlaceRows({ places, label }: { places: MemberPlace[]; label: str
 }
 
 /**
- * Ticket 419: Recently Viewed on the List template. Shown only while
- * FEATURE_SIGNED_IN_REFRESH is on; the page keeps today's markup otherwise.
+ * Ticket 419: Recently Viewed on the List template.
  * No status to filter by, so no chips.
  */
 export function ActivityView({ places }: { places: MemberPlace[] }) {

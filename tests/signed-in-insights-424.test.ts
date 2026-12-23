@@ -201,7 +201,6 @@ const BASE: ViewProps = {
     cityName: 'Atlanta',
   },
   periodToggle: createElement(PeriodToggle, {
-    fresh: true,
     period: '30d',
     options: [
       { key: '7d', label: '7 days' },
@@ -355,10 +354,10 @@ describe('InsightsView', () => {
     const html = render()
     expect(html).toMatch(/<button[^>]*aria-pressed="false"[^>]*min-h-11[^>]*>7 Days<\/button>/)
     expect(html).toMatch(/<button[^>]*aria-pressed="true"[^>]*bg-ground[^>]*>30 Days<\/button>/)
-    // Small text only where the kit overrides it for the new look.
+    // No small text.
     const small = [...html.matchAll(/class="([^"]*)"/g)]
       .map((m) => m[1]!)
-      .filter((c) => /(^|\s)(text-xs|text-\[(\d|1[01])px\])(\s|$)/.test(c) && !/look-new:text-/.test(c))
+      .filter((c) => /(^|\s)(text-xs|text-\[(\d|1[01])px\])(\s|$)/.test(c))
     expect(small).toEqual([])
   })
 })
@@ -366,13 +365,9 @@ describe('InsightsView', () => {
 describe('the page', () => {
   const src = read(PAGE_SRC)
 
-  it('branches on the refresh flag and keeps today’s view when it is off', () => {
-    expect(src).toContain("isFeatureEnabled('signedInRefresh')")
+  it('draws the view, or the locked view', () => {
     expect(src).toContain('<InsightsView')
     expect(src).toContain('<InsightsLocked')
-    // Today's view still reads the period's own days only.
-    expect(src).toContain('dailyAll.filter((r) => r.snapshot_date >= sinceDateStr)')
-    expect(src).toContain('label="Total Views"')
   })
 
   it('reads the busiest day from the 30 finished days, padded', () => {
@@ -398,9 +393,10 @@ describe('new files', () => {
     expect(src).not.toMatch(/text-\[(\d|1[01])px\]|text-xs/)
   })
 
-  it('ExplainNumbers drops gold and small text in the new look', () => {
+  it('ExplainNumbers has no gold and no small text', () => {
     const src = read('app/dashboard/pages/[entityId]/analytics/_components/ExplainNumbers.tsx')
-    expect(src).toContain('look-new:hover:border-ink')
-    expect(src).toContain('look-new:text-[13px]')
+    expect(src).toContain('hover:border-ink')
+    expect(src).toContain('text-[13px]')
+    expect(src).not.toMatch(/amber-gold|light-gold|text-xs/)
   })
 })

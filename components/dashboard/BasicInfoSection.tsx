@@ -9,11 +9,13 @@ interface Props {
   listingId: string
   name: string
   tagline: string | null
+  /** An event's editor: the words say event, not business (ticket 453). */
+  forEvent?: boolean
   /** Unsaved typing, for a live preview beside the form (ticket 129). */
   onDraftChange?: (patch: { name?: string; tagline?: string }) => void
 }
 
-export function BasicInfoSection({ listingId, name, tagline, onDraftChange }: Props) {
+export function BasicInfoSection({ listingId, name, tagline, forEvent = false, onDraftChange }: Props) {
   const {
     state,
     pending: isPending,
@@ -31,7 +33,7 @@ export function BasicInfoSection({ listingId, name, tagline, onDraftChange }: Pr
       <div className="px-5 py-4 border-b border-charcoal/8">
         <h2 className="font-headline text-base text-brand-black">Basic Info</h2>
         <p className="font-body text-xs text-charcoal-soft mt-0.5">
-          Your business name and tagline appear on your public page.
+          Your {forEvent ? 'event' : 'business'} name and tagline appear on your public page.
         </p>
       </div>
       <form {...formProps} className="px-5 py-4 space-y-4">
@@ -42,7 +44,7 @@ export function BasicInfoSection({ listingId, name, tagline, onDraftChange }: Pr
             htmlFor="bi-name"
             className="block font-subhead text-xs font-semibold text-charcoal-soft mb-1"
           >
-            Business Name <span aria-hidden="true">*</span>
+            {forEvent ? 'Event Name' : 'Business Name'} <span aria-hidden="true">*</span>
           </label>
           <input
             id="bi-name"
@@ -52,7 +54,7 @@ export function BasicInfoSection({ listingId, name, tagline, onDraftChange }: Pr
             onChange={(e) => onDraftChange?.({ name: e.target.value })}
             required
             maxLength={200}
-            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11"
+            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 min-h-11"
           />
         </div>
 
@@ -70,8 +72,8 @@ export function BasicInfoSection({ listingId, name, tagline, onDraftChange }: Pr
             defaultValue={tagline ?? ''}
             onChange={(e) => onDraftChange?.({ tagline: e.target.value })}
             maxLength={140}
-            placeholder="One-line description of your business"
-            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11"
+            placeholder={`One-line description of your ${forEvent ? 'event' : 'business'}`}
+            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 min-h-11"
           />
         </div>
 
@@ -98,7 +100,7 @@ export function BasicInfoSection({ listingId, name, tagline, onDraftChange }: Pr
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
+              className="inline-flex items-center gap-2 px-5 rounded-lg font-subhead font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-ground text-white hover:bg-ink h-11"
             >
               {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {isPending ? 'Saving…' : saveLabel}

@@ -18,8 +18,7 @@ export interface OwnerPageRow {
 }
 
 /**
- * Ticket 422: My Pages on the List template. Shown only while
- * FEATURE_SIGNED_IN_REFRESH is on; the page keeps today's markup otherwise.
+ * Ticket 422: My Pages on the List template.
  * The raw status word ("published") gives way to a StatusPill in the header's
  * words ("Live", "In Review", "Draft"). Both row actions are secondary (rule 11).
  */
@@ -28,7 +27,7 @@ export function PagesView({ pages, claimsInReview }: { pages: OwnerPageRow[]; cl
     <div className={PAGE} data-testid="owner-pages">
       <PageHeader eyebrow="My Business" title="My Pages" sub="Your business pages on The BLACQList." />
       {pages.length === 0 ? (
-        <GetListedEmptyState claimsInReview={claimsInReview} fresh />
+        <GetListedEmptyState claimsInReview={claimsInReview} />
       ) : (
         <ListRows label="My Pages">
           {pages.map((p) => {

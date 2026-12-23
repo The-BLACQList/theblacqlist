@@ -24,8 +24,7 @@ import {
   walkStates,
   type BoardTester,
 } from '@/lib/tester/board'
-import { NEW_BOX, NEW_WORDS } from '@/components/admin/refresh/buttons'
-import { Words } from '@/components/admin/refresh/form'
+import { KIT_BOX, KIT_WORDS } from '@/components/admin/refresh/buttons'
 
 export const metadata: Metadata = { title: 'Testers' }
 
@@ -107,14 +106,6 @@ interface TesterLinkRow {
   created_at: string
 }
 
-const LINK_STATUS_CLASS: Record<TesterLinkStatus['state'], string> = {
-  unused: 'bg-blue-50 text-blue-800 border-blue-200',
-  in_use: 'bg-green-50 text-green-800 border-green-200',
-  used_up: 'bg-charcoal/10 text-charcoal-soft border-charcoal/15',
-  expired: 'bg-charcoal/10 text-charcoal-soft border-charcoal/15',
-  revoked: 'bg-red-50 text-red-700 border-red-200',
-}
-
 const LINK_KIND: Record<TesterLinkStatus['state'], StatusKind> = {
   unused: 'waiting',
   in_use: 'done',
@@ -123,10 +114,6 @@ const LINK_KIND: Record<TesterLinkStatus['state'], StatusKind> = {
   revoked: 'no',
 }
 
-const TAB_BASE =
-  'flex min-h-11 items-center gap-1.5 px-4 rounded-full border text-sm font-semibold font-subhead transition-colors'
-const TAB_ON = 'bg-brand-black text-white border-brand-black'
-const TAB_OFF = 'bg-white text-ink border-charcoal/15 hover:border-charcoal/40'
 const MUTED = 'text-[#55545a]'
 
 export default async function AdminTestersPage({
@@ -216,11 +203,10 @@ export default async function AdminTestersPage({
       <TesterBoardHeader taken={spotsTaken} cap={TESTER_CAP} />
 
       {!tourFlagOn && (
-        <div className={`rounded-xl border border-amber-200 bg-amber-gold/10 px-4 py-3 ${NEW_BOX}`}>
-          <p className={`font-subhead text-sm text-amber-800 ${NEW_WORDS}`}>
-            The tester tour flag is <strong>off</strong> in this environment
-            <Words today=" (FEATURE_TESTER_TOUR)"> · FEATURE_TESTER_TOUR</Words>. Testers can be
-            managed here, but they will not see the tour rail until the flag is on.
+        <div className={`${KIT_BOX}`}>
+          <p className={`font-subhead ${KIT_WORDS}`}>
+            The tester tour flag is <strong>off</strong> in this environment · FEATURE_TESTER_TOUR.
+            Testers can be managed here, but they will not see the tour rail until the flag is on.
           </p>
         </div>
       )}
@@ -237,13 +223,6 @@ export default async function AdminTestersPage({
             count: allReflections.length,
           },
         ]}
-        plain={{
-          list: 'flex flex-wrap gap-2',
-          tab: TAB_BASE,
-          on: TAB_ON,
-          off: TAB_OFF,
-          count: 'opacity-70',
-        }}
       />
 
       {view === 'answers' ? (
@@ -317,12 +296,12 @@ function LinksStrip({ links }: { links: TesterLinkRow[] }) {
     <section aria-labelledby="links-heading" className="space-y-3">
       <h2
         id="links-heading"
-        className="font-subhead text-xs font-bold uppercase tracking-wide text-ink look-new:font-headline look-new:text-[20px] look-new:font-medium look-new:normal-case look-new:tracking-normal"
+        className="font-headline text-[20px] leading-[1.3333] font-medium tracking-normal text-ink"
       >
         Links That Still Work
       </h2>
       {live.length === 0 ? (
-        <p className={`font-body text-sm look-new:text-base ${MUTED}`}>
+        <p className={`font-body text-base ${MUTED}`}>
           None right now. Make a link to invite someone new.
         </p>
       ) : (
@@ -330,7 +309,7 @@ function LinksStrip({ links }: { links: TesterLinkRow[] }) {
           {live.slice(0, LINKS_SHOWN).map((l) => (
             <li
               key={l.id}
-              className="rounded-lg border border-charcoal/15 bg-white px-3 py-2 font-body text-sm text-ink look-new:rounded-xl look-new:border-[#E7E6EB] look-new:text-base"
+              className="border bg-white px-3 py-2 font-body text-ink rounded-xl border-[#E7E6EB] text-base"
             >
               <span className="font-subhead font-semibold">{l.label}</span>
               <span className={MUTED}>
@@ -347,7 +326,7 @@ function LinksStrip({ links }: { links: TesterLinkRow[] }) {
         </ul>
       )}
       <details className="group">
-        <summary className="inline-flex min-h-11 cursor-pointer items-center font-subhead text-sm font-semibold text-ink underline decoration-charcoal/30 underline-offset-2 hover:decoration-amber-gold look-new:text-base look-new:hover:decoration-ink">
+        <summary className="inline-flex min-h-11 cursor-pointer items-center font-subhead font-semibold text-ink underline decoration-charcoal/30 underline-offset-2 text-base hover:decoration-ink">
           See All Links
           <AdminCount n={links.length} />
         </summary>
@@ -368,12 +347,6 @@ function LinksTable({ links }: { links: TesterLinkRow[] }) {
         showCaption={false}
         rows={links.map((l) => ({ ...l, status: testerLinkStatus(l, now) }))}
         rowKey={(l) => l.id}
-        plain={{
-          panel: 'overflow-x-auto rounded-lg border border-charcoal/10',
-          head: 'px-4 py-2 font-subhead text-xs text-charcoal-soft uppercase tracking-wide',
-          cell: 'px-4 py-2',
-          row: '',
-        }}
         columns={[
           {
             key: 'label',
@@ -394,14 +367,12 @@ function LinksTable({ links }: { links: TesterLinkRow[] }) {
                 status={l.status.state}
                 label={l.status.label}
                 kind={LINK_KIND[l.status.state]}
-                plain={`inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-semibold font-subhead ${LINK_STATUS_CLASS[l.status.state]}`}
               />
             ),
           },
           {
             key: 'expires',
             head: 'Expires',
-            hideBelow: 'md',
             cell: (l) => <span className={CELL.text}>{formatDate(l.expires_at)}</span>,
           },
         ]}
@@ -437,8 +408,6 @@ function AnswersByQuestion({
       <AdminEmpty
         title="No Answers Yet"
         body="Answers show here when a tester writes one on a step of the tour."
-        plain="No answers yet. They appear here the moment a tester writes one on a step of the tour."
-        plainBody={`font-subhead text-sm ${MUTED}`}
       />
     )
   }
@@ -451,24 +420,18 @@ function AnswersByQuestion({
           <section key={step} aria-labelledby={`q-${step}`} className={`${PANEL} p-5`}>
             <h2
               id={`q-${step}`}
-              className="font-subhead text-sm font-bold text-ink look-new:font-headline look-new:text-[20px] look-new:font-medium look-new:leading-[1.25] look-new:tracking-normal"
+              className="text-ink font-headline text-[20px] font-medium leading-[1.25] tracking-normal"
             >
               {copy.title}
-              <span className={`ml-2 font-normal look-new:font-subhead look-new:text-sm ${MUTED}`}>
+              <span className={`ml-2 font-normal font-subhead text-sm ${MUTED}`}>
                 {entries.length} {entries.length === 1 ? 'answer' : 'answers'}
               </span>
             </h2>
             {copy.prompt && (
-              <p
-                className={`mt-1 font-body text-sm italic look-new:text-base look-new:not-italic ${MUTED}`}
-              >
-                {copy.prompt}
-              </p>
+              <p className={`mt-1 font-body text-base not-italic ${MUTED}`}>{copy.prompt}</p>
             )}
             {entries.length === 0 ? (
-              <p className={`mt-3 font-body text-sm look-new:text-base ${MUTED}`}>
-                No one has answered this yet.
-              </p>
+              <p className={`mt-3 font-body text-base ${MUTED}`}>No one has answered this yet.</p>
             ) : (
               <ul className="mt-3 space-y-3">
                 {entries.map((entry) => (
@@ -489,15 +452,13 @@ function AnswersByQuestion({
 
 function AnswerItem({ entry, number }: { entry: ReflectionEntry; number: number | null }) {
   return (
-    <li className="border-l-2 border-gold pl-3 look-new:border-[#85838A]">
-      <p className="font-body text-sm text-ink whitespace-pre-wrap look-new:break-words look-new:text-base">
-        {entry.text}
-      </p>
-      <p className={`mt-1 font-body text-xs look-new:text-sm ${MUTED}`}>
+    <li className="border-l-2 pl-3 border-[#85838A]">
+      <p className="font-body text-ink whitespace-pre-wrap break-words text-base">{entry.text}</p>
+      <p className={`mt-1 font-body text-sm ${MUTED}`}>
         {number !== null ? (
           <Link
             href={`/admin/testers?tester=${String(number).padStart(2, '0')}`}
-            className="font-semibold text-amber underline underline-offset-2 hover:text-ink look-new:inline-flex look-new:min-h-11 look-new:items-center"
+            className="font-semibold text-amber underline underline-offset-2 hover:text-ink inline-flex min-h-11 items-center"
           >
             {formatTesterNumber(number)}
           </Link>

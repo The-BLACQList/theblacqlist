@@ -67,7 +67,7 @@ const STATE_BADGES: Record<PostState, { label: string; className: string }> = {
 }
 
 const INPUT =
-  'w-full px-3 py-2 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11'
+  'w-full px-3 py-2 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 min-h-11'
 const LABEL = 'block font-subhead text-xs font-semibold text-charcoal-soft mb-1'
 
 /** An ISO time as a datetime-local value, in the owner's time zone. */
@@ -150,7 +150,7 @@ export function PostsManager({
             <button
               type="button"
               onClick={() => setEditing(null)}
-              className="inline-flex items-center gap-1 font-subhead text-xs font-semibold text-charcoal-soft hover:text-brand-black look-new:min-h-11"
+              className="inline-flex items-center gap-1 font-subhead text-xs font-semibold text-charcoal-soft hover:text-brand-black min-h-11"
             >
               <X className="size-3.5" aria-hidden="true" />
               Cancel
@@ -517,7 +517,7 @@ function PostForm({
               className="size-14 rounded-md object-cover"
             />
           )}
-          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-charcoal/20 px-3 py-1.5 font-subhead text-xs font-semibold text-brand-black hover:bg-charcoal/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-amber-gold/40 look-new:min-h-11">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-charcoal/20 px-3 py-1.5 font-subhead text-xs font-semibold text-brand-black hover:bg-charcoal/5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-amber-gold/40 min-h-11">
             {uploading ? (
               <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
             ) : (
@@ -614,7 +614,7 @@ function PostForm({
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex items-center gap-1.5 h-10 px-5 rounded-full bg-brand-black text-white font-subhead text-sm font-bold hover:bg-charcoal disabled:opacity-60 look-new:h-11"
+          className="inline-flex items-center gap-1.5 px-5 rounded-full bg-brand-black text-white font-subhead text-sm font-bold hover:bg-charcoal disabled:opacity-60 h-11"
         >
           {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {isOn ? 'Save Changes' : startLocal ? 'Schedule Post' : 'Post Now'}
@@ -623,7 +623,7 @@ function PostForm({
           type="button"
           disabled={busy}
           onClick={() => submit(false)}
-          className="h-10 px-4 rounded-full border border-charcoal/20 font-subhead text-sm font-semibold text-brand-black hover:bg-charcoal/5 disabled:opacity-60 look-new:h-11"
+          className="px-4 rounded-full border border-charcoal/20 font-subhead text-sm font-semibold text-brand-black hover:bg-charcoal/5 disabled:opacity-60 h-11"
         >
           {isOn ? 'Take Down and Keep as Draft' : 'Save Draft'}
         </button>
@@ -663,7 +663,7 @@ function IconButton({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className={`inline-flex size-8 look-new:size-11 items-center justify-center rounded-full text-charcoal-soft disabled:opacity-40 ${
+      className={`inline-flex size-11 items-center justify-center rounded-full text-charcoal-soft disabled:opacity-40 ${
         danger ? 'hover:bg-red-50 hover:text-red-700' : 'hover:bg-charcoal/5 hover:text-brand-black'
       }`}
     >

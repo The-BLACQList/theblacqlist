@@ -1,6 +1,6 @@
 # Ticket 444: Tune Your Discover and Six New Interests
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Not started
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #696 `f0f7b37a`, 2026-12-22; switch off in production
 **Depends on:** 443.
 **Branch:** main.
 **Gates:** none. No migration.
@@ -42,3 +42,14 @@ From the plan: 8, 10, 13–15.
 - The rows update after a tap without moving the chips.
 - Sixteen chips fit sign-up at 320 with no sideways page scroll.
 - By keyboard, every chip can be reached without the arrows.
+
+## Results (2026-12-22)
+
+Checked on local dev with staging data, as the staging test member, at 320, 390 and 1280.
+
+- **Three quick taps:** all three saved. The chips didn't move, focus stayed on the last one, and the rows changed to For You.
+- **A failed save:** the chip goes back and the page says "That didn't save. Please try again."
+- **Keyboard:** Tab reaches all sixteen chips in order, and each one lands fully inside the line.
+- **Sign-up:** sixteen chips, no sideways scroll at 320.
+- **Known, also on main:** on some reloads the footer shows for a moment before the list loads. The rows don't change this.
+- **Not checked:** a real phone, VoiceOver.

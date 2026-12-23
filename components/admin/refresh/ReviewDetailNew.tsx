@@ -94,7 +94,7 @@ export async function ReviewDetailNew({ id }: { id: string }) {
         actions={
           <AdminStatusBadge status={review.status === 'intake' ? 'pending' : review.status} />
         }
-        plain={{ back: 'row' }}
+        backRow
       />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="grid min-w-0 gap-6">

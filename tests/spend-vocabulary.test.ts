@@ -74,7 +74,8 @@ describe('community-spend vocabulary', () => {
   it('My Spending never calls the shopper\'s receipts "verified" (ticket 287)', () => {
     // Same reason as above, on the shopper's own page. Comments included: the
     // page's own description should not make the claim either.
-    const source = read('app/account/spending/page.tsx')
+    const source =
+      read('app/account/spending/page.tsx') + read('components/signed-in/member/SpendingView.tsx')
     expect(source).not.toMatch(/verified/i)
     expect(source).toContain('Counted Spend')
     // Follow-up, founder 2026-11-26: no timing promise, Title Case empty-state headings.
@@ -94,7 +95,8 @@ describe('community-spend vocabulary', () => {
       'components/support-share/SupportPostStudio.tsx',
       'app/account/receipts/[id]/share/page.tsx',
       'app/account/receipts/[id]/counted/page.tsx',
-      'components/spend/ReceiptListRow.tsx',
+      'components/signed-in/member/ReceiptSubpages.tsx',
+      'components/signed-in/member/ReceiptsView.tsx',
       'lib/email/templates/receipt-counted.tsx',
     ]
     for (const file of shopperFiles) {
@@ -110,7 +112,10 @@ describe('community-spend vocabulary', () => {
     const page = read('app/dashboard/receipts/page.tsx')
     expect(page).toContain('Receipts to Review')
     expect(page).not.toMatch(/\bverif(y|ied)\b/i)
-    const row = read('components/dashboard/ReceiptReviewRow.tsx')
+    const view = read('components/signed-in/owner/OwnerReceiptsView.tsx')
+    expect(view).toContain('title="Receipts to Review"')
+    expect(view).not.toMatch(/\bverif(y|ied)\b/i)
+    const row = read('components/signed-in/owner/OwnerReceiptList.tsx')
     expect(row).toContain("'Approve'")
     expect(row).not.toMatch(/'Verify'|Verifying…/)
     const email = read('lib/email/templates/receipt-to-verify.tsx')
