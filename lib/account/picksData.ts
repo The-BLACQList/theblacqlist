@@ -2,7 +2,7 @@ import 'server-only'
 
 import { memberHome, memberSavedIds, memberTimezone } from '@/lib/account/memberReads'
 import { ANCHORS, composePicks, pickWeekOf, type PickAnchor, type PickInterest, type PickPlace, type PicksResult } from '@/lib/account/picks'
-import { homeCityFirst, recommendCategoryIds, type CategoryRow } from '@/lib/account/recommend'
+import { joinHomeCity, recommendCategoryIds, type CategoryRow } from '@/lib/account/recommend'
 import type { WeekCard } from '@/lib/account/yourWeek'
 import { readFeatured, readFresh } from '@/lib/account/yourWeekData'
 import { ANALYTICS_EVENTS } from '@/lib/analytics/constants'
@@ -21,6 +21,8 @@ type Client = Awaited<ReturnType<typeof createClient>>
 const VIEW_WINDOW_DAYS = 14
 const DAY_MS = 24 * 60 * 60 * 1000
 const CATEGORY_READ = 60
+/** The home city's own read (473): more than any city has in a member's categories today. */
+const HOME_CATEGORY_READ = 200
 const POPULAR_READ = 12
 
 interface ListingRow {
@@ -32,11 +34,11 @@ interface ListingRow {
   category_id: string | null
   city_id: string | null
   categories: { name: string } | null
-  cities: { name: string; slug: string } | null
+  cities: { name: string; slug: string; states: { code: string } | null } | null
 }
 
 const LISTING_COLS =
-  'id, name, slug, entity_type, cover_image_path, category_id, city_id, categories(name), cities!listings_city_id_fkey(name, slug)'
+  'id, name, slug, entity_type, cover_image_path, category_id, city_id, categories(name), cities!listings_city_id_fkey(name, slug, states!cities_state_id_fkey(code))'
 
 function place(l: ListingRow): PickPlace {
   return {
@@ -47,10 +49,15 @@ function place(l: ListingRow): PickPlace {
     categoryId: l.category_id,
     categoryName: l.categories?.name ?? null,
     cityName: l.cities?.name ?? null,
+    cityId: l.city_id,
+    stateCode: l.cities?.states?.code ?? null,
   }
 }
 
-function fromWeekCard(c: WeekCard, cityName: string | null): PickPlace {
+function fromWeekCard(
+  c: WeekCard,
+  city: { cityId: string | null; cityName?: string | null; stateCode?: string | null }
+): PickPlace {
   return {
     listingId: c.listingId,
     name: c.listingName,
@@ -58,7 +65,9 @@ function fromWeekCard(c: WeekCard, cityName: string | null): PickPlace {
     imageSrc: c.imageSrc,
     categoryId: c.categoryId,
     categoryName: c.categoryName,
-    cityName,
+    cityId: city.cityId,
+    cityName: city.cityName ?? null,
+    stateCode: city.stateCode ?? null,
   }
 }
 
@@ -126,22 +135,35 @@ async function readCategories(supabase: Client): Promise<CategoryRow[]> {
   return error ? [] : ((data ?? []) as CategoryRow[])
 }
 
-async function readByCategory(supabase: Client, categoryIds: string[], cityId: string | null): Promise<PickPlace[]> {
-  if (categoryIds.length === 0) return []
-  const { data, error } = await listings(supabase)
-    .in('category_id', categoryIds)
-    .order('save_count', { ascending: false })
-    .limit(CATEGORY_READ)
-  if (error) return []
-  return homeCityFirst((data ?? []) as unknown as ListingRow[], cityId, CATEGORY_READ).map(place)
+/**
+ * The most saved places a query finds, and the home city's own on top (473).
+ * A read that fails is left out, and the other still counts.
+ */
+async function readHomeAndAway(
+  query: () => ReturnType<typeof listings>,
+  cityId: string | null,
+  limits: { home: number; everywhere: number }
+): Promise<PickPlace[]> {
+  const top = (q: ReturnType<typeof listings>, n: number) => q.order('save_count', { ascending: false }).limit(n)
+  const [home, everywhere] = await Promise.all([
+    cityId ? top(query().eq('city_id', cityId), limits.home) : Promise.resolve({ data: [], error: null }),
+    top(query(), limits.everywhere),
+  ])
+  const rows = (r: { data: unknown; error: unknown }) => (r.error ? [] : ((r.data ?? []) as ListingRow[]))
+  return joinHomeCity(rows(home), rows(everywhere), cityId, limits.home + limits.everywhere).map(place)
 }
 
+async function readByCategory(supabase: Client, categoryIds: string[], cityId: string | null): Promise<PickPlace[]> {
+  if (categoryIds.length === 0) return []
+  return readHomeAndAway(() => listings(supabase).in('category_id', categoryIds), cityId, {
+    home: HOME_CATEGORY_READ,
+    everywhere: CATEGORY_READ,
+  })
+}
+
+/** Popular everywhere is there for a city with fewer than five places of its own. */
 async function readPopular(supabase: Client, cityId: string | null): Promise<PickPlace[]> {
-  let q = listings(supabase)
-  if (cityId) q = q.eq('city_id', cityId)
-  const { data, error } = await q.order('save_count', { ascending: false }).limit(POPULAR_READ)
-  if (error) return []
-  return ((data ?? []) as unknown as ListingRow[]).map(place)
+  return readHomeAndAway(() => listings(supabase), cityId, { home: POPULAR_READ, everywhere: POPULAR_READ })
 }
 
 const soft = <T,>(p: Promise<T>, empty: T): Promise<T> => p.catch(() => empty)
@@ -189,9 +211,9 @@ export async function loadPicks(
       viewed,
       interests,
       byCategory,
-      fresh: fresh.map((c) => fromWeekCard(c, city?.name ?? null)),
+      fresh: fresh.map((c) => fromWeekCard(c, { cityId: city?.id ?? null, cityName: city?.name })),
       popular,
-      featured: featured.map((c) => fromWeekCard(c, city && c.cityId === city.id ? city.name : null)),
+      featured: featured.map((c) => fromWeekCard(c, c)),
     })
   } catch {
     return { cover: null, more: [] }

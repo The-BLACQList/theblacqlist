@@ -37,6 +37,7 @@ import type { Pick } from '@/lib/account/picks'
 import {
   accountRows,
   dropLine,
+  findFact,
   memberNote,
   nextDrop,
   onePhotoEach,
@@ -55,6 +56,7 @@ const pick = (id: string, over: Partial<Pick> = {}): Pick => ({
   categoryId: 'food',
   categoryName: 'Food & Dining',
   cityName: 'East Point',
+  cityId: 'ep',
   reasonKind: 'saved',
   reason: 'Because You Saved Ember Room',
   ...over,
@@ -124,6 +126,15 @@ describe('R06: a photo once per page', () => {
     expect(hero[0]!.imageSrc).toBe('/x.webp')
     expect(rows.map((r) => r.imageSrc)).toEqual([null, '/y.webp'])
     expect(more.map((r) => r.imageSrc)).toEqual([null, '/z.webp'])
+  })
+})
+
+describe('findFact', () => {
+  it('names the city, and the state too when it is out of town (473)', () => {
+    expect(findFact(pick('p', { stateCode: 'GA' }))).toBe('East Point')
+    expect(findFact(pick('p', { cityName: 'Washington', stateCode: 'DC', away: true }))).toBe('Washington, DC')
+    expect(findFact(pick('p', { cityName: 'Washington', away: true }))).toBe('Washington')
+    expect(findFact(pick('p', { cityName: null, stateCode: 'DC', away: true }))).toBe('Food & Dining')
   })
 })
 

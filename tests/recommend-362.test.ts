@@ -1,8 +1,9 @@
 // Ticket 362: Recommended for You uses onboarding interests and the home city.
+// Ticket 473: the home city is read on its own, so it leads whatever is most saved.
 
 import { describe, expect, it } from 'vitest'
 
-import { homeCityFirst, recommendCategoryIds, type CategoryRow } from '@/lib/account/recommend'
+import { homeCityFirst, joinHomeCity, recommendCategoryIds, type CategoryRow } from '@/lib/account/recommend'
 
 const cats: CategoryRow[] = [
   { id: 'food', slug: 'food-dining', parent_id: null },
@@ -38,5 +39,26 @@ describe('homeCityFirst', () => {
 
   it('keeps the order with no home city', () => {
     expect(homeCityFirst(rows, null, 2).map((r) => r.id)).toEqual(['a', 'b'])
+  })
+})
+
+describe('joinHomeCity', () => {
+  const home = [
+    { id: 'a1', city_id: 'atl' },
+    { id: 'a2', city_id: 'atl' },
+  ]
+  const everywhere = [
+    { id: 'd1', city_id: 'dc' },
+    { id: 'a1', city_id: 'atl' },
+    { id: 'd2', city_id: 'dc' },
+  ]
+
+  it('leads with the home city, lists each place once, and stops at the limit', () => {
+    expect(joinHomeCity(home, everywhere, 'atl', 12).map((r) => r.id)).toEqual(['a1', 'a2', 'd1', 'd2'])
+    expect(joinHomeCity(home, everywhere, 'atl', 3).map((r) => r.id)).toEqual(['a1', 'a2', 'd1'])
+  })
+
+  it('is the nationwide order with no home city', () => {
+    expect(joinHomeCity([], everywhere, null, 12).map((r) => r.id)).toEqual(['d1', 'a1', 'd2'])
   })
 })

@@ -4,6 +4,7 @@
 //   * reasons strongest first, at most 3 personal, generic ones still show
 //   * never a saved place, never one place twice
 //   * a new member with nothing saved still gets 5
+//   * the home city fills all 5 before any other city is used (ticket 473)
 // =============================================================================
 
 import { describe, expect, it } from 'vitest'
@@ -18,6 +19,7 @@ const placeOf = (id: string, categoryId: string | null = null): PickPlace => ({
   categoryId,
   categoryName: categoryId,
   cityName: 'Atlanta',
+  cityId: 'atl',
 })
 const many = (prefix: string, n: number, categoryId: string | null = null) =>
   Array.from({ length: n }, (_, i) => placeOf(`${prefix}${i}`, categoryId))
@@ -110,6 +112,65 @@ describe('an active member', () => {
   it('names the interest when there are no saves or views', () => {
     const r = composePicks({ ...active, savedIds: new Set(), saved: [], viewed: [] })
     expect(r.cover!.reason).toBe('You Like Food & Dining')
+  })
+})
+
+describe('the home city comes first (473)', () => {
+  const away = (rows: PickPlace[]) =>
+    rows.map((p) => ({ ...p, listingId: `dc-${p.listingId}`, cityName: 'Washington', cityId: 'dc', stateCode: 'DC' }))
+  const member = base({
+    saved: [{ listingId: 'shea', name: 'Shea Studio', categoryId: 'skin' }],
+    interests: [{ label: 'Food & Dining', categoryIds: new Set(['food']) }],
+  })
+  const weeks = Array.from({ length: 12 }, (_, i) => `2027-W${String(i + 1).padStart(2, '0')}`)
+
+  it('gives five home-city picks every week, however many more out-of-town places there are', () => {
+    const input = {
+      ...member,
+      byCategory: [...away(many('skin', 40, 'skin')), ...away(many('food', 40, 'food')), ...many('skin', 3, 'skin'), ...many('food', 3, 'food')],
+      popular: [...away(many('pop', 12)), ...many('pop', 12)],
+      featured: [...away(many('feat', 20)), ...many('feat', 1)],
+    }
+    for (const isoWeek of weeks) {
+      const picks = all(composePicks({ ...input, isoWeek }))
+      expect(picks).toHaveLength(PICKS)
+      expect(picks.every((p) => p.cityId === 'atl' && !p.away)).toBe(true)
+    }
+  })
+
+  it('tops up at home before it leaves town', () => {
+    const picks = all(
+      composePicks({
+        ...member,
+        byCategory: [...away(many('skin', 9, 'skin')), ...many('skin', 5, 'skin')],
+        fresh: [],
+        popular: away(many('pop', 5)),
+        featured: [],
+      })
+    )
+    expect(picks.map((p) => p.cityId)).toEqual(['atl', 'atl', 'atl', 'atl', 'atl'])
+  })
+
+  it('a small city leads with its own places, then fills up from elsewhere', () => {
+    const picks = all(
+      composePicks({
+        ...member,
+        byCategory: [...away(many('skin', 9, 'skin')), ...many('skin', 1, 'skin')],
+        fresh: [],
+        popular: [...many('pop', 1), ...away(many('pop', 9))],
+        featured: [],
+      })
+    )
+    expect(picks).toHaveLength(PICKS)
+    expect(picks.map((p) => Boolean(p.away))).toEqual([false, false, true, true, true])
+    // An out-of-town place is never called popular in the home city.
+    for (const p of picks.filter((x) => x.away)) expect(p.reason).not.toContain('Atlanta')
+  })
+
+  it('with no home city, any city counts and none is out of town', () => {
+    const picks = all(composePicks({ ...member, city: null, fresh: [], popular: away(many('pop', 12)), featured: [] }))
+    expect(picks).toHaveLength(PICKS)
+    expect(picks.some((p) => p.away)).toBe(false)
   })
 })
 
