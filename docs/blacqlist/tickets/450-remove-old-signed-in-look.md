@@ -1,6 +1,6 @@
 # Ticket 450: Remove the Old Signed-In Pages and Their Flag
 
-**Phase:** V1.5 · **Priority:** P2 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P2 · **Status:** Merged #706 `f5bed7de`
 **Depends on:** 417–432 (Signed-In Refresh), 449 (last two owner pages moved over).
 **Branch:** main.
 **Gates:** none. No migration. Live on merge.
