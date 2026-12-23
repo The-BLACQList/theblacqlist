@@ -19,6 +19,7 @@ export const PLANNER_HREF = '/account/plan'
 const eyebrow = 'font-subhead text-[13px] font-semibold uppercase tracking-[0.08em] text-charcoal'
 const link = `${TARGET} font-subhead text-base font-semibold text-ink underline underline-offset-4 disabled:opacity-70 ${FOCUS_RING}`
 const primary = `${TARGET} bg-ground px-5 font-subhead text-base font-semibold text-white hover:bg-ground/90 ${PILL_RADIUS} ${FOCUS_RING}`
+const secondary = `${TARGET} border border-ground/30 bg-white px-5 font-subhead text-base font-semibold text-ink hover:border-ground ${PILL_RADIUS} ${FOCUS_RING}`
 const shell = `grid gap-3 border border-[#E7E6EB] bg-white p-4 md:p-6 ${CARD_RADIUS}`
 
 /**
@@ -26,8 +27,8 @@ const shell = `grid gap-3 border border-[#E7E6EB] bg-white p-4 md:p-6 ${CARD_RAD
  * Account. With a plan it shows the next one (the date as the heading, its
  * first 2 stops with their times, Open My Plan) and up to 2 more plans as
  * rows. With none it offers Today, Tomorrow and the next weekend day; the
- * heading follows the chip and Plan This Day opens the planner with that day
- * built. Hide This Card keeps it off until after the date it showed, with an
+ * heading follows the chip. Quick Plan opens the planner with that day built;
+ * Pick a Kind of Day opens it on the question (ticket 476). Hide This Card keeps it off until after the date it showed, with an
  * Undo until the page is left. Plans are never shown to anyone else; the only
  * thing they can send is the opt-in, capped reminder.
  */
@@ -248,11 +249,17 @@ export function PlanYourDay({ card }: { card: Shown }) {
           })}
         </div>
       </fieldset>
-      <div>
+      <div className="flex flex-wrap gap-2">
         <Link href={`${PLANNER_HREF}?date=${chosen}&build=1`} className={primary} data-testid="plan-day-start">
-          Plan This Day
+          Quick Plan
+        </Link>
+        <Link href={`${PLANNER_HREF}?date=${chosen}&ask=1`} className={secondary} data-testid="plan-day-kind">
+          Pick a Kind of Day
         </Link>
       </div>
+      <p className="font-subhead text-sm text-charcoal" data-testid="plan-day-knows">
+        {card.knows ? 'Quick Plan starts with your saves, picks and interests.' : 'Quick Plan starts with places near you.'}
+      </p>
       {hideRow}
       <ReminderLine reminder={card.reminder} />
       {live}

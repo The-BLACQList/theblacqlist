@@ -187,6 +187,7 @@ The plan rules in `lib/stripe/features.ts` don't change. The Free plan has no an
 **Changed on 23 Dec 2026 (founder):**
 - 473: suggestions fill from the home city first; other cities only when it runs out.
 - 474: member order is "Find, Then Go": finds, Your Interests, Pick Up, This Week Near You, Plan Your Day, Your Month, Your Account. This replaces Your Month above More Finds. Places with no photo are short text cards.
+- 476: Plan Your Day has two ways in. Quick Plan builds from saves, picks and interests. Pick a Kind of Day asks the kind, then the pace. Eight kinds, each shown only where the area can fill it.
 
 ---
 

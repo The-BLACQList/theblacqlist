@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: 'Plan Your Day' }
 export const dynamic = 'force-dynamic'
 
 interface Props {
-  searchParams: Promise<{ date?: string | string[]; build?: string | string[] }>
+  searchParams: Promise<{ date?: string | string[]; build?: string | string[]; ask?: string | string[] }>
 }
 
 const first = (v: string | string[] | undefined): string | undefined => (Array.isArray(v) ? v[0] : v)
@@ -37,11 +37,12 @@ export default async function PlanYourDayPage({ searchParams }: Props) {
   const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
   if (!user) redirect(`/sign-in?next=${encodeURIComponent(wanted ? `/account/plan?date=${wanted}` : '/account/plan')}`)
 
-  const interests = readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], ALL_INTERESTS.length).map((i) => i.slug)
+  const chosen = readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], ALL_INTERESTS.length)
+  const interests = chosen.map((i) => i.slug)
   const picks = await picksFor(supabase, user.id, interestsKey(interests)).catch(() => ({ cover: null, more: [] }))
   // Where they are, when this browser shared it (founder 12-20); else their area.
   const near = readPlanNear((await cookies()).get(PLAN_NEAR_COOKIE)?.value)
-  const day = await loadPlanDay(supabase, user.id, { date: wanted, cover: picks.cover ?? null, more: picks.more ?? [], near })
+  const day = await loadPlanDay(supabase, user.id, { date: wanted, cover: picks.cover ?? null, more: picks.more ?? [], near, interests: chosen.map((i) => i.label) })
 
   if (!day) {
     return (
@@ -75,6 +76,7 @@ export default async function PlanYourDayPage({ searchParams }: Props) {
         reminder={day.reminder}
         upcoming={day.upcoming}
         build={first(params.build) === '1' && wanted === day.date}
+        ask={first(params.ask) === '1' && wanted === day.date}
         asked={asked}
         hoursChanged={day.hoursChanged}
         ai={isFeatureEnabled('planAi')}

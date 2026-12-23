@@ -7,6 +7,7 @@ import {
   FROM_CHOICES,
   UNTIL_CHOICES,
   untilHHMM,
+  byAppointment,
   toHHMM,
   type Busy,
   type PlannerPlace,
@@ -102,6 +103,7 @@ const KIND_WORD: Record<VisitKind, string> = {
   shop: 'shopping',
   class: 'class',
   general: 'place',
+  care: 'self-care',
   service: 'service',
 }
 
@@ -132,7 +134,7 @@ export function planCandidates(pool: readonly PlannerPlace[], origin: LatLng | n
   const miles = (p: PlannerPlace) =>
     origin && p.lat != null && p.lng != null ? distanceMiles(origin, { lat: p.lat, lng: p.lng }) : Number.POSITIVE_INFINITY
   return pool
-    .filter((p) => !p.closed && (p.event || p.kind !== 'service'))
+    .filter((p) => !p.closed && (p.event || !byAppointment(p.kind)))
     .map((p) => ({ p, miles: miles(p) }))
     .sort((a, b) => SOURCE_ORDER[a.p.source] - SOURCE_ORDER[b.p.source] || a.miles - b.miles || a.p.name.localeCompare(b.p.name))
     .slice(0, PLAN_AI_MAX_CANDIDATES)

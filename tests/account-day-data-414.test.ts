@@ -542,6 +542,7 @@ describe('loadDayCard', () => {
       ],
       chosen: SAT,
       reminder: 'none',
+      knows: false,
     })
   })
 

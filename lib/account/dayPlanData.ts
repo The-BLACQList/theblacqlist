@@ -67,6 +67,8 @@ const SAVED_READ = 30
 /** Places near home: within this many miles, the nearest this many. */
 export const NEARBY_MILES = 10
 export const NEARBY_KEEP = 60
+/** Of each sort of place, the nearest few are kept however far down the list they are. */
+const NEARBY_EACH = 4
 /** Places read from the box around home before the nearest are kept. */
 const NEARBY_READ = 250
 const EVENTS_READ = 40
@@ -313,7 +315,7 @@ async function readListings(supabase: Client, ids: string[]): Promise<ListingRow
 }
 
 /** Places to go within NEARBY_MILES of home, nearest first. */
-async function readNearby(supabase: Client, home: LatLng): Promise<ListingRow[]> {
+async function readNearby(supabase: Client, home: LatLng, parents: ReadonlyMap<string, string>): Promise<ListingRow[]> {
   const [[west, south], [east, north]] = radiusBounds(home, NEARBY_MILES)
   const { data, error } = await supabase
     .from('listings')
@@ -328,7 +330,7 @@ async function readNearby(supabase: Client, home: LatLng): Promise<ListingRow[]>
     .lte('listing_details_business.lng', east)
     .limit(NEARBY_READ)
   if (error) return []
-  return nearestRows((data ?? []) as unknown as ListingRow[], home)
+  return nearestRows((data ?? []) as unknown as ListingRow[], home, (row) => sortOf(row, parents))
 }
 
 /**
@@ -344,8 +346,21 @@ export function anchorPoint(rows: readonly ListingRow[], order: readonly string[
   return null
 }
 
-/** The rows within NEARBY_MILES of home, nearest first, NEARBY_KEEP at most. */
-export function nearestRows(rows: readonly ListingRow[], home: LatLng): ListingRow[] {
+/** The sort of place a row is, for keeping a few of each. Bookstores and sit-down restaurants count apart: some kinds of day lead with them. */
+function sortOf(row: ListingRow, parents: ReadonlyMap<string, string>): string | null {
+  const category = row.categories?.name ?? null
+  if (category === 'Bookstores' || category === 'Restaurants') return category
+  const kind = visitKind(category, row.categories?.parent_id ? parents.get(row.categories.parent_id) : null)
+  return kind === 'service' || kind === 'general' ? null : kind
+}
+
+/**
+ * The rows within NEARBY_MILES of home, nearest first: the nearest
+ * NEARBY_KEEP, plus the nearest few of each sort past those (ticket 476), so
+ * a street of restaurants can't crowd out the only museum.
+ */
+export function nearestRows(rows: readonly ListingRow[], home: LatLng, sort?: (row: ListingRow) => string | null): ListingRow[] {
+  const had = new Map<string, number>()
   return rows
     .map((row) => {
       const d = detailsOf(row)
@@ -354,7 +369,12 @@ export function nearestRows(rows: readonly ListingRow[], home: LatLng): ListingR
     })
     .filter((x) => x.miles <= NEARBY_MILES)
     .sort((a, b) => a.miles - b.miles)
-    .slice(0, NEARBY_KEEP)
+    .filter((x, i) => {
+      const key = sort?.(x.row) ?? null
+      const n = key ? (had.get(key) ?? 0) : NEARBY_EACH
+      if (key) had.set(key, n + 1)
+      return i < NEARBY_KEEP || n < NEARBY_EACH
+    })
     .map((x) => x.row)
 }
 
@@ -519,6 +539,12 @@ export async function loadPlannerPlaces(
 /** Where the day starts from: 'here' is the member's location from this browser; 'area' their home town or city. */
 export type PlanFrom = 'here' | 'area' | 'none'
 
+/** The interest a place answers: its top-level category, when the member chose it. */
+export function interestOf(row: { categories: ListingRow['categories'] }, parents: ReadonlyMap<string, string>, interests: readonly string[]): string | null {
+  const parent = row.categories?.parent_id ? parents.get(row.categories.parent_id) : row.categories?.name
+  return parent && interests.includes(parent) ? parent : null
+}
+
 /**
  * The pool for one date: saves, picks, the plan's places, places near where
  * the member is (or their area) and events that day.
@@ -526,7 +552,15 @@ export type PlanFrom = 'here' | 'area' | 'none'
 async function readPool(
   supabase: Client,
   userId: string,
-  opts: { date: string; tz: string; cover: Pick | null; more: readonly Pick[]; planIds: readonly string[]; near?: LatLng | null }
+  opts: {
+    date: string
+    tz: string
+    cover: Pick | null
+    more: readonly Pick[]
+    planIds: readonly string[]
+    near?: LatLng | null
+    interests?: readonly string[]
+  }
 ): Promise<{ pool: PlannerPlace[]; origin: LatLng | null; from: PlanFrom }> {
   const [saved, home, parents] = await Promise.all([
     memberSavedIds(supabase, userId).catch(() => [] as string[]),
@@ -550,7 +584,7 @@ async function readPool(
   // No home set: look near the member's own places instead, so the day can
   // still fill. `origin` stays null, so nothing says "from home".
   const anchor = origin ?? anchorPoint(listings, [...savedIds, ...pickIds, ...planIds])
-  const nearby = anchor ? await readNearby(supabase, anchor).catch(() => [] as ListingRow[]) : []
+  const nearby = anchor ? await readNearby(supabase, anchor, parents).catch(() => [] as ListingRow[]) : []
 
   const rows = new Map<string, ListingRow>()
   for (const l of [...listings, ...nearby]) rows.set(l.id, l)
@@ -566,7 +600,9 @@ async function readPool(
     const source = sourceOf(l.id)
     const place = plannerPlace(l, source, { date: opts.date, parents, override: overrides.get(l.id) })
     const why = source === 'pick' ? whyById.get(l.id) : null
-    pool.push(why ? { ...place, pickWhy: why } : place)
+    // A place nearby in a category they chose ranks ahead of the others, and says so (ticket 476).
+    const chose = source === 'nearby' ? interestOf(l, parents, opts.interests ?? []) : null
+    pool.push(why ? { ...place, pickWhy: why } : chose ? { ...place, match: true, pickWhy: `Because You Chose ${chose}` } : place)
   }
   for (const e of events) {
     const p = eventPlace(e, savedSet.has(e.listing_id) ? 'saved' : 'event', opts.tz, parents)
@@ -584,7 +620,15 @@ async function readPool(
 export async function loadPlanDay(
   supabase: Client,
   userId: string,
-  opts: { date?: string | null; cover: Pick | null; more: readonly Pick[]; now?: Date; near?: LatLng | null }
+  opts: {
+    date?: string | null
+    cover: Pick | null
+    more: readonly Pick[]
+    now?: Date
+    near?: LatLng | null
+    /** The interests they chose, by label: "Arts & Culture" (ticket 476). */
+    interests?: readonly string[]
+  }
 ): Promise<PlanDay | null> {
   try {
     const now = opts.now ?? new Date()
@@ -597,7 +641,7 @@ export async function loadPlanDay(
       readUpcoming(supabase, userId, today, lastPlanDate(now, tz)),
     ])
     if (row === undefined || upcoming === undefined) return null
-    return await dayFor(supabase, userId, { date, today, now, tz, row, upcoming, cover: opts.cover, more: opts.more, near: opts.near ?? null })
+    return await dayFor(supabase, userId, { date, today, now, tz, row, upcoming, cover: opts.cover, more: opts.more, near: opts.near ?? null, interests: opts.interests })
   } catch {
     return null
   }
@@ -617,6 +661,7 @@ async function dayFor(
     more: readonly Pick[]
     /** The member's location from this browser; the card on My Account has none. */
     near?: LatLng | null
+    interests?: readonly string[]
   }
 ): Promise<PlanDay> {
   const [{ pool, origin, from }, reminder] = await Promise.all([
@@ -627,6 +672,7 @@ async function dayFor(
       more: o.more,
       planIds: (o.row?.stops ?? []).map((s) => s.id),
       near: o.near,
+      interests: o.interests,
     }),
     readReminder(supabase, userId, o.date, o.today).catch(() => 'none' as const),
   ])
@@ -665,7 +711,7 @@ async function dayFor(
 export async function loadDayCard(
   supabase: Client,
   userId: string,
-  opts: { cover: Pick | null; more: readonly Pick[]; now?: Date; hiddenUntil?: string | null }
+  opts: { cover: Pick | null; more: readonly Pick[]; now?: Date; hiddenUntil?: string | null; interests?: readonly string[] }
 ): Promise<DayCard> {
   try {
     const now = opts.now ?? new Date()
@@ -687,6 +733,7 @@ export async function loadDayCard(
       upcoming,
       cover: opts.cover,
       more: opts.more,
+      interests: opts.interests,
     })
     const places = new Map(day.pool.map((p) => [p.id, p]))
     const schedule = { start: day.start, until: day.until, busy: day.busy, mode: day.mode }
@@ -703,6 +750,7 @@ export async function loadDayCard(
       chosen,
       canBuild: canBuild(day.pool),
       reminder: day.reminder,
+      knows: !!opts.interests?.length || day.pool.some((p) => p.source === 'saved' || p.source === 'pick'),
     })
   } catch {
     return { show: false }
