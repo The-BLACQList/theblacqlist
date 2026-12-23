@@ -140,7 +140,7 @@ Same business. A completely different amount of respect.
 
 This is the part that changes everything, and it is the easiest part to skim past.
 
-On most platforms, your business is described by whoever scraped it. Here, once you claim your Page, you write it. You set the hours. You add the photos. You say what you are known for. You respond to reviews in your own voice, as yourself.
+On most platforms, your business is described by whoever scraped it. Here, once you claim your Page, you write it. You set the hours. You add the photos. You say what you are known for.
 
 We do not think of that as a feature. We think of it as the entire point. Nobody describes your business better than you do, and no directory has ever been improved by keeping the owner out of it.
 
@@ -592,7 +592,7 @@ Reading a negative review about something you've poured yourself into can be dif
 
 It can also be an opportunity.
 
-When you claim your Page on The BLACQList, you have the opportunity to respond to reviews in your own voice. Acknowledge the concern. Offer context where it's helpful. Explain what you're doing to address it.
+If you reply to a review, use your own voice. Acknowledge the concern. Offer context where it's helpful. Explain what you're doing to address it.
 
 And remember that the person who left the review is only one member of your audience.
 
@@ -666,9 +666,7 @@ If you genuinely are not here, add your business. A person reviews new submissio
 
 Find your business and use the claim option on the Page. You are telling us you own or represent this business, and we check that before we hand you the keys. Once the claim is approved, your Page moves from unclaimed to claimed, and it becomes yours to edit.
 
-What that gets you, immediately: you update your own information, you add your own photos, and you respond to reviews in your own voice.
-
-That last one matters more than owners expect. A thoughtful reply on a hard review is one of the most persuasive things on any Page.`,
+What that gets you, immediately: you update your own information and you add your own photos.`,
       },
       {
         heading: 'Fill in the boring fields, because they are the findable ones',
@@ -732,7 +730,7 @@ Day four. Ask five customers who already like you to leave an honest review.
 
 Day five. Start verification from your dashboard if you have your documents handy. If you do not, this is the week to go find them.
 
-Then get back to running your business. Come back when a review lands, and answer it like yourself.`,
+Then get back to running your business. Come back when a review lands, and read it.`,
       },
     ],
   },

@@ -6,9 +6,10 @@ import { actionName, CARD_RADIUS, FOCUS_RING, TARGET } from '@/components/accoun
 import { ProgressBar } from '@/components/account/refresh/ProgressBar'
 import { Scrim } from '@/components/account/refresh/Scrim'
 import { OwnerSwitch } from '@/components/account/refresh/owner/OwnerSwitch'
-import { ONE_THING_BUTTON, ONE_THING_HOW, slowWeekLine, type AccountOneThing, type WeekVsLast } from '@/lib/account/refresh/owner'
+import { ONE_THING_BUTTON, ONE_THING_HOW, ONE_THING_HOW_FREE, slowWeekLine, type AccountOneThing, type WeekVsLast } from '@/lib/account/refresh/owner'
 import type { OwnerPageFacts } from '@/lib/account/refresh/ownerData'
 import type { PageToDos } from '@/lib/listings/pageToDos'
+import { canAccess } from '@/lib/stripe/features'
 
 /** The photo strip's height, capped on phone (B1). */
 const SLOT = 'min-h-[200px] max-h-[260px] lg:max-h-none lg:min-h-[340px]'
@@ -132,7 +133,7 @@ function OneThingToday({ page, oneThing }: { page: OwnerPageFacts; oneThing: Acc
         <summary className={`${TARGET} cursor-pointer font-subhead text-sm font-semibold text-white underline underline-offset-4 ${FOCUS_RING}`}>
           Why This Tip?
         </summary>
-        <p className="mt-1 font-subhead text-sm leading-relaxed text-white/90">{ONE_THING_HOW}</p>
+        <p className="mt-1 font-subhead text-sm leading-relaxed text-white/90">{canAccess(page.tier, 'review_response') ? ONE_THING_HOW : ONE_THING_HOW_FREE}</p>
       </details>
     </div>
   )

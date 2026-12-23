@@ -72,7 +72,7 @@ export function ClaimsView({ claims, show }: { claims: MemberClaim[]; show: Clai
         {header(false)}
         <EmptyState
           title="No Claims Yet"
-          body="If you run a place listed on The BLACQList, claim its page to answer reviews and keep its details right."
+          body="If you run a place listed on The BLACQList, claim its page to add photos and keep its details right."
           actions={
             <Link href="/claim" className={BTN_PRIMARY}>
               Claim a Page

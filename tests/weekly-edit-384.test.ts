@@ -24,7 +24,7 @@ vi.mock('server-only', () => ({}))
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn(), createServiceClient: vi.fn() }))
 vi.mock('@/lib/notify/send', () => ({ claimSend: vi.fn() }))
 vi.mock('@/lib/analytics/pageCounts', () => ({ pagePeriodCounts: vi.fn() }))
-vi.mock('@/lib/dashboard/homeData', () => ({ countReviewsToAnswer: vi.fn(async () => 0) }))
+vi.mock('@/lib/dashboard/homeData', () => ({ countReviewsForOwner: vi.fn(async () => 0) }))
 vi.mock('@/lib/listings/happeningNowFeed', () => ({ loadHappeningNowFeed: async () => [] }))
 
 import { HABIT_PREVIEWS } from '@/components/admin/HabitEmailPreviews'

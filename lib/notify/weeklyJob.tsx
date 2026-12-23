@@ -6,7 +6,7 @@ import { WEEK_CARD_LABEL, type WeekCard, type YourWeek } from '@/lib/account/you
 import { loadYourWeek, newWeekShare, type WeekShare } from '@/lib/account/yourWeekData'
 import { pagePeriodCounts } from '@/lib/analytics/pageCounts'
 import { descriptionDone, needsYouItems, pageChecklist } from '@/lib/dashboard/home'
-import { countReviewsToAnswer } from '@/lib/dashboard/homeData'
+import { countReviewsForOwner } from '@/lib/dashboard/homeData'
 import { oneThingToday } from '@/lib/dashboard/oneThing'
 import { sendEmail } from '@/lib/email/resend'
 import {
@@ -209,6 +209,7 @@ export async function buildOwnerNote(service: Service, ownerId: string, now: Dat
   const limit = activePostLimit(page.tier)
   const canPost = isFeatureEnabled('happeningNow') && (limit === null || limit > 0)
   const nowIso = now.toISOString()
+  const canReply = canAccess(page.tier, 'review_response')
 
   const [counts, messagesUnread, receiptsToVerify, reviewsToAnswer, activePosts] = await Promise.all([
     canAccess(page.tier, 'analytics')
@@ -226,7 +227,7 @@ export async function buildOwnerNote(service: Service, ownerId: string, now: Dat
           .neq('user_id', ownerId)
           .then(({ count, error: e }) => (e ? 0 : (count ?? 0)))
       : Promise.resolve(undefined),
-    page.status === 'published' ? countReviewsToAnswer(service as never, page.id) : Promise.resolve(0),
+    page.status === 'published' ? countReviewsForOwner(service as never, page.id, canReply, now) : Promise.resolve(0),
     canPost
       ? service
           .from('listing_posts')
@@ -245,7 +246,7 @@ export async function buildOwnerNote(service: Service, ownerId: string, now: Dat
     reviewsToAnswer,
     publicUrl,
     status: page.status,
-    canReply: canAccess(page.tier, 'review_response'),
+    canReply,
   }).map((n) => ({ label: n.label, detail: n.detail, href: habitLink(n.href, 'owner_weekly') }))
 
   const checklist = pageChecklist({
