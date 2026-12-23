@@ -23,13 +23,14 @@ export function eventGeocodeInput(v: EventVenue): { address: string; city: strin
 /**
  * Map the venue and write its point (or clear it). Runs after the event's
  * details are saved; a failure is logged and the save stands. Never throws.
+ * Returns the point, which also helps place the event in a city (ticket 457).
  */
 export async function mapEventVenue(
   sb: SupabaseClient,
   listingId: string,
   venue: EventVenue,
   geocode: typeof geocodeAddress = geocodeAddress
-): Promise<void> {
+): Promise<{ lat: number; lng: number } | null> {
   try {
     const input = eventGeocodeInput(venue)
     const point = input ? await geocode(input) : null
@@ -38,7 +39,9 @@ export async function mapEventVenue(
       .update({ lat: point?.lat ?? null, lng: point?.lng ?? null })
       .eq('listing_id', listingId)
     if (error) console.error(JSON.stringify({ level: 'error', op: 'event_venue_point', listingId, code: error.code }))
+    return point
   } catch {
     console.error(JSON.stringify({ level: 'error', op: 'event_venue_point', listingId, code: 'throw' }))
+    return null
   }
 }

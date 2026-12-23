@@ -159,12 +159,17 @@ export function SubmitEventForm({ categories, host }: Props) {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="flex flex-col gap-1">
           <label htmlFor="city_text" className={labelCls}>City</label>
-          <input id="city_text" name="city_text" type="text" className={inputCls('city_text')} placeholder="Atlanta" />
+          <input id="city_text" name="city_text" type="text" aria-describedby={isOnline ? undefined : 'city-hint'} className={inputCls('city_text')} placeholder="Atlanta" />
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor="state_text" className={labelCls}>State</label>
           <input id="state_text" name="state_text" type="text" maxLength={2} onChange={(e) => setStateText(e.target.value)} className={inputCls('state_text')} placeholder="GA" />
         </div>
+        {!isOnline && (
+          <p id="city-hint" className="-mt-2 font-subhead text-xs text-charcoal-soft sm:col-span-2">
+            People find events by city, so add both.
+          </p>
+        )}
       </div>
 
       <fieldset className="flex min-w-0 flex-col gap-4">

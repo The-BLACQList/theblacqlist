@@ -192,6 +192,7 @@ export function EventDetailsSection({
               name="city_text"
               type="text"
               defaultValue={event?.city_text ?? ''}
+              aria-describedby={isOnline ? undefined : 'ev-city-hint'}
               className={inputCls}
               placeholder="Atlanta"
             />
@@ -211,6 +212,11 @@ export function EventDetailsSection({
               placeholder="GA"
             />
           </div>
+          {!isOnline && (
+            <p id="ev-city-hint" className="-mt-1.5 font-body text-xs text-charcoal-soft sm:col-span-2">
+              People find events by city, so add both.
+            </p>
+          )}
         </div>
 
         {businesses.length > 0 && (

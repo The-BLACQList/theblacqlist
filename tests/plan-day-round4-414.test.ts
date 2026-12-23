@@ -444,8 +444,8 @@ describe('event venues', () => {
       mapEventVenue(fakeSb({ error: null }).sb, 'e1', venue, async () => {
         throw new Error('down')
       })
-    ).resolves.toBeUndefined()
-    await expect(mapEventVenue(fakeSb({ error: { code: '42501' } }).sb, 'e1', venue, async () => null)).resolves.toBeUndefined()
+    ).resolves.toBeNull()
+    await expect(mapEventVenue(fakeSb({ error: { code: '42501' } }).sb, 'e1', venue, async () => null)).resolves.toBeNull()
     expect(log).toHaveBeenCalledTimes(2)
     expect(String(log.mock.calls[0]![0])).toContain('event_venue_point')
     expect(String(log.mock.calls[0]![0])).not.toContain('Lantern')

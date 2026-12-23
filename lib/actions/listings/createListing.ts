@@ -18,6 +18,7 @@ import { levelsForCategory, validateLevels } from '@/lib/listings/levels'
 import { loadCategoryLevels } from '@/lib/listings/levelRows'
 import { canAccess } from '@/lib/stripe/features'
 import { eventQuotaFor, EVENTS_NEED_GROWTH_MESSAGE } from '@/lib/stripe/jobPostings'
+import { eventCityFor } from '@/lib/events/eventCity'
 import { submittedZone, wallTimeToIso } from '@/lib/events/eventZone'
 import { createJobDraft, generateSlug } from '@/lib/services/listings/createJobDraft'
 import {
@@ -732,14 +733,24 @@ export async function createListingAction(
     }
   }
 
-  // Ticket 414: the venue's map point, for Plan Your Day. Best effort.
+  // Ticket 414: the venue's map point, for Plan Your Day. Ticket 457: the city
+  // it is found by, there and in This Week. Both best effort: the draft stands,
+  // and saving the event's details tries again.
   if (isEvent) {
-    await mapEventVenue(supabase as unknown as SupabaseClient, listing.id, {
-      isOnline,
-      venueAddress,
-      cityText,
-      state: stateText,
-    })
+    const sb = supabase as unknown as SupabaseClient
+    const venue = { isOnline, venueAddress, cityText, state: stateText }
+    const point = await mapEventVenue(sb, listing.id, venue)
+    const city = await eventCityFor(sb, venue, point ?? null)
+    if (city) {
+      const { error: cityError } = await supabase.from('listings').update({ city_id: city.id }).eq('id', listing.id)
+      if (cityError) {
+        console.error(
+          JSON.stringify({ level: 'error', op: 'create_event_city', listingId: listing.id, code: cityError.code })
+        )
+      } else {
+        cityId = city.id
+      }
+    }
   }
 
   // Owners cannot write admin_notes (listings_owner_guard), so this note goes
