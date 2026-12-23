@@ -47,7 +47,7 @@ export function ThenWhenYouHaveTime({
             <li key={n.key}>
               <Link href={n.href} className={`group flex min-h-14 items-center gap-3 px-4 py-3 md:px-5 ${FOCUS_RING}`}>
                 <span className="grid min-w-0 flex-1 gap-0.5">
-                  <span className="font-subhead text-[15px] font-semibold text-ink group-hover:underline underline-offset-4">{n.label}</span>
+                  <span className="font-subhead text-base font-semibold text-ink group-hover:underline underline-offset-4">{n.label}</span>
                   <span className="font-subhead text-[13px] text-charcoal">{n.detail}</span>
                 </span>
                 <ChevronRight className="size-4 shrink-0 text-ink" aria-hidden="true" />

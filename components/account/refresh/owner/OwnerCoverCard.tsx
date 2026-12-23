@@ -85,7 +85,7 @@ function NoCover({ page, todos }: { page: OwnerPageFacts; todos: PageToDos | nul
         <Link
           href={`/dashboard/pages/${page.id}/edit#photos`}
           aria-label={actionName('Add a Cover Photo', page.name)}
-          className={`${TARGET} gap-1 font-subhead text-[15px] font-semibold text-amber underline-offset-4 hover:underline ${FOCUS_RING}`}
+          className={`${TARGET} gap-1 font-subhead text-base font-semibold text-amber underline-offset-4 hover:underline ${FOCUS_RING}`}
         >
           Add a Cover Photo
           <ChevronRight className="size-4" aria-hidden="true" />
@@ -117,12 +117,12 @@ function OneThingToday({ page, oneThing }: { page: OwnerPageFacts; oneThing: Acc
     <div className="grid content-center gap-3 bg-ground p-5 text-white md:p-8" data-testid="one-thing-today" data-key={oneThing.key}>
       <p className="font-subhead text-xs font-bold uppercase tracking-[0.14em] text-gold">One Thing Today · {page.name}</p>
       <h3 className="font-headline text-[24px] leading-tight text-white md:text-[28px]">{oneThing.label}</h3>
-      <p className="font-subhead text-[15px] leading-relaxed text-white/90">{oneThing.why}</p>
+      <p className="font-subhead text-base leading-relaxed text-white/90">{oneThing.why}</p>
       <div>
         <Link
           href={oneThing.href}
           aria-label={actionName(button, page.name)}
-          className={`${TARGET} gap-2 rounded-full bg-gold px-5 font-subhead text-[15px] font-semibold text-ground hover:bg-gold/90 ${FOCUS_RING}`}
+          className={`${TARGET} gap-2 rounded-full bg-gold px-5 font-subhead text-base font-semibold text-ground hover:bg-gold/90 ${FOCUS_RING}`}
         >
           {button}
           <ArrowRight className="size-4" aria-hidden="true" />

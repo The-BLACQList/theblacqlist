@@ -22,6 +22,7 @@
 // =============================================================================
 
 import { seededIndex, weekWindow } from '@/lib/account/yourWeek'
+import type { ResolvedImage } from '@/types'
 
 export const PICKS = 5
 /** At most this many of the five carry a personal reason. */
@@ -42,6 +43,8 @@ export interface PickPlace {
   name: string
   href: string
   imageSrc: string | null
+  /** The business's logo (claimed pages only), for a card with no photo (474). */
+  logo?: ResolvedImage | null
   categoryId: string | null
   categoryName: string | null
   /** The city's name, for the card's second line. */

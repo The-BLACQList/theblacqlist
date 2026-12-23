@@ -318,9 +318,9 @@ export default async function AccountOverviewPage() {
     <div
       role="region"
       aria-label="Needs your attention"
-      className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[6px] border border-hairline bg-white px-4 py-3"
+      className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-xl border border-hairline bg-white px-4 py-3"
     >
-      <p className="min-w-[200px] flex-1 font-subhead text-[15px] font-semibold text-ink">
+      <p className="min-w-[200px] flex-1 font-subhead text-base font-semibold text-ink">
         Your claim{pendingClaim.listings ? ` for ${pendingClaim.listings.name}` : ''} is in review.{' '}
         <span className="font-normal text-charcoal">We&apos;ll email you as soon as it&apos;s decided.</span>
       </p>

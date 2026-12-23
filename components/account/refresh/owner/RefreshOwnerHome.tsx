@@ -4,7 +4,7 @@ import { ForYouGreeting } from '@/components/account/forYou/ForYouGreeting'
 import { PicksSkeleton } from '@/components/account/forYou/PicksIsland'
 import { AccountRows } from '@/components/account/refresh/member/AccountRows'
 import { MemberFooter } from '@/components/account/refresh/member/MemberFooter'
-import { FindsIsland, PlanDayIsland } from '@/components/account/refresh/member/RefreshMemberHome'
+import { FindsIsland, PlanDayIsland, YourMonthIsland } from '@/components/account/refresh/member/RefreshMemberHome'
 import { OwnerCoverCard } from '@/components/account/refresh/owner/OwnerCoverCard'
 import { ThenWhenYouHaveTime } from '@/components/account/refresh/owner/ThenWhenYouHaveTime'
 import { greetingDate, greetingLine } from '@/lib/account/greeting'
@@ -22,8 +22,8 @@ type Client = Awaited<ReturnType<typeof createClient>>
  *   greeting (one line from their data) · the cover card (cover or No Cover
  *   Photo Yet, One Thing Today, This Week vs Last) · Then, When You Have Time
  *   (the other Needs You items, Your Page with every to-do linked) · the
- *   member half (Found for You, More Finds) · Your Account rows with Business
- *   Home · footer.
+ *   member half (Found for You, More Finds, Plan Your Day, Your {Month}: 474) ·
+ *   Your Account rows with Business Home · footer.
  * The page is the one picked in the menu (pickPageId). O1 and O2 each have an
  * off switch here (a cookie), and hiding one hides it on the whole page (D3).
  */
@@ -78,13 +78,18 @@ export async function RefreshOwnerHome({
       />
       <div id="picks" className="scroll-mt-24 empty:hidden">
         <Suspense fallback={<PicksSkeleton />}>
-          <FindsIsland supabase={supabase} userId={userId} interests={interests} timezone={timezone} now={now} />
+          <FindsIsland supabase={supabase} userId={userId} interests={interests} timezone={timezone} now={now} weekBeside />
         </Suspense>
       </div>
       {/* 414: owners plan their days too, under their finds, as on the member page. */}
       <div id="plan-day-slot" className="scroll-mt-24 empty:hidden">
         <Suspense fallback={null}>
           <PlanDayIsland supabase={supabase} userId={userId} interests={interests} timezone={timezone} />
+        </Suspense>
+      </div>
+      <div id="your-month-slot" className="scroll-mt-24 empty:hidden">
+        <Suspense fallback={null}>
+          <YourMonthIsland supabase={supabase} userId={userId} interests={interests} timezone={timezone} />
         </Suspense>
       </div>
       <AccountRows rows={rows} />
