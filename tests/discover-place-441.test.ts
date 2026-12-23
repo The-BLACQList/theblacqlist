@@ -237,10 +237,10 @@ describe('the policies', () => {
     ] as const) {
       const off = renderToStaticMarkup(createElement(Policy, { version: 'next' }))
       expect(off).not.toContain(words)
-      expect(off).not.toContain('December 22, 2026')
+      expect(off).not.toContain('December 23, 2026')
       const on = renderToStaticMarkup(createElement(Policy, { version: 'next', discoverCity: true }))
       expect(on).toContain(words)
-      expect(on).toContain('Last updated: December 22, 2026')
+      expect(on).toContain('Last updated: December 23, 2026')
     }
   })
 
