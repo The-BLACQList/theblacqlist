@@ -5239,6 +5239,80 @@ export type Database = {
           },
         ]
       }
+      seller_holdbacks: {
+        Row: {
+          attempts: number
+          created_at: string
+          error: string | null
+          held_cents: number
+          id: string
+          listing_id: string
+          order_id: string
+          recovered_cents: number
+          released_at: string | null
+          retry_at: string | null
+          seller_order_id: string
+          settled_at: string | null
+          status: string
+          transfer_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          created_at?: string
+          error?: string | null
+          held_cents: number
+          id?: string
+          listing_id: string
+          order_id: string
+          recovered_cents?: number
+          released_at?: string | null
+          retry_at?: string | null
+          seller_order_id: string
+          settled_at?: string | null
+          status?: string
+          transfer_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          created_at?: string
+          error?: string | null
+          held_cents?: number
+          id?: string
+          listing_id?: string
+          order_id?: string
+          recovered_cents?: number
+          released_at?: string | null
+          retry_at?: string | null
+          seller_order_id?: string
+          settled_at?: string | null
+          status?: string
+          transfer_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_holdbacks_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "seller_holdbacks_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "seller_holdbacks_seller_order_id_fkey"
+            columns: ["seller_order_id"]
+            isOneToOne: true
+            referencedRelation: "seller_orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       seller_orders: {
         Row: {
           cancel_reason: string | null
@@ -5372,6 +5446,7 @@ export type Database = {
           created_at: string
           late_count: number
           listing_id: string
+          selling_since: string | null
           strikes: number
           suspended_at: string | null
           suspended_reason: string | null
@@ -5386,6 +5461,7 @@ export type Database = {
           created_at?: string
           late_count?: number
           listing_id: string
+          selling_since?: string | null
           strikes?: number
           suspended_at?: string | null
           suspended_reason?: string | null
@@ -5399,6 +5475,7 @@ export type Database = {
           created_at?: string
           late_count?: number
           listing_id?: string
+          selling_since?: string | null
           strikes?: number
           suspended_at?: string | null
           suspended_reason?: string | null
@@ -5412,6 +5489,39 @@ export type Database = {
             foreignKeyName: "seller_status_listing_id_fkey"
             columns: ["listing_id"]
             isOneToOne: true
+            referencedRelation: "listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      seller_strikes: {
+        Row: {
+          created_at: string
+          id: string
+          listing_id: string
+          reason: string | null
+          removed_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          listing_id: string
+          reason?: string | null
+          removed_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          listing_id?: string
+          reason?: string | null
+          removed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "seller_strikes_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
             referencedRelation: "listings"
             referencedColumns: ["id"]
           },
@@ -6588,6 +6698,10 @@ export type Database = {
         Args: { target_date?: string }
         Returns: Json
       }
+      apply_seller_holdback: {
+        Args: { p_seller_order_id: string }
+        Returns: number
+      }
       apply_seller_offset: {
         Args: { p_seller_order_id: string }
         Returns: number
@@ -6842,6 +6956,10 @@ export type Database = {
         Returns: number
       }
       release_reservation: { Args: { p_session: string }; Returns: number }
+      release_seller_holdback: {
+        Args: { p_at: string; p_holdback_id: string; p_transfer_id: string }
+        Returns: boolean
+      }
       reserve_stock: {
         Args: { p_expires: string; p_lines: Json; p_session: string }
         Returns: number
@@ -6922,6 +7040,35 @@ export type Database = {
           was_suspended: boolean
         }[]
       }
+      seller_holdbacks_due: {
+        Args: { p_now: string }
+        Returns: {
+          attempts: number
+          id: string
+          listing_id: string
+          order_id: string
+          seller_order_id: string
+        }[]
+      }
+      seller_is_new: {
+        Args: { p_except?: string; p_listing_id: string }
+        Returns: boolean
+      }
+      seller_live_strikes: {
+        Args: { p_listing_ids?: string[] }
+        Returns: {
+          listing_id: string
+          strikes: number
+        }[]
+      }
+      seller_open_problems: {
+        Args: { p_listing_ids?: string[] }
+        Returns: {
+          hold_cents: number
+          listing_id: string
+          open_count: number
+        }[]
+      }
       seller_order_ship_to: {
         Args: { p_seller_order_id: string }
         Returns: {
@@ -6936,6 +7083,12 @@ export type Database = {
           trust: string
         }[]
       }
+      sellers_new: {
+        Args: { p_listing_ids: string[] }
+        Returns: {
+          listing_id: string
+        }[]
+      }
       set_order_hold: {
         Args: { p_hold: boolean; p_order_id: string; p_reason: string }
         Returns: number
@@ -6947,6 +7100,10 @@ export type Database = {
       set_revised_ship_by: {
         Args: { p_date: string; p_seller_order_id: string; p_today: string }
         Returns: boolean
+      }
+      settle_seller_holdback: {
+        Args: { p_holdback_id: string }
+        Returns: number
       }
       ship_seller_order: {
         Args: {

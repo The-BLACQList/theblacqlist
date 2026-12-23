@@ -20,9 +20,11 @@ import {
 } from '@/components/signed-in/shop/OrderBlocks'
 import { MarkShipped, NewShipDate, RefundOrder } from '@/components/signed-in/shop/OrderForms'
 import {
+  heldWords,
   itemsLine,
   orderSteps,
   payoutWords,
+  type HeldBack,
   type MoneyPart,
 } from '@/components/signed-in/shop/orderWords'
 import { formatCartCents } from '@/lib/marketplace/cart/build'
@@ -57,6 +59,7 @@ export function OrderDetailView({
   openCase,
   openDispute,
   owedCents,
+  held,
   threadHref,
   casesHref,
   listHref,
@@ -72,6 +75,8 @@ export function OrderDetailView({
   openCase: boolean
   openDispute: boolean
   owedCents: number
+  /** Money kept back from this payout for a case or card dispute (486). */
+  held: HeldBack | null
   threadHref: string | null
   casesHref: string
   listHref: string
@@ -229,6 +234,7 @@ export function OrderDetailView({
                   Owed Back: {formatCartCents(owedCents)}, taken from your next payout.
                 </p>
               )}
+              {held && <p data-testid="order-held">{heldWords(held)}</p>}
               <p data-testid="order-fee-hint">{feeHint(part.fee_bps)}</p>
             </div>
           </Block>

@@ -91,8 +91,15 @@ export default async function ShopOrderPage({ params }: Props) {
   if (!listing) notFound()
 
   const order = part.orders
-  const [{ data: itemRows }, { data: shipToRows }, { data: caseRows }, { data: disputeRows }, { data: owedRows }, { data: thread }] =
-    await Promise.all([
+  const [
+    { data: itemRows },
+    { data: shipToRows },
+    { data: caseRows },
+    { data: disputeRows },
+    { data: owedRows },
+    { data: held },
+    { data: thread },
+  ] = await Promise.all([
       supabase
         .from('order_items')
         .select('id, title, variant_label, quantity, unit_price_cents, product_kind')
@@ -107,6 +114,11 @@ export default async function ShopOrderPage({ params }: Props) {
         .eq('seller_order_id', part.id)
         .eq('status', 'succeeded')
         .gt('owed_cents', 0),
+      service
+        .from('seller_holdbacks')
+        .select('held_cents, recovered_cents, status')
+        .eq('seller_order_id', part.id)
+        .maybeSingle(),
       // A signed-in shopper who has messaged this page: link the thread.
       order.profile_id
         ? service
@@ -131,7 +143,8 @@ export default async function ShopOrderPage({ params }: Props) {
   // Ticket 430: the same order in the Signed-In Refresh look.
   return (
     <OrderDetailView
-      part={part}
+      part={{ ...part, held_cents: held?.held_cents }}
+      held={held ?? null}
       publicRef={order.public_ref}
       paidAt={order.paid_at}
       items={items}

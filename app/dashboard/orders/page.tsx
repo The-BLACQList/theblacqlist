@@ -162,7 +162,7 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
   const shown = tab === 'to_ship' ? toShip : tab === 'shipped' ? ((doneRes.data ?? []) as unknown as PartRow[]) : []
 
   const ids = shown.map((p) => p.id)
-  const [{ data: itemRows }, { data: caseRows }, { data: disputeRows }, { data: owedRows }] = await Promise.all([
+  const [{ data: itemRows }, { data: caseRows }, { data: disputeRows }, { data: owedRows }, { data: heldRows }] = await Promise.all([
     ids.length
       ? supabase
           .from('order_items')
@@ -193,6 +193,9 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
           .eq('status', 'succeeded')
           .gt('owed_cents', 0)
       : Promise.resolve({ data: [] }),
+    ids.length
+      ? service.from('seller_holdbacks').select('seller_order_id, held_cents, recovered_cents, status').in('seller_order_id', ids)
+      : Promise.resolve({ data: [] }),
   ])
   const items = (itemRows ?? []) as ItemRow[]
   // ?q=: the name only finds an order whose ship-to the seller can see.
@@ -219,6 +222,7 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
   for (const r of (owedRows ?? []) as { seller_order_id: string; owed_cents: number; recovered_cents: number }[]) {
     owedBack.set(r.seller_order_id, (owedBack.get(r.seller_order_id) ?? 0) + r.owed_cents - r.recovered_cents)
   }
+  const heldBack = new Map((heldRows ?? []).map((h) => [h.seller_order_id, h]))
   const casePartIds = new Set(openCases.map((c) => c.seller_order_id))
   const disputedOrders = new Set(openDisputes.map((d) => d.order_id))
 
@@ -303,6 +307,7 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
         shipTo: shipTo.get(p.id) ?? null,
         hold: casePartIds.has(p.id) ? 'Request' : disputedOrders.has(p.order_id) ? 'Card Dispute' : null,
         owedCents: owedBack.get(p.id) ?? 0,
+        held: heldBack.get(p.id) ?? null,
         leftCents: leftOf(p),
         requestKey: randomUUID(),
       }))}

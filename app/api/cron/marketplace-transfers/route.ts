@@ -59,7 +59,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 }
 
 // An order part that still needs the job: not yet paid out, or not yet
-// closed. A read error (no Shop tables yet) counts as none.
+// closed; or a seller's held-back money. A read error (no Shop tables yet)
+// counts as none.
 async function hasOpenParts(service: ReturnType<typeof createServiceClient>): Promise<boolean> {
   const { data, error } = await service
     .from('seller_orders')
@@ -67,5 +68,7 @@ async function hasOpenParts(service: ReturnType<typeof createServiceClient>): Pr
     .or('transfer_status.in.(held,eligible),fulfillment_status.in.(to_ship,shipped)')
     .limit(1)
   if (error) return false
-  return (data ?? []).length > 0
+  if ((data ?? []).length > 0) return true
+  const held = await service.from('seller_holdbacks').select('id').eq('status', 'held').limit(1)
+  return !held.error && (held.data ?? []).length > 0
 }

@@ -165,13 +165,14 @@ export async function loadReviewQueue(
   ])
 
   const listingIds = [...new Set((products ?? []).map((p) => p.listing_id))]
-  const [{ data: listings }, { data: standing }, { data: history }] = await Promise.all([
+  const [{ data: listings }, { data: standing }, { data: history }, live] = await Promise.all([
     service.from('listings').select('id, name').in('id', listingIds),
     service
       .from('seller_status')
-      .select('listing_id, trust, strikes, approved_count, suspended_at')
+      .select('listing_id, trust, approved_count, suspended_at')
       .in('listing_id', listingIds),
     service.from('marketplace_products').select('listing_id, status, review_status').in('listing_id', listingIds),
+    liveStrikes(service, listingIds),
   ])
 
   const productById = new Map((products ?? []).map((p) => [p.id, p]))
@@ -237,7 +238,7 @@ export async function loadReviewQueue(
         listingId: p.listing_id,
         shopName: (listings ?? []).find((l) => l.id === p.listing_id)?.name ?? 'Unknown Shop',
         trust: s?.trust ?? 'new',
-        strikes: s?.strikes ?? 0,
+        strikes: live.get(p.listing_id) ?? 0,
         approvedCount: s?.approved_count ?? 0,
         suspendedAt: s?.suspended_at ?? null,
         rejectedCount: mine.filter((h) => h.review_status === 'rejected').length,
@@ -293,15 +294,28 @@ export async function reviewQueueCounts(
   }
 }
 
-/** Sellers with a strike or a pause, for Clear Strikes. */
+/**
+ * Strikes that still count, per seller: each drops off 6 months after it was
+ * given (Seller Agreement 21.1). Null asks for every seller who has one.
+ */
+async function liveStrikes(service: Service, listingIds: string[] | null): Promise<Map<string, number>> {
+  const { data, error } = await service.rpc('seller_live_strikes', listingIds ? { p_listing_ids: listingIds } : {})
+  if (error) throw new Error(`strikes read failed: ${error.message}`)
+  return new Map((data ?? []).map((s) => [s.listing_id, s.strikes]))
+}
+
+/** Sellers with a live strike or a pause, for Clear Strikes. */
 export async function sellersWithStrikes(service: Service): Promise<SellerStanding[]> {
+  const live = await liveStrikes(service, null)
+  // A pause outlives its strikes: the founder lifts it.
+  const paused = 'suspended_at.not.is.null'
   const { data } = await service
     .from('seller_status')
-    .select('listing_id, trust, strikes, approved_count, suspended_at')
-    .or('strikes.gt.0,suspended_at.not.is.null')
-    .order('strikes', { ascending: false })
+    .select('listing_id, trust, approved_count, suspended_at')
+    .or(live.size > 0 ? `${paused},listing_id.in.(${[...live.keys()].slice(0, 100).join(',')})` : paused)
     .limit(100)
-  const rows = data ?? []
+  const strikesOf = (id: string) => live.get(id) ?? 0
+  const rows = (data ?? []).sort((a, b) => strikesOf(b.listing_id) - strikesOf(a.listing_id))
   if (rows.length === 0) return []
   const { data: listings } = await service
     .from('listings')
@@ -314,7 +328,7 @@ export async function sellersWithStrikes(service: Service): Promise<SellerStandi
     listingId: r.listing_id,
     shopName: (listings ?? []).find((l) => l.id === r.listing_id)?.name ?? 'Unknown Shop',
     trust: r.trust,
-    strikes: r.strikes,
+    strikes: strikesOf(r.listing_id),
     approvedCount: r.approved_count,
     suspendedAt: r.suspended_at,
     rejectedCount: 0,

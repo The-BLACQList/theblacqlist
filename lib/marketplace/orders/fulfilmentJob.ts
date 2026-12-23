@@ -47,6 +47,12 @@ import { LIVE_ORDER, alertAdmins, emailDelayNotice, emailSellerLate, emailShipRe
 // the transfer first (apply_seller_offset); and the paid mark goes through
 // mark_part_transferred, which keeps the refunds ledger right when a refund
 // landed while Stripe was paying.
+//
+// Ticket 486 (Seller Agreement 6.4): while a seller has one open case or card
+// dispute, that order's amount plus the dispute fee comes off their other
+// payouts and is kept in seller_holdbacks; with two or more open, none of
+// their payouts go. Both are worked out from what is open now, so they end by
+// themselves. runHoldbackReleases sends the kept money once it may go.
 
 type Service = SupabaseClient<Database>
 
@@ -56,6 +62,7 @@ export interface FulfilmentJobResult {
   transferred: number
   transferFailed: number
   transferSkipped: number
+  holdbacksReleased: number
   reminders: number
   delayNotices: number
   autoCanceled: number
@@ -65,6 +72,48 @@ export interface FulfilmentJobResult {
 }
 
 // ─── 1. Transfers ────────────────────────────────────────────────────────────
+
+/** This many cases and card disputes open at once freeze a seller's payouts. */
+export const PROBLEMS_TO_FREEZE = 2
+
+const ACCOUNT_COLUMNS =
+  'listing_id, stripe_account_id, payouts_ready_at, payouts_enabled, disabled_reason, deauthorized_at, agreement_version, agreement_accepted_at'
+
+interface PayoutAccount {
+  stripe_account_id: string | null
+  payouts_ready_at: string | null
+  payouts_enabled: boolean
+  disabled_reason: string | null
+  deauthorized_at: string | null
+  agreement_version: string | null
+  agreement_accepted_at: string | null
+}
+
+/** Why a seller can't be paid right now, or null when they can. */
+function payoutBlock(account: PayoutAccount | undefined): string | null {
+  // payouts_ready_at is set once, the first time Stripe said yes; Stripe can
+  // restrict the account later, so its live flags are checked too.
+  if (account && (!account.payouts_enabled || account.disabled_reason)) return 'seller payouts are paused by Stripe'
+  if (!account?.stripe_account_id || !account.payouts_ready_at || account.deauthorized_at) {
+    return 'seller payouts are not set up'
+  }
+  // Founder 2026-12-12: a seller who has not accepted the current Seller
+  // Agreement is not paid until they do. The dashboard asks them to accept.
+  if (!agreementCurrent(account)) return 'seller has not accepted the current Seller Agreement'
+  return null
+}
+
+/** The charge behind an order's payment, which the transfer is tied to. */
+async function chargeFor(pi: string | null, known: Map<string, string>): Promise<string> {
+  if (!pi) throw new Error('order has no payment intent')
+  const have = known.get(pi)
+  if (have) return have
+  const latest = (await stripe.paymentIntents.retrieve(pi)).latest_charge
+  const charge = typeof latest === 'string' ? latest : latest?.id
+  if (!charge) throw new Error('payment has no charge')
+  known.set(pi, charge)
+  return charge
+}
 
 interface TransferRow {
   id: string
@@ -111,21 +160,26 @@ export async function runTransfers(service: Service, now: Date, r: FulfilmentJob
   const listingIds = [...new Set(rows.map((p) => p.listing_id))]
   const partIds = rows.map((p) => p.id)
   const orderIds = [...new Set(rows.map((p) => p.order_id))]
-  const [{ data: statuses }, { data: accounts }, { data: cases }, { data: disputes }] = await Promise.all([
+  const [
+    { data: statuses },
+    { data: accounts },
+    { data: cases },
+    { data: disputes },
+    { data: problems, error: problemsErr },
+  ] = await Promise.all([
     service.from('seller_status').select('listing_id, transfers_frozen_at').in('listing_id', listingIds),
-    service
-      .from('seller_accounts')
-      .select(
-        'listing_id, stripe_account_id, payouts_ready_at, payouts_enabled, disabled_reason, deauthorized_at, agreement_version, agreement_accepted_at'
-      )
-      .in('listing_id', listingIds),
+    service.from('seller_accounts').select(ACCOUNT_COLUMNS).in('listing_id', listingIds),
     service
       .from('order_cases')
       .select('seller_order_id')
       .in('seller_order_id', partIds)
       .in('status', ['open', 'seller_responded']),
     service.from('order_disputes').select('order_id').in('order_id', orderIds).is('closed_at', null),
+    service.rpc('seller_open_problems', { p_listing_ids: listingIds }),
   ])
+  // Not knowing what is open must not read as "nothing is": pay nobody.
+  if (problemsErr) throw new Error(`open problems read failed: ${problemsErr.message}`)
+  const openCount = new Map((problems ?? []).map((o) => [o.listing_id, o.open_count]))
   const frozen = new Set((statuses ?? []).filter((s) => s.transfers_frozen_at).map((s) => s.listing_id))
   // A case freezes its own part; a card dispute freezes the whole order.
   const caseOpen = new Set((cases ?? []).map((c) => c.seller_order_id))
@@ -134,38 +188,20 @@ export async function runTransfers(service: Service, now: Date, r: FulfilmentJob
   const chargeBy = new Map<string, string>()
 
   for (const p of rows) {
-    if (frozen.has(p.listing_id) || caseOpen.has(p.id) || disputed.has(p.order_id)) {
+    const open = openCount.get(p.listing_id) ?? 0
+    if (frozen.has(p.listing_id) || open >= PROBLEMS_TO_FREEZE || caseOpen.has(p.id) || disputed.has(p.order_id)) {
       r.transferSkipped++
       continue
     }
     const account = accountBy.get(p.listing_id)
-    // payouts_ready_at is set once, the first time Stripe said yes; Stripe can
-    // restrict the account later, so its live flags are checked too.
-    const restricted = !!account && (!account.payouts_enabled || !!account.disabled_reason)
-    if (!account?.stripe_account_id || !account.payouts_ready_at || account.deauthorized_at || restricted) {
-      // Not a failure: the seller has to finish Stripe. Look again in an hour.
+    const blocked = payoutBlock(account)
+    if (!account?.stripe_account_id || blocked) {
+      // Not a failure: the part keeps its place until the seller sorts it out
+      // with Stripe or the agreement. Look again in an hour.
       r.transferSkipped++
       await service
         .from('seller_orders')
-        .update({
-          transfer_error: restricted ? 'seller payouts are paused by Stripe' : 'seller payouts are not set up',
-          transfer_retry_at: new Date(now.getTime() + 3_600_000).toISOString(),
-        })
-        .eq('id', p.id)
-      continue
-    }
-
-    if (!agreementCurrent(account)) {
-      // Founder 2026-12-12: a seller who has not accepted the current Seller
-      // Agreement is not paid until they do. The part keeps its place; the
-      // dashboard asks them to accept. Look again in an hour.
-      r.transferSkipped++
-      await service
-        .from('seller_orders')
-        .update({
-          transfer_error: 'seller has not accepted the current Seller Agreement',
-          transfer_retry_at: new Date(now.getTime() + 3_600_000).toISOString(),
-        })
+        .update({ transfer_error: blocked, transfer_retry_at: new Date(now.getTime() + 3_600_000).toISOString() })
         .eq('id', p.id)
       continue
     }
@@ -174,7 +210,7 @@ export async function runTransfers(service: Service, now: Date, r: FulfilmentJob
       // The seller's owed refunds come off first (once per part).
       const { data: toSend, error: offErr } = await service.rpc('apply_seller_offset', { p_seller_order_id: p.id })
       if (offErr) throw new Error(`offset failed (${offErr.code})`)
-      const amount = typeof toSend === 'number' ? toSend : p.transfer_amount_cents
+      let amount = typeof toSend === 'number' ? toSend : p.transfer_amount_cents
 
       let transferId: string | null = null
       let sent = 0
@@ -188,17 +224,15 @@ export async function runTransfers(service: Service, now: Date, r: FulfilmentJob
       if (match) {
         transferId = match.id
         sent = match.amount
-      } else if (amount > 0) {
-        const pi = p.orders.stripe_payment_intent_id
-        if (!pi) throw new Error('order has no payment intent')
-        let charge = chargeBy.get(pi)
-        if (!charge) {
-          const intent = await stripe.paymentIntents.retrieve(pi)
-          const latest = intent.latest_charge
-          charge = typeof latest === 'string' ? latest : latest?.id
-          if (!charge) throw new Error('payment has no charge')
-          chargeBy.set(pi, charge)
-        }
+      } else if (open > 0) {
+        // Only now that Stripe says nothing went out for this part: money
+        // already sent can't be held.
+        const { data: kept, error: holdErr } = await service.rpc('apply_seller_holdback', { p_seller_order_id: p.id })
+        if (holdErr || typeof kept !== 'number') throw new Error(`holdback failed (${holdErr?.code ?? 'no amount'})`)
+        amount = kept
+      }
+      if (!match && amount > 0) {
+        const charge = await chargeFor(p.orders.stripe_payment_intent_id, chargeBy)
         const transfer = await stripe.transfers.create(
           {
             amount,
@@ -264,33 +298,133 @@ export async function runTransfers(service: Service, now: Date, r: FulfilmentJob
       await service
         .from('order_events')
         .insert({ order_id: p.order_id, seller_order_id: p.id, kind: 'transfer_failed', detail: { attempts, error: message } })
-      if (attempts === TRANSFER_ALERT_AFTER) await alertTransferFailed(service, p, attempts, message)
+      if (attempts === TRANSFER_ALERT_AFTER) {
+        await alertTransferFailed(service, { ...p, partId: p.id, publicRef: p.orders.public_ref, cents: p.transfer_amount_cents }, attempts, message)
+      }
     }
   }
 }
 
-async function alertTransferFailed(service: Service, p: TransferRow, attempts: number, error: string): Promise<void> {
+async function alertTransferFailed(
+  service: Service,
+  p: { partId: string; listing_id: string; publicRef: string; cents: number },
+  attempts: number,
+  error: string
+): Promise<void> {
   const to = adminNotificationRecipients()
   if (to.length === 0) {
-    console.error(`[transfers] ${p.id} failed ${attempts} times with no admin recipients: ${error}`)
+    console.error(`[transfers] ${p.partId} failed ${attempts} times with no admin recipients: ${error}`)
     return
   }
   const { shopName } = await sellerContact(service, p.listing_id).catch(() => ({ shopName: 'A Shop' }))
   await safely('transfer alert', () =>
     sendEmail({
       to,
-      subject: transferFailedSubject(p.orders.public_ref),
+      subject: transferFailedSubject(p.publicRef),
       react: TransferFailedEmail({
-        publicRef: p.orders.public_ref,
+        publicRef: p.publicRef,
         shopName,
-        amountCents: p.transfer_amount_cents,
+        amountCents: p.cents,
         attempts,
         error,
-        sellerOrderId: p.id,
+        sellerOrderId: p.partId,
         siteUrl: getAppUrl(),
       }),
     })
   )
+}
+
+/**
+ * Ticket 486: sends the money kept back for an open case or card dispute once
+ * the database says it may go. The seller's owed refunds come out of it first
+ * (settle_seller_holdback), so a case they lost is paid from here.
+ */
+export async function runHoldbackReleases(service: Service, now: Date, r: FulfilmentJobResult): Promise<void> {
+  const { data: due, error } = await service.rpc('seller_holdbacks_due', { p_now: now.toISOString() })
+  if (error) throw new Error(`holdbacks read failed: ${error.message}`)
+  if (!due || due.length === 0) return
+
+  const listingIds = [...new Set(due.map((h) => h.listing_id))]
+  const orderIds = [...new Set(due.map((h) => h.order_id))]
+  const [statuses, accounts, orders] = await Promise.all([
+    service.from('seller_status').select('listing_id, transfers_frozen_at').in('listing_id', listingIds),
+    service.from('seller_accounts').select(ACCOUNT_COLUMNS).in('listing_id', listingIds),
+    service.from('orders').select('id, public_ref, needs_review, transfer_group, stripe_payment_intent_id').in('id', orderIds),
+  ])
+  const readErr = statuses.error ?? accounts.error ?? orders.error
+  if (readErr) throw new Error(`holdback details read failed: ${readErr.message}`)
+  const frozen = new Set((statuses.data ?? []).filter((s) => s.transfers_frozen_at).map((s) => s.listing_id))
+  const accountBy = new Map((accounts.data ?? []).map((a) => [a.listing_id, a]))
+  const orderBy = new Map((orders.data ?? []).map((o) => [o.id, o]))
+  const chargeBy = new Map<string, string>()
+
+  for (const h of due) {
+    const order = orderBy.get(h.order_id)
+    const account = accountBy.get(h.listing_id)
+    const blocked = payoutBlock(account)
+    if (!order || order.needs_review || frozen.has(h.listing_id) || !account?.stripe_account_id || blocked) {
+      r.transferSkipped++
+      if (blocked) {
+        await service
+          .from('seller_holdbacks')
+          .update({ error: blocked, retry_at: new Date(now.getTime() + 3_600_000).toISOString() })
+          .eq('id', h.id)
+      }
+      continue
+    }
+
+    let cents = 0
+    try {
+      const { data: toSend, error: settleErr } = await service.rpc('settle_seller_holdback', { p_holdback_id: h.id })
+      if (settleErr) throw new Error(`holdback settle failed (${settleErr.code})`)
+      if (typeof toSend !== 'number') continue // released by an earlier run
+      cents = toSend
+
+      let transferId = ''
+      if (cents > 0) {
+        const earlier = await stripe.transfers.list({ transfer_group: order.transfer_group, limit: 100 })
+        const match = earlier.data.find((t) => t.metadata?.holdback_id === h.id && !t.reversed)
+        const transfer =
+          match ??
+          (await stripe.transfers.create(
+            {
+              amount: cents,
+              currency: 'usd',
+              destination: account.stripe_account_id,
+              transfer_group: order.transfer_group,
+              source_transaction: await chargeFor(order.stripe_payment_intent_id, chargeBy),
+              // Not seller_order_id: that marks the part's own transfer.
+              metadata: { holdback_id: h.id, order_id: h.order_id, public_ref: order.public_ref },
+            },
+            { idempotencyKey: `holdback:${h.id}:${h.attempts}` }
+          ))
+        transferId = transfer.id
+      }
+      const { error: doneErr } = await service.rpc('release_seller_holdback', {
+        p_holdback_id: h.id,
+        p_transfer_id: transferId,
+        p_at: now.toISOString(),
+      })
+      if (doneErr) throw new Error(`holdback release failed (${doneErr.code})`)
+      r.holdbacksReleased++
+    } catch (err) {
+      r.transferFailed++
+      const message = (err instanceof Error ? err.message : String(err)).slice(0, 300)
+      const attempts = h.attempts + 1
+      await service
+        .from('seller_holdbacks')
+        .update({ attempts, retry_at: nextTransferRetry(attempts, now).toISOString(), error: message })
+        .eq('id', h.id)
+      if (attempts === TRANSFER_ALERT_AFTER) {
+        await alertTransferFailed(
+          service,
+          { partId: h.seller_order_id, listing_id: h.listing_id, publicRef: order.public_ref, cents },
+          attempts,
+          message
+        )
+      }
+    }
+  }
 }
 
 // ─── 2. The ship-by clock ────────────────────────────────────────────────────
@@ -452,7 +586,7 @@ export async function runOwedAgeing(service: Service, now: Date): Promise<void> 
 const usd = (cents: number) => '$' + (cents / 100).toFixed(2)
 
 /**
- * SHOP_PAYOUTS_PAUSED=true stops the transfer sweep only (an incident switch
+ * SHOP_PAYOUTS_PAUSED=true stops the two sweeps that pay sellers (an incident switch
  * for payouts). The clock, delivered and case sweeps keep running, so late
  * parts still cancel and refund the shopper.
  */
@@ -465,6 +599,7 @@ export async function runFulfilmentJob(service: Service, now: Date): Promise<Ful
     transferred: 0,
     transferFailed: 0,
     transferSkipped: 0,
+    holdbacksReleased: 0,
     reminders: 0,
     delayNotices: 0,
     autoCanceled: 0,
@@ -476,13 +611,14 @@ export async function runFulfilmentJob(service: Service, now: Date): Promise<Ful
     ['clock', runClock],
     ['delivered', runDelivered],
     ['cases', runCaseEscalation],
+    ['holdbacks', runHoldbackReleases],
     ['transfers', runTransfers],
     ['owed', runOwedAgeing],
   ] as const
   // Each sweep stands alone: one failing doesn't stop the others.
   for (const [name, sweep] of sweeps) {
-    if (name === 'transfers' && payoutsPaused()) {
-      console.warn('[fulfilment] transfers paused by SHOP_PAYOUTS_PAUSED')
+    if ((name === 'transfers' || name === 'holdbacks') && payoutsPaused()) {
+      console.warn(`[fulfilment] ${name} paused by SHOP_PAYOUTS_PAUSED`)
       continue
     }
     try {

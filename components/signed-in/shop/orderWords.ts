@@ -16,6 +16,8 @@ export interface MoneyPart {
   transfer_amount_cents: number
   transfer_status: string
   refunded_cents: number
+  /** Kept back from this payout for a case or card dispute (486), if any. */
+  held_cents?: number
 }
 
 export interface MoneyLine {
@@ -35,6 +37,9 @@ export function moneyLines(p: MoneyPart): { lines: MoneyLine[]; payout: number }
   if (p.shipping_cents > 0) lines.push({ label: 'Shipping Paid', cents: p.shipping_cents })
   lines.push({ label: `The BLACQList Fee, ${p.fee_bps / 100}%`, cents: -p.fee_cents })
   lines.push({ label: 'Card Fee, Stripe', cents: -p.stripe_fee_share_cents })
+  // Its own line, or it would read as money taken for a refund.
+  const held = p.transfer_status === 'canceled' ? 0 : (p.held_cents ?? 0)
+  if (held > 0) lines.push({ label: 'Held Back for an Open Case', cents: -held })
   const gap = payout - lines.reduce((sum, l) => sum + l.cents, 0)
   if (gap !== 0) {
     lines.push({
@@ -43,6 +48,23 @@ export function moneyLines(p: MoneyPart): { lines: MoneyLine[]; payout: number }
     })
   }
   return { lines, payout }
+}
+
+export interface HeldBack {
+  held_cents: number
+  recovered_cents: number
+  status: string
+}
+
+/** What became of the money kept back from a payout, in a sentence. */
+export function heldWords(h: HeldBack): string {
+  const usd = (cents: number) => `$${(cents / 100).toFixed(2)}`
+  if (h.status !== 'released') {
+    return `We held back ${usd(h.held_cents)} because a case or card dispute is open on one of your orders. We send it when that closes, less any refund you owe.`
+  }
+  const sent = h.held_cents - h.recovered_cents
+  if (h.recovered_cents === 0) return `We held back ${usd(h.held_cents)} for an open case and have since sent it to you.`
+  return `We held back ${usd(h.held_cents)} for an open case. ${usd(h.recovered_cents)} went to refunds you owed${sent > 0 ? `, and we sent you ${usd(sent)}` : ''}.`
 }
 
 /** payoutLabel in the board's words: "Pays Out January 5", not "Paying Out". */
