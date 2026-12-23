@@ -153,10 +153,7 @@ export default async function AdminEntitiesPage({ searchParams }: PageProps) {
         status={status}
       />
 
-      <p
-        aria-live="polite"
-        className="font-body text-xs text-charcoal-soft look-new:font-subhead look-new:text-sm look-new:text-charcoal"
-      >
+      <p aria-live="polite" className="font-subhead text-sm text-charcoal">
         {total} {total === 1 ? 'listing' : 'listings'}
         {searching ? ` matching “${q}”` : ''}
       </p>
@@ -184,7 +181,7 @@ export default async function AdminEntitiesPage({ searchParams }: PageProps) {
                   <>
                     <p className={CELL.name}>{listing.name}</p>
                     {listing.tagline && (
-                      <p className="font-body text-xs text-charcoal-soft line-clamp-1 mt-0.5 look-new:font-subhead look-new:text-sm look-new:font-normal look-new:text-charcoal">
+                      <p className="line-clamp-1 mt-0.5 font-subhead text-sm font-normal text-charcoal">
                         {listing.tagline}
                       </p>
                     )}
@@ -206,7 +203,7 @@ export default async function AdminEntitiesPage({ searchParams }: PageProps) {
                     </span>
                     {/* The review surface the location_type correction pass
                             depends on — it has to be visible to be corrected. */}
-                    <span className="block font-body text-xs text-charcoal-soft/70 mt-0.5 look-new:font-subhead look-new:text-sm look-new:text-charcoal">
+                    <span className="block mt-0.5 font-subhead text-sm text-charcoal">
                       {listing.location_type
                         ? (LOCATION_TYPE_LABEL[listing.location_type] ?? listing.location_type)
                         : 'No location type'}

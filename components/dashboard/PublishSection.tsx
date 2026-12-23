@@ -247,7 +247,7 @@ export function PublishSection({
               <button
                 type="submit"
                 disabled={isSubmitting}
-                className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
+                className="inline-flex items-center gap-2 px-5 rounded-lg font-subhead font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-ground text-white hover:bg-ink h-11"
               >
                 {isSubmitting && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
                 {isSubmitting ? 'Submitting…' : (price?.button ?? 'Submit for Review')}
@@ -283,7 +283,7 @@ export function PublishSection({
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
+              className="inline-flex items-center gap-2 px-5 rounded-lg font-subhead font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-ground text-white hover:bg-ink h-11"
             >
               {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {isPending ? 'Publishing…' : 'Publish Listing'}
@@ -299,7 +299,7 @@ export function PublishSection({
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 h-9 px-5 rounded-lg border border-charcoal/20 text-charcoal font-subhead font-semibold text-sm hover:border-charcoal/40 hover:text-brand-black disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:h-11"
+              className="inline-flex items-center gap-2 px-5 rounded-lg border border-charcoal/20 text-charcoal font-subhead font-semibold text-sm hover:border-charcoal/40 hover:text-brand-black disabled:opacity-50 disabled:cursor-not-allowed transition-colors h-11"
             >
               {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {isPending ? 'Unpublishing…' : 'Unpublish'}

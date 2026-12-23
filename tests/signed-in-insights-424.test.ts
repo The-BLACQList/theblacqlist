@@ -354,10 +354,10 @@ describe('InsightsView', () => {
     const html = render()
     expect(html).toMatch(/<button[^>]*aria-pressed="false"[^>]*min-h-11[^>]*>7 Days<\/button>/)
     expect(html).toMatch(/<button[^>]*aria-pressed="true"[^>]*bg-ground[^>]*>30 Days<\/button>/)
-    // Small text only where the kit overrides it for the new look.
+    // No small text.
     const small = [...html.matchAll(/class="([^"]*)"/g)]
       .map((m) => m[1]!)
-      .filter((c) => /(^|\s)(text-xs|text-\[(\d|1[01])px\])(\s|$)/.test(c) && !/look-new:text-/.test(c))
+      .filter((c) => /(^|\s)(text-xs|text-\[(\d|1[01])px\])(\s|$)/.test(c))
     expect(small).toEqual([])
   })
 })
@@ -393,9 +393,10 @@ describe('new files', () => {
     expect(src).not.toMatch(/text-\[(\d|1[01])px\]|text-xs/)
   })
 
-  it('ExplainNumbers drops gold and small text in the new look', () => {
+  it('ExplainNumbers has no gold and no small text', () => {
     const src = read('app/dashboard/pages/[entityId]/analytics/_components/ExplainNumbers.tsx')
-    expect(src).toContain('look-new:hover:border-ink')
-    expect(src).toContain('look-new:text-[13px]')
+    expect(src).toContain('hover:border-ink')
+    expect(src).toContain('text-[13px]')
+    expect(src).not.toMatch(/amber-gold|light-gold|text-xs/)
   })
 })

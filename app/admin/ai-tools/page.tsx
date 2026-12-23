@@ -74,13 +74,10 @@ export default async function AdminAiToolsPage() {
 
       {/* System status */}
       <div className={`${PANEL} px-5 py-4 flex items-center gap-3`}>
-        <div
-          className="size-2.5 rounded-full bg-amber-400 shrink-0 look-new:bg-ink"
-          aria-hidden="true"
-        />
+        <div className="size-2.5 rounded-full shrink-0 bg-ink" aria-hidden="true" />
         <div>
-          <p className="font-subhead text-sm font-semibold text-brand-black look-new:text-base look-new:text-ink">
-              Mock Mode · No AI Provider Connected
+          <p className="font-subhead font-semibold text-base text-ink">
+            Mock Mode · No AI Provider Connected
           </p>
           <p className={`${NOTE} mt-0.5`}>
             The Anthropic API is not configured. All suggestions are generated from mock data. See{' '}
@@ -99,11 +96,9 @@ export default async function AdminAiToolsPage() {
       </div>
 
       {/* Recent suggestions table */}
-      <div className="rounded-xl border border-charcoal/10 bg-white overflow-hidden look-new:overflow-visible look-new:rounded-none look-new:border-0 look-new:bg-transparent">
-        <div className="px-5 py-4 border-b border-charcoal/10 look-new:border-0 look-new:px-0 look-new:pb-3 look-new:pt-2">
-          <h2 className={`${CARD_TITLE} text-sm`}>
-            Last 50 Suggestions
-          </h2>
+      <div className="border-charcoal/10 overflow-visible rounded-none border-0 bg-transparent">
+        <div className="border-charcoal/10 border-0 px-0 pb-3 pt-2">
+          <h2 className={`${CARD_TITLE}`}>Last 50 Suggestions</h2>
         </div>
 
         {recent.length === 0 ? (
@@ -126,12 +121,8 @@ export default async function AdminAiToolsPage() {
                 rowHeader: true,
                 cellClass: 'font-mono text-[11px] text-charcoal-faint max-w-[120px] truncate',
                 cell: (row) => (
-                  <span className="look-new:font-mono look-new:text-sm look-new:text-ink">
-                    {row.listing_id ? (
-                      row.listing_id.slice(0, 8) + '…'
-                    ) : (
-                      'None'
-                    )}
+                  <span className="font-mono text-sm text-ink">
+                    {row.listing_id ? row.listing_id.slice(0, 8) + '…' : 'None'}
                   </span>
                 ),
               },
@@ -144,7 +135,7 @@ export default async function AdminAiToolsPage() {
                 key: 'type',
                 head: 'Type',
                 cell: (row) => (
-                  <span className="font-mono text-xs text-brand-black look-new:font-subhead look-new:text-sm look-new:text-ink">
+                  <span className="font-subhead text-sm text-ink">
                     {storedWord(row.suggestion_type)}
                   </span>
                 ),
@@ -152,11 +143,7 @@ export default async function AdminAiToolsPage() {
               {
                 key: 'status',
                 head: 'Status',
-                cell: (row) => (
-                  <StatusPill
-                    status={row.status}
-                  />
-                ),
+                cell: (row) => <StatusPill status={row.status} />,
               },
               {
                 key: 'when',
@@ -174,22 +161,20 @@ export default async function AdminAiToolsPage() {
 
       {/* Prompt templates */}
       <div className={`${PANEL} overflow-hidden`}>
-        <div className="px-5 py-4 border-b border-charcoal/10 look-new:border-[#E7E6EB]">
-          <h2 className={`${CARD_TITLE} text-sm`}>
+        <div className="px-5 py-4 border-b border-[#E7E6EB]">
+          <h2 className={`${CARD_TITLE}`}>
             Prompt Templates
             <AdminCount n={promptKeys.length} />
           </h2>
           <p className={`${NOTE} mt-0.5`}>
-            Defined in <span className="font-mono">lib/ai/prompts.ts</span>
-              . Text only, no API calls.
+            Defined in <span className="font-mono">lib/ai/prompts.ts</span>. Text only, no API
+            calls.
           </p>
         </div>
-        <ul className="divide-y divide-charcoal/5 look-new:divide-[#E7E6EB]">
+        <ul className="divide-y divide-[#E7E6EB]">
           {promptKeys.map((key) => (
             <li key={key} className="px-5 py-3">
-              <span className="font-mono text-xs text-brand-black look-new:break-words look-new:text-sm look-new:text-ink">
-                {key}
-              </span>
+              <span className="font-mono break-words text-sm text-ink">{key}</span>
             </li>
           ))}
         </ul>
@@ -197,7 +182,7 @@ export default async function AdminAiToolsPage() {
 
       {/* Roadmap */}
       <div className={`${PANEL} px-6 py-5`}>
-        <h2 className={`${CARD_TITLE} text-sm mb-2`}>AI Agent Roadmap</h2>
+        <h2 className={`${CARD_TITLE} mb-2`}>AI Agent Roadmap</h2>
         <div className="space-y-1.5">
           {[
             {
@@ -217,16 +202,11 @@ export default async function AdminAiToolsPage() {
               detail: 'Background agents; ai_agent_runs table; continuous curation',
             },
           ].map(({ phase, next, detail, nextDetail }) => (
-            <div
-              key={phase}
-              className="flex items-start gap-3 look-new:max-md:flex-col look-new:max-md:gap-0"
-            >
-              <span className="font-subhead text-xs font-semibold text-charcoal-soft w-36 shrink-0 mt-0.5 look-new:text-base look-new:text-ink">
+            <div key={phase} className="flex items-start gap-3 max-md:flex-col max-md:gap-0">
+              <span className="font-subhead font-semibold w-36 shrink-0 mt-0.5 text-base text-ink">
                 {next ?? phase}
               </span>
-              <span className={NOTE}>
-                {nextDetail ?? detail}
-              </span>
+              <span className={NOTE}>{nextDetail ?? detail}</span>
             </div>
           ))}
         </div>

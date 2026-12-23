@@ -5,11 +5,11 @@ import type { ReactNode } from 'react'
  */
 
 /** A hint, note or time under a label (rules 6 and 25). */
-export const NEW_HINT = 'look-new:font-body look-new:text-sm look-new:text-charcoal'
+export const KIT_HINT = 'font-body text-sm text-charcoal'
 /** The example moves from the placeholder to the hint (rule 25). */
-export const NEW_NO_EXAMPLE = 'look-new:placeholder:text-transparent'
+export const KIT_NO_EXAMPLE = 'placeholder:text-transparent'
 /** A tick box or radio in ink, not gold (rule 8). */
-export const NEW_TICK = 'look-new:size-5 look-new:shrink-0 look-new:accent-ink'
+export const KIT_TICK = 'size-5 shrink-0 accent-ink'
 
 /** Marks a field that can stay empty; nothing marks the ones that cannot. */
 export function OptionalMark() {
@@ -17,23 +17,11 @@ export function OptionalMark() {
 }
 
 /** The hint under a label. `example` is what the placeholder said. */
-export function FormHint({
-  id,
-  text,
-  example,
-}: {
-  id: string
-  text?: string
-  example?: string
-}) {
+export function FormHint({ id, text, example }: { id: string; text?: string; example?: string }) {
   const words = [text, example ? `Example: ${example}` : null].filter(Boolean).join(' ')
   return (
     <div id={id}>
-      {words ? (
-        <p className="hidden font-body text-sm text-charcoal look-new:mb-1.5 look-new:block">
-          {words}
-        </p>
-      ) : null}
+      {words ? <p className="font-body text-sm text-charcoal mb-1.5 block">{words}</p> : null}
     </div>
   )
 }
@@ -42,7 +30,7 @@ export function FormHint({
  * A label for a field that also has an aria-label. The
  * field keeps its aria-label, which starts with the same words (rule 19).
  */
-export function NewLabel({
+export function FieldLabel({
   htmlFor,
   optional = false,
   children,
@@ -52,10 +40,7 @@ export function NewLabel({
   children: ReactNode
 }) {
   return (
-    <label
-      htmlFor={htmlFor}
-      className="mb-1 hidden font-subhead text-base font-semibold text-ink look-new:block"
-    >
+    <label htmlFor={htmlFor} className="mb-1 font-subhead text-base font-semibold text-ink block">
       {children}
       {optional ? <OptionalMark /> : null}
     </label>
@@ -63,6 +48,6 @@ export function NewLabel({
 }
 
 /** Holds a label and its field. */
-export const NEW_SLOT = 'contents look-new:block look-new:min-w-0'
+export const KIT_SLOT = 'block min-w-0'
 /** A box inside a panel: the card's line, no second ground (rule 8). */
-export const NEW_INNER = 'look-new:rounded-xl look-new:border-[#E7E6EB] look-new:bg-white'
+export const KIT_INNER = 'rounded-xl border-[#E7E6EB] bg-white'

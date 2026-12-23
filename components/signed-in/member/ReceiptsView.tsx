@@ -280,7 +280,7 @@ function ReceiptRow({
         </p>
       )}
 
-      {!r.isMatched && wait !== 'stopped' && <UnlistedInvite origin={origin} businessName={r.businessName} newLook />}
+      {!r.isMatched && wait !== 'stopped' && <UnlistedInvite origin={origin} businessName={r.businessName} />}
 
       {hasActions && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">

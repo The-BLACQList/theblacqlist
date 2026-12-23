@@ -1490,20 +1490,15 @@ body:has([data-assistant='on']) .stack-over-assistant {
 @custom-variant map-short (@media (width < 64rem) and (height < 760px));
 @custom-variant map-tiny (@media (width < 64rem) and (height < 500px));
 
-/* Signed-In Refresh (ticket 417): the new look for signed-in and admin pages.
-   SignedInFrame and the admin layout put data-look="new" on their root. Shared
-   parts carry the older look in their plain classes and the new one in their
-   look-new: classes. */
-@custom-variant look-new (&:where([data-look=new], [data-look=new] *));
-
-/* Build rule 3 (U05, N1): weights stop at 600 in the new look, b and strong
-   included. Inter is loaded 400 to 600, so "bolder" would be faked. */
-:where([data-look='new']) :where(b, strong) {
+/* Build rule 3 (U05, N1): on signed-in and admin pages weights stop at 600, b
+   and strong included. Inter is loaded 400 to 600, so "bolder" would be faked.
+   SignedInFrame and the admin layout put data-signed-in on their root. */
+:where([data-signed-in]) :where(b, strong) {
   font-weight: 600;
 }
 
-/* Ticket 418 (S12, Q6): on signed-in pages with the new look, the rail's one
-   phone bar takes the site header's place below lg, so the phone shows one
+/* Ticket 418 (S12, Q6): on signed-in pages the rail's one phone bar
+   takes the site header's place below lg, so the phone shows one
    56px black bar instead of two. Anchored targets clear the bar by 8px
    (build rule 15): 56 + 8 on phones, 64 + 8 from md. */
 @media (width < 64rem) {

@@ -1,6 +1,6 @@
 // =============================================================================
 // Ticket 418 (Signed-In Refresh): the shell.
-//   * the frame sets data-look="new" and the cool ground only with the flag on
+//   * the frame sets data-signed-in and the cool ground
 //   * the phone bar's title is the page's menu name, or where you are
 //   * the site's links join the drawer as a closed group
 //   * with oneBar the rail draws ONE fixed bar (mark, title, Search, Menu);
@@ -147,8 +147,8 @@ describe('NavRail phone bar', () => {
 describe('frame and CSS', () => {
   it('the frame sets the look and the cool ground, and passes the search', () => {
     const src = read('components/account/SignedInFrame.tsx')
-    expect(src).toContain('data-look="new"')
-    expect(src).toContain('bg-pale-lavender look-new:bg-[#F4F4F7]')
+    expect(src).toContain('data-signed-in=""')
+    expect(src).toContain('bg-[#F4F4F7]')
     expect(src).toContain('search={<HeaderSearch')
   })
 

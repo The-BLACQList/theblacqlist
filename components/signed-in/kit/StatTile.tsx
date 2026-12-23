@@ -22,7 +22,7 @@ export function visibleStats(stats: Stat[], { empty }: { empty: boolean }): Stat
   return empty ? stats.filter((s) => s.value !== 0 && s.value !== '0') : stats
 }
 
-/** Ticket 417: one number tile (Insights, Overview, Spending). New look only. */
+/** Ticket 417: one number tile (Insights, Overview, Spending). */
 export function StatTile({ label, value, sub, delta }: Stat) {
   const Arrow = delta?.dir === 'down' ? ArrowDown : ArrowUp
   return (

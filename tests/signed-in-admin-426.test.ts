@@ -43,9 +43,13 @@ describe('every admin page', () => {
     expect(src).not.toMatch(/<thead[\s>]/)
   })
 
-  it.each(pages.filter((p) => /back=\{/.test(p.src) && /\[id\]\/page/.test(p.f)))(
-    '$f keeps its back link on its own row',
-    ({ src }) => expect(src).toMatch(/back: '(row|over|arrow|tight|small)'/)
+  it.each([
+    'app/admin/entities/[id]/page.tsx',
+    'app/admin/users/[id]/page.tsx',
+    'components/admin/refresh/ClaimDetailNew.tsx',
+    'components/admin/refresh/ReviewDetailNew.tsx',
+  ])('%s keeps its back link on its own row', (f) =>
+    expect(readFileSync(path.join(process.cwd(), f), 'utf8')).toMatch(/^\s*backRow$/m)
   )
 })
 
@@ -64,17 +68,12 @@ describe('AdminTabs', () => {
 })
 
 describe('AdminCount and AdminPager', () => {
-  const pager = (plain?: 'panel' | 'below' | 'quiet') =>
-    text(
-      html(
-        createElement(AdminPager, { page: 2, pages: 3, total: 41, href: (n) => `?p=${n}`, plain })
-      )
-    )
+  const pager = () =>
+    text(html(createElement(AdminPager, { page: 2, pages: 3, total: 41, href: (n) => `?p=${n}` })))
 
   it('no brackets, one pager', () => {
     expect(html(createElement(AdminCount, { n: 1200 }))).toBe(' · 1,200')
-    for (const p of ['panel', 'below', 'quiet'] as const)
-      expect(pager(p)).toBe('Page 2 of 3 · 41 Total Previous Next')
+    expect(pager()).toBe('Page 2 of 3 · 41 Total Previous Next')
   })
   it('draws nothing for a single page', () => {
     expect(html(createElement(AdminPager, { page: 1, pages: 1, total: 4, href: () => '' }))).toBe(
@@ -84,7 +83,7 @@ describe('AdminCount and AdminPager', () => {
 })
 
 describe('ReviewCard', () => {
-  const card = (plain?: { row?: string }) =>
+  const card = (split?: boolean) =>
     text(
       html(
         createElement(
@@ -93,14 +92,14 @@ describe('ReviewCard', () => {
             title: 'TITLE',
             meta: createElement('i', null, 'META'),
             actions: createElement('b', null, 'DECIDE'),
-            plain,
+            split,
           },
           'EVIDENCE'
         )
       )
     )
   it('always puts the evidence before the decision', () => {
-    expect(card({ row: 'flex' })).toBe('TITLE META EVIDENCE DECIDE')
+    expect(card(true)).toBe('TITLE META EVIDENCE DECIDE')
     expect(card()).toBe('TITLE META EVIDENCE DECIDE')
   })
 })

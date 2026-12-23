@@ -34,39 +34,28 @@ export function FilterTabs({
   /** Views rather than statuses: one stays on screen with nothing in it. */
   keepEmpty?: boolean
 }) {
-  const list = all
-    ? [{ ...all, isAll: true }, ...tabs.map((t) => ({ ...t, isAll: false }))]
-    : tabs.map((t) => ({ ...t, isAll: false }))
+  // A status with nothing in it has no tab, unless it is the one being shown.
+  const list = (all ? [all, ...tabs] : tabs).filter(
+    (t) => t.count !== 0 || t.href === current || keepEmpty
+  )
   return (
     <nav aria-label={label} data-kit="filter-tabs">
-      <ul
-        className={`m-0 list-none p-0 flex gap-1 border-b border-charcoal/10 look-new:flex-wrap look-new:gap-2 look-new:border-b-0`}
-      >
+      <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
         {list.map((t) => {
           const on = t.href === current
-          const zero = t.count === 0 && !on && !keepEmpty
           return (
-            <li
-              key={t.href}
-              className={zero ? 'hidden' : 'block'}
-            >
+            <li key={t.href}>
               <Link
                 href={t.href}
                 aria-current={on ? 'page' : undefined}
-                className={`block transition-colors -mb-px border-b-2 px-4 py-2 font-subhead text-sm font-semibold look-new:mb-0 look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:gap-2 look-new:whitespace-nowrap look-new:rounded-full look-new:border look-new:px-4 look-new:py-2 look-new:text-base look-new:font-medium ${
+                className={`transition-colors font-subhead mb-0 inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border px-4 py-2 text-base font-medium ${
                   on
-                    ? `border-amber-gold text-amber look-new:border-ink look-new:bg-ink look-new:font-semibold look-new:text-white`
-                    : `border-transparent text-charcoal-soft hover:text-brand-black look-new:border-[#85838A] look-new:bg-white look-new:text-ink`
+                    ? 'border-ink bg-ink font-semibold text-white'
+                    : 'border-[#85838A] bg-white text-ink'
                 } ${FOCUS_RING}`}
               >
                 {t.label}
-                {t.count !== undefined && (
-                  <span
-                    className="tabular-nums"
-                  >
-                    {t.count}
-                  </span>
-                )}
+                {t.count !== undefined && <span className="tabular-nums">{t.count}</span>}
               </Link>
             </li>
           )

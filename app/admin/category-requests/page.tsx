@@ -134,7 +134,7 @@ export default async function AdminCategoryRequestsPage({ searchParams }: PagePr
             }
           />
         ) : (
-          <ul className="flex flex-col gap-3 look-new:m-0 look-new:list-none look-new:p-0">
+          <ul className="flex flex-col gap-3 m-0 list-none p-0">
             {rows.map((r) => {
               const listing = listings.get(r.listing_id)
               const currentId = listing?.category_id ?? null
@@ -147,7 +147,7 @@ export default async function AdminCategoryRequestsPage({ searchParams }: PagePr
                 <ReviewCard
                   key={r.id}
                   title={
-                    <p className="font-headline text-base text-brand-black look-new:text-[20px] look-new:font-medium look-new:leading-[1.25] look-new:text-ink">
+                    <p className="font-headline text-[20px] font-medium leading-[1.25] text-ink">
                       {r.proposed_name}
                     </p>
                   }
@@ -165,16 +165,16 @@ export default async function AdminCategoryRequestsPage({ searchParams }: PagePr
                     )
                   }
                 >
-                  <p className="mt-2 max-w-xl whitespace-pre-wrap font-body text-sm text-charcoal look-new:text-base look-new:text-ink">
+                  <p className="mt-2 max-w-xl whitespace-pre-wrap font-body text-base text-ink">
                     &ldquo;{r.owner_words}&rdquo;
                   </p>
-                  <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 font-body text-xs look-new:items-baseline look-new:gap-y-2 look-new:font-subhead look-new:text-sm">
-                    <dt className="text-charcoal-soft look-new:text-charcoal">Business</dt>
+                  <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 items-baseline gap-y-2 font-subhead text-sm">
+                    <dt className="text-charcoal">Business</dt>
                     <dd className="min-w-0 text-brand-black">
                       {listing && !listing.deleted_at ? (
                         <Link
                           href={`/admin/entities/${listing.id}`}
-                          className="underline decoration-amber-gold underline-offset-2 hover:text-amber look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:font-semibold look-new:text-amber look-new:decoration-current look-new:underline-offset-4"
+                          className="underline hover:text-amber inline-flex min-h-11 items-center font-semibold text-amber decoration-current underline-offset-4"
                         >
                           {listing.name}
                         </Link>
@@ -182,24 +182,22 @@ export default async function AdminCategoryRequestsPage({ searchParams }: PagePr
                         'Deleted page'
                       )}
                     </dd>
-                    <dt className="text-charcoal-soft look-new:text-charcoal">Saved under</dt>
+                    <dt className="text-charcoal">Saved under</dt>
                     <dd className="text-brand-black">{savedUnder ?? 'No category'}</dd>
                     {currentId !== r.parent_category_id && (
                       <>
-                        <dt className="text-charcoal-soft look-new:text-charcoal">In now</dt>
+                        <dt className="text-charcoal">In now</dt>
                         <dd className="text-brand-black">{current ?? 'No category'}</dd>
                       </>
                     )}
                     {/* Decline moves the page too (ticket 314); older declines left it. */}
                     {(status === 'approved' || r.created_category_id) && (
                       <>
-                        <dt className="text-charcoal-soft look-new:text-charcoal">Moved to</dt>
+                        <dt className="text-charcoal">Moved to</dt>
                         <dd className="text-brand-black">{endedIn ?? 'Category removed'}</dd>
                       </>
                     )}
-                    <dt className="text-charcoal-soft look-new:text-charcoal">
-                      {status === 'pending' ? 'Asked' : 'Reviewed'}
-                    </dt>
+                    <dt className="text-charcoal">{status === 'pending' ? 'Asked' : 'Reviewed'}</dt>
                     <dd className="text-brand-black tabular-nums">
                       {formatDate(
                         status === 'pending' ? r.created_at : (r.reviewed_at ?? r.created_at)

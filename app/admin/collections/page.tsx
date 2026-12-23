@@ -45,7 +45,7 @@ export default async function AdminCollectionsPage() {
         actions={
           <Link
             href="/admin/collections/new"
-            className={`inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors shrink-0 ${ADMIN_PRIMARY}`}
+            className={`inline-flex items-center gap-1.5 transition-colors shrink-0 ${ADMIN_PRIMARY}`}
           >
             <Plus className="size-3.5" aria-hidden="true" />
             New Collection
@@ -60,7 +60,7 @@ export default async function AdminCollectionsPage() {
           actions={
             <Link
               href="/admin/collections/new"
-              className={`inline-flex items-center gap-1.5 h-9 px-5 rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors ${ADMIN_PRIMARY}`}
+              className={`inline-flex items-center gap-1.5 transition-colors ${ADMIN_PRIMARY}`}
             >
               <Plus className="size-3.5" aria-hidden="true" />
               New Collection
@@ -92,11 +92,7 @@ export default async function AdminCollectionsPage() {
             {
               key: 'status',
               head: 'Status',
-              cell: (c) => (
-                <StatusPill
-                  status={c.is_active ? 'active' : 'inactive'}
-                />
-              ),
+              cell: (c) => <StatusPill status={c.is_active ? 'active' : 'inactive'} />,
             },
             {
               key: 'created',
@@ -108,7 +104,7 @@ export default async function AdminCollectionsPage() {
             head: 'Edit',
             cell: (c) => (
               <Link href={`/admin/collections/${c.id}/edit`} className={CELL.link}>
-                Edit<span className="sr-only hidden look-new:inline"> {c.title}</span>
+                Edit<span className="sr-only inline"> {c.title}</span>
               </Link>
             ),
           }}

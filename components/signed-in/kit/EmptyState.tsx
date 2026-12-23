@@ -23,24 +23,16 @@ export function EmptyState({
   return (
     <div
       data-kit="empty-state"
-      className={`look-new:flex look-new:flex-col look-new:items-start look-new:gap-2 look-new:rounded-2xl look-new:border look-new:border-[#E7E6EB] look-new:bg-white look-new:text-left ${
-        compact ? 'look-new:p-6' : 'look-new:px-8 look-new:py-10'
+      className={`flex flex-col items-start gap-2 rounded-2xl border border-[#E7E6EB] bg-white text-left ${
+        compact ? 'p-6' : 'px-8 py-10'
       }`}
     >
-      <H
-        className="look-new:mb-0 look-new:font-headline look-new:text-[20px] look-new:font-medium look-new:leading-[1.25] look-new:tracking-normal look-new:text-ink"
-      >
+      <H className="mb-0 font-headline text-[20px] font-medium leading-[1.25] tracking-normal text-ink">
         {title}
       </H>
-      <p
-        className="look-new:mt-0 look-new:max-w-[52ch] look-new:font-body look-new:text-base look-new:text-charcoal"
-      >
-        {body}
-      </p>
+      <p className="mt-0 max-w-[52ch] font-body text-base text-charcoal">{body}</p>
       {actions && (
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-3 look-new:mt-3 look-new:justify-start">
-          {actions}
-        </div>
+        <div className="flex flex-wrap items-center gap-3 mt-3 justify-start">{actions}</div>
       )}
     </div>
   )

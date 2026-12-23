@@ -36,9 +36,9 @@ export function PageHeader({
   const backLink = back && (
     <Link
       href={back.href}
-      className={`inline-flex items-center gap-1 font-subhead text-xs text-charcoal-soft hover:text-charcoal look-new:-ml-1 look-new:mb-0 look-new:min-h-11 look-new:min-w-11 look-new:gap-1 look-new:text-sm look-new:font-semibold look-new:text-amber look-new:underline-offset-4 look-new:hover:underline ${FOCUS_RING}`}
+      className={`inline-flex items-center font-subhead hover:text-charcoal -ml-1 mb-0 min-h-11 min-w-11 gap-1 text-sm font-semibold text-amber underline-offset-4 hover:underline ${FOCUS_RING}`}
     >
-      <ChevronLeft className="hidden size-4 shrink-0 look-new:block" aria-hidden="true" />
+      <ChevronLeft className="size-4 shrink-0 block" aria-hidden="true" />
       <span>{back.label}</span>
     </Link>
   )
@@ -46,42 +46,30 @@ export function PageHeader({
     <>
       {backRow && backLink}
       <header
-        className={`flex items-start justify-between gap-4 look-new:flex look-new:flex-row look-new:flex-wrap look-new:items-end look-new:justify-between look-new:gap-x-6 look-new:gap-y-4`}
+        className="flex flex-row flex-wrap items-end justify-between gap-x-6 gap-y-4"
         data-kit="page-header"
       >
-        <div className="min-w-0 look-new:flex-1 look-new:basis-[min(100%,420px)]">
+        <div className="min-w-0 flex-1 basis-[min(100%,420px)]">
           {!backRow && backLink}
           {eyebrow && (
-            <p className="font-subhead text-xs font-semibold uppercase tracking-[0.14em] text-charcoal look-new:text-[13px] look-new:leading-[1.3] look-new:tracking-[0.08em]">
+            <p className="font-subhead font-semibold uppercase text-charcoal text-[13px] leading-[1.3] tracking-[0.08em]">
               {eyebrow}
             </p>
           )}
           <h1
             id={id}
-            className={`font-headline text-2xl text-brand-black look-new:mt-2 look-new:text-[32px] look-new:font-medium look-new:leading-[1.1] look-new:tracking-[0.02em] look-new:text-ink look-new:[overflow-wrap:anywhere] look-new:md:text-[40px]`}
+            className="font-headline mt-2 text-[32px] font-medium leading-[1.1] tracking-[0.02em] text-ink [overflow-wrap:anywhere] md:text-[40px]"
           >
             {title}
           </h1>
           {sub && (
-            <p
-              className={`mt-0.5 font-subhead text-sm text-charcoal-soft look-new:mt-2 look-new:max-w-prose look-new:font-body look-new:text-base look-new:leading-normal look-new:text-charcoal`}
-            >
+            <p className="mt-2 max-w-prose font-body text-base leading-normal text-charcoal">
               {sub}
             </p>
           )}
-          {meta && (
-            <div
-              className={`mt-1 flex items-center gap-2 look-new:mt-3 look-new:flex-wrap`}
-            >
-              {meta}
-            </div>
-          )}
+          {meta && <div className="flex items-center gap-2 mt-3 flex-wrap">{meta}</div>}
         </div>
-        {actions && (
-          <div className="look-new:flex look-new:flex-wrap look-new:items-center look-new:gap-3">
-            {actions}
-          </div>
-        )}
+        {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
       </header>
     </>
   )

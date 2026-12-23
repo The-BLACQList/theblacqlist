@@ -9,20 +9,20 @@ import type { CollectionActionState } from '@/lib/actions/editorial/collections'
 import type { ArticleActionState } from '@/lib/actions/editorial/articles'
 import type { GuideActionState } from '@/lib/actions/editorial/guides'
 import {
-  NEW_ALERT,
-  NEW_APPROVE,
-  NEW_FIELD,
-  NEW_LABEL,
-  NEW_SECONDARY,
-  NEW_WORDS,
+  KIT_ALERT,
+  KIT_APPROVE,
+  KIT_FIELD,
+  KIT_LABEL,
+  KIT_SECONDARY,
+  KIT_WORDS,
 } from '@/components/admin/refresh/buttons'
-import { FormHint, NEW_NO_EXAMPLE, NEW_TICK, OptionalMark } from '@/components/admin/refresh/form'
+import { FormHint, KIT_NO_EXAMPLE, KIT_TICK, OptionalMark } from '@/components/admin/refresh/form'
 
 // ─── Shared field styles ──────────────────────────────────────────────────────
 
-const inputCls = `w-full h-11 px-3 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/60 ${NEW_FIELD} ${NEW_NO_EXAMPLE}`
+const inputCls = `w-full h-11 border font-body focus:outline-none focus:ring-2 focus:ring-amber-gold/60 ${KIT_FIELD} ${KIT_NO_EXAMPLE}`
 
-const textareaCls = `w-full px-3 py-2.5 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/60 resize-y ${NEW_FIELD} ${NEW_NO_EXAMPLE}`
+const textareaCls = `w-full border font-body focus:outline-none focus:ring-2 focus:ring-amber-gold/60 resize-y ${KIT_FIELD} ${KIT_NO_EXAMPLE}`
 
 /** `next` replaces the hint where it reads better; `example` is what the placeholder said. */
 function Field({
@@ -45,18 +45,11 @@ function Field({
   return (
     <div className="space-y-1">
       <div>
-        <label
-          htmlFor={id}
-          className={`block font-subhead text-sm font-semibold text-brand-black mb-1 ${NEW_LABEL}`}
-        >
+        <label htmlFor={id} className={`block font-subhead mb-1 ${KIT_LABEL}`}>
           {label}
           {required ? null : <OptionalMark />}
         </label>
-        <FormHint
-          id={`${id}-hint`}
-          text={next ?? hint}
-          example={example}
-        />
+        <FormHint id={`${id}-hint`} text={next ?? hint} example={example} />
       </div>
       {children}
     </div>
@@ -104,15 +97,9 @@ export function CollectionAdminForm({
       {defaultValues?.id && <input type="hidden" name="id" value={defaultValues.id} />}
 
       {state && 'error' in state && (
-        <div
-          role="alert"
-          className={`flex items-start gap-2 rounded-lg bg-red-50 border border-red-200 px-4 py-3 ${NEW_ALERT}`}
-        >
-          <AlertCircle
-            className="size-4 text-red-500 flex-shrink-0 mt-0.5 look-new:size-5 look-new:text-[#9E2A2A]"
-            aria-hidden="true"
-          />
-          <p className={`font-body text-sm text-red-700 ${NEW_WORDS}`}>{state.error}</p>
+        <div role="alert" className={`flex items-start gap-2 ${KIT_ALERT}`}>
+          <AlertCircle className="flex-shrink-0 mt-0.5 size-5 text-[#9E2A2A]" aria-hidden="true" />
+          <p className={`font-body ${KIT_WORDS}`}>{state.error}</p>
         </div>
       )}
 
@@ -217,15 +204,15 @@ export function CollectionAdminForm({
         />
       </Field>
 
-      <label className="flex items-center gap-3 cursor-pointer look-new:min-h-11">
+      <label className="flex items-center gap-3 cursor-pointer min-h-11">
         <input
           type="checkbox"
           name="is_active"
           defaultChecked={defaultValues?.is_active ?? true}
-          className={`rounded border-charcoal/30 accent-amber-gold ${NEW_TICK}`}
+          className={`rounded border-charcoal/30 ${KIT_TICK}`}
         />
-        <span className={`font-body text-sm text-brand-black ${NEW_WORDS}`}>
-            Active · Shows on the Public Collections Page
+        <span className={`font-body ${KIT_WORDS}`}>
+          Active · Shows on the Public Collections Page
         </span>
       </label>
 
@@ -233,7 +220,7 @@ export function CollectionAdminForm({
         <button
           type="submit"
           disabled={isPending}
-          className={`inline-flex items-center gap-2 h-10 px-6 rounded-full bg-amber-gold hover:bg-light-gold disabled:opacity-60 disabled:cursor-not-allowed text-brand-black font-subhead font-bold text-sm transition-colors ${NEW_APPROVE}`}
+          className={`disabled:cursor-not-allowed font-subhead transition-colors ${KIT_APPROVE}`}
         >
           {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {isPending ? 'Saving…' : 'Save Collection'}
@@ -283,15 +270,9 @@ export function ArticleAdminForm({ action, defaultValues, redirectOnSuccess }: A
       {defaultValues?.id && <input type="hidden" name="id" value={defaultValues.id} />}
 
       {state && 'error' in state && (
-        <div
-          role="alert"
-          className={`flex items-start gap-2 rounded-lg bg-red-50 border border-red-200 px-4 py-3 ${NEW_ALERT}`}
-        >
-          <AlertCircle
-            className="size-4 text-red-500 flex-shrink-0 mt-0.5 look-new:size-5 look-new:text-[#9E2A2A]"
-            aria-hidden="true"
-          />
-          <p className={`font-body text-sm text-red-700 ${NEW_WORDS}`}>{state.error}</p>
+        <div role="alert" className={`flex items-start gap-2 ${KIT_ALERT}`}>
+          <AlertCircle className="flex-shrink-0 mt-0.5 size-5 text-[#9E2A2A]" aria-hidden="true" />
+          <p className={`font-body ${KIT_WORDS}`}>{state.error}</p>
         </div>
       )}
 
@@ -403,7 +384,7 @@ export function ArticleAdminForm({ action, defaultValues, redirectOnSuccess }: A
           name="action"
           value="save"
           disabled={isPending}
-          className={`inline-flex items-center gap-2 h-10 px-5 rounded-full bg-charcoal/10 hover:bg-charcoal/20 disabled:opacity-60 disabled:cursor-not-allowed text-brand-black font-subhead font-bold text-sm transition-colors ${isPublished ? NEW_APPROVE : NEW_SECONDARY}`}
+          className={`disabled:cursor-not-allowed font-subhead transition-colors ${isPublished ? KIT_APPROVE : KIT_SECONDARY}`}
         >
           {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {isPublished ? 'Save Changes' : 'Save Draft'}
@@ -414,7 +395,7 @@ export function ArticleAdminForm({ action, defaultValues, redirectOnSuccess }: A
             name="action"
             value="unpublish"
             disabled={isPending}
-            className={`inline-flex items-center gap-2 h-10 px-5 rounded-full border border-charcoal/20 text-brand-black font-subhead font-bold text-sm hover:bg-charcoal/5 disabled:opacity-60 transition-colors ${NEW_SECONDARY}`}
+            className={`font-subhead transition-colors ${KIT_SECONDARY}`}
           >
             Unpublish
           </button>
@@ -424,7 +405,7 @@ export function ArticleAdminForm({ action, defaultValues, redirectOnSuccess }: A
             name="action"
             value="publish"
             disabled={isPending}
-            className={`inline-flex items-center gap-2 h-10 px-5 rounded-full bg-amber-gold hover:bg-light-gold disabled:opacity-60 disabled:cursor-not-allowed text-brand-black font-subhead font-bold text-sm transition-colors ${NEW_APPROVE}`}
+            className={`disabled:cursor-not-allowed font-subhead transition-colors ${KIT_APPROVE}`}
           >
             {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             Publish
@@ -471,15 +452,9 @@ export function GuideAdminForm({ action, defaultValues, redirectOnSuccess }: Gui
       {defaultValues?.id && <input type="hidden" name="id" value={defaultValues.id} />}
 
       {state && 'error' in state && (
-        <div
-          role="alert"
-          className={`flex items-start gap-2 rounded-lg bg-red-50 border border-red-200 px-4 py-3 ${NEW_ALERT}`}
-        >
-          <AlertCircle
-            className="size-4 text-red-500 flex-shrink-0 mt-0.5 look-new:size-5 look-new:text-[#9E2A2A]"
-            aria-hidden="true"
-          />
-          <p className={`font-body text-sm text-red-700 ${NEW_WORDS}`}>{state.error}</p>
+        <div role="alert" className={`flex items-start gap-2 ${KIT_ALERT}`}>
+          <AlertCircle className="flex-shrink-0 mt-0.5 size-5 text-[#9E2A2A]" aria-hidden="true" />
+          <p className={`font-body ${KIT_WORDS}`}>{state.error}</p>
         </div>
       )}
 
@@ -576,7 +551,7 @@ export function GuideAdminForm({ action, defaultValues, redirectOnSuccess }: Gui
           name="action"
           value="save"
           disabled={isPending}
-          className={`inline-flex items-center gap-2 h-10 px-5 rounded-full bg-charcoal/10 hover:bg-charcoal/20 disabled:opacity-60 disabled:cursor-not-allowed text-brand-black font-subhead font-bold text-sm transition-colors ${isPublished ? NEW_APPROVE : NEW_SECONDARY}`}
+          className={`disabled:cursor-not-allowed font-subhead transition-colors ${isPublished ? KIT_APPROVE : KIT_SECONDARY}`}
         >
           {isPublished ? 'Save Changes' : 'Save Draft'}
         </button>
@@ -586,7 +561,7 @@ export function GuideAdminForm({ action, defaultValues, redirectOnSuccess }: Gui
             name="action"
             value="unpublish"
             disabled={isPending}
-            className={`inline-flex items-center gap-2 h-10 px-5 rounded-full border border-charcoal/20 text-brand-black font-subhead font-bold text-sm hover:bg-charcoal/5 disabled:opacity-60 transition-colors ${NEW_SECONDARY}`}
+            className={`font-subhead transition-colors ${KIT_SECONDARY}`}
           >
             Unpublish
           </button>
@@ -596,7 +571,7 @@ export function GuideAdminForm({ action, defaultValues, redirectOnSuccess }: Gui
             name="action"
             value="publish"
             disabled={isPending}
-            className={`inline-flex items-center gap-2 h-10 px-5 rounded-full bg-amber-gold hover:bg-light-gold disabled:opacity-60 disabled:cursor-not-allowed text-brand-black font-subhead font-bold text-sm transition-colors ${NEW_APPROVE}`}
+            className={`disabled:cursor-not-allowed font-subhead transition-colors ${KIT_APPROVE}`}
           >
             {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             Publish

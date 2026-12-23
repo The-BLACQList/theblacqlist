@@ -27,12 +27,13 @@ export function ReviewCard({
   children?: ReactNode
   split?: boolean
 }) {
-  const card = `flex flex-col gap-4 rounded-xl border border-charcoal/10 bg-white px-5 py-4 sm:flex-row sm:items-start sm:justify-between look-new:flex look-new:flex-col look-new:items-stretch look-new:gap-4 look-new:space-y-0 look-new:rounded-2xl look-new:border look-new:border-[#E7E6EB] look-new:bg-white look-new:p-5`
-  const leadClass = `min-w-0 flex-1 ${split ? 'space-y-1' : ''} look-new:min-w-0 look-new:break-words`
+  const card =
+    'sm:justify-between flex flex-col items-stretch gap-4 space-y-0 rounded-2xl border border-[#E7E6EB] bg-white p-5'
+  const leadClass = `flex-1 ${split ? 'space-y-1' : ''} min-w-0 break-words`
   const lead = (
     <>
       {(title || pills) && (
-        <div className={`flex flex-wrap items-center gap-2 look-new:flex-wrap`}>
+        <div className="flex items-center gap-2 flex-wrap">
           {title}
           {pills}
         </div>
@@ -44,7 +45,7 @@ export function ReviewCard({
     <li
       data-kit="review-card"
       data-queue-row=""
-      className={`${card} look-new:focus-visible:outline-2 look-new:focus-visible:outline-offset-2 look-new:focus-visible:outline-ground`}
+      className={`${card} focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ground`}
     >
       <div className={leadClass}>
         {lead}

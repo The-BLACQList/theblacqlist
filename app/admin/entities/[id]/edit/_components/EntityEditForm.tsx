@@ -3,8 +3,8 @@
 import { useActionState } from 'react'
 import { Loader2, CheckCircle, AlertCircle } from 'lucide-react'
 import { updateEntityContentAction } from '@/lib/actions/admin/updateEntityContent'
-import { NEW_ALERT, NEW_APPROVE, NEW_BOX, NEW_FIELD, NEW_LABEL, NEW_WORDS } from '@/components/admin/refresh/buttons'
-import { FormHint, NEW_NO_EXAMPLE, OptionalMark } from '@/components/admin/refresh/form'
+import { KIT_ALERT, KIT_APPROVE, KIT_BOX, KIT_FIELD, KIT_LABEL, KIT_WORDS } from '@/components/admin/refresh/buttons'
+import { FormHint, KIT_NO_EXAMPLE, OptionalMark } from '@/components/admin/refresh/form'
 import { DETAIL_TITLE, PANEL } from '@/components/admin/adminClasses'
 
 interface EntityDetails {
@@ -31,9 +31,9 @@ interface Props {
   details: EntityDetails | null
 }
 
-const inputCls = `w-full h-10 rounded-lg border border-charcoal/20 bg-white px-3 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-brand-black/20 focus:border-brand-black ${NEW_FIELD} ${NEW_NO_EXAMPLE}`
+const inputCls = `w-full h-10 border font-body focus:outline-none focus:ring-2 focus:ring-brand-black/20 ${KIT_FIELD} ${KIT_NO_EXAMPLE}`
 
-const labelCls = `block font-subhead text-xs font-semibold text-charcoal-soft mb-1 ${NEW_LABEL}`
+const labelCls = `block font-subhead mb-1 ${KIT_LABEL}`
 
 export function EntityEditForm({ listingId, name, tagline, details }: Props) {
   const [state, action, isPending] = useActionState(updateEntityContentAction, null)
@@ -46,30 +46,30 @@ export function EntityEditForm({ listingId, name, tagline, details }: Props) {
       {state && 'success' in state && (
         <div
           role="status"
-          className={`flex items-center gap-2 rounded-lg bg-green-50 border border-green-200 px-4 py-3 ${NEW_BOX}`}
+          className={`flex items-center gap-2 ${KIT_BOX}`}
         >
           <CheckCircle
-            className="size-4 text-green-600 shrink-0 look-new:size-5 look-new:text-ink"
+            className="shrink-0 size-5 text-ink"
             aria-hidden="true"
           />
-          <p className={`font-subhead text-sm text-green-700 ${NEW_WORDS}`}>Changes saved.</p>
+          <p className={`font-subhead ${KIT_WORDS}`}>Changes saved.</p>
         </div>
       )}
       {state && 'error' in state && (
         <div
-          className={`flex items-center gap-2 rounded-lg bg-red-50 border border-red-200 px-4 py-3 ${NEW_ALERT}`}
+          className={`flex items-center gap-2 ${KIT_ALERT}`}
           role="alert"
         >
           <AlertCircle
-            className="size-4 text-red-500 shrink-0 look-new:size-5 look-new:text-[#9E2A2A]"
+            className="shrink-0 size-5 text-[#9E2A2A]"
             aria-hidden="true"
           />
-          <p className={`font-body text-sm text-red-700 ${NEW_WORDS}`}>{state.error}</p>
+          <p className={`font-body ${KIT_WORDS}`}>{state.error}</p>
         </div>
       )}
 
       {/* Core listing fields */}
-      <div className={`${PANEL} p-5 space-y-4 look-new:p-6`}>
+      <div className={`${PANEL} space-y-4 p-6`}>
         <h2 className={DETAIL_TITLE}>Listing</h2>
         <div>
           <label htmlFor="name" className={labelCls}>
@@ -102,7 +102,7 @@ export function EntityEditForm({ listingId, name, tagline, details }: Props) {
       </div>
 
       {/* Business details */}
-      <div className={`${PANEL} p-5 space-y-4 look-new:p-6`}>
+      <div className={`${PANEL} space-y-4 p-6`}>
         <h2 className={DETAIL_TITLE}>Business Details</h2>
         <div>
           <label htmlFor="description" className={labelCls}>
@@ -114,7 +114,7 @@ export function EntityEditForm({ listingId, name, tagline, details }: Props) {
             name="description"
             rows={5}
             defaultValue={details?.description ?? ''}
-            className={`w-full rounded-lg border border-charcoal/20 bg-white px-3 py-2 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-brand-black/20 focus:border-brand-black resize-none ${NEW_FIELD}`}
+            className={`w-full border font-body placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-brand-black/20 resize-none ${KIT_FIELD}`}
           />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -218,7 +218,7 @@ export function EntityEditForm({ listingId, name, tagline, details }: Props) {
       </div>
 
       {/* Social links */}
-      <div className={`${PANEL} p-5 space-y-4 look-new:p-6`}>
+      <div className={`${PANEL} space-y-4 p-6`}>
         <div>
           <h2 className={DETAIL_TITLE}>Social Links</h2>
           <FormHint id="social-hint" text="Paste the full link, starting with https://" />
@@ -256,7 +256,7 @@ export function EntityEditForm({ listingId, name, tagline, details }: Props) {
         <button
           type="submit"
           disabled={isPending}
-          className={`inline-flex items-center justify-center gap-2 h-11 px-6 rounded-full bg-brand-black text-white font-subhead text-sm font-bold hover:bg-charcoal transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${NEW_APPROVE}`}
+          className={`font-subhead transition-colors disabled:cursor-not-allowed ${KIT_APPROVE}`}
         >
           {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {isPending ? 'Saving…' : 'Save Changes'}

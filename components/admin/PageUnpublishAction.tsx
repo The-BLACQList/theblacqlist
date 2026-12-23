@@ -7,15 +7,15 @@
 import { useActionState, useEffect, useRef, useState } from 'react'
 import { AlertCircle, AlertTriangle, CheckCircle, Loader2 } from 'lucide-react'
 import {
-  NEW_ALERT,
-  NEW_APPROVE,
-  NEW_BOX,
-  NEW_DANGER,
-  NEW_FIELD,
-  NEW_LABEL,
-  NEW_OPEN_FORM,
-  NEW_SECONDARY,
-  NEW_WORDS,
+  KIT_ALERT,
+  KIT_APPROVE,
+  KIT_BOX,
+  KIT_DANGER,
+  KIT_FIELD,
+  KIT_LABEL,
+  KIT_OPEN_FORM,
+  KIT_SECONDARY,
+  KIT_WORDS,
 } from '@/components/admin/refresh/buttons'
 import {
   putBackPageAction,
@@ -30,18 +30,18 @@ export type PagePlanNotice =
   | { kind: 'paid'; plan: string }
   | { kind: 'unknown' }
 
-const FIELD = `w-full px-3 py-2 rounded-lg border border-red-300 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-soft focus:outline-none focus:ring-2 focus:ring-red-400/40 ${NEW_FIELD}`
-const LABEL = `block font-subhead text-sm font-semibold text-red-800 mb-1 ${NEW_LABEL}`
+const FIELD = `w-full border font-body placeholder:text-charcoal-soft focus:outline-none focus:ring-2 focus:ring-red-400/40 ${KIT_FIELD}`
+const LABEL = `block font-subhead mb-1 ${KIT_LABEL}`
 
 function ErrorNote({ state }: { state: PageHideState }) {
   if (!state || !('error' in state)) return null
   return (
     <div
       role="alert"
-      className={`flex items-center gap-2 rounded-lg bg-red-50 border border-red-200 px-4 py-3 ${NEW_ALERT}`}
+      className={`flex items-center gap-2 ${KIT_ALERT}`}
     >
       <AlertCircle className="size-4 text-red-600 shrink-0" aria-hidden="true" />
-      <p className={`font-body text-sm text-red-800 ${NEW_WORDS}`}>{state.error}</p>
+      <p className={`font-body ${KIT_WORDS}`}>{state.error}</p>
     </div>
   )
 }
@@ -49,10 +49,10 @@ function ErrorNote({ state }: { state: PageHideState }) {
 function DoneNote({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className={`flex items-start gap-2 rounded-lg bg-green-50 border border-green-200 px-4 py-3 ${NEW_BOX}`}
+      className={`flex items-start gap-2 ${KIT_BOX}`}
     >
-      <CheckCircle className="size-4 mt-0.5 text-green-700 shrink-0 look-new:text-ink" aria-hidden="true" />
-      <p className={`font-subhead text-sm font-semibold text-green-800 ${NEW_WORDS}`}>{children}</p>
+      <CheckCircle className="size-4 mt-0.5 shrink-0 text-ink" aria-hidden="true" />
+      <p className={`font-subhead font-semibold ${KIT_WORDS}`}>{children}</p>
     </div>
   )
 }
@@ -163,7 +163,7 @@ function UnpublishForm({
 
   return (
     <div className="space-y-3">
-      <p className="font-body text-sm text-charcoal-soft look-new:text-base look-new:text-charcoal">
+      <p className="font-body text-base text-charcoal">
         This Page is live. Unpublishing hides it from the site, search and the map and keeps its
         content. The owner can&apos;t put it back up; they see &ldquo;Taken Down&rdquo; with the
         support address.
@@ -176,19 +176,19 @@ function UnpublishForm({
           ref={openButton}
           type="button"
           onClick={() => setConfirming(true)}
-          className={`w-full inline-flex items-center justify-center h-11 rounded-lg border border-red-300 text-red-700 hover:bg-red-50 font-subhead font-bold text-sm transition-colors ${NEW_DANGER}`}
+          className={`w-full font-subhead transition-colors ${KIT_DANGER}`}
         >
           Unpublish Page
         </button>
       ) : (
         <form
           action={action}
-          className={`space-y-3 border border-red-200 rounded-lg p-4 bg-red-50 ${NEW_OPEN_FORM}`}
+          className={`space-y-3 border-red-200 ${KIT_OPEN_FORM}`}
         >
           <input type="hidden" name="listing_id" value={listingId} />
 
           {plan.kind !== 'none' && (
-            <p className={`flex items-start gap-2 font-body text-sm text-red-800 ${NEW_WORDS}`}>
+            <p className={`flex items-start gap-2 font-body ${KIT_WORDS}`}>
               <AlertTriangle className="size-4 mt-0.5 shrink-0" aria-hidden="true" />
               <span>
                 {plan.kind === 'paid'
@@ -230,7 +230,7 @@ function UnpublishForm({
               {reason !== 'other' && (
                 <>
                   {' '}
-                  <span className="hidden font-normal text-charcoal look-new:inline">
+                  <span className="font-normal text-charcoal inline">
                     · Optional
                   </span>
                 </>
@@ -238,7 +238,7 @@ function UnpublishForm({
             </label>
             <p
               id="hide-note-hint"
-              className="hidden font-subhead text-sm text-charcoal look-new:mb-2 look-new:block"
+              className="font-subhead text-sm text-charcoal mb-2 block"
             >
               Only admins see this. Leave out personal details.
             </p>
@@ -252,19 +252,19 @@ function UnpublishForm({
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Only admins see this. Leave out personal details."
-              className={`${FIELD} resize-none look-new:placeholder:text-transparent`}
+              className={`${FIELD} resize-none placeholder:text-transparent`}
             />
           </div>
 
           <label
-            className={`flex items-start gap-2 min-h-11 py-1 font-body text-sm text-red-800 ${NEW_WORDS}`}
+            className={`flex items-start gap-2 min-h-11 py-1 font-body ${KIT_WORDS}`}
           >
             <input
               type="checkbox"
               name="do_not_re_add"
               checked={mark}
               onChange={(e) => setMark(e.target.checked)}
-              className="mt-0.5 size-5 shrink-0 accent-red-700 look-new:accent-[#1D1C1D]"
+              className="mt-0.5 size-5 shrink-0 accent-[#1D1C1D]"
             />
             <span>
               <span className="block font-subhead font-semibold">Do Not Re-Add</span>
@@ -272,11 +272,11 @@ function UnpublishForm({
             </span>
           </label>
 
-          <div className="flex gap-2 look-new:flex-wrap">
+          <div className="flex gap-2 flex-wrap">
             <button
               type="submit"
               disabled={isPending}
-              className={`flex-1 inline-flex items-center justify-center gap-2 h-11 rounded-lg bg-red-700 hover:bg-red-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-subhead font-bold text-sm transition-colors ${NEW_DANGER}`}
+              className={`flex-1 disabled:cursor-not-allowed font-subhead transition-colors ${KIT_DANGER}`}
             >
               {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {isPending ? 'Unpublishing…' : 'Confirm Unpublish'}
@@ -285,7 +285,7 @@ function UnpublishForm({
               type="button"
               onClick={() => setConfirming(false)}
               disabled={isPending}
-              className={`px-4 h-11 rounded-lg border border-charcoal/20 text-charcoal-soft hover:text-brand-black font-subhead text-sm transition-colors ${NEW_SECONDARY}`}
+              className={`font-subhead transition-colors ${KIT_SECONDARY}`}
             >
               Cancel
             </button>
@@ -310,7 +310,7 @@ function PutBackForm({
   return (
     <div className="space-y-3">
       <div
-        className={`rounded-lg bg-[#f5f5f7] px-4 py-3 space-y-1 font-body text-sm text-charcoal ${NEW_BOX} ${NEW_WORDS}`}
+        className={`space-y-1 font-body ${KIT_BOX} ${KIT_WORDS}`}
       >
         <p>
           Hidden on {hide.hiddenOn}. Reason: <strong>{hide.reasonLabel}</strong>.
@@ -326,26 +326,26 @@ function PutBackForm({
           ref={openButton}
           type="button"
           onClick={() => setConfirming(true)}
-          className={`w-full inline-flex items-center justify-center h-11 rounded-lg border border-charcoal/30 text-brand-black hover:bg-[#f5f5f7] font-subhead font-bold text-sm transition-colors ${NEW_SECONDARY}`}
+          className={`w-full font-subhead transition-colors ${KIT_SECONDARY}`}
         >
           Put Back
         </button>
       ) : (
         <form
           action={action}
-          className={`space-y-3 border border-charcoal/15 rounded-lg p-4 bg-[#f5f5f7] ${NEW_OPEN_FORM}`}
+          className={`space-y-3 border-charcoal/15 ${KIT_OPEN_FORM}`}
         >
           <input type="hidden" name="listing_id" value={listingId} />
           <div>
             <label
               htmlFor="put-back-reason"
-              className={`block font-subhead text-sm font-semibold text-brand-black mb-1 ${NEW_LABEL}`}
+              className={`block font-subhead mb-1 ${KIT_LABEL}`}
             >
               Reason
             </label>
             <p
               id="put-back-hint"
-              className="hidden font-subhead text-sm text-charcoal look-new:mb-2 look-new:block"
+              className="font-subhead text-sm text-charcoal mb-2 block"
             >
               Why it’s going back up. Only admins see this.
             </p>
@@ -360,14 +360,14 @@ function PutBackForm({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Why it’s going back up. Only admins see this."
-              className={`w-full px-3 py-2 rounded-lg border border-charcoal/30 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-soft focus:outline-none focus:ring-2 focus:ring-charcoal/30 resize-none look-new:placeholder:text-transparent ${NEW_FIELD}`}
+              className={`w-full border font-body focus:outline-none focus:ring-2 focus:ring-charcoal/30 resize-none placeholder:text-transparent ${KIT_FIELD}`}
             />
           </div>
-          <div className="flex gap-2 look-new:flex-wrap">
+          <div className="flex gap-2 flex-wrap">
             <button
               type="submit"
               disabled={isPending}
-              className={`flex-1 inline-flex items-center justify-center gap-2 h-11 rounded-lg bg-green-700 hover:bg-green-800 disabled:opacity-50 disabled:cursor-not-allowed text-white font-subhead font-bold text-sm transition-colors ${NEW_APPROVE}`}
+              className={`flex-1 disabled:cursor-not-allowed font-subhead transition-colors ${KIT_APPROVE}`}
             >
               {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {isPending ? 'Putting Back…' : 'Confirm Put Back'}
@@ -376,7 +376,7 @@ function PutBackForm({
               type="button"
               onClick={() => setConfirming(false)}
               disabled={isPending}
-              className={`px-4 h-11 rounded-lg border border-charcoal/20 text-charcoal-soft hover:text-brand-black font-subhead text-sm transition-colors ${NEW_SECONDARY}`}
+              className={`font-subhead transition-colors ${KIT_SECONDARY}`}
             >
               Cancel
             </button>

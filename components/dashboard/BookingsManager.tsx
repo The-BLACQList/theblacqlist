@@ -28,7 +28,7 @@ interface Props {
 }
 
 const INPUT =
-  'w-full px-3 py-2 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11'
+  'w-full px-3 py-2 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 min-h-11'
 const LABEL = 'block font-subhead text-xs font-semibold text-charcoal-soft mb-1'
 const CHECK = 'flex items-start gap-2 font-body text-sm text-charcoal'
 
@@ -41,7 +41,7 @@ const STATUS_LABEL: Record<BookingStatus, string> = {
 }
 
 const STATUS_CLASS: Record<BookingStatus, string> = {
-  pending: 'bg-amber-gold/15 text-brand-black look-new:bg-[#ECEBEF]',
+  pending: 'text-brand-black bg-[#ECEBEF]',
   proposed: 'bg-pale-lavender text-charcoal',
   accepted: 'bg-green-100 text-green-800',
   declined: 'bg-charcoal/10 text-charcoal',
@@ -177,7 +177,7 @@ function SettingsCard({
         type="button"
         onClick={save}
         disabled={pending || !dirty}
-        className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-brand-black text-white font-subhead text-sm font-bold disabled:opacity-50 look-new:h-11"
+        className="inline-flex items-center gap-2 px-5 rounded-full bg-brand-black text-white font-subhead text-sm font-bold disabled:opacity-50 h-11"
       >
         {pending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
         Save Settings
@@ -263,7 +263,7 @@ function RequestCard({
           <dd className="truncate">
             <a
               href={`mailto:${request.requester_email}`}
-              className="underline underline-offset-2 decoration-amber-gold look-new:decoration-current"
+              className="underline underline-offset-2 decoration-current"
             >
               {request.requester_email}
             </a>
@@ -276,7 +276,7 @@ function RequestCard({
             <dd>
               <a
                 href={`tel:${request.requester_phone.replace(/[^\d+]/g, '')}`}
-                className="underline underline-offset-2 decoration-amber-gold look-new:decoration-current"
+                className="underline underline-offset-2 decoration-current"
               >
                 {request.requester_phone}
               </a>
@@ -286,7 +286,7 @@ function RequestCard({
       </dl>
 
       {request.note && (
-        <p className="border-l-2 border-amber-gold pl-3 font-body text-sm text-charcoal whitespace-pre-wrap look-new:border-[#85838A]">
+        <p className="border-l-2 pl-3 font-body text-sm text-charcoal whitespace-pre-wrap border-[#85838A]">
           {request.note}
         </p>
       )}
@@ -324,7 +324,7 @@ function RequestCard({
               type="button"
               disabled={pending}
               onClick={() => answer('accept')}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-brand-black text-white font-subhead text-sm font-bold disabled:opacity-50 look-new:h-11"
+              className="inline-flex items-center gap-1.5 px-4 rounded-full bg-brand-black text-white font-subhead text-sm font-bold disabled:opacity-50 h-11"
             >
               <Check className="size-4" aria-hidden="true" />
               Accept
@@ -333,7 +333,7 @@ function RequestCard({
               type="button"
               disabled={pending || !reply.trim()}
               onClick={() => answer('propose')}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full border border-charcoal/20 bg-white text-brand-black font-subhead text-sm font-bold disabled:opacity-50 look-new:h-11"
+              className="inline-flex items-center gap-1.5 px-4 rounded-full border border-charcoal/20 bg-white text-brand-black font-subhead text-sm font-bold disabled:opacity-50 h-11"
             >
               <Clock className="size-4" aria-hidden="true" />
               Suggest Another Time
@@ -342,7 +342,7 @@ function RequestCard({
               type="button"
               disabled={pending}
               onClick={() => answer('decline')}
-              className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full border border-charcoal/20 bg-white text-charcoal font-subhead text-sm font-bold disabled:opacity-50 look-new:h-11"
+              className="inline-flex items-center gap-1.5 px-4 rounded-full border border-charcoal/20 bg-white text-charcoal font-subhead text-sm font-bold disabled:opacity-50 h-11"
             >
               <X className="size-4" aria-hidden="true" />
               Decline

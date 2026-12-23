@@ -100,7 +100,7 @@ export default async function VerificationDetailPage({ params }: Props) {
         actions={
           <Link
             href={`/admin/entities/${listing.id}`}
-            className="shrink-0 font-subhead text-xs text-charcoal-soft hover:text-brand-black look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:text-sm look-new:font-semibold look-new:text-amber look-new:underline-offset-4 look-new:hover:underline"
+            className="shrink-0 font-subhead hover:text-brand-black inline-flex min-h-11 items-center text-sm font-semibold text-amber underline-offset-4 hover:underline"
           >
             Open the Full Page Record
           </Link>
@@ -145,7 +145,7 @@ export default async function VerificationDetailPage({ params }: Props) {
         <h2 className={`${DETAIL_TITLE} mb-4`}>
           Verification Documents
           {docPaths.length > 0 && (
-            <span className="ml-2 font-subhead text-xs text-charcoal-soft font-normal look-new:text-sm look-new:text-charcoal">
+            <span className="ml-2 font-subhead font-normal text-sm text-charcoal">
               {docPaths.length} File
               {docPaths.length !== 1 ? 's' : ''}
             </span>
@@ -168,7 +168,7 @@ export default async function VerificationDetailPage({ params }: Props) {
                   ) : (
                     <ImageIcon className="size-4 shrink-0 text-charcoal-faint" aria-hidden="true" />
                   )}
-                  <span className="flex-1 min-w-0 font-mono text-xs text-charcoal-soft truncate look-new:overflow-visible look-new:whitespace-normal look-new:break-all look-new:text-sm look-new:text-charcoal">
+                  <span className="flex-1 min-w-0 font-mono truncate overflow-visible whitespace-normal break-all text-sm text-charcoal">
                     {filename}
                   </span>
                   <a
@@ -191,7 +191,7 @@ export default async function VerificationDetailPage({ params }: Props) {
       {details?.description && (
         <div className={`${PANEL} p-6`}>
           <h2 className={`${DETAIL_TITLE} mb-3`}>Description</h2>
-          <p className="font-body text-sm text-charcoal-soft leading-relaxed look-new:text-base look-new:text-ink">
+          <p className="font-body leading-relaxed text-base text-ink">
             {details.description}
           </p>
         </div>

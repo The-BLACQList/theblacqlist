@@ -63,7 +63,7 @@ const PREVIEW_ICON: Record<BannerPreview['id'], typeof Monitor> = {
 
 const QUALITY_STYLE: Record<BannerQualityLevel, string> = {
   sharp: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  good: 'bg-amber-gold/10 text-brand-black border-amber-gold/40 look-new:bg-[#ECEBEF] look-new:border-[#85838A]',
+  good: 'text-brand-black bg-[#ECEBEF] border-[#85838A]',
   soft: 'bg-red-50 text-red-700 border-red-200',
 }
 
@@ -309,7 +309,7 @@ export function BannerCropDialog({
                     bottom: `${(1 - safe.y1) * 100}%`,
                   }}
                 >
-                  <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap rounded-full bg-brand-black/70 px-2 py-0.5 font-subhead text-[11px] font-semibold text-white look-new:text-xs">
+                  <span className="absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap rounded-full bg-brand-black/70 px-2 py-0.5 font-subhead font-semibold text-white text-xs">
                     Keep Faces and Key Details Here
                   </span>
                 </div>
@@ -382,7 +382,7 @@ export function BannerCropDialog({
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="h-9 look-new:h-11 rounded-lg px-4 font-subhead text-sm font-semibold text-charcoal-soft hover:bg-charcoal/5 disabled:opacity-50"
+              className="h-11 rounded-lg px-4 font-subhead text-sm font-semibold text-charcoal-soft hover:bg-charcoal/5 disabled:opacity-50"
             >
               Cancel
             </button>
@@ -390,7 +390,7 @@ export function BannerCropDialog({
               type="button"
               onClick={save}
               disabled={!crop || saving}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-brand-black px-4 font-subhead text-sm font-semibold text-white hover:bg-charcoal disabled:opacity-50 look-new:h-11"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-black px-4 font-subhead text-sm font-semibold text-white hover:bg-charcoal disabled:opacity-50 h-11"
             >
               {saving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               Use as Banner
@@ -446,7 +446,7 @@ export function BannerPanel({
           {size && crop && <QualityBadge width={crop.width} />}
         </div>
       ) : (
-        <p className="mt-3 rounded-lg border border-amber-gold/40 bg-amber-gold/10 px-3 py-2 font-body text-xs text-brand-black look-new:bg-[#ECEBEF] look-new:border-[#85838A]">
+        <p className="mt-3 rounded-lg border px-3 py-2 font-body text-xs text-brand-black bg-[#ECEBEF] border-[#85838A]">
           No banner yet. Until you add one, your page and search results show a brand tile instead of your photo.
         </p>
       )}
@@ -455,7 +455,7 @@ export function BannerPanel({
         <button
           type="button"
           onClick={() => fileRef.current?.click()}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-brand-black px-3 font-subhead text-xs font-semibold text-white hover:bg-charcoal look-new:h-11"
+          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-black px-3 font-subhead text-xs font-semibold text-white hover:bg-charcoal h-11"
         >
           <ImagePlus className="size-3.5" aria-hidden="true" />
           {bannerUrl ? 'Upload a New Banner' : 'Upload a Banner'}
@@ -465,7 +465,7 @@ export function BannerPanel({
             <button
               type="button"
               onClick={() => onCrop({ url: bannerUrl, remote: true })}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-charcoal/20 px-3 font-subhead text-xs font-semibold text-brand-black hover:bg-charcoal/5 look-new:h-11"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-charcoal/20 px-3 font-subhead text-xs font-semibold text-brand-black hover:bg-charcoal/5 h-11"
             >
               <Crop className="size-3.5" aria-hidden="true" /> Crop
             </button>
@@ -481,7 +481,7 @@ export function BannerPanel({
                   else setError(result.error)
                 })
               }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg px-3 font-subhead text-xs font-semibold text-charcoal-soft hover:bg-charcoal/5 disabled:opacity-50 look-new:h-11"
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 font-subhead text-xs font-semibold text-charcoal-soft hover:bg-charcoal/5 disabled:opacity-50 h-11"
             >
               <Trash2 className="size-3.5" aria-hidden="true" /> Remove
             </button>

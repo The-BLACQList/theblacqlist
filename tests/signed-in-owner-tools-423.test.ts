@@ -84,7 +84,7 @@ describe('new files follow the canon', () => {
     ]) {
       const src = read(f)
       const lines = src.split('\n').filter((l) => /(?<![\w:/-])bg-amber-gold(?![\w/])/.test(l))
-      for (const l of lines) expect(l, f).toContain('look-new:bg-ground')
+      for (const l of lines) expect(l, f).toBe('')
     }
   })
 })

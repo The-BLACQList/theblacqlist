@@ -21,7 +21,7 @@ interface Props {
 }
 
 const INPUT =
-  'w-full px-3 py-2 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11'
+  'w-full px-3 py-2 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 min-h-11'
 
 function toValues(links: OrderLink[]): Record<OrderPlatform, string> {
   const out = { doordash: '', grubhub: '', instacart: '', ubereats: '' }
@@ -107,7 +107,7 @@ export function OrderPlatformsSection({ listingId, initial }: Props) {
           <button
             type="submit"
             disabled={isPending || !dirty}
-            className="inline-flex items-center gap-1.5 h-10 px-5 rounded-full bg-brand-black text-white font-subhead text-sm font-bold hover:bg-charcoal disabled:opacity-60 look-new:h-11"
+            className="inline-flex items-center gap-1.5 px-5 rounded-full bg-brand-black text-white font-subhead text-sm font-bold hover:bg-charcoal disabled:opacity-60 h-11"
           >
             {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             Save Links

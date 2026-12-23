@@ -72,7 +72,7 @@ interface PageProps {
 
 /** The two links to the other report queues. */
 const MORE =
-  'font-subhead text-xs font-semibold text-brand-black underline underline-offset-2 hover:text-charcoal look-new:m-0 look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:text-sm look-new:text-amber look-new:no-underline look-new:underline-offset-4 look-new:hover:text-amber look-new:hover:underline'
+  'font-subhead font-semibold m-0 inline-flex min-h-11 items-center text-sm text-amber no-underline underline-offset-4 hover:text-amber hover:underline'
 
 export default async function AdminReportsPage({ searchParams }: PageProps) {
   await requireAdmin()
@@ -186,11 +186,11 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
         meta={
           <div className="flex flex-wrap gap-6">
             {isFeatureEnabled('messaging') && (
-              <Link href="/admin/reports/messages" className={`inline-block mt-2 ${MORE}`}>
+              <Link href="/admin/reports/messages" className={`${MORE}`}>
                 Message Reports →
               </Link>
             )}
-            <Link href="/admin/reports/reviews" className={`inline-block mt-2 ml-4 ${MORE}`}>
+            <Link href="/admin/reports/reviews" className={`${MORE}`}>
               Review Reports →
             </Link>
           </div>
@@ -245,7 +245,7 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
                 key: 'type',
                 head: 'Type',
                 cell: ({ item }) => (
-                  <span className="font-subhead text-xs text-charcoal-soft look-new:text-sm look-new:text-charcoal">
+                  <span className="font-subhead text-sm text-charcoal">
                     {TYPE_LABELS[item.queue_type] ?? statusWord(item.queue_type)}
                   </span>
                 ),
@@ -266,12 +266,12 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
             action={{
               head: 'Action',
               cell: ({ item, listing, isPhoto, photoSrc }) => (
-                <div className="flex items-center justify-end gap-2 look-new:gap-4 look-new:max-md:flex-wrap look-new:max-md:justify-start">
+                <div className="flex items-center justify-end gap-4 max-md:flex-wrap max-md:justify-start">
                   {listing && (
                     <Link
                       href={`/admin/entities/${item.entity_id}`}
                       aria-label={actionName('View Listing', listing.name)}
-                      className="font-subhead text-xs font-semibold text-charcoal-soft hover:text-brand-black look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:text-sm look-new:text-amber look-new:underline-offset-4 look-new:hover:text-amber look-new:hover:underline"
+                      className="font-subhead font-semibold inline-flex min-h-11 items-center text-sm text-amber underline-offset-4 hover:text-amber hover:underline"
                     >
                       View Listing
                     </Link>
@@ -298,7 +298,7 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
               // crush the column. Absent for rows submitted before the details
               // column existed, and for flagged_listing rows.
               hasReport && (
-                <div className="rounded-lg bg-[#f9f9fb] border border-charcoal/8 px-3 py-2.5 look-new:rounded-xl look-new:border-[#E7E6EB] look-new:bg-[#F4F4F7] look-new:p-4">
+                <div className="border rounded-xl border-[#E7E6EB] bg-[#F4F4F7] p-4">
                   {isPhoto && (
                     <div className="mb-2">
                       {photoSrc ? (
@@ -323,7 +323,7 @@ export default async function AdminReportsPage({ searchParams }: PageProps) {
                     </ul>
                   )}
                   {notes && (
-                    <p className="font-body text-sm text-charcoal whitespace-pre-wrap look-new:break-words look-new:text-base look-new:text-ink">
+                    <p className="font-body whitespace-pre-wrap break-words text-base text-ink">
                       {notes}
                     </p>
                   )}

@@ -3,7 +3,6 @@ import { createClient } from '@/lib/supabase/server'
 import { getRequestUser } from '@/lib/supabase/requestUser'
 import { isFeatureEnabled } from '@/lib/env'
 import { SubmitEventForm } from '@/components/listings/SubmitEventForm'
-import { LOOK_NEW } from '@/components/account/refresh/look'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 export const metadata = {
@@ -30,7 +29,7 @@ export default async function AddEventPage() {
     .order('display_order')
 
   return (
-    <main {...LOOK_NEW} className="min-h-screen bg-[#F4F4F7] px-4 pt-16 pb-16">
+    <main data-signed-in="" className="min-h-screen bg-[#F4F4F7] px-4 pt-16 pb-16">
       <div className="mx-auto max-w-[680px] py-10">
         <div className="mb-8">
           <PageHeader

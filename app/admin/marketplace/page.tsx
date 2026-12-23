@@ -13,14 +13,14 @@ export const metadata: Metadata = { title: 'Marketplace' }
 type ListingRef = { name: string; slug: string } | null
 
 const VIEW_LINK =
-  'font-subhead text-xs text-amber hover:text-light-gold look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:text-sm look-new:font-semibold look-new:underline-offset-4 look-new:hover:text-amber look-new:hover:underline'
+  'font-subhead text-amber inline-flex min-h-11 items-center text-sm font-semibold underline-offset-4 hover:text-amber hover:underline'
 
 function ListingLink({ listing }: { listing: ListingRef }) {
   if (!listing) return null
   return (
     <Link
       href={`/vendors/${listing.slug}`}
-      className="font-body text-xs text-charcoal-soft hover:text-charcoal look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:font-subhead look-new:text-sm look-new:text-charcoal look-new:underline look-new:underline-offset-4"
+      className="hover:text-charcoal inline-flex min-h-11 items-center font-subhead text-sm text-charcoal underline underline-offset-4"
       target="_blank"
     >
       {listing.name}
@@ -75,10 +75,10 @@ export default async function AdminMarketplacePage() {
           { label: 'Draft Services', count: serviceCounts.draft },
         ].map(({ label, count }) => (
           <div key={label} className={`${PANEL} p-5`}>
-            <p className="font-subhead text-xs text-charcoal-soft uppercase tracking-wide mb-1 look-new:text-sm look-new:normal-case look-new:tracking-normal look-new:text-charcoal">
+            <p className="font-subhead mb-1 text-sm normal-case tracking-normal text-charcoal">
               {label}
             </p>
-            <p className="font-headline text-4xl text-brand-black look-new:font-medium look-new:tabular-nums look-new:text-ink">
+            <p className="font-headline text-4xl font-medium tabular-nums text-ink">
               {count.toLocaleString()}
             </p>
           </div>
@@ -88,7 +88,7 @@ export default async function AdminMarketplacePage() {
       {/* Recent products */}
       <section aria-labelledby="products-heading">
         <div className="flex items-center justify-between mb-3">
-          <h2 id="products-heading" className={`${CARD_TITLE} text-base`}>
+          <h2 id="products-heading" className={`${CARD_TITLE}`}>
             Recent Products
           </h2>
           <Link
@@ -101,12 +101,7 @@ export default async function AdminMarketplacePage() {
           </Link>
         </div>
         {(products ?? []).length === 0 ? (
-          <AdminEmpty
-            heading="h3"
-            compact
-            title="No Products Yet"
-            body="New products show here."
-          />
+          <AdminEmpty heading="h3" compact title="No Products Yet" body="New products show here." />
         ) : (
           <AdminTable
             caption="Recent Products"
@@ -155,7 +150,7 @@ export default async function AdminMarketplacePage() {
       {/* Recent services */}
       <section aria-labelledby="services-heading">
         <div className="flex items-center justify-between mb-3">
-          <h2 id="services-heading" className={`${CARD_TITLE} text-base`}>
+          <h2 id="services-heading" className={`${CARD_TITLE}`}>
             Recent Services
           </h2>
           <Link
@@ -168,12 +163,7 @@ export default async function AdminMarketplacePage() {
           </Link>
         </div>
         {(services ?? []).length === 0 ? (
-          <AdminEmpty
-            heading="h3"
-            compact
-            title="No Services Yet"
-            body="New services show here."
-          />
+          <AdminEmpty heading="h3" compact title="No Services Yet" body="New services show here." />
         ) : (
           <AdminTable
             caption="Recent Services"

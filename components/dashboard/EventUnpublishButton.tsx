@@ -36,7 +36,7 @@ export function EventUnpublishButton({ eventId, eventName }: Props) {
         type="submit"
         disabled={isPending}
         aria-label={`Unpublish ${eventName}`}
-        className="inline-flex items-center gap-1.5 h-8 min-h-[44px] md:min-h-0 px-3 rounded-lg border border-charcoal/20 font-subhead font-semibold text-xs text-charcoal hover:bg-charcoal/5 disabled:opacity-60 transition-colors look-new:h-11 look-new:md:min-h-11 look-new:rounded-full look-new:border-[#85838A] look-new:px-4 look-new:text-sm look-new:text-ink"
+        className="inline-flex items-center gap-1.5 min-h-[44px] border font-subhead font-semibold hover:bg-charcoal/5 disabled:opacity-60 transition-colors h-11 md:min-h-11 rounded-full border-[#85838A] px-4 text-sm text-ink"
       >
         {isPending && <Loader2 className="size-3 animate-spin" aria-hidden="true" />}
         Unpublish

@@ -3,17 +3,17 @@
 import { useActionState, useState } from 'react'
 import { inviteTesterAction, endTesterEnrollmentAction } from '@/lib/actions/admin/manageTesterTour'
 import {
-  NEW_ALERT,
-  NEW_APPROVE,
-  NEW_BOX,
-  NEW_DANGER,
-  NEW_ERROR,
-  NEW_FIELD,
-  NEW_LABEL,
-  NEW_SECONDARY,
-  NEW_WORDS,
+  KIT_ALERT,
+  KIT_APPROVE,
+  KIT_BOX,
+  KIT_DANGER,
+  KIT_ERROR,
+  KIT_FIELD,
+  KIT_LABEL,
+  KIT_SECONDARY,
+  KIT_WORDS,
 } from '@/components/admin/refresh/buttons'
-import { NEW_HINT, NEW_NO_EXAMPLE } from '@/components/admin/refresh/form'
+import { KIT_HINT, KIT_NO_EXAMPLE } from '@/components/admin/refresh/form'
 
 export function InviteTesterForm() {
   const [state, dispatch, pending] = useActionState(inviteTesterAction, null)
@@ -24,17 +24,12 @@ export function InviteTesterForm() {
   return (
     <form action={dispatch} className="space-y-3">
       <div>
-        <label
-          htmlFor="invite-listing"
-          className={`block font-subhead text-sm font-semibold text-brand-black ${NEW_LABEL}`}
-        >
+        <label htmlFor="invite-listing" className={`block font-subhead ${KIT_LABEL}`}>
           Listing ID or Slug
         </label>
-        <p className={`font-body text-xs text-charcoal-soft mt-0.5 ${NEW_HINT}`}>
+        <p className={`mt-0.5 ${KIT_HINT}`}>
           The listing&rsquo;s owner becomes the tester, and their free month lands on their own
-          listing.
-            {' '}
-            Example: harlem-coffee-co, or the listing ID.
+          listing. Example: harlem-coffee-co, or the listing ID.
         </p>
         <input
           id="invite-listing"
@@ -42,24 +37,24 @@ export function InviteTesterForm() {
           type="text"
           required
           placeholder="e.g. harlem-coffee-co or a UUID"
-          className={`mt-1.5 w-full max-w-md rounded-lg border border-charcoal/20 px-3 py-2 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:border-amber-gold focus:outline-none focus:ring-2 focus:ring-amber-gold/40 ${NEW_FIELD} ${NEW_NO_EXAMPLE}`}
+          className={`mt-1.5 w-full max-w-md border font-body focus:outline-none focus:ring-2 focus:ring-amber-gold/40 ${KIT_FIELD} ${KIT_NO_EXAMPLE}`}
         />
       </div>
       {error && (
-        <p role="alert" className={`font-body text-sm text-red-600 ${NEW_ERROR}`}>
+        <p role="alert" className={`${KIT_ERROR}`}>
           {error}
         </p>
       )}
       {succeeded && (
-        <p role="status" className={`font-body text-sm text-green-700 ${NEW_WORDS}`}>
-            Enrolled. The tester sees the tour rail on their next signed-in page view while the tour
-            flag is on.
+        <p role="status" className={`font-body ${KIT_WORDS}`}>
+          Enrolled. The tester sees the tour rail on their next signed-in page view while the tour
+          flag is on.
         </p>
       )}
       <button
         type="submit"
         disabled={pending}
-        className={`rounded-lg bg-brand-black px-4 py-2 font-subhead text-sm font-semibold text-white transition-colors hover:bg-charcoal disabled:opacity-50 ${NEW_APPROVE}`}
+        className={`font-subhead transition-colors ${KIT_APPROVE}`}
       >
         {pending ? 'Inviting…' : 'Invite Tester'}
       </button>
@@ -89,17 +84,11 @@ export function EndEnrollmentButton({
   if (!confirming) {
     return (
       <div className="w-full space-y-3">
-        {warning && (
-          <p
-            className={`rounded-lg border border-[#ecd9ad] bg-[#fbf3e2] px-3 py-2 font-body text-sm text-[#7a5600] ${NEW_BOX} ${NEW_WORDS}`}
-          >
-            {warning}
-          </p>
-        )}
+        {warning && <p className={`font-body ${KIT_BOX} ${KIT_WORDS}`}>{warning}</p>}
         <button
           type="button"
           onClick={() => setConfirming(true)}
-          className={`min-h-11 rounded-lg border border-[#e8c7c4] bg-white px-4 font-subhead text-sm font-semibold text-[#a02a1f] hover:bg-[#fdf1ef] ${NEW_DANGER}`}
+          className={`font-subhead ${KIT_DANGER}`}
         >
           End and Free This Spot
         </button>
@@ -108,17 +97,13 @@ export function EndEnrollmentButton({
   }
 
   return (
-    <div
-      role="group"
-      aria-label={`End ${testerLabel}`}
-      className={`w-full rounded-lg border border-[#e8c7c4] bg-[#fdf1ef] p-3 space-y-2 ${NEW_ALERT}`}
-    >
-      <p className={`font-subhead text-sm font-semibold text-[#7d2118] ${NEW_WORDS}`}>
+    <div role="group" aria-label={`End ${testerLabel}`} className={`w-full space-y-2 ${KIT_ALERT}`}>
+      <p className={`font-subhead font-semibold ${KIT_WORDS}`}>
         End {testerLabel}? Their spot opens up and their answers stay.
       </p>
-      {warning && <p className={`font-body text-sm text-[#7d2118] ${NEW_WORDS}`}>{warning}</p>}
+      {warning && <p className={`font-body ${KIT_WORDS}`}>{warning}</p>}
       {error && (
-        <p role="alert" className={`font-body text-sm text-[#7d2118] ${NEW_WORDS}`}>
+        <p role="alert" className={`font-body ${KIT_WORDS}`}>
           {error}
         </p>
       )}
@@ -128,20 +113,12 @@ export function EndEnrollmentButton({
           type="button"
           onClick={() => setConfirming(false)}
           disabled={pending}
-          className={`min-h-11 rounded-lg border border-charcoal/20 bg-white px-4 font-subhead text-sm font-semibold text-brand-black hover:border-charcoal/40 disabled:opacity-50 ${NEW_SECONDARY}`}
+          className={`font-subhead hover:border-charcoal/40 ${KIT_SECONDARY}`}
         >
           Keep Them
         </button>
-        <button
-          type="submit"
-          disabled={pending}
-          className={`min-h-11 rounded-lg bg-[#a02a1f] px-4 font-subhead text-sm font-semibold text-white hover:bg-[#7d2118] disabled:opacity-50 ${NEW_DANGER}`}
-        >
-          {pending ? (
-            'Ending…'
-          ) : (
-            <>Yes, End {testerLabel}</>
-          )}
+        <button type="submit" disabled={pending} className={`font-subhead ${KIT_DANGER}`}>
+          {pending ? 'Ending…' : <>Yes, End {testerLabel}</>}
         </button>
       </form>
     </div>

@@ -65,16 +65,16 @@ export function ExplainNumbers({ listingId, allowance: initialAllowance }: Props
   return (
     <section
       aria-labelledby="explain-heading"
-      className="rounded-xl border border-charcoal/10 bg-white look-new:rounded-2xl look-new:border-[#E7E6EB]"
+      className="border bg-white rounded-2xl border-[#E7E6EB]"
     >
       <div className="border-b border-charcoal/8 px-5 py-4">
         <h2
           id="explain-heading"
-          className="font-headline text-base text-brand-black look-new:text-[20px] look-new:font-medium look-new:text-ink"
+          className="font-headline text-[20px] leading-normal font-medium text-ink"
         >
           What Your Numbers Say
         </h2>
-        <p className="mt-0.5 font-body text-xs text-charcoal-soft look-new:text-base look-new:text-charcoal">
+        <p className="mt-0.5 font-body text-base text-charcoal">
           A plain read on your last 30 days, and one thing to try next.
         </p>
       </div>
@@ -86,7 +86,7 @@ export function ExplainNumbers({ listingId, allowance: initialAllowance }: Props
             onClick={explain}
             disabled={result.kind === 'loading' || blocked !== null}
             aria-describedby={blocked ? 'explain-blocked' : undefined}
-            className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-lg border border-charcoal/20 bg-white px-4 font-subhead text-sm font-semibold text-brand-black transition-colors hover:border-amber-gold look-new:min-h-11 look-new:rounded-full look-new:border-[#85838A] look-new:text-base look-new:text-ink look-new:hover:border-ink disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+            className="inline-flex h-11 w-full items-center justify-center gap-2 border bg-white px-4 font-subhead font-semibold transition-colors min-h-11 rounded-full border-[#85838A] text-base text-ink hover:border-ink disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
             {result.kind === 'loading' && (
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -94,7 +94,7 @@ export function ExplainNumbers({ listingId, allowance: initialAllowance }: Props
             {result.kind === 'shown' ? 'Explain Again' : 'Explain My Numbers'}
           </button>
           {left && (
-            <p className="font-body text-xs text-charcoal-faint look-new:text-[13px] look-new:text-charcoal">
+            <p className="font-body text-[13px] leading-[1.3333] text-charcoal">
               {left}
             </p>
           )}
@@ -104,7 +104,7 @@ export function ExplainNumbers({ listingId, allowance: initialAllowance }: Props
           {blocked && (
             <p
               id="explain-blocked"
-              className="font-body text-xs text-charcoal-soft look-new:text-base look-new:text-charcoal"
+              className="font-body text-base text-charcoal"
             >
               {blocked}
             </p>
@@ -117,21 +117,21 @@ export function ExplainNumbers({ listingId, allowance: initialAllowance }: Props
             </div>
           )}
           {result.kind === 'error' && result.limit && (
-            <p className="font-body text-xs text-charcoal-soft look-new:text-base look-new:text-charcoal">{result.message}</p>
+            <p className="font-body text-base text-charcoal">{result.message}</p>
           )}
           {result.kind === 'shown' && (
-            <div className="rounded-lg border border-charcoal/10 bg-pale-lavender/30 px-4 py-3 look-new:border-[#E7E6EB] look-new:bg-[#F4F4F7]">
+            <div className="rounded-lg border px-4 py-3 border-[#E7E6EB] bg-[#F4F4F7]">
               <div className="mb-2 flex flex-wrap items-center gap-2">
-                <span className="font-subhead text-xs font-semibold text-charcoal-soft look-new:text-[13px] look-new:text-charcoal">
+                <span className="font-subhead text-[13px] leading-[1.3333] font-semibold text-charcoal">
                   Just for you. Nothing to apply.
                 </span>
                 {result.sample && (
-                  <span className="rounded-full bg-charcoal/5 px-2 py-0.5 font-subhead text-[11px] font-semibold text-charcoal-soft look-new:text-[13px] look-new:text-charcoal">
+                  <span className="rounded-full bg-charcoal/5 px-2 py-0.5 font-subhead font-semibold text-[13px] text-charcoal">
                     Sample text
                   </span>
                 )}
               </div>
-              <p className="whitespace-pre-line font-body text-sm leading-relaxed text-brand-black look-new:text-base look-new:text-ink">
+              <p className="whitespace-pre-line font-body leading-relaxed text-base text-ink">
                 {result.text}
               </p>
             </div>

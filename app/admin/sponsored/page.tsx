@@ -40,7 +40,7 @@ type DeliveryMap = Map<string, Delivery> | null
 
 type Row = PlacementRow & { effective: SponsoredEffectiveStatus }
 
-const SOFT = 'text-charcoal-soft look-new:text-charcoal'
+const SOFT = 'text-charcoal'
 
 function PlacementTable({
   name,
@@ -76,7 +76,7 @@ function PlacementTable({
           head: 'Listing',
           rowHeader: true,
           cell: (row) => (
-            <span className="text-brand-black font-medium look-new:font-semibold">
+            <span className="text-brand-black font-semibold">
               {row.listings?.name ?? 'Listing Removed'}
             </span>
           ),
@@ -99,7 +99,7 @@ function PlacementTable({
         {
           key: 'dates',
           head: 'Dates',
-          cellClass: 'text-xs whitespace-nowrap look-new:text-sm',
+          cellClass: 'whitespace-nowrap',
           cell: (row) => (
             <span className={SOFT}>
               {fmt(row.starts_at)} to {fmt(row.ends_at)}
@@ -236,7 +236,7 @@ export default async function SponsoredPlacementsPage() {
         actions={
           <Link
             href="/admin/sponsored/new"
-            className={`inline-flex items-center gap-2 h-10 px-5 rounded-full bg-brand-black text-white font-body font-bold text-sm hover:bg-charcoal transition-colors shrink-0 ${ADMIN_PRIMARY}`}
+            className={`inline-flex items-center gap-2 transition-colors shrink-0 ${ADMIN_PRIMARY}`}
           >
             <Plus className="size-4" aria-hidden="true" />
             New Placement
@@ -246,7 +246,7 @@ export default async function SponsoredPlacementsPage() {
 
       {rows.length > 0 && delivery === null && (
         <p
-          className="font-body text-sm text-charcoal-soft rounded-lg border border-charcoal/10 bg-pale-lavender/30 px-4 py-3 look-new:rounded-2xl look-new:border-[#E7E6EB] look-new:bg-white look-new:p-4 look-new:text-base look-new:text-charcoal"
+          className="font-body border rounded-2xl border-[#E7E6EB] bg-white p-4 text-base text-charcoal"
           role="status"
         >
             Times Shown and Clicks are not available right now. They are not zero.

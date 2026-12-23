@@ -101,8 +101,8 @@ export function DataTable<T>({
     )
   }
 
-  const head = `px-4 py-3 font-subhead text-xs uppercase tracking-wide text-charcoal-soft look-new:h-10 look-new:whitespace-nowrap look-new:px-4 look-new:max-xl:px-2.5 look-new:py-0 look-new:font-semibold look-new:tracking-[0.08em] look-new:text-charcoal`
-  const cellPad = `px-4 py-3 look-new:px-4 look-new:py-3.5 look-new:max-xl:px-2.5`
+  const head = `font-subhead text-xs uppercase h-10 whitespace-nowrap px-4 max-xl:px-2.5 py-0 font-semibold tracking-[0.08em] text-charcoal`
+  const cellPad = `px-4 py-3.5 max-xl:px-2.5`
   const side = (c: Column<T>) => (c.align === 'right' ? 'text-right' : 'text-left')
   const label = columns.find((c) => c.rowHeader) ?? columns[0]!
   const span = columns.length + (action ? 1 : 0)
@@ -112,13 +112,13 @@ export function DataTable<T>({
     <div data-kit="data-table">
       <div
         {...region}
-        className={`overflow-hidden rounded-xl border border-charcoal/10 bg-white relative look-new:overflow-x-auto look-new:rounded-2xl look-new:border look-new:border-[#E7E6EB] look-new:bg-white look-new:max-md:hidden ${FOCUS_RING}`}
+        className={`relative overflow-x-auto overflow-y-hidden rounded-2xl border border-[#E7E6EB] bg-white max-md:hidden ${FOCUS_RING}`}
       >
         <table className={`w-full text-sm ${tableClass}`.trim()}>
           <caption
             className={
               showCaption
-                ? 'sr-only look-new:not-sr-only look-new:px-4 look-new:max-xl:px-2.5 look-new:pb-2 look-new:pt-4 look-new:text-left look-new:font-headline look-new:text-[20px] look-new:font-medium look-new:leading-[1.25] look-new:tracking-normal look-new:text-ink'
+                ? 'px-4 max-xl:px-2.5 pb-2 pt-4 text-left font-headline text-[20px] font-medium leading-[1.25] tracking-normal text-ink'
                 : 'sr-only'
             }
           >
@@ -126,7 +126,7 @@ export function DataTable<T>({
           </caption>
           <thead>
             <tr
-              className={`border-b border-charcoal/10 bg-[#f9f9fb] look-new:border-[#E7E6EB] look-new:bg-white`}
+              className="border-b border-[#E7E6EB] bg-white"
             >
               {columns.map((c) => (
                 <th
@@ -138,14 +138,14 @@ export function DataTable<T>({
                 </th>
               ))}
               {action && (
-                <th scope="col" className={`px-4 py-3 font-normal`}>
+                <th scope="col" className="px-4 py-3 font-normal">
                   <span className="sr-only">{action.head}</span>
                 </th>
               )}
             </tr>
           </thead>
           <tbody
-            className={`divide-y divide-charcoal/5 look-new:divide-[#E7E6EB]`}
+            className="divide-y divide-[#E7E6EB]"
           >
             {rows.map((r) => {
               const key = rowKey(r)
@@ -156,8 +156,8 @@ export function DataTable<T>({
                   <tr
                     data-queue-row={key}
                     aria-current={on ? 'true' : undefined}
-                    className={`transition-colors hover:bg-[#f9f9fb] look-new:hover:bg-[#F4F4F7] look-new:focus-within:bg-[#F4F4F7] look-new:focus-within:shadow-[inset_3px_0_0_#1D1C1D] ${
-                      on ? 'look-new:bg-[#F4F4F7] look-new:shadow-[inset_3px_0_0_#1D1C1D]' : ''
+                    className={`transition-colors hover:bg-[#F4F4F7] focus-within:bg-[#F4F4F7] focus-within:shadow-[inset_3px_0_0_#1D1C1D] ${
+                      on ? 'bg-[#F4F4F7] shadow-[inset_3px_0_0_#1D1C1D]' : ''
                     } ${rowClass?.(r) ?? ''}`.trim()}
                   >
                     {columns.map((c) => {
@@ -166,7 +166,7 @@ export function DataTable<T>({
                         <th
                           key={c.key}
                           scope="row"
-                          className={`${cls} font-normal look-new:font-semibold`}
+                          className={`${cls} font-semibold`}
                         >
                           {c.cell(r)}
                         </th>
@@ -178,7 +178,7 @@ export function DataTable<T>({
                     })}
                     {action && (
                       <td
-                        className={`${cellPad} text-right look-new:whitespace-nowrap`}
+                        className={`${cellPad} text-right whitespace-nowrap`}
                         data-queue-open=""
                       >
                         {action.cell(r)}
@@ -187,7 +187,7 @@ export function DataTable<T>({
                   </tr>
                   {more && (
                     <tr>
-                      <td colSpan={span} className="px-4 pb-3 look-new:pb-4">
+                      <td colSpan={span} className="px-4 pb-4">
                         {more}
                       </td>
                     </tr>
@@ -202,7 +202,7 @@ export function DataTable<T>({
       {/* Phone cards: every column kept, the row header as the title. */}
       <ul
         aria-label={caption}
-        className="m-0 hidden list-none flex-col gap-3 p-0 look-new:max-md:flex"
+        className="m-0 hidden list-none flex-col gap-3 p-0 max-md:flex"
       >
         {rows.map((r) => {
           const more = detail?.(r)

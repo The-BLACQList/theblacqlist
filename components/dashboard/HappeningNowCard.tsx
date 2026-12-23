@@ -41,7 +41,7 @@ export function HappeningNowCard({ listingId, posts, tier, upgradeTo, now }: Pro
         </div>
         <Link
           href={href}
-          className="shrink-0 inline-flex items-center gap-1 font-subhead text-sm font-semibold text-brand-black underline underline-offset-4 decoration-amber-gold hover:decoration-brand-black look-new:decoration-current look-new:min-h-11"
+          className="shrink-0 inline-flex items-center gap-1 font-subhead text-sm font-semibold text-brand-black underline underline-offset-4 hover:decoration-brand-black decoration-current min-h-11"
         >
           {posts.length > 0 ? 'Manage Posts' : 'Write a Post'}
           <ArrowRight className="size-3.5" aria-hidden="true" />

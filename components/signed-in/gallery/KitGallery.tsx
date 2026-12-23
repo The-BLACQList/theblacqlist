@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import { COLOR, FOCUS_RING, LOOK_NEW, TYPE } from '@/components/account/refresh/look'
+import { COLOR, FOCUS_RING, TYPE } from '@/components/account/refresh/look'
 import { Card } from '@/components/signed-in/kit/Card'
 import { DataTable, type Column } from '@/components/signed-in/kit/DataTable'
 import { Disclosure } from '@/components/signed-in/kit/Disclosure'
@@ -92,7 +92,7 @@ export function KitGallery() {
       </div>
 
       <div
-        {...LOOK_NEW}
+        data-signed-in=""
         data-testid="kit-look"
         className="grid min-w-0 gap-8 rounded-2xl bg-[#F4F4F7] p-4 md:p-6"
       >
