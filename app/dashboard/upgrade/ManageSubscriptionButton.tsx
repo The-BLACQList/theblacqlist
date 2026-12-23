@@ -7,7 +7,7 @@ import { BTN_PRIMARY, BTN_SECONDARY } from '@/components/signed-in/member/look'
 interface Props {
   /** Button text. The dashboard plan strip says "Update Card" when a payment failed (ticket 237). */
   label?: string
-  /** Ticket 422: the kit button, only while FEATURE_SIGNED_IN_REFRESH is on. */
+  /** Ticket 422: the kit button. */
   variant?: 'primary' | 'secondary'
 }
 

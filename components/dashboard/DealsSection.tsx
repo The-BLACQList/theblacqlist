@@ -48,7 +48,7 @@ const STATE_BADGES: Record<DealState, { label: string; className: string }> = {
 }
 
 const INPUT =
-  'w-full px-3 py-2 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11'
+  'w-full px-3 py-2 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 min-h-11'
 const LABEL = 'block font-subhead text-xs font-semibold text-charcoal-soft mb-1'
 
 /** An ISO time as a datetime-local value, in the owner's time zone. */
@@ -121,7 +121,7 @@ export function DealsSection({ listingId, initial, tier, upgradeTo, initialNow }
           <button
             type="button"
             onClick={() => setEditing(null)}
-            className="inline-flex items-center gap-1 font-subhead text-xs font-semibold text-charcoal-soft hover:text-brand-black look-new:min-h-11"
+            className="inline-flex items-center gap-1 font-subhead text-xs font-semibold text-charcoal-soft hover:text-brand-black min-h-11"
           >
             <X className="size-3.5" aria-hidden="true" />
             Cancel
@@ -436,7 +436,7 @@ function DealForm({
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex items-center gap-1.5 h-10 px-5 rounded-full bg-brand-black text-white font-subhead text-sm font-bold hover:bg-charcoal disabled:opacity-60 look-new:h-11"
+          className="inline-flex items-center gap-1.5 px-5 rounded-full bg-brand-black text-white font-subhead text-sm font-bold hover:bg-charcoal disabled:opacity-60 h-11"
         >
           {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {isOn ? 'Save Changes' : startLocal ? 'Schedule Deal' : 'Add to My Page'}
@@ -445,7 +445,7 @@ function DealForm({
           type="button"
           disabled={isPending}
           onClick={() => submit(false)}
-          className="h-10 px-4 rounded-full border border-charcoal/20 font-subhead text-sm font-semibold text-brand-black hover:bg-charcoal/5 disabled:opacity-60 look-new:h-11"
+          className="px-4 rounded-full border border-charcoal/20 font-subhead text-sm font-semibold text-brand-black hover:bg-charcoal/5 disabled:opacity-60 h-11"
         >
           {isOn ? 'Take Down and Keep as Draft' : 'Save Draft'}
         </button>

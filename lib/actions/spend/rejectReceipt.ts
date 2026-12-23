@@ -5,7 +5,6 @@ import { after } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getAdminSession, writeAuditLog } from '@/lib/admin/guard'
 import { sendUnlessUndone } from '@/lib/admin/undoEmail'
-import { isFeatureEnabled } from '@/lib/env'
 import { sendReceiptNeedsFixEmail } from '@/lib/email/receiptNotices'
 import { pickRejectionReason, receiptBusinessName } from '@/lib/spend/receipt-emails'
 import { rejectPendingReceipt } from '@/lib/spend/applyReceiptReview'
@@ -41,13 +40,12 @@ export async function rejectReceiptAction(
     return { error: 'Only pending receipts can be rejected.' }
 
   // Undo (428): the email waits, and the menu counts drop with the row.
-  const undoable = isFeatureEnabled('signedInRefresh')
   const now = new Date().toISOString()
 
   const result = await rejectPendingReceipt(
     serviceClient,
     receiptId,
-    { userId: session.user.id, role: 'admin', ...(undoable ? { at: now } : {}) },
+    { userId: session.user.id, role: 'admin', at: now },
     rejectionReason
   )
   if (!result.ok) {
@@ -92,18 +90,14 @@ export async function rejectReceiptAction(
       reason: rejectionReason,
     })
   }
-  if (undoable) {
-    after(() =>
-      sendUnlessUndone(
-        serviceClient,
-        { table: 'receipt_uploads', id: receiptId, status: 'rejected', reviewedAt: now },
-        send
-      )
+  after(() =>
+    sendUnlessUndone(
+      serviceClient,
+      { table: 'receipt_uploads', id: receiptId, status: 'rejected', reviewedAt: now },
+      send
     )
-    revalidatePath('/admin', 'layout')
-  } else {
-    void send()
-  }
+  )
+  revalidatePath('/admin', 'layout')
 
   revalidatePath('/admin/receipts')
   revalidatePath('/account/receipts')

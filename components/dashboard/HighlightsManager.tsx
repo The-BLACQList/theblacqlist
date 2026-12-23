@@ -54,10 +54,10 @@ const KIND_HINT: Record<HighlightKind, string> = {
 }
 
 const INPUT =
-  'w-full px-3 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11'
+  'w-full px-3 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 min-h-11'
 const LABEL = 'block font-subhead text-xs font-semibold text-charcoal-soft mb-1'
 const ICON_BUTTON =
-  'inline-flex items-center justify-center size-8 rounded-full border border-charcoal/15 bg-white text-charcoal disabled:opacity-40 look-new:size-11'
+  'inline-flex items-center justify-center rounded-full border border-charcoal/15 bg-white text-charcoal disabled:opacity-40 size-11'
 
 function iconLabel(name: string): string {
   return name.replace(/-/g, ' ')
@@ -227,7 +227,7 @@ export function HighlightsManager({ listingId, initial, limit, upgradeTo }: Prop
               setError(null)
               setDraft(EMPTY)
             }}
-            className="mt-4 inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-brand-black text-white font-subhead text-sm font-bold look-new:h-11"
+            className="mt-4 inline-flex items-center gap-1.5 px-4 rounded-full bg-brand-black text-white font-subhead text-sm font-bold h-11"
           >
             <Plus className="size-4" aria-hidden="true" />
             {kind === 'step' ? 'Add a Step' : 'Add a Highlight'}
@@ -328,7 +328,7 @@ export function HighlightsManager({ listingId, initial, limit, upgradeTo }: Prop
               <button
                 type="submit"
                 disabled={isPending}
-                className="inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-brand-black text-white font-subhead text-sm font-bold disabled:opacity-50 look-new:h-11"
+                className="inline-flex items-center gap-1.5 px-4 rounded-full bg-brand-black text-white font-subhead text-sm font-bold disabled:opacity-50 h-11"
               >
                 {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
                 {draft.id ? 'Save Changes' : kind === 'step' ? 'Add Step' : 'Add Highlight'}
@@ -340,7 +340,7 @@ export function HighlightsManager({ listingId, initial, limit, upgradeTo }: Prop
                   setError(null)
                   setDraft(null)
                 }}
-                className="inline-flex items-center h-9 px-4 rounded-full border border-charcoal/20 bg-white text-charcoal font-subhead text-sm font-bold disabled:opacity-50 look-new:h-11"
+                className="inline-flex items-center px-4 rounded-full border border-charcoal/20 bg-white text-charcoal font-subhead text-sm font-bold disabled:opacity-50 h-11"
               >
                 Cancel
               </button>

@@ -17,7 +17,6 @@ export default async function NewArticlePage() {
         title="New Article"
         sub="Write a new BLACQLight story or spotlight piece."
         back={{ href: '/admin/blacqlight', label: 'BLACQLight' }}
-        plain={{ back: 'arrow' }}
       />
 
       <div className={`${PANEL} p-6`}>

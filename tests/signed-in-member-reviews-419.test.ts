@@ -1,6 +1,6 @@
 // =============================================================================
 // Ticket 419 (Signed-In Refresh): My Reviews on the List template.
-//   * the page draws ReviewsView only behind signedInRefresh, today's markup otherwise
+//   * the page draws ReviewsView
 //   * Filled: chips All / Owner Replied / Being Checked with counts, zero hidden
 //   * rows: place name first, "N of 5", a 2-line body, "Dec 14 · Owner Replied"
 //   * Thin: "One review so far." + Review Another Place
@@ -43,14 +43,10 @@ const filled = [
   review({ id: 'd', listingName: 'Gone Place', status: 'rejected', rejectionReason: 'Not about a visit', listingUrl: null }),
 ]
 
-describe('page branch', () => {
+describe('the page', () => {
   const src = readFileSync(path.join(process.cwd(), 'app/account/reviews/page.tsx'), 'utf8')
-  it('draws ReviewsView only while signedInRefresh is on', () => {
-    expect(src).toMatch(/if \(isFeatureEnabled\('signedInRefresh'\)\) \{[\s\S]*?return <ReviewsView/)
-  })
-  it("keeps today's markup for the flag-off path", () => {
-    expect(src).toContain('Discover Businesses')
-    expect(src).toContain('aria-label="My reviews"')
+  it('draws ReviewsView', () => {
+    expect(src).toMatch(/return <ReviewsView/)
   })
   it('reads the owner reply to drive Owner Replied', () => {
     expect(src).toContain('owner_response')
@@ -108,10 +104,10 @@ describe('ReviewsView: filters', () => {
     expect(t).toContain('Rock Steady Atlanta')
     expect(t).not.toContain('Brown Sugar Babe')
   })
-  it('hides a zero chip and gives a compact empty for a chip with nothing in it', () => {
+  it('leaves out a zero chip and gives a compact empty for a chip with nothing in it', () => {
     const one = [review({ ownerReplied: false })]
     const h = html(createElement(ReviewsView, { reviews: [...one, review({ id: 'z' })], show: 'replied' }))
-    expect(h).toMatch(/<li class="contents look-new:hidden"><a[^>]*>Being Checked/)
+    expect(h).not.toMatch(/<a[^>]*>Being Checked/)
     expect(text(h)).toContain('No Owner Replies Yet')
     expect(text(h)).toContain('See All Reviews')
   })

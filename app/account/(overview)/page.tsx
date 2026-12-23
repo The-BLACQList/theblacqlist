@@ -40,7 +40,7 @@ import { OWNER_HIDE_COOKIE, parseHidden } from '@/lib/account/refresh/owner'
 import { loadOwnerHome } from '@/lib/account/refresh/ownerData'
 import { pickPageId } from '@/lib/account/shellNav'
 import { getShellData } from '@/lib/account/shellData'
-import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
+import { ALL_INTERESTS, INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
 
 export const metadata: Metadata = { title: 'My Account' }
 
@@ -311,7 +311,7 @@ export default async function AccountOverviewPage() {
   const memberHome = accountHomeOn && isMember
   // Round 2 (385–389): the For You page, members only, on top of accountHome.
   const forYou = memberHome && isFeatureEnabled('accountForYou')
-  const interests = readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], 10).map((i) => i.slug)
+  const interests = readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], ALL_INTERESTS.length).map((i) => i.slug)
   // On staging/shop the Pick Up card also shows a stale Saved List and a
   // draft product (363), and My Stores (214) shows with the Shop.
   const resumeOptions = {

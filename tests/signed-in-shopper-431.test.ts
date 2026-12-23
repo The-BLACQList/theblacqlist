@@ -13,7 +13,6 @@ vi.mock('next/navigation', () => ({
 }))
 
 import { SavedLists } from '@/components/account/lists/SavedLists'
-import { LookNewProvider } from '@/components/signed-in/LookNew'
 import { MyOrdersView, SavedItemsView } from '@/components/signed-in/member/ShopperViews'
 import {
   buyerOrderState,
@@ -56,9 +55,9 @@ describe('the pages', () => {
     ['app/account/orders/page.tsx', /return <MyOrdersView/],
     ['app/account/saved-items/page.tsx', /return <SavedItemsView/],
     ['app/account/lists/page.tsx', /<PageHeader/],
-  ])('%s branches on signedInRefresh', (file, view) => {
+  ])('%s shows its view, with no switch', (file, view) => {
     const src = read(file)
-    expect(src).toContain("if (isFeatureEnabled('signedInRefresh'))")
+    expect(src).not.toContain('signedInRefresh')
     expect(src).toMatch(view)
   })
   it.each([
@@ -145,22 +144,18 @@ describe('Saved Lists', () => {
     remind: false,
     newSinceSeen: null,
   }
-  const today = (el: ReactElement) => renderToStaticMarkup(el)
-  const newLook = (el: ReactElement) =>
-    renderToStaticMarkup(createElement(LookNewProvider, { on: true, children: el }))
+  const render = (el: ReactElement) => renderToStaticMarkup(el)
   const lists = (initial: SavedListSummary[] | null) =>
     createElement(SavedLists, { initial, cueReady: true, cartReady: true })
 
-  it('gives each repeated action its list, in the new look only', () => {
-    expect(newLook(lists([list]))).toContain('<span class="sr-only">, Sunday Dinner</span>')
-    expect(today(lists([list]))).not.toContain('<span class="sr-only">, Sunday Dinner</span>')
+  it('gives each repeated action its list', () => {
+    expect(render(lists([list]))).toContain('<span class="sr-only">, Sunday Dinner</span>')
   })
-  it('keeps today’s empty card off the flag and avoids "tap" on it', () => {
-    expect(newLook(lists([]))).toContain('then choose Save This List')
-    expect(newLook(lists([]))).toContain('/marketplace#shop-list')
-    expect(today(lists([]))).not.toContain('then choose Save This List')
+  it('says how to start a list, without "tap"', () => {
+    expect(render(lists([]))).toContain('then choose Save This List')
+    expect(render(lists([]))).toContain('/marketplace#shop-list')
   })
   it('alerts when the lists did not load', () => {
-    expect(newLook(lists(null))).toContain('role="alert"')
+    expect(render(lists(null))).toContain('role="alert"')
   })
 })

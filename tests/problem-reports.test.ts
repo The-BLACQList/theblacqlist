@@ -211,10 +211,10 @@ describe('admin navigation and counts', () => {
     expect(src).toContain("'/admin/feedback': counts.feedback")
   })
 
-  it('has badge colours for every problem_reports status', () => {
+  it('has a word for every problem_reports status', () => {
     const src = read(BADGE)
     for (const s of ['new', 'triaged', 'fixed', 'dismissed']) {
-      expect(src).toMatch(new RegExp(`^\\s*${s}: \\{`, 'm'))
+      expect(src).toMatch(new RegExp(`^\\s*${s}: '`, 'm'))
     }
   })
 })

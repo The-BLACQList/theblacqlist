@@ -49,7 +49,7 @@ export interface NavRailProps {
   /** Pinned to the bottom of the panel. */
   footer?: ReactNode
   /**
-   * The new look's one phone bar (ticket 418, S12). Below lg it replaces the
+   * The one phone bar (ticket 418, S12). Below lg it replaces the
    * site header and the second black bar with one 56px bar: the mark, the
    * page name, Search and Menu. `siteGroup` adds the site's links, closed, to
    * the end of the drawer, since the site header is hidden here.
@@ -169,7 +169,7 @@ export function RailTitle({ children, mark = true }: { children: ReactNode; mark
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       {mark && <GoldBrandMark className="h-6 w-6 shrink-0" />}
-      <span className="truncate font-headline text-[15px] font-medium uppercase tracking-[0.16em] text-white look-new:text-base">
+      <span className="truncate font-headline font-medium uppercase tracking-[0.16em] text-white text-base">
         {children}
       </span>
     </span>

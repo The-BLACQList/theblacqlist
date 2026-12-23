@@ -1,6 +1,6 @@
 # Ticket 432: Signed-In Refresh, Admin Marketplace Pages
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built 2026-12-22, waits for the combined Preview walk with 426–431
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #690 `5e26ef46` 2026-12-22 to staging/shop
 **Depends on:** the main → staging/shop sync PR, 428.
 **Branch:** staging/shop.
 **Gates:** none. No migration.

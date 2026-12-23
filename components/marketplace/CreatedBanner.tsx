@@ -23,10 +23,10 @@ export function CreatedBanner({ status, kind }: CreatedBannerProps) {
     return (
       <div
         role="status"
-        className="flex items-start gap-2.5 rounded-lg border border-green-200 bg-green-50 px-4 py-3 look-new:gap-3 look-new:rounded-xl look-new:border-[#E7E6EB] look-new:bg-[#ECEBEF] look-new:p-4"
+        className="flex items-start border gap-3 rounded-xl border-[#E7E6EB] bg-[#ECEBEF] p-4"
       >
-        <CheckCircle2 className="size-4 mt-0.5 shrink-0 text-green-700 look-new:size-5 look-new:text-ink" aria-hidden="true" />
-        <p className="font-body text-sm text-green-800 look-new:text-base look-new:text-ink">
+        <CheckCircle2 className="mt-0.5 shrink-0 size-5 text-ink" aria-hidden="true" />
+        <p className="font-body text-base text-ink">
           <span className="font-semibold">{noun} published.</span> It is live on your storefront and
           in the marketplace now.
         </p>
@@ -37,10 +37,10 @@ export function CreatedBanner({ status, kind }: CreatedBannerProps) {
   return (
     <div
       role="status"
-      className="flex items-start gap-2.5 rounded-lg border border-charcoal/15 bg-off-white px-4 py-3 look-new:gap-3 look-new:rounded-xl look-new:border-[#E7E6EB] look-new:bg-[#ECEBEF] look-new:p-4"
+      className="flex items-start border gap-3 rounded-xl border-[#E7E6EB] bg-[#ECEBEF] p-4"
     >
-      <EyeOff className="size-4 mt-0.5 shrink-0 text-charcoal-soft look-new:size-5 look-new:text-ink" aria-hidden="true" />
-      <p className="font-body text-sm text-charcoal look-new:text-base look-new:text-ink">
+      <EyeOff className="mt-0.5 shrink-0 size-5 text-ink" aria-hidden="true" />
+      <p className="font-body text-base text-ink">
         <span className="font-semibold">{noun} saved as a draft.</span> It is not publicly visible
         yet. Open it below and set Status to Active to publish it.
       </p>

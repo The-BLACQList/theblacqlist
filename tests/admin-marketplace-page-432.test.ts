@@ -108,11 +108,11 @@ describe('admin Marketplace page (founder walk, 2026-12-22)', () => {
     expect(got.brandClaims).toBe(0)
   })
 
-  it('folds the recent rows after five and drops the old links in the new look', () => {
+  it('folds the recent rows after five', () => {
     const page = readFileSync('app/admin/marketplace/page.tsx', 'utf8')
     expect(page).toContain('const FIRST = 5')
     expect(page).toContain('rows.slice(FIRST)')
-    expect(page).toMatch(/\{!on && \(\s*<nav aria-label="Marketplace Pages">/)
-    expect(page).toMatch(/\{on \? \(\s*<MarketplaceRows/)
+    expect(page).toContain('<MarketplaceRows overview={overview} review={reviewCounts} />')
+    expect(page).not.toContain('aria-label="Marketplace Pages"')
   })
 })

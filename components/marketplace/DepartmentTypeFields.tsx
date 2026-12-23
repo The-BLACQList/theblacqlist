@@ -5,7 +5,6 @@
 
 import { useState } from 'react'
 
-import { RequiredTag } from '@/components/forms/Field'
 import { FieldErrorText } from '@/components/signed-in/shop/FieldErrorText'
 import { N_HINT, N_INPUT, N_LABEL } from '@/components/signed-in/shop/look'
 import { cn } from '@/lib/utils'
@@ -19,11 +18,11 @@ import {
 } from '@/lib/marketplace/departments'
 
 const selectCls = cn(
-  'w-full h-10 rounded-lg border border-charcoal/20 bg-white px-3 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold disabled:bg-[#f5f5f7]',
+  'w-full h-10 border font-body focus:outline-none focus:ring-2 focus:ring-amber-gold',
   N_INPUT,
-  'look-new:disabled:bg-[#ECEBEF] look-new:aria-[invalid=true]:border-2 look-new:aria-[invalid=true]:border-[#9E2A2A]'
+  'disabled:bg-[#ECEBEF] aria-[invalid=true]:border-2 aria-[invalid=true]:border-[#9E2A2A]'
 )
-const labelCls = cn('block font-subhead text-sm font-semibold text-brand-black', N_LABEL)
+const labelCls = cn('block font-subhead', N_LABEL)
 
 export function DepartmentTypeFields({
   defaultDepartment,
@@ -53,12 +52,11 @@ export function DepartmentTypeFields({
   const types = isProductDepartment(department) ? DEPARTMENT_TYPES[department] : []
 
   return (
-    <div className="look-new:@container">
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 look-new:@max-md:grid-cols-1">
+    <div className="@container">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 @max-md:grid-cols-1">
         <div className="space-y-1">
           <label htmlFor="department" className={labelCls}>
             Department
-            <RequiredTag />
           </label>
           <select
             id="department"
@@ -82,7 +80,7 @@ export function DepartmentTypeFields({
             ))}
           </select>
           {note && (
-            <p className={cn('font-body text-xs text-charcoal-faint', N_HINT)} data-department-note>
+            <p className={N_HINT} data-department-note>
               {note}
             </p>
           )}
@@ -91,7 +89,6 @@ export function DepartmentTypeFields({
         <div className="space-y-1">
           <label htmlFor="product_type" className={labelCls}>
             Type
-            <RequiredTag />
           </label>
           <select
             id="product_type"

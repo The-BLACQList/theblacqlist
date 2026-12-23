@@ -1,11 +1,7 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
-import { ArrowUpRight, TrendingUp, Building2, MapPin, Tag } from 'lucide-react'
 
 import { CollectiveView } from '@/components/signed-in/member/CollectiveView'
-import { isFeatureEnabled } from '@/lib/env'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { EmptyState } from '@/components/ui/empty-state'
 import { readInBatches } from '@/lib/supabase/read-all'
 import { readCountedSpend } from '@/lib/spend/counted-spend'
 import { AGGREGATE_MIN_TRANSACTIONS, communityTotals } from '@/lib/spend/aggregate-privacy'
@@ -20,14 +16,6 @@ interface SpendNode {
   name: string
   total_amount_cents: number
   transaction_count: number
-}
-
-function formatDollars(cents: number) {
-  return (cents / 100).toLocaleString('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    maximumFractionDigits: 0,
-  })
 }
 
 export default async function CommunitySpendPage() {
@@ -161,195 +149,14 @@ export default async function CommunitySpendPage() {
     }
   }
 
-  // A receipt only feeds the breakdowns when it was matched to a listing at
-  // submission: approveReceipt creates flow nodes `if (spendEvent &&
-  // receipt.listing_id)`, and the category rollup above needs the same id.
-  // Money can therefore be counted in the total while every panel is empty —
-  // which reads as a broken page unless we say so. The aggregate threshold is a
-  // second, independent reason for the same outcome: a matched business under
-  // AGGREGATE_MIN_TRANSACTIONS is withheld, not missing. The empty-state body
-  // names both causes.
-  const hasBreakdowns = topBusinesses.length > 0 || topCities.length > 0 || topCategories.length > 0
-
-  // Ticket 421: the Data template, only while the refresh flag is on. Same
-  // reads and thresholds as below; the view only lays them out.
-  if (isFeatureEnabled('signedInRefresh')) {
-    return (
-      <CollectiveView
-        totals={totals}
-        topBusinesses={topBusinesses}
-        topCities={topCities}
-        topCategories={topCategories}
-      />
-    )
-  }
-
+  // Ticket 421: the Data template. The
+  // view only lays the numbers out.
   return (
-    <main>
-      <div className="max-w-[720px] mx-auto space-y-8">
-        {/* Header */}
-        <div>
-          <h1 className="font-headline text-3xl text-brand-black">The Collective</h1>
-          <p className="font-subhead text-sm text-charcoal-soft mt-1 max-w-[480px]">
-            Anonymized community data showing how people on The BLACQList are supporting the
-            businesses on the list. No personal data is attached to these totals.
-          </p>
-        </div>
-
-        {/* Hero stat */}
-        <div className="rounded-2xl bg-brand-black text-white p-8">
-          {totals ? (
-            <>
-              <p className="font-subhead text-sm text-white/50 font-semibold uppercase tracking-wide">
-                Total spent by The Collective
-              </p>
-              <p className="font-headline text-5xl mt-2">{formatDollars(totals.amountCents)}</p>
-              <p className="font-body text-sm text-white/50 mt-2">
-                Across {totals.receipts} {totals.receipts === 1 ? 'receipt' : 'receipts'} submitted
-                by our community
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="font-subhead text-sm text-white/70 font-semibold uppercase tracking-wide">
-                The Collective
-              </p>
-              <p className="font-headline text-3xl mt-2">
-                Totals Show at {AGGREGATE_MIN_TRANSACTIONS} Receipts
-              </p>
-              <p className="font-body text-sm text-white/70 mt-2">
-                That means {AGGREGATE_MIN_TRANSACTIONS} counted receipts from everyone together. Add
-                one from a business on the list to help build The Collective.
-              </p>
-            </>
-          )}
-          <div className="mt-6">
-            <Link
-              href="/account/receipts/new"
-              className="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors"
-            >
-              Add a Receipt
-              <ArrowUpRight className="size-4" aria-hidden="true" />
-            </Link>
-          </div>
-        </div>
-
-        {totals && !hasBreakdowns && (
-          <div className="rounded-xl bg-white border border-charcoal/10">
-            <EmptyState
-              icon={Building2}
-              iconClassName="text-charcoal-faint"
-              heading="No Breakdowns Yet"
-              body={`Spend breaks down by business, city, and category once an approved receipt is matched to a business on The BLACQList, and once ${AGGREGATE_MIN_TRANSACTIONS} or more transactions are behind that business or city. A receipt that wasn't matched, or that sits below the threshold, still counts toward the total above.`}
-              action={{ label: 'View Your Receipts', href: '/account/receipts' }}
-              className="py-10"
-            />
-          </div>
-        )}
-
-        {totals && hasBreakdowns && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* Top businesses */}
-            {topBusinesses.length > 0 && (
-              <div className="rounded-xl bg-white border border-charcoal/10 p-5">
-                <div className="flex items-center gap-2 mb-4">
-                  <Building2 className="size-4 text-amber" aria-hidden="true" />
-                  <h2 className="font-headline text-base text-brand-black">Top Businesses</h2>
-                </div>
-                <div className="space-y-3">
-                  {topBusinesses.map((b, i) => (
-                    <div key={b.entity_id} className="flex items-center gap-3">
-                      <span className="font-subhead text-xs text-charcoal-faint w-5 text-right shrink-0">
-                        {i + 1}
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-subhead text-sm font-semibold text-brand-black truncate">
-                          {b.name}
-                        </p>
-                        <p className="font-body text-xs text-charcoal-soft">
-                          {b.transaction_count} {b.transaction_count === 1 ? 'receipt' : 'receipts'}
-                        </p>
-                      </div>
-                      <span className="font-subhead text-sm font-semibold text-brand-black tabular-nums shrink-0">
-                        {formatDollars(b.total_amount_cents)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Top cities */}
-            {topCities.length > 0 && (
-              <div className="rounded-xl bg-white border border-charcoal/10 p-5">
-                <div className="flex items-center gap-2 mb-4">
-                  <MapPin className="size-4 text-amber" aria-hidden="true" />
-                  <h2 className="font-headline text-base text-brand-black">Top Cities</h2>
-                </div>
-                <div className="space-y-3">
-                  {topCities.map((c, i) => (
-                    <div key={c.entity_id} className="flex items-center gap-3">
-                      <span className="font-subhead text-xs text-charcoal-faint w-5 text-right shrink-0">
-                        {i + 1}
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-subhead text-sm font-semibold text-brand-black truncate">
-                          {c.name}
-                        </p>
-                        <p className="font-body text-xs text-charcoal-soft">
-                          {c.transaction_count} {c.transaction_count === 1 ? 'receipt' : 'receipts'}
-                        </p>
-                      </div>
-                      <span className="font-subhead text-sm font-semibold text-brand-black tabular-nums shrink-0">
-                        {formatDollars(c.total_amount_cents)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Top categories */}
-            {topCategories.length > 0 && (
-              <div className="rounded-xl bg-white border border-charcoal/10 p-5">
-                <div className="flex items-center gap-2 mb-4">
-                  <Tag className="size-4 text-amber" aria-hidden="true" />
-                  <h2 className="font-headline text-base text-brand-black">Top Categories</h2>
-                </div>
-                <div className="space-y-3">
-                  {topCategories.map((c, i) => (
-                    <div key={c.entity_id} className="flex items-center gap-3">
-                      <span className="font-subhead text-xs text-charcoal-faint w-5 text-right shrink-0">
-                        {i + 1}
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-subhead text-sm font-semibold text-brand-black truncate">
-                          {c.name}
-                        </p>
-                        <p className="font-body text-xs text-charcoal-soft">
-                          {c.transaction_count} {c.transaction_count === 1 ? 'receipt' : 'receipts'}
-                        </p>
-                      </div>
-                      <span className="font-subhead text-sm font-semibold text-brand-black tabular-nums shrink-0">
-                        {formatDollars(c.total_amount_cents)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Privacy note */}
-        <div className="flex items-start gap-3 px-4 py-3 rounded-xl bg-white border border-charcoal/10">
-          <TrendingUp className="size-4 text-charcoal-faint shrink-0 mt-0.5" aria-hidden="true" />
-          <p className="font-body text-xs text-charcoal-soft leading-relaxed">
-            All totals are aggregated. Individual receipts are never shown publicly. Users who opt
-            out are excluded from community totals.
-          </p>
-        </div>
-      </div>
-    </main>
+    <CollectiveView
+      totals={totals}
+      topBusinesses={topBusinesses}
+      topCities={topCities}
+      topCategories={topCategories}
+    />
   )
 }

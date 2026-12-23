@@ -4,22 +4,20 @@ import Link from 'next/link'
 import { FOCUS_RING } from '@/components/account/refresh/look'
 import { ADMIN_PRIMARY } from '@/components/admin/adminClasses'
 import { AdminEmpty, AdminTable } from '@/components/admin/AdminKit'
-import { MK_LINK, MK_LINK_SM, MK_NONE, MK_TABLE } from '@/components/admin/marketplace/look'
+import { MK_LINK, MK_LINK_SM } from '@/components/admin/marketplace/look'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { requireAdmin } from '@/lib/admin/guard'
-import { isFeatureEnabled } from '@/lib/env'
 import { createServiceClient } from '@/lib/supabase/server'
 
 import { DirectoryStatus } from './_back'
 
 export const metadata: Metadata = { title: 'Brand Directory' }
 
-const SOFT = 'font-body text-charcoal-soft look-new:font-subhead look-new:text-charcoal'
+const SOFT = 'font-subhead text-charcoal'
 
 // Ticket 211: Black-owned brands the Shop points to but doesn't sell for.
 export default async function BrandDirectoryPage() {
   await requireAdmin()
-  const on = isFeatureEnabled('signedInRefresh')
   const db = createServiceClient()
   const { data: brands } = await db
     .from('directory_brands')
@@ -33,32 +31,23 @@ export default async function BrandDirectoryPage() {
         title="Brand Directory"
         sub="Black-owned brands we point to but don’t sell for. Each needs a source before it’s Listed."
         back={{ href: '/admin/marketplace', label: 'Marketplace' }}
-        plain={{ back: 'arrow', wrap: 'flex flex-wrap items-end justify-between gap-3' }}
         actions={
-          <div className="flex items-center gap-4 look-new:flex-wrap look-new:gap-x-6 look-new:gap-y-2">
+          <div className="flex items-center flex-wrap gap-x-6 gap-y-2">
             <Link
               href="/admin/marketplace/directory/claims"
-              className={`font-subhead text-sm font-semibold text-amber hover:text-light-gold ${MK_LINK}`}
+              className={MK_LINK}
             >
               Brand Claims
-              <span aria-hidden="true" className="look-new:hidden">
-                {' '}
-                →
-              </span>
             </Link>
             <Link
               href="/admin/marketplace/stockists"
-              className={`font-subhead text-sm font-semibold text-amber hover:text-light-gold ${MK_LINK}`}
+              className={MK_LINK}
             >
               Stockists
-              <span aria-hidden="true" className="look-new:hidden">
-                {' '}
-                →
-              </span>
             </Link>
             <Link
               href="/admin/marketplace/directory/new"
-              className={`inline-flex h-10 items-center rounded-lg bg-brand-black px-4 font-subhead text-sm font-semibold text-white hover:bg-charcoal ${ADMIN_PRIMARY} ${FOCUS_RING}`}
+              className={`inline-flex items-center ${ADMIN_PRIMARY} ${FOCUS_RING}`}
             >
               Add Brand
             </Link>
@@ -70,15 +59,12 @@ export default async function BrandDirectoryPage() {
         <AdminEmpty
           title="No Brands Yet"
           body="Add a brand to point shoppers to it."
-          plain="No brands yet."
-          {...MK_NONE}
         />
       ) : (
         <AdminTable
           caption="All Brands"
           rows={rows}
           rowKey={(b) => b.id}
-          plain={{ ...MK_TABLE, row: 'hover:bg-[#f5f5f7]/60' }}
           columns={[
             {
               key: 'brand',
@@ -87,7 +73,7 @@ export default async function BrandDirectoryPage() {
               cell: (b) => (
                 <Link
                   href={`/admin/marketplace/directory/${b.id}`}
-                  className={`font-subhead text-sm font-semibold text-brand-black hover:text-amber ${MK_LINK_SM}`}
+                  className={MK_LINK_SM}
                 >
                   {b.name}
                 </Link>
@@ -98,7 +84,7 @@ export default async function BrandDirectoryPage() {
               head: 'Where',
               cell: (b) => (
                 <span className={SOFT}>
-                  {[b.city, b.state].filter(Boolean).join(', ') || (on ? 'Not Given' : '—')}
+                  {[b.city, b.state].filter(Boolean).join(', ') || 'Not Given'}
                 </span>
               ),
             },

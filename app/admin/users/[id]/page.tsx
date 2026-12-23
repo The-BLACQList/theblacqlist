@@ -18,9 +18,8 @@ import { AccountStandingActions } from '@/components/admin/AccountStandingAction
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import { StandingBadge } from '@/components/admin/StandingBadge'
 import { AdminCount, AdminRow } from '@/components/admin/AdminKit'
-import { CHIP_NOTE, DETAIL_TITLE, LINE, NOTE, PANEL, TAG_NEW } from '@/components/admin/adminClasses'
+import { DETAIL_TITLE, LINE, NOTE, PANEL, TAG_SHAPE } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
-import { isFeatureEnabled } from '@/lib/env'
 
 export const metadata: Metadata = { title: 'User' }
 
@@ -28,8 +27,6 @@ interface PageProps {
   params: Promise<{ id: string }>
   searchParams: Promise<{ queue?: string }>
 }
-
-const ROW_PLAIN = { dt: 'w-40' }
 
 function when(iso: string | null | undefined) {
   return iso ? new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York' }) : null
@@ -93,7 +90,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Page
             <StandingBadge status={status} />
             {isAdmin && (
               <span
-                className={`inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-semibold font-subhead bg-amber-gold/10 text-amber-800 border-amber-200 ${TAG_NEW}`}
+                className={`py-0.5 rounded-full border text-xs font-subhead ${TAG_SHAPE}`}
               >
                 Admin
               </span>
@@ -105,7 +102,7 @@ export default async function AdminUserDetailPage({ params, searchParams }: Page
             )}
           </>
         }
-        plain={{ back: 'row', wrap: 'block', meta: 'flex flex-wrap items-center gap-2 mt-1.5' }}
+        backRow
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -113,22 +110,19 @@ export default async function AdminUserDetailPage({ params, searchParams }: Page
           <div className={`${PANEL} p-5`}>
             <h2 className={`${DETAIL_TITLE} mb-3`}>Account</h2>
             <dl>
-              <AdminRow empty="None" plain={ROW_PLAIN} label="Email" value={user.email ?? null} />
+              <AdminRow empty="None" label="Email" value={user.email ?? null} />
               <AdminRow
                 empty="None"
-                plain={ROW_PLAIN}
                 label="User ID"
-                value={<span className="font-mono text-xs break-all look-new:text-sm">{id}</span>}
+                value={<span className="font-mono break-all text-sm">{id}</span>}
               />
               <AdminRow
                 empty="None"
-                plain={ROW_PLAIN}
                 label="Joined"
                 value={when(user.created_at)}
               />
               <AdminRow
                 empty="None"
-                plain={ROW_PLAIN}
                 label="Last Sign In"
                 value={when(user.last_sign_in_at) ?? 'Never'}
               />
@@ -141,52 +135,43 @@ export default async function AdminUserDetailPage({ params, searchParams }: Page
               <dl>
                 <AdminRow
                   empty="None"
-                  plain={ROW_PLAIN}
                   label="Status"
                   value={
                     status
                       ? status === 'banned'
                         ? 'Banned'
                         : 'Restricted'
-                      : isFeatureEnabled('signedInRefresh')
-                        ? `Lifted · Was ${standing.status === 'banned' ? 'Banned' : 'Restricted'}`
-                        : `Lifted (was ${standing.status})`
+                      : `Lifted · Was ${standing.status === 'banned' ? 'Banned' : 'Restricted'}`
                   }
                 />
                 <AdminRow
                   empty="None"
-                  plain={ROW_PLAIN}
                   label="Reason"
                   value={reasonLabel ?? standing.reason_code}
                 />
                 <AdminRow
                   empty="None"
-                  plain={ROW_PLAIN}
                   label="Note"
                   value={<p className="whitespace-pre-wrap">{standing.note}</p>}
                 />
                 <AdminRow
                   empty="None"
-                  plain={ROW_PLAIN}
                   label="Set"
                   value={when(standing.set_at)}
                 />
                 <AdminRow
                   empty="None"
-                  plain={ROW_PLAIN}
                   label="Appeal By"
                   value={formatAppealDate(standing.appeal_until)}
                 />
                 <AdminRow
                   empty="None"
-                  plain={ROW_PLAIN}
                   label="Appeal Received"
                   value={when(standing.appeal_received_at)}
                 />
                 {standing.lifted_at && (
                   <AdminRow
                     empty="None"
-                    plain={ROW_PLAIN}
                     label="Lifted"
                     value={when(standing.lifted_at)}
                   />
@@ -205,21 +190,21 @@ export default async function AdminUserDetailPage({ params, searchParams }: Page
             {listings.length === 0 ? (
               <p className={LINE}>None.</p>
             ) : (
-              <ul className="divide-y divide-charcoal/8 look-new:divide-[#E7E6EB]">
+              <ul className="divide-y divide-[#E7E6EB]">
                 {listings.map((l) => (
                   <li
                     key={l.id}
-                    className="flex items-center justify-between gap-3 py-2 look-new:flex-wrap"
+                    className="flex items-center justify-between gap-3 py-2 flex-wrap"
                   >
                     <Link
                       href={`/admin/entities/${l.id}`}
-                      className="font-subhead text-sm font-semibold text-brand-black hover:text-amber look-new:inline-flex look-new:min-h-11 look-new:items-center"
+                      className="font-subhead text-sm font-semibold text-brand-black hover:text-amber inline-flex min-h-11 items-center"
                     >
                       {l.name}
                     </Link>
-                    <span className="flex items-center gap-2 look-new:flex-wrap">
+                    <span className="flex items-center gap-2 flex-wrap">
                       {l.discover_hold && (
-                        <span className={`${CHIP_NOTE} ${TAG_NEW}`}>Out of Discover</span>
+                        <span className={`rounded-full py-0.5 font-subhead ${TAG_SHAPE}`}>Out of Discover</span>
                       )}
                       <AdminStatusBadge status={l.status} />
                     </span>

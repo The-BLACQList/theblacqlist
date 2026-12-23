@@ -61,13 +61,15 @@ describe('our landmark list', () => {
     }
   })
 
-  it('builds a point FeatureCollection with the label in properties', () => {
+  it('builds a point FeatureCollection with the id and label in properties', () => {
     const fc = toLandmarkGeoJSON()
     expect(fc.type).toBe('FeatureCollection')
     expect(fc.features).toHaveLength(LANDMARKS.length)
     for (const f of fc.features) {
       expect(f.geometry.type).toBe('Point')
       expect(typeof f.properties.name).toBe('string')
+      // A click reads the id from here to open the story (ticket 461).
+      expect(f.properties.id).toBe(f.id)
     }
   })
 })

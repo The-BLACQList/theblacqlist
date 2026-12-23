@@ -120,7 +120,6 @@ export default async function AdminVerificationPage({ searchParams }: PageProps)
         {!items || items.length === 0 ? (
           <AdminEmpty
             title={`No ${statusLabel} Requests`}
-            plain={`No ${status} verification requests.`}
           />
         ) : (
           <AdminTable
@@ -142,7 +141,6 @@ export default async function AdminVerificationPage({ searchParams }: PageProps)
               {
                 key: 'trust',
                 head: 'Trust Tier',
-                hideBelow: 'md',
                 cell: ({ listing }) => (
                   <>
                     {listing ? (
@@ -156,7 +154,6 @@ export default async function AdminVerificationPage({ searchParams }: PageProps)
               {
                 key: 'verification',
                 head: 'Verification',
-                hideBelow: 'lg',
                 cell: ({ listing }) => (
                   <>
                     {listing?.verification_status ? (
@@ -170,7 +167,6 @@ export default async function AdminVerificationPage({ searchParams }: PageProps)
               {
                 key: 'requested',
                 head: 'Requested',
-                hideBelow: 'md',
                 cell: ({ item }) => (
                   <span className={CELL.text}>{formatDate(item.created_at)}</span>
                 ),

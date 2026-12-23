@@ -1,7 +1,5 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
 
 import { createClient } from '@/lib/supabase/server'
 import { requireOwner } from '@/lib/dashboard/guard'
@@ -59,35 +57,15 @@ export default async function NewPageEventPage({ params }: Props) {
   const form = (
     <SubmitEventForm categories={categories ?? []} host={{ id: listing.id, name: listing.name }} />
   )
-  if (isFeatureEnabled('signedInRefresh')) {
-    return (
-      <ToolPage
-        page={listing}
-        tool="events-new"
-        title="New Event"
-        sub={`Hosted by ${listing.name}. It goes to review before it shows.`}
-        back={{ href: eventsTab, label: 'Events' }}
-      >
-        {form}
-      </ToolPage>
-    )
-  }
-
   return (
-    <div className="max-w-2xl space-y-6">
-      <div>
-        <Link
-          href={eventsTab}
-          className="inline-flex items-center gap-1.5 font-subhead text-xs text-charcoal-faint hover:text-charcoal mb-3"
-        >
-          <ArrowLeft className="size-3" aria-hidden="true" />
-          Back to Events
-        </Link>
-        <h1 className="font-headline text-2xl text-brand-black">New Event</h1>
-        <p className="font-body text-sm text-charcoal-soft mt-0.5">{listing.name}</p>
-      </div>
-
+    <ToolPage
+      page={listing}
+      tool="events-new"
+      title="New Event"
+      sub={`Hosted by ${listing.name}. It goes to review before it shows.`}
+      back={{ href: eventsTab, label: 'Events' }}
+    >
       {form}
-    </div>
+    </ToolPage>
   )
 }

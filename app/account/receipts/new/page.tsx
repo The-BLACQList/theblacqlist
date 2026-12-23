@@ -1,7 +1,5 @@
-import Link from 'next/link'
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
 
 import { aiKillSwitchOn } from '@/lib/ai/provider'
 import { isFeatureEnabled } from '@/lib/env'
@@ -58,47 +56,17 @@ export default async function NewReceiptPage({
 
   const prefillListing = await loadPrefill(supabase, listingId)
 
-  // Ticket 419: the light subpage look, only while the refresh flag is on.
-  if (isFeatureEnabled('signedInRefresh')) {
-    return (
-      <ReceiptFormView
-        title="Add a Receipt"
-        sub="Record a purchase at a business on the list to add your spend to The Collective."
-      >
-        <ReceiptSubmissionForm
-          prefillListing={prefillListing}
-          canReadReceipt={isFeatureEnabled('receiptRead') && !aiKillSwitchOn()}
-          ownerReview={isFeatureEnabled('ownerReceiptReview')}
-        />
-      </ReceiptFormView>
-    )
-  }
-
+  // Ticket 419: the light subpage look.
   return (
-    <main className="min-h-screen bg-pale-lavender pt-16 pb-12 px-4">
-      <div className="max-w-[560px] mx-auto space-y-6">
-        <div>
-          <Link
-            href="/account/receipts"
-            className="inline-flex items-center gap-1.5 font-subhead text-xs font-semibold text-charcoal-soft hover:text-amber mb-4 transition-colors"
-          >
-            <ArrowLeft className="size-3.5" aria-hidden="true" />
-            My Receipts
-          </Link>
-          <h1 className="font-headline text-2xl text-brand-black">Add a Receipt</h1>
-          <p className="font-subhead text-sm text-charcoal-soft mt-0.5">
-            Record a purchase at a business on the list to add your spend to The Collective.
-          </p>
-        </div>
-
-        <div className="rounded-xl bg-white border border-charcoal/10 p-6">
-          <ReceiptSubmissionForm
-            prefillListing={prefillListing}
-            canReadReceipt={isFeatureEnabled('receiptRead') && !aiKillSwitchOn()}
-            ownerReview={isFeatureEnabled('ownerReceiptReview')}
-          />
-        </div>
-      </div>
-    </main>
+    <ReceiptFormView
+      title="Add a Receipt"
+      sub="Record a purchase at a business on the list to add your spend to The Collective."
+    >
+      <ReceiptSubmissionForm
+        prefillListing={prefillListing}
+        canReadReceipt={isFeatureEnabled('receiptRead') && !aiKillSwitchOn()}
+        ownerReview={isFeatureEnabled('ownerReceiptReview')}
+      />
+    </ReceiptFormView>
   )
 }

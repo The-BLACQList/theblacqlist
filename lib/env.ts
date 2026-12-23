@@ -95,8 +95,8 @@ export type FeatureFlag =
   | 'planAi'
   | 'semanticSearch'
   | 'sellerSetup'
-  | 'signedInRefresh'
   | 'discoverRefresh'
+  | 'discoverForYou'
   | 'siteImport'
   | 'siteTour'
   | 'testerTour'
@@ -171,13 +171,6 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // model: the default (on in Preview, off in Production until the founder
   // says yes).
   accountRefresh: 'FEATURE_ACCOUNT_REFRESH',
-  // Signed-In Refresh (tickets 417 on, signed-in-refresh plan 2026-12-20): M1
-  // Quiet Header for members and owners, C Ops Calm for admin, the cool ground
-  // everywhere. SignedInFrame and the admin layout set data-look="new" from
-  // it, and the kit's look-new: classes carry the new look. Off, every
-  // signed-in and admin page keeps today's look. No email, no model: the
-  // default (on in Preview, off in Production until the founder says yes).
-  signedInRefresh: 'FEATURE_SIGNED_IN_REFRESH',
   // Discover and Map Refresh (tickets 434–440, discover-map-refresh plan
   // 2026-12-22): the compact Discover row, the Blend 1 cards and the quieter
   // map. Server pages read it and pass `refresh` down; the map root carries
@@ -185,6 +178,14 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // today's HTML. No email, no model: the default (on in Preview, off in
   // Production until the founder says yes).
   discoverRefresh: 'FEATURE_DISCOVER_REFRESH',
+  // Personalized Discover (tickets 441 on, discover-personalized plan
+  // 2026-12-22): the place line, the city sheet and the rows above All
+  // Businesses. Read it through discoverForYouOn() (lib/discover/flag.ts): it
+  // does nothing unless discoverRefresh is on too. It also shows the Privacy
+  // and Cookie Policy lines about the city cookie, so the cookie and its
+  // wording go live together (GATE-PUBLISH). The default (on in Preview, off
+  // in Production until the founder says yes).
+  discoverForYou: 'FEATURE_DISCOVER_FOR_YOU',
   // The habit features (ticket 361 on, Shop launch plan 2026-12-15): the
   // Notifications page, the opt-in cards, and every habit email and alert
   // (Weekly Edit, owner weekly note, saved-list alerts, A Business Replied,

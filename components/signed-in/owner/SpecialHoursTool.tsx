@@ -228,8 +228,8 @@ export function SpecialHoursTool({ listingId, initial }: { listingId: string; in
               </div>
             </div>
             {draft.open && (
-              // U13: under 360px each time takes its own line.
-              <div className="grid gap-5 min-[360px]:grid-cols-2 md:max-w-[480px]">
+              // U13, 469: under 400px each time takes its own line, or AM and PM are cut off.
+              <div className="grid gap-5 min-[400px]:grid-cols-2 md:max-w-[480px]">
                 <Field id="sh-opens" label="Opens">
                   {(p) => (
                     <input

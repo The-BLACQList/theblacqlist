@@ -6,7 +6,6 @@ import {
   MK_CARD,
   MK_LINK,
   MK_META,
-  MK_NONE,
   MK_SECTION,
 } from '@/components/admin/marketplace/look'
 import { ADMIN_SECONDARY, PANEL } from '@/components/admin/adminClasses'
@@ -43,11 +42,10 @@ export default async function EditBrandPage({ params }: { params: Promise<{ id: 
       <PageHeader
         title={brand.name}
         back={{ href: '/admin/marketplace/directory', label: 'Brand Directory' }}
-        plain={{ back: 'arrow' }}
       />
 
       <div
-        className={`rounded-xl border border-charcoal/10 bg-white p-6 look-new:max-md:p-5 ${MK_CARD}`}
+        className={`border bg-white p-6 max-md:p-5 ${MK_CARD}`}
       >
         <BrandForm
           brandId={brand.id}
@@ -66,16 +64,16 @@ export default async function EditBrandPage({ params }: { params: Promise<{ id: 
       </div>
 
       <section aria-labelledby="brand-products" className="space-y-3">
-        <div className="flex items-center justify-between look-new:flex-wrap look-new:gap-3">
+        <div className="flex items-center justify-between flex-wrap gap-3">
           <h2
             id="brand-products"
-            className={`font-subhead text-base font-semibold text-brand-black ${MK_SECTION}`}
+            className={MK_SECTION}
           >
             Products
           </h2>
           <Link
             href={`/admin/marketplace/directory/${brand.id}/products/new`}
-            className={`font-subhead text-sm font-semibold text-amber hover:text-light-gold look-new:inline-flex look-new:items-center look-new:border look-new:hover:text-ink ${ADMIN_SECONDARY} ${FOCUS_RING}`}
+            className={`font-subhead font-semibold inline-flex items-center border hover:text-ink ${ADMIN_SECONDARY} ${FOCUS_RING}`}
           >
             Add Product
           </Link>
@@ -86,12 +84,10 @@ export default async function EditBrandPage({ params }: { params: Promise<{ id: 
             compact
             title="No Products Yet"
             body="Add the products this brand is known for."
-            plain="No products yet."
-            {...MK_NONE}
           />
         ) : (
           <div className={`${PANEL} overflow-hidden`}>
-            <ul className="divide-y divide-charcoal/5 look-new:divide-[#E7E6EB]">
+            <ul className="divide-y divide-[#E7E6EB]">
               {(products ?? []).map((p) => (
                 <li
                   key={p.id}
@@ -100,12 +96,12 @@ export default async function EditBrandPage({ params }: { params: Promise<{ id: 
                   <div>
                     <Link
                       href={`/admin/marketplace/directory/${brand.id}/products/${p.id}`}
-                      className={`font-subhead text-sm font-semibold text-brand-black hover:text-amber ${MK_LINK}`}
+                      className={MK_LINK}
                     >
                       {p.name}
                       {p.size_text ? `, ${p.size_text}` : ''}
                     </Link>
-                    <p className={`font-body text-xs text-charcoal-soft ${MK_META}`}>
+                    <p className={MK_META}>
                       {isProductDepartment(p.department)
                         ? DEPARTMENT_LABELS[p.department]
                         : p.department}
@@ -113,7 +109,7 @@ export default async function EditBrandPage({ params }: { params: Promise<{ id: 
                       {formatRange(p.price_low_cents, p.price_high_cents)}
                     </p>
                   </div>
-                  <DirectoryStatus status={p.status} plain="text-sm" />
+                  <DirectoryStatus status={p.status} />
                 </li>
               ))}
             </ul>

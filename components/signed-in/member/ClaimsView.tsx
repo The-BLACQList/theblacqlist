@@ -47,8 +47,7 @@ function inShow(c: MemberClaim, show: ClaimsShow): boolean {
 }
 
 /**
- * Ticket 419: My Claims on the List template. Shown only while
- * FEATURE_SIGNED_IN_REFRESH is on; the page keeps today's markup otherwise.
+ * Ticket 419: My Claims on the List template.
  * Chips by status (zero chips hidden); a waiting claim keeps its Withdraw.
  */
 export function ClaimsView({ claims, show }: { claims: MemberClaim[]; show: ClaimsShow }) {
@@ -162,7 +161,7 @@ function ClaimRow({ c }: { c: MemberClaim }) {
       )}
       {canWithdraw && (
         <div className="pb-4 pl-4 md:pb-0 md:pl-0">
-          <ClaimWithdrawButton claimId={c.id} newLook itemName={name} />
+          <ClaimWithdrawButton claimId={c.id} itemName={name} />
         </div>
       )}
     </li>

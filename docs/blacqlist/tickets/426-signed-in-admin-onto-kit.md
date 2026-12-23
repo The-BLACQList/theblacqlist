@@ -1,6 +1,6 @@
 # Ticket 426: Signed-In Refresh, Admin Onto the Kit
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built 2026-12-22, waits for the combined Preview walk with 430–432
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #689 `812fa342` 2026-12-22 (flag off in prod)
 **Depends on:** 417.
 **Branch:** main.
 **Gates:** none. No migration.

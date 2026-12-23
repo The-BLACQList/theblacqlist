@@ -1,7 +1,6 @@
 // =============================================================================
-// Ticket 430 (Signed-In Refresh): the seller's Shop pages in the new look
+// Ticket 430 (Signed-In Refresh): the seller's Shop pages
 // =============================================================================
-// Every page keeps today's markup while FEATURE_SIGNED_IN_REFRESH is off.
 // vitest runs in node, so views render to static markup; the walk kit covers
 // the full pages, focus and the open forms.
 // =============================================================================
@@ -21,7 +20,6 @@ vi.mock('next/navigation', () => ({
 }))
 
 import { errorFieldId, ProductEditor } from '@/components/marketplace/editor/ProductEditor'
-import { LookNewProvider } from '@/components/signed-in/LookNew'
 import { MoneyLines } from '@/components/signed-in/shop/OrderBlocks'
 import { ProductPageHeader } from '@/components/signed-in/shop/ProductPageHeader'
 import { sellStatusWords } from '@/components/signed-in/shop/SellView'
@@ -33,11 +31,9 @@ import {
   trackingProblem,
   type MoneyPart,
 } from '@/components/signed-in/shop/orderWords'
-import { CTAButtonGroup } from '@/components/ui/cta-button-group'
 
 const read = (p: string) => readFileSync(p, 'utf8')
-const inNewLook = (el: ReactElement) =>
-  renderToStaticMarkup(createElement(LookNewProvider, { on: true, children: el }))
+const render = (el: ReactElement) => renderToStaticMarkup(el)
 
 const PAGES: [string, RegExp][] = [
   ['app/dashboard/shop/page.tsx', /<ShopHomeView/],
@@ -51,15 +47,12 @@ const PAGES: [string, RegExp][] = [
   ['app/dashboard/products/[productId]/edit/page.tsx', /<ProductPageHeader/],
 ]
 
-// FieldErrorText serves both looks, so it still carries today's size.
-const NEW_FILES = readdirSync('components/signed-in/shop')
-  .filter((f) => f !== 'FieldErrorText.tsx')
-  .map((f) => `components/signed-in/shop/${f}`)
+const NEW_FILES = readdirSync('components/signed-in/shop').map((f) => `components/signed-in/shop/${f}`)
 
-describe('every seller page gates on the refresh flag', () => {
-  it.each(PAGES)('%s branches on signedInRefresh', (file, view) => {
+describe('every seller page', () => {
+  it.each(PAGES)('%s shows its view, with no switch', (file, view) => {
     const src = read(file)
-    expect(src).toContain("isFeatureEnabled('signedInRefresh')")
+    expect(src).not.toContain('signedInRefresh')
     expect(src).toMatch(view)
   })
 })
@@ -173,10 +166,8 @@ describe('the product editor', () => {
     expect(errorFieldId('variants')).toBe('variant-0-price')
     expect(errorFieldId('options')).toBe('section-price')
   })
-  it('opens every card but More Options in the new look', () => {
-    const today = renderToStaticMarkup(createElement(ProductEditor, props))
-    const now = inNewLook(createElement(ProductEditor, props))
-    expect(today).toContain('section-toggle-basics')
+  it('opens every card but More Options', () => {
+    const now = render(createElement(ProductEditor, props))
     expect(now).not.toContain('section-toggle-basics')
     expect(now).toContain('section-toggle-more')
     expect(now).toContain('Before You Send for Review')
@@ -197,28 +188,14 @@ describe('the product editor', () => {
   })
 })
 
-describe('rule 7: no gold on light', () => {
-  it('turns the shared empty-state button Near-Black in the new look only', () => {
-    const html = renderToStaticMarkup(
-      createElement(CTAButtonGroup, { primary: { label: 'Visit the Shop', href: '/marketplace' } })
-    )
-    expect(html).toContain('look-new:bg-ground')
-    expect(html).toContain('look-new:text-white')
-  })
-})
-
 describe('the Shop’s photo ground, badge and eyebrow', () => {
   const css = read('app/globals.css')
-  it('keeps today’s values unless the page has the new Shop look', () => {
+  it('are the kit’s, on every page', () => {
     expect(css).toMatch(
-      /:root \{\s*--shop-inset: #ece8e1;\s*--shop-pill: 11px;\s*--shop-eyebrow: 11px;/
+      /:root \{\s*--shop-inset: #ecebef;\s*--shop-pill: 12px;\s*--shop-eyebrow: 13px;/
     )
-    expect(css).toMatch(
-      /:root\[data-shop-look='new'\] \{\s*--shop-inset: #ecebef;\s*--shop-pill: 12px;\s*--shop-eyebrow: 13px;/
-    )
-    expect(read('app/layout.tsx')).toContain(
-      "data-shop-look={isFeatureEnabled('signedInRefresh') ? 'new' : undefined}"
-    )
+    expect(css).not.toContain('data-shop-look')
+    expect(read('app/layout.tsx')).not.toContain('data-shop-look')
   })
   it.each([
     'components/marketplace/home/FoundSideList.tsx',

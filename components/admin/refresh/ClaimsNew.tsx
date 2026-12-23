@@ -110,7 +110,6 @@ export async function ClaimsNew(props: { status: string; page: number }) {
         {rows.length === 0 ? (
           <AdminEmpty
             title={status === 'pending' ? 'No Claims Waiting' : `No ${word} Claims`}
-            plain=""
             body={
               status === 'pending'
                 ? 'New claims show here, oldest first, with the proof each person sent.'

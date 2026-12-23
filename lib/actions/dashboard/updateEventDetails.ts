@@ -9,10 +9,7 @@ import { buildEntityUrl } from '@/lib/listings/url'
 
 export type UpdateEventDetailsState = { success: true } | { error: string; field?: string } | null
 
-function isHttpsUrl(url: string): boolean {
-  return /^https?:\/\//i.test(url)
-}
-
+/** Saves when, where and what. Tickets have their own section and action (ticket 453). */
 export async function updateEventDetailsAction(
   _prev: UpdateEventDetailsState,
   formData: FormData
@@ -30,8 +27,6 @@ export async function updateEventDetailsAction(
   const venueAddress = formData.get('venue_address')?.toString().trim() || null
   const cityText = formData.get('city_text')?.toString().trim() || null
   const stateText = formData.get('state_text')?.toString().trim() || null
-  const ticketUrl = formData.get('ticket_url')?.toString().trim() || null
-  const priceText = formData.get('price_text')?.toString().trim() || null
   const description = formData.get('description')?.toString().trim() || null
   const organizerRaw = formData.get('organizer_listing_id')?.toString().trim() || ''
 
@@ -46,9 +41,6 @@ export async function updateEventDetailsAction(
   }
   if (!isOnline && !venueName) {
     return { error: 'Add a venue name, or mark the event online.', field: 'venue_name' }
-  }
-  if (ticketUrl && !isHttpsUrl(ticketUrl)) {
-    return { error: 'Ticket link must start with https://', field: 'ticket_url' }
   }
 
   const supabase = await createClient()
@@ -88,9 +80,6 @@ export async function updateEventDetailsAction(
       venue_address: venueAddress,
       city_text: cityText,
       state: stateText,
-      ticket_url: ticketUrl,
-      cta_url: ticketUrl,
-      price_text: priceText,
       description,
       organizer_listing_id: organizerId,
     })

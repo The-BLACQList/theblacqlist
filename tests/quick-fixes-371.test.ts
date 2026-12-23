@@ -50,9 +50,9 @@ describe('copy and links', () => {
   })
 
   it('names the real Save button on the Saved page', () => {
-    const page = read('app/account/saved/page.tsx')
-    expect(page).not.toContain('heart icon')
-    expect(page).toContain('Tap Save on any business page')
+    const view = read('components/signed-in/member/SavedView.tsx')
+    expect(view).not.toContain('heart icon')
+    expect(view).toContain('Tap Save on any place')
   })
 
   it("does not blame Cue's limit on this minute", () => {
@@ -66,8 +66,9 @@ describe('copy and links', () => {
   })
 
   it('shows the status chip in words on the editor', () => {
-    const page = read('app/dashboard/pages/[entityId]/edit/page.tsx')
-    expect(page).not.toMatch(/^\s+\{listing\.status\}$/m)
-    expect(page).toContain('{statusLabel(listing.status)}')
+    expect(read('app/dashboard/pages/[entityId]/edit/page.tsx')).toContain('<EditHeader')
+    const header = read('components/signed-in/owner/EditHeader.tsx')
+    expect(header).not.toMatch(/^\s+\{page\.status\}$/m)
+    expect(header).toContain('label={statusLabel(page.status)}')
   })
 })

@@ -3,6 +3,7 @@ import { TemplateHero } from '@/components/entity-page/templates/TemplateHero'
 import { EntityAnchorTabs, type AnchorTab } from '@/components/entity-page/templates/EntityAnchorTabs'
 import { EntityEventDetails } from '@/components/entity-page/EntityEventDetails'
 import { EntityMediaGallery } from '@/components/entity-page/EntityMediaGallery'
+import { EntityVideoSection, playableVideos } from '@/components/entity-page/EntityVideoSection'
 import { EntityReviewsSection } from '@/components/entity-page/EntityReviewsSection'
 import { EntityRelatedDiscovery } from '@/components/entity-page/EntityRelatedDiscovery'
 import type { EntityTemplateProps } from '@/lib/entity-page/template'
@@ -27,10 +28,12 @@ export function EventTemplate({
   hasReviewed,
 }: EntityTemplateProps) {
   const hasGallery = entity.images.length > 0
+  const hasVideo = playableVideos(entity).length > 0
 
   const tabs: AnchorTab[] = [
     { id: 'details', label: 'Details' },
     ...(hasGallery ? [{ id: 'gallery', label: 'Photos' }] : []),
+    ...(hasVideo ? [{ id: 'video', label: 'Video' }] : []),
     { id: 'reviews', label: 'Reviews' },
   ]
 
@@ -45,6 +48,10 @@ export function EventTemplate({
 
       <div id="gallery" className="scroll-mt-32">
         <EntityMediaGallery entity={entity} images={entity.images} />
+      </div>
+
+      <div id="video" className="scroll-mt-32">
+        <EntityVideoSection entity={entity} />
       </div>
 
       <Reveal>

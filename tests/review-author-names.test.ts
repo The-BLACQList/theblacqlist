@@ -70,9 +70,10 @@ describe('what people are told', () => {
   })
 
   it('the Display Name field says so too, and is described by it', () => {
-    const form = read('app/account/settings/AccountSettingsForm.tsx')
-    expect(form).toMatch(/id="display_name-hint"/)
-    expect(form).toMatch(/'display_name-hint',/)
-    expect(form).toMatch(/Your reviews show your first name and last initial/)
+    const form = read('components/signed-in/member/SettingsView.tsx')
+    // The kit's Field ties its hint to the input with aria-describedby.
+    expect(form).toMatch(
+      /id="display_name"\s+label="Display Name"\s+hint="Your reviews show your first name and last initial/
+    )
   })
 })

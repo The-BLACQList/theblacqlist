@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { ExternalLink, Share2 } from 'lucide-react'
+import { Share2 } from 'lucide-react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { IS_PRODUCTION, isFeatureEnabled } from '@/lib/env'
@@ -15,10 +15,13 @@ import {
 import { buildEntityUrl } from '@/lib/listings/url'
 import { BasicInfoSection } from '@/components/dashboard/BasicInfoSection'
 import { EventDetailsSection } from '@/components/dashboard/EventDetailsSection'
+import { EventMediaSections } from '@/components/dashboard/EventMediaSections'
+import { EventTicketsSection } from '@/components/dashboard/EventTicketsSection'
 import { JobDetailsSection } from '@/components/dashboard/JobDetailsSection'
 import { SeoSection } from '@/components/dashboard/SeoSection'
 import { PublishSection } from '@/components/dashboard/PublishSection'
 import { isEventOver } from '@/lib/events/eventOver'
+import { toLocalInput } from '@/lib/events/localInput'
 import { loadFinishData } from '@/lib/listings/finishData'
 import { PageFinishView } from '@/components/listings/PageFinishView'
 import { loadHeldFinds } from '@/lib/import/heldServer'
@@ -34,7 +37,6 @@ import { OwnerShareButton } from '@/components/dashboard/OwnerShareButton'
 import { loadOwnerWhereSold } from '@/lib/listings/whereSoldOwner'
 import { itemHelp } from '@/lib/ai/itemHelpServer'
 import { loadPageLookPanel } from '@/lib/entity-page/page-look'
-import { statusLabel } from '@/lib/dashboard/home'
 import { EditHeader } from '@/components/signed-in/owner/EditHeader'
 import { BTN_SECONDARY } from '@/components/signed-in/member/look'
 
@@ -53,7 +55,7 @@ export default async function EditPage({ params, searchParams }: Props) {
     .select(
       `
       id, name, slug, status, trust_tier, entity_type, tier, tagline, meta_title, meta_description,
-      created_at,
+      created_at, cover_image_path,
       cities(slug, name)
     `
     )
@@ -63,9 +65,8 @@ export default async function EditPage({ params, searchParams }: Props) {
     .maybeSingle()
 
   if (!listing) notFound()
-  // Ticket 423: the editor's header in the ToolPage frame while the refresh is on.
-  const fresh = isFeatureEnabled('signedInRefresh')
-  const freshAttrs = fresh ? { 'data-testid': 'tool-page', 'data-tool': 'edit' } : {}
+  // Ticket 423: the editor's header in the ToolPage frame.
+  const freshAttrs = { 'data-testid': 'tool-page', 'data-tool': 'edit' }
 
   // Events use a dedicated editor — the business-shaped sections below don't apply.
   if (listing.entity_type === 'event') {
@@ -74,7 +75,7 @@ export default async function EditPage({ params, searchParams }: Props) {
       sbEvent
         .from('listing_details_event')
         .select(
-          'starts_at, ends_at, is_online, venue_name, venue_address, city_text, state, ticket_url, price_text, description, organizer_listing_id'
+          'starts_at, ends_at, is_online, venue_name, venue_address, city_text, state, ticket_url, price_text, cta_type, tickets_sold_out, ticket_notes, description, organizer_listing_id'
         )
         .eq('listing_id', listing.id)
         .maybeSingle(),
@@ -91,43 +92,11 @@ export default async function EditPage({ params, searchParams }: Props) {
 
     return (
       <div className="max-w-2xl space-y-6" {...freshAttrs}>
-        {fresh ? (
-          <EditHeader
-            page={{ name: listing.name, status: listing.status ?? 'draft' }}
-            kind="Event"
-            viewHref={publicUrlE || null}
-          />
-        ) : (
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h1 className="font-headline text-2xl text-brand-black">{listing.name}</h1>
-              <div className="flex items-center gap-2 mt-1">
-                <span
-                  className={`px-2 py-0.5 rounded-full font-subhead text-xs font-semibold ${
-                    listing.status === 'published'
-                      ? 'bg-green-100 text-green-700'
-                      : listing.status === 'pending'
-                        ? 'bg-amber-100 text-amber-700'
-                        : 'bg-charcoal/10 text-charcoal-soft'
-                  }`}
-                >
-                  {statusLabel(listing.status)}
-                </span>
-                <span className="font-subhead text-xs text-amber">Event</span>
-              </div>
-            </div>
-            {publicUrlE && (
-              <Link
-                href={publicUrlE}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 inline-flex items-center gap-1.5 font-subhead text-xs text-charcoal-soft hover:text-brand-black transition-colors"
-              >
-                Preview <ExternalLink className="size-3" aria-hidden="true" />
-              </Link>
-            )}
-          </div>
-        )}
+        <EditHeader
+          page={{ name: listing.name, status: listing.status ?? 'draft' }}
+          kind="Event"
+          viewHref={publicUrlE || null}
+        />
 
         <PublishSection
           listingId={listing.id}
@@ -137,14 +106,36 @@ export default async function EditPage({ params, searchParams }: Props) {
           eventOver={isEventOver(eventRow?.starts_at, eventRow?.ends_at)}
         />
 
-        <BasicInfoSection listingId={listing.id} name={listing.name} tagline={listing.tagline} />
+        <BasicInfoSection
+          listingId={listing.id}
+          name={listing.name}
+          tagline={listing.tagline}
+          forEvent
+        />
 
         <EventDetailsSection
           listingId={listing.id}
           name={listing.name}
-          event={eventRow ?? null}
+          event={
+            eventRow
+              ? {
+                  ...eventRow,
+                  starts_local: toLocalInput(eventRow.starts_at),
+                  ends_local: toLocalInput(eventRow.ends_at),
+                }
+              : null
+          }
           businesses={(ownerBusinesses ?? []) as { id: string; name: string }[]}
           aiHelp={await itemHelp(listing.tier, 'event_description')}
+        />
+
+        <EventTicketsSection listingId={listing.id} tickets={eventRow ?? null} />
+
+        <EventMediaSections
+          supabase={sbEvent}
+          userId={owner.user.id}
+          listing={listing}
+          citySlug={cityE?.slug ?? null}
         />
 
         <SeoSection
@@ -226,43 +217,11 @@ export default async function EditPage({ params, searchParams }: Props) {
 
     return (
       <div className="max-w-2xl space-y-6" {...freshAttrs}>
-        {fresh ? (
-          <EditHeader
-            page={{ name: listing.name, status: listing.status ?? 'draft' }}
-            kind="Job"
-            viewHref={publicUrlJ || null}
-          />
-        ) : (
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h1 className="font-headline text-2xl text-brand-black">{listing.name}</h1>
-              <div className="flex items-center gap-2 mt-1">
-                <span
-                  className={`px-2 py-0.5 rounded-full font-subhead text-xs font-semibold ${
-                    listing.status === 'published'
-                      ? 'bg-green-100 text-green-700'
-                      : listing.status === 'pending'
-                        ? 'bg-amber-100 text-amber-700'
-                        : 'bg-charcoal/10 text-charcoal-soft'
-                  }`}
-                >
-                  {statusLabel(listing.status)}
-                </span>
-                <span className="font-subhead text-xs text-amber">Job</span>
-              </div>
-            </div>
-            {publicUrlJ && (
-              <Link
-                href={publicUrlJ}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0 inline-flex items-center gap-1.5 font-subhead text-xs text-charcoal-soft hover:text-brand-black transition-colors"
-              >
-                Preview <ExternalLink className="size-3" aria-hidden="true" />
-              </Link>
-            )}
-          </div>
-        )}
+        <EditHeader
+          page={{ name: listing.name, status: listing.status ?? 'draft' }}
+          kind="Job"
+          viewHref={publicUrlJ || null}
+        />
 
         <PublishSection
           listingId={listing.id}
@@ -379,85 +338,13 @@ export default async function EditPage({ params, searchParams }: Props) {
   const showPostJob = ownerManages && listing.status === 'published' && postJobInviteOpen()
   return (
     <div className="max-w-[1100px] space-y-6" {...freshAttrs}>
-      {fresh ? (
-        <EditHeader
-          page={{ name: listing.name, status: listing.status ?? 'draft' }}
-          kind={cityB?.name ?? null}
-          viewHref={data.publicUrl || null}
-          share={
-            listing.status === 'published' &&
-            data.publicUrl && (
-              <OwnerShareButton
-                listingId={listing.id}
-                listingName={listing.name}
-                listingSlug={listing.slug}
-                publicPath={data.publicUrl}
-                categoryName={data.categoryName}
-                cityName={cityB?.name ?? null}
-                testId="edit-share-page"
-                className={BTN_SECONDARY}
-              >
-                Share Your Page <Share2 className="size-4" aria-hidden="true" />
-              </OwnerShareButton>
-            )
-          }
-          note={
-            ownerManages && (
-              <>
-                {OWNER_MANAGES_LINE}
-                {showPostJob && (
-                  <>
-                    {' '}
-                    <Link
-                      href="/add-job"
-                      className="font-subhead font-semibold text-amber underline underline-offset-4"
-                    >
-                      Post a Job
-                    </Link>
-                  </>
-                )}
-              </>
-            )
-          }
-        />
-      ) : (
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-        <div className="min-w-0">
-          <h1 className="font-headline text-2xl text-brand-black">{listing.name}</h1>
-          <div className="flex items-center gap-2 mt-1">
-            <span
-              className={`px-2 py-0.5 rounded-full font-subhead text-xs font-semibold ${
-                listing.status === 'published'
-                  ? 'bg-green-100 text-green-700'
-                  : listing.status === 'pending'
-                    ? 'bg-amber-100 text-amber-700'
-                    : 'bg-charcoal/10 text-charcoal-soft'
-              }`}
-            >
-              {statusLabel(listing.status)}
-            </span>
-            {cityB && <p className="font-body text-xs text-charcoal-soft">{cityB.name}</p>}
-          </div>
-          {ownerManages && (
-            <p className="mt-2 font-body text-sm text-charcoal">
-              {OWNER_MANAGES_LINE}
-              {showPostJob && (
-                <>
-                  {' '}
-                  <Link
-                    href="/add-job"
-                    className="font-subhead font-semibold text-brand-black underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber"
-                  >
-                    Post a Job
-                  </Link>
-                </>
-              )}
-            </p>
-          )}
-        </div>
-        <div className="flex shrink-0 items-center gap-4">
-          {/* Ticket 359: the owner's own post, for a live page only. */}
-          {listing.status === 'published' && data.publicUrl && (
+      <EditHeader
+        page={{ name: listing.name, status: listing.status ?? 'draft' }}
+        kind={cityB?.name ?? null}
+        viewHref={data.publicUrl || null}
+        share={
+          listing.status === 'published' &&
+          data.publicUrl && (
             <OwnerShareButton
               listingId={listing.id}
               listingName={listing.name}
@@ -466,25 +353,31 @@ export default async function EditPage({ params, searchParams }: Props) {
               categoryName={data.categoryName}
               cityName={cityB?.name ?? null}
               testId="edit-share-page"
-              className="inline-flex items-center gap-1.5 font-subhead text-xs font-semibold text-amber hover:text-brand-black transition-colors"
+              className={BTN_SECONDARY}
             >
-              Share Your Page <Share2 className="size-3" aria-hidden="true" />
+              Share Your Page <Share2 className="size-4" aria-hidden="true" />
             </OwnerShareButton>
-          )}
-          {data.publicUrl && (
-            <Link
-              href={data.publicUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 font-subhead text-xs text-charcoal-soft hover:text-brand-black transition-colors"
-            >
-              {listing.status === 'published' ? 'View live page' : 'Preview'}{' '}
-              <ExternalLink className="size-3" aria-hidden="true" />
-            </Link>
-          )}
-        </div>
-      </div>
-      )}
+          )
+        }
+        note={
+          ownerManages && (
+            <>
+              {OWNER_MANAGES_LINE}
+              {showPostJob && (
+                <>
+                  {' '}
+                  <Link
+                    href="/add-job"
+                    className="font-subhead font-semibold text-amber underline underline-offset-4"
+                  >
+                    Post a Job
+                  </Link>
+                </>
+              )}
+            </>
+          )
+        }
+      />
 
       <PageFinishView
         data={data}

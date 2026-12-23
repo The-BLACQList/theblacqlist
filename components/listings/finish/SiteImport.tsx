@@ -100,9 +100,9 @@ type Phase =
     }
 
 const PRIMARY =
-  'inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-brand-black px-4 font-subhead text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50 look-new:h-11'
+  'inline-flex items-center justify-center gap-1.5 rounded-lg bg-brand-black px-4 font-subhead text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50 h-11'
 const SECONDARY =
-  'inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-charcoal/20 bg-white px-4 font-subhead text-sm font-semibold text-brand-black hover:bg-charcoal/5 disabled:opacity-50 look-new:h-11'
+  'inline-flex items-center justify-center gap-1.5 rounded-lg border border-charcoal/20 bg-white px-4 font-subhead text-sm font-semibold text-brand-black hover:bg-charcoal/5 disabled:opacity-50 h-11'
 
 const CARD_NAMES: Record<ImportCard, string> = {
   basics: 'Name',
@@ -342,7 +342,7 @@ function ImportFlow({
             </p>
           )}
           {phase.failedPhotos.length > 0 && (
-            <div className="rounded-lg bg-amber-gold/10 px-3 py-2.5 look-new:bg-[#ECEBEF]">
+            <div className="rounded-lg px-3 py-2.5 bg-[#ECEBEF]">
               <p className="font-subhead text-sm font-semibold text-brand-black">
                 {phase.failedPhotos.length === 1 ? 'One photo didn’t come in' : `${phase.failedPhotos.length} photos didn’t come in`}
               </p>
@@ -805,7 +805,7 @@ function ImportFlow({
                     <label
                       htmlFor={id}
                       className={cn(
-                        'flex min-h-10 items-center gap-2 px-2 font-subhead text-xs look-new:min-h-11',
+                        'flex items-center gap-2 px-2 font-subhead text-xs min-h-11',
                         full ? 'cursor-not-allowed text-charcoal-soft' : 'cursor-pointer text-brand-black'
                       )}
                     >
@@ -894,7 +894,7 @@ function ImportFlow({
         )}
 
         {atRisk.length > 0 && save && (
-          <div className="flex gap-2 rounded-lg border border-amber-gold/40 bg-amber-gold/10 px-3 py-2.5 look-new:bg-[#ECEBEF] look-new:border-[#85838A]">
+          <div className="flex gap-2 rounded-lg border px-3 py-2.5 bg-[#ECEBEF] border-[#85838A]">
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber" aria-hidden="true" />
             <div className="min-w-0">
               <p className="font-body text-sm text-brand-black">
@@ -1070,7 +1070,7 @@ function AboutWriter({
       <div>
         <button
           type="button"
-          className={cn(SECONDARY, 'h-9 px-3 text-xs look-new:h-11')}
+          className={cn(SECONDARY, 'px-3 text-xs h-11')}
           disabled={disabled || out || draft.kind === 'loading'}
           onClick={onWrite}
         >

@@ -15,11 +15,11 @@ import { insertReply, type ReplyOptions } from '@/lib/messaging/quickReplies'
  * Ticket 420 (Signed-In Refresh): the thread's reply box. Rule 31: the field
  * is named "Message" (a real label, visually hidden); the placeholder is only
  * an example, never the name. Send is the area's one Primary (rule 11), not
- * gold (rule 7). Same behaviour as ReplyBox: Ctrl or ⌘ + Enter sends, the box
+ * gold (rule 7). Ctrl or ⌘ + Enter sends, the box
  * clears on success, and the count shows when fewer than 200 characters are
  * left. A failed send uses the one error style (rule 27).
  *
- * Ticket 425: on the owner side it also carries ReplyBox's quick and saved
+ * Ticket 425: on the owner side it also carries the quick and saved
  * replies. A chip fills the box and never sends; each chip is a 44px target
  * (rule 29). Save as Reply keeps what is in the box for threads of the same
  * kind, and sits outside the send form so it can never submit it.
@@ -139,7 +139,7 @@ export function Composer({ conversationId, replies }: { conversationId: string; 
   )
 }
 
-/** Ticket 425: ReplyBox's Save as Reply in the new look. */
+/** Ticket 425: keeps what is in the box as a saved reply. */
 function SaveAsReply({ body, kind }: { body: string; kind: ReplyOptions['kind'] }) {
   const [open, setOpen] = useState(false)
   const [title, setTitle] = useState('')

@@ -45,9 +45,8 @@ const day = (at: string | null, now: Date) =>
   at ? shortDate(`${easternDate(new Date(at))}T12:00:00Z`, now) : ''
 
 /**
- * Ticket 430: one Shop order, board v3's 'odetail' frame. Shown only while
- * FEATURE_SIGNED_IN_REFRESH is on; app/dashboard/orders/[id]/page.tsx loads
- * the same rows for both looks and keeps today's markup otherwise.
+ * Ticket 430: one Shop order, board v3's 'odetail' frame.
+ * app/dashboard/orders/[id]/page.tsx loads the rows.
  */
 export function OrderDetailView({
   part,
@@ -98,7 +97,7 @@ export function OrderDetailView({
       />
 
       <Suspense fallback={null}>
-        <DoneNotice />
+        <DoneNotice surface="kit" />
       </Suspense>
 
       {(openCase || openDispute) && (

@@ -11,7 +11,7 @@ import { statusLabel } from '@/lib/dashboard/home'
  * Ticket 423: the page editor's header in the ToolPage frame. Back goes to My
  * Pages; the title is the page's name; under it, the status as a pill and the
  * kind or city. Share and View are secondary: the editor's sections carry
- * their own saves (rule 11). Flag off, the editor keeps today's header.
+ * their own saves (rule 11).
  */
 export function EditHeader({
   page,

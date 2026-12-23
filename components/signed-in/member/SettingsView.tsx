@@ -26,9 +26,7 @@ import { BTN_PRIMARY } from './look'
 import { SavingSwitch } from './SavingSwitch'
 
 /**
- * Ticket 420 (Signed-In Refresh): Settings on the Forms template. Drawn only
- * while FEATURE_SIGNED_IN_REFRESH is on; with it off the page keeps
- * AccountSettingsForm and its sections exactly as they are.
+ * Ticket 420 (Signed-In Refresh): Settings on the Forms template.
  *
  *   25. Hints are text under the label, never placeholders.
  *   26. Bio and Website say "Optional". Display Name does not: reviews show it.

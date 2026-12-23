@@ -1,8 +1,7 @@
 // =============================================================================
 // Ticket 423 (Signed-In Refresh): Owner Page Tools
 // =============================================================================
-// Every page tool renders in ToolPage while FEATURE_SIGNED_IN_REFRESH is on and
-// keeps today's markup while it is off. Special Hours is rebuilt on board v3.
+// Every page tool renders in ToolPage. Special Hours is rebuilt on board v3.
 // vitest runs in node, so views render to static markup.
 // =============================================================================
 
@@ -54,10 +53,9 @@ type ToolProps = ComponentProps<typeof ToolPage>
 
 const PAGE = { id: 'p1', name: 'Sweet Hands Bakery', status: 'published' }
 
-describe('every page tool gates on the refresh flag', () => {
-  it.each(TOOLS)('%s branches on signedInRefresh and uses the frame', (name) => {
+describe('every page tool', () => {
+  it.each(TOOLS)('%s uses the frame', (name) => {
     const src = read(TOOL(name))
-    expect(src).toContain("isFeatureEnabled('signedInRefresh')")
     expect(src).toMatch(/<ToolPage\b|<EventsTool\b|<EditHeader\b/)
   })
 
@@ -86,7 +84,7 @@ describe('new files follow the canon', () => {
     ]) {
       const src = read(f)
       const lines = src.split('\n').filter((l) => /(?<![\w:/-])bg-amber-gold(?![\w/])/.test(l))
-      for (const l of lines) expect(l, f).toContain('look-new:bg-ground')
+      for (const l of lines) expect(l, f).toBe('')
     }
   })
 })
@@ -126,8 +124,8 @@ describe('Special Hours on board v3', () => {
     expect(html).toContain('Shoppers see it next to the date, like Inventory Day.')
   })
 
-  it('stacks the two times under 360px (U13)', () => {
-    expect(src).toContain('min-[360px]:grid-cols-2')
+  it('stacks the two times under 400px, so AM and PM show (U13, 469)', () => {
+    expect(src).toContain('min-[400px]:grid-cols-2')
   })
 
   it('has one Primary, never the banned line', () => {

@@ -105,8 +105,7 @@ export function BrandForm({ brandId, initial }: { brandId?: string; initial: Bra
         id="brand-website"
         label="Website"
         error={errors.website_url}
-        example="https://"
-        newHint="It starts with https."
+        hint="It starts with https."
         optional
       >
         {(p) => (
@@ -119,7 +118,7 @@ export function BrandForm({ brandId, initial }: { brandId?: string; initial: Bra
         )}
       </Field>
 
-      <div className="grid grid-cols-[1fr_120px] gap-3 look-new:grid-cols-1 look-new:gap-5 look-new:sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Field id="brand-city" label="City" error={errors.city} optional>
           {(p) => <input {...p} value={v.city} onChange={(e) => set('city', e.target.value)} />}
         </Field>
@@ -153,13 +152,13 @@ export function BrandForm({ brandId, initial }: { brandId?: string; initial: Bra
         onChange={(p) => set('logo_path', p)}
       />
 
-      <fieldset className="space-y-4 rounded-lg border border-charcoal/10 p-4 look-new:min-w-0 look-new:space-y-5 look-new:rounded-xl look-new:border-[#E7E6EB]">
+      <fieldset className="border p-4 min-w-0 space-y-5 rounded-xl border-[#E7E6EB]">
         <legend
-          className={`px-1 font-subhead text-sm font-semibold text-brand-black ${MK_CARD_TITLE} look-new:mb-0`}
+          className={`px-1 ${MK_CARD_TITLE} mb-0`}
         >
           Source
         </legend>
-        <p className={`font-body text-xs text-charcoal-soft ${MK_BODY}`}>
+        <p className={`font-body ${MK_BODY}`}>
           Where we learned this brand is Black-owned. Both are needed before the brand can be
           Listed.
         </p>
@@ -167,8 +166,7 @@ export function BrandForm({ brandId, initial }: { brandId?: string; initial: Bra
           id="brand-source-url"
           label="Source Link"
           error={errors.source_url}
-          example="https://"
-          newHint="It starts with https."
+          hint="It starts with https."
         >
           {(p) => (
             <input
@@ -182,10 +180,9 @@ export function BrandForm({ brandId, initial }: { brandId?: string; initial: Bra
         <Field
           id="brand-source-note"
           label="Source Note"
-          hint="For example: founder interview, 2024."
           error={errors.source_note}
           multiline
-          newHint="Such as a founder interview, 2024."
+          hint="Such as a founder interview, 2024."
         >
           {(p) => (
             <textarea
@@ -212,7 +209,7 @@ export function BrandForm({ brandId, initial }: { brandId?: string; initial: Bra
           {busy ? 'Saving…' : brandId ? 'Save Brand' : 'Add Brand'}
         </button>
         {saved && (
-          <p role="status" className={`font-body text-sm text-charcoal-soft ${MK_BODY}`}>
+          <p role="status" className={`font-body ${MK_BODY}`}>
             Saved.
           </p>
         )}

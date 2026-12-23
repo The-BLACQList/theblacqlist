@@ -25,9 +25,8 @@ import { useRouter } from 'next/navigation'
 import { ArrowDown, ArrowUp, Camera, ImagePlus, Loader2, Trash2, Upload, X } from 'lucide-react'
 
 import { compressImage } from '@/components/dashboard/MediaGrid'
-import { OptionalTag, RequiredTag } from '@/components/forms/Field'
+import { OptionalTag } from '@/components/forms/Field'
 import { cn } from '@/lib/utils'
-import { useLookNew } from '@/components/signed-in/LookNew'
 import { StatusPill } from '@/components/signed-in/kit/StatusPill'
 import { FieldErrorText } from '@/components/signed-in/shop/FieldErrorText'
 import {
@@ -86,19 +85,19 @@ export interface EditorPhotoVariant {
 }
 
 const inputCls = cn(
-  'w-full h-9 rounded-lg border border-charcoal/20 bg-white px-2 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold',
+  'w-full h-9 border font-body placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold',
   N_INPUT
 )
-const hintCls = cn('font-body text-xs text-charcoal-faint', N_HINT)
-const smallLabelCls = cn('block font-subhead text-xs font-semibold text-brand-black', N_LABEL)
-const checkCls = cn('mt-0.5 size-4 accent-amber-gold', N_CHECK, 'look-new:mt-0')
+const hintCls = N_HINT
+const smallLabelCls = cn('block font-subhead', N_LABEL)
+const checkCls = cn(N_CHECK, 'mt-0')
 const iconBtn = cn(
-  'rounded p-1.5 text-charcoal-soft hover:bg-charcoal/5 disabled:opacity-30',
-  'look-new:grid look-new:size-11 look-new:place-items-center look-new:rounded-full look-new:p-0 look-new:text-ink look-new:hover:bg-[#ECEBEF] look-new:focus-visible:outline-solid look-new:focus-visible:outline-2 look-new:focus-visible:outline-offset-2 look-new:focus-visible:outline-ground'
+  'disabled:opacity-30',
+  'grid size-11 place-items-center rounded-full p-0 text-ink hover:bg-[#ECEBEF] focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ground'
 )
 
-/** What the photo shows. In the new look a photo with no alt text says what it is (rule 24). */
-const photoWords = (p: EditorPhoto, lookNew: boolean) => p.alt || (lookNew ? `${SLOT_LABELS[p.kind]}, No Alt Text Yet` : '')
+/** What the photo shows. A photo with no alt text says what it is (rule 24). */
+const photoWords = (p: EditorPhoto) => p.alt || `${SLOT_LABELS[p.kind]}, No Alt Text Yet`
 
 /** Main first, then the order the seller set. */
 function ordered(photos: EditorPhoto[]): EditorPhoto[] {
@@ -128,7 +127,6 @@ export function ProductPhotos({
   hideTitle?: boolean
 }) {
   const router = useRouter()
-  const lookNew = useLookNew()
   const physical = productKind === 'physical'
   const [photos, setPhotos] = useState<EditorPhoto[]>(() => ordered(initial))
   const [dirty, setDirty] = useState(false)
@@ -261,29 +259,26 @@ export function ProductPhotos({
       {showSuggestion && <SuggestedPhotos photos={suggestedPhotos} saving={saving} onApply={applySuggestion} />}
 
       {photos.length > 0 && (
-        <ol className="space-y-3 look-new:@container">
+        <ol className="space-y-3 @container">
           {photos.map((p, i) => {
             const needsTick = physical && isRealSlot(p.kind) && !p.confirmed
             return (
               <li
                 key={p.id}
-                className="grid grid-cols-[6rem_1fr] gap-3 rounded-lg border border-charcoal/10 p-3 look-new:grid-cols-1 look-new:gap-4 look-new:rounded-xl look-new:border-[#E7E6EB] look-new:p-4 look-new:@md:grid-cols-[156px_minmax(0,1fr)]"
+                className="grid border grid-cols-1 gap-4 rounded-xl border-[#E7E6EB] p-4 @md:grid-cols-[156px_minmax(0,1fr)]"
                 data-photo-kind={p.kind}
                 data-photo-status={p.review_status}
               >
-                <div className="relative size-24 overflow-hidden rounded-md bg-[#f5f5f7] look-new:size-[156px] look-new:rounded-xl look-new:bg-[#ECEBEF]">
-                  <Image src={p.url} alt={photoWords(p, lookNew)} fill sizes={lookNew ? '156px' : '96px'} className="object-cover" />
+                <div className="relative overflow-hidden size-[156px] rounded-xl bg-[#ECEBEF]">
+                  <Image src={p.url} alt={photoWords(p)} fill sizes="156px" className="object-cover" />
                 </div>
                 <div className="space-y-2">
-                  <div className="flex flex-wrap items-center gap-2 look-new:items-end">
-                    {lookNew && (
-                      <label htmlFor={`photo-${p.id}-slot`} className={cn(smallLabelCls, 'w-full')}>
-                        Shown As
-                      </label>
-                    )}
+                  <div className="flex flex-wrap gap-2 items-end">
+                    <label htmlFor={`photo-${p.id}-slot`} className={cn(smallLabelCls, 'w-full')}>
+                      Shown As
+                    </label>
                     <select
-                      id={lookNew ? `photo-${p.id}-slot` : undefined}
-                      aria-label={lookNew ? undefined : 'Slot'}
+                      id={`photo-${p.id}-slot`}
                       value={p.kind}
                       onChange={(e) => setKind(p.id, e.target.value as ProductPhotoSlot)}
                       className={cn(inputCls, 'w-40')}
@@ -294,20 +289,15 @@ export function ProductPhotos({
                         </option>
                       ))}
                     </select>
-                    {p.review_status === 'held' && lookNew && (
+                    {p.review_status === 'held' && (
                       <StatusPill status="held" kind="waiting" label="Hidden Until a Person Looks at It" />
                     )}
-                    {p.review_status === 'held' && !lookNew && (
-                      <span className="rounded-full bg-amber-gold/20 px-2 py-0.5 font-subhead text-xs text-brand-black">
-                        Hidden Until a Person Looks at It
-                      </span>
-                    )}
-                    <div className="ml-auto flex items-center gap-1 look-new:max-sm:ml-0">
+                    <div className="ml-auto flex items-center gap-1 max-sm:ml-0">
                       <button
                         type="button"
                         onClick={() => move(i, -1)}
                         disabled={p.kind === 'main' || i === 0 || photos[i - 1]?.kind === 'main'}
-                        aria-label={lookNew ? `Move Up, Photo ${i + 1}` : 'Move Up'}
+                        aria-label={`Move Up, Photo ${i + 1}`}
                         className={iconBtn}
                       >
                         <ArrowUp className="size-4" aria-hidden="true" />
@@ -316,7 +306,7 @@ export function ProductPhotos({
                         type="button"
                         onClick={() => move(i, 1)}
                         disabled={p.kind === 'main' || i === photos.length - 1}
-                        aria-label={lookNew ? `Move Down, Photo ${i + 1}` : 'Move Down'}
+                        aria-label={`Move Down, Photo ${i + 1}`}
                         className={iconBtn}
                       >
                         <ArrowDown className="size-4" aria-hidden="true" />
@@ -325,10 +315,10 @@ export function ProductPhotos({
                         type="button"
                         onClick={() => remove(p.id)}
                         disabled={saving}
-                        aria-label={lookNew ? `Remove, Photo ${i + 1}` : 'Remove Photo'}
+                        aria-label={`Remove, Photo ${i + 1}`}
                         className={cn(
                           iconBtn,
-                          'hover:bg-red-50 hover:text-red-700 look-new:hover:bg-[#F7E4E4] look-new:hover:text-[#9E2A2A]'
+                          'hover:bg-[#F7E4E4] hover:text-[#9E2A2A]'
                         )}
                       >
                         <Trash2 className="size-4" aria-hidden="true" />
@@ -336,24 +326,22 @@ export function ProductPhotos({
                     </div>
                   </div>
                   {needsTick && (
-                    <label className={cn('flex items-start gap-2', N_CHOICE, 'look-new:items-center')}>
+                    <label className={cn('flex', N_CHOICE, 'items-center')}>
                       <input
                         type="checkbox"
                         className={checkCls}
                         checked={p.confirmed}
                         onChange={(e) => change(photos.map((x) => (x.id === p.id ? { ...x, confirmed: e.target.checked } : x)))}
                       />
-                      <span className={cn('font-body text-xs text-charcoal', N_BODY)}>{REAL_PHOTO_CONFIRM_LABEL}</span>
+                      <span className={cn('font-body', N_BODY)}>{REAL_PHOTO_CONFIRM_LABEL}</span>
                     </label>
                   )}
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 look-new:gap-4 look-new:@max-xl:grid-cols-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 @max-xl:grid-cols-1">
                     {/* One column wraps each new-look field, so its label sits over it. */}
-                    <Labelled on={lookNew} id={`photo-${p.id}-alt`} label="Alt Text" hint="What the photo shows." optional>
+                    <Labelled id={`photo-${p.id}-alt`} label="Alt Text" hint="What the photo shows." optional>
                     <input
-                      id={lookNew ? `photo-${p.id}-alt` : undefined}
-                      aria-label={lookNew ? undefined : 'Alt Text'}
-                      aria-describedby={lookNew ? `photo-${p.id}-alt-hint` : undefined}
-                      placeholder={lookNew ? undefined : 'Alt text: what the photo shows'}
+                      id={`photo-${p.id}-alt`}
+                      aria-describedby={`photo-${p.id}-alt-hint`}
                       maxLength={200}
                       value={p.alt}
                       onChange={(e) => change(photos.map((x) => (x.id === p.id ? { ...x, alt: e.target.value } : x)))}
@@ -361,11 +349,10 @@ export function ProductPhotos({
                     />
                     </Labelled>
                     {variantChoices.length > 1 && (
-                      <Labelled on={lookNew} id={`photo-${p.id}-variant`} label="Variant" hint="The one in this photo." optional>
+                      <Labelled id={`photo-${p.id}-variant`} label="Variant" hint="The one in this photo." optional>
                       <select
-                        id={lookNew ? `photo-${p.id}-variant` : undefined}
-                        aria-label={lookNew ? undefined : 'Variant'}
-                        aria-describedby={lookNew ? `photo-${p.id}-variant-hint` : undefined}
+                        id={`photo-${p.id}-variant`}
+                        aria-describedby={`photo-${p.id}-variant-hint`}
                         value={p.variant_id ?? ''}
                         onChange={(e) =>
                           change(photos.map((x) => (x.id === p.id ? { ...x, variant_id: e.target.value || null } : x)))
@@ -396,19 +383,19 @@ export function ProductPhotos({
               type="button"
               onClick={save}
               disabled={saving}
-              className={cn('inline-flex h-10 items-center gap-2 rounded-full bg-brand-black px-5 font-subhead text-sm font-bold text-white hover:bg-charcoal disabled:opacity-60', N_PRIMARY)}
+              className={cn('inline-flex items-center gap-2 font-subhead disabled:opacity-60', N_PRIMARY)}
             >
               {saving && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               Save Photos
             </button>
           )}
-          {saved && !dirty && <p role={lookNew ? 'status' : undefined} className="font-body text-sm text-green-800 look-new:text-base look-new:text-ink">Photos Saved.</p>}
+          {saved && !dirty && <p role="status" className="font-body text-base text-ink">Photos Saved.</p>}
           <FieldErrorText text={listError ?? undefined} className="text-sm" />
         </div>
       )}
 
       {physical && gate.length > 0 && (
-        <ul className="list-disc pl-5 font-body text-xs text-charcoal-soft look-new:text-base look-new:text-charcoal" aria-label="Still Needed">
+        <ul className="list-disc pl-5 font-body text-base text-charcoal" aria-label="Still Needed">
           {gate.map((g) => (
             <li key={g}>{g}</li>
           ))}
@@ -435,28 +422,25 @@ export function ProductPhotos({
   )
 }
 
-/** The new look puts a label and a hint over a list field. Today's field has neither. */
+/** A label and a hint over a list field. */
 function Labelled({
-  on,
   id,
   label,
   hint,
   optional,
   children,
 }: {
-  on: boolean
   id: string
   label: string
   hint: string
   optional?: boolean
   children: ReactNode
 }) {
-  if (!on) return children
   return (
     <div className="space-y-1">
       <label htmlFor={id} className={smallLabelCls}>
         {label}
-        {optional && <OptionalTag />}
+        {optional && <OptionalTag surface="kit" />}
       </label>
       <p id={`${id}-hint`} className={hintCls}>
         {hint}
@@ -475,22 +459,21 @@ function SuggestedPhotos({
   saving: boolean
   onApply: (ticked: Set<string>) => void
 }) {
-  const lookNew = useLookNew()
   const [ticked, setTicked] = useState<Set<string>>(() => new Set())
   const [pressed, setPressed] = useState<'move' | 'later' | null>(null)
   const mainId = (photos.find((p) => p.suggested === 'main') ?? photos[0])?.id
   return (
     <div
-      className={cn('space-y-3 rounded-xl border border-amber-gold/50 bg-amber-gold/5 p-4', N_NOTE)}
+      className={cn('space-y-3', N_NOTE)}
       data-testid="photo-suggestion"
       role="group"
       aria-labelledby="photo-suggestion-title"
     >
       <div>
-        <h3 id="photo-suggestion-title" className={cn('font-subhead text-sm font-semibold text-brand-black', N_LABEL)}>
+        <h3 id="photo-suggestion-title" className={cn('font-subhead', N_LABEL)}>
           These Look Like Your Real Item
         </h3>
-        <p className={cn('font-body text-xs text-charcoal-soft', N_BODY)}>
+        <p className={cn('font-body', N_BODY)}>
           From your import. Check each photo that is real, then move them in one step.
         </p>
       </div>
@@ -500,11 +483,11 @@ function SuggestedPhotos({
           return (
             <li key={p.id} className="grid grid-cols-[4rem_1fr] items-start gap-3" data-suggested-slot={asMain ? 'main' : 'real'}>
               <div className="relative size-16 overflow-hidden rounded-md bg-[#f5f5f7]">
-                <Image src={p.url} alt={photoWords(p, lookNew)} fill sizes="64px" className="object-cover" />
+                <Image src={p.url} alt={photoWords(p)} fill sizes="64px" className="object-cover" />
               </div>
               <div className="space-y-1">
-                <p className={cn('font-subhead text-xs font-semibold text-brand-black', N_LABEL)}>{asMain ? SLOT_LABELS.main : SLOT_LABELS.real}</p>
-                <label className={cn('flex items-start gap-2', N_CHOICE, 'look-new:items-center')}>
+                <p className={cn('font-subhead', N_LABEL)}>{asMain ? SLOT_LABELS.main : SLOT_LABELS.real}</p>
+                <label className={cn('flex', N_CHOICE, 'items-center')}>
                   <input
                     type="checkbox"
                     className={checkCls}
@@ -516,7 +499,7 @@ function SuggestedPhotos({
                       setTicked(next)
                     }}
                   />
-                  <span className={cn('font-body text-xs text-charcoal', N_BODY)}>{REAL_PHOTO_CONFIRM_LABEL}</span>
+                  <span className={cn('font-body', N_BODY)}>{REAL_PHOTO_CONFIRM_LABEL}</span>
                 </label>
               </div>
             </li>
@@ -531,7 +514,7 @@ function SuggestedPhotos({
             setPressed('move')
             onApply(ticked)
           }}
-          className={cn('inline-flex h-10 items-center gap-2 rounded-full bg-brand-black px-5 font-subhead text-sm font-bold text-white hover:bg-charcoal disabled:opacity-50', N_PRIMARY)}
+          className={cn('inline-flex items-center gap-2 font-subhead disabled:opacity-50', N_PRIMARY)}
         >
           {saving && pressed === 'move' && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           Move to Main and Real
@@ -543,7 +526,7 @@ function SuggestedPhotos({
             setPressed('later')
             onApply(new Set())
           }}
-          className={cn('inline-flex h-10 items-center gap-2 rounded-full px-4 font-subhead text-sm text-charcoal-soft hover:bg-charcoal/5 disabled:opacity-50', N_SECONDARY)}
+          className={cn('inline-flex items-center gap-2 font-subhead disabled:opacity-50', N_SECONDARY)}
         >
           {saving && pressed === 'later' && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           Not Now
@@ -574,7 +557,6 @@ function PhotoUpload({
   creativeArea: CreativeArea
   onUploaded: () => void
 }) {
-  const lookNew = useLookNew()
   const inputRef = useRef<HTMLInputElement>(null)
   const cameraRef = useRef<HTMLInputElement>(null)
   const [dragging, setDragging] = useState(false)
@@ -691,7 +673,7 @@ function PhotoUpload({
   const needsTick = realSlot && Boolean(file) && !confirmed
 
   return (
-    <div className="space-y-4 rounded-xl border border-charcoal/10 bg-white p-4 look-new:border-[#E7E6EB]" data-photo-upload="">
+    <div className="space-y-4 rounded-xl border bg-white p-4 border-[#E7E6EB]" data-photo-upload="">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1">
           <label htmlFor="photo-slot" className={smallLabelCls}>
@@ -717,7 +699,7 @@ function PhotoUpload({
           <div className="space-y-1">
             <label htmlFor="photo-variant" className={smallLabelCls}>
               Variant
-              <OptionalTag />
+              <OptionalTag surface="kit" />
             </label>
             <select id="photo-variant" value={variantId} onChange={(e) => setVariantId(e.target.value)} className={inputCls}>
               <option value="">Any Variant</option>
@@ -752,19 +734,19 @@ function PhotoUpload({
         aria-label="Take a Photo"
       />
       {preview ? (
-        <div className="flex flex-col items-center gap-3 rounded-xl border-2 border-amber-gold/60 bg-amber-gold/5 p-4 sm:flex-row sm:items-start look-new:border look-new:border-[#E7E6EB] look-new:bg-[#ECEBEF]">
+        <div className="flex flex-col items-center gap-3 rounded-xl p-4 sm:flex-row sm:items-start border border-[#E7E6EB] bg-[#ECEBEF]">
           <span className="relative block size-40 shrink-0 overflow-hidden rounded-lg bg-[#f5f5f7]">
             {/* eslint-disable-next-line @next/next/no-img-element -- a local blob preview */}
             <img src={preview} alt="" className="size-full object-cover" />
           </span>
           <div className="space-y-2 text-center sm:text-left">
-            <p className={cn('font-subhead text-sm font-semibold text-brand-black', N_LABEL)}>Photo Ready to Upload</p>
-            <p className={cn('font-body text-xs text-charcoal-soft', N_HINT, 'look-new:break-all')}>{file?.name}</p>
+            <p className={cn('font-subhead', N_LABEL)}>Photo Ready to Upload</p>
+            <p className={cn(N_HINT, 'break-all')}>{file?.name}</p>
             <button
               type="button"
               onClick={reset}
               disabled={busy}
-              className={cn('inline-flex h-9 items-center gap-1.5 rounded-full border border-charcoal/20 bg-white px-4 font-subhead text-sm font-semibold text-brand-black hover:bg-charcoal/5 disabled:opacity-50', N_SECONDARY)}
+              className={cn('inline-flex items-center gap-1.5 font-subhead disabled:opacity-50', N_SECONDARY)}
             >
               <X className="size-4" aria-hidden="true" />
               Remove
@@ -784,52 +766,49 @@ function PhotoUpload({
             void pick(e.dataTransfer.files?.[0])
           }}
           className={cn(
-            'flex flex-col items-center gap-3 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors',
-            'peer-focus-visible:border-brand-black',
+            'flex flex-col items-center gap-3 rounded-xl border-dashed px-4 py-8 text-center transition-colors',
+            '',
             dragging
-              ? 'border-amber-gold bg-amber-gold/10 look-new:border-ink look-new:bg-[#ECEBEF]'
-              : 'border-charcoal/25 bg-[#fafafa] look-new:border-[#85838A] look-new:bg-white',
-            'look-new:border look-new:peer-focus-visible:border-2 look-new:peer-focus-visible:border-ink'
+              ? 'border-ink bg-[#ECEBEF]'
+              : 'border-[#85838A] bg-white',
+            'border peer-focus-visible:border-2 peer-focus-visible:border-ink'
           )}
         >
-          <ImagePlus className="size-10 text-amber look-new:size-8 look-new:text-ink" aria-hidden="true" />
+          <ImagePlus className="size-8 text-ink" aria-hidden="true" />
           <div className="flex flex-wrap justify-center gap-2">
             <label
               htmlFor="photo-file"
-              className={cn('inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-full bg-amber-gold px-6 font-subhead text-sm font-bold text-brand-black hover:bg-light-gold', N_SECONDARY)}
+              className={cn('inline-flex cursor-pointer items-center gap-2 font-subhead', N_SECONDARY)}
             >
               <Upload className="size-4" aria-hidden="true" />
               Choose a Photo
             </label>
             <label
               htmlFor="photo-camera"
-              className={cn('hidden min-h-[44px] cursor-pointer items-center gap-2 rounded-full border border-charcoal/20 bg-white px-5 font-subhead text-sm font-semibold text-brand-black pointer-coarse:inline-flex', N_SECONDARY)}
+              className={cn('hidden cursor-pointer items-center gap-2 font-subhead pointer-coarse:inline-flex', N_SECONDARY)}
             >
               <Camera className="size-4" aria-hidden="true" />
               Take a Photo
             </label>
           </div>
-          <p className={cn('font-body text-xs text-charcoal-soft', N_HINT)}>Or drag it here. JPEG, PNG or WebP.</p>
+          <p className={N_HINT}>Or drag it here. JPEG, PNG or WebP.</p>
         </div>
       )}
 
       <div className="space-y-1">
         <label htmlFor="photo-alt" className={smallLabelCls}>
           Alt Text
-          <OptionalTag />
+          <OptionalTag surface="kit" />
         </label>
-        {lookNew && (
-          <p id="photo-alt-hint" className={hintCls}>
-            What the photo shows.
-          </p>
-        )}
+        <p id="photo-alt-hint" className={hintCls}>
+          What the photo shows.
+        </p>
         <input
           id="photo-alt"
-          aria-describedby={lookNew ? 'photo-alt-hint' : undefined}
+          aria-describedby="photo-alt-hint"
           value={alt}
           maxLength={200}
           onChange={(e) => setAlt(e.target.value)}
-          placeholder={lookNew ? undefined : 'What the photo shows'}
           className={inputCls}
         />
       </div>
@@ -838,10 +817,10 @@ function PhotoUpload({
         <div className="space-y-1">
           <label
             className={cn(
-              'flex items-start gap-2 rounded-lg p-2',
-              needsTick ? 'bg-amber-gold/15 ring-1 ring-amber-gold look-new:bg-[#ECEBEF] look-new:ring-ink' : '',
+              'flex p-2',
+              needsTick ? 'ring-1 bg-[#ECEBEF] ring-ink' : '',
               N_CHOICE,
-              'look-new:items-center look-new:rounded-xl'
+              'items-center rounded-xl'
             )}
           >
             <input
@@ -851,13 +830,12 @@ function PhotoUpload({
               aria-describedby={needsTick ? 'photo-tick-note' : undefined}
               onChange={(e) => setConfirmed(e.target.checked)}
             />
-            <span className={cn('font-body text-xs text-charcoal', N_BODY)}>
+            <span className={cn('font-body', N_BODY)}>
               {REAL_PHOTO_CONFIRM_LABEL}
-              <RequiredTag />
             </span>
           </label>
           {needsTick && (
-            <p id="photo-tick-note" className="pl-2 font-body text-xs font-semibold text-amber look-new:text-sm look-new:text-ink">
+            <p id="photo-tick-note" className="pl-2 font-body font-semibold text-sm text-ink">
               Tick this box, then upload.
             </p>
           )}
@@ -869,7 +847,7 @@ function PhotoUpload({
           type="button"
           onClick={() => void upload()}
           disabled={busy || !file}
-          className={cn('inline-flex h-11 min-h-[44px] items-center gap-2 rounded-full bg-brand-black px-6 font-subhead text-sm font-bold text-white hover:bg-charcoal disabled:cursor-not-allowed disabled:opacity-40', N_SECONDARY)}
+          className={cn('inline-flex items-center gap-2 font-subhead disabled:cursor-not-allowed disabled:opacity-40', N_SECONDARY)}
         >
           {busy ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <Upload className="size-4" aria-hidden="true" />}
           Upload Photo
@@ -902,13 +880,13 @@ function PhotoUpload({
           role="alertdialog"
           aria-labelledby="move-styled-title"
           aria-describedby="move-styled-body"
-          className={cn('space-y-2 rounded-lg border border-amber-gold/40 bg-amber-gold/10 px-3 py-3', N_NOTE)}
+          className={cn('space-y-2', N_NOTE)}
           data-move-to-styled=""
         >
-          <p id="move-styled-title" className={cn('font-subhead text-sm font-semibold text-brand-black', N_LABEL)}>
+          <p id="move-styled-title" className={cn('font-subhead', N_LABEL)}>
             {AI_NEEDS_SLOT_TITLE}
           </p>
-          <p id="move-styled-body" className={cn('font-body text-xs text-charcoal-soft', N_BODY)}>
+          <p id="move-styled-body" className={cn('font-body', N_BODY)}>
             {AI_NEEDS_SLOT_BODY}
           </p>
           <div className="flex flex-wrap gap-2">
@@ -916,7 +894,7 @@ function PhotoUpload({
               type="button"
               disabled={busy || styledFull}
               onClick={() => void upload({ asSlot: 'styled' })}
-              className={cn('inline-flex h-9 items-center gap-1.5 rounded-lg bg-amber-gold px-3 font-subhead text-sm font-bold text-brand-black hover:bg-light-gold disabled:opacity-50', N_PRIMARY)}
+              className={cn('inline-flex items-center gap-1.5 font-subhead disabled:opacity-50', N_PRIMARY)}
             >
               {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               Yes, Move to Styled
@@ -925,7 +903,7 @@ function PhotoUpload({
               type="button"
               disabled={busy}
               onClick={() => void upload({ hold: true })}
-              className={cn('h-9 rounded-lg border border-charcoal/20 px-3 font-subhead text-sm font-semibold text-charcoal hover:bg-charcoal/5 disabled:opacity-50', N_SECONDARY)}
+              className={cn('font-subhead disabled:opacity-50', N_SECONDARY)}
             >
               No, It Is a Real Photo
             </button>

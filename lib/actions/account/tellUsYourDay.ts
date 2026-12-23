@@ -51,7 +51,7 @@ import {
 } from '@/lib/ai/dayPlan'
 import { countAgentAttemptsThisMonth, monthlyCallBudget, monthlyCeilingUsd, withinMonthlyCeiling } from '@/lib/ai/spend'
 import { isFeatureEnabled } from '@/lib/env'
-import { INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
+import { ALL_INTERESTS, INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
 import { checkRateLimit } from '@/lib/security/rate-limit'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 
@@ -126,7 +126,7 @@ export async function tellUsYourDayAction(input: unknown): Promise<TellUsYourDay
     if (!words.trim()) return FALLBACK
 
     // The same places the page offers for that date: saves, this week's picks, nearby, events.
-    const interests = readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], 10).map((i) => i.slug)
+    const interests = readSavedInterests(user.user_metadata?.[INTERESTS_METADATA_KEY], ALL_INTERESTS.length).map((i) => i.slug)
     const picks = await picksFor(supabase, user.id, interestsKey(interests)).catch(() => ({ cover: null, more: [] }))
     // The same start as the page: where they are, when this browser shared it. The AI only sees miles.
     const near = readPlanNear((await cookies()).get(PLAN_NEAR_COOKIE)?.value)

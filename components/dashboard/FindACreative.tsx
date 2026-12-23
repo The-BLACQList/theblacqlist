@@ -96,7 +96,7 @@ export function FindACreative({ citySlug, near, soft = false, className = '' }: 
 
   if (soft) {
     return (
-      <p className={`font-body text-xs text-charcoal-soft look-new:text-sm look-new:text-charcoal ${className}`} data-find-a-creative="soft">
+      <p className={`font-body text-sm text-charcoal ${className}`} data-find-a-creative="soft">
         Need better photos or video? Find {local}
         {photoLink} on The BLACQList.
       </p>
@@ -108,8 +108,8 @@ export function FindACreative({ citySlug, near, soft = false, className = '' }: 
       className={`rounded-lg border border-charcoal/10 bg-charcoal/[0.03] px-3 py-2.5 ${className}`}
       data-find-a-creative="full"
     >
-      <p className="font-subhead text-sm font-semibold text-brand-black look-new:text-base">Need Better Photos or Video?</p>
-      <p className="font-body text-xs text-charcoal-soft mt-0.5 look-new:text-sm look-new:text-charcoal">
+      <p className="font-subhead font-semibold text-brand-black text-base">Need Better Photos or Video?</p>
+      <p className="font-body mt-0.5 text-sm text-charcoal">
         Find {local}
         {photoLink} and{' '}
         <Link

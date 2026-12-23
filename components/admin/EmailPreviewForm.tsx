@@ -9,20 +9,14 @@ import {
 import type { TesterInviteAudience } from '@/lib/email/templates/tester-invite'
 import { cn } from '@/lib/utils'
 import {
-  NEW_APPROVE,
-  NEW_ERROR,
-  NEW_FIELD,
-  NEW_LABEL,
-  NEW_SECONDARY,
-  NEW_WORDS,
+  KIT_APPROVE,
+  KIT_ERROR,
+  KIT_FIELD,
+  KIT_LABEL,
+  KIT_SECONDARY,
+  KIT_WORDS,
 } from '@/components/admin/refresh/buttons'
-import {
-  NEW_HINT,
-  NEW_NO_EXAMPLE,
-  NEW_TICK,
-  OptionalMark,
-  Words,
-} from '@/components/admin/refresh/form'
+import { KIT_HINT, KIT_NO_EXAMPLE, KIT_TICK, OptionalMark } from '@/components/admin/refresh/form'
 import { PANEL } from '@/components/admin/adminClasses'
 
 type CopyState = 'idle' | 'copied' | 'failed'
@@ -30,8 +24,6 @@ type CopyState = 'idle' | 'copied' | 'failed'
 interface RadioOption<T extends string> {
   value: T
   label: string
-  /** The new look's label, where it differs. */
-  next?: string
   description: string
 }
 
@@ -61,8 +53,7 @@ const AUDIENCE_OPTIONS: RadioOption<TesterInviteAudience>[] = [
   },
   {
     value: 'shared',
-    label: 'Anyone (Shared Link)',
-    next: 'Anyone · Shared Link',
+    label: 'Anyone · Shared Link',
     description: 'Can be forwarded. Each person picks owner or supporter.',
   },
 ]
@@ -70,7 +61,7 @@ const AUDIENCE_OPTIONS: RadioOption<TesterInviteAudience>[] = [
 /** The tester update thanks one person, so it has no shared option. */
 const UPDATE_AUDIENCE_OPTIONS = AUDIENCE_OPTIONS.filter((option) => option.value !== 'shared')
 
-const INPUT_CLASS = `mt-1.5 w-full rounded-lg border border-charcoal/20 px-3 py-2 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:border-amber-gold focus:outline-none focus:ring-2 focus:ring-amber-gold/40 ${NEW_FIELD} ${NEW_NO_EXAMPLE}`
+const INPUT_CLASS = `mt-1.5 w-full border font-body focus:outline-none focus:ring-2 focus:ring-amber-gold/40 ${KIT_FIELD} ${KIT_NO_EXAMPLE}`
 
 /**
  * The same radio-card pattern as the role picker on /sign-up. Real named
@@ -94,10 +85,8 @@ function RadioCards<T extends string>({
 }) {
   return (
     <fieldset>
-      <legend className={`font-subhead text-sm font-semibold text-brand-black ${NEW_LABEL}`}>
-        {legend}
-      </legend>
-      <p className={`font-body text-xs text-charcoal-soft mt-0.5 ${NEW_HINT}`}>{hint}</p>
+      <legend className={`font-subhead ${KIT_LABEL}`}>{legend}</legend>
+      <p className={`mt-0.5 ${KIT_HINT}`}>{hint}</p>
       <div
         className={cn(
           'mt-1.5 grid grid-cols-1 gap-2',
@@ -112,8 +101,8 @@ function RadioCards<T extends string>({
               className={cn(
                 'flex items-start gap-3 rounded-xl border p-3 cursor-pointer transition-colors',
                 isSelected
-                  ? 'border-brand-black bg-pale-lavender look-new:border-ink look-new:bg-[#ECEBEF] look-new:shadow-[inset_4px_0_0_#1D1C1D]'
-                  : 'border-charcoal/20 hover:border-charcoal/40 look-new:border-[#85838A] look-new:hover:border-ink'
+                  ? 'border-ink bg-[#ECEBEF] shadow-[inset_4px_0_0_#1D1C1D]'
+                  : 'border-[#85838A] hover:border-ink'
               )}
             >
               <input
@@ -122,13 +111,13 @@ function RadioCards<T extends string>({
                 value={option.value}
                 checked={isSelected}
                 onChange={() => onChange(option.value)}
-                className={`mt-0.5 accent-brand-black shrink-0 ${NEW_TICK}`}
+                className={`mt-0.5 ${KIT_TICK}`}
               />
               <span className="flex flex-col min-w-0">
-                <span className="font-subhead text-sm font-semibold text-brand-black leading-snug look-new:text-base look-new:text-ink">
-                  {option.next ? <Words today={option.label}>{option.next}</Words> : option.label}
+                <span className="font-subhead font-semibold leading-snug text-base text-ink">
+                  {option.label}
                 </span>
-                <span className="font-subhead text-xs text-charcoal-soft leading-snug mt-0.5 look-new:text-sm look-new:text-charcoal">
+                <span className="font-subhead leading-snug mt-0.5 text-sm text-charcoal">
                   {option.description}
                 </span>
               </span>
@@ -205,18 +194,14 @@ export function EmailPreviewForm() {
         />
 
         <div>
-          <label
-            htmlFor="tester-link"
-            className={`block font-subhead text-sm font-semibold text-brand-black ${NEW_LABEL}`}
-          >
+          <label htmlFor="tester-link" className={`block font-subhead ${KIT_LABEL}`}>
             Tester Link
           </label>
-          <p className={`font-body text-xs text-charcoal-soft mt-0.5 ${NEW_HINT}`}>
+          <p className={`mt-0.5 ${KIT_HINT}`}>
             The one-tap link that ends in <code>/t#…</code>. Make one on the Testers page: a Shared
             link for an invite people can forward, or a one-person link. A fresh link also works for
             someone already testing: it picks up where they left off. This form posts, so the link
-            never lands in a URL or a server log.
-            <span className="hidden look-new:inline"> Example: https://theblacqlist.com/t#…</span>
+            never lands in a URL or a server log. Example: https://theblacqlist.com/t#…
           </p>
           <input
             id="tester-link"
@@ -246,19 +231,15 @@ export function EmailPreviewForm() {
         />
 
         <div>
-          <label
-            htmlFor="first-name"
-            className={`block font-subhead text-sm font-semibold text-brand-black ${NEW_LABEL}`}
-          >
+          <label htmlFor="first-name" className={`block font-subhead ${KIT_LABEL}`}>
             First Name
-            <span className="font-normal text-charcoal-soft look-new:hidden"> (optional)</span>
             <OptionalMark />
           </label>
-          <p className={`font-body text-xs text-charcoal-soft mt-0.5 ${NEW_HINT}`}>
+          <p className={`mt-0.5 ${KIT_HINT}`}>
             {emailKind === 'invite'
               ? 'Leave it blank and the greeting reads “You’re in early.”'
-              : 'Leave it blank and the greeting reads “Thank you.”'}
-            <span className="hidden look-new:inline"> Example: Andrea</span>
+              : 'Leave it blank and the greeting reads “Thank you.”'}{' '}
+            Example: Andrea
           </p>
           <input
             id="first-name"
@@ -274,18 +255,13 @@ export function EmailPreviewForm() {
 
         {emailKind === 'update' && (
           <div>
-            <label
-              htmlFor="opening-date"
-              className={`block font-subhead text-sm font-semibold text-brand-black ${NEW_LABEL}`}
-            >
+            <label htmlFor="opening-date" className={`block font-subhead ${KIT_LABEL}`}>
               Opening Date
-              <span className="font-normal text-charcoal-soft look-new:hidden"> (optional)</span>
               <OptionalMark />
             </label>
-            <p className={`font-body text-xs text-charcoal-soft mt-0.5 ${NEW_HINT}`}>
+            <p className={`mt-0.5 ${KIT_HINT}`}>
               Written out, as it should read in the email. Leave it blank and it says &ldquo;We open
-              to everyone soon.&rdquo;
-              <span className="hidden look-new:inline"> Example: Tuesday, 17 November</span>
+              to everyone soon.&rdquo; Example: Tuesday, 17 November
             </p>
             <input
               id="opening-date"
@@ -302,7 +278,7 @@ export function EmailPreviewForm() {
         )}
 
         {error && (
-          <p role="alert" className={`font-body text-sm text-red-600 ${NEW_ERROR}`}>
+          <p role="alert" className={`${KIT_ERROR}`}>
             {error}
           </p>
         )}
@@ -310,7 +286,7 @@ export function EmailPreviewForm() {
         <button
           type="submit"
           disabled={pending}
-          className={`rounded-lg bg-brand-black px-4 py-2 font-subhead text-sm font-semibold text-white transition-colors hover:bg-charcoal disabled:opacity-50 ${NEW_APPROVE}`}
+          className={`font-subhead transition-colors ${KIT_APPROVE}`}
         >
           {pending ? 'Rendering…' : 'Show the Email'}
         </button>
@@ -320,26 +296,21 @@ export function EmailPreviewForm() {
         <div className="space-y-3">
           <div className={`${PANEL} p-5 space-y-3`}>
             <div>
-              <p className="font-subhead text-xs text-charcoal-soft uppercase tracking-wide look-new:text-sm look-new:normal-case look-new:tracking-normal look-new:text-charcoal">
-                <Words today="Subject line">Subject Line</Words>
+              <p className="font-subhead text-sm normal-case tracking-normal text-charcoal">
+                Subject Line
               </p>
-              <p className={`font-body text-sm text-brand-black mt-1 ${NEW_WORDS}`}>
-                {rendered.subject}
-              </p>
+              <p className={`font-body mt-1 ${KIT_WORDS}`}>{rendered.subject}</p>
             </div>
 
-            <div className="flex items-center gap-3 look-new:flex-wrap">
+            <div className="flex items-center gap-3 flex-wrap">
               <button
                 type="button"
                 onClick={copyForGmail}
-                className={`rounded-lg bg-amber-gold px-4 py-2 font-subhead text-sm font-semibold text-brand-black transition-opacity hover:opacity-90 ${NEW_SECONDARY}`}
+                className={`font-subhead transition-opacity hover:opacity-90 ${KIT_SECONDARY}`}
               >
                 Copy for Gmail
               </button>
-              <span
-                role="status"
-                className="font-body text-sm text-charcoal-soft look-new:text-base look-new:text-charcoal"
-              >
+              <span role="status" className="font-body text-base text-charcoal">
                 {copied === 'copied' &&
                   (rendered.shareable
                     ? 'Copied. Paste into a Gmail compose window. The styling comes with it. This one can be forwarded: anyone can join until the spots are filled.'

@@ -33,12 +33,12 @@ interface Props {
 }
 
 const INPUT =
-  'w-full h-10 px-3 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:h-11 look-new:min-h-11'
+  'w-full px-3 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 h-11 min-h-11'
 const LABEL = 'block font-subhead text-xs font-semibold text-charcoal-soft mb-1'
 const ICON_BUTTON =
-  'inline-flex items-center justify-center size-8 rounded-full border border-charcoal/15 bg-white text-charcoal disabled:opacity-40 look-new:size-11'
+  'inline-flex items-center justify-center rounded-full border border-charcoal/15 bg-white text-charcoal disabled:opacity-40 size-11'
 const PRIMARY =
-  'inline-flex items-center gap-1.5 h-9 px-4 rounded-full bg-brand-black text-white font-subhead text-sm font-bold disabled:opacity-50 look-new:h-11'
+  'inline-flex items-center gap-1.5 px-4 rounded-full bg-brand-black text-white font-subhead text-sm font-bold disabled:opacity-50 h-11'
 
 async function putFile(url: string, file: File): Promise<boolean> {
   try {
@@ -173,7 +173,7 @@ export function DocumentsManager({ listingId, initial, limit, upgradeTo }: Props
                       type="button"
                       disabled={busy}
                       onClick={() => setRenaming(null)}
-                      className="inline-flex items-center h-9 px-4 rounded-full border border-charcoal/20 bg-white text-charcoal font-subhead text-sm font-bold disabled:opacity-50 look-new:h-11"
+                      className="inline-flex items-center px-4 rounded-full border border-charcoal/20 bg-white text-charcoal font-subhead text-sm font-bold disabled:opacity-50 h-11"
                     >
                       Cancel
                     </button>
@@ -287,7 +287,7 @@ export function DocumentsManager({ listingId, initial, limit, upgradeTo }: Props
                 accept={LISTING_DOCUMENT_MIME}
                 required
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="block w-full font-body text-sm text-charcoal file:mr-3 file:h-9 file:px-3 file:rounded-full file:border-0 file:bg-pale-lavender file:font-subhead file:text-xs file:font-bold look-new:file:h-11"
+                className="block w-full font-body text-sm text-charcoal file:mr-3 file:px-3 file:rounded-full file:border-0 file:bg-pale-lavender file:font-subhead file:text-xs file:font-bold file:h-11"
               />
               <p className="mt-1 font-body text-xs text-charcoal-soft">
                 PDF only, up to 10 MB. Visitors download it; it doesn&rsquo;t open on your page.

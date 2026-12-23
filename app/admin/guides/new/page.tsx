@@ -17,7 +17,6 @@ export default async function NewGuidePage() {
         title="New Guide"
         sub="Create a new city guide. Add sections after saving."
         back={{ href: '/admin/guides', label: 'Guides' }}
-        plain={{ back: 'arrow' }}
       />
 
       <div className={`${PANEL} p-6`}>

@@ -4,8 +4,9 @@ import type { Metadata } from 'next'
 import { actionName } from '@/components/account/refresh/look'
 import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
-import { AdminEmpty, AdminPager, AdminReviewCard, AdminTabs } from '@/components/admin/AdminKit'
-import { CELL, CHIP_ALERT, CHIP_NOTE, EVIDENCE, TAG } from '@/components/admin/adminClasses'
+import { AdminEmpty, AdminPager, AdminTabs } from '@/components/admin/AdminKit'
+import { ReviewCard } from '@/components/signed-in/kit/ReviewCard'
+import { CELL, EVIDENCE, TAG } from '@/components/admin/adminClasses'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import {
   QueueRows,
@@ -130,7 +131,6 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
         eyebrow={queueEyebrow()}
         title="Review Reports"
         sub="Reports about published reviews and owner replies."
-        plain={{ back: 'tight', title: 'font-headline text-2xl text-brand-black mt-1' }}
       />
 
       <QueueTabs hints={MOVE_KEYS}>
@@ -149,17 +149,16 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
         {error ? (
           <p
             role="alert"
-            className="rounded-xl border border-charcoal/10 bg-white px-6 py-4 font-body text-sm text-red-700 look-new:rounded-2xl look-new:border-[#E7E6EB] look-new:text-base look-new:text-[#9E2A2A]"
+            className="border bg-white px-6 py-4 font-body rounded-2xl border-[#E7E6EB] text-base text-[#9E2A2A]"
           >
             Couldn&apos;t load reports. Refresh to try again.
           </p>
         ) : reports.length === 0 ? (
           <AdminEmpty
             title={`No ${STATUS_TABS.find((t) => t.value === status)?.label ?? ''} Reports`}
-            plain={`No ${status} review reports.`}
           />
         ) : (
-          <ul className="space-y-4 look-new:m-0 look-new:list-none look-new:p-0">
+          <ul className="space-y-4 m-0 list-none p-0">
             {reports.map((r) => {
               const { d } = r
               const review = d.reviewId ? reviews.get(d.reviewId) : undefined
@@ -170,13 +169,9 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
                 ? Boolean(review?.owner_response)
                 : review?.status === 'published'
               return (
-                <AdminReviewCard
+                <ReviewCard
                   key={r.id}
-                  plain={{
-                    card: 'rounded-xl border border-charcoal/10 bg-white p-4 space-y-3',
-                    row: 'flex flex-wrap items-start justify-between gap-3',
-                    lead: 'space-y-1',
-                  }}
+                  split
                   pills={
                     <>
                       <span className={TAG}>
@@ -184,11 +179,9 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
                           ? (REPORT_REASON_LABELS[d.reason as ReportReason] ?? d.reason)
                           : 'No reason'}
                       </span>
-                      {r.priority >= 2 && (
-                        <StatusPill status="high_priority" kind="no" plain={CHIP_ALERT} />
-                      )}
+                      {r.priority >= 2 && <StatusPill status="high_priority" kind="no" />}
                       <AdminStatusBadge status={r.status} />
-                      {!stillUp && <StatusPill status="already_down" plain={CHIP_NOTE} />}
+                      {!stillUp && <StatusPill status="already_down" />}
                     </>
                   }
                   meta={
@@ -198,15 +191,12 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
                         {formatMessageTime(r.created_at)}
                       </p>
                       <p className={CELL.machine}>
-                        Reporter {shortId(r.submitted_by)}{' '}
-                        <span className="look-new:hidden">→ reported</span>
-                        <span className="hidden look-new:inline">· Reported</span>{' '}
-                        {shortId(d.reportedUserId)}
+                        Reporter {shortId(r.submitted_by)} · Reported {shortId(d.reportedUserId)}
                       </p>
                     </>
                   }
                   actions={
-                    <div className="flex items-center gap-3 look-new:flex-wrap">
+                    <div className="flex items-center gap-3 flex-wrap">
                       {open && (
                         <QueueItemActions
                           queueId={r.id}
@@ -238,13 +228,11 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
                   {d.note && <p className={EVIDENCE}>{d.note}</p>}
 
                   {review && (
-                    <div className="rounded-lg border border-charcoal/8 px-3 py-2.5 look-new:rounded-xl look-new:border-[#E7E6EB] look-new:p-4 space-y-1">
+                    <div className="border rounded-xl border-[#E7E6EB] p-4 space-y-1">
                       {isReply ? (
-                        <p className="font-body text-sm text-brand-black whitespace-pre-wrap break-words look-new:text-base look-new:text-ink">
+                        <p className="font-body whitespace-pre-wrap break-words text-base text-ink">
                           {review.owner_response ?? (
-                            <span className="italic text-charcoal-faint look-new:text-charcoal">
-                              Reply already removed.
-                            </span>
+                            <span className="italic text-charcoal">Reply already removed.</span>
                           )}
                         </p>
                       ) : (
@@ -254,11 +242,9 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
                               {review.title}
                             </p>
                           )}
-                          <p className="font-body text-sm text-brand-black whitespace-pre-wrap break-words look-new:text-base look-new:text-ink">
+                          <p className="font-body whitespace-pre-wrap break-words text-base text-ink">
                             {review.body ?? (
-                              <span className="italic text-charcoal-faint look-new:text-charcoal">
-                                No written text.
-                              </span>
+                              <span className="italic text-charcoal">No written text.</span>
                             )}
                           </p>
                         </>
@@ -273,7 +259,7 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
                       queueId={r.id}
                     />
                   )}
-                </AdminReviewCard>
+                </ReviewCard>
               )
             })}
           </ul>
@@ -285,7 +271,6 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
         pages={totalPages}
         total={count}
         href={(page) => `${PATH}?status=${status}&page=${page}`}
-        plain="quiet"
       />
     </div>
   )

@@ -56,35 +56,22 @@ export default async function SavedListsPage({
     />
   )
 
-  // Ticket 431: the new look. Off the flag, the page below is unchanged.
-  if (isFeatureEnabled('signedInRefresh')) {
-    return (
-      <div className={PAGE} data-testid="saved-lists-view">
-        <PageHeader
-          id="saved-lists-heading"
-          eyebrow="My Account"
-          title={LISTS_COPY.title}
-          sub={LISTS_COPY.intro}
-          actions={
-            lists?.length ? (
-              <Link href="/marketplace#shop-list" className={BTN_PRIMARY}>
-                Write a New List
-              </Link>
-            ) : undefined
-          }
-        />
-        <div>{savedLists}</div>
-      </div>
-    )
-  }
-
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <h1 id="saved-lists-heading" tabIndex={-1} className="mb-2 font-headline text-3xl text-brand-black focus:outline-none">
-        {LISTS_COPY.title}
-      </h1>
-      <p className="mb-6 font-body text-sm text-charcoal">{LISTS_COPY.intro}</p>
-      {savedLists}
+    <div className={PAGE} data-testid="saved-lists-view">
+      <PageHeader
+        id="saved-lists-heading"
+        eyebrow="My Account"
+        title={LISTS_COPY.title}
+        sub={LISTS_COPY.intro}
+        actions={
+          lists?.length ? (
+            <Link href="/marketplace#shop-list" className={BTN_PRIMARY}>
+              Write a New List
+            </Link>
+          ) : undefined
+        }
+      />
+      <div>{savedLists}</div>
     </div>
   )
 }

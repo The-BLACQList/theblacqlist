@@ -133,7 +133,7 @@ export function DirectoryProductForm({
         {(p) => <input {...p} value={v.name} onChange={(e) => set('name', e.target.value)} />}
       </Field>
 
-      <div className="grid gap-3 sm:grid-cols-2 look-new:gap-5">
+      <div className="grid sm:grid-cols-2 gap-5">
         <Field id="dp-department" label="Department" error={errors.department}>
           {(p) => (
             <select
@@ -171,14 +171,12 @@ export function DirectoryProductForm({
         </Field>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3 look-new:gap-5 look-new:sm:items-end">
+      <div className="grid sm:grid-cols-3 gap-5 sm:items-end">
         <Field
           id="dp-low"
-          label="Lowest Price ($)"
           error={errors.price_low_cents}
-          example="4.99"
-          newLabel="Lowest Price"
-          newHint="In dollars, such as 4.99."
+          label="Lowest Price"
+          hint="In dollars, such as 4.99."
         >
           {(p) => (
             <input
@@ -191,12 +189,9 @@ export function DirectoryProductForm({
         </Field>
         <Field
           id="dp-high"
-          label="Highest Price ($)"
-          hint="Leave empty for one price."
           error={errors.price_high_cents}
-          example="6.99"
-          newLabel="Highest Price"
-          newHint="In dollars. Leave empty for one price."
+          label="Highest Price"
+          hint="In dollars. Leave empty for one price."
           optional
         >
           {(p) => (
@@ -211,9 +206,8 @@ export function DirectoryProductForm({
         <Field
           id="dp-size"
           label="Size"
-          hint="For example: 5 oz."
           error={errors.size_text}
-          newHint="Such as 5 oz."
+          hint="Such as 5 oz."
           optional
         >
           {(p) => (

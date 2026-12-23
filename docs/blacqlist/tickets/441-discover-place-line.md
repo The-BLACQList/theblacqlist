@@ -1,6 +1,6 @@
 # Ticket 441: Place Line and City Choice
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #691 `1c9aa06b`, 2026-12-22; switch off in production
 **Depends on:** 440.
 **Branch:** main.
 **Gates:** GATE-PUBLISH for the Privacy Policy and Cookie Policy wording. No migration.

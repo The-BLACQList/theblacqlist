@@ -26,7 +26,7 @@ export function RequiredTag({ className }: { className?: string }) {
       aria-hidden="true"
       data-field-tag="required"
       className={cn(
-        'ml-1.5 inline-flex items-center rounded-full bg-amber-gold/25 px-2 py-0.5 align-middle font-subhead text-[11px] font-bold leading-none tracking-wide text-amber look-new:hidden',
+        'ml-1.5 inline-flex items-center rounded-full bg-amber-gold/25 px-2 py-0.5 align-middle font-subhead text-[11px] font-bold leading-none tracking-wide text-amber',
         className
       )}
     >
@@ -35,16 +35,27 @@ export function RequiredTag({ className }: { className?: string }) {
   )
 }
 
-/** A quiet "Optional" tag to put after a label. */
-export function OptionalTag({ className }: { className?: string }) {
+/**
+ * A quiet "Optional" tag to put after a label. `surface="kit"` is the signed-in
+ * one (rule 28): " · Optional" at the label's size. Kit forms mark only what is
+ * optional, so they leave RequiredTag and RequiredNote out.
+ */
+export function OptionalTag({
+  className,
+  surface = 'form',
+}: {
+  className?: string
+  surface?: 'form' | 'kit'
+}) {
   return (
     <span
       aria-hidden="true"
       data-field-tag="optional"
       className={cn(
-        'ml-1.5 align-middle font-subhead text-[11px] font-normal text-charcoal-faint',
-        // Signed-In Refresh rule 28: " · Optional", and no tag on a field that is needed.
-        "look-new:ml-1 look-new:align-baseline look-new:text-base look-new:text-charcoal look-new:before:content-['·_']",
+        'font-subhead font-normal',
+        surface === 'kit'
+          ? "ml-1 align-baseline text-base text-charcoal before:content-['·_']"
+          : 'ml-1.5 align-middle text-[11px] text-charcoal-faint',
         className
       )}
     >
@@ -63,7 +74,7 @@ export function FieldTag({ need }: { need?: 'required' | 'optional' }) {
 /** The one line that opens a form, so the tags make sense at a glance. */
 export function RequiredNote({ className }: { className?: string }) {
   return (
-    <p className={cn('font-body text-xs text-charcoal-soft look-new:hidden', className)}>
+    <p className={cn('font-body text-xs text-charcoal-soft', className)}>
       Fields marked <RequiredTag className="ml-0" /> must be filled in. The rest can wait.
     </p>
   )

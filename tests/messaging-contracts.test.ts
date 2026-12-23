@@ -305,8 +305,8 @@ describe('messages about postings', () => {
   })
 
   it('quick replies only fill the box', () => {
-    const box = source('components/messaging/ReplyBox.tsx')
-    const pick = box.slice(box.indexOf('function pickReply'), box.indexOf('const chips'))
+    const box = source('components/signed-in/inbox/Composer.tsx')
+    const pick = box.slice(box.indexOf('function pickReply'), box.indexOf('replies.quick'))
     expect(pick).toContain('setBody(')
     expect(pick).not.toMatch(/requestSubmit|formAction|sendMessageAction/)
   })

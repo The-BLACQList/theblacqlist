@@ -29,8 +29,7 @@ import { ThinNote } from './ThinNote'
 
 /**
  * Ticket 431 (Signed-In Refresh): My Orders and Saved Items on the List
- * template (board v3 list|filled, thin, empty). Shown only while
- * FEATURE_SIGNED_IN_REFRESH is on; the pages keep today's markup otherwise.
+ * template (board v3 list|filled, thin, empty).
  */
 
 function VisitTheShop({ label = 'Visit the Shop' }: { label?: string }) {
@@ -149,7 +148,7 @@ function SavedItemRow({ item, now }: { item: ShopItem; now?: Date }) {
           </p>
         )}
       </div>
-      <SaveItemButton kind={item.kind} id={item.id} name={item.name} variant="page" />
+      <SaveItemButton kind={item.kind} id={item.id} name={item.name} variant="page" surface="kit" />
     </li>
   )
 }

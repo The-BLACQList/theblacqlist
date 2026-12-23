@@ -98,6 +98,16 @@ export const COOKIE_POLICY_UPDATE = {
 } as const
 
 /**
+ * Personalized Discover (ticket 441): the city picked on Discover, in both
+ * policies. The lines and this date show only while discoverForYouOn(), so the
+ * pages name the cookie exactly while we set it.
+ * Change it to the day the switch goes on, if that's later.
+ */
+export const DISCOVER_CITY_UPDATE = {
+  postedOnLabel: 'December 22, 2026',
+} as const
+
+/**
  * Community Guidelines page, /guidelines (ticket 299, founder 2026-12-01):
  * respect everyone (ban), lift each other up (restrict), real photos, and how
  * we enforce. Effective on posting, like the other pre-launch updates.

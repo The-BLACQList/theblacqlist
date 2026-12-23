@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
@@ -14,7 +13,6 @@ import { jobQuotaFor } from '@/lib/stripe/jobPostings'
 import { postJobQuotaLine } from '@/lib/listings/jobEntryPoints'
 import { loadOpenClaims, openClaimNames, resolvePostingReadiness } from '@/lib/jobs/postingReadiness'
 import { FreeMonthNotice } from './FreeMonthNotice'
-import { PlanStrip } from '@/components/dashboard/PlanStrip'
 import { getOwnerPlan } from '@/lib/services/billing/ownerPlan'
 import { PAGE_COOKIE, pickPageId } from '@/lib/account/shellNav'
 import { getUnreadMessageCount } from '@/lib/messaging/loaders'
@@ -24,17 +22,12 @@ import { descriptionDone, needsYouItems, pageChecklist } from '@/lib/dashboard/h
 import { countOrdersToShip } from '@/lib/marketplace/orders/toShip'
 import { oneThingToday } from '@/lib/dashboard/oneThing'
 import { countReviewsToAnswer, hasOwnerShared, loadHomeSnapshot } from '@/lib/dashboard/homeData'
-import { BusinessHeader } from '@/components/dashboard/home/BusinessHeader'
-import { NeedsYou } from '@/components/dashboard/home/NeedsYou'
-import { LockedSnapshot, Snapshot } from '@/components/dashboard/home/Snapshot'
-import { FinishYourPage } from '@/components/dashboard/home/FinishYourPage'
 import { PageToDoList } from '@/components/account/refresh/PageToDoList'
 import { loadFinishData } from '@/lib/listings/finishData'
 import { checklistForPage, pageToDos } from '@/lib/listings/pageToDos'
 import { SharePageCard } from '@/components/dashboard/home/SharePageCard'
 import { shareCardCookieName, showShareCard } from '@/lib/dashboard/shareCard'
 import { QuickActions } from '@/components/dashboard/home/QuickActions'
-import { WriteWithAi } from '@/components/dashboard/home/WriteWithAi'
 import { ExplainNumbers } from './pages/[entityId]/analytics/_components/ExplainNumbers'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { PAGE } from '@/components/signed-in/member/look'
@@ -98,29 +91,10 @@ export default async function DashboardPage({
     postingReadiness?.state === 'live' ? await jobQuotaFor(supabase, owner.user.id) : null
   const postJobLine = postJobQuotaLine(quotaRead?.ok ? quotaRead.value : null)
 
-  // Ticket 422: Business Home on the kit, only while the refresh is on. Each
-  // block keeps its test ids and words; flag off, today's markup is untouched.
-  const fresh = isFeatureEnabled('signedInRefresh')
-
-  if (noPages && fresh) {
+  if (noPages) {
     return (
       <div className={PAGE} data-testid="business-home-empty">
         <PageHeader eyebrow="Your Business" title="My Business" />
-        <FreeMonthNotice fresh />
-        <PostJobCard readiness={postingReadiness} quotaLine={postJobLine} fresh />
-        <GetListedEmptyState
-          claimsInReview={openClaimNames(openClaims)}
-          forPlan={from === 'upgrade'}
-          fresh
-        />
-      </div>
-    )
-  }
-
-  if (noPages) {
-    return (
-      <div className="max-w-3xl space-y-6">
-        <h1 className="font-headline text-2xl text-brand-black">My Business</h1>
         <FreeMonthNotice />
         <YourBrandCard userId={owner.user.id} />
         <PostJobCard readiness={postingReadiness} quotaLine={postJobLine} />
@@ -246,53 +220,35 @@ export default async function DashboardPage({
       }
     : null
 
-  const quick = (
-    <QuickActions
-      pageId={listing.id}
-      posts={isFeatureEnabled('happeningNow')}
-      shop={isFeatureEnabled('marketplaceOpen') || sellingOpen()}
-      share={shareProps && { ...shareProps, autoOpen: sharePage?.id === listing.id }}
-      fresh={fresh}
-    />
-  )
-
   return (
-    <div className={fresh ? PAGE : 'max-w-4xl space-y-6'} data-testid="business-home" data-page-id={listing.id}>
-      {fresh ? (
-        <OwnerHomeHeader
-          pageId={listing.id}
-          name={listing.name}
-          status={listing.status}
-          tier={listing.tier}
-          publicUrl={publicUrl}
-        />
-      ) : (
-        <BusinessHeader
-          pageId={listing.id}
-          name={listing.name}
-          status={listing.status}
-          tier={listing.tier}
-          publicUrl={publicUrl}
-        />
-      )}
+    <div className={PAGE} data-testid="business-home" data-page-id={listing.id}>
+      <OwnerHomeHeader
+        pageId={listing.id}
+        name={listing.name}
+        status={listing.status}
+        tier={listing.tier}
+        publicUrl={publicUrl}
+      />
 
-      {/* Founder 12-21: Quick Actions near the top on the refresh. */}
-      {fresh && quick}
+      {/* Founder 12-21: Quick Actions near the top. */}
+      <QuickActions
+        pageId={listing.id}
+        posts={isFeatureEnabled('happeningNow')}
+        shop={isFeatureEnabled('marketplaceOpen') || sellingOpen()}
+        share={shareProps && { ...shareProps, autoOpen: sharePage?.id === listing.id }}
+      />
 
-      <FreeMonthNotice fresh={fresh} />
+      <FreeMonthNotice />
 
-      {fresh ? <OwnerNeedsYou items={needs} oneThing={oneThing} /> : <NeedsYou items={needs} oneThing={oneThing} />}
+      <OwnerNeedsYou items={needs} oneThing={oneThing} />
 
       {snapshot ? (
-        fresh ? (
-          <OwnerSnapshot snapshot={snapshot} insightsHref={`/dashboard/pages/${listing.id}/analytics`} />
-        ) : (
-          <Snapshot snapshot={snapshot} insightsHref={`/dashboard/pages/${listing.id}/analytics`} />
-        )
-      ) : fresh ? (
-        <OwnerLockedSnapshot />
+        <OwnerSnapshot
+          snapshot={snapshot}
+          insightsHref={`/dashboard/pages/${listing.id}/analytics`}
+        />
       ) : (
-        <LockedSnapshot />
+        <OwnerLockedSnapshot />
       )}
 
       {allowance?.state === 'ready' && (
@@ -305,49 +261,28 @@ export default async function DashboardPage({
           title="What's Left on Your Page"
           pageName={listing.name}
           todos={todos}
-          show={fresh ? 3 : undefined}
-          plusLabel={fresh}
+          show={3}
+          plusLabel
         />
-      ) : fresh ? (
-        <OwnerFinish pageId={listing.id} items={checklist} />
       ) : (
-        <FinishYourPage pageId={listing.id} items={checklist} />
+        <OwnerFinish pageId={listing.id} items={checklist} />
       )}
 
       {shareProps && showShareCard({ checklistDone, status: listing.status, shared, closed }) && (
-        <SharePageCard {...shareProps} fresh={fresh} />
+        <SharePageCard {...shareProps} />
       )}
 
-      {!fresh && quick}
+      {showAi && (
+        <OwnerWriteWithAi listingId={listing.id} listingName={listing.name} quota={quota} />
+      )}
 
-      {showAi &&
-        (fresh ? (
-          <OwnerWriteWithAi listingId={listing.id} listingName={listing.name} quota={quota} />
-        ) : (
-          <WriteWithAi listingId={listing.id} listingName={listing.name} quota={quota} />
-        ))}
-
-      <PostJobCard readiness={postingReadiness} quotaLine={postJobLine} fresh={fresh} />
+      <PostJobCard readiness={postingReadiness} quotaLine={postJobLine} />
 
       <YourBrandCard userId={owner.user.id} />
 
-      {ownerPlan && (fresh ? <OwnerPlanStrip plan={ownerPlan} /> : <PlanStrip plan={ownerPlan} />)}
+      {ownerPlan && <OwnerPlanStrip plan={ownerPlan} />}
 
-      {others > 0 && fresh && <OwnerOtherPages others={others} />}
-
-      {others > 0 && !fresh && (
-        <p className="font-body text-sm text-charcoal-soft" data-testid="home-other-pages">
-          You have {others} other {others === 1 ? 'page' : 'pages'}. Switch pages from the menu, or
-          see{' '}
-          <Link
-            href="/dashboard/pages"
-            className="font-semibold text-amber underline-offset-2 hover:underline"
-          >
-            All My Pages
-          </Link>
-          .
-        </p>
-      )}
+      {others > 0 && <OwnerOtherPages others={others} />}
     </div>
   )
 }

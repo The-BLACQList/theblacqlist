@@ -2,8 +2,7 @@
 // Ticket 419: the four board misses the founder saw on Preview (2026-12-20).
 //   1. Saved: the save button is Near-Black / Edge on the new look, never gold
 //   2. Receipts: no summary card (tested in signed-in-member-receipts-419)
-//   3. Receipts: the invite line is body-size with the kit's Amber text link,
-//      and every other page keeps today's small orange line
+//   3. Receipts: the invite line is body-size with the kit's Amber text link
 //   4. Phones: the Report pill hides under the one bar, and the Menu drawer
 //      offers Report a Problem instead
 // =============================================================================
@@ -33,22 +32,12 @@ describe('Saved: the kit save button', () => {
 })
 
 describe('Receipts: the invite line', () => {
-  it('on the new look: 16px body text and an Amber text link', () => {
-    const h = renderToStaticMarkup(createElement(UnlistedInvite, { businessName: 'Corner Store', newLook: true }))
+  it('is 16px body text and an Amber text link, wherever it shows', () => {
+    const h = renderToStaticMarkup(createElement(UnlistedInvite, { businessName: 'Corner Store' }))
     expect(h).toContain('font-body text-base text-charcoal')
     expect(h).toContain('text-amber underline')
     expect(h).not.toContain('text-xs')
     expect(h).not.toContain('amber-700')
-  })
-  it("everywhere else: today's markup, unchanged", () => {
-    const h = renderToStaticMarkup(createElement(UnlistedInvite, { businessName: 'Corner Store' }))
-    expect(h).toContain('<p class="font-body text-xs text-charcoal-soft">')
-    expect(h).toContain(
-      'class="inline-flex items-center min-h-11 font-subhead text-xs font-semibold text-amber-700 underline underline-offset-2 hover:text-brand-black focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/60 rounded"'
-    )
-  })
-  it('the Receipts page passes newLook', () => {
-    expect(src('components/signed-in/member/ReceiptsView.tsx')).toContain('businessName={r.businessName} newLook />')
   })
 })
 

@@ -7,9 +7,8 @@ import { AdminRoleActions } from '@/components/admin/AdminRoleActions'
 import { StandingBadge } from '@/components/admin/StandingBadge'
 import { standingInForce, type StandingStatus } from '@/lib/account/standingRules'
 import { AdminCount, AdminEmpty, AdminPager, AdminTable } from '@/components/admin/AdminKit'
-import { CELL, TAG_NEW } from '@/components/admin/adminClasses'
+import { CELL, TAG_SHAPE } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
-import { Words } from '@/components/admin/refresh/form'
 
 export const metadata: Metadata = { title: 'Users' }
 
@@ -21,14 +20,14 @@ function formatDate(iso: string) {
   })
 }
 
-/** An email that wraps before its @ in the new look, so no word is cut in two. */
+/** An email that wraps before its @, so no word is cut in two. */
 function Email({ value }: { value: string }) {
   const at = value.lastIndexOf('@')
   if (at < 1) return value
   return (
     <>
       {value.slice(0, at)}
-      <wbr className="hidden look-new:inline" />
+      <wbr className="inline" />
       {value.slice(at)}
     </>
   )
@@ -118,7 +117,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
           <>
             All registered users and their platform roles.
             {totalCount > 0 && (
-              <span className="ml-1 text-charcoal-faint look-new:text-charcoal">
+              <span className="ml-1 text-charcoal">
                 <AdminCount n={totalCount} word=" total" lead="" />
               </span>
             )}
@@ -129,7 +128,6 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
       {users.length === 0 ? (
         <AdminEmpty
           title="No Users"
-          plain="No users found."
           body="People show up here when they sign up."
         />
       ) : (
@@ -143,7 +141,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
               head: 'User',
               rowHeader: true,
               // A long email wraps rather than push the action column out of view.
-              cellClass: 'look-new:[overflow-wrap:anywhere]',
+              cellClass: '[overflow-wrap:anywhere]',
               cell: ({ user, displayName }) => (
                 <>
                   <p className={CELL.name}>
@@ -151,7 +149,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
                       (user.email ? (
                         <Email value={user.email} />
                       ) : (
-                        <Words today="—">No Email</Words>
+                        'No Email'
                       ))}
                   </p>
                   {displayName && user.email && (
@@ -166,7 +164,6 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
             {
               key: 'admin',
               head: 'Admin Roles',
-              hideBelow: 'md',
               cell: ({ adminRoles, isAdmin }) => (
                 <>
                   {isAdmin ? (
@@ -174,7 +171,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
                       {adminRoles.map((r) => (
                         <span
                           key={r.id}
-                          className={`inline-flex items-center px-2 py-0.5 rounded-full border text-xs font-semibold font-subhead bg-amber-gold/10 text-amber-800 border-amber-200 ${TAG_NEW}`}
+                          className={`py-0.5 rounded-full border text-xs font-subhead ${TAG_SHAPE}`}
                         >
                           {r.role === 'super_admin' ? 'Super Admin' : 'Admin'}
                         </span>
@@ -182,7 +179,7 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
                     </div>
                   ) : (
                     <span className={CELL.none}>
-                      <Words today="—">None</Words>
+                      None
                     </span>
                   )}
                 </>
@@ -196,17 +193,15 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
             {
               key: 'joined',
               head: 'Joined',
-              hideBelow: 'lg',
               cell: ({ user }) => (
                 <span className={CELL.text}>
-                  {user.created_at ? formatDate(user.created_at) : <Words today="—">Unknown</Words>}
+                  {user.created_at ? formatDate(user.created_at) : 'Unknown'}
                 </span>
               ),
             },
             {
               key: 'last',
               head: 'Last Sign In',
-              hideBelow: 'lg',
               cell: ({ user }) => (
                 <span className={CELL.text}>
                   {user.last_sign_in_at ? formatDate(user.last_sign_in_at) : 'Never'}
@@ -217,10 +212,10 @@ export default async function AdminUsersPage({ searchParams }: PageProps) {
           action={{
             head: 'Manage',
             cell: ({ user, displayName, adminRoles }) => (
-              <div className="flex items-center justify-end gap-3 look-new:gap-5 look-new:max-xl:flex-col look-new:max-xl:items-end look-new:max-xl:gap-0 look-new:max-md:flex-row look-new:max-md:items-center look-new:max-md:justify-start look-new:max-md:gap-5">
+              <div className="flex items-center justify-end gap-5 max-xl:flex-col max-xl:items-end max-xl:gap-0 max-md:flex-row max-md:items-center max-md:justify-start max-md:gap-5">
                 <Link href={`/admin/users/${user.id}`} className={CELL.link}>
                   Manage
-                  <span className="sr-only hidden look-new:inline">
+                  <span className="sr-only inline">
                     {' '}
                     {displayName ?? user.email}
                   </span>

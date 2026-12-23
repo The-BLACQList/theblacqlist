@@ -6,13 +6,10 @@ import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { PAGE, TEXT_LINK } from '@/components/signed-in/member/look'
 
 /**
- * Ticket 423 (Signed-In Refresh): the frame every owner page tool sits in
- * while FEATURE_SIGNED_IN_REFRESH is on. The header goes back to the page's
- * editor under the page's name (board v3, "Special Hours"), then the tool's
+ * Ticket 423 (Signed-In Refresh): the frame every owner page tool sits in.
+ * The header goes back to the page's editor under the page's name (board v3, "Special Hours"), then the tool's
  * title and one sentence. A page that isn't live yet gets one note saying
  * what won't show. The tool's own cards follow, each with one Primary (rule 11).
- *
- * Flag off, the tool pages keep today's markup; nothing here renders.
  */
 export interface ToolPageListing {
   id: string

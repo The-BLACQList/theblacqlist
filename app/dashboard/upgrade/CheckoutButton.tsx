@@ -11,7 +11,7 @@ interface Props {
   label: string
   highlighted: boolean
   billingCycle: BillingCycle
-  /** Ticket 422: the kit button, only while FEATURE_SIGNED_IN_REFRESH is on. */
+  /** Ticket 422: the kit button. */
   variant?: 'primary' | 'secondary'
 }
 

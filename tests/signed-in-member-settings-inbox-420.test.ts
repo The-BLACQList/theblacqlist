@@ -1,8 +1,6 @@
 // =============================================================================
 // Ticket 420 (Signed-In Refresh): Settings, Notifications, Messages (list and
-// thread) and the owner's Inbox Settings on the kit. Each page draws the new
-// look only while FEATURE_SIGNED_IN_REFRESH is on and keeps today's
-// components for the flag-off path.
+// thread) and the owner's Inbox Settings on the kit.
 // =============================================================================
 
 import { readFileSync } from 'node:fs'
@@ -35,11 +33,11 @@ const src = (f: string) => readFileSync(path.join(process.cwd(), f), 'utf8')
 const html = (el: Parameters<typeof renderToStaticMarkup>[0]) => renderToStaticMarkup(el)
 
 const PAGES = {
-  'app/account/settings/page.tsx': ['AccountSettingsForm'],
-  'app/account/notifications/page.tsx': ['NotificationSwitches'],
-  'app/account/messages/page.tsx': ['ConversationList'],
-  'app/account/messages/[conversationId]/page.tsx': ['ThreadView'],
-  'app/dashboard/messages/settings/page.tsx': ['InboxSwitch', 'SavedRepliesManager'],
+  'app/account/settings/page.tsx': ['<ProfileForm', '<ReceiptEmailsCard', '<PrivacyCard', '<DeleteAccountCard'],
+  'app/account/notifications/page.tsx': ['<NotificationsCard', '<ReceiptEmailsCard'],
+  'app/account/messages/page.tsx': ['<MessagesView'],
+  'app/account/messages/[conversationId]/page.tsx': ['<MessagesView'],
+  'app/dashboard/messages/settings/page.tsx': ['<InboxSettingsView'],
 } as const
 
 const NEW_FILES = [
@@ -52,12 +50,11 @@ const NEW_FILES = [
   'components/signed-in/inbox/InboxSettingsView.tsx',
 ]
 
-describe('the five pages branch on the flag', () => {
-  for (const [file, old] of Object.entries(PAGES)) {
-    it(`${file}: a signedInRefresh branch, and today's parts stay`, () => {
+describe('the five pages', () => {
+  for (const [file, parts] of Object.entries(PAGES)) {
+    it(`${file} draws its parts from the kit`, () => {
       const s = src(file)
-      expect(s).toContain("isFeatureEnabled('signedInRefresh')")
-      for (const c of old) expect(s).toContain(c)
+      for (const c of parts) expect(s).toContain(c)
     })
   }
 })

@@ -50,7 +50,7 @@ export function CatalogEditorFrame({
   )
 }
 
-/** NoListingsNotice in the new look: a product needs a page to live on first. */
+/** A product or service needs a page to live on first. */
 export function NoPagesYet({ kind }: { kind: Kind }) {
   return (
     <EmptyState
@@ -70,7 +70,7 @@ export function NoPagesYet({ kind }: { kind: Kind }) {
   )
 }
 
-/** AllowanceNotice in the new look: the same three answers and the same next steps. */
+/** How many more this plan can list: three answers, each with its next step. */
 export function AllowanceLine({
   allowances,
   names,

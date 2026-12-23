@@ -13,7 +13,7 @@ import {
   updateShippingProfileAction,
   type SettingsState,
 } from '@/lib/actions/marketplace/shopSettings'
-import { OptionalTag, RequiredTag } from '@/components/forms/Field'
+import { OptionalTag } from '@/components/forms/Field'
 import { RETURN_POLICIES, RETURN_POLICY_LABELS, type ReturnPolicy } from '@/lib/marketplace/sellerSetup'
 import { RETURN_NOTE_MAX, SHOP_ABOUT_MAX, VACATION_NOTE_MAX } from '@/lib/marketplace/shopSettings'
 
@@ -122,7 +122,7 @@ export function VacationForm({ listingId, on, note }: { listingId: string; on: b
         <input type="hidden" name="vacation_mode" value="on" />
         <label htmlFor="vacation_note_off" className={LABEL}>
           Note for Shoppers
-          <OptionalTag />
+          <OptionalTag surface="kit" />
         </label>
         <CountedArea
           id="vacation_note_off"
@@ -141,7 +141,7 @@ export function VacationForm({ listingId, on, note }: { listingId: string; on: b
         <input type="hidden" name="vacation_mode" value="on" />
         <label htmlFor="vacation_note_on" className={LABEL}>
           Note for Shoppers
-          <OptionalTag />
+          <OptionalTag surface="kit" />
         </label>
         <CountedArea id="vacation_note_on" name="vacation_note" max={VACATION_NOTE_MAX} rows={2} defaultValue={note ?? ''} />
       </SettingsForm>
@@ -160,7 +160,7 @@ export function ShopAboutForm({ listingId, about }: { listingId: string; about: 
     <SettingsForm action={saveShopAboutAction} listingId={listingId} submit="Save About" testId="settings-about">
       <label htmlFor="shop_about" className={LABEL}>
         About This Shop
-        <OptionalTag />
+        <OptionalTag surface="kit" />
       </label>
       <CountedArea
         id="shop_about"
@@ -182,7 +182,6 @@ export function ReturnsForm({ listingId, policy, note }: { listingId: string; po
       <fieldset className="flex flex-wrap gap-3">
         <legend className="mb-1 w-full font-subhead text-xs font-semibold text-charcoal">
           Return Policy
-          <RequiredTag />
         </legend>
         {RETURN_POLICIES.map((p) => (
           <label
@@ -196,7 +195,7 @@ export function ReturnsForm({ listingId, policy, note }: { listingId: string; po
       </fieldset>
       <label htmlFor="return_note" className={LABEL}>
         Return Note
-        <OptionalTag />
+        <OptionalTag surface="kit" />
       </label>
       <CountedArea
         id="return_note"
@@ -235,21 +234,20 @@ function ProfileFields({ profile, idPrefix }: { profile: SettingsProfile | null;
       <div className="sm:col-span-2">
         <label htmlFor={id('name')} className={LABEL}>
           Profile Name
-          <RequiredTag />
         </label>
         <input id={id('name')} name="name" required maxLength={80} defaultValue={profile?.name ?? ''} placeholder="Standard Shipping" className={INPUT} />
       </div>
       <div>
         <label htmlFor={id('base')} className={LABEL}>
           First Item Cost in Dollars
-          <OptionalTag />
+          <OptionalTag surface="kit" />
         </label>
         <input id={id('base')} name="base" inputMode="decimal" defaultValue={dollars(profile?.base_cents ?? null)} placeholder="0 for free" className={INPUT} />
       </div>
       <div>
         <label htmlFor={id('additional')} className={LABEL}>
           Each Extra Item Cost in Dollars
-          <OptionalTag />
+          <OptionalTag surface="kit" />
         </label>
         <input
           id={id('additional')}
@@ -263,21 +261,21 @@ function ProfileFields({ profile, idPrefix }: { profile: SettingsProfile | null;
       <div>
         <label htmlFor={id('days_min')} className={LABEL}>
           Fewest Days to Ship
-          <OptionalTag />
+          <OptionalTag surface="kit" />
         </label>
         <input id={id('days_min')} name="days_min" type="number" min={1} max={10} defaultValue={profile?.processing_days_min ?? 1} className={INPUT} />
       </div>
       <div>
         <label htmlFor={id('days_max')} className={LABEL}>
           Most Days to Ship
-          <OptionalTag />
+          <OptionalTag surface="kit" />
         </label>
         <input id={id('days_max')} name="days_max" type="number" min={1} max={10} defaultValue={profile?.processing_days_max ?? 3} className={INPUT} />
       </div>
       <div className="sm:col-span-2">
         <label htmlFor={id('free_over')} className={LABEL}>
           Free Shipping on Orders Over
-          <OptionalTag />
+          <OptionalTag surface="kit" />
         </label>
         <input
           id={id('free_over')}
@@ -367,7 +365,6 @@ export function ProfileActions({
                   <>
                     <label htmlFor={`move-${profile.id}`} className={LABEL}>
                       Move Its {productsUsing === 1 ? '1 Product' : `${productsUsing} Products`} To
-                      <RequiredTag />
                     </label>
                     <select id={`move-${profile.id}`} name="move_to" required className={INPUT} defaultValue={others[0]?.id}>
                       {others.map((o) => (

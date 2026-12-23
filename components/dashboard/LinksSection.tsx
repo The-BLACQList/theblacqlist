@@ -41,7 +41,7 @@ function DeleteLinkButton({ linkId }: { linkId: string }) {
         type="submit"
         disabled={isPending}
         aria-label="Delete link"
-        className="inline-flex items-center justify-center size-8 rounded-lg text-charcoal-faint hover:text-red-500 hover:bg-red-50 disabled:opacity-50 transition-colors look-new:size-11"
+        className="inline-flex items-center justify-center rounded-lg text-charcoal-faint hover:text-red-500 hover:bg-red-50 disabled:opacity-50 transition-colors size-11"
       >
         {isPending ? (
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -90,7 +90,7 @@ export function LinksSection({ listingId, links }: Props) {
                 key={link.id}
                 className="flex items-center gap-3 rounded-lg border border-charcoal/8 bg-white px-4 py-2.5"
               >
-                <span className="inline-flex shrink-0 items-center rounded-full bg-pale-lavender px-2 py-0.5 font-subhead text-[11px] font-semibold text-brand-black look-new:text-xs">
+                <span className="inline-flex shrink-0 items-center rounded-full bg-pale-lavender px-2 py-0.5 font-subhead font-semibold text-brand-black text-xs">
                   {LINK_TYPE_LABELS[link.link_type] ?? link.link_type}
                 </span>
                 <span className="flex-1 min-w-0 truncate font-body text-xs text-charcoal-soft">
@@ -121,7 +121,7 @@ export function LinksSection({ listingId, links }: Props) {
                 id="link-type"
                 name="link_type"
                 defaultValue="booking"
-                className="h-10 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black px-2 focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+                className="h-11 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black px-2 focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
               >
                 {LINK_TYPES.map((t) => (
                   <option key={t} value={t}>
@@ -143,7 +143,7 @@ export function LinksSection({ listingId, links }: Props) {
                 type="url"
                 required
                 placeholder="https://…"
-                className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11"
+                className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 min-h-11"
               />
             </div>
           </div>
@@ -159,7 +159,7 @@ export function LinksSection({ listingId, links }: Props) {
               name="label"
               type="text"
               placeholder="e.g. Book on Resy"
-              className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11"
+              className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 min-h-11"
             />
           </div>
 
@@ -177,7 +177,7 @@ export function LinksSection({ listingId, links }: Props) {
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
+              className="inline-flex items-center gap-2 px-5 rounded-lg font-subhead font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-ground text-white hover:bg-ink h-11"
             >
               {isPending ? (
                 <Loader2 className="size-4 animate-spin" aria-hidden="true" />

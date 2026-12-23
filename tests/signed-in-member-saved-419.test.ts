@@ -1,7 +1,6 @@
 // =============================================================================
 // Ticket 419 (Signed-In Refresh): Saved Places on the List template.
-//   * the page draws SavedView only with FEATURE_SIGNED_IN_REFRESH on, and
-//     keeps today's markup (and its test-bound wording) otherwise
+//   * the page draws SavedView, or SavedErrorView
 //   * filled: header with one Primary, list chips with counts, type-led rows
 //     whose name is the link, lists as tags, controls beside the link
 //   * thin: one place, one ThinNote line
@@ -68,19 +67,12 @@ function render(props: Partial<Parameters<typeof SavedView>[0]> = {}) {
   )
 }
 
-describe('the page branches on the flag', () => {
+describe('the page', () => {
   const src = read('app/account/saved/page.tsx')
 
-  it('draws SavedView only with signedInRefresh on', () => {
-    expect(src).toContain("isFeatureEnabled('signedInRefresh')")
+  it('draws SavedView, or the error view', () => {
     expect(src).toContain('<SavedView')
     expect(src).toContain('<SavedErrorView />')
-  })
-
-  it("keeps today's markup and wording for the flag off", () => {
-    expect(src).toContain('Saved Businesses')
-    expect(src).toContain('Tap Save on any business page')
-    expect(src).toContain('<ListRail lists={lists}')
   })
 })
 

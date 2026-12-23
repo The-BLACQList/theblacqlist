@@ -7,6 +7,7 @@ import { getOwnerSession } from '@/lib/dashboard/guard'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { checkVideoAdd } from '@/lib/stripe/planChecks'
 import { offerGrowthTo } from '@/lib/marketplace/entitlements'
+import { mediaTier } from '@/lib/listings/mediaTier'
 import { revalidateOwnerEditors } from '@/lib/dashboard/revalidateEditors'
 import { checkRateLimit } from '@/lib/security/rate-limit'
 import {
@@ -83,6 +84,20 @@ async function loadOwnedListing(
   }
 }
 
+/**
+ * Why this page can't take one more video, or null. An event follows its
+ * owner's plan (ticket 453), and a plan that can't be read is never treated as
+ * Free.
+ */
+async function videoAddError(
+  owned: { sb: SupabaseClient; listing: OwnedListing; userId: string },
+  existingCount: number
+): Promise<string | null> {
+  const plan = await mediaTier(owned.sb, owned.userId, owned.listing)
+  if (!plan.ok) return 'Could not check your plan. Please try again.'
+  return checkVideoAdd(plan.value, existingCount, await offerGrowthTo(plan.value))
+}
+
 async function readVideos(sb: SupabaseClient, listingId: string): Promise<VideoRow[] | null> {
   const { data, error } = await sb
     .from('listing_videos')
@@ -96,15 +111,22 @@ async function readVideos(sb: SupabaseClient, listingId: string): Promise<VideoR
 
 /** Adds a video at the end of the page's list. False when the insert failed. */
 async function insertVideo(
-  sb: SupabaseClient,
-  listingId: string,
+  owned: { sb: SupabaseClient; listing: OwnedListing },
   existing: VideoRow[],
   row: { kind: 'embed'; embed_url: string } | { kind: 'file'; file_path: string }
 ): Promise<boolean> {
   const position = existing.reduce((max, v) => Math.max(max, v.position + 1), 0)
-  const { data, error } = await sb
+  // The insert policy reads the page's own tier, which is always Free on an
+  // event, so it would refuse every one. The service role writes an event's
+  // video instead, only after loadOwnedListing proved the owner and
+  // videoAddError checked the owner's plan (ticket 453).
+  const db =
+    owned.listing.entity_type === 'event'
+      ? (createServiceClient() as unknown as SupabaseClient)
+      : owned.sb
+  const { data, error } = await db
     .from('listing_videos')
-    .insert({ listing_id: listingId, position, ...row })
+    .insert({ listing_id: owned.listing.id, position, ...row })
     .select('id')
   return !error && Array.isArray(data) && data.length > 0
 }
@@ -171,10 +193,10 @@ export async function addListingVideoLinkAction(
 
   const existing = await readVideos(sb, listingId)
   if (!existing) return { error: 'Could not save the video. Please try again.' }
-  const limitError = checkVideoAdd(listing.tier, existing.length, await offerGrowthTo(listing.tier))
+  const limitError = await videoAddError(owned, existing.length)
   if (limitError) return { error: limitError }
 
-  if (!(await insertVideo(sb, listingId, existing, { kind: 'embed', embed_url: raw }))) {
+  if (!(await insertVideo(owned, existing, { kind: 'embed', embed_url: raw }))) {
     return { error: 'Could not save the video. Please try again.' }
   }
 
@@ -211,7 +233,7 @@ export async function startListingVideoUploadAction(
   // An upload adds a video, so the page needs room for one more.
   const existing = await readVideos(sb, listing.id)
   if (!existing) return { error: 'Could not start the upload. Please try again.' }
-  const limitError = checkVideoAdd(listing.tier, existing.length, await offerGrowthTo(listing.tier))
+  const limitError = await videoAddError(owned, existing.length)
   if (limitError) return { error: limitError }
 
   if (
@@ -268,7 +290,7 @@ export async function finishListingVideoUploadAction(
   const existing = await readVideos(sb, listing.id)
   if (!existing) return { error: 'Could not save the video. Please try again.' }
   if (existing.some((v) => v.file_path === path)) return { success: true }
-  const limitError = checkVideoAdd(listing.tier, existing.length, await offerGrowthTo(listing.tier))
+  const limitError = await videoAddError(owned, existing.length)
   if (limitError) return { error: limitError }
 
   const storage = createServiceClient().storage.from(LISTING_VIDEO_BUCKET)
@@ -295,7 +317,7 @@ export async function finishListingVideoUploadAction(
   if (!header) return fail('Could not check the upload. Please try again.')
   if (!matchesDeclaredType(header, meta.mimetype)) return fail(SIGNATURE_MISMATCH_ERROR)
 
-  if (!(await insertVideo(sb, listing.id, existing, { kind: 'file', file_path: path }))) {
+  if (!(await insertVideo(owned, existing, { kind: 'file', file_path: path }))) {
     return fail('Could not save the video. Please try again.')
   }
   await removeUnusedVideoFiles(sb, listing.id)

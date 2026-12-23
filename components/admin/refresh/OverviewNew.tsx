@@ -11,7 +11,7 @@ import type { RecentDecision } from '@/lib/admin/recentDecisions'
 
 const SECONDARY = `inline-flex min-h-11 items-center rounded-full border border-[#85838A] bg-white px-5 font-subhead text-base font-semibold text-ink hover:bg-[#F4F4F7] ${FOCUS_RING}`
 
-/** Ticket 427: the C Ops Calm overview. Drawn only with the new look on. */
+/** Ticket 427: the C Ops Calm overview. */
 export function OverviewNew({
   counts,
   decisions,

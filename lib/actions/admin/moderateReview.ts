@@ -5,7 +5,6 @@ import { after } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getAdminSession, writeAuditLog } from '@/lib/admin/guard'
 import { sendUnlessUndone } from '@/lib/admin/undoEmail'
-import { isFeatureEnabled } from '@/lib/env'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { maybePromoteToCertified } from '@/lib/services/trust/certification'
 import { publishSendsEmail } from '@/lib/email/newReviewCopy'
@@ -109,17 +108,14 @@ export async function moderateReviewAction(
   // Ticket 377: tell the page owner once, when the review first goes live.
   // After the response, so a slow or failed send never holds up the admin.
   // With Undo on the screen (428) it also waits until the publish has stood.
-  const undoable = isFeatureEnabled('signedInRefresh')
   if (publishSendsEmail(decision, review.status)) {
     const send = () => sendNewReviewEmail(serviceClient, { reviewId })
     after(() =>
-      undoable
-        ? sendUnlessUndone(
-            serviceClient,
-            { table: 'reviews', id: reviewId, status: 'published', reviewedAt: now },
-            send
-          )
-        : send()
+      sendUnlessUndone(
+        serviceClient,
+        { table: 'reviews', id: reviewId, status: 'published', reviewedAt: now },
+        send
+      )
     )
   }
 
@@ -131,7 +127,7 @@ export async function moderateReviewAction(
     beforeState: { status: review.status },
     afterState: { status: decision },
   })
-  if (undoable) await logged
+  await logged
 
   // Sidebar pill reads the intake count from the admin layout.
   revalidatePath('/admin', 'layout')

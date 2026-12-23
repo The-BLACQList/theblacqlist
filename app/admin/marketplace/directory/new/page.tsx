@@ -14,10 +14,9 @@ export default async function NewBrandPage() {
       <PageHeader
         title="Add Brand"
         back={{ href: '/admin/marketplace/directory', label: 'Brand Directory' }}
-        plain={{ back: 'arrow' }}
       />
       <div
-        className={`rounded-xl border border-charcoal/10 bg-white p-6 look-new:max-md:p-5 ${MK_CARD}`}
+        className={`border bg-white p-6 max-md:p-5 ${MK_CARD}`}
       >
         <BrandForm initial={EMPTY_BRAND} />
       </div>

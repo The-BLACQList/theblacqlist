@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { isFeatureEnabled } from '@/lib/env'
 import { permanentRedirect } from 'next/navigation'
+import { discoverForYouOn } from '@/lib/discover/flag'
 import { PolicyUpdateBanner } from '@/components/legal/PolicyUpdateBanner'
 import { isPolicyUpdateInEffect } from '@/lib/legal/policyUpdate'
 import { PrivacyPolicy } from '../PrivacyPolicy'
@@ -25,6 +26,7 @@ export default function UpcomingPrivacyPage() {
       shopCart={isShopSelling()}
       shopStores={isFeatureEnabled('marketplaceOpen')}
       shopLists={isFeatureEnabled('marketplaceOpen')}
+      discoverCity={discoverForYouOn()}
       notice={<PolicyUpdateBanner kind="preview" docName="Privacy Policy" href="/privacy" />}
     />
   )

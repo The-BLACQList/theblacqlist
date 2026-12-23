@@ -364,8 +364,6 @@ export function ReceiptQueue({
 
   const hrefFor = (id: string | null) => {
     const next = new URLSearchParams(params)
-    // The old look's result line has no place here.
-    next.delete('result')
     if (id) next.set('receipt', id)
     else next.delete('receipt')
     const q = next.toString()

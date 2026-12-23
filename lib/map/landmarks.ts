@@ -1,12 +1,13 @@
 /**
  * Our own map landmarks: HBCUs and Black history and culture districts in each
- * city the map flies to. They sit under the listings as context, so people can
- * find their way by places they already know.
+ * city the map flies to. They sit under the listings, so people can find their
+ * way by places they already know, and learn about them.
  *
  * Every coordinate is the {{coord}} on the English Wikipedia article in
  * `source`, cross-checked against Wikidata, read 2026-10-01. The list is
  * reviewed by the founder in docs/blacqlist/design/map-landmarks-2026-10.md;
- * change both together.
+ * change both together. Since ticket 461 each one opens a story card; the words
+ * are in landmarkStories.ts.
  */
 export type LandmarkKind =
   | 'hbcu'
@@ -16,8 +17,37 @@ export type LandmarkKind =
   | 'museum'
   | 'memorial'
 
+/** Every landmark, so each one must have a story (landmarkStories.ts). */
+export type LandmarkId =
+  | 'sweet-auburn'
+  | 'mlk-nhp'
+  | 'auc'
+  | 'emancipation-park'
+  | 'tsu'
+  | 'freedmens-town'
+  | 'project-row-houses'
+  | 'bronzeville'
+  | 'victory-monument'
+  | 'roberts-temple'
+  | 'dusable-museum'
+  | 'csu'
+  | 'leimert-park'
+  | 'caam'
+  | 'watts-towers'
+  | 'cdrew'
+  | 'u-street'
+  | 'howard'
+  | 'nmaahc'
+  | 'aacwm'
+  | 'douglass-nhs'
+  | 'treme'
+  | 'congo-square'
+  | 'dillard'
+  | 'xula'
+  | 'suno'
+
 export interface Landmark {
-  id: string
+  id: LandmarkId
   /** A CITY_VIEWS slug. */
   city: string
   /** The map label. Kept short; the full name lives in the review doc. */
@@ -78,9 +108,9 @@ export const LANDMARKS: readonly Landmark[] = [
 
 export interface LandmarkFeature {
   type: 'Feature'
-  id: string
+  id: LandmarkId
   geometry: { type: 'Point'; coordinates: [number, number] }
-  properties: { name: string; kind: LandmarkKind }
+  properties: { id: LandmarkId; name: string; kind: LandmarkKind }
 }
 
 export interface LandmarkCollection {
@@ -95,7 +125,7 @@ export function toLandmarkGeoJSON(): LandmarkCollection {
       type: 'Feature',
       id: l.id,
       geometry: { type: 'Point', coordinates: [l.lng, l.lat] },
-      properties: { name: l.name, kind: l.kind },
+      properties: { id: l.id, name: l.name, kind: l.kind },
     })),
   }
 }

@@ -1,6 +1,6 @@
 # Ticket 430: Signed-In Refresh, Seller Pages
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** Built, waits for the combined Preview walk
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #690 `5e26ef46` 2026-12-22 to staging/shop
 **Depends on:** the main → staging/shop sync PR (`--merge`), 423.
 **Branch:** staging/shop.
 **Gates:** none. No migration.
