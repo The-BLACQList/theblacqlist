@@ -40,3 +40,20 @@ export function homeCityFirst<T extends { city_id: string | null }>(
   const rest = rows.filter((r) => r.city_id !== homeCityId)
   return [...near, ...rest].slice(0, limit)
 }
+
+/**
+ * Ticket 473: a nationwide "most saved" read runs out of rows before it reaches
+ * a member's own city, so the home city is read on its own as well. Joins the
+ * two reads, each place once, home city first. When both reads take `limit`
+ * rows, nothing that belongs in the first `limit` is missed.
+ */
+export function joinHomeCity<T extends { id: string; city_id: string | null }>(
+  homeRows: T[],
+  everywhere: T[],
+  homeCityId: string | null,
+  limit: number
+): T[] {
+  const seen = new Set<string>()
+  const rows = [...homeRows, ...everywhere].filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)))
+  return homeCityFirst(rows, homeCityId, limit)
+}

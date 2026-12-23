@@ -8,11 +8,14 @@ import { entityLogo } from '@/lib/listings/logo'
 import { homeCityFor } from '@/lib/account/homePlace'
 import { isFeatureEnabled } from '@/lib/env'
 import { ALL_INTERESTS, INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
-import { homeCityFirst, recommendCategoryIds, type CategoryRow } from '@/lib/account/recommend'
+import { joinHomeCity, recommendCategoryIds, type CategoryRow } from '@/lib/account/recommend'
 import { placeLine } from '@/components/signed-in/member/ActivityView'
 import { RecommendedView } from '@/components/signed-in/member/RecommendedView'
 
 export const metadata: Metadata = { title: 'Recommended for You | Account' }
+
+/** How many places the page shows. */
+const SHOWN = 12
 
 export default async function RecommendedPage() {
   const [supabase, user] = await Promise.all([createClient(), getRequestUser()])
@@ -74,27 +77,36 @@ export default async function RecommendedPage() {
 
   let recommendations: ListingRow[] = []
   if (categoryIds.length > 0) {
-    let query = supabase
-      .from('listings')
-      .select(
-        `
+    const top = () => {
+      const q = supabase
+        .from('listings')
+        .select(
+          `
         id, city_id, name, slug, tagline, entity_type, trust_tier, logo_path,
         cities!listings_city_id_fkey(name, slug, states!cities_state_id_fkey(code)),
         listing_details_business(website_url)
       `
-      )
-      .in('category_id', categoryIds)
-      .eq('status', 'published')
-      .is('deleted_at', null)
-      .order('save_count', { ascending: false })
-      .limit(homeCityId ? 36 : 12)
-
-    if (savedIds.length > 0) {
-      query = query.not('id', 'in', `(${savedIds.join(',')})`)
+        )
+        .in('category_id', categoryIds)
+        .eq('status', 'published')
+        .is('deleted_at', null)
+        .order('save_count', { ascending: false })
+        .limit(SHOWN)
+      return savedIds.length > 0 ? q.not('id', 'in', `(${savedIds.join(',')})`) : q
     }
 
-    const { data } = await query
-    recommendations = homeCityFirst((data ?? []) as unknown as ListingRow[], homeCityId, 12)
+    // Ticket 473: the home city is read on its own, so its places lead even
+    // when none of them is among the most saved nationwide.
+    const [home, everywhere] = await Promise.all([
+      homeCityId ? top().eq('city_id', homeCityId) : Promise.resolve({ data: [] }),
+      top(),
+    ])
+    recommendations = joinHomeCity(
+      (home.data ?? []) as unknown as ListingRow[],
+      (everywhere.data ?? []) as unknown as ListingRow[],
+      homeCityId,
+      SHOWN
+    )
   }
 
   // With interests picked, a member with no saves still gets suggestions.

@@ -61,8 +61,17 @@ export function memberNote({ updated, finds }: { updated: number; finds: number 
   return [lead, 'Finds Refresh Thursday.'].filter(Boolean).join(' · ')
 }
 
-/** One fact for a find: the place's own city, else its category (E1: never a fixed city). */
-export function findFact(p: { cityName: string | null; categoryName: string | null }): string | undefined {
+/**
+ * One fact for a find: the place's own city, else its category (E1: never a
+ * fixed city). Out of town it names the state too, "Washington, DC" (473).
+ */
+export function findFact(p: {
+  cityName: string | null
+  categoryName: string | null
+  stateCode?: string | null
+  away?: boolean
+}): string | undefined {
+  if (p.cityName && p.away && p.stateCode) return `${p.cityName}, ${p.stateCode}`
   return p.cityName ?? p.categoryName ?? undefined
 }
 

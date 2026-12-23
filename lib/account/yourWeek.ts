@@ -84,7 +84,7 @@ export interface WeekInput {
   deals: WeekCard[]
   fresh: WeekCard[]
   /** Last week's Featured, nationwide. city decides whether it counts as local. */
-  featured: (WeekCard & { cityId: string | null })[]
+  featured: (WeekCard & { cityId: string | null; cityName?: string | null; stateCode?: string | null })[]
   savedIds: ReadonlySet<string>
   interestCategoryIds: ReadonlySet<string>
 }

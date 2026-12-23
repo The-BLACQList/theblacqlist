@@ -38,11 +38,11 @@ interface ListingJoin {
   category_id: string | null
   city_id: string | null
   categories: { name: string } | null
-  cities: { slug: string } | null
+  cities: { name: string; slug: string; states: { code: string } | null } | null
 }
 
 const LISTING_COLS =
-  'id, name, slug, entity_type, tier, cover_image_path, category_id, city_id, status, deleted_at, categories(name), cities!listings_city_id_fkey(slug)'
+  'id, name, slug, entity_type, tier, cover_image_path, category_id, city_id, status, deleted_at, categories(name), cities!listings_city_id_fkey(name, slug, states!cities_state_id_fkey(code))'
 
 function card(
   kind: WeekCard['kind'],
@@ -175,7 +175,16 @@ export async function readFeatured(supabase: Client, now: Date): Promise<WeekInp
     .limit(30)
   if (error) return []
   return ((data ?? []) as unknown as { score: number | null; listings: ListingJoin | null }[]).flatMap((a, i) =>
-    a.listings ? [{ ...card('featured', a.listings.id, a.listings, { sortAt: i }), cityId: a.listings.city_id }] : []
+    a.listings
+      ? [
+          {
+            ...card('featured', a.listings.id, a.listings, { sortAt: i }),
+            cityId: a.listings.city_id,
+            cityName: a.listings.cities?.name ?? null,
+            stateCode: a.listings.cities?.states?.code ?? null,
+          },
+        ]
+      : []
   )
 }
 

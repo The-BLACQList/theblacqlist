@@ -40,6 +40,7 @@ const pickOf = (id: string, over: Partial<Pick> = {}): Pick => ({
   categoryId: 'beauty',
   categoryName: 'Beauty & Grooming',
   cityName: 'Atlanta',
+  cityId: 'atl',
   reasonKind: 'new',
   reason: 'New in Atlanta',
   ...over,

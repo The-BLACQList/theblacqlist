@@ -182,6 +182,16 @@ describe('R5: at most five rows, one stamp each', () => {
     expect(m.rows[0]!.listingId).toBe('b')
   })
 
+  it('stays at one row when the pick changes mid-week, and a stamp stays with its own place (473)', () => {
+    const now = nyAt('2026-12-20', '10:00')
+    const old = visit({ pickWeek: '2026-W51', listingId: 'old' })
+    const current = visit({ pickWeek: '2026-W51', listingId: 'new', pickedAt: '2026-12-20T15:00:00Z' })
+    const rows = (visits: PickVisit[]) => composeYourMonth({ now, timezone: NY, visits, current })!.rows
+    expect(rows([old])).toEqual([expect.objectContaining({ listingId: 'new', stamp: null })])
+    const tried = { ...old, tappedAt: '2026-12-19T15:00:00Z' }
+    expect(rows([tried])).toEqual([expect.objectContaining({ listingId: 'old', stamp: expect.any(String) })])
+  })
+
   it('shows this week’s pick as the page shows it, before it is kept', () => {
     const current = visit({ pickWeek: '2026-W51', listingId: 'now' })
     const m = composeYourMonth({ now: nyAt('2026-12-20', '10:00'), timezone: NY, visits: [], current })!
