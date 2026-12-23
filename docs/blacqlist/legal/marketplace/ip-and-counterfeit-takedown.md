@@ -82,7 +82,7 @@ The DMCA safe harbor requires a repeat infringer policy that is reasonably carri
 
 - Each valid notice that leads to removal, and is not reversed by a counter-notice, is an infringement mark against the seller.
 - Each mark is also a strike under Seller Agreement section 21.
-- **3 marks in any 12 months** end the seller's ability to sell in Shop, and may end the account. `[Assumption]`
+- **3 marks in any 12 months** end the seller's ability to sell in Shop, and may end the account. `[Assumption]` **Open question for counsel:** the founder set the Shop strike window to 6 months on 2026-11-16 (Seller Agreement 21.1) and left this 12-month window for counsel. Because each mark is also a strike, confirm whether the two windows can differ (packet A9).
 - We may end selling sooner for clear or wilful infringement, or counterfeits.
 - A seller removed under this policy may not reopen through another account (Terms §3).
 
