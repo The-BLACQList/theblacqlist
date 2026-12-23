@@ -14,6 +14,7 @@ Since 16 Oct 2026 every page is assumed Black-owned and only Ally is labeled. Te
 - The hero's badge is "Ally" ("Ally Creator" for a creator), and nothing for a Black-owned page.
 - The approved Ally line and "What This Means" sit under it, as on the standard page.
 - No change to the data, the Terms, or the details an owner picks (including "Black-Owned" under identity).
+- Off production only, `/example/<type>?label=ally` shows a sample page as an Ally, for review. Staging has no Ally listing.
 
 ## Checks
 
