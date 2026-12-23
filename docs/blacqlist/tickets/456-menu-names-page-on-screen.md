@@ -15,7 +15,7 @@ For an owner with more than one page, the menu could name one business beside an
 - The page on screen decides. Each Home tells the menu which business it drew.
 - The page in the address is always remembered, not only when it differs from the first one.
 - Another browser tab can't rename this tab's menu.
-- Picking a page in the menu wins over a Share Your Page link still in the address.
+- Picking a page in the menu wins over the Share Your Page link that opened the Home, even after the link has left the address bar.
 - An owner who has never picked still gets their newest page.
 
 ## Not Included

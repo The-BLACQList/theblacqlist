@@ -95,7 +95,7 @@ describe('wiring', () => {
     expect(shell).not.toContain('pathPageId !== data.cookiePageId')
   })
 
-  it('a choice beats a Share Your Page link still in the address', () => {
-    expect(read('components/account/PageSwitcher.tsx')).toMatch(/has\('share'\)[\s\S]*router\.replace\(pathname\)/)
+  it('a choice on Home beats the Share Your Page link that opened it', () => {
+    expect(read('components/account/PageSwitcher.tsx')).toMatch(/pathname === '\/dashboard'\) \{[\s\S]*?router\.replace\(pathname\)/)
   })
 })

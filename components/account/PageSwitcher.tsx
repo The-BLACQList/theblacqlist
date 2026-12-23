@@ -55,8 +55,10 @@ export function PageSwitcher({ pages, selectedId }: { pages: ShellPage[]; select
     const current = pageIdFromPath(pathname)
     if (current) {
       router.push(pathname.replace(`/dashboard/pages/${current}`, `/dashboard/pages/${id}`))
-    } else if (new URLSearchParams(window.location.search).has('share')) {
-      // A Share Your Page link names its page, which would win over the choice.
+    } else if (pathname === '/dashboard') {
+      // Load the plain address, not a refresh: after a Share Your Page link the
+      // router still holds ?share=<page>, even once the address bar has dropped
+      // it, and that page would win over this choice.
       router.replace(pathname)
     } else {
       router.refresh()
