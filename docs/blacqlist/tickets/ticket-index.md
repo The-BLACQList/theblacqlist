@@ -459,3 +459,4 @@
 | [479](479-review-dates-written-date.md) | A review keeps the date it was written when approved | V1.5 | P1 | — | Merged #726 `024986d9` 2026-12-23 | Founder 23 Dec: ticketed from the guide workshop; prod had 0 published reviews, staging dates fixed |
 | [480](480-review-card-tidy.md) | Review card tidy: no avatar disc; "Response from the Owner" | V1.5 | P2 | — | Merged #726 `024986d9` 2026-12-23 | Founder 23 Dec: ticketed from the guide workshop |
 | [481](481-guide-line-after-update.md) | Reviews guide points to Add an Update once it is live | V1.5 | P3 | 477, 478 | Planned | Founder 23 Dec: interim line until 478 ships |
+| [482](482-owner-raw-usage-rows.md) | Page owners can no longer read raw usage rows; their totals are counted on the server | V1.5 | P1 | — | In review | Founder 23 Dec: "fix this gap"; deploy the code first, then the prod database rule on the founder's OK |

@@ -333,7 +333,7 @@ describe('the owner weekly note', () => {
     expect(mail.react.props.data.stats).toEqual({ views: 128, saves: 9 })
     expect(mail.react.props.data.oneThing.label).toBeTruthy()
     expect(mail.react.props.data.oneThing.href).toContain('/api/email/go?to=')
-    const [, listingId, from, to] = vi.mocked(pagePeriodCounts).mock.calls[0]!
+    const [listingId, from, to] = vi.mocked(pagePeriodCounts).mock.calls[0]!
     expect(listingId).toBe('page-1')
     expect(Date.parse(to) - Date.parse(from)).toBe(7 * 24 * 60 * 60 * 1000)
     // The member Edit was off: the week was not read.

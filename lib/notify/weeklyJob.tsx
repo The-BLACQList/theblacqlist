@@ -212,7 +212,7 @@ export async function buildOwnerNote(service: Service, ownerId: string, now: Dat
 
   const [counts, messagesUnread, receiptsToVerify, reviewsToAnswer, activePosts] = await Promise.all([
     canAccess(page.tier, 'analytics')
-      ? pagePeriodCounts(service as never, page.id, new Date(now.getTime() - WEEK_MS).toISOString(), nowIso).catch(
+      ? pagePeriodCounts(page.id, new Date(now.getTime() - WEEK_MS).toISOString(), nowIso).catch(
           () => null
         )
       : Promise.resolve(null),

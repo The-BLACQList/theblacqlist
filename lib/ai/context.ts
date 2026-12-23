@@ -31,6 +31,7 @@
  */
 
 import { ANALYTICS_EVENTS } from '@/lib/analytics/constants'
+import { countListingEvents } from '@/lib/analytics/listingEvents'
 import { createClient } from '@/lib/supabase/server'
 import type { GenerateContext } from './provider'
 
@@ -43,9 +44,10 @@ function isoDaysAgo(days: number): string {
 /**
  * Returns the prompt context for a listing, or `null` if the listing is gone.
  *
- * Ownership is **not** checked here. This runs under the caller's own RLS-scoped
- * client, and every caller has already verified `owner_user_id` — see the header
- * of provider.ts. A `null` return means the listing does not exist or is
+ * Ownership is **not** checked here. Every caller has already verified
+ * `owner_user_id` (see the header of provider.ts), and must: the usage counts
+ * run with the service client (listingEvents.ts). The rest runs under the
+ * caller's own RLS-scoped client. A `null` return means the listing does not exist or is
  * soft-deleted, not that access was refused.
  */
 export async function loadGenerateContext(listingId: string): Promise<GenerateContext | null> {
@@ -85,17 +87,11 @@ export async function loadGenerateContext(listingId: string): Promise<GenerateCo
 
     supabase.from('listing_attributes').select('attribute_values ( name )').eq('listing_id', listingId).limit(15),
 
-    supabase
-      .from('analytics_events')
-      .select('id', { count: 'exact', head: true })
-      .eq('entity_id', listingId)
+    countListingEvents(listingId)
       .eq('event_name', ANALYTICS_EVENTS.PAGE_VIEW)
       .gte('created_at', since30),
 
-    supabase
-      .from('analytics_events')
-      .select('id', { count: 'exact', head: true })
-      .eq('entity_id', listingId)
+    countListingEvents(listingId)
       .in('event_name', [
         ANALYTICS_EVENTS.CTA_CLICK,
         ANALYTICS_EVENTS.HERO_CTA_CLICK,
@@ -106,25 +102,16 @@ export async function loadGenerateContext(listingId: string): Promise<GenerateCo
 
     // The action filter matches the analytics page and the nightly rollup.
     // Without it, an unsave counts as a save.
-    supabase
-      .from('analytics_events')
-      .select('id', { count: 'exact', head: true })
-      .eq('entity_id', listingId)
+    countListingEvents(listingId)
       .eq('event_name', ANALYTICS_EVENTS.SAVE_TOGGLED)
       .eq('properties->>action', 'save')
       .gte('created_at', since30),
 
-    supabase
-      .from('analytics_events')
-      .select('id', { count: 'exact', head: true })
-      .eq('entity_id', listingId)
+    countListingEvents(listingId)
       .eq('event_name', ANALYTICS_EVENTS.SHARE_INITIATED)
       .gte('created_at', since30),
 
-    supabase
-      .from('analytics_events')
-      .select('id', { count: 'exact', head: true })
-      .eq('entity_id', listingId)
+    countListingEvents(listingId)
       .eq('event_name', ANALYTICS_EVENTS.PAGE_VIEW)
       .gte('created_at', since7),
   ])

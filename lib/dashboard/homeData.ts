@@ -1,6 +1,7 @@
 import 'server-only'
 
 import type { createClient } from '@/lib/supabase/server'
+import { countListingEvents } from '@/lib/analytics/listingEvents'
 import { pagePeriodCounts } from '@/lib/analytics/pageCounts'
 import { summarizeInsights } from '@/lib/analytics/advanced'
 import { dailySeries, type DailySeries } from '@/lib/dashboard/home'
@@ -33,7 +34,7 @@ export async function loadHomeSnapshot(
   const sinceIso = since.toISOString()
   const nowIso = now.toISOString()
   const [counts, insights, daily] = await Promise.all([
-    pagePeriodCounts(supabase, listingId, sinceIso, nowIso),
+    pagePeriodCounts(listingId, sinceIso, nowIso),
     supabase.rpc('owner_listing_insights', {
       p_listing_id: listingId,
       p_since: sinceIso,
@@ -67,18 +68,14 @@ export async function countReviewsToAnswer(supabase: Client, listingId: string):
 }
 
 /**
- * Has the owner shared this page from the dashboard? Owners can read their own
- * page's events (RLS "owner read own listing events"). A failed read counts as
- * not shared, so the worst case is the card showing once more. A yes or no on
- * the owner's own action, never a figure, so it runs on every plan (ticket 359).
+ * Has the owner shared this page from the dashboard? The caller checks ownership
+ * first (listingEvents.ts). A failed read counts as not shared, so the worst case
+ * is the card showing once more. A yes or no on the owner's own action, never a
+ * figure, so it runs on every plan (ticket 359).
  */
-export async function hasOwnerShared(supabase: Client, listingId: string): Promise<boolean> {
-  const { count, error } = await supabase
-    .from('analytics_events')
-    .select('id', { count: 'exact', head: true })
+export async function hasOwnerShared(listingId: string): Promise<boolean> {
+  const { count, error } = await countListingEvents(listingId)
     .eq('event_name', ANALYTICS_EVENTS.SHARE_INITIATED)
-    .eq('entity_type', 'listing')
-    .eq('entity_id', listingId)
     .eq('properties->>source', OWNER_SHARE_SOURCE)
   return !error && (count ?? 0) > 0
 }
