@@ -1,6 +1,6 @@
 # Ticket 456: The Menu Names the Business on Screen
 
-**Phase:** V1.5 · **Priority:** P2 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P2 · **Status:** Merged #712 (`52a712ad`) 2026-12-23
 **Depends on:** 252 (one signed-in menu), 253 (Business Home), 359 (Share Your Page links).
 **Branch:** main, in one PR with 454 and 455.
 **Gates:** None. No migration, no flag. Live on merge.
