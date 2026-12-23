@@ -33,4 +33,5 @@ Replying to reviews needs Starter or higher (`review_response` in `lib/stripe/fe
 ## Status
 
 - Staging: all four passages changed 23 Dec 2026, undo tested.
-- Production: not changed. Needs the founder's OK to read and then write these four passages.
+- Production: the three guide passages changed 23 Dec 2026 on the founder's OK, and read back. The article "A Page, Not a Listing" reads differently live, so it was left alone and waits for new approved wording.
+- Code: merged #736 `e638a034`, 23 Dec 2026.
