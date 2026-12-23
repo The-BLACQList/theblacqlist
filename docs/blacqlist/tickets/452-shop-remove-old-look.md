@@ -33,6 +33,8 @@ Three shared pieces also appear on public Shop pages. They keep their public loo
 
 Shop admin tables and empty boxes (Marketplace, Review, Cases, Orders, Stockists, Brand Directory, Claims) now use the same padding, header grey, row hover and header spacing as the rest of admin.
 
+Status pills in those tables (Listed, Showing, Approved, Declined) are now semibold, and the back link turns charcoal on hover, as in the rest of admin.
+
 ## Done When
 
 - No `signedInRefresh`, `look-new`, `lookNew` or `data-shop-look` in `app`, `components` or `lib`.

@@ -114,7 +114,7 @@ export function ProductFilesPanel({ productId, files }: { productId: string; fil
       </div>
 
       {files.length > 0 && (
-        <ul className="border rounded-xl divide-[#E7E6EB] border-[#E7E6EB]">
+        <ul className="border rounded-xl divide-y divide-[#E7E6EB] border-[#E7E6EB]">
           {files.map((f) => (
             <li key={f.id} className="flex items-center gap-3 px-3 py-2 max-sm:flex-wrap" data-product-file="">
               <FileDown className="size-4 shrink-0 text-charcoal-soft" aria-hidden="true" />

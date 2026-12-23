@@ -363,7 +363,7 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
         </div>
 
         {results.length > 0 && (
-          <ul className="overflow-hidden rounded-2xl border bg-white divide-[#E7E6EB] border-[#E7E6EB]">
+          <ul className="overflow-hidden rounded-2xl border bg-white divide-y divide-[#E7E6EB] border-[#E7E6EB]">
             {results.map((r, i) => (
               <li key={`${r.name}-${i}`} className="flex flex-wrap items-center gap-3 px-5 py-4" data-import-status={r.status}>
                 <span
@@ -602,7 +602,7 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
         </p>
       )}
 
-      <ul className="overflow-hidden rounded-2xl border bg-white divide-[#E7E6EB] border-[#E7E6EB]">
+      <ul className="overflow-hidden rounded-2xl border bg-white divide-y divide-[#E7E6EB] border-[#E7E6EB]">
         {rows.map((r) => {
           const on = ticked.has(r.handle)
           const disabled = !canTick(r)

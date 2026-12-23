@@ -21,7 +21,7 @@ export const CELL = {
 
 /** A tag's shape and colours without its line or type, for a chip with its own. */
 export const TAG_SHAPE =
-  'inline-flex min-h-[26px] items-center border-transparent bg-[#ECEBEF] px-2.5 text-[13px] font-medium text-ink'
+  'inline-flex rounded-full min-h-[26px] items-center border-transparent bg-[#ECEBEF] px-2.5 text-[13px] font-medium text-ink'
 
 /** A fact beside the status: a tag, never a pill (rule 36, kit/Tag). */
 export const TAG =

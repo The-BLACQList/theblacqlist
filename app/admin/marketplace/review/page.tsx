@@ -71,7 +71,7 @@ const PLAIN_H3 = 'font-subhead'
 /** `status` draws one of the four pills; anything else is a fact, so a tag (rule 36). */
 function Tag({ children, status }: { children: string; status?: StatusKind }) {
   if (status) return <StatusPill status="" label={children} kind={status} />
-  return <span className={`rounded-full py-0.5 font-subhead ${TAG_SHAPE}`}>{children}</span>
+  return <span className={`py-0.5 font-subhead ${TAG_SHAPE}`}>{children}</span>
 }
 
 function Card({ card }: { card: ReviewCard }) {
@@ -367,7 +367,7 @@ export default async function ProductReviewPage({
           </p>
         ) : (
           <div
-            className={`border bg-white divide-[#E7E6EB] ${MK_CARD}`}
+            className={`border bg-white divide-y divide-[#E7E6EB] ${MK_CARD}`}
           >
             {sellers.map((s) => (
               <div

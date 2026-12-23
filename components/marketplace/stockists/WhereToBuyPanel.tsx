@@ -156,7 +156,7 @@ export function WhereToBuyPanel({ productKind, productId, returnPath, rows, comp
       </div>
 
       {rows.length > 0 && (
-        <ul className="border divide-[#E7E6EB] rounded-xl border-[#E7E6EB]">
+        <ul className="border divide-y divide-[#E7E6EB] rounded-xl border-[#E7E6EB]">
           {rows.map((row) => (
             <li key={row.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3" data-stockist-status={row.status}>
               <div className="min-w-0 space-y-0.5">

@@ -166,7 +166,7 @@ export function ProductsManager({ rows, editorOpen }: { rows: ManagedRow[]; edit
         </label>
       )}
 
-      <ul className="rounded-2xl border bg-white divide-[#E7E6EB] border-[#E7E6EB]">
+      <ul className="rounded-2xl border bg-white divide-y divide-[#E7E6EB] border-[#E7E6EB]">
         {rows.map((row) => (
           <li key={row.id} className="px-4 py-4 md:px-6" data-testid="product-row" data-product-id={row.id}>
             <div className="flex flex-wrap items-start gap-x-3 gap-y-1 sm:flex-nowrap">
