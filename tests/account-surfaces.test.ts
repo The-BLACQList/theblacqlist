@@ -68,9 +68,12 @@ describe('analytics_events RLS self-read policy', () => {
     expect(policy).toMatch(/entity_type\s*=\s*'listing'/i)
   })
 
-  it('leaves the owner-analytics policy in place', () => {
-    // SELECT policies are OR-ed; the new one must be additive.
-    expect(activeSql()).toMatch(/CREATE POLICY "analytics_events: owner read own listing events"/i)
+  it('no longer lets a page owner read raw rows (ticket 482)', () => {
+    const sql = activeSql()
+    const name = '"analytics_events: owner read own listing events"'
+    const dropped = sql.lastIndexOf(`DROP POLICY IF EXISTS ${name}`)
+    expect(dropped).toBeGreaterThan(-1)
+    expect(dropped).toBeGreaterThan(sql.lastIndexOf(`CREATE POLICY ${name}`))
   })
 
   it('indexes the query the policy unblocks', () => {

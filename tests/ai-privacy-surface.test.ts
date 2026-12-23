@@ -73,7 +73,10 @@ describe('lib/ai/context.ts — the only prompt-context loader', () => {
   it('reads analytics as counts, not rows', () => {
     // Individual analytics_events rows are named in the safety plan. Head counts
     // return a number and no row data at all.
-    expect(CONTEXT).toContain("head: true")
+    // Since ticket 482 the head count lives in one helper, not in this file.
+    expect(CONTEXT).toContain('countListingEvents(')
+    expect(CONTEXT).not.toContain('analytics_events')
+    expect(read('lib/analytics/listingEvents.ts')).toContain('head: true')
     expect(CONTEXT).not.toContain('properties,')
   })
 

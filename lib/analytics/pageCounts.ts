@@ -1,9 +1,7 @@
 import 'server-only'
 
-import type { createClient } from '@/lib/supabase/server'
 import { ANALYTICS_EVENTS } from '@/lib/analytics/constants'
-
-type Client = Awaited<ReturnType<typeof createClient>>
+import { countListingEvents } from '@/lib/analytics/listingEvents'
 
 export interface PageCounts {
   views: number
@@ -15,22 +13,14 @@ export interface PageCounts {
 /**
  * A page's views, taps, shares and saves for one window, live from
  * analytics_events. Shared by Insights and Business Home (ticket 253) so both
- * show the same numbers. Listing-scoped rows only: the owner read policy
- * covers entity_type 'listing' rows of their own listings.
+ * show the same numbers. The caller checks ownership first (listingEvents.ts).
  */
 export async function pagePeriodCounts(
-  supabase: Client,
   listingId: string,
   from: string,
   to: string
 ): Promise<PageCounts> {
-  const base = () =>
-    supabase
-      .from('analytics_events')
-      .select('id', { count: 'exact', head: true })
-      .eq('entity_id', listingId)
-      .gte('created_at', from)
-      .lt('created_at', to)
+  const base = () => countListingEvents(listingId).gte('created_at', from).lt('created_at', to)
   const [views, taps, shares, saves] = await Promise.all([
     base().eq('event_name', ANALYTICS_EVENTS.PAGE_VIEW),
     // Website, call and directions taps from the hero, the quick-action bar

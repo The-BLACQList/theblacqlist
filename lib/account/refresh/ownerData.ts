@@ -109,7 +109,7 @@ export async function loadWeekVsLast(supabase: Client, listingId: string, tier: 
   const { thisWeek, lastWeek } = weekWindows(now)
   const { thisMonth, lastMonth } = monthWindows(now)
   const views = (w: { from: string; to: string }) =>
-    pagePeriodCounts(supabase, listingId, w.from, w.to).then((c) => c.views)
+    pagePeriodCounts(listingId, w.from, w.to).then((c) => c.views)
   const [reviewsNow, reviewsBefore, viewsNow, viewsBefore, postsNow, postsBefore] = await Promise.all([
     countReviews(supabase, listingId, thisWeek.from, thisWeek.to),
     countReviews(supabase, listingId, lastWeek.from, lastWeek.to),

@@ -181,7 +181,7 @@ export default async function DashboardPage({
   const checklistDone = checklist.every((i) => i.done)
   const shared =
     live && checklistDone && !closed
-      ? await hasOwnerShared(supabase, listing.id)
+      ? await hasOwnerShared(listing.id)
       : false
   const shareProps = live
     ? {

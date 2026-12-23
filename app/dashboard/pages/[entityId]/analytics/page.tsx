@@ -12,6 +12,7 @@ import {
   summarizeInsights,
 } from '@/lib/analytics/advanced'
 import { getWritingAllowance } from '@/lib/ai/allowance'
+import { countListingEvents } from '@/lib/analytics/listingEvents'
 import { pagePeriodCounts } from '@/lib/analytics/pageCounts'
 import { bucketTrend, periodsFor, resolvePeriod } from '@/lib/analytics/periods'
 import {
@@ -86,22 +87,16 @@ export default async function AnalyticsPage({ params, searchParams }: Props) {
   const showPosts = isFeatureEnabled('happeningNow')
   const countEvent = (eventName: string) =>
     showPosts
-      ? supabase
-          .from('analytics_events')
-          .select('id', { count: 'exact', head: true })
-          .eq('entity_id', entityId)
-          .eq('event_name', eventName)
-          .gte('created_at', sinceIso)
+      ? countListingEvents(entityId).eq('event_name', eventName).gte('created_at', sinceIso)
       : Promise.resolve({ count: 0 })
 
   // The four period cards, for any window (shared with Business Home, 253).
-  const pageCounts = (from: string, to: string) => pagePeriodCounts(supabase, entityId, from, to)
+  const pageCounts = (from: string, to: string) => pagePeriodCounts(entityId, from, to)
 
   // Storefront items, and the events and jobs this owner posted from the page.
-  // Their rows are entity_type 'product', 'service' or another listing, which
-  // the owner read policy does not cover, so they come from a function that
-  // checks ownership itself and joins the real tables
-  // (20261203000000_owner_listing_insights.sql). Until ticket 241 the
+  // Their rows are entity_type 'product', 'service' or another listing, not
+  // this page's own events, so they come from a function that checks ownership
+  // itself and joins the real tables (20261203000000_owner_listing_insights.sql). Until ticket 241 the
   // "from marketplace" count read these rows under RLS and was always 0.
   const insights = (from: string, to: string) =>
     supabase.rpc('owner_listing_insights', {

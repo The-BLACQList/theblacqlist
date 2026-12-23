@@ -1,0 +1,35 @@
+-- =============================================================================
+-- Migration: page owners can no longer read raw usage rows (ticket 482)
+-- Product: The BLACQList
+--
+-- "analytics_events: owner read own listing events" (20260510000001) let a page
+-- owner read whole rows for their own page through the API: the visitor's
+-- account id, session id, hashed IP, browser and referrer. No screen ever
+-- showed them, but the rule allowed it. Privacy section 2 says owners see
+-- totals. The totals are now counted on the server
+-- (lib/analytics/listingEvents.ts), so nothing in the app needs this rule.
+--
+-- ORDER MATTERS: deploy the ticket 482 code first, then run this. Older code
+-- counts through this rule and would show owners 0.
+--
+-- Not touched: "analytics_events: user reads own listing views"
+-- (20260808000000), which lets a person see their own visits.
+-- No data is read, written or deleted.
+-- =============================================================================
+
+DROP POLICY IF EXISTS "analytics_events: owner read own listing events" ON analytics_events;
+
+-- =============================================================================
+-- DOWN PLAN (run by hand, and BEFORE putting back a deployment older than 482)
+-- =============================================================================
+-- CREATE POLICY "analytics_events: owner read own listing events"
+--   ON analytics_events FOR SELECT TO authenticated
+--   USING (
+--     entity_type = 'listing'
+--     AND EXISTS (
+--       SELECT 1 FROM listings
+--       WHERE listings.id = entity_id
+--         AND listings.owner_user_id = auth.uid()
+--     )
+--   );
+-- =============================================================================

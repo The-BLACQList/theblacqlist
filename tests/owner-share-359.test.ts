@@ -142,7 +142,7 @@ describe('Your Page Is Ready card', () => {
   it('Business Home wires the card, Quick Actions and the email link', () => {
     const page = read('app/dashboard/page.tsx')
     expect(page).toContain('<SharePageCard')
-    expect(page).toContain('hasOwnerShared(supabase, listing.id)')
+    expect(page).toContain('hasOwnerShared(listing.id)')
     expect(page).toMatch(/autoOpen: sharePage\?\.id === listing\.id/)
     // Share Your Page only for a live page: the share image 404s before that.
     expect(page).toMatch(/const shareProps = live\s*\?/)

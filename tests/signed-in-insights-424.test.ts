@@ -22,6 +22,9 @@ vi.mock('@/components/dashboard/OwnerShareButton', () => ({
     createElement('button', { type: 'button', className, 'data-share': '' }, children as never),
 }))
 
+const service = vi.hoisted(() => ({ client: null as unknown }))
+vi.mock('@/lib/supabase/server', () => ({ createServiceClient: () => service.client }))
+
 import { InsightsLocked, InsightsView } from '@/components/signed-in/owner/InsightsView'
 import { PageViewsChart, axisTop } from '@/components/signed-in/owner/PageViewsChart'
 import { PeriodToggle } from '@/app/dashboard/pages/[entityId]/analytics/_components/PeriodToggle'
@@ -140,8 +143,8 @@ describe('New Saves never counts an unsave', () => {
         },
       })
     }
-    const supabase = { from: (t: string) => chain([`from(${t})`]) }
-    const counts = await pagePeriodCounts(supabase as never, 'p1', 'a', 'b')
+    service.client = { from: (t: string) => chain([`from(${t})`]) }
+    const counts = await pagePeriodCounts('p1', 'a', 'b')
     expect(counts).toEqual({ views: 1, taps: 1, shares: 1, saves: 1 })
     const saves = calls.find((c) => c.includes('eq(event_name,save_toggled)'))
     expect(saves).toBeDefined()
