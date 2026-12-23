@@ -170,6 +170,8 @@ export type DayEmailItem =
       travel: string | null
       /** "Open 10 AM to 4 PM", "Hours Not Listed · Check Before You Go", "Hours May Differ Dec 25 · Check Before You Go". */
       hours: string
+      /** Self-care, kept by appointment: "Book Ahead" (ticket 476). */
+      bookAhead?: true
     }
   | {
       type: 'busy'
@@ -264,6 +266,7 @@ export function DayPlanEmail({ day, items, planUrl, routes, footer }: DayPlanEma
             </Text>
             {s.where && <Text style={stopWhere}>{s.where}</Text>}
             <Text style={stopHours}>{s.hours}</Text>
+            {s.bookAhead && <Text style={stopHours}>Book Ahead</Text>}
           </Section>
         )
       )}
@@ -283,7 +286,7 @@ export function dayPlanText({ day, items, planUrl, routes, footer }: DayPlanEmai
       continue
     }
     if (s.travel) lines.push(`  ${s.travel}`)
-    lines.push(`${s.time}  ${s.purpose}: ${s.name}`, ...(s.where ? [`  ${s.where}`] : []), `  ${s.hours}`, '')
+    lines.push(`${s.time}  ${s.purpose}: ${s.name}`, ...(s.where ? [`  ${s.where}`] : []), `  ${s.hours}`, ...(s.bookAhead ? ['  Book Ahead'] : []), '')
   }
   lines.push(`Open My Plan: ${planUrl}`)
   // The same words as the HTML: "Route:" once, then each part of the day (founder OK 12-21).

@@ -770,7 +770,7 @@ function ReviewCard({
       </p>
       {r.response && (
         <div className="resp">
-          <strong>Response From the Owner</strong>
+          <strong>Response from the Owner</strong>
           {r.response}
           {canReport && !respondAs && (
             <span className="block mt-1">

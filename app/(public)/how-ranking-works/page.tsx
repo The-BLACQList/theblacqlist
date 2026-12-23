@@ -294,7 +294,7 @@ export default function HowRankingWorksPage() {
               .
             </p>
             <p className="text-sm text-charcoal-soft">
-              {forYou ? 'Last updated 22 December 2026.' : 'Last updated 25 September 2026.'}
+              {forYou ? 'Last updated 23 December 2026.' : 'Last updated 25 September 2026.'}
             </p>
           </section>
         </div>

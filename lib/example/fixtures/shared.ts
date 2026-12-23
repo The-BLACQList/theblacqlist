@@ -221,6 +221,7 @@ export function reviews(prefix: string, now: Date, seeds: readonly ReviewSeed[])
     rating: s.rating,
     title: s.title,
     body: s.body,
+    created_at: pastIso(now, s.daysAgo),
     published_at: pastIso(now, s.daysAgo),
     is_verified_purchase: s.verified ?? false,
     reviewer_display_name: s.reviewer,

@@ -85,6 +85,8 @@ export function purposeOf(p: Pick<PlannerPlace, 'kind' | 'category' | 'purpose'>
       return 'A Show'
     case 'class':
       return 'A Class'
+    case 'care':
+      return 'Self-Care'
     case 'culture':
       return ART.has(p.category ?? '') ? 'Art' : 'A Visit'
     default:
@@ -104,7 +106,7 @@ export function whyOf(
   if (p.event) return opts.starts >= NIGHT_FROM ? 'On That Night' : 'On That Day'
   if (opts.added) return 'You Added This'
   if (p.source === 'pick') return p.pickWhy ? `Picked for You · ${p.pickWhy}` : 'Picked for You'
-  return 'Near Your Start'
+  return p.pickWhy ?? 'Near Your Start'
 }
 
 /** A pick's reason as the why line says it: "Like a Place You Saved", "Because You Chose Art". */
@@ -152,12 +154,12 @@ export function fullAddress(p: Pick<PlannerPlace, 'street' | 'city' | 'state' | 
 
 /**
  * The one kind line under the address (round 5 tidy): only where it adds to
- * the purpose. Shopping and Something Sweet say what kind of place
+ * the purpose. Shopping, Something Sweet and Self-Care say what kind of place
  * ("Clothing Boutique"); an event says where it is (its venue).
  */
 export function kindLine(p: Pick<PlannerPlace, 'area' | 'category' | 'event'>, purpose: Purpose): string | null {
   if (p.event) return p.area?.trim() || null
-  if (purpose === 'Shopping' || purpose === 'Something Sweet') return p.category?.trim() || p.area?.trim() || null
+  if (purpose === 'Shopping' || purpose === 'Something Sweet' || purpose === 'Self-Care') return p.category?.trim() || p.area?.trim() || null
   return null
 }
 

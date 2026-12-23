@@ -11,7 +11,7 @@ clearance that needs one word from the founder — see
 2026-10-15 as guide and collection covers and are cleared by name, Canva Pro, plus
 one 2026-10-07 frame put to use — see
 [The 2026-10-15 additions](#the-2026-10-15-additions).
-**Last updated:** 2026-10-15
+**Last updated:** 2026-12-23 (guide placements for 477; no new files)
 
 `.claude/rules/3d-assets.md` requires a recorded license per asset before it enters
 the product: source, author, license name, and commercial-use confirmation.
@@ -694,6 +694,26 @@ The collection pages do list named businesses further down, but under their own
 photos and below the hero, so the hero does not read as any one business's owner or
 staff. Restriction 2 holds. The grower in particular must not move onto a farm's
 listing.
+
+---
+
+## The 2026-12-23 guide placements
+
+Ticket 477 (guide layout D) puts five frames that are **already in this record** into the reviews guide, `/guides/reviews-that-do-real-work`. There are no new files and no new license. All five are Canva Pro, cleared earlier, and all three restrictions below apply.
+
+| File | Cleared | Slot in the guide | Caption |
+|---|---|---|---|
+| `notebook-and-laptop.webp` | 2026-10-07 | Cover (founder pick, 2026-12-23) | none |
+| `braiding-chair.webp` | 2026-10-07 | Photo break | general |
+| `zinga-interior-design.webp` | 2026-08-09 | Photo break | general |
+| `leather-and-denim.webp` | 2026-08-09 | Photo break | general |
+| `afrofuturist-bookshop.webp` | 2026-08-09 | Under the list of five kinds of business | none |
+
+**Restriction 2.** The guide names no business. The "five businesses" are kinds of place ("the restaurant where they already know your order"), not listings. Captions stay general, so no person in a frame reads as a business's owner, staff or customer `[Observed — board v3.1, 2026-12-23]`.
+
+**Product screenshots.** The guide also shows crops of the review form, an owner reply and the Discover search bar. These are first-party screenshots of staging sample data, captioned "Sample page, made-up data." No license is needed.
+
+**nappy.co.** The founder cleared free Black-focused stock from nappy.co for guides `[Decision — founder, 2026-12-23]`, but D uses none. Before any nappy.co photo enters the product, it needs its own row here with the photo URL, the photographer, the license as read on that date, and the date downloaded.
 
 ---
 

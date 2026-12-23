@@ -146,7 +146,7 @@ export const COOKIE_POLICY_UPDATE = {
  * this switch goes on after that, move this date into that subtitle too.
  */
 export const DISCOVER_CITY_UPDATE = {
-  postedOnLabel: 'December 22, 2026',
+  postedOnLabel: 'December 23, 2026',
 } as const
 
 /**

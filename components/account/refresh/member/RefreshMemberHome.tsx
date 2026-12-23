@@ -33,7 +33,7 @@ import { PLAN_HIDE_COOKIE, readPlanHide } from '@/lib/account/planHide'
 import { keepPick } from '@/lib/account/yourMonthData'
 import { WEEK_CARD_LABEL } from '@/lib/account/yourWeek'
 import { discoverForYouOn } from '@/lib/discover/flag'
-import { interestChoices } from '@/lib/onboarding/interests'
+import { ALL_INTERESTS, interestChoices, readSavedInterests } from '@/lib/onboarding/interests'
 import { createServiceClient, type createClient } from '@/lib/supabase/server'
 
 type Client = Awaited<ReturnType<typeof createClient>>
@@ -221,6 +221,7 @@ export async function PlanDayIsland(reads: Reads) {
     cover: picks.cover,
     more: picks.more,
     hiddenUntil: readPlanHide(jar.get(PLAN_HIDE_COOKIE)?.value),
+    interests: readSavedInterests(reads.interests, ALL_INTERESTS.length).map((i) => i.label),
   })
   return card.show ? <PlanYourDay card={card} /> : null
 }

@@ -2,7 +2,7 @@
 // Ticket 414 (My Account round 3, G0; founder 12-20): Plan Your Day.
 //   * the card on My Account: planned (the next plan, its first stops, more
 //     plans, Plan Another Day, Hide This Card) and start (date chips as radios,
-//     Plan This Day), and the fine print
+//     Quick Plan), and the fine print
 //   * the planner page: date chips, window chips, From and Until, Busy Time,
 //     and the edge notices
 //   * Add to Calendar: the .ics file, Busy only as "Busy" and only when asked,
@@ -131,7 +131,7 @@ function planned(over: Partial<Planned> = {}): Planned {
 
 function starting(): Shown {
   const chips = dateChips(TODAY).map((d) => ({ date: d, label: chipLabel(d, TODAY), heading: chipHeading(d, TODAY) }))
-  return { show: true, mode: 'start', chips, chosen: startChip(chips.map((c) => c.date)), reminder: 'none' }
+  return { show: true, mode: 'start', chips, chosen: startChip(chips.map((c) => c.date)), reminder: 'none', knows: true }
 }
 
 /** The opening tag carrying this data-testid. */
@@ -181,7 +181,7 @@ describe('PlanYourDay, with a plan', () => {
     expect(REMINDER_SWITCH_HREF).toBe('/account/notifications#notify-day_plan')
     expect(html).toContain('Remind Me the Evening Before My Next Plan')
     // Never the start mode's pieces.
-    expect(html).not.toContain('Plan This Day')
+    expect(html).not.toContain('Quick Plan')
     expect(html).not.toContain('type="radio"')
   })
 
@@ -225,9 +225,9 @@ describe('PlanYourDay, with no plan', () => {
     expect(html).toMatch(/data-testid="plan-day-heading">This Saturday, Dec 26</)
   })
 
-  it('Plan This Day opens the planner on that date and builds it', () => {
+  it('Quick Plan opens the planner on that date and builds it', () => {
     expect(tag(html, 'plan-day-start')).toContain(`href="${PLANNER_HREF}?date=${SAT}&amp;build=1"`)
-    expect(html).toContain('>Plan This Day<')
+    expect(html).toContain('>Quick Plan<')
     expect(html).toContain('>Hide This Card<')
     expect(html).toContain('It comes back after Sat, Dec 26.')
     expect(html).not.toContain('Open My Plan')
@@ -398,7 +398,7 @@ describe('DayPlanner', () => {
     expect(html).toContain('Clear Plan')
   })
 
-  it('Plan This Day builds on arrival, not saved yet: Add to Calendar is a button that saves first', () => {
+  it('Quick Plan builds on arrival, not saved yet: Add to Calendar is a button that saves first', () => {
     const html = render({ build: true })
     expect(html.match(/data-testid="plan-stop"/g)?.length).toBeGreaterThan(0)
     expect(html).toMatch(/Built your day: \d Stops?\./)

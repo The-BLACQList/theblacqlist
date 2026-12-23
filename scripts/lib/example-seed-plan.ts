@@ -146,6 +146,8 @@ export interface SeedReview {
   rating: number
   title: string | null
   body: string | null
+  /** Ticket 479: the written date the page shows, so it is set, not left to the insert time. */
+  created_at: string | null
   published_at: string | null
   is_verified_purchase: boolean
   owner_response: string | null
@@ -468,6 +470,7 @@ export function buildSeedPlan(variant: ExampleVariant, now: Date): ExampleSeedPl
       rating: r.rating,
       title: r.title,
       body: r.body,
+      created_at: r.created_at,
       published_at: r.published_at,
       is_verified_purchase: r.is_verified_purchase,
       owner_response: r.owner_response,

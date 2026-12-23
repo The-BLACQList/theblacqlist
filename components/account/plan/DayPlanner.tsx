@@ -8,11 +8,13 @@ import { ArrowDown, ArrowUp, CalendarDays, CalendarPlus, Car, Check as Tick, Che
 import { actionName, CARD_RADIUS, FOCUS_RING, PILL_RADIUS, TARGET, TILE_RADIUS } from '@/components/account/refresh/look'
 import { DayMap } from '@/components/account/plan/DayMap'
 import { DayStrip } from '@/components/account/plan/DayStrip'
+import { KindOfDay } from '@/components/account/plan/KindOfDay'
 import { StartFrom } from '@/components/account/plan/StartFrom'
 import { ReminderLine } from '@/components/account/refresh/member/PlanYourDay'
 import { clearDayPlanAction, saveDayPlanAction } from '@/lib/actions/account/dayPlan'
 import { tellUsYourDayAction } from '@/lib/actions/account/tellUsYourDay'
 import { PLAN_AI_MAX_INPUT } from '@/lib/ai/dayPlan'
+import { choiceLabel, keepsTo, kindsFor, shapeOf, windowFor, type Choice, type Pace } from '@/lib/account/dayKinds'
 import type { PlanFrom } from '@/lib/account/dayPlanData'
 import { addDays, chipLabel, dateChips, dayLabel, daysBetween, fullLabel, PLAN_AHEAD_DAYS, weekdayOf, type ReminderState } from '@/lib/account/planDay'
 import {
@@ -91,8 +93,10 @@ export interface DayPlannerProps {
   from: PlanFrom
   reminder: ReminderState
   upcoming: UpcomingPlan[]
-  /** Arrived from the card's Plan This Day: build on arrival (or say a plan is already there). */
+  /** Arrived from the card's Quick Plan: build on arrival (or say a plan is already there). */
   build: boolean
+  /** Arrived from the card's Pick a Kind of Day: open the question (or say a plan is already there). */
+  ask?: boolean
   /** The ?date= asked for, when it couldn't be opened. */
   asked: 'passed' | 'not-open' | null
   /** A saved stop now opens later than its saved time: "Hours Changed · Now Opens 11 AM". */
@@ -173,7 +177,12 @@ export function DayPlanner(props: DayPlannerProps) {
   const [oneStop, setOneStop] = useState(false)
   const schedule = useMemo(() => ({ start, until, busy, mode }), [start, until, busy, mode])
 
-  // The card's Plan This Day: build on arrival, unless a plan is already saved.
+  // Ticket 476: the kind of day and pace this day was built from (null for a quick plan).
+  const [picked, setPicked] = useState<{ choice: Choice; pace: Pace } | null>(null)
+  // Times the member picked (or saved) are kept; otherwise a kind of day brings its own.
+  const [timesChosen, setTimesChosen] = useState(props.saved)
+
+  // The card's Quick Plan: build on arrival, unless a plan is already saved.
   const [first] = useState(() => {
     if (!props.build || props.saved || props.stops.length > 0) return { stops: props.stops, empty: false, note: '' }
     const s = { ...schedule, start: startFrom(props.start, isToday ? props.now : null) }
@@ -192,7 +201,7 @@ export function DayPlanner(props: DayPlannerProps) {
   const [announce, setAnnounce] = useState(first.note)
   const [error, setError] = useState('')
   const [confirmClear, setConfirmClear] = useState(false)
-  const [already, setAlready] = useState(props.build && props.saved)
+  const [already, setAlready] = useState((props.build || !!props.ask) && props.saved)
   const [leaveTo, setLeaveTo] = useState<string | null>(null)
   const [includeBusy, setIncludeBusy] = useState(false)
   const [pending, startTransition] = useTransition()
@@ -228,6 +237,26 @@ export function DayPlanner(props: DayPlannerProps) {
   const focusAfter = useRef<(() => void) | null>(null)
   const [focusNote, setFocusNote] = useState(0)
   const state = windowState(schedule, isToday ? props.now : null)
+  // Pick a Kind of Day: the question, with only the kinds this area can fill on this date.
+  const readKinds = () =>
+    kindsFor(props.pool, (c) => {
+      const w = timesChosen ? { start, until } : windowFor(c)
+      return {
+        start: startFrom(w.start, isToday ? props.now : null),
+        until: w.until,
+        busy: busy.filter((x) => x.starts >= w.start && x.ends <= w.until),
+        mode,
+        origin: props.origin,
+      }
+    })
+  const [pickOpen, setPickOpen] = useState(!!props.ask && !props.saved)
+  // The question stands alone while it has choices; with none, the times and date below stay in reach.
+  const [pickAlone, setPickAlone] = useState(() => !!props.ask && !props.saved && readKinds().length > 0)
+  const [arrived, setArrived] = useState(!!props.ask && !props.saved)
+  const asksKind = pickOpen && ableToBuild
+  const kinds = asksKind ? readKinds() : []
+  const asksAlone = asksKind && pickAlone
+  const pickRef = useRef<HTMLButtonElement>(null)
   const problem = busyProblem(busy, start, until)
   const plannedDates = useMemo(() => new Set(props.upcoming.map((p) => p.date)), [props.upcoming])
   const chips = useMemo(() => {
@@ -305,6 +334,7 @@ export function DayPlanner(props: DayPlannerProps) {
   }
 
   function setWindow(s: number, u: number) {
+    setTimesChosen(true)
     setStart(s)
     setUntil(u)
     // Busy times that no longer fit the window go.
@@ -320,6 +350,9 @@ export function DayPlanner(props: DayPlannerProps) {
     said?: (n: number) => string
     /** Built again on its own (a new Starting From): focus stays where it is. */
     quiet?: boolean
+    /** A kind of day, or null for a quick plan. Left out, the day keeps the kind it has. */
+    as?: { choice: Choice; pace: Pace } | null
+    oneStop?: boolean
   }) {
     const from = opts?.start ?? start
     const to = opts?.until ?? until
@@ -330,10 +363,26 @@ export function DayPlanner(props: DayPlannerProps) {
       busy: busy.filter((x) => x.starts >= from && x.ends <= to),
       mode: opts?.mode ?? mode,
     }
-    const built = buildDay(props.pool, { ...s, origin: props.origin, prefer: opts?.prefer ?? [], oneStop })
+    const one = opts?.oneStop ?? oneStop
+    // The helper's picks and "Rebuild Around It" are asked for by name, so they build the plain way.
+    let as = opts?.prefer ? null : opts?.as !== undefined ? opts.as : picked
+    const base = { ...s, origin: props.origin, prefer: opts?.prefer ?? [], oneStop: one }
+    let built = buildDay(props.pool, as ? { ...base, shape: shapeOf(as.choice), pace: as.pace } : base)
+    // Changed times can leave nothing the kind is about: say so, and build the quick way.
+    const lost = as && !built.leads ? as : null
+    if (lost) {
+      as = null
+      built = buildDay(props.pool, base)
+    }
     // Built from this pool only, so time it against this pool (`places` may lag a pool just read).
     const t = retime(built.stops, new Map(props.pool.map((p) => [p.id, p])), s)
-    const said = built.empty ? 'Nothing Open Then Near You.' : (opts?.said?.(t.length) ?? builtNote(t, oneStop))
+    const said = built.empty
+      ? 'Nothing Open Then Near You.'
+      : lost
+        ? `We couldn't fit ${choiceLabel(lost.choice)} in these times, so this is a quick plan. ${builtNote(t, one)}`
+        : (opts?.said?.(t.length) ?? builtNote(t, one))
+    setPicked(as)
+    if (!opts?.quiet) setPickOpen(false)
     // A plain build can follow a new Starting From; the helper's picks are the member's words, so they stay.
     setUntouched(built.stops.length > 0 && !opts?.prefer?.length)
     setStops(built.stops)
@@ -349,6 +398,36 @@ export function DayPlanner(props: DayPlannerProps) {
     setRemoved(null)
     // After Build, focus goes to the note that says what was built (state, not a ref: build can run in render).
     if (!built.empty && !opts?.quiet) setFocusNote((n) => n + 1)
+  }
+
+  /** Open the question (from the setup, or Start Over). */
+  function askKind() {
+    setArrived(false)
+    setPickAlone(readKinds().length > 0)
+    setPickOpen(true)
+    setPanel(null)
+    setAlready(false)
+    setSetupOpen(false)
+  }
+
+  function closeKind() {
+    setPickOpen(false)
+    if (timed.length > 0) setSetupOpen(true)
+    focusAfter.current = () => pickRef.current?.focus()
+  }
+
+  /** Build from the question: a kind and pace, or a quick plan. */
+  function buildAs(as: { choice: Choice; pace: Pace } | null) {
+    const w = timesChosen ? { start, until } : as ? windowFor(as.choice) : { start: props.start, until: props.until }
+    setStart(w.start)
+    setUntil(w.until)
+    setBusy((b) => b.filter((x) => x.starts >= w.start && x.ends <= w.until))
+    setOneStop(false)
+    build({ as, start: w.start, until: w.until, oneStop: false })
+    // Nothing fit: there's no note to land on, so land on the times.
+    focusAfter.current = () => {
+      if (!noteRef.current) fromRef.current?.focus()
+    }
   }
 
   /** Tell Us Your Day: the helper picks, buildDay builds; on any "no", the plain build. */
@@ -469,7 +548,9 @@ export function DayPlanner(props: DayPlannerProps) {
   const untilInvalid = until <= start
   const folded = timed.length > 0 && !setupOpen
   const windowKey = windowOf(start, until)
+  const quickState = timesChosen ? state : windowState({ ...schedule, start: props.start, until: props.until }, isToday ? props.now : null)
   const setupLine = [
+    picked ? choiceLabel(picked.choice, picked.pace) : null,
     windowKey ? WINDOWS[windowKey].label : rangeLabel(start, until),
     props.from === 'here' ? 'Your Location' : props.from === 'area' ? 'Your Area' : null,
     mode === 'walk' ? 'Walk' : 'Drive',
@@ -593,9 +674,22 @@ export function DayPlanner(props: DayPlannerProps) {
         </Notice>
       )}
 
+      {asksKind && (
+        <KindOfDay
+          kinds={kinds}
+          times={timesChosen ? rangeLabel(start, until) : null}
+          replaces={timed.length > 0}
+          arrived={arrived}
+          onPick={(choice, pace) => buildAs({ choice, pace })}
+          onQuick={quickState === 'ok' && !problem ? () => buildAs(null) : null}
+          onClose={closeKind}
+        />
+      )}
+
       <section
         aria-label="Your Day"
-        className={`grid border border-[#E7E6EB] bg-white ${folded ? 'px-4 py-1 md:px-5' : 'gap-5 p-4 md:p-5'} ${CARD_RADIUS}`}
+        hidden={asksAlone && timed.length === 0}
+        className={`${asksAlone && timed.length === 0 ? 'hidden' : 'grid'} border border-[#E7E6EB] bg-white ${folded ? 'px-4 py-1 md:px-5' : 'gap-5 p-4 md:p-5'} ${CARD_RADIUS}`}
         data-testid="plan-setup"
         data-folded={folded ? 'yes' : 'no'}
       >
@@ -852,10 +946,21 @@ export function DayPlanner(props: DayPlannerProps) {
           }}
         />
 
-        {state === 'ok' && !problem && ableToBuild && (
+        {!problem && !untilInvalid && ableToBuild && !asksKind && (
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <button type="button" onClick={() => build()} data-testid="plan-build" className={primary}>
-              {timed.length ? 'Build My Day Again' : 'Build My Day'}
+            {state === 'ok' && (
+              <button type="button" onClick={() => build()} data-testid="plan-build" className={primary}>
+                {timed.length ? 'Build My Day Again' : 'Build My Day'}
+              </button>
+            )}
+            <button
+              ref={pickRef}
+              type="button"
+              onClick={askKind}
+              className={`${TARGET} border border-ground/30 bg-white px-5 font-subhead text-base font-semibold text-ink hover:border-ground ${PILL_RADIUS} ${FOCUS_RING}`}
+              data-testid="plan-pick-kind"
+            >
+              Pick a Kind of Day
             </button>
             {timed.length > 0 && <p className="font-subhead text-sm text-charcoal">Building again replaces the stops below.</p>}
           </div>
@@ -906,7 +1011,7 @@ export function DayPlanner(props: DayPlannerProps) {
       </section>
 
       {/* Edge states: a heading and buttons, never colour alone. */}
-      {state === 'passed' && (
+      {state === 'passed' && !asksAlone && (
         <Notice heading="Today's Window Has Passed" testid="plan-edge-passed">
           <button type="button" onClick={() => withSetup(() => fromRef.current?.focus())} className={linkLg}>
             Change Window
@@ -916,7 +1021,7 @@ export function DayPlanner(props: DayPlannerProps) {
           </button>
         </Notice>
       )}
-      {state === 'busy-full' && !problem && (
+      {state === 'busy-full' && !problem && !asksAlone && (
         <Notice heading="No Time Left to Plan" testid="plan-edge-busy-full">
           <button type="button" onClick={() => withSetup(() => fromRef.current?.focus())} className={linkLg}>
             Change Window
@@ -926,7 +1031,7 @@ export function DayPlanner(props: DayPlannerProps) {
           </button>
         </Notice>
       )}
-      {state === 'too-short' && !problem && (
+      {state === 'too-short' && !problem && !asksAlone && (
         <Notice heading="Not Enough Time for a Stop" testid="plan-edge-too-short">
           <button type="button" onClick={() => withSetup(() => fromRef.current?.focus())} className={linkLg}>
             Change Window
@@ -961,7 +1066,7 @@ export function DayPlanner(props: DayPlannerProps) {
           <button type="button" onClick={() => setAlready(false)} className={linkLg}>
             Open It
           </button>
-          <button type="button" onClick={() => build()} className={linkLg}>
+          <button type="button" onClick={() => (props.ask ? askKind() : build())} className={linkLg}>
             Start Over
           </button>
         </Notice>
@@ -1052,7 +1157,7 @@ export function DayPlanner(props: DayPlannerProps) {
                     >
                       {panel?.kind === 'swap' && panel.index === item.index && (
                         <SwapPanel
-                          options={swapOptions(timed, item.index, props.pool, mode)}
+                          options={swapOptions(timed, item.index, picked ? props.pool.filter((p) => keepsTo(picked.choice, p)) : props.pool, mode)}
                           name={item.stop.place.name}
                           onPick={(p) => {
                             change(swapStop(stops, item.index, p.place, item.stop.starts), `${p.place.name} in place of ${item.stop.place.name}.`)
@@ -1072,7 +1177,7 @@ export function DayPlanner(props: DayPlannerProps) {
         </section>
       )}
 
-      {(timed.length > 0 || (ableToBuild && state === 'ok')) && (
+      {(timed.length > 0 || (ableToBuild && state === 'ok' && !asksKind)) && (
         <div className="grid gap-3">
           <div>
             <button
