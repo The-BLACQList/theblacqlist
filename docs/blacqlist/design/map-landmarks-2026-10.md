@@ -4,6 +4,7 @@
 **Status:** APPROVED by the founder 2026-10-01, all 26 entries as listed. The four flagged calls are kept: Chicago State as a PBI, Charles R. Drew as an HBGI, Victory Monument and Roberts Temple, and districts as single points.
 **Last updated:** 2026-10-01
 **Code:** `lib/map/landmarks.ts`. Change this doc and that file together.
+**Stories:** since ticket 461 each of these opens a story card. The words and their sources are in [landmark-stories-2026-12.md](landmark-stories-2026-12.md).
 
 Your note on the Photo Pins map: it "doesn't feel detailed enough with recognizable landmarks for people." The map now has two kinds of landmark.
 
