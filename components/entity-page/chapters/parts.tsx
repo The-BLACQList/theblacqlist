@@ -268,9 +268,7 @@ export function Facts({ data }: { data: ChapterData }) {
       {data.allyNote && (
         <p className="ally-note meta">
           <strong>{data.allyNote.label}:</strong> {data.allyNote.text}{' '}
-          <Link className="tlink" href="/about#who-we-feature">
-            What This Means
-          </Link>
+          <Link href="/about#who-we-feature">What This Means</Link>
         </p>
       )}
     </>

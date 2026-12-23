@@ -18,4 +18,9 @@ Since 16 Oct 2026 every page is assumed Black-owned and only Ally is labeled. Te
 ## Checks
 
 - Tests: `full-layout-ally-label-472`.
-- All three hero designs at 320, 390 and 1280.
+- Browser walk, 23 Dec 2026, on the three sample pages (local, Chromium): all three hero designs at 320, 390 and 1280, each as Black-owned and as Ally, 54 views. No automatic Black-Owned badge anywhere, one Ally label and one line on each Ally view, no sideways scroll, no page errors.
+- Not walked: a live Ally listing, an Ally Creator (unit test only), Safari.
+
+## Noticed, not changed
+
+- "What This Means" opens About, "Who We Feature", which defines Black-Owned but never says what an Ally is. The standard page links there too. New wording needs the founder.

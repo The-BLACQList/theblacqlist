@@ -4725,6 +4725,12 @@ html:has(.lp) {
   margin-top: 10px;
   max-width: 52ch;
 }
+.lp .ally-note a {
+  color: var(--acc);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
 @media (max-width: 767px) {
   .lp .ally-note {
     order: 2;
