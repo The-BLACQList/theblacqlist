@@ -2,26 +2,36 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Section } from '@/components/layout/section'
 import { PageHeader } from '@/components/layout/page-header'
-import { TERMS_PAID_PLANS, type PolicyVersion } from '@/lib/legal/policyUpdate'
+import { importUpdateSubtitle, TERMS_PAID_PLANS, type PolicyVersion } from '@/lib/legal/policyUpdate'
 
 interface TermsOfServiceProps {
   /** `current` is the June 30 text. `next` adds the October 2026 update (ticket 139). */
   version: PolicyVersion
   /** Shown under the title, for the "update coming" or "preview" note. */
   notice?: ReactNode
+  /** The fuller website import (ticket 475, IMPORT_UPDATE). On at /terms/upcoming, and on /terms from its date. */
+  importUpdate?: boolean
 }
 
 // [Needs professional review] Everything inside an `isNext` block is the
 // October 2026 update from docs/blacqlist/legal/ai-and-site-import-policy-update-2026-10.md.
 // Counsel reviews it before the notice email goes out.
-export function TermsOfService({ version, notice }: TermsOfServiceProps) {
+// [Needs professional review] So is everything behind `importUpdate`, from
+// docs/blacqlist/legal/fuller-site-import-policy-update-2027-01.md.
+export function TermsOfService({ version, notice, importUpdate = false }: TermsOfServiceProps) {
   const isNext = version === 'next'
   return (
     <>
       <Section variant="pale-lavender">
         <PageHeader
           title="Terms of Service"
-          subtitle={isNext ? `Last updated: ${TERMS_PAID_PLANS.postedOnLabel}` : 'Last updated: June 30, 2026'}
+          subtitle={
+            isNext && importUpdate
+              ? importUpdateSubtitle()
+              : isNext
+                ? `Last updated: ${TERMS_PAID_PLANS.postedOnLabel}`
+                : 'Last updated: June 30, 2026'
+          }
         />
         {notice}
       </Section>
@@ -160,11 +170,27 @@ export function TermsOfService({ version, notice }: TermsOfServiceProps) {
             {isNext && (
               <>
                 <p>
-                  <strong>Bringing in your website.</strong> You can ask us to read a public web page
-                  to fill in your draft. Only give us a link to your own business&apos;s site, or a
-                  page you&apos;re authorized to use for it. When you ask, you&apos;re directing us to
-                  make that one request for you. We may decline any page, and we may review or remove
-                  any listing set up this way.
+                  <strong>Bringing in your website.</strong>{' '}
+                  {importUpdate ? (
+                    <>
+                      You can give us a link to your business website so we can suggest details for
+                      your page. Only give us a link to your own business&apos;s site, or a site
+                      you&apos;re authorized to use for it. When you do, you&apos;re directing us to
+                      read that page, up to four more public pages on the same site, and your
+                      store&apos;s public product list if it&apos;s a Shopify store. You&apos;re also
+                      directing us to use AI to suggest details from them. We read the site when you
+                      ask, and when you open your page editor or page setup while your page has no
+                      services yet. We may decline any page, and we may review or remove any listing
+                      set up this way.
+                    </>
+                  ) : (
+                    <>
+                      You can ask us to read a public web page to fill in your draft. Only give us a
+                      link to your own business&apos;s site, or a page you&apos;re authorized to use
+                      for it. When you ask, you&apos;re directing us to make that one request for you.
+                      We may decline any page, and we may review or remove any listing set up this way.
+                    </>
+                  )}
                 </p>
                 <p>
                   <strong>AI writing help.</strong> We may offer AI drafts for your page. AI drafts

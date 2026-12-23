@@ -72,6 +72,8 @@ interface Props {
   email: string
   /** FEATURE_SITE_IMPORT: start with "Have a website or link page?". */
   siteImport?: boolean
+  /** FEATURE_IMPORT_FULL_FILL: step 0 reads more than one page, and says so (ticket 475). */
+  importFullFill?: boolean
   /** FEATURE_AI_ONBOARDING: the finish view opens with drafts (ticket 128). */
   aiOnboarding?: boolean
   /** 'creator' for `/add-business?as=creator`; `categories` is then the Creators subcategories. */
@@ -133,6 +135,7 @@ function QuickStartFlow({
   cities,
   email,
   siteImport = false,
+  importFullFill = false,
   aiOnboarding = false,
   mode = 'business',
   prefillName,
@@ -345,6 +348,7 @@ function QuickStartFlow({
             signInEmail={email}
             onDone={(patch, kept) => leaveSite(patch, kept)}
             onSkip={() => leaveSite(null, null)}
+            fullFill={importFullFill}
           />
         </div>
       ) : (

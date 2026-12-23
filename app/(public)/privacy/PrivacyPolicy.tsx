@@ -2,7 +2,12 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Section } from '@/components/layout/section'
 import { PageHeader } from '@/components/layout/page-header'
-import { DISCOVER_CITY_UPDATE, PRIVACY_PROVIDERS_UPDATE, type PolicyVersion } from '@/lib/legal/policyUpdate'
+import {
+  DISCOVER_CITY_UPDATE,
+  importUpdateSubtitle,
+  PRIVACY_PROVIDERS_UPDATE,
+  type PolicyVersion,
+} from '@/lib/legal/policyUpdate'
 
 interface PrivacyPolicyProps {
   /** `current` is the June 30 text. `next` adds the October 2026 update (ticket 139). */
@@ -17,12 +22,26 @@ interface PrivacyPolicyProps {
   meaningSearch?: boolean
   /** The city pick on Discover is on (ticket 441, discoverForYouOn). Adds its line and moves the date. */
   discoverCity?: boolean
+  /**
+   * The fuller website import (ticket 475, IMPORT_UPDATE): more pages, the
+   * product list, AI suggestions and kept finds. On at /privacy/upcoming, and
+   * on /privacy from the update's date.
+   */
+  importUpdate?: boolean
 }
 
 // [Needs professional review] Everything inside an `isNext` block is the
 // October 2026 update from docs/blacqlist/legal/ai-and-site-import-policy-update-2026-10.md.
 // Counsel reviews it before the notice email goes out.
-export function PrivacyPolicy({ version, notice, meaningSearch = false, discoverCity = false }: PrivacyPolicyProps) {
+// [Needs professional review] So is everything behind `importUpdate`, from
+// docs/blacqlist/legal/fuller-site-import-policy-update-2027-01.md.
+export function PrivacyPolicy({
+  version,
+  notice,
+  meaningSearch = false,
+  discoverCity = false,
+  importUpdate = false,
+}: PrivacyPolicyProps) {
   const isNext = version === 'next'
   return (
     <>
@@ -30,9 +49,11 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
         <PageHeader
           title="Privacy Policy"
           subtitle={
-            isNext
-              ? `Last updated: ${(discoverCity ? DISCOVER_CITY_UPDATE : PRIVACY_PROVIDERS_UPDATE).postedOnLabel}`
-              : 'Last updated: June 30, 2026'
+            isNext && importUpdate
+              ? importUpdateSubtitle()
+              : isNext
+                ? `Last updated: ${(discoverCity ? DISCOVER_CITY_UPDATE : PRIVACY_PROVIDERS_UPDATE).postedOnLabel}`
+                : 'Last updated: June 30, 2026'
           }
         />
         {notice}
@@ -110,9 +131,21 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
                 <h3 className="font-subhead font-semibold text-brand-black mt-4">Information from a Website You Give Us</h3>
                 <p>
                   If you own a business and give us a link to your business website or link-in-bio
-                  page, we read that public page when you ask. We look for things you&apos;ve already
-                  published there, like your business name, description, phone number, email,
-                  address, hours, social links, and photos. See{' '}
+                  page, {importUpdate ? (
+                    <>
+                      we read public pages on that site. We look for things you&apos;ve already
+                      published there, like your business name, description, phone number, email,
+                      address, hours, social links, photos, services, prices, questions and
+                      answers, and product names.
+                    </>
+                  ) : (
+                    <>
+                      we read that public page when you ask. We look for things you&apos;ve already
+                      published there, like your business name, description, phone number, email,
+                      address, hours, social links, and photos.
+                    </>
+                  )}{' '}
+                  See{' '}
                   <a href="#bringing-in-your-website" className="text-amber hover:underline">
                     &ldquo;Bringing in your website&rdquo;
                   </a>{' '}
@@ -140,7 +173,11 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
               <li>Create and maintain your account and business listings</li>
               {isNext && (
                 <>
-                  <li>Fill in your business page draft from a public web page you point us to, when you ask</li>
+                  <li>
+                    {importUpdate
+                      ? 'Suggest details for your business page from the public website you give us'
+                      : 'Fill in your business page draft from a public web page you point us to, when you ask'}
+                  </li>
                   <li>
                     Offer optional AI writing help to business owners (see{' '}
                     <a href="#ai-writing-help" className="text-amber hover:underline">&ldquo;AI writing help&rdquo;</a>{' '}
@@ -179,20 +216,65 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
                 <h3 id="bringing-in-your-website" className="font-subhead font-semibold text-brand-black mt-6 scroll-mt-24">
                   Bringing in Your Website (Business Owners Only)
                 </h3>
-                <p>
-                  When you add a business, you can give us a link to your business website or
-                  link-in-bio page instead of typing everything.
-                </p>
-                <p>
-                  We read the public page you give us once, when you ask. Nothing is copied that you
-                  don&apos;t pick.
-                </p>
+                {importUpdate ? (
+                  <>
+                    <p>
+                      When you add or manage a business page, you can give us a link to your business
+                      website or link-in-bio page instead of typing everything.
+                    </p>
+                    <p>
+                      <strong>What we read:</strong> the public page you give us, up to four more
+                      public pages on the same site (like your services, menu, hours, or FAQ page),
+                      and your store&apos;s public product list if it&apos;s a Shopify store. Nothing
+                      goes on your page until you pick it.
+                    </p>
+                    <p>
+                      <strong>When we read it:</strong> when you ask. We also read it when you open
+                      your page editor or page setup, if your page has a website but no services yet,
+                      so we can show you the services we find. Your browser remembers what we found
+                      for a week, so we usually don&apos;t read your site again in that time. This
+                      stops once your page has a service.
+                    </p>
+                    <p>
+                      <strong>How AI helps:</strong> we send words from those pages, and your
+                      store&apos;s product names and types, to Anthropic so its AI can suggest
+                      details for your page. See{' '}
+                      <a href="#ai-writing-help" className="text-amber hover:underline">&ldquo;AI writing help&rdquo;</a>{' '}
+                      below.
+                    </p>
+                    <p>
+                      <strong>What we keep for later:</strong> if you save an import and we found
+                      something your plan can&apos;t show yet (extra photos, social links, questions
+                      and answers, or the full version of your About section), we keep it with your
+                      page so you can add it after you upgrade. For photos, we keep only the link and
+                      description, not the photo. What we keep isn&apos;t shown to the public. We
+                      delete it when you add it to your page, when you choose
+                      &ldquo;Don&apos;t Keep These&rdquo; in your page editor, or when you delete your
+                      account.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      When you add a business, you can give us a link to your business website or
+                      link-in-bio page instead of typing everything.
+                    </p>
+                    <p>
+                      We read the public page you give us once, when you ask. Nothing is copied that you
+                      don&apos;t pick.
+                    </p>
+                  </>
+                )}
                 <ul className="list-disc list-inside space-y-1 pl-2">
-                  <li>We read the page the way a visitor&apos;s browser would. We follow the site&apos;s robots.txt rules, we don&apos;t log in, and we don&apos;t use cookies.</li>
+                  <li>
+                    {importUpdate
+                      ? 'We read these pages the way a visitor’s browser would. We follow the site’s robots.txt rules, we don’t log in, and we don’t use cookies.'
+                      : 'We read the page the way a visitor’s browser would. We follow the site’s robots.txt rules, we don’t log in, and we don’t use cookies.'}
+                  </li>
                   <li>What we find shows up in your draft so you can check it, change it, or remove it. Only what you save becomes part of your page.</li>
                   <li>Photos are copied to our storage only if you pick them. Before we save a photo, we remove its location data (like GPS) and other hidden details stored in the file.</li>
                   <li>We note which website a page was set up from, so our team can spot a page set up from someone else&apos;s site.</li>
-                  <li>We don&apos;t keep a copy of the web page itself.</li>
+                  <li>{importUpdate ? 'We don’t keep a copy of the web pages themselves.' : 'We don’t keep a copy of the web page itself.'}</li>
                 </ul>
 
                 <h3 id="ai-writing-help" className="font-subhead font-semibold text-brand-black mt-6 scroll-mt-24">
@@ -204,7 +286,13 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
                   model, so it can suggest drafts. Drafts can include a tagline, an About section, a
                   search title and description, and a category for your business. It can also
                   suggest a reply to a review on your page, a Happening Now post, or a description
-                  for a product, service, event or job.
+                  for a product, service, event or job.{' '}
+                  {importUpdate && (
+                    <>
+                      When we read your website, it can also suggest services and prices, questions
+                      and answers, hours, the year you were founded, and a price range.
+                    </>
+                  )}
                 </p>
                 <p>
                   <strong>What we send:</strong> your business name, your city, category names, and
@@ -618,7 +706,7 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
                     <>
                       <tr>
                         <td className="border-b border-gray-200 p-3">Anthropic</td>
-                        <td className="border-b border-gray-200 p-3">Optional AI writing help for business owners, including replies to reviews (drafts you choose whether to use), the home page guide and Cue, our AI assistant, that search our listings for what a visitor types and write a reply from what they find (not saved), and Cue on the owner dashboard, which answers a business owner&apos;s questions about their own pages (not saved). Also reads a receipt photo when a shopper asks it to (what it reads is not saved)</td>
+                        <td className="border-b border-gray-200 p-3">Optional AI writing help for business owners, including replies to reviews (drafts you choose whether to use), {importUpdate && 'suggestions for a business page from the words on the owner’s website, '}the home page guide and Cue, our AI assistant, that search our listings for what a visitor types and write a reply from what they find (not saved), and Cue on the owner dashboard, which answers a business owner&apos;s questions about their own pages (not saved). Also reads a receipt photo when a shopper asks it to (what it reads is not saved)</td>
                         <td className="border-b border-gray-200 p-3">
                           <a
                             href="https://www.anthropic.com/legal/privacy"
@@ -717,7 +805,11 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
               <li>Anonymized analytics data and aggregated spend totals that have already been incorporated into community statistics will not be retroactively removed</li>
               {isNext && (
                 <>
-                  <li>When you bring in your website, we don&apos;t keep a copy of the page. We keep only what you save to your page, plus a note of which website it came from.</li>
+                  {importUpdate ? (
+                    <li>When you bring in your website, we don&apos;t keep a copy of the pages. We keep what you save to your page, a note of which website it came from, and anything we&apos;re holding for you until you upgrade. If you delete your account, we delete what we&apos;re holding.</li>
+                  ) : (
+                    <li>When you bring in your website, we don&apos;t keep a copy of the page. We keep only what you save to your page, plus a note of which website it came from.</li>
+                  )}
                   <li>For AI writing help, we keep a record that a draft was requested, without the text. If you delete your account, your name is removed from those records.</li>
                   <li>For receipt reading, we keep a record that a read was asked for, without what was read. If you delete your account, your name is removed from those records.</li>
                   <li>For Cue on your dashboard, we keep a record that you used it, without what you typed or what Cue wrote. If you delete your account, your name is removed from those records.</li>

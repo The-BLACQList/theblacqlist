@@ -148,6 +148,7 @@ export default async function AddBusinessPage({ searchParams }: PageProps) {
           cities={cities}
           email={user.email ?? ''}
           siteImport={!creator && isFeatureEnabled('siteImport')}
+          importFullFill={isFeatureEnabled('importFullFill')}
           aiOnboarding={isFeatureEnabled('aiOnboarding')}
           mode={mode}
           prefillName={prefillName}

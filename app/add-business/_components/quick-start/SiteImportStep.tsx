@@ -30,6 +30,8 @@ interface Props {
   signInEmail: string
   onDone: (patch: Partial<QuickStartAnswers>, site: SiteDraft) => void
   onSkip: () => void
+  /** Ticket 475: the fuller import is on, so more than one page is read. */
+  fullFill?: boolean
 }
 
 type Phase =
@@ -42,7 +44,7 @@ const PRIMARY =
 const SECONDARY =
   'inline-flex h-12 items-center rounded-full px-4 font-subhead text-base font-semibold text-brand-black underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-black disabled:opacity-50'
 
-export function SiteImportStep({ answers, cities, signInEmail, onDone, onSkip }: Props) {
+export function SiteImportStep({ answers, cities, signInEmail, onDone, onSkip, fullFill = false }: Props) {
   const [url, setUrl] = useState(() => businessDomainFromEmail(signInEmail))
   const [phase, setPhase] = useState<Phase>({ kind: 'enter' })
   const [error, setError] = useState<string | null>(null)
@@ -182,7 +184,11 @@ export function SiteImportStep({ answers, cities, signInEmail, onDone, onSkip }:
             I own these photos or have permission to use them.
           </label>
         )}
-        <p className={HINT_CLASS}>We read your public page once, when you ask. Nothing comes in that you don&apos;t pick.</p>
+        <p className={HINT_CLASS}>
+          {fullFill
+            ? 'We read your public page and up to four more pages on your site. Nothing comes in that you don’t pick.'
+            : 'We read your public page once, when you ask. Nothing comes in that you don’t pick.'}
+        </p>
         <ErrorLine error={error} />
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" className={PRIMARY} disabled={pending} onClick={() => use(f)}>
