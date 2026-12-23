@@ -18,6 +18,8 @@ A database rule from May 2026 let a signed-in page owner read whole `analytics_e
 1. Deploy the code.
 2. Run the migration on production, with the founder's OK.
 
+**Done 23 Dec 2026:** code live first (#729 `b72c688f`), then the migration on production. Only the own-visits rule is left there. Staging still has the old rule: run it there once `staging/shop` has this code.
+
 Going back to a deployment older than this ticket: run the down plan in the migration first, or owners see 0.
 
 ## Checks
