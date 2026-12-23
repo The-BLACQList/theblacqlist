@@ -70,7 +70,8 @@ function ReviewCard({
   replyHelp: ItemHelp
 }) {
   const displayName = review.reviewer_display_name ?? 'Community Member'
-  const initial = displayName.charAt(0).toUpperCase()
+  // Ticket 479: the date it was written, not when it was approved.
+  const writtenAt = review.created_at ?? review.published_at
 
   return (
     <article className="border border-charcoal/10 rounded-xl p-5 flex flex-col gap-3 bg-white">
@@ -120,18 +121,14 @@ function ReviewCard({
         </ul>
       )}
 
+      {/* Ticket 480: no lettered disc beside the name. */}
       <div className="flex items-center gap-2 pt-1">
-        <span className="inline-flex items-center justify-center size-7 rounded-full bg-deep-bg text-white font-headline text-xs flex-shrink-0">
-          {initial}
-        </span>
         <div>
           <p className="font-subhead text-sm font-medium text-brand-black leading-none">
             {displayName}
           </p>
-          {review.published_at && (
-            <p className="font-body text-xs text-charcoal-soft mt-0.5">
-              {formatDate(review.published_at)}
-            </p>
+          {writtenAt && (
+            <p className="font-body text-xs text-charcoal-soft mt-0.5">{formatDate(writtenAt)}</p>
           )}
         </div>
         <ReportReviewDialog reviewId={review.id} className="ml-auto" />
@@ -143,7 +140,7 @@ function ReviewCard({
           <div className="flex items-center gap-1.5 mb-1.5">
             <MessageSquare className="size-3.5 text-charcoal-soft" aria-hidden="true" />
             <p className="font-subhead text-xs font-semibold text-charcoal-soft">
-              Response from the owner
+              Response from the Owner
               {review.owner_responded_at && (
                 <span className="font-normal ml-1">· {formatDate(review.owner_responded_at)}</span>
               )}

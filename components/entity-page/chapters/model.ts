@@ -607,7 +607,8 @@ export function buildChapterData(
     id: r.id,
     who: r.reviewer_display_name ?? 'A Customer',
     rating: r.rating,
-    ago: r.published_at ? ago(reviewDays(r.published_at)) : '',
+    // Ticket 479: the date it was written, not when it was approved.
+    ago: ((at) => (at ? ago(reviewDays(at)) : ''))(r.created_at ?? r.published_at),
     verified: r.is_verified_purchase,
     title: r.title ?? '',
     body: r.body ?? '',
