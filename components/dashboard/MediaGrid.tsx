@@ -114,7 +114,7 @@ function AltTextForm({ item }: { item: MediaItem }) {
           type="button"
           onClick={() => setEditing(true)}
           aria-label="Edit alt text"
-          className="shrink-0 text-charcoal-faint hover:text-charcoal-soft transition-colors look-new:inline-flex look-new:size-11 look-new:items-center look-new:justify-center look-new:-mt-3 look-new:-mb-1 look-new:-mr-3"
+          className="shrink-0 text-charcoal-faint hover:text-charcoal-soft transition-colors inline-flex size-11 items-center justify-center -mt-3 -mb-1 -mr-3"
         >
           <Pencil className="size-3" aria-hidden="true" />
         </button>
@@ -133,7 +133,7 @@ function AltTextForm({ item }: { item: MediaItem }) {
           maxLength={200}
           placeholder="Describe this image…"
           aria-label="Alt text"
-          className="flex-1 min-w-0 px-2 py-1 rounded border border-charcoal/20 font-body text-xs text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-1 focus:ring-amber-gold/40 look-new:min-h-11"
+          className="flex-1 min-w-0 px-2 py-1 rounded border border-charcoal/20 font-body text-xs text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-1 focus:ring-amber-gold/40 min-h-11"
         />
         <button
           type="submit"
@@ -188,7 +188,7 @@ function MediaCard({
   return (
     <li
       className={`rounded-lg border bg-white overflow-hidden ${
-        isCover ? 'border-amber-gold ring-1 ring-amber-gold/40 look-new:border-[#85838A] look-new:ring-0' : 'border-charcoal/10'
+        isCover ? 'ring-amber-gold/40 border-[#85838A] ring-0' : 'border-charcoal/10'
       }`}
     >
       <div className="relative aspect-square bg-charcoal/5">
@@ -200,12 +200,12 @@ function MediaCard({
           sizes="(max-width: 768px) 50vw, 25vw"
         />
         {isCover && (
-          <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-gold text-brand-black font-subhead text-[11px] font-bold look-new:bg-ground look-new:text-white look-new:text-xs">
+          <span className="absolute top-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full font-subhead font-bold bg-ground text-white text-xs">
             <Star className="size-3 fill-current" aria-hidden="true" /> Banner
           </span>
         )}
         {hidden && (
-          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white text-charcoal font-subhead text-[11px] font-bold look-new:text-xs">
+          <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white text-charcoal font-subhead font-bold text-xs">
             <EyeOff className="size-3" aria-hidden="true" /> Hidden on your page
           </span>
         )}
@@ -220,7 +220,7 @@ function MediaCard({
                 e.preventDefault()
               }
             }}
-            className="inline-flex items-center justify-center size-7 rounded-lg bg-brand-black/70 text-white hover:bg-red-600 disabled:opacity-50 transition-colors backdrop-blur-sm look-new:size-11"
+            className="inline-flex items-center justify-center rounded-lg bg-brand-black/70 text-white hover:bg-red-600 disabled:opacity-50 transition-colors backdrop-blur-sm size-11"
           >
             {isDeleting ? (
               <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
@@ -246,7 +246,7 @@ function MediaCard({
           <button
             type="button"
             onClick={() => onUseAsBanner({ url: imageUrl, remote: true })}
-            className="w-full inline-flex items-center justify-center gap-1 h-7 rounded font-subhead text-xs font-semibold text-brand-black bg-pale-lavender hover:bg-amber-gold transition-colors look-new:hover:bg-ink look-new:hover:text-white look-new:h-11"
+            className="w-full inline-flex items-center justify-center gap-1 rounded font-subhead text-xs font-semibold text-brand-black bg-pale-lavender transition-colors hover:bg-ink hover:text-white h-11"
           >
             <Star className="size-3" aria-hidden="true" />
             Use as Banner
@@ -325,7 +325,7 @@ export function AiPurposeQuestion({
       role="alertdialog"
       aria-labelledby="ai-purpose-title"
       aria-describedby="ai-purpose-body"
-      className="rounded-lg border border-amber-gold/40 bg-amber-gold/10 px-3 py-3 space-y-2 look-new:bg-[#ECEBEF] look-new:border-[#85838A]"
+      className="rounded-lg border px-3 py-3 space-y-2 bg-[#ECEBEF] border-[#85838A]"
       data-ai-purpose=""
     >
       <p id="ai-purpose-title" className="font-subhead text-sm font-semibold text-brand-black">
@@ -340,7 +340,7 @@ export function AiPurposeQuestion({
           type="button"
           onClick={onFlyer}
           disabled={busy}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
+          className="inline-flex items-center gap-1.5 px-3 rounded-lg font-subhead font-bold text-sm disabled:opacity-50 transition-colors bg-ground text-white hover:bg-ink h-11"
         >
           {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           Yes, Flyer or Ad
@@ -349,7 +349,7 @@ export function AiPurposeQuestion({
           type="button"
           onClick={onNo}
           disabled={busy}
-          className="h-9 px-3 rounded-lg border border-charcoal/20 font-subhead font-semibold text-sm text-charcoal hover:bg-charcoal/5 disabled:opacity-50 transition-colors look-new:h-11"
+          className="px-3 rounded-lg border border-charcoal/20 font-subhead font-semibold text-sm text-charcoal hover:bg-charcoal/5 disabled:opacity-50 transition-colors h-11"
         >
           No
         </button>
@@ -513,7 +513,7 @@ function MediaUploadForm({
             type="button"
             onClick={handleClear}
             aria-label="Remove selected photo"
-            className="absolute top-2 right-2 size-7 flex items-center justify-center rounded-lg bg-brand-black/70 text-white hover:bg-red-600 transition-colors look-new:size-11"
+            className="absolute top-2 right-2 flex items-center justify-center rounded-lg bg-brand-black/70 text-white hover:bg-red-600 transition-colors size-11"
           >
             <X className="size-3.5" aria-hidden="true" />
           </button>
@@ -594,7 +594,7 @@ function MediaUploadForm({
                   setConfirmed(!o.flyer)
                   setIsFlyer(o.flyer)
                 }}
-                className="size-4 shrink-0 accent-amber-gold look-new:accent-[#08080a]"
+                className="size-4 shrink-0 accent-[#08080a]"
               />
               <span className="font-body text-sm text-charcoal">{o.label}</span>
             </label>
@@ -603,12 +603,12 @@ function MediaUploadForm({
       )}
 
       {!askPurpose && !forEvent && (
-        <label className="flex items-start gap-2 cursor-pointer look-new:min-h-11" data-confirm-real="">
+        <label className="flex items-start gap-2 cursor-pointer min-h-11" data-confirm-real="">
           <input
             type="checkbox"
             checked={confirmed}
             onChange={(e) => setConfirmed(e.target.checked)}
-            className="mt-0.5 size-4 accent-amber-gold look-new:accent-[#08080a]"
+            className="mt-0.5 size-4 accent-[#08080a]"
           />
           <span className="font-body text-sm text-charcoal">{CONFIRM_REAL_LABEL}</span>
         </label>
@@ -628,7 +628,7 @@ function MediaUploadForm({
         <button
           type="submit"
           disabled={isBusy || (!confirmed && !isFlyer)}
-          className="w-full inline-flex items-center justify-center gap-2 h-10 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
+          className="w-full inline-flex items-center justify-center gap-2 rounded-lg font-subhead font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-ground text-white hover:bg-ink h-11"
         >
           {isCompressing ? (
             <>
@@ -710,7 +710,7 @@ export function MediaGrid({
           className="mt-2 rounded-lg border border-charcoal/10 bg-charcoal/[0.03] px-3 py-2"
           data-photo-tips=""
         >
-          <summary className="cursor-pointer font-subhead text-xs font-semibold text-brand-black look-new:py-3.5">
+          <summary className="cursor-pointer font-subhead text-xs font-semibold text-brand-black py-3.5">
             Photo Tips
           </summary>
           <ul className="mt-2 space-y-1 font-body text-xs text-charcoal-soft">

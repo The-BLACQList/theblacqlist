@@ -1,7 +1,7 @@
 // =============================================================================
 // Ticket 417 (Signed-In Refresh): the look kit.
-//   * the look-new variant and the 600 cap on b and strong are in globals.css
-//   * each kit part keeps today's classes and adds look-new: ones
+//   * the 600 cap on b and strong is in globals.css, on data-signed-in
+//   * each kit part draws the one signed-in look
 //   * the gallery sits on the look preview page
 //   * guard: no gold on light, nothing under 12px, no 15px, no brand-black in
 //     the new look, in components/signed-in
@@ -41,24 +41,24 @@ describe('the kit gallery', () => {
     const Preview = (await import('@/app/account/look-preview/page')).default
     const out = renderToStaticMarkup(Preview())
     expect(out).toContain('data-testid="kit-gallery"')
-    expect(out).toContain('data-look="new"')
+    expect(out).toContain('data-signed-in=""')
   })
 })
 
 describe('globals.css', () => {
   const css = readFileSync(path.join(process.cwd(), 'app/globals.css'), 'utf8')
-  it('declares the look-new variant on data-look="new" and its descendants', () => {
-    expect(css).toContain('@custom-variant look-new (&:where([data-look=new], [data-look=new] *));')
+  it('has no second look to switch to', () => {
+    expect(css).not.toMatch(/look-new|data-look=/)
   })
-  it('caps b and strong at 600 in the new look', () => {
-    expect(css).toMatch(/:where\(\[data-look='new'\]\) :where\(b, strong\) \{\s*font-weight: 600;\s*\}/)
+  it('caps b and strong at 600 on signed-in and admin pages', () => {
+    expect(css).toMatch(/:where\(\[data-signed-in\]\) :where\(b, strong\) \{\s*font-weight: 600;\s*\}/)
   })
 })
 
 describe('PageHeader, Card, ListRow, EmptyState, Notice', () => {
-  it('PageHeader keeps today’s h1 and adds the new one', () => {
+  it('PageHeader has the 32px h1 and one back link', () => {
     const out = html(createElement(PageHeader, { title: 'Claims', eyebrow: 'Admin', back: { href: '/admin', label: 'Overview' } }))
-    expect(out).toMatch(/<h1[^>]*class="[^"]*text-2xl[^"]*look-new:text-\[32px\]/)
+    expect(out).toMatch(/<h1[^>]*class="[^"]*text-\[32px\]/)
     expect(out).toContain('Claims')
     expect(out).toContain('href="/admin"')
   })
@@ -67,19 +67,20 @@ describe('PageHeader, Card, ListRow, EmptyState, Notice', () => {
     const out = html(createElement(Card, { title: 'Type', titleId: 't' }, 'x'))
     expect(out).toMatch(/<section[^>]*aria-labelledby="t"/)
     expect(out).toMatch(/<h2[^>]*id="t"/)
-    expect(out).toContain('rounded-xl')
-    expect(out).toContain('look-new:rounded-2xl')
+    expect(out).toContain('rounded-2xl')
+    expect(out).not.toContain('rounded-xl')
   })
 
   it('a current ListRow says so', () => {
     const out = html(createElement(ListRow, { title: 'Peach & Rye', href: '/x', current: true }))
     expect(out).toContain('aria-current="true"')
-    expect(out).toContain('look-new:shadow-[inset_3px_0_0_#1D1C1D]')
+    expect(out).toContain('shadow-[inset_3px_0_0_#1D1C1D]')
   })
 
-  it('EmptyState hides its title today and shows it in the new look', () => {
+  it('EmptyState shows its title', () => {
     const out = html(createElement(EmptyState, { title: 'No Receipts Yet', body: 'Receipts show up here.' }))
-    expect(out).toMatch(/<h2[^>]*class="[^"]*sr-only[^"]*look-new:not-sr-only/)
+    expect(out).toMatch(/<h2[^>]*>No Receipts Yet<\/h2>/)
+    expect(out).not.toContain('sr-only')
   })
 
   it('a problem Notice can be an alert', () => {
@@ -103,13 +104,14 @@ describe('FilterTabs', () => {
     expect(out).toContain('aria-label="Claim Status"')
     expect(out).toMatch(/<a aria-current="page"[^>]*href="\/a\?s=p"/)
   })
-  it('puts All first, new look only', () => {
+  it('puts All first', () => {
     expect(out.indexOf('>All')).toBeLessThan(out.indexOf('>Pending'))
-    expect(out).toMatch(/<li class="hidden look-new:block"><a [^>]*href="\/a">All/)
+    expect(out).toMatch(/<li[^>]*><a [^>]*href="\/a">All/)
   })
-  it('hides a zero tab in the new look unless it is current', () => {
-    expect(out).toMatch(/<li class="contents look-new:hidden"><a [^>]*href="\/a\?s=w">Withdrawn/)
-    expect(out).not.toMatch(/<li class="contents look-new:hidden"><a aria-current/)
+  it('leaves out a zero tab unless it is current', () => {
+    expect(out).not.toContain('Withdrawn')
+    const onZero = html(createElement(FilterTabs, { label: 'Claim Status', tabs, current: '/a?s=w' }))
+    expect(onZero).toMatch(/<a aria-current="page"[^>]*href="\/a\?s=w"[^>]*>Withdrawn/)
   })
 })
 
@@ -126,10 +128,10 @@ describe('StatusPill', () => {
     expect(statusWord('under_review')).toBe('Under Review')
     expect(statusWord('pending-approval')).toBe('Pending Approval')
   })
-  it('keeps the admin badge look today and adds the kind colours', () => {
+  it('wears the colours of its kind', () => {
     const out = html(createElement(StatusPill, { status: 'pending' }))
-    expect(out).toContain('bg-amber-50')
-    expect(out).toContain('look-new:text-[#7A5700]')
+    expect(out).not.toContain('bg-amber-50')
+    expect(out).toContain('text-[#7A5700]')
     expect(out).toContain('Pending')
   })
 })
@@ -138,7 +140,7 @@ describe('DataTable', () => {
   type R = { id: string; name: string; n: number }
   const columns = [
     { key: 'name', head: 'Name', cell: (r: R) => r.name, rowHeader: true },
-    { key: 'n', head: 'Count', cell: (r: R) => r.n, hideBelow: 'md' as const },
+    { key: 'n', head: 'Count', cell: (r: R) => r.n },
   ]
   const rows = [
     { id: 'a', name: 'Alpha', n: 1 },
@@ -150,7 +152,7 @@ describe('DataTable', () => {
     expect(out).toMatch(/role="region" aria-label="Claims" tabindex="0"/)
     expect(out).toContain('<th scope="col"')
     expect(out).toMatch(/<th scope="row"[^>]*>Alpha/)
-    expect(out).toMatch(/<tr [^>]*aria-current="true"[^>]*look-new:shadow-\[inset_3px_0_0_#1D1C1D\]"><th scope="row"[^>]*>Beta/)
+    expect(out).toMatch(/<tr [^>]*aria-current="true"[^>]*shadow-\[inset_3px_0_0_#1D1C1D\]"><th scope="row"[^>]*>Beta/)
   })
 
   it('a hidden table sits in a hidden div and is not itself sr-only', () => {
@@ -274,17 +276,17 @@ describe('guard: components/signed-in', () => {
     expect(s).not.toMatch(/light-gold|tour-gold-light/)
   })
 
-  it.each(src)('%s: no new-look text under 12px and no 15px step', (_f, s) => {
-    expect(s).not.toMatch(/look-new:text-\[(?:[0-9]|1[01])px\]/)
-    expect(s).not.toMatch(/look-new:text-\[15px\]/)
-    expect(s).not.toMatch(/look-new:text-\[0?\.\d+rem\]/)
+  it.each(src)('%s: no text under 12px and no 15px step', (_f, s) => {
+    expect(s).not.toMatch(/(?<![\w-])text-\[(?:[0-9]|1[01])px\]/)
+    expect(s).not.toMatch(/(?<![\w-])text-\[15px\]/)
+    expect(s).not.toMatch(/(?<![\w-])text-\[0?\.\d+rem\]/)
   })
 
-  it.each(src)('%s: no brand-black in the new look', (_f, s) => {
-    expect(s).not.toMatch(/look-new:[\w-]*brand-black/)
+  it.each(src)('%s: no brand-black', (_f, s) => {
+    expect(s).not.toMatch(/brand-black/)
   })
 
-  it.each(src)('%s: no weight above 600 in the new look', (_f, s) => {
-    expect(s).not.toMatch(/look-new:font-(?:bold|extrabold|black)\b/)
+  it.each(src)('%s: no weight above 600', (_f, s) => {
+    expect(s).not.toMatch(/(?<![\w-])font-(?:bold|extrabold|black)\b/)
   })
 })

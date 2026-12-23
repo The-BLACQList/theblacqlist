@@ -160,36 +160,30 @@ export default async function AdminFeedbackPage({ searchParams }: PageProps) {
                         <span className="font-mono text-xs text-charcoal-soft">{r.pr_ref}</span>
                       )}
                     </div>
-                    <p className="mt-2 max-w-xl whitespace-pre-wrap font-body text-sm text-charcoal look-new:text-base look-new:font-normal look-new:text-ink">
+                    <p className="mt-2 max-w-xl whitespace-pre-wrap font-body text-base font-normal text-ink">
                       {r.body}
                     </p>
                     {r.user_agent && (
                       <p
-                        className="mt-2 max-w-xl truncate font-mono text-[11px] text-charcoal-faint look-new:text-xs look-new:font-normal look-new:text-charcoal"
+                        className="mt-2 max-w-xl truncate font-mono text-xs font-normal text-charcoal"
                         title={r.user_agent}
                       >
                         {r.user_agent}
                       </p>
                     )}
-                    <p className="mt-2 font-body text-xs text-charcoal-soft md:hidden look-new:hidden">
-                      {reporterLabel(r.user_id)}
-                      {r.role ? ` · ${ROLE_LABELS[r.role] ?? r.role}` : ''}
-                      {` · ${formatDateTime(r.created_at)}`}
-                    </p>
                   </>
                 ),
               },
               {
                 key: 'from',
                 head: 'From',
-                hideBelow: 'md',
                 cell: (r) => (
                   <>
-                    <p className="font-body text-xs text-charcoal look-new:font-subhead look-new:text-sm">
+                    <p className="text-charcoal font-subhead text-sm">
                       {reporterLabel(r.user_id)}
                     </p>
                     {r.role && (
-                      <p className="font-subhead text-xs text-charcoal-soft mt-0.5 look-new:text-sm look-new:text-charcoal">
+                      <p className="font-subhead mt-0.5 text-sm text-charcoal">
                         {ROLE_LABELS[r.role] ?? r.role}
                       </p>
                     )}
@@ -199,9 +193,8 @@ export default async function AdminFeedbackPage({ searchParams }: PageProps) {
               {
                 key: 'sent',
                 head: 'Sent',
-                hideBelow: 'lg',
                 cell: (r) => (
-                  <span className="font-body text-xs text-charcoal-soft whitespace-nowrap look-new:font-subhead look-new:text-sm look-new:text-charcoal">
+                  <span className="whitespace-nowrap font-subhead text-sm text-charcoal">
                     {formatDateTime(r.created_at)}
                   </span>
                 ),
@@ -210,7 +203,7 @@ export default async function AdminFeedbackPage({ searchParams }: PageProps) {
             action={{
               head: 'Decide',
               cell: (r) => (
-                <div className="flex justify-end look-new:max-md:justify-start">
+                <div className="flex justify-end max-md:justify-start">
                   <ProblemReportActions
                     reportId={r.id}
                     status={isStatus(r.status) ? r.status : 'new'}
@@ -220,13 +213,12 @@ export default async function AdminFeedbackPage({ searchParams }: PageProps) {
                 </div>
               ),
             }}
-            plain={{ row: 'hover:bg-[#f9f9fb] transition-colors align-top' }}
+            rowClass={() => 'align-top'}
           />
         )}
       </QueueRows>
 
       <AdminPager
-        plain="below"
         page={pageNum}
         pages={totalPages}
         total={count}

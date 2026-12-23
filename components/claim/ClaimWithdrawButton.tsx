@@ -11,7 +11,7 @@ interface Props {
   itemName?: string
 }
 
-const NEW_BUTTON = `inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#9E2A2A] bg-white px-5 font-subhead text-base font-semibold text-[#9E2A2A] transition-colors hover:bg-[#F7E4E4] disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`
+const BUTTON = `inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-full border border-[#9E2A2A] bg-white px-5 font-subhead text-base font-semibold text-[#9E2A2A] transition-colors hover:bg-[#F7E4E4] disabled:cursor-not-allowed disabled:opacity-50 ${FOCUS_RING}`
 
 export function ClaimWithdrawButton({ claimId, itemName = '' }: Props) {
   const [state, formAction, isPending] = useActionState(withdrawClaimAction, null)
@@ -38,7 +38,7 @@ export function ClaimWithdrawButton({ claimId, itemName = '' }: Props) {
           type="submit"
           disabled={isPending}
           aria-label={itemName ? actionName(isPending ? 'Withdrawing…' : 'Withdraw Claim', itemName) : undefined}
-          className={NEW_BUTTON}
+          className={BUTTON}
         >
           {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {isPending ? 'Withdrawing…' : 'Withdraw Claim'}

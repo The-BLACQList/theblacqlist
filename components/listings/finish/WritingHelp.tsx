@@ -339,17 +339,17 @@ export function SuggestionPanel({ field, fieldId, mode = 'field', charLimit = nu
           ref={cardRef}
           tabIndex={-1}
           aria-labelledby={`${uid}-label`}
-          className="rounded-lg border border-amber-gold/50 bg-amber-gold/5 p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/40 look-new:bg-[#ECEBEF] look-new:border-[#85838A]"
+          className="rounded-lg border p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-gold/40 bg-[#ECEBEF] border-[#85838A]"
         >
           <div className="flex flex-wrap items-center gap-2">
             <span
               id={`${uid}-label`}
-              className="rounded-full bg-amber-gold px-2.5 py-0.5 font-subhead text-[11px] font-bold uppercase tracking-wider text-brand-black look-new:bg-ground look-new:text-white look-new:text-xs"
+              className="rounded-full px-2.5 py-0.5 font-subhead font-bold uppercase tracking-wider bg-ground text-white text-xs"
             >
               Suggested
             </span>
             {suggestion.sample && (
-              <span className="rounded-full border border-charcoal/25 px-2.5 py-0.5 font-subhead text-[11px] font-bold uppercase tracking-wider text-charcoal-soft look-new:text-xs">
+              <span className="rounded-full border border-charcoal/25 px-2.5 py-0.5 font-subhead font-bold uppercase tracking-wider text-charcoal-soft text-xs">
                 Sample text
               </span>
             )}
@@ -421,7 +421,7 @@ export function SuggestionPanel({ field, fieldId, mode = 'field', charLimit = nu
       )}
 
       {card.kind === 'used' && (
-        <div className="flex flex-col gap-2 rounded-lg border border-amber-gold/40 bg-amber-gold/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between look-new:bg-[#ECEBEF] look-new:border-[#85838A]">
+        <div className="flex flex-col gap-2 rounded-lg border px-4 py-3 sm:flex-row sm:items-center sm:justify-between bg-[#ECEBEF] border-[#85838A]">
           <p className="font-body text-sm text-brand-black">
             Not saved yet. Read it over, then save.
           </p>
@@ -532,7 +532,7 @@ export function WritingHelpStrip() {
           AI help comes with Starter.{' '}
           <Link
             href="/dashboard/upgrade"
-            className="font-subhead font-bold text-brand-black underline decoration-amber-gold underline-offset-4 hover:decoration-brand-black look-new:decoration-current"
+            className="font-subhead font-bold text-brand-black underline underline-offset-4 hover:decoration-brand-black decoration-current"
           >
             See plans
           </Link>
@@ -562,7 +562,7 @@ export function WritingHelpStrip() {
           aria-expanded={open}
           aria-controls={`${uid}-how`}
           onClick={() => setOpen((v) => !v)}
-          className="inline-flex min-h-11 items-center gap-1 font-subhead text-sm font-semibold text-brand-black underline decoration-amber-gold underline-offset-4 look-new:decoration-current"
+          className="inline-flex min-h-11 items-center gap-1 font-subhead text-sm font-semibold text-brand-black underline underline-offset-4 decoration-current"
         >
           How
           <ChevronDown

@@ -104,10 +104,10 @@ describe('ReviewsView: filters', () => {
     expect(t).toContain('Rock Steady Atlanta')
     expect(t).not.toContain('Brown Sugar Babe')
   })
-  it('hides a zero chip and gives a compact empty for a chip with nothing in it', () => {
+  it('leaves out a zero chip and gives a compact empty for a chip with nothing in it', () => {
     const one = [review({ ownerReplied: false })]
     const h = html(createElement(ReviewsView, { reviews: [...one, review({ id: 'z' })], show: 'replied' }))
-    expect(h).toMatch(/<li class="contents look-new:hidden"><a[^>]*>Being Checked/)
+    expect(h).not.toMatch(/<a[^>]*>Being Checked/)
     expect(text(h)).toContain('No Owner Replies Yet')
     expect(text(h)).toContain('See All Reviews')
   })

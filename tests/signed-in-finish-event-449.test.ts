@@ -18,7 +18,7 @@ describe('449 the two pages', () => {
     [EVENT, 'Add an Event'],
   ])('%s has the cool ground and the kit header', (file, title) => {
     const src = read(file)
-    expect(src).toContain('<main {...LOOK_NEW}')
+    expect(src).toContain('<main data-signed-in=""')
     expect(src).toContain('bg-[#F4F4F7]')
     expect(src).toMatch(new RegExp(`<PageHeader[^>]*title="${title}"`, 's'))
     expect(src).not.toMatch(/bg-pale-lavender|text-amber-gold|bg-amber-gold/)

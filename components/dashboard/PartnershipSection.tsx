@@ -58,7 +58,7 @@ export function PartnershipSection({ listingId, entityType, openToPartnerships }
             value="true"
             defaultChecked={openToPartnerships}
             aria-describedby="partner-switch-hint"
-            className="mt-0.5 size-5 shrink-0 accent-amber-gold look-new:accent-[#08080a]"
+            className="mt-0.5 size-5 shrink-0 accent-[#08080a]"
           />
           <div>
             <label
@@ -96,7 +96,7 @@ export function PartnershipSection({ listingId, entityType, openToPartnerships }
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 h-9 px-5 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 disabled:cursor-not-allowed transition-colors look-new:bg-ground look-new:text-white look-new:hover:bg-ink look-new:h-11"
+              className="inline-flex items-center gap-2 px-5 rounded-lg font-subhead font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-ground text-white hover:bg-ink h-11"
             >
               {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
               {isPending ? 'Saving…' : saveLabel}

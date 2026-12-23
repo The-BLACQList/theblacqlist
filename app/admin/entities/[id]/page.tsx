@@ -22,7 +22,7 @@ import {
   QUIET_BOX,
   QUIET_TEXT,
 } from '@/components/admin/adminClasses'
-import { NEW_ALERT, NEW_WORDS } from '@/components/admin/refresh/buttons'
+import { KIT_ALERT, KIT_WORDS } from '@/components/admin/refresh/buttons'
 import { queueEyebrow } from '@/components/admin/refresh/QueueShell'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { statusWord } from '@/components/signed-in/kit/StatusPill'
@@ -104,11 +104,7 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
             <AdminStatusBadge status={listing.trust_tier} />
           </>
         }
-        plain={{
-          back: 'row',
-          wrap: 'flex flex-col md:flex-row md:items-start gap-4',
-          meta: 'flex items-center gap-2 mt-1',
-        }}
+        backRow
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -182,7 +178,7 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
                         href={details.website_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="text-amber hover:underline truncate block look-new:break-all look-new:whitespace-normal look-new:underline look-new:underline-offset-4"
+                        className="text-amber hover:underline truncate block break-all whitespace-normal underline underline-offset-4"
                       >
                         {details.website_url}
                       </a>
@@ -223,9 +219,9 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
             ) : hide?.kind === 'unknown' ? (
               <div
                 role="alert"
-                className={`rounded-lg bg-red-50 border border-red-200 px-4 py-3 ${NEW_ALERT}`}
+                className={`${KIT_ALERT}`}
               >
-                <p className={`font-body text-sm text-red-800 ${NEW_WORDS}`}>
+                <p className={`font-body ${KIT_WORDS}`}>
                   We couldn’t check how this Page was hidden, so Put Back isn’t shown. Reload to try
                   again.
                 </p>
@@ -251,7 +247,7 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
             <h2 className={`${DETAIL_TITLE} mb-3`}>Content</h2>
             <Link
               href={`/admin/entities/${listing.id}/edit`}
-              className={`w-full inline-flex items-center justify-center h-10 rounded-lg border border-charcoal/20 text-charcoal font-subhead text-sm font-semibold hover:border-charcoal/50 hover:text-brand-black transition-colors ${ADMIN_SECONDARY}`}
+              className={`w-full inline-flex items-center justify-center border font-subhead font-semibold hover:border-charcoal/50 hover:text-brand-black transition-colors ${ADMIN_SECONDARY}`}
             >
               Edit Listing Content
             </Link>

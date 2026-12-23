@@ -1,6 +1,6 @@
 import Link from 'next/link'
 
-import { COLOR, FOCUS_RING, LOOK_NEW, TYPE } from '@/components/account/refresh/look'
+import { COLOR, FOCUS_RING, TYPE } from '@/components/account/refresh/look'
 import { Card } from '@/components/signed-in/kit/Card'
 import { DataTable, type Column } from '@/components/signed-in/kit/DataTable'
 import { Disclosure } from '@/components/signed-in/kit/Disclosure'
@@ -39,8 +39,8 @@ const CLAIMS: Claim[] = [
 
 const COLUMNS: Column<Claim>[] = [
   { key: 'place', head: 'Place', cell: (c) => c.place, rowHeader: true },
-  { key: 'person', head: 'Claimed By', cell: (c) => c.person, hideBelow: 'md' },
-  { key: 'sent', head: 'Sent', cell: (c) => c.sent, hideBelow: 'lg' },
+  { key: 'person', head: 'Claimed By', cell: (c) => c.person },
+  { key: 'sent', head: 'Sent', cell: (c) => c.sent },
   {
     key: 'tags',
     head: 'Category',
@@ -51,7 +51,6 @@ const COLUMNS: Column<Claim>[] = [
         ))}
       </span>
     ),
-    hideBelow: 'lg',
   },
   { key: 'status', head: 'Status', cell: (c) => <StatusPill status={c.status} /> },
 ]
@@ -93,7 +92,7 @@ export function KitGallery() {
       </div>
 
       <div
-        {...LOOK_NEW}
+        data-signed-in=""
         data-testid="kit-look"
         className="grid min-w-0 gap-8 rounded-2xl bg-[#F4F4F7] p-4 md:p-6"
       >

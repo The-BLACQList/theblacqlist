@@ -2,8 +2,7 @@
 
 import { useActionState } from 'react'
 import { grantAdminRoleAction, revokeAdminRoleAction } from '@/lib/actions/admin/manageAdminRole'
-import { NEW_ERROR } from '@/components/admin/refresh/buttons'
-import { Words } from '@/components/admin/refresh/form'
+import { KIT_ERROR } from '@/components/admin/refresh/buttons'
 
 interface Props {
   userId: string
@@ -26,20 +25,13 @@ export function AdminRoleActions({ userId, name, adminRoles, isSelf }: Props) {
   const hasAdminRole = Boolean(adminRole)
 
   if (isSelf) {
-    return (
-      <span className="font-body text-xs text-charcoal-faint italic look-new:font-subhead look-new:text-sm look-new:not-italic look-new:text-charcoal">
-        <Words today="you">You</Words>
-      </span>
-    )
+    return <span className="font-subhead text-sm not-italic text-charcoal">You</span>
   }
 
   return (
-    <div className="flex items-center justify-end gap-2 look-new:max-md:justify-start">
+    <div className="flex items-center justify-end gap-2 max-md:justify-start">
       {error && (
-        <p
-          role="alert"
-          className={`font-body text-xs text-red-600 max-w-[140px] text-right ${NEW_ERROR} look-new:max-w-[220px] look-new:text-sm`}
-        >
+        <p role="alert" className={`text-right ${KIT_ERROR} max-w-[220px] text-sm`}>
           {error}
         </p>
       )}
@@ -50,9 +42,9 @@ export function AdminRoleActions({ userId, name, adminRoles, isSelf }: Props) {
           <button
             type="submit"
             disabled={isPending}
-            className="font-subhead text-xs font-semibold text-red-600 hover:text-red-800 disabled:opacity-50 look-new:inline-flex look-new:min-h-11 look-new:min-w-11 look-new:items-center look-new:whitespace-nowrap look-new:text-sm look-new:underline-offset-4 look-new:hover:underline look-new:text-[#9E2A2A] look-new:hover:text-[#9E2A2A]"
+            className="font-subhead font-semibold disabled:opacity-50 inline-flex min-h-11 min-w-11 items-center whitespace-nowrap text-sm underline-offset-4 hover:underline text-[#9E2A2A] hover:text-[#9E2A2A]"
           >
-            Revoke Admin<span className="sr-only hidden look-new:inline"> for {name}</span>
+            Revoke Admin<span className="sr-only inline"> for {name}</span>
           </button>
         </form>
       ) : (
@@ -61,9 +53,9 @@ export function AdminRoleActions({ userId, name, adminRoles, isSelf }: Props) {
           <button
             type="submit"
             disabled={isPending}
-            className="font-subhead text-xs font-semibold text-amber hover:text-light-gold disabled:opacity-50 look-new:inline-flex look-new:min-h-11 look-new:min-w-11 look-new:items-center look-new:whitespace-nowrap look-new:text-sm look-new:underline-offset-4 look-new:hover:underline look-new:hover:text-amber"
+            className="font-subhead font-semibold text-amber disabled:opacity-50 inline-flex min-h-11 min-w-11 items-center whitespace-nowrap text-sm underline-offset-4 hover:underline hover:text-amber"
           >
-            Make Admin<span className="sr-only hidden look-new:inline">, {name}</span>
+            Make Admin<span className="sr-only inline">, {name}</span>
           </button>
         </form>
       )}

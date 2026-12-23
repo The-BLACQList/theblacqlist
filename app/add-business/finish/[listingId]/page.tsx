@@ -5,7 +5,6 @@ import { getRequestUser } from '@/lib/supabase/requestUser'
 import { isFeatureEnabled } from '@/lib/env'
 import { loadFinishData } from '@/lib/listings/finishData'
 import { PageFinishView } from '@/components/listings/PageFinishView'
-import { LOOK_NEW } from '@/components/account/refresh/look'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 
 export const metadata = {
@@ -41,7 +40,7 @@ export default async function FinishPage({ params, searchParams }: Props) {
   const fillCard = isFeatureEnabled('fillFromSite') && data.status === 'draft' && site !== '1'
 
   return (
-    <main {...LOOK_NEW} className="min-h-screen bg-[#F4F4F7] px-4 pt-16 pb-16">
+    <main data-signed-in="" className="min-h-screen bg-[#F4F4F7] px-4 pt-16 pb-16">
       <div className="mx-auto max-w-[1100px] py-10">
         <div className="mb-8">
           <PageHeader

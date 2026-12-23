@@ -39,7 +39,7 @@ interface Props {
 }
 
 const BUTTON =
-  'inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full font-subhead text-sm font-bold disabled:opacity-50 look-new:h-11'
+  'inline-flex items-center justify-center gap-1.5 px-4 rounded-full font-subhead text-sm font-bold disabled:opacity-50 h-11'
 const CARD = 'rounded-2xl border border-charcoal/10 bg-white p-5'
 
 export function LocationsManager({ primary, linked, candidates, covers, slotsLeft, total }: Props) {
@@ -144,7 +144,7 @@ export function LocationsManager({ primary, linked, candidates, covers, slotsLef
                     id="link-location"
                     value={pick}
                     onChange={(e) => setPick(e.target.value)}
-                    className="w-full h-10 px-3 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:h-11 look-new:min-h-11"
+                    className="w-full px-3 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 h-11 min-h-11"
                   >
                     <option value="">Choose a page</option>
                     {candidates.map((c) => (
@@ -157,7 +157,7 @@ export function LocationsManager({ primary, linked, candidates, covers, slotsLef
                 <button
                   type="submit"
                   disabled={isPending || !pick}
-                  className={`${BUTTON} h-10 bg-brand-black text-white`}
+                  className={`${BUTTON} bg-brand-black text-white`}
                 >
                   {busy === 'link' ? (
                     <Loader2 className="size-4 animate-spin" aria-hidden="true" />

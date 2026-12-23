@@ -165,10 +165,10 @@ export async function HabitEmailPreviews() {
   return (
     <section className="space-y-3" data-habit-email-previews="">
       <div>
-        <h2 className="font-headline text-xl text-brand-black look-new:text-[20px] look-new:font-medium look-new:leading-[1.25] look-new:text-ink">
+        <h2 className="font-headline text-[20px] font-medium leading-[1.25] text-ink">
           Habit Emails
         </h2>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5 look-new:text-base look-new:text-charcoal">
+        <p className="font-subhead mt-0.5 text-base text-charcoal">
           The emails members turn on in Notifications: a new post from a business they saved, A
           Business Replied, the Thursday Weekly Edit and the owner weekly note. Each needs your copy
           OK before FEATURE_HABITS goes on. Sample words, nothing is sent.
@@ -177,11 +177,11 @@ export async function HabitEmailPreviews() {
       {rendered.map((p) => (
         <details
           key={p.key}
-          className={`${PANEL} look-new:overflow-hidden`}
+          className={`${PANEL} overflow-hidden`}
           data-habit-email={p.key}
         >
           <summary
-            className={`cursor-pointer px-4 py-3 font-subhead text-sm font-semibold text-brand-black look-new:min-h-11 look-new:text-base look-new:text-ink ${FOCUS_RING}`}
+            className={`cursor-pointer px-4 py-3 font-subhead font-semibold min-h-11 text-base text-ink ${FOCUS_RING}`}
           >
             {p.subject}
           </summary>

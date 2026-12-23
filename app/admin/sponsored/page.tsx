@@ -14,7 +14,6 @@ import { ADMIN_PRIMARY, SECTION } from '@/components/admin/adminClasses'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { StatusPill } from '@/components/signed-in/kit/StatusPill'
 import { CancelPlacementButton } from './CancelPlacementButton'
-import { Words } from '@/components/admin/refresh/form'
 
 export const metadata: Metadata = { title: 'Sponsored Placements | Admin' }
 
@@ -41,7 +40,7 @@ type DeliveryMap = Map<string, Delivery> | null
 
 type Row = PlacementRow & { effective: SponsoredEffectiveStatus }
 
-const SOFT = 'text-charcoal-soft look-new:text-charcoal'
+const SOFT = 'text-charcoal'
 
 function PlacementTable({
   name,
@@ -61,8 +60,6 @@ function PlacementTable({
         compact
         title={`No ${name} Placements`}
         body="New placements show here."
-        plainBox="px-1 py-3"
-        plainBody="font-body text-sm text-charcoal-soft"
       />
     )
   }
@@ -72,46 +69,40 @@ function PlacementTable({
       showCaption={false}
       rows={items}
       rowKey={(row) => row.id}
-      plain={{
-        panel: 'rounded-xl border border-charcoal/10 overflow-hidden',
-        table: 'w-full text-sm font-body',
-        headRow: 'border-b border-charcoal/10 bg-pale-lavender/30',
-        head: 'px-4 py-2.5 font-subhead text-xs font-semibold text-charcoal-soft uppercase tracking-wide',
-        row: 'hover:bg-pale-lavender/20 transition-colors',
-      }}
+      tableClass="font-body"
       columns={[
         {
           key: 'listing',
           head: 'Listing',
           rowHeader: true,
           cell: (row) => (
-            <span className="text-brand-black font-medium look-new:font-semibold">
-              {row.listings?.name ?? <Words today="—">Listing Removed</Words>}
+            <span className="text-brand-black font-semibold">
+              {row.listings?.name ?? 'Listing Removed'}
             </span>
           ),
         },
         {
           key: 'city',
           head: 'City',
-          cell: (row) => <span className={SOFT}>{row.cities?.name ?? <Words today="All cities">All Cities</Words>}</span>,
+          cell: (row) => <span className={SOFT}>{row.cities?.name ?? 'All Cities'}</span>,
         },
         {
           key: 'category',
           head: 'Category',
-          cell: (row) => <span className={SOFT}>{row.categories?.name ?? <Words today="All categories">All Categories</Words>}</span>,
+          cell: (row) => <span className={SOFT}>{row.categories?.name ?? 'All Categories'}</span>,
         },
         {
           key: 'position',
           head: 'Position',
-          cell: (row) => <span className={SOFT}>{row.position ?? <Words today="—">Not Set</Words>}</span>,
+          cell: (row) => <span className={SOFT}>{row.position ?? 'Not Set'}</span>,
         },
         {
           key: 'dates',
           head: 'Dates',
-          cellClass: 'text-xs whitespace-nowrap look-new:text-sm',
+          cellClass: 'whitespace-nowrap',
           cell: (row) => (
             <span className={SOFT}>
-              {fmt(row.starts_at)} <Words today="→">to</Words> {fmt(row.ends_at)}
+              {fmt(row.starts_at)} to {fmt(row.ends_at)}
             </span>
           ),
         },
@@ -123,7 +114,6 @@ function PlacementTable({
               status={row.effective}
               label={SPONSORED_STATUS_LABEL[row.effective]}
               kind={row.effective === 'active' ? 'done' : 'plain'}
-              plain={`inline-block px-2 py-0.5 rounded-full font-subhead text-[11px] font-semibold ${statusClass(row.effective)}`}
             />
           ),
         },
@@ -133,7 +123,7 @@ function PlacementTable({
           align: 'right',
           cell: (row) => (
             <span className={`${SOFT} tabular-nums`}>
-              {delivery ? (delivery.get(row.id)?.impressions ?? 0).toLocaleString() : <Words today="—">Not Available</Words>}
+              {delivery ? (delivery.get(row.id)?.impressions ?? 0).toLocaleString() : 'Not Available'}
             </span>
           ),
         },
@@ -143,7 +133,7 @@ function PlacementTable({
           align: 'right',
           cell: (row) => (
             <span className={`${SOFT} tabular-nums`}>
-              {delivery ? (delivery.get(row.id)?.clicks ?? 0).toLocaleString() : <Words today="—">Not Available</Words>}
+              {delivery ? (delivery.get(row.id)?.clicks ?? 0).toLocaleString() : 'Not Available'}
             </span>
           ),
         },
@@ -164,20 +154,6 @@ function PlacementTable({
       }
     />
   )
-}
-
-function statusClass(status: SponsoredEffectiveStatus) {
-  switch (status) {
-    case 'active':
-      return 'bg-green-100 text-green-700'
-    case 'scheduled':
-      return 'bg-blue-100 text-blue-700'
-    case 'expired':
-    case 'canceled':
-      return 'bg-charcoal/10 text-charcoal-soft'
-    default:
-      return 'bg-charcoal/10 text-charcoal-soft'
-  }
 }
 
 function fmt(iso: string | null) {
@@ -257,11 +233,10 @@ export default async function SponsoredPlacementsPage() {
       <PageHeader
         title="Sponsored Placements"
         sub="Manage paid listing placements injected into discover results."
-        plain={{ sub: 'font-body text-sm text-charcoal-soft mt-0.5' }}
         actions={
           <Link
             href="/admin/sponsored/new"
-            className={`inline-flex items-center gap-2 h-10 px-5 rounded-full bg-brand-black text-white font-body font-bold text-sm hover:bg-charcoal transition-colors shrink-0 ${ADMIN_PRIMARY}`}
+            className={`inline-flex items-center gap-2 transition-colors shrink-0 ${ADMIN_PRIMARY}`}
           >
             <Plus className="size-4" aria-hidden="true" />
             New Placement
@@ -271,22 +246,10 @@ export default async function SponsoredPlacementsPage() {
 
       {rows.length > 0 && delivery === null && (
         <p
-          className="font-body text-sm text-charcoal-soft rounded-lg border border-charcoal/10 bg-pale-lavender/30 px-4 py-3 look-new:rounded-2xl look-new:border-[#E7E6EB] look-new:bg-white look-new:p-4 look-new:text-base look-new:text-charcoal"
+          className="font-body border rounded-2xl border-[#E7E6EB] bg-white p-4 text-base text-charcoal"
           role="status"
         >
-          <Words
-            today={
-              <>
-                Delivery counts are unavailable in this environment. They read through{' '}
-                <code className="font-mono text-xs">sponsored_placement_delivery</code>, added in
-                migration <code className="font-mono text-xs">20260815000000</code>. Until that
-                migration is applied here, impressions and clicks show as &ldquo;&mdash;&rdquo;
-                rather than zero.
-              </>
-            }
-          >
             Times Shown and Clicks are not available right now. They are not zero.
-          </Words>
         </p>
       )}
 

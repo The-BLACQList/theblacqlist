@@ -28,7 +28,7 @@ const PLAN_SLUGS = ['free', 'starter', 'growth', 'premium'] as const
 
 /** A home block: white, the Line border, 16px corners. */
 export const BLOCK = 'rounded-2xl border border-[#E7E6EB] bg-white p-5 md:p-6'
-/** The kit's card title (Card, new look). */
+/** The kit's card title (Card). */
 export const BLOCK_TITLE = 'font-headline text-[20px] font-medium leading-[1.25] text-ink'
 
 export function OwnerHomeHeader({

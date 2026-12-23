@@ -6,7 +6,7 @@ import { requireAdmin } from '@/lib/admin/guard'
 import { createServiceClient } from '@/lib/supabase/server'
 import { AdminEmpty, AdminPager, AdminTabs } from '@/components/admin/AdminKit'
 import { ReviewCard } from '@/components/signed-in/kit/ReviewCard'
-import { CELL, CHIP_ALERT, CHIP_NOTE, EVIDENCE, TAG } from '@/components/admin/adminClasses'
+import { CELL, EVIDENCE, TAG } from '@/components/admin/adminClasses'
 import { AdminStatusBadge } from '@/components/admin/AdminStatusBadge'
 import {
   QueueRows,
@@ -182,7 +182,6 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
         eyebrow={queueEyebrow()}
         title="Message Reports"
         sub="Reports from customers and business owners about in-app messages."
-        plain={{ back: 'tight', title: 'font-headline text-2xl text-brand-black mt-1' }}
       />
 
       <QueueTabs hints={MOVE_KEYS}>
@@ -201,7 +200,7 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
         {error ? (
           <p
             role="alert"
-            className="rounded-xl border border-charcoal/10 bg-white px-6 py-4 font-body text-sm text-red-700 look-new:rounded-2xl look-new:border-[#E7E6EB] look-new:text-base look-new:text-[#9E2A2A]"
+            className="border bg-white px-6 py-4 font-body rounded-2xl border-[#E7E6EB] text-base text-[#9E2A2A]"
           >
             Couldn&apos;t load reports. Refresh to try again.
           </p>
@@ -210,7 +209,7 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
             title={`No ${STATUS_TABS.find((t) => t.value === status)?.label ?? ''} Reports`}
           />
         ) : (
-          <ul className="space-y-4 look-new:m-0 look-new:list-none look-new:p-0">
+          <ul className="space-y-4 m-0 list-none p-0">
             {reports.map((r, i) => {
               const { d } = r
               const isSuspended = d.reportedUserId ? suspended.has(d.reportedUserId) : false
@@ -220,11 +219,7 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
               return (
                 <ReviewCard
                   key={r.id}
-                  plain={{
-                    card: 'rounded-xl border border-charcoal/10 bg-white p-4 space-y-3',
-                    row: 'flex flex-wrap items-start justify-between gap-3',
-                    lead: 'space-y-1',
-                  }}
+                  split
                   pills={
                     <>
                       <span className={TAG}>
@@ -233,10 +228,10 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
                           : 'No reason'}
                       </span>
                       {r.priority >= 2 && (
-                        <StatusPill status="high_priority" kind="no" plain={CHIP_ALERT} />
+                        <StatusPill status="high_priority" kind="no" />
                       )}
                       <AdminStatusBadge status={r.status} />
-                      {isSuspended && <StatusPill status="messaging_suspended" plain={CHIP_NOTE} />}
+                      {isSuspended && <StatusPill status="messaging_suspended" />}
                     </>
                   }
                   meta={
@@ -247,18 +242,14 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
                       </p>
                       <p className={CELL.machine}>
                         Reporter {shortId(r.submitted_by)}{' '}
-                        <span className="look-new:hidden">
-                          ({d.reporterRole ?? 'unknown'}) → reported
-                        </span>
-                        <span className="hidden look-new:inline">
                           · {d.reporterRole ?? 'unknown'} · Reported
-                        </span>{' '}
+                        {' '}
                         {shortId(d.reportedUserId)}
                       </p>
                     </>
                   }
                   actions={
-                    <div className="flex items-center gap-3 look-new:flex-wrap">
+                    <div className="flex items-center gap-3 flex-wrap">
                       {open && (
                         <QueueItemActions
                           queueId={r.id}
@@ -290,7 +281,7 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
 
                   {context.length > 0 && (
                     <ol
-                      className="space-y-1.5 rounded-lg border border-charcoal/8 px-3 py-2.5 look-new:rounded-xl look-new:border-[#E7E6EB] look-new:p-4"
+                      className="space-y-1.5 border rounded-xl border-[#E7E6EB] p-4"
                       aria-label="Conversation context"
                     >
                       {context.map((m) => {
@@ -302,7 +293,7 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
                             className={cn(
                               'rounded-md px-2 py-1.5',
                               isTarget &&
-                                'bg-amber-50 ring-1 ring-amber-gold/40 look-new:bg-[#F4F4F7] look-new:ring-[#85838A]'
+                                'ring-1 bg-[#F4F4F7] ring-[#85838A]'
                             )}
                           >
                             <p className={CELL.machine}>
@@ -310,7 +301,7 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
                               {formatMessageTime(m.created_at)}
                               {isTarget && ' · reported message'}
                             </p>
-                            <p className="font-body text-sm text-brand-black whitespace-pre-wrap break-words look-new:text-base look-new:text-ink">
+                            <p className="font-body whitespace-pre-wrap break-words text-base text-ink">
                               {m.body}
                             </p>
                           </li>
@@ -330,7 +321,6 @@ export default async function AdminMessageReportsPage({ searchParams }: PageProp
         pages={totalPages}
         total={count}
         href={(page) => `${PATH}?status=${status}&page=${page}`}
-        plain="quiet"
       />
     </div>
   )

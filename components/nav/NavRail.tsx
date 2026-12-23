@@ -169,7 +169,7 @@ export function RailTitle({ children, mark = true }: { children: ReactNode; mark
   return (
     <span className="flex min-w-0 items-center gap-2.5">
       {mark && <GoldBrandMark className="h-6 w-6 shrink-0" />}
-      <span className="truncate font-headline text-[15px] font-medium uppercase tracking-[0.16em] text-white look-new:text-base">
+      <span className="truncate font-headline font-medium uppercase tracking-[0.16em] text-white text-base">
         {children}
       </span>
     </span>

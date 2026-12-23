@@ -30,7 +30,7 @@ import type { OwnedPosting, OwnerListingOption } from '@/lib/messaging/loaders'
  * action says which item it is for (rule 19).
  */
 
-/** Title Case for the new look (SAVED_REPLY_KIND_LABELS stays as today's). */
+/** Title Case (SAVED_REPLY_KIND_LABELS is not). */
 const KIND_LABEL: Record<SavedReplyKind, string> = {
   any: 'Any Conversation',
   customer: 'Customers',

@@ -1,9 +1,7 @@
 import { FOCUS_RING, TARGET } from '@/components/account/refresh/look'
 
 /**
- * Ticket 419 (Signed-In Refresh): the member pages' buttons and links. The
- * classes here are the look itself, with no look-new: prefix.
- *
+ * Ticket 419 (Signed-In Refresh): the member pages' buttons and links.  *
  * Board v3: Primary is Near-Black, 44px, fully round, Inter 600 (rule 11: one
  * per area). Secondary is white with the Edge border. A text link is Amber on
  * light (rule 7), underlined, and still a 44px target (Creative A2). Controls

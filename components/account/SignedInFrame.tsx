@@ -10,15 +10,14 @@ import type { ShellData } from '@/lib/account/shellData'
  * /account and /dashboard both render it, so moving between them never swaps
  * the menu.
  *
- * Ticket 418: the frame carries data-look="new", so the kit's look-new: classes
- * apply to every page inside. The ground is cool #F4F4F7, and on phones one
+ * Ticket 418: the ground is cool #F4F4F7, and on phones one
  * 56px bar replaces the site header and the second black bar.
  */
 export function SignedInFrame({ data, children }: { data: ShellData; children: ReactNode }) {
   return (
     <div
-      data-look="new"
-      className="min-h-screen bg-pale-lavender look-new:bg-[#F4F4F7] lg:flex"
+      data-signed-in=""
+      className="min-h-screen bg-[#F4F4F7] lg:flex"
     >
       <SignedInShell
         data={data}

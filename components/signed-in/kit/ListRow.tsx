@@ -5,9 +5,8 @@ import { ChevronRight } from 'lucide-react'
 import { CARD_RADIUS, FOCUS_RING } from '@/components/account/refresh/look'
 
 /**
- * Ticket 417: rows in one card, from member/AccountRows (409). The plain
- * classes are AccountRows as it ships today. The new look moves the title from
- * 15px to the 16px row title (N2) and lets a row carry a second line, a tag or
+ * Ticket 417: rows in one card, from member/AccountRows (409). The
+ * title is the 16px row title (N2), and a row can carry a second line, a tag or
  * pill, and its own secondary actions (rule 11: per-row actions are secondary).
  *
  * A row with an href is one 56px link with a chevron. A row with actions is
@@ -26,7 +25,7 @@ export function ListRows({ children, label }: { children: ReactNode; label?: str
 }
 
 const TITLE =
-  'min-w-0 truncate font-subhead text-[15px] font-semibold text-ink look-new:text-base look-new:whitespace-normal'
+  'min-w-0 truncate font-subhead font-semibold text-ink text-base whitespace-normal'
 const META = 'shrink-0 font-subhead text-sm'
 
 export function ListRow({
@@ -58,13 +57,13 @@ export function ListRow({
   current?: boolean
 }) {
   const selected = current
-    ? 'look-new:bg-[#F4F4F7] look-new:shadow-[inset_3px_0_0_#1D1C1D]'
+    ? 'bg-[#F4F4F7] shadow-[inset_3px_0_0_#1D1C1D]'
     : ''
   const body = (
     <>
       {media}
       {/* A 12rem basis, so a row's actions wrap under the words on a phone instead of squeezing them. */}
-      <span className="flex min-w-0 flex-1 flex-col look-new:basis-48">
+      <span className="flex min-w-0 flex-1 flex-col basis-48">
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <span className={`${TITLE} ${href ? 'underline-offset-4 group-hover:underline' : ''}`}>{title}</span>
           {badge}
@@ -77,12 +76,12 @@ export function ListRow({
   return (
     <li aria-current={current ? 'true' : undefined} className={selected} data-kit="list-row">
       {href ? (
-        <Link href={href} className={`group flex min-h-14 items-center gap-3 px-4 py-2 md:px-5 look-new:gap-4 ${FOCUS_RING}`}>
+        <Link href={href} className={`group flex min-h-14 items-center px-4 py-2 md:px-5 gap-4 ${FOCUS_RING}`}>
           {body}
           <ChevronRight className="size-4 shrink-0 text-ink" aria-hidden="true" />
         </Link>
       ) : (
-        <div className="flex min-h-14 flex-wrap items-center gap-3 px-4 py-2 md:px-5 look-new:gap-x-4">
+        <div className="flex min-h-14 flex-wrap items-center gap-3 px-4 py-2 md:px-5 gap-x-4">
           {body}
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </div>

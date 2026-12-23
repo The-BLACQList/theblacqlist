@@ -17,7 +17,6 @@ export default async function NewCollectionPage() {
         title="New Collection"
         sub="Create a curated list of listings for the public collections page."
         back={{ href: '/admin/collections', label: 'Collections' }}
-        plain={{ back: 'arrow' }}
       />
 
       <div className={`${PANEL} p-6`}>

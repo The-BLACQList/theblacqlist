@@ -40,7 +40,7 @@ export function MoreBelow({ watch }: { watch?: unknown }) {
           <button
             type="button"
             onClick={scrollOn}
-            className="blacq-more-pulse pointer-events-auto inline-flex -translate-y-full items-center gap-2 rounded-full bg-amber-gold px-6 py-3 font-subhead text-sm font-bold text-brand-black shadow-lg ring-4 ring-white transition-colors hover:bg-[#b08d55] focus-visible:outline-none focus-visible:ring-brand-black look-new:min-h-11 look-new:bg-ground look-new:text-white look-new:hover:bg-ink"
+            className="blacq-more-pulse pointer-events-auto inline-flex -translate-y-full items-center gap-2 rounded-full px-6 py-3 font-subhead text-sm font-bold shadow-lg ring-4 ring-white transition-colors focus-visible:outline-none focus-visible:ring-brand-black min-h-11 bg-ground text-white hover:bg-ink"
           >
             More Below
             <ArrowDown className="size-4" aria-hidden="true" />

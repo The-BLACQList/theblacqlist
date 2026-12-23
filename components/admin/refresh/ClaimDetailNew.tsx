@@ -117,7 +117,7 @@ export async function ClaimDetailNew({ id }: { id: string }) {
         back={{ href: '/admin/claims', label: 'Claims' }}
         sub={`${who} says they are the ${role?.toLowerCase() ?? 'owner'}. Sent ${agoInline(sent)}.`}
         actions={<AdminStatusBadge status={claim.status} />}
-        plain={{ back: 'row' }}
+        backRow
       />
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="grid min-w-0 gap-6">

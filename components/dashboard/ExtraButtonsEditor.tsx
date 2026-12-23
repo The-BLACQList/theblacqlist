@@ -170,7 +170,7 @@ export function ExtraButtonsEditor({ listingId, initial, tier, upgradeTo, hasPho
                 value={type}
                 onChange={(e) => setType(e.target.value)}
                 required
-                className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 bg-white look-new:min-h-11"
+                className="w-full px-3 py-2 rounded-lg border border-charcoal/20 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 bg-white min-h-11"
               >
                 <option value="" disabled>
                   Choose an action…
@@ -197,7 +197,7 @@ export function ExtraButtonsEditor({ listingId, initial, tier, upgradeTo, hasPho
                 maxLength={BUTTON_LABEL_MAX}
                 onChange={(e) => setLabel(e.target.value)}
                 placeholder="Leave blank for the usual label"
-                className="w-full px-3 py-2 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11"
+                className="w-full px-3 py-2 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 min-h-11"
               />
             </div>
           </div>
@@ -216,7 +216,7 @@ export function ExtraButtonsEditor({ listingId, initial, tier, upgradeTo, hasPho
                 onChange={(e) => setValue(e.target.value)}
                 required
                 placeholder={isEmail ? 'you@yourbusiness.com' : 'https://example.com'}
-                className="w-full px-3 py-2 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11"
+                className="w-full px-3 py-2 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 min-h-11"
               />
             </div>
           )}
@@ -229,7 +229,7 @@ export function ExtraButtonsEditor({ listingId, initial, tier, upgradeTo, hasPho
           <button
             type="submit"
             disabled={isPending || !type}
-            className="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-brand-black text-white font-subhead font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed look-new:h-11"
+            className="inline-flex items-center gap-1.5 px-4 rounded-lg bg-brand-black text-white font-subhead font-bold text-sm disabled:opacity-50 disabled:cursor-not-allowed h-11"
           >
             {isPending && busyId === null ? (
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -273,8 +273,8 @@ function IconButton({
       onClick={onClick}
       className={
         danger
-          ? 'inline-flex items-center justify-center size-8 shrink-0 rounded-lg text-charcoal-faint hover:text-red-500 hover:bg-red-50 disabled:opacity-40 transition-colors look-new:size-11'
-          : 'inline-flex items-center justify-center size-8 shrink-0 rounded-lg text-charcoal-soft hover:text-brand-black hover:bg-charcoal/5 disabled:opacity-40 transition-colors look-new:size-11'
+          ? 'inline-flex items-center justify-center shrink-0 rounded-lg text-charcoal-faint hover:text-red-500 hover:bg-red-50 disabled:opacity-40 transition-colors size-11'
+          : 'inline-flex items-center justify-center shrink-0 rounded-lg text-charcoal-soft hover:text-brand-black hover:bg-charcoal/5 disabled:opacity-40 transition-colors size-11'
       }
     >
       {children}

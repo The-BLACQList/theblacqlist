@@ -134,7 +134,7 @@ export function LocationSection({ listingId, initial }: Props) {
             placeholder="Metro Atlanta, within 30 miles of Decatur"
             value={values.serviceArea}
             onChange={(e) => update({ serviceArea: e.target.value })}
-            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:min-h-11"
+            className="w-full px-3 py-2 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/40 min-h-11"
           />
         </div>
 
@@ -164,7 +164,7 @@ export function LocationSection({ listingId, initial }: Props) {
           <button
             type="submit"
             disabled={isPending || !dirty}
-            className="inline-flex items-center gap-1.5 h-10 px-5 rounded-full bg-brand-black text-white font-subhead text-sm font-bold hover:bg-charcoal disabled:opacity-60 look-new:h-11"
+            className="inline-flex items-center gap-1.5 px-5 rounded-full bg-brand-black text-white font-subhead text-sm font-bold hover:bg-charcoal disabled:opacity-60 h-11"
           >
             {isPending && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
             Save

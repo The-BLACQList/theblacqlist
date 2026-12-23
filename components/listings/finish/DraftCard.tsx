@@ -52,17 +52,17 @@ export function DraftCard({
       role="group"
       aria-labelledby={`${uid}-title`}
       aria-busy={busy || undefined}
-      className="rounded-lg border border-amber-gold/50 bg-amber-gold/5 p-4 look-new:bg-[#ECEBEF] look-new:border-[#85838A]"
+      className="rounded-lg border p-4 bg-[#ECEBEF] border-[#85838A]"
     >
       <div className="flex flex-wrap items-center gap-2">
         <h3 id={`${uid}-title`} className="font-headline text-sm text-brand-black">
           <label htmlFor={fieldId}>{title}</label>
         </h3>
-        <span className="rounded-full bg-amber-gold px-2.5 py-0.5 font-subhead text-[11px] font-bold uppercase tracking-wider text-brand-black look-new:bg-ground look-new:text-white look-new:text-xs">
+        <span className="rounded-full px-2.5 py-0.5 font-subhead font-bold uppercase tracking-wider bg-ground text-white text-xs">
           Suggested
         </span>
         {sample && (
-          <span className="rounded-full border border-charcoal/25 px-2.5 py-0.5 font-subhead text-[11px] font-bold uppercase tracking-wider text-charcoal-soft look-new:text-xs">
+          <span className="rounded-full border border-charcoal/25 px-2.5 py-0.5 font-subhead font-bold uppercase tracking-wider text-charcoal-soft text-xs">
             Sample text
           </span>
         )}

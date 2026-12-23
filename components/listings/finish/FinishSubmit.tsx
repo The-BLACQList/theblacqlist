@@ -50,7 +50,7 @@ export function FinishSubmit({ listingId, name, missing }: Props) {
   return (
     <section
       aria-labelledby="send-heading"
-      className="rounded-xl border border-amber-gold/40 bg-white px-5 py-5 look-new:border-[#85838A]"
+      className="rounded-xl border bg-white px-5 py-5 border-[#85838A]"
     >
       <h2 id="send-heading" className="font-headline text-lg text-brand-black">
         Send It for Review
@@ -79,7 +79,7 @@ export function FinishSubmit({ listingId, name, missing }: Props) {
           type="button"
           onClick={send}
           disabled={busy}
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-amber-gold px-7 font-subhead text-base font-bold text-brand-black hover:bg-light-gold disabled:opacity-50 look-new:bg-ground look-new:text-white look-new:hover:bg-ink"
+          className="inline-flex h-12 items-center justify-center gap-2 rounded-full px-7 font-subhead text-base font-bold disabled:opacity-50 bg-ground text-white hover:bg-ink"
         >
           {busy ? (
             <Loader2 className="size-4 animate-spin" aria-hidden="true" />

@@ -4,8 +4,7 @@ import { CircleAlert, CircleCheck, Circle } from 'lucide-react'
 import { FOCUS_RING } from '@/components/account/refresh/look'
 
 /**
- * Ticket 417, build rules 25 to 31: the form parts. New look only; a page
- * moves its form onto them inside its flagged branch.
+ * Ticket 417, build rules 25 to 31: the form parts.
  *
  *   25. Hints are text under the label, never placeholders.
  *   26. The few optional fields say "Optional".

@@ -15,14 +15,14 @@ import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Search, X } from 'lucide-react'
 
-import { NEW_FIELD } from '@/components/admin/refresh/buttons'
+import { KIT_FIELD } from '@/components/admin/refresh/buttons'
 import { ENTITY_TYPES, LOCATION_TYPES } from '@/components/discovery/facetConstants'
 import { MIN_ADMIN_QUERY_LENGTH, sanitizeAdminQuery } from '@/lib/admin/entitySearch'
 
 /** Matches components/spend/ListingCombobox.tsx:48 — one typeahead convention. */
 const DEBOUNCE_MS = 250
 
-const LABEL = 'font-subhead text-xs text-charcoal-soft look-new:text-sm look-new:font-semibold look-new:text-ink'
+const LABEL = 'font-subhead text-sm font-semibold text-ink'
 
 interface Props {
   /** The query the server actually ran, already sanitised. */
@@ -99,7 +99,7 @@ export function EntityQueueControls({ query, entityType, locationType, status }:
 
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <div className="flex flex-col gap-1 min-w-[16rem] flex-1 look-new:gap-1.5">
+      <div className="flex flex-col min-w-[16rem] flex-1 gap-1.5">
         <label htmlFor="admin-entity-search" className={LABEL}>
           Search
         </label>
@@ -121,12 +121,12 @@ export function EntityQueueControls({ query, entityType, locationType, status }:
             }}
             placeholder="Name or tagline…"
             autoComplete="off"
-            className={`h-9 w-full rounded-lg border border-charcoal/20 bg-white pl-9 pr-3 font-body text-sm text-brand-black placeholder:text-charcoal-soft focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:h-11 look-new:pl-10 look-new:placeholder:text-charcoal ${NEW_FIELD}`}
+            className={`w-full border font-body focus:outline-none focus:ring-2 focus:ring-amber-gold/40 h-11 pl-10 placeholder:text-charcoal ${KIT_FIELD}`}
           />
         </div>
       </div>
 
-      <div className="flex flex-col gap-1 look-new:max-w-full look-new:gap-1.5">
+      <div className="flex flex-col max-w-full gap-1.5">
         <label htmlFor="admin-entity-type" className={LABEL}>
           Type
         </label>
@@ -139,7 +139,7 @@ export function EntityQueueControls({ query, entityType, locationType, status }:
               else params.delete('type')
             })
           }
-          className={`h-9 rounded-lg border border-charcoal/20 bg-white px-3 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:h-11 look-new:max-w-full ${NEW_FIELD}`}
+          className={`border font-body focus:outline-none focus:ring-2 focus:ring-amber-gold/40 h-11 max-w-full ${KIT_FIELD}`}
         >
           <option value="">All Types</option>
           {ENTITY_TYPES.map(({ value, label }) => (
@@ -150,7 +150,7 @@ export function EntityQueueControls({ query, entityType, locationType, status }:
         </select>
       </div>
 
-      <div className="flex flex-col gap-1 look-new:max-w-full look-new:gap-1.5">
+      <div className="flex flex-col max-w-full gap-1.5">
         <label htmlFor="admin-entity-location" className={LABEL}>
           Location Type
         </label>
@@ -163,7 +163,7 @@ export function EntityQueueControls({ query, entityType, locationType, status }:
               else params.delete('location_type')
             })
           }
-          className={`h-9 rounded-lg border border-charcoal/20 bg-white px-3 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 look-new:h-11 look-new:max-w-full ${NEW_FIELD}`}
+          className={`border font-body focus:outline-none focus:ring-2 focus:ring-amber-gold/40 h-11 max-w-full ${KIT_FIELD}`}
         >
           <option value="">All Location Types</option>
           {LOCATION_TYPES.map(({ value, label }) => (
@@ -178,7 +178,7 @@ export function EntityQueueControls({ query, entityType, locationType, status }:
         <button
           type="button"
           onClick={clearAll}
-          className="mb-1 inline-flex items-center gap-1 font-body text-xs text-charcoal-soft underline underline-offset-2 transition-colors hover:text-brand-black look-new:mb-0 look-new:min-h-11 look-new:font-subhead look-new:text-sm look-new:font-semibold look-new:text-amber look-new:hover:text-ink"
+          className="inline-flex items-center gap-1 underline underline-offset-2 transition-colors mb-0 min-h-11 font-subhead text-sm font-semibold text-amber hover:text-ink"
         >
           <X className="size-3" aria-hidden="true" />
           Clear Filters
