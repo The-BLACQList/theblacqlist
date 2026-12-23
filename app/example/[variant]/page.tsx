@@ -137,6 +137,9 @@ function chaptersView(
  * template e2e checks section by section; `?layout=chapters` still works for
  * links shared before the switch.
  *
+ * `?label=ally` (ticket 472), off production only, shows the sample as an Ally,
+ * so the label can be reviewed on a Preview.
+ *
  * `?look=cover|split|photo` (ticket 325) shows the sample in another of the
  * three looks an owner can choose; the switcher keeps it across types.
  */
@@ -146,8 +149,9 @@ export default async function ExampleVariantPage({ params, searchParams }: PageP
 
   const now = new Date()
   const entity = buildExampleEntity(variant, now)
-  const jsonLd = IS_PRODUCTION ? null : buildJsonLd(entity, entity.entity_type)
   const sp = await searchParams
+  if (!IS_PRODUCTION && sp?.label === 'ally') entity.ownership_label = 'ally'
+  const jsonLd = IS_PRODUCTION ? null : buildJsonLd(entity, entity.entity_type)
   const chapters = sp?.layout !== 'stack'
   const look = chapters && isPageLook(sp?.look) ? sp.look : null
   const query = chapters ? (look ? `?look=${look}` : '') : '?layout=stack'
