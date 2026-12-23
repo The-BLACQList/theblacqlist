@@ -104,7 +104,7 @@ export const COOKIE_POLICY_UPDATE = {
  * Change it to the day the switch goes on, if that's later.
  */
 export const DISCOVER_CITY_UPDATE = {
-  postedOnLabel: 'December 22, 2026',
+  postedOnLabel: 'December 23, 2026',
 } as const
 
 /**
