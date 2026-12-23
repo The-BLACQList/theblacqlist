@@ -26,6 +26,7 @@ After 450 there is one signed-in look, but its classes still sat on top of the o
 - Three pop-ups open outside the old switch, so they still wore the old look. They now match: the banner crop, the site import sheet and the unsaved-changes question on Profile.
 - The "invite them" line on the Add a Receipt form was still small and orange. It now matches the one on Receipts.
 - Admin: the empty Search Analytics line is left-aligned, and the empty BLACQLight, Collections and Guides lists have 16px less space above.
+- Admin: 20px of leftover blank space under the Add a Business form on collection edit is gone.
 - Admin: a few gold or dark hover colours left from the old look are gone.
 
 ## Done When
