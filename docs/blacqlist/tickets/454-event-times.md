@@ -1,6 +1,6 @@
 # Ticket 454: Event Times in the Event's Own Time Zone
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #712 (`52a712ad`) 2026-12-23
 **Depends on:** 453 (Photos, Video and Ticket Sales on Events), 414 and 470 (Plan Your Day).
 **Branch:** main, in one PR with 455 and 456.
 **Gates:** None. No migration: `listing_details_event.timezone` already exists. No flag. Live on merge.
