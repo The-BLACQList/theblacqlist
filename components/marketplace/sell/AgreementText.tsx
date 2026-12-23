@@ -16,7 +16,7 @@ function Inline({ text }: { text: string }) {
           return (
             <span
               key={i}
-              className="mx-0.5 inline-flex rounded-full bg-charcoal/10 px-2 py-0.5 align-middle font-subhead text-[11px] font-semibold text-charcoal-soft look-new:text-[12px] look-new:text-charcoal"
+              className="mx-0.5 inline-flex rounded-full bg-charcoal/10 px-2 py-0.5 align-middle font-subhead font-semibold text-[12px] text-charcoal"
               title={p.text}
               data-draft-note={p.kind}
             >
@@ -32,7 +32,7 @@ function Inline({ text }: { text: string }) {
 export function AgreementText({ markdown }: { markdown: string }) {
   return (
     <div
-      className="max-h-80 overflow-y-auto rounded-lg border border-charcoal/10 bg-white p-4 space-y-3 font-body text-sm leading-relaxed text-charcoal look-new:rounded-xl look-new:border-[#85838A] look-new:text-base look-new:leading-normal"
+      className="max-h-80 overflow-y-auto border bg-white p-4 space-y-3 font-body text-charcoal rounded-xl border-[#85838A] text-base leading-normal"
       tabIndex={0}
       aria-label="Seller Agreement Text"
       data-testid="seller-agreement-text"
@@ -40,7 +40,7 @@ export function AgreementText({ markdown }: { markdown: string }) {
       {agreementBlocks(markdown).map((b, i) => {
         if (b.kind === 'heading')
           return (
-            <h3 key={i} className="pt-2 font-subhead text-sm font-bold text-brand-black look-new:text-base look-new:font-semibold">
+            <h3 key={i} className="pt-2 font-subhead text-brand-black text-base font-semibold">
               <Inline text={b.text} />
             </h3>
           )

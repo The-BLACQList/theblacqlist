@@ -11,11 +11,10 @@
 
 import { useRef, useState } from 'react'
 import Link from 'next/link'
-import { AlertTriangle, ArrowRight, Check, FileSpreadsheet, Link2, Loader2, Package, RotateCcw } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Check, Loader2, Package, RotateCcw } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { actionName } from '@/components/account/refresh/look'
-import { useLookNew } from '@/components/signed-in/LookNew'
 import { Tag } from '@/components/signed-in/kit/Tag'
 import {
   N_BODY,
@@ -57,8 +56,8 @@ type Row = ImportedProduct & { existing: ExistingState | null }
 
 const AT_ONCE = 3
 
-const GOLD_BUTTON = `inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-amber-gold px-6 font-subhead text-sm font-bold text-brand-black transition-colors hover:bg-light-gold disabled:cursor-not-allowed disabled:opacity-50 ${N_PRIMARY}`
-const QUIET_BUTTON = `inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-charcoal/15 bg-white px-5 font-subhead text-sm font-semibold text-brand-black transition-colors hover:bg-off-white disabled:cursor-not-allowed disabled:opacity-50 ${N_SECONDARY}`
+const GOLD_BUTTON = `inline-flex items-center gap-2 font-subhead transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${N_PRIMARY}`
+const QUIET_BUTTON = `inline-flex items-center gap-2 font-subhead transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${N_SECONDARY}`
 
 function money(cents: number): string {
   return `$${(cents / 100).toFixed(2)}`
@@ -96,7 +95,6 @@ function startsTicked(r: Row): boolean {
 }
 
 export function ShopifyImport({ pages, defaultListingId }: Props) {
-  const lookNew = useLookNew()
   const [listingId, setListingId] = useState(defaultListingId)
   const page: Page = pages.find((p) => p.id === listingId) ?? pages[0] ?? { id: listingId, name: '', room: 0 }
 
@@ -318,31 +316,31 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
     const pct = total === 0 ? 100 : Math.round((results.length / total) * 100)
     return (
       <section className="space-y-5" data-testid="import-results" data-phase={phase}>
-        <div className={`rounded-2xl border border-charcoal/10 bg-white p-6 sm:p-8 ${N_CARD}`}>
-          <h2 className={`font-headline text-xl text-brand-black ${N_H2}`}>
+        <div className={`border ${N_CARD}`}>
+          <h2 className={N_H2}>
             {phase === 'running'
               ? `Bringing In ${results.length + 1 > total ? total : results.length + 1} of ${total}`
               : ready.length === 1
                 ? '1 Draft Ready'
                 : `${ready.length} Drafts Ready`}
           </h2>
-          <p className={`mt-1 font-body text-sm text-charcoal-soft ${N_BODY}`}>
+          <p className={`mt-1 font-body ${N_BODY}`}>
             {phase === 'running'
               ? 'Keep this page open while your products come in. Photos take the longest.'
               : 'Open each draft to set your stock and shipping, then send it for review.'}
           </p>
           <div
-            className="mt-5 h-2 overflow-hidden rounded-full bg-charcoal/10 look-new:h-2.5 look-new:border look-new:border-[#85838A] look-new:bg-[#E0DFE6]"
+            className="mt-5 overflow-hidden rounded-full h-2.5 border border-[#85838A] bg-[#E0DFE6]"
             role="progressbar"
             aria-valuemin={0}
             aria-valuemax={total}
             aria-valuenow={results.length}
             aria-label="Import Progress"
           >
-            <div className="h-full rounded-full bg-amber-gold transition-[width] duration-300 look-new:bg-ink" style={{ width: `${pct}%` }} />
+            <div className="h-full rounded-full transition-[width] duration-300 bg-ink" style={{ width: `${pct}%` }} />
           </div>
           {stopped && (
-            <p role="alert" className={`mt-4 flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3 font-body text-sm text-amber-900 ${N_PROBLEM}`}>
+            <p role="alert" className={`mt-4 flex items-start gap-2 font-body ${N_PROBLEM}`}>
               <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
               <span>
                 {stopped}
@@ -365,21 +363,21 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
         </div>
 
         {results.length > 0 && (
-          <ul className="divide-y divide-charcoal/10 overflow-hidden rounded-2xl border border-charcoal/10 bg-white look-new:divide-[#E7E6EB] look-new:border-[#E7E6EB]">
+          <ul className="overflow-hidden rounded-2xl border bg-white divide-[#E7E6EB] border-[#E7E6EB]">
             {results.map((r, i) => (
               <li key={`${r.name}-${i}`} className="flex flex-wrap items-center gap-3 px-5 py-4" data-import-status={r.status}>
                 <span
                   className={cn(
-                    'flex size-8 shrink-0 items-center justify-center rounded-full look-new:bg-[#ECEBEF] look-new:text-ink',
-                    r.status === 'failed' ? 'bg-red-50 text-red-700' : r.status === 'skipped' ? 'bg-charcoal/10 text-charcoal' : 'bg-green-100 text-green-700'
+                    'flex size-8 shrink-0 items-center justify-center rounded-full bg-[#ECEBEF] text-ink',
+                    r.status === 'failed' ? '' : r.status === 'skipped' ? '' : ''
                   )}
                   aria-hidden="true"
                 >
                   {r.status === 'failed' ? <AlertTriangle className="size-4" /> : <Check className="size-4" />}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-subhead text-sm font-semibold text-brand-black look-new:whitespace-normal look-new:text-base look-new:text-ink look-new:[overflow-wrap:anywhere]">{r.name}</p>
-                  <p className={`font-body text-xs text-charcoal-soft ${N_HINT}`}>
+                  <p className="truncate font-subhead font-semibold whitespace-normal text-base text-ink [overflow-wrap:anywhere]">{r.name}</p>
+                  <p className={N_HINT}>
                     {r.status === 'created'
                       ? `New Draft · ${r.photos === 0 ? 'No Photos Yet' : r.photos === 1 ? '1 Photo' : `${r.photos} Photos`}`
                       : r.status === 'updated'
@@ -389,13 +387,13 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
                           : ''}
                   </p>
                   {(r.status === 'created' || r.status === 'updated') && r.suggested && (
-                    <p className={`font-body text-xs text-charcoal-soft ${N_HINT}`} data-testid="import-photos-suggested">
+                    <p className={N_HINT} data-testid="import-photos-suggested">
                       Main and Real Photos Suggested. Check Them in the Draft.
                     </p>
                   )}
                   {(r.status === 'created' || r.status === 'updated') &&
                     r.photoNotes.map((n) => (
-                      <p key={n} className={`font-body text-xs text-amber-800 ${N_HINT}`}>
+                      <p key={n} className={N_HINT}>
                         {n}
                       </p>
                     ))}
@@ -403,8 +401,8 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
                 {r.status !== 'failed' && (
                   <Link
                     href={`/dashboard/products/${r.productId}/edit`}
-                    aria-label={lookNew ? actionName(r.status === 'skipped' ? 'View' : 'Finish Draft', r.name) : undefined}
-                    className={`font-subhead text-sm font-semibold text-brand-black underline underline-offset-4 ${N_LINK}`}
+                    aria-label={actionName(r.status === 'skipped' ? 'View' : 'Finish Draft', r.name)}
+                    className={`font-subhead ${N_LINK}`}
                   >
                     {r.status === 'skipped' ? 'View' : 'Finish Draft'}
                   </Link>
@@ -414,7 +412,7 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
           </ul>
         )}
         {phase === 'done' && (failed.length > 0 || skipped.length > 0) && (
-          <p className={`font-body text-xs text-charcoal-soft ${N_HINT}`}>
+          <p className={N_HINT}>
             {[
               failed.length > 0 && `${failed.length} could not come in`,
               skipped.length > 0 && `${skipped.length} already in your Shop`,
@@ -433,7 +431,7 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
 
   const pageChooser =
     pages.length > 1 ? (
-      <label className={`flex flex-wrap items-center gap-3 font-subhead text-sm font-semibold text-brand-black look-new:grid look-new:max-w-[420px] look-new:gap-1.5 ${N_LABEL}`}>
+      <label className={`flex-wrap items-center font-subhead grid max-w-[420px] gap-1.5 ${N_LABEL}`}>
         Import Into
         <select
           value={listingId}
@@ -441,7 +439,7 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
             setListingId(e.target.value)
             reset()
           }}
-          className={`min-h-[44px] rounded-xl border border-charcoal/15 bg-white px-3 font-body text-sm look-new:w-full look-new:min-w-0 look-new:font-normal ${N_INPUT}`}
+          className={`border font-body w-full min-w-0 font-normal ${N_INPUT}`}
           data-testid="import-listing"
         >
           {pages.map((p) => (
@@ -458,13 +456,13 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
       <div className="space-y-5">
         {pageChooser}
         {page.room !== null && (
-          <p className={`font-body text-sm text-charcoal-soft ${N_BODY}`}>
+          <p className={`font-body ${N_BODY}`}>
             {page.name} has room for {page.room === 1 ? '1 more product' : `${page.room} more products`} on its plan.
           </p>
         )}
         <div className="grid gap-5 md:grid-cols-2">
           <form
-            className={`flex flex-col rounded-2xl border border-charcoal/10 bg-white p-6 sm:p-8 ${N_CARD}`}
+            className={`flex flex-col border ${N_CARD}`}
             onSubmit={(e) => {
               e.preventDefault()
               if (busy) return
@@ -472,64 +470,55 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
             }}
             data-testid="import-link-card"
           >
-            <span className="look-new:hidden flex size-12 items-center justify-center rounded-2xl bg-amber-50 text-brand-black" aria-hidden="true">
-              <Link2 className="size-5" />
-            </span>
-            <h2 className={`mt-5 font-headline text-xl text-brand-black look-new:mt-0 ${N_H2}`}>Paste Your Shopify Link</h2>
-            <p className={`mt-1 font-body text-sm text-charcoal-soft ${N_BODY}`}>
+            <h2 className={`mt-0 ${N_H2}`}>Paste Your Shopify Link</h2>
+            <p className={`mt-1 font-body ${N_BODY}`}>
               The address of your store. We read the products it shows the public.
             </p>
             <label
               htmlFor="shopify-link"
-              className={`sr-only look-new:not-sr-only look-new:mt-5 ${N_LABEL}`}
+              className={`sr-only not-sr-only mt-5 ${N_LABEL}`}
             >
               Store Address
             </label>
-            {lookNew && (
-              <p id="shopify-link-hint" className="mt-1 font-subhead text-sm text-charcoal">
-                Like yourstore.com.
-              </p>
-            )}
+            <p id="shopify-link-hint" className="mt-1 font-subhead text-sm text-charcoal">
+              Like yourstore.com.
+            </p>
             <input
               id="shopify-link"
               type="text"
               inputMode="url"
               autoComplete="url"
-              placeholder={lookNew ? undefined : 'yourstore.com'}
-              aria-describedby={lookNew ? 'shopify-link-hint' : undefined}
+              aria-describedby="shopify-link-hint"
               value={link}
               onChange={(e) => setLink(e.target.value)}
-              className={`mt-5 min-h-[48px] w-full rounded-xl border border-charcoal/15 bg-off-white px-4 font-body text-base text-brand-black placeholder:text-charcoal-faint focus:border-amber-gold focus:outline-none look-new:mt-1.5 ${N_INPUT}`}
+              className={`w-full border font-body placeholder:text-charcoal-faint focus:outline-none mt-1.5 ${N_INPUT}`}
               data-testid="import-link"
             />
-            <button type="submit" disabled={busy !== null || link.trim().length === 0} className={cn(GOLD_BUTTON, 'mt-4 w-full look-new:w-auto look-new:self-start')}>
+            <button type="submit" disabled={busy !== null || link.trim().length === 0} className={cn(GOLD_BUTTON, 'mt-4 w-auto self-start')}>
               {busy === 'link' ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
               {busy === 'link' ? 'Reading Your Store' : 'Read My Store'}
             </button>
           </form>
 
-          <div className={`flex flex-col rounded-2xl border border-charcoal/10 bg-white p-6 sm:p-8 ${N_CARD}`} data-testid="import-csv-card">
-            <span className="look-new:hidden flex size-12 items-center justify-center rounded-2xl bg-pale-lavender text-brand-black" aria-hidden="true">
-              <FileSpreadsheet className="size-5" />
-            </span>
-            <h2 className={`mt-5 font-headline text-xl text-brand-black look-new:mt-0 ${N_H2}`}>Upload Your Shopify CSV</h2>
-            <p className={`mt-1 font-body text-sm text-charcoal-soft ${N_BODY}`}>
+          <div className={`flex flex-col border ${N_CARD}`} data-testid="import-csv-card">
+            <h2 className={`mt-0 ${N_H2}`}>Upload Your Shopify CSV</h2>
+            <p className={`mt-1 font-body ${N_BODY}`}>
               In Shopify, go to Products, then Export, and choose CSV for Excel or Numbers.
             </p>
             <label
               className={cn(
-                'mt-5 flex min-h-[112px] flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed border-charcoal/15 bg-off-white px-4 text-center transition-colors hover:border-amber-gold look-new:border-[#85838A] look-new:bg-white look-new:hover:border-ink look-new:has-focus-visible:outline-solid look-new:has-focus-visible:outline-2 look-new:has-focus-visible:outline-offset-2 look-new:has-focus-visible:outline-ground',
+                'mt-5 flex min-h-[112px] flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 text-center transition-colors border-[#85838A] bg-white hover:border-ink has-focus-visible:outline-solid has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ground',
                 busy !== null && 'pointer-events-none opacity-60'
               )}
             >
               {busy === 'csv' ? (
                 <Loader2 className="size-5 animate-spin text-charcoal" aria-hidden="true" />
               ) : (
-                <span className="font-subhead text-sm font-semibold text-brand-black look-new:text-base look-new:text-ink">
+                <span className="font-subhead font-semibold text-base text-ink">
                   Choose Your CSV File
                 </span>
               )}
-              <span className={`font-body text-xs text-charcoal-soft ${N_HINT}`}>Up to 5 MB</span>
+              <span className={N_HINT}>Up to 5 MB</span>
               <input
                 type="file"
                 accept=".csv,text/csv"
@@ -545,7 +534,7 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
           </div>
         </div>
         {error && (
-          <p role="alert" className={`flex items-start gap-2 rounded-xl bg-red-50 px-4 py-3 font-body text-sm text-red-800 ${N_PROBLEM}`} data-testid="import-error">
+          <p role="alert" className={`flex items-start gap-2 font-body ${N_PROBLEM}`} data-testid="import-error">
             <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             {error}
           </p>
@@ -564,22 +553,22 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
 
   return (
     <div className="space-y-5" data-testid="import-checklist">
-      <div className={`flex flex-wrap items-end justify-between gap-3 rounded-2xl border border-charcoal/10 bg-white p-5 sm:p-6 ${N_CARD}`}>
+      <div className={`flex flex-wrap items-end justify-between gap-3 border ${N_CARD}`}>
         <div>
-          <p className="font-subhead text-xs font-semibold uppercase tracking-wide text-charcoal-soft look-new:text-sm look-new:normal-case look-new:tracking-normal look-new:text-charcoal look-new:[overflow-wrap:anywhere]">
+          <p className="font-subhead font-semibold text-sm normal-case tracking-normal text-charcoal [overflow-wrap:anywhere]">
             {source.kind === 'link' ? source.link.replace(/^https?:\/\//, '').replace(/\/$/, '') : source.fileName}
           </p>
-          <h2 className={`mt-1 font-headline text-xl text-brand-black ${N_H2}`} data-testid="import-count">
+          <h2 className={`mt-1 ${N_H2}`} data-testid="import-count">
             {countLine(rows)}
           </h2>
           {(filledLine(rows) || sorting) && (
-            <p className={`mt-0.5 flex items-center gap-1.5 font-body text-xs text-charcoal-soft ${N_HINT}`} data-testid="import-filled" aria-live="polite">
+            <p className={`mt-0.5 flex items-center gap-1.5 ${N_HINT}`} data-testid="import-filled" aria-live="polite">
               {sorting && <Loader2 className="size-3 animate-spin" aria-hidden="true" />}
               {sorting ? 'Picking Departments for the Rest' : filledLine(rows)}
             </p>
           )}
           {page.room !== null && (
-            <p className={`mt-0.5 font-body text-xs text-charcoal-soft ${N_HINT}`}>
+            <p className={`mt-0.5 ${N_HINT}`}>
               Room for {Math.max(0, roomLeft) === 1 ? '1 more new product' : `${Math.max(0, roomLeft)} more new products`} on {page.name}.
             </p>
           )}
@@ -592,7 +581,7 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
             disabled={tickable.length === 0}
             data-testid="import-select"
           >
-            {canTickMore ? `Select ${fullSet.size}` : lookNew ? 'Clear' : 'Clear Ticks'}
+            {canTickMore ? `Select ${fullSet.size}` : 'Clear'}
           </button>
           <button type="button" className={QUIET_BUTTON} onClick={reset}>
             Start Over
@@ -601,26 +590,26 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
       </div>
 
       {source.kind === 'link' && !source.matchesPage && (
-        <p className={`flex items-start gap-2 rounded-xl bg-amber-50 px-4 py-3 font-body text-sm text-amber-900 ${N_NOTE}`} data-testid="import-mismatch">
+        <p className={`flex items-start gap-2 font-body ${N_NOTE}`} data-testid="import-mismatch">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           This store isn&apos;t the website on your page. You can still bring products in, and we&apos;ll take a look at each one
           when you send it for review.
         </p>
       )}
       {error && (
-        <p role="alert" className={`rounded-xl bg-red-50 px-4 py-3 font-body text-sm text-red-800 ${N_PROBLEM}`}>
+        <p role="alert" className={`font-body ${N_PROBLEM}`}>
           {error}
         </p>
       )}
 
-      <ul className="divide-y divide-charcoal/10 overflow-hidden rounded-2xl border border-charcoal/10 bg-white look-new:divide-[#E7E6EB] look-new:border-[#E7E6EB]">
+      <ul className="overflow-hidden rounded-2xl border bg-white divide-[#E7E6EB] border-[#E7E6EB]">
         {rows.map((r) => {
           const on = ticked.has(r.handle)
           const disabled = !canTick(r)
           const id = `import-${r.handle}`
           const img = r.images[0]
           return (
-            <li key={r.handle} className={cn('transition-colors', on && 'bg-amber-50/50 look-new:bg-[#F4F4F7]')} data-import-row={r.handle}>
+            <li key={r.handle} className={cn('transition-colors', on && 'bg-[#F4F4F7]')} data-import-row={r.handle}>
               <label htmlFor={id} className={cn('flex items-center gap-4 px-4 py-3 sm:px-5', disabled ? 'cursor-not-allowed' : 'cursor-pointer')}>
                 <input
                   id={id}
@@ -628,9 +617,9 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
                   checked={on}
                   disabled={disabled}
                   onChange={() => toggle(r)}
-                  className="size-5 shrink-0 rounded accent-amber-gold look-new:accent-ink"
+                  className="size-5 shrink-0 rounded accent-ink"
                 />
-                <span className={cn('size-16 shrink-0 overflow-hidden rounded-xl bg-charcoal/5 look-new:rounded-lg', !img && 'look-new:hidden')}>
+                <span className={cn('size-16 shrink-0 overflow-hidden bg-charcoal/5 rounded-lg', !img && 'hidden')}>
                   {img ? (
                     // Remote photos from the owner's own store, shown before anything is saved.
                     // eslint-disable-next-line @next/next/no-img-element
@@ -648,10 +637,10 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
                   )}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className={cn('block truncate font-subhead text-sm font-semibold look-new:whitespace-normal look-new:text-base look-new:[overflow-wrap:anywhere]', disabled ? 'text-charcoal-soft' : 'text-brand-black')}>
+                  <span className={cn('block truncate font-subhead font-semibold whitespace-normal text-base [overflow-wrap:anywhere]', disabled ? 'text-charcoal-soft' : 'text-brand-black')}>
                     {r.name}
                   </span>
-                  <span className={`block font-body text-xs text-charcoal-soft ${N_HINT}`}>
+                  <span className={`block ${N_HINT}`}>
                     {[
                       priceLabel(r),
                       r.variants.length > 1 ? `${r.variants.length} Variants` : null,
@@ -661,19 +650,19 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
                       .join(' · ')}
                   </span>
                   {r.existing !== 'in_shop' && (
-                    <span className={`block truncate font-body text-xs text-charcoal-soft look-new:whitespace-normal ${N_HINT}`} data-import-department={departmentFor(r)?.productType ?? ''}>
+                    <span className={`block truncate whitespace-normal ${N_HINT}`} data-import-department={departmentFor(r)?.productType ?? ''}>
                       {departmentLine(r) ?? 'Pick a Department in the Draft'}
                     </span>
                   )}
                   <span className="mt-1.5 flex flex-wrap gap-1.5">
-                    {r.existing === 'in_shop' && <Pill tone="grey">Already in Your Shop</Pill>}
-                    {r.existing === 'draft' && <Pill tone="lavender">Draft in Your Shop</Pill>}
-                    {r.hiddenInStore && <Pill tone="grey">Hidden in Shopify</Pill>}
+                    {r.existing === 'in_shop' && <Tag>Already in Your Shop</Tag>}
+                    {r.existing === 'draft' && <Tag>Draft in Your Shop</Tag>}
+                    {r.hiddenInStore && <Tag>Hidden in Shopify</Tag>}
                     {r.existing !== 'in_shop' &&
                       r.look.map((l) => (
-                      <Pill key={l} tone="amber">
+                      <Tag key={l}>
                         {LOOK_LABELS[l]}
-                      </Pill>
+                      </Tag>
                     ))}
                   </span>
                 </span>
@@ -698,9 +687,9 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
 
       {/* Sits above the Report a Problem pill, which is fixed at bottom-4. */}
       <div className="sticky bottom-20 z-30">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-charcoal/10 bg-white/95 p-3 shadow-lg backdrop-blur sm:p-4 look-new:border-[#85838A] look-new:bg-white">
-          <p className="hidden font-body text-sm text-charcoal sm:block look-new:text-base">
-            {tickedCount === 0 ? lookNew ? 'Choose the products to bring in.' : 'Tick the products to bring in.' : 'They come in as drafts. Nothing goes live yet.'}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3 shadow-lg backdrop-blur sm:p-4 border-[#85838A] bg-white">
+          <p className="hidden font-body text-charcoal sm:block text-base">
+            {tickedCount === 0 ? 'Choose the products to bring in.' : 'They come in as drafts. Nothing goes live yet.'}
           </p>
           <button
             type="button"
@@ -714,23 +703,5 @@ export function ShopifyImport({ pages, defaultListingId }: Props) {
         </div>
       </div>
     </div>
-  )
-}
-
-function Pill({ tone, children }: { tone: 'grey' | 'lavender' | 'amber'; children: React.ReactNode }) {
-  const lookNew = useLookNew()
-  // A fact about the row, not a status (rule 36).
-  if (lookNew) return <Tag>{children}</Tag>
-  return (
-    <span
-      className={cn(
-        'rounded-full px-2 py-0.5 font-subhead text-[11px] font-semibold',
-        tone === 'grey' && 'bg-charcoal/10 text-charcoal',
-        tone === 'lavender' && 'bg-pale-lavender text-charcoal',
-        tone === 'amber' && 'bg-amber-100 text-amber-800'
-      )}
-    >
-      {children}
-    </span>
   )
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { AdminEmpty } from '@/components/admin/AdminKit'
-import { TAG_NEW } from '@/components/admin/adminClasses'
+import { TAG_SHAPE } from '@/components/admin/adminClasses'
 import {
   MK_BAD,
   MK_BODY,
@@ -16,7 +16,6 @@ import { Disclosure } from '@/components/signed-in/kit/Disclosure'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { StatusPill, statusWord } from '@/components/signed-in/kit/StatusPill'
 import { requireAdmin } from '@/lib/admin/guard'
-import { isFeatureEnabled } from '@/lib/env'
 import { formatCartCents } from '@/lib/marketplace/cart/build'
 import { TRANSFER_ALERT_AFTER, carrierLabel, payoutLabel } from '@/lib/marketplace/fulfilment'
 import { createServiceClient } from '@/lib/supabase/server'
@@ -54,7 +53,7 @@ const FULFILMENT_LABELS: Record<string, string> = {
 }
 
 /** A tag on the grey inset needs the white ground to show. */
-const WHITE_TAG = 'look-new:bg-white!'
+const WHITE_TAG = 'bg-white!'
 
 /** "tax_mismatch" is stored as a code; what an admin typed stays as typed (rule 35). */
 const reasonWords = (reason: string) =>
@@ -119,7 +118,7 @@ function day(date: string): string {
   })
 }
 
-/** What this part is worth, one number to a line in the new look. */
+/** What this part is worth, one number to a line. */
 function money(p: Part): [string, number][] {
   return [
     ['Items', p.items_cents],
@@ -171,7 +170,6 @@ export default async function AdminShopOrdersPage({ searchParams }: Props) {
     : { data: [] }
   const sellerStatus = new Map((statusRows ?? []).map((s) => [s.listing_id, s]))
   const now = new Date()
-  const on = isFeatureEnabled('signedInRefresh')
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -179,17 +177,10 @@ export default async function AdminShopOrdersPage({ searchParams }: Props) {
         title="Shop Orders"
         sub={`Paid orders, each seller’s part, and their payouts. Payouts that fail ${TRANSFER_ALERT_AFTER} times email the admins.`}
         back={{ href: '/admin/marketplace', label: 'Marketplace' }}
-        plain={{
-          back: 'amber',
-          backHover: 'hover:text-light-gold look-new:hover:text-amber',
-          title: 'mt-1 font-headline text-2xl text-brand-black',
-          sub: 'mt-0.5 font-body text-sm text-charcoal-soft',
-        }}
       />
 
       <OrderSearch
         q={rawQ ?? ''}
-        placeholder="Order Reference"
         clearHref="/admin/marketplace/orders"
       />
 
@@ -201,9 +192,6 @@ export default async function AdminShopOrdersPage({ searchParams }: Props) {
               ? 'Check the reference in the shopper’s email. It starts with BQ.'
               : 'Paid Shop orders show here.'
           }
-          plain={q ? 'No order with that reference.' : 'No Shop orders yet.'}
-          plainBox="rounded-xl border border-charcoal/10 bg-white p-5"
-          plainBody="font-body text-sm text-charcoal-soft"
         />
       )}
 
@@ -211,53 +199,43 @@ export default async function AdminShopOrdersPage({ searchParams }: Props) {
         {orders.map((o) => (
           <li
             key={o.id}
-            className={`rounded-xl border border-charcoal/10 bg-white p-5 ${MK_CARD}`}
+            className={`border bg-white p-5 ${MK_CARD}`}
             data-testid="admin-order"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
                 <h2
-                  className={`font-subhead text-sm font-bold tracking-normal text-brand-black ${MK_CARD_TITLE}`}
+                  className={MK_CARD_TITLE}
                 >
-                  {on
-                    ? o.public_ref
-                    : `${o.public_ref} · ${STATUS_LABELS[o.status] ?? o.status} · ${formatCartCents(o.total_cents)}`}
+                  {o.public_ref}
                 </h2>
-                {on && (
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <StatusPill
-                      status={o.status}
-                      label={STATUS_LABELS[o.status] ?? statusWord(o.status)}
-                      kind={o.status === 'disputed' ? 'waiting' : undefined}
-                    />
-                    {o.needs_review && <StatusPill status="held" label="Payouts Held" />}
-                    <span className={TAG_NEW}>{formatCartCents(o.total_cents)} Total</span>
-                  </div>
-                )}
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <StatusPill
+                    status={o.status}
+                    label={STATUS_LABELS[o.status] ?? statusWord(o.status)}
+                    kind={o.status === 'disputed' ? 'waiting' : undefined}
+                  />
+                  {o.needs_review && <StatusPill status="held" label="Payouts Held" />}
+                  <span className={TAG_SHAPE}>{formatCartCents(o.total_cents)} Total</span>
+                </div>
                 <p
-                  className={`font-body text-xs text-charcoal-soft look-new:mt-2 look-new:[overflow-wrap:anywhere] ${MK_META}`}
+                  className={`mt-2 [overflow-wrap:anywhere] ${MK_META}`}
                 >
-                  {on && !o.paid_at ? 'Not Paid' : `Paid ${when(o.paid_at)}`} · {o.email}
+                  {!o.paid_at ? 'Not Paid' : `Paid ${when(o.paid_at)}`} · {o.email}
                 </p>
-                {o.needs_review && (!on || o.review_reason) && (
+                {o.needs_review && (o.review_reason) && (
                   <p
-                    className={`mt-1 font-body text-xs font-semibold text-red-700 look-new:font-normal ${MK_BODY}`}
+                    className={`mt-1 font-body font-normal ${MK_BODY}`}
                   >
-                    {on
-                      ? `Why It’s Held: ${reasonWords(o.review_reason!)}`
-                      : `Payouts Held${o.review_reason ? `: ${o.review_reason}` : ''}`}
+                    {`Why It’s Held: ${reasonWords(o.review_reason!)}`}
                   </p>
                 )}
               </div>
-              {on ? (
-                <div className="w-full">
-                  <Disclosure label="Order Options" item={o.public_ref}>
-                    <OrderHoldForm orderId={o.id} held={o.needs_review} item={o.public_ref} />
-                  </Disclosure>
-                </div>
-              ) : (
-                <OrderHoldForm orderId={o.id} held={o.needs_review} item={o.public_ref} />
-              )}
+              <div className="w-full">
+                <Disclosure label="Order Options" item={o.public_ref}>
+                  <OrderHoldForm orderId={o.id} held={o.needs_review} item={o.public_ref} />
+                </Disclosure>
+              </div>
             </div>
 
             <ul className="mt-4 space-y-3">
@@ -269,131 +247,72 @@ export default async function AdminShopOrdersPage({ searchParams }: Props) {
                 return (
                   <li
                     key={p.id}
-                    className={`rounded-lg bg-off-white p-4 font-body text-xs text-charcoal ${MK_INSET}`}
+                    className={`font-body ${MK_INSET}`}
                     data-testid="admin-order-part"
                   >
                     <div className="flex flex-wrap justify-between gap-2">
                       <h3
-                        className={`font-subhead text-sm font-semibold tracking-normal text-brand-black ${MK_INNER_TITLE}`}
+                        className={`font-subhead ${MK_INNER_TITLE}`}
                       >
                         {shop}
-                        {!on && (
-                          <>
-                            {' · '}
-                            {FULFILMENT_LABELS[p.fulfillment_status] ?? p.fulfillment_status}
-                            {s?.trust === 'new' && (
-                              <span className="text-charcoal-soft"> · New Seller</span>
-                            )}
-                            {s?.transfers_frozen_at && (
-                              <span className="text-red-700"> · Frozen</span>
-                            )}
-                            {(s?.late_count ?? 0) > 0 && (
-                              <span className="text-charcoal-soft"> · Late {s?.late_count}×</span>
-                            )}
-                          </>
-                        )}
                       </h3>
-                      <p className="font-semibold text-brand-black look-new:text-ink">
+                      <p className="font-semibold text-ink">
                         {payoutLabel(p, now)}
                       </p>
                     </div>
-                    {on ? (
-                      <>
-                        <div className="mt-2 flex flex-wrap items-center gap-2">
-                          <StatusPill
-                            status={p.fulfillment_status}
-                            label={
-                              FULFILMENT_LABELS[p.fulfillment_status] ??
-                              statusWord(p.fulfillment_status)
-                            }
-                            kind={p.fulfillment_status === 'to_ship' ? 'waiting' : undefined}
-                          />
-                          {s?.transfers_frozen_at && (
-                            <StatusPill status="held" label="Seller Frozen" />
-                          )}
-                          {s?.trust === 'new' && (
-                            <span className={`${TAG_NEW} ${WHITE_TAG}`}>New Seller</span>
-                          )}
-                          {(s?.late_count ?? 0) > 0 && (
-                            <span className={`${TAG_NEW} ${WHITE_TAG}`}>
-                              {s?.late_count === 1 ? 'Late Once' : `Late ${s?.late_count} Times`}
-                            </span>
-                          )}
-                        </div>
-                        <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
-                          {money(p).map(([label, cents]) => (
-                            <div key={label}>
-                              <dt className={MK_META}>{label}</dt>
-                              <dd className="font-semibold tabular-nums">
-                                {formatCartCents(cents)}
-                              </dd>
-                            </div>
-                          ))}
-                        </dl>
-                        <p className={`mt-3 [overflow-wrap:anywhere] ${MK_META}`}>
-                          {facts(p).join(' · ')}
-                        </p>
-                      </>
-                    ) : (
-                      <>
-                        <p className="mt-1">
-                          Items {formatCartCents(p.items_cents)} · Shipping{' '}
-                          {formatCartCents(p.shipping_cents)} · Tax {formatCartCents(p.tax_cents)} ·
-                          Fee {formatCartCents(p.fee_cents)} · Card{' '}
-                          {formatCartCents(p.stripe_fee_share_cents)} · Payout{' '}
-                          {formatCartCents(p.transfer_amount_cents)}
-                          {p.refunded_cents > 0 && (
-                            <> · Refunded {formatCartCents(p.refunded_cents)}</>
-                          )}
-                        </p>
-                        <p className="mt-1">
-                          Transfer {p.transfer_status}
-                          {p.ship_by && (
-                            <>
-                              {' '}
-                              · Ship by {p.revised_ship_by ?? p.ship_by}
-                              {p.revised_ship_by && ' (New Date)'}
-                            </>
-                          )}
-                          {p.release_after && <> · Release {when(p.release_after)}</>}
-                          {p.transferred_at && <> · Sent {when(p.transferred_at)}</>}
-                          {p.tracking_number && (
-                            <>
-                              {' '}
-                              · {carrierLabel(p.carrier)} {p.tracking_number}
-                            </>
-                          )}
-                        </p>
-                      </>
-                    )}
+                    <>
+                      <div className="mt-2 flex flex-wrap items-center gap-2">
+                        <StatusPill
+                          status={p.fulfillment_status}
+                          label={
+                            FULFILMENT_LABELS[p.fulfillment_status] ??
+                            statusWord(p.fulfillment_status)
+                          }
+                          kind={p.fulfillment_status === 'to_ship' ? 'waiting' : undefined}
+                        />
+                        {s?.transfers_frozen_at && (
+                          <StatusPill status="held" label="Seller Frozen" />
+                        )}
+                        {s?.trust === 'new' && (
+                          <span className={`${TAG_SHAPE} ${WHITE_TAG}`}>New Seller</span>
+                        )}
+                        {(s?.late_count ?? 0) > 0 && (
+                          <span className={`${TAG_SHAPE} ${WHITE_TAG}`}>
+                            {s?.late_count === 1 ? 'Late Once' : `Late ${s?.late_count} Times`}
+                          </span>
+                        )}
+                      </div>
+                      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+                        {money(p).map(([label, cents]) => (
+                          <div key={label}>
+                            <dt className={MK_META}>{label}</dt>
+                            <dd className="font-semibold tabular-nums">
+                              {formatCartCents(cents)}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                      <p className={`mt-3 [overflow-wrap:anywhere] ${MK_META}`}>
+                        {facts(p).join(' · ')}
+                      </p>
+                    </>
                     {p.transfer_attempts > 0 && (
-                      <p className={`mt-1 text-red-700 ${MK_BAD}`}>
+                      <p className={`mt-1 ${MK_BAD}`}>
                         {p.transfer_attempts} Failed Payout Attempt
                         {p.transfer_attempts === 1 ? '' : 's'}
                         {p.transfer_error && `: ${p.transfer_error}`}
                       </p>
                     )}
-                    {on ? (
-                      <div className="mt-2">
-                        <Disclosure label="Seller Options" item={item}>
-                          <SellerFreezeForm
-                            listingId={p.listing_id}
-                            frozen={!!s?.transfers_frozen_at}
-                            item={item}
-                          />
-                          {canCancel && <AdminCancelPartForm partId={p.id} item={item} />}
-                        </Disclosure>
-                      </div>
-                    ) : (
-                      <div className="mt-3 flex flex-wrap gap-4">
+                    <div className="mt-2">
+                      <Disclosure label="Seller Options" item={item}>
                         <SellerFreezeForm
                           listingId={p.listing_id}
                           frozen={!!s?.transfers_frozen_at}
                           item={item}
                         />
                         {canCancel && <AdminCancelPartForm partId={p.id} item={item} />}
-                      </div>
-                    )}
+                      </Disclosure>
+                    </div>
                   </li>
                 )
               })}

@@ -33,17 +33,17 @@ export function QualityWarning({
       role="alertdialog"
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-body`}
-      className="rounded-lg border border-amber-gold/40 bg-amber-gold/10 px-3 py-3 space-y-2 look-new:rounded-xl look-new:border-[#85838A] look-new:bg-white look-new:p-4"
+      className="border space-y-2 rounded-xl border-[#85838A] bg-white p-4"
       data-quality-warning=""
     >
       <p
         id={`${id}-title`}
-        className="flex items-center gap-1.5 font-subhead text-sm font-semibold text-brand-black look-new:text-base"
+        className="flex items-center gap-1.5 font-subhead font-semibold text-brand-black text-base"
       >
-        <AlertTriangle className="size-4 shrink-0 text-amber look-new:text-ink" aria-hidden="true" />
+        <AlertTriangle className="size-4 shrink-0 text-ink" aria-hidden="true" />
         {title}
       </p>
-      <div id={`${id}-body`} className="space-y-2 font-body text-xs text-charcoal-soft look-new:text-sm look-new:text-charcoal">
+      <div id={`${id}-body`} className="space-y-2 font-body text-sm text-charcoal">
         {children}
       </div>
       <FindACreative {...creativeArea} />
@@ -52,7 +52,7 @@ export function QualityWarning({
           type="button"
           onClick={onAnyway}
           disabled={busy}
-          className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-amber-gold text-brand-black font-subhead font-bold text-sm hover:bg-light-gold disabled:opacity-50 transition-colors look-new:h-11 look-new:rounded-full look-new:px-5 look-new:text-base look-new:bg-ground look-new:font-semibold look-new:text-white look-new:hover:bg-ink"
+          className="inline-flex items-center gap-1.5 font-subhead disabled:opacity-50 transition-colors h-11 rounded-full px-5 text-base bg-ground font-semibold text-white hover:bg-ink"
         >
           {busy && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
           {anywayLabel}
@@ -61,7 +61,7 @@ export function QualityWarning({
           type="button"
           onClick={onAnother}
           disabled={busy}
-          className="h-9 px-3 rounded-lg border border-charcoal/20 bg-white font-subhead font-semibold text-sm text-charcoal hover:bg-charcoal/5 disabled:opacity-50 transition-colors look-new:h-11 look-new:rounded-full look-new:px-5 look-new:text-base look-new:border-[#85838A] look-new:text-ink"
+          className="border bg-white font-subhead font-semibold hover:bg-charcoal/5 disabled:opacity-50 transition-colors h-11 rounded-full px-5 text-base border-[#85838A] text-ink"
         >
           Choose Another
         </button>

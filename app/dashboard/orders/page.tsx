@@ -1,14 +1,8 @@
 import { randomUUID } from 'node:crypto'
 
 import type { Metadata } from 'next'
-import Link from 'next/link'
-import { Suspense } from 'react'
 
 import { requireOwner } from '@/lib/dashboard/guard'
-import { isFeatureEnabled } from '@/lib/env'
-import { formatCartCents } from '@/lib/marketplace/cart/build'
-import { easternDate, formatShipBy } from '@/lib/marketplace/orders/businessDays'
-import { latestRevisedDate, payoutLabel, shipByCountdown, addCalendarDays } from '@/lib/marketplace/fulfilment'
 import { casePhotoUrls } from '@/lib/marketplace/orders/casePhotos'
 import {
   PAID_ORDER_STATUSES,
@@ -19,15 +13,11 @@ import {
 } from '@/lib/marketplace/orders/sellerOrderView'
 import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
-import { DoneNotice } from '@/components/marketplace/orders/DoneNotice'
-import { MarkShippedForm, RevisedShipByForm } from '@/components/marketplace/orders/PartForms'
-import { SellerRefundForm } from '@/components/marketplace/orders/ProtectionForms'
 import { OrdersView } from '@/components/signed-in/shop/OrdersView'
 import { SellingClosed } from '@/components/signed-in/shop/ShopGate'
-import { CARD_FEE_LABEL, Money, Tracking, feeHint, feeLabel } from '@/components/marketplace/orders/OrderBits'
 import type { CaseKind } from '@/lib/email/templates/shop-buyer-protection'
 
-import { CasesPanel, type SellerCase, type SellerDispute } from './Cases'
+import { type SellerCase, type SellerDispute } from './Cases'
 
 // =============================================================================
 // Shop Orders (ticket 227, board R3-7)
@@ -57,14 +47,6 @@ const TABS: { key: Tab; label: string }[] = [
   { key: 'shipped', label: 'Shipped' },
   { key: 'cases', label: 'Cases' },
 ]
-
-const CARD = 'rounded-xl border border-charcoal/10 bg-white p-5'
-const FULFILMENT_CHIP: Record<string, string> = {
-  shipped: 'Shipped',
-  delivered: 'Delivered',
-  canceled: 'Canceled',
-  digital_ready: 'Digital',
-}
 
 interface PartRow {
   id: string
@@ -136,27 +118,14 @@ interface Props {
   searchParams: Promise<{ listing?: string; tab?: string; q?: string }>
 }
 
-const placed = (at: string | null) =>
-  at
-    ? new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'long', day: 'numeric' }).format(new Date(at))
-    : ''
-
 export default async function ShopOrdersPage({ searchParams }: Props) {
   const owner = await requireOwner()
   const { listing: wanted, tab: rawTab, q: rawQ } = await searchParams
   const tab: Tab = TABS.some((t) => t.key === rawTab) ? (rawTab as Tab) : 'to_ship'
   const q = tab === 'cases' ? '' : parseOrderQuery(rawQ)
 
-  const newLook = isFeatureEnabled('signedInRefresh')
-
   if (!sellingOpen()) {
-    if (newLook) return <SellingClosed title="Shop Orders" />
-    return (
-      <div className="max-w-3xl">
-        <h1 className="font-headline text-2xl text-brand-black">Shop Orders</h1>
-        <p className="mt-2 font-body text-sm text-charcoal-soft">Selling in the Shop is not open yet. We will email you when it is.</p>
-      </div>
-    )
+    return <SellingClosed title="Shop Orders" />
   }
 
   const supabase = await createClient()
@@ -309,279 +278,38 @@ export default async function ShopOrdersPage({ searchParams }: Props) {
   }
 
   const now = new Date()
-  const today = easternDate(now)
   const href = (t: Tab) => `/dashboard/orders?${new URLSearchParams({ listing: chosen.id, tab: t })}`
   const slipsLabel = toShip.length === 1 ? 'Print 1 Packing Slip' : `Print ${toShip.length} Packing Slips`
 
   // Ticket 430: the same orders in the Signed-In Refresh look.
-  if (newLook) {
-    return (
-      <OrdersView
-        pages={pages}
-        chosen={chosen}
-        tab={tab}
-        q={q}
-        toShipCount={toShip.length}
-        caseCount={caseCount}
-        slips={
-          tab === 'to_ship' && toShip.length > 0
-            ? { href: `/packing-slip/batch?${new URLSearchParams({ listing: chosen.id })}`, label: slipsLabel }
-            : null
-        }
-        entries={listed.map((p) => ({
-          part: p,
-          publicRef: p.orders.public_ref,
-          paidAt: p.orders.paid_at,
-          items: items.filter((i) => i.seller_order_id === p.id),
-          shipTo: shipTo.get(p.id) ?? null,
-          hold: casePartIds.has(p.id) ? 'Request' : disputedOrders.has(p.order_id) ? 'Card Dispute' : null,
-          owedCents: owedBack.get(p.id) ?? 0,
-          leftCents: leftOf(p),
-          requestKey: randomUUID(),
-        }))}
-        cases={sellerCases}
-        disputes={sellerDisputes}
-        href={href}
-        now={now}
-      />
-    )
-  }
-
   return (
-    <div className="max-w-4xl space-y-5">
-      <div>
-        <h1 className="font-headline text-2xl text-brand-black">Shop Orders</h1>
-        <p className="mt-1 font-body text-sm text-charcoal-soft">
-          Ship each order by its date and add the tracking number. Your payout starts when it ships.
-        </p>
-      </div>
-
-      <Suspense fallback={null}>
-        <DoneNotice />
-      </Suspense>
-
-      {pages.length > 1 && (
-        <nav aria-label="Choose a Page" className="flex flex-wrap gap-2">
-          {pages.map((l) => (
-            <Link
-              key={l.id}
-              href={`/dashboard/orders?listing=${l.id}`}
-              aria-current={l.id === chosen.id ? 'page' : undefined}
-              className={`inline-flex min-h-[36px] items-center rounded-full border px-4 font-subhead text-xs font-semibold ${
-                l.id === chosen.id ? 'border-amber-gold bg-amber-50 text-brand-black' : 'border-charcoal/15 bg-white text-charcoal'
-              }`}
-            >
-              {l.name}
-            </Link>
-          ))}
-        </nav>
-      )}
-
-      <nav aria-label="Order Tabs" className="flex gap-1 border-b border-charcoal/10" data-testid="orders-tabs">
-        {TABS.map((t) => (
-          <Link
-            key={t.key}
-            href={href(t.key)}
-            aria-current={t.key === tab ? 'page' : undefined}
-            className={`-mb-px inline-flex min-h-[44px] items-center border-b-2 px-4 font-subhead text-sm font-semibold ${
-              t.key === tab ? 'border-amber-gold text-brand-black' : 'border-transparent text-charcoal-soft hover:text-brand-black'
-            }`}
-          >
-            {t.label}
-            {t.key === 'to_ship' && toShip.length > 0 && (
-              <span className="ml-2 rounded-full bg-amber-gold px-2 py-0.5 text-xs text-brand-black">{toShip.length}</span>
-            )}
-            {t.key === 'cases' && caseCount > 0 && (
-              <span className="ml-2 rounded-full bg-red-100 px-2 py-0.5 text-xs text-red-800" data-testid="cases-count">
-                {caseCount}
-              </span>
-            )}
-          </Link>
-        ))}
-      </nav>
-
-      {tab !== 'cases' && (
-        <div className="flex flex-wrap items-center gap-3">
-          <form method="get" role="search" className="flex min-w-0 flex-1 items-center gap-2" data-testid="orders-search">
-            <input type="hidden" name="listing" value={chosen.id} />
-            <input type="hidden" name="tab" value={tab} />
-            <label htmlFor="orders-q" className="sr-only">
-              Search Orders
-            </label>
-            <input
-              id="orders-q"
-              type="search"
-              name="q"
-              defaultValue={q}
-              placeholder="Order number, item or name"
-              className="h-11 min-w-0 flex-1 rounded-full border border-charcoal/15 bg-white px-4 font-body text-sm text-brand-black"
-            />
-            <button
-              type="submit"
-              className="inline-flex min-h-[44px] items-center rounded-full border border-charcoal/20 bg-white px-4 font-subhead text-sm font-semibold text-brand-black hover:border-amber-gold"
-            >
-              Search
-            </button>
-          </form>
-          {tab === 'to_ship' && toShip.length > 0 && (
-            <Link
-              href={`/packing-slip/batch?${new URLSearchParams({ listing: chosen.id })}`}
-              target="_blank"
-              className="inline-flex min-h-[44px] items-center rounded-full bg-amber-gold px-5 font-subhead text-sm font-bold text-brand-black hover:bg-light-gold"
-              data-testid="orders-print-slips"
-            >
-              {slipsLabel}
-            </Link>
-          )}
-        </div>
-      )}
-
-      {q && (
-        <p className="font-body text-sm text-charcoal" data-testid="orders-search-note">
-          {listed.length === 1 ? '1 Order Matches' : `${listed.length} Orders Match`} “{q}”.{' '}
-          <Link href={href(tab)} className="font-semibold text-amber hover:underline">
-            Clear Search
-          </Link>
-        </p>
-      )}
-
-      {tab === 'cases' && <CasesPanel listingId={chosen.id} cases={sellerCases} disputes={sellerDisputes} />}
-
-      {tab !== 'cases' && listed.length === 0 && (
-        <div className={CARD} data-testid="orders-empty">
-          <p className="font-subhead text-base font-bold text-brand-black">
-            {q ? 'No Orders Match That Search' : tab === 'to_ship' ? 'Nothing to Ship Right Now' : 'No Shipped Orders Yet'}
-          </p>
-          <p className="mt-1 font-body text-sm text-charcoal-soft">New orders show here, and we email you when one comes in.</p>
-        </div>
-      )}
-
-      <ul className="space-y-4">
-        {listed.map((p) => {
-          const partItems = items.filter((i) => i.seller_order_id === p.id)
-          const address = shipTo.get(p.id)
-          const late = p.ship_by && p.ship_by < today
-          return (
-            <li key={p.id} className={CARD} data-testid="order-part">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <Link
-                    href={`/dashboard/orders/${p.id}`}
-                    className="font-subhead text-sm font-bold text-brand-black hover:text-amber hover:underline"
-                    data-testid="order-open"
-                  >
-                    Order {p.orders.public_ref}
-                  </Link>
-                  <p className="font-body text-xs text-charcoal-soft">Placed {placed(p.orders.paid_at)}</p>
-                </div>
-                {p.fulfillment_status === 'to_ship' && p.ship_by ? (
-                  <span
-                    className={`rounded-full px-3 py-1 font-subhead text-xs font-bold ${
-                      late ? 'bg-red-100 text-red-800' : 'bg-amber-gold/30 text-brand-black'
-                    }`}
-                  >
-                    {shipByCountdown({ ship_by: p.ship_by, revised_ship_by: p.revised_ship_by }, today)}
-                  </span>
-                ) : (
-                  <span className="rounded-full bg-brand-black px-3 py-1 font-subhead text-xs font-bold text-gold">
-                    {FULFILMENT_CHIP[p.fulfillment_status] ?? 'Open'}
-                  </span>
-                )}
-              </div>
-
-              {p.fulfillment_status === 'to_ship' && p.ship_by && (
-                <p className="mt-2 font-body text-sm text-charcoal">
-                  Ship by {formatShipBy(p.revised_ship_by ?? p.ship_by)}
-                  {p.revised_ship_by && <span className="text-charcoal-soft"> (New Date; We Told the Shopper)</span>}
-                </p>
-              )}
-
-              <div className="mt-4 grid gap-4 md:grid-cols-2">
-                <ul className="space-y-1 font-body text-sm">
-                  {partItems.map((i) => (
-                    <li key={i.id} className="text-brand-black">
-                      {i.quantity} × {i.title}
-                      {i.variant_label && <span className="text-charcoal-soft"> · {i.variant_label}</span>}
-                      {i.product_kind === 'digital' && <span className="text-charcoal-soft"> · Digital</span>}
-                    </li>
-                  ))}
-                </ul>
-                {address && (
-                  <div className="rounded-lg bg-off-white p-3 font-body text-sm text-brand-black" data-testid="order-ship-to">
-                    <p className="font-subhead text-xs font-semibold text-charcoal">Ship To</p>
-                    <p>{address.name}</p>
-                    {address.lines.map((l) => (
-                      <p key={l}>{l}</p>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <dl className="mt-4 space-y-1 border-t border-charcoal/10 pt-3 font-body text-sm">
-                <Money label="Items" cents={p.items_cents} />
-                {p.shipping_cents > 0 && <Money label="Shipping Paid" cents={p.shipping_cents} />}
-                <Money label={feeLabel(p.fee_bps, p.items_cents, p.shipping_cents)} cents={-p.fee_cents} />
-                <Money label={CARD_FEE_LABEL} cents={-p.stripe_fee_share_cents} />
-                <Money label="Your Payout" cents={p.transfer_amount_cents} strong />
-                {p.refunded_cents > 0 && <Money label="Refunded to the Shopper" cents={p.refunded_cents} />}
-                {(owedBack.get(p.id) ?? 0) > 0 && (
-                  <p className="font-body text-xs text-charcoal" data-testid="order-owed">
-                    Owed Back: {formatCartCents(owedBack.get(p.id) ?? 0)}, taken from your next payout.
-                  </p>
-                )}
-                <p className="pt-1 font-body text-xs text-charcoal" data-testid="order-fee-hint">
-                  {feeHint(p.fee_bps)}
-                </p>
-                <p className="pt-1 font-subhead text-xs font-semibold text-charcoal" data-testid="order-payout-state">
-                  {casePartIds.has(p.id) || disputedOrders.has(p.order_id)
-                    ? `On Hold: Open ${casePartIds.has(p.id) ? 'Request' : 'Card Dispute'}`
-                    : payoutLabel(p, now)}
-                </p>
-              </dl>
-
-              {p.tracking_number && <Tracking carrier={p.carrier} tracking={p.tracking_number} />}
-
-              {['shipped', 'delivered', 'digital_ready'].includes(p.fulfillment_status) && leftOf(p) > 0 && (
-                <details className="mt-4 border-t border-charcoal/10 pt-4" data-testid="seller-refund">
-                  <summary className="cursor-pointer font-subhead text-sm font-semibold text-brand-black">
-                    Refund the Shopper
-                  </summary>
-                  <div className="mt-3">
-                    <SellerRefundForm partId={p.id} leftCents={leftOf(p)} requestKey={randomUUID()} />
-                  </div>
-                </details>
-              )}
-
-              {p.fulfillment_status === 'to_ship' && (
-                <div className="mt-4 space-y-4 border-t border-charcoal/10 pt-4">
-                  <MarkShippedForm partId={p.id} />
-                  {p.ship_by && !p.revised_ship_by && today <= p.ship_by && (
-                    <RevisedShipByForm
-                      partId={p.id}
-                      min={addCalendarDays(p.ship_by, 1)}
-                      max={latestRevisedDate(p.ship_by)}
-                    />
-                  )}
-                  <Link
-                    href={`/packing-slip/${p.id}`}
-                    target="_blank"
-                    className="inline-block font-subhead text-sm font-semibold text-amber hover:underline"
-                  >
-                    Print Packing Slip
-                  </Link>
-                </div>
-              )}
-
-              <Link
-                href={`/dashboard/orders/${p.id}`}
-                className="mt-4 inline-flex min-h-[44px] items-center font-subhead text-sm font-semibold text-amber hover:underline"
-              >
-                View Order
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-    </div>
+    <OrdersView
+      pages={pages}
+      chosen={chosen}
+      tab={tab}
+      q={q}
+      toShipCount={toShip.length}
+      caseCount={caseCount}
+      slips={
+        tab === 'to_ship' && toShip.length > 0
+          ? { href: `/packing-slip/batch?${new URLSearchParams({ listing: chosen.id })}`, label: slipsLabel }
+          : null
+      }
+      entries={listed.map((p) => ({
+        part: p,
+        publicRef: p.orders.public_ref,
+        paidAt: p.orders.paid_at,
+        items: items.filter((i) => i.seller_order_id === p.id),
+        shipTo: shipTo.get(p.id) ?? null,
+        hold: casePartIds.has(p.id) ? 'Request' : disputedOrders.has(p.order_id) ? 'Card Dispute' : null,
+        owedCents: owedBack.get(p.id) ?? 0,
+        leftCents: leftOf(p),
+        requestKey: randomUUID(),
+      }))}
+      cases={sellerCases}
+      disputes={sellerDisputes}
+      href={href}
+      now={now}
+    />
   )
 }

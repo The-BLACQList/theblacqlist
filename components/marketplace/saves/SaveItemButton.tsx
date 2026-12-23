@@ -19,10 +19,12 @@ interface Props extends SaveTarget {
   name: string
   /** `card` floats on the photo; `page` sits beside the product name. */
   variant?: 'card' | 'page'
+  /** `kit` is the one on signed-in pages: near-black when saved, no gold on light. */
+  surface?: 'public' | 'kit'
   className?: string
 }
 
-export function SaveItemButton({ kind, id, name, variant = 'card', className }: Props) {
+export function SaveItemButton({ kind, id, name, variant = 'card', surface = 'public', className }: Props) {
   const { keys } = useSavedItems()
   const router = useRouter()
   const pathname = usePathname()
@@ -72,10 +74,14 @@ export function SaveItemButton({ kind, id, name, variant = 'card', className }: 
           'z-10 flex items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber',
           variant === 'card' ? 'absolute right-2 top-2 size-10' : 'size-11 shrink-0 ring-1 ring-charcoal/15',
           saved
-            ? 'bg-amber-gold text-brand-black look-new:bg-ground look-new:text-white'
+            ? surface === 'kit'
+              ? 'bg-ground text-white'
+              : 'bg-amber-gold text-brand-black'
             : variant === 'card'
               ? 'bg-white/90 text-brand-black shadow-sm hover:bg-white'
-              : 'bg-white text-brand-black hover:ring-charcoal/40 look-new:ring-[#85838A] look-new:hover:ring-ink',
+              : surface === 'kit'
+                ? 'bg-white text-brand-black ring-[#85838A] hover:ring-ink'
+                : 'bg-white text-brand-black hover:ring-charcoal/40',
           failed && 'ring-2 ring-red-600',
           className
         )}

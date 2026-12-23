@@ -75,7 +75,7 @@ describe('the new product page before the draft', () => {
   it('shows the rail with what is left and waits on the photos', () => {
     expect(html).toContain('Before You Send for Review')
     expect(html).toContain('data-photos-waiting')
-    expect(html).toContain('New Product · Not Saved Yet')
+    expect(html).toContain('Not Saved Yet')
   })
   it('keeps Send for Review off until the draft exists', () => {
     expect(html).toMatch(/<button type="submit" value="review" disabled=""/)

@@ -1,20 +1,15 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
 
 import { requireOwner } from '@/lib/dashboard/guard'
 import { createClient } from '@/lib/supabase/server'
 import { sellingOpen } from '@/lib/marketplace/sellerAccess'
-import { isFeatureEnabled } from '@/lib/env'
 import { ProductPageHeader } from '@/components/signed-in/shop/ProductPageHeader'
 import { PAGE } from '@/components/signed-in/member/look'
 import { AllowanceLine, NoPagesYet } from '@/components/signed-in/owner/CatalogEditorFrame'
 import { ProductEditor } from '@/components/marketplace/editor/ProductEditor'
 import { ProductPhotos } from '@/components/marketplace/editor/ProductPhotos'
 import { ProductFilesPanel } from '@/components/marketplace/editor/ProductFilesPanel'
-import { NoListingsNotice } from '@/components/dashboard/NoListingsNotice'
-import { AllowanceNotice } from '@/components/marketplace/AllowanceNotice'
 import { createProductAction } from '@/lib/actions/marketplace/createProduct'
 import { updateProductAction } from '@/lib/actions/marketplace/updateProduct'
 import { growthIsOpen, marketplaceAllowances } from '@/lib/marketplace/entitlements'
@@ -43,38 +38,9 @@ export default async function NewProductPage({ searchParams }: Props) {
   const owner = await requireOwner()
   const { listing: wanted, draft } = await searchParams
   const supabase = await createClient()
-
-  const lookNew = isFeatureEnabled('signedInRefresh')
-  const wrap = lookNew ? PAGE_WIDE : 'max-w-6xl space-y-6'
-  const header = (stageLabel?: string, stage?: string) =>
-    lookNew ? (
-      <ProductPageHeader title="Add Product" stage={stage} stageLabel={stageLabel} />
-    ) : (
-      <div>
-        <Link
-          href="/dashboard/products"
-          className="inline-flex items-center gap-1.5 font-subhead text-xs text-charcoal-faint hover:text-charcoal mb-3"
-        >
-          <ArrowLeft className="size-3" aria-hidden="true" />
-          Back to Products
-        </Link>
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-headline text-2xl text-brand-black">Add Product</h1>
-          {stage && (
-            <span
-              className="rounded-full bg-charcoal/10 px-2.5 py-0.5 font-subhead text-xs font-semibold text-charcoal"
-              data-product-stage={stage}
-            >
-              {stageLabel}
-            </span>
-          )}
-        </div>
-        <p className="font-body text-sm text-charcoal-soft mt-0.5">
-          Type a name and your draft saves on its own. The list on the right shows what&apos;s left
-          before review.
-        </p>
-      </div>
-    )
+  const header = (stageLabel?: string, stage?: string) => (
+    <ProductPageHeader title="Add Product" stage={stage} stageLabel={stageLabel} />
+  )
 
   if (draft) {
     const ws = UUID_RE.test(draft)
@@ -83,9 +49,8 @@ export default async function NewProductPage({ searchParams }: Props) {
     if (!ws) redirect('/dashboard/products/new')
     const { product, kind, stage } = ws
     return (
-      <div className={wrap}>
+      <div className={PAGE_WIDE}>
         {header(STAGE_LABELS[stage], stage)}
-        {null}
         <ProductEditor
           action={updateProductAction}
           listings={[ws.listing]}
@@ -97,7 +62,6 @@ export default async function NewProductPage({ searchParams }: Props) {
           photoVariants={ws.photoVariants}
           files={ws.files}
           shopReturnDays={ws.shopReturnDays}
-          stageLabel={STAGE_LABELS[stage]}
           autosave
           photosSlot={
             <>
@@ -155,23 +119,12 @@ export default async function NewProductPage({ searchParams }: Props) {
       : { data: [] }
 
   return (
-    <div className={wrap}>
+    <div className={PAGE_WIDE}>
       {header()}
       {owned.length === 0 ? (
-        lookNew ? (
-          <NoPagesYet kind="product" />
-        ) : (
-          <NoListingsNotice kind="product" />
-        )
-      ) : lookNew ? (
-        <AllowanceLine
-          allowances={allowances}
-          names={names}
-          kind="product"
-          growthOpen={growthOpen}
-        />
+        <NoPagesYet kind="product" />
       ) : (
-        <AllowanceNotice
+        <AllowanceLine
           allowances={allowances}
           names={names}
           kind="product"

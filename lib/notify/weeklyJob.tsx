@@ -355,7 +355,6 @@ async function readShopWeek(service: Service, page: OwnerPage, now: Date) {
   })
 }
 
-
 // ─── The run ─────────────────────────────────────────────────────────────────
 
 export async function runWeeklyJob(

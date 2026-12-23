@@ -30,10 +30,9 @@ export default async function EditDirectoryProductPage({
       <PageHeader
         title={p.name}
         back={{ href: `/admin/marketplace/directory/${brand.id}`, label: brand.name }}
-        plain={{ back: 'arrow' }}
       />
       <div
-        className={`rounded-xl border border-charcoal/10 bg-white p-6 look-new:max-md:p-5 ${MK_CARD}`}
+        className={`border bg-white p-6 max-md:p-5 ${MK_CARD}`}
       >
         <DirectoryProductForm
           brandId={brand.id}

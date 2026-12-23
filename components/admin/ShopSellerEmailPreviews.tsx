@@ -386,10 +386,10 @@ export async function ShopSellerEmailPreviews() {
   return (
     <section className="space-y-3" data-shop-email-previews="">
       <div>
-        <h2 className="font-headline text-xl text-brand-black look-new:text-[20px] look-new:font-medium look-new:leading-[1.25] look-new:text-ink">
+        <h2 className="font-headline text-[20px] font-medium leading-[1.25] text-ink">
           Shop Seller Emails
         </h2>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5 look-new:text-base look-new:text-charcoal">
+        <p className="font-subhead mt-0.5 text-base text-charcoal">
           What a seller gets after a review, a strike, a Proof Photo request, a payout change, an
           INFORM notice, a new order, the ship-by clock or a cancel. The order emails come last,
           with the shopper&apos;s emails among them. Sample words, nothing is sent.
@@ -398,11 +398,11 @@ export async function ShopSellerEmailPreviews() {
       {rendered.map((p) => (
         <details
           key={p.key}
-          className={`${PANEL} look-new:overflow-hidden`}
+          className={`${PANEL} overflow-hidden`}
           data-shop-email={p.key}
         >
           <summary
-            className={`cursor-pointer px-4 py-3 font-subhead text-sm font-semibold text-brand-black look-new:min-h-11 look-new:text-base look-new:text-ink ${FOCUS_RING}`}
+            className={`cursor-pointer px-4 py-3 font-subhead font-semibold min-h-11 text-base text-ink ${FOCUS_RING}`}
           >
             {p.subject}
           </summary>

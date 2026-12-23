@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import Image from 'next/image'
 
 import { ADMIN_PRIMARY } from '@/components/admin/adminClasses'
-import { NEW_HINT } from '@/components/admin/refresh/form'
+import { KIT_HINT } from '@/components/admin/refresh/form'
 import {
   ErrorSummary,
   Field as KitField,
@@ -14,13 +14,7 @@ import {
   type FieldProps,
 } from '@/components/signed-in/kit/FormSection'
 import { Notice } from '@/components/signed-in/kit/Notice'
-import { useLookNew } from '@/components/signed-in/LookNew'
 import { resolveMediaPath } from '@/lib/listings/coverImage'
-
-const inputCls =
-  'w-full h-11 px-3 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/60'
-const textareaCls =
-  'w-full px-3 py-2.5 rounded-lg border border-charcoal/20 bg-white font-body text-sm text-brand-black placeholder:text-charcoal-faint focus:outline-none focus:ring-2 focus:ring-amber-gold/60 resize-y'
 
 export interface ControlProps extends FieldProps {
   className: string
@@ -28,17 +22,13 @@ export interface ControlProps extends FieldProps {
 }
 
 /**
- * One field. Ticket 432: in the new look it is the kit's Field (the hint under
- * the label also says the example, optional ones say so, the error is tied to
- * the control); today's label, small hint and placeholder stay when it is off.
+ * One field: the kit's Field. The hint under the label also says the example,
+ * optional ones say so, and the error is tied to the control.
  */
 export function Field({
   id,
   label,
-  newLabel = label,
   hint,
-  newHint = hint,
-  example,
   optional,
   multiline = false,
   error,
@@ -46,36 +36,16 @@ export function Field({
 }: {
   id: string
   label: string
-  newLabel?: string
   hint?: string
-  newHint?: string
-  /** Today's placeholder. */
-  example?: string
   optional?: boolean
   multiline?: boolean
   error?: string
   children: (props: ControlProps) => ReactNode
 }) {
-  const lookNew = useLookNew()
-  if (lookNew)
-    return (
-      <KitField id={id} label={newLabel} hint={newHint} optional={optional} error={error}>
-        {(p) => children({ ...p, className: fieldClass(!!error, multiline) })}
-      </KitField>
-    )
   return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="block font-subhead text-sm font-semibold text-brand-black">
-        {label}
-      </label>
-      {hint && <p className="font-body text-xs text-charcoal-soft">{hint}</p>}
-      {children({ id, className: multiline ? textareaCls : inputCls, placeholder: example })}
-      {error && (
-        <p id={`${id}-error`} className="font-body text-xs text-red-600">
-          {error}
-        </p>
-      )}
-    </div>
+    <KitField id={id} label={label} hint={hint} optional={optional} error={error}>
+      {(p) => children({ ...p, className: fieldClass(!!error, multiline) })}
+    </KitField>
   )
 }
 
@@ -142,7 +112,7 @@ export function PhotoField({
       error={error ?? undefined}
     >
       {({ className: _box, placeholder: _none, ...p }) => (
-        <div className="flex items-center gap-4 look-new:max-md:flex-wrap">
+        <div className="flex items-center gap-4 max-md:flex-wrap">
           {src ? (
             <Image
               src={src}
@@ -157,7 +127,7 @@ export function PhotoField({
               aria-hidden="true"
             />
           )}
-          <div className="flex flex-col gap-1.5 look-new:min-w-0">
+          <div className="flex flex-col gap-1.5 min-w-0">
             <input
               {...p}
               type="file"
@@ -168,10 +138,10 @@ export function PhotoField({
                 if (file) void upload(file)
                 e.target.value = ''
               }}
-              className="font-body text-sm text-charcoal look-new:min-h-11 look-new:w-full look-new:min-w-0 look-new:content-center look-new:text-base look-new:text-ink look-new:file:mr-3 look-new:file:min-h-11 look-new:file:cursor-pointer look-new:file:rounded-full look-new:file:border look-new:file:border-solid look-new:file:border-[#85838A] look-new:file:bg-white look-new:file:px-5 look-new:file:font-semibold look-new:file:text-ink"
+              className="font-body min-h-11 w-full min-w-0 content-center text-base text-ink file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-full file:border file:border-solid file:border-[#85838A] file:bg-white file:px-5 file:font-semibold file:text-ink"
             />
             {busy && (
-              <p role="status" className={`font-body text-xs text-charcoal-soft ${NEW_HINT}`}>
+              <p role="status" className={KIT_HINT}>
                 Uploading…
               </p>
             )}
@@ -179,10 +149,10 @@ export function PhotoField({
               <button
                 type="button"
                 onClick={() => onChange(null)}
-                className="self-start font-subhead text-xs text-charcoal-soft underline hover:text-amber look-new:min-h-11 look-new:text-base look-new:font-semibold look-new:text-amber look-new:underline-offset-4"
+                className="self-start font-subhead underline hover:text-amber min-h-11 text-base font-semibold text-amber underline-offset-4"
               >
                 Remove Photo
-                <span className="sr-only hidden look-new:inline">, {label}</span>
+                <span className="sr-only">, {label}</span>
               </button>
             )}
           </div>
@@ -225,36 +195,25 @@ export function FormError({
   /** The field's name to its control's id. */
   fields: Record<string, string>
 }) {
-  const lookNew = useLookNew()
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
-    if (lookNew && message) box.current?.querySelector<HTMLElement>('[role="alert"]')?.focus()
-  }, [lookNew, message, errors])
+    if (message) box.current?.querySelector<HTMLElement>('[role="alert"]')?.focus()
+  }, [message, errors])
   if (!message) return null
-  if (lookNew) {
-    const list = Object.entries(errors)
-      .filter(([name]) => fields[name])
-      .map(([name, text]) => ({ id: fields[name]!, message: text }))
-    return (
-      <div ref={box}>
-        {list.length ? (
-          <ErrorSummary errors={list} />
-        ) : (
-          <Notice tone="problem" alert>
-            {message}
-          </Notice>
-        )}
-      </div>
-    )
-  }
+  const list = Object.entries(errors)
+    .filter(([name]) => fields[name])
+    .map(([name, text]) => ({ id: fields[name]!, message: text }))
   return (
-    <p
-      role="alert"
-      className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-body text-sm text-red-700"
-    >
-      {message}
-    </p>
+    <div ref={box}>
+      {list.length ? (
+        <ErrorSummary errors={list} />
+      ) : (
+        <Notice tone="problem" alert>
+          {message}
+        </Notice>
+      )}
+    </div>
   )
 }
 
-export const buttonCls = `inline-flex h-11 items-center justify-center rounded-lg bg-brand-black px-5 font-subhead text-sm font-semibold text-white hover:bg-charcoal disabled:opacity-60 ${ADMIN_PRIMARY}`
+export const buttonCls = `inline-flex items-center justify-center disabled:opacity-60 ${ADMIN_PRIMARY}`

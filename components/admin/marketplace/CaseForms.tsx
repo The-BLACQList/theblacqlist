@@ -9,25 +9,20 @@ import {
   submitEvidenceAction,
   type AdminCaseState,
 } from '@/lib/actions/admin/shopCases'
-import { NEW_BOX, NEW_WORDS } from '@/components/admin/refresh/buttons'
-import { useLookNew } from '@/components/signed-in/LookNew'
+import { KIT_BOX, KIT_WORDS } from '@/components/admin/refresh/buttons'
 import { Choice, HowMuch, amountCheck } from '@/components/signed-in/shop/OrderForms'
 import { Field, ShopForm, fieldClass, type FieldErrors } from '@/components/signed-in/shop/ShopForm'
-import { ActionForm, INPUT, LABEL, RefundFields } from '@/components/marketplace/orders/ProtectionForms'
 
 // Ticket 228: the buttons on /admin/marketplace/cases. The actions check the
 // admin session again and write the audit log.
 //
-// Ticket 432: in the new look the same fields go through the kit's ShopForm
-// (visible hints, one error style, the order in every button's name). Today's
-// ActionForm stays for the flag off.
+// Ticket 432: the fields go through the kit's ShopForm (visible hints, one
+// error style, the order in every button's name).
 
-type FormAction = ComponentProps<typeof ActionForm>['action']
+type FormAction = ComponentProps<typeof ShopForm>['action']
 // The admin actions return { ok: false, error } where the shared form reads
 // { error }; the shapes line up at run time.
 const as = (a: unknown) => a as FormAction
-type NewAction = ComponentProps<typeof ShopForm>['action']
-const asNew = (a: unknown) => a as NewAction
 
 /** Says what is missing from a field that has to be filled in. */
 const needs = (fd: FormData, name: string, id: string, message: string): FieldErrors =>
@@ -62,7 +57,7 @@ export function CaseFlash() {
     <p
       ref={ref}
       role="status"
-      className={`scroll-mt-24 rounded-lg bg-green-50 px-4 py-3 font-body text-sm text-green-800 ${NEW_BOX} ${NEW_WORDS}`}
+      className={`scroll-mt-24 font-body ${KIT_BOX} ${KIT_WORDS}`}
       data-testid="case-flash"
     >
       {message}
@@ -71,18 +66,6 @@ export function CaseFlash() {
 }
 
 function WhoPays() {
-  return (
-    <label className={LABEL}>
-      Who Pays
-      <select name="seller_pays" defaultValue="true" className={`${INPUT} mt-1 h-11 sm:max-w-xs`}>
-        <option value="true">The Shop Pays It Back</option>
-        <option value="false">The BLACQList Covers It</option>
-      </select>
-    </label>
-  )
-}
-
-function NewWhoPays() {
   const id = useId()
   return (
     <Field id={id} label="Who Pays">
@@ -109,18 +92,14 @@ interface DecideProps {
   item: string
 }
 
-export function DecideCaseForm(props: DecideProps) {
-  return useLookNew() ? <NewDecideCaseForm {...props} /> : <PlainDecideCaseForm {...props} />
-}
-
-function NewDecideCaseForm({ caseId, leftCents, cancel, item }: DecideProps) {
+export function DecideCaseForm({ caseId, leftCents, cancel, item }: DecideProps) {
   const [decision, setDecision] = useState<'refund' | 'no_refund'>('refund')
   const amountId = useId()
   const noteId = useId()
   const refund = decision === 'refund'
   return (
     <ShopForm
-      action={asNew(decideAndAnnounce)}
+      action={as(decideAndAnnounce)}
       hidden={{ case_id: caseId }}
       submit={refund ? 'Refund and Close' : 'Close Without a Refund'}
       item={item}
@@ -156,7 +135,7 @@ function NewDecideCaseForm({ caseId, leftCents, cancel, item }: DecideProps) {
           {refund && (
             <>
               {!cancel && <HowMuch id={amountId} leftCents={leftCents} error={errors[amountId]} />}
-              <NewWhoPays />
+              <WhoPays />
             </>
           )}
           <Field id={noteId} label="Reason" hint="Both sides see it." error={errors[noteId]}>
@@ -177,53 +156,6 @@ function NewDecideCaseForm({ caseId, leftCents, cancel, item }: DecideProps) {
   )
 }
 
-function PlainDecideCaseForm({ caseId, leftCents, cancel }: DecideProps) {
-  const [decision, setDecision] = useState<'refund' | 'no_refund'>('refund')
-  return (
-    <ActionForm
-      action={as(decideAndAnnounce)}
-      hidden={{ case_id: caseId }}
-      submit={decision === 'refund' ? 'Refund and Close' : 'Close Without a Refund'}
-      confirm="Send this decision? Both sides are emailed and it can't be undone."
-      testId="decide-case-form"
-    >
-      <fieldset className="flex flex-wrap gap-4">
-        <legend className={LABEL}>Decision</legend>
-        <label className="flex items-center gap-2 font-body text-sm text-brand-black">
-          <input
-            type="radio"
-            name="decision"
-            value="refund"
-            checked={decision === 'refund'}
-            onChange={() => setDecision('refund')}
-          />
-          Refund the Shopper
-        </label>
-        <label className="flex items-center gap-2 font-body text-sm text-brand-black">
-          <input
-            type="radio"
-            name="decision"
-            value="no_refund"
-            checked={decision === 'no_refund'}
-            onChange={() => setDecision('no_refund')}
-          />
-          No Refund
-        </label>
-      </fieldset>
-      {decision === 'refund' && (
-        <>
-          {!cancel && <RefundFields leftCents={leftCents} />}
-          <WhoPays />
-        </>
-      )}
-      <label className={LABEL}>
-        Reason (Both Sides See It)
-        <textarea name="note" required maxLength={2000} rows={3} className={`${INPUT} mt-1`} />
-      </label>
-    </ActionForm>
-  )
-}
-
 interface RefundProps {
   partId: string
   leftCents: number
@@ -231,16 +163,12 @@ interface RefundProps {
   item: string
 }
 
-export function AdminRefundForm(props: RefundProps) {
-  return useLookNew() ? <NewAdminRefundForm {...props} /> : <PlainAdminRefundForm {...props} />
-}
-
-function NewAdminRefundForm({ partId, leftCents, requestKey, item }: RefundProps) {
+export function AdminRefundForm({ partId, leftCents, requestKey, item }: RefundProps) {
   const amountId = useId()
   const reasonId = useId()
   return (
     <ShopForm
-      action={asNew(adminRefundAction)}
+      action={as(adminRefundAction)}
       hidden={{ seller_order_id: partId, request_key: requestKey }}
       submit="Refund"
       item={item}
@@ -255,7 +183,7 @@ function NewAdminRefundForm({ partId, leftCents, requestKey, item }: RefundProps
       {(errors) => (
         <>
           <HowMuch id={amountId} leftCents={leftCents} error={errors[amountId]} />
-          <NewWhoPays />
+          <WhoPays />
           <Field
             id={reasonId}
             label="Reason"
@@ -279,44 +207,13 @@ function NewAdminRefundForm({ partId, leftCents, requestKey, item }: RefundProps
   )
 }
 
-function PlainAdminRefundForm({ partId, leftCents, requestKey }: RefundProps) {
-  return (
-    <ActionForm
-      action={as(adminRefundAction)}
-      hidden={{ seller_order_id: partId, request_key: requestKey }}
-      submit="Refund"
-      quiet
-      confirm="Refund the shopper? This can't be undone."
-      testId="admin-refund-form"
-    >
-      <RefundFields leftCents={leftCents} />
-      <WhoPays />
-      <label className={LABEL}>
-        Reason (Audit Log)
-        <input name="reason" required maxLength={300} className={`${INPUT} mt-1`} />
-      </label>
-    </ActionForm>
-  )
-}
-
 export function ResetDownloadsForm({ grantId, item }: { grantId: string; item: string }) {
-  if (useLookNew())
-    return (
-      <ShopForm
-        action={asNew(resetDownloadsAction)}
-        hidden={{ grant_id: grantId }}
-        submit="Reset to 0 of 5"
-        item={item}
-        quiet
-        confirm="Reset this download count to 0?"
-        testId="reset-downloads-form"
-      />
-    )
   return (
-    <ActionForm
+    <ShopForm
       action={as(resetDownloadsAction)}
       hidden={{ grant_id: grantId }}
       submit="Reset to 0 of 5"
+      item={item}
       quiet
       confirm="Reset this download count to 0?"
       testId="reset-downloads-form"
@@ -330,19 +227,11 @@ interface EvidenceProps {
   item: string
 }
 
-export function SubmitEvidenceForm(props: EvidenceProps) {
-  return useLookNew() ? (
-    <NewSubmitEvidenceForm {...props} />
-  ) : (
-    <PlainSubmitEvidenceForm {...props} />
-  )
-}
-
-function NewSubmitEvidenceForm({ disputeId, draft, item }: EvidenceProps) {
+export function SubmitEvidenceForm({ disputeId, draft, item }: EvidenceProps) {
   const id = useId()
   return (
     <ShopForm
-      action={asNew(submitEvidenceAction)}
+      action={as(submitEvidenceAction)}
       hidden={{ dispute_id: disputeId }}
       submit="Send Evidence to the Bank"
       item={item}
@@ -375,26 +264,3 @@ function NewSubmitEvidenceForm({ disputeId, draft, item }: EvidenceProps) {
   )
 }
 
-function PlainSubmitEvidenceForm({ disputeId, draft }: EvidenceProps) {
-  return (
-    <ActionForm
-      action={as(submitEvidenceAction)}
-      hidden={{ dispute_id: disputeId }}
-      submit="Send Evidence to the Bank"
-      confirm="Send the evidence to Stripe? Stripe takes one submission per dispute."
-      testId="submit-evidence-form"
-    >
-      <label className={LABEL}>
-        Summary for the Bank (The Order Record and Shop Notes Are Added)
-        <textarea
-          name="summary"
-          required
-          maxLength={10000}
-          rows={6}
-          defaultValue={draft}
-          className={`${INPUT} mt-1`}
-        />
-      </label>
-    </ActionForm>
-  )
-}

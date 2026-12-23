@@ -1,14 +1,10 @@
 import type { Metadata } from 'next'
-import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
 
 import { requireOwner } from '@/lib/dashboard/guard'
 import { createClient } from '@/lib/supabase/server'
-import { isFeatureEnabled } from '@/lib/env'
 import { sellingOpen } from '@/lib/marketplace/sellerAccess'
 import { growthIsOpen, marketplaceAllowances } from '@/lib/marketplace/entitlements'
-import { AllowanceNotice } from '@/components/marketplace/AllowanceNotice'
 import { ShopifyImport } from '@/components/marketplace/sell/ShopifyImport'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { AllowanceLine } from '@/components/signed-in/owner/CatalogEditorFrame'
@@ -66,37 +62,15 @@ export default async function ImportProductsPage({ searchParams }: Props) {
     />
   )
 
-  if (isFeatureEnabled('signedInRefresh'))
-    return (
-      <div className={`${PAGE} pb-28`} data-testid="import-page">
-        <PageHeader
-          eyebrow="My Business"
-          title="Bring Your Shopify Products"
-          sub="Pick the products you want and they come in as drafts. Nothing goes live until you finish each one and send it for review."
-          back={{ href: '/dashboard/products', label: 'Products' }}
-        />
-        {importer ?? <AllowanceLine allowances={allowances} names={names} kind="product" growthOpen={growthOpen} />}
-      </div>
-    )
-
   return (
-    <div className="max-w-5xl space-y-6 pb-28" data-testid="import-page">
-      <div>
-        <Link
-          href="/dashboard/products"
-          className="mb-3 inline-flex items-center gap-1.5 font-subhead text-xs text-charcoal-faint hover:text-charcoal"
-        >
-          <ArrowLeft className="size-3" aria-hidden="true" />
-          Back to Products
-        </Link>
-        <h1 className="font-headline text-2xl text-brand-black">Bring Your Shopify Products</h1>
-        <p className="mt-0.5 max-w-2xl font-body text-sm text-charcoal-soft">
-          Pick the products you want and they come in as drafts. Nothing goes live until you finish each one and send it
-          for review.
-        </p>
-      </div>
-
-      {importer ?? <AllowanceNotice allowances={allowances} names={names} kind="product" growthOpen={growthOpen} />}
+    <div className={`${PAGE} pb-28`} data-testid="import-page">
+      <PageHeader
+        eyebrow="My Business"
+        title="Bring Your Shopify Products"
+        sub="Pick the products you want and they come in as drafts. Nothing goes live until you finish each one and send it for review."
+        back={{ href: '/dashboard/products', label: 'Products' }}
+      />
+      {importer ?? <AllowanceLine allowances={allowances} names={names} kind="product" growthOpen={growthOpen} />}
     </div>
   )
 }

@@ -219,6 +219,40 @@ describe('Add and Edit Product (U14, W04, W05)', () => {
   } as unknown as ComponentProps<typeof ProductEditor>
   const html = renderToStaticMarkup(createElement(ProductEditor, props))
 
+  it('sends every field the save actions read, under the same names', () => {
+    const names = (src: string) => new Set([...src.matchAll(/\bname="([a-z_]+)"/g)].map((m) => m[1]))
+    const now = names(html)
+    for (const n of [
+      'compare_at_price_cents',
+      'cover_image_url',
+      'description',
+      'external_purchase_url',
+      'listing_id',
+      'name',
+      'price_cents',
+      'price_display_text',
+      'return_policy_note',
+      'shipping_options',
+      'status',
+      'tags',
+    ])
+      expect(now, n).toContain(n)
+    const service = names(renderToStaticMarkup(createElement(ServiceEditor, props as unknown as ComponentProps<typeof ServiceEditor>)))
+    for (const n of [
+      'booking_url',
+      'cover_image_url',
+      'delivery_mode',
+      'description',
+      'duration_text',
+      'listing_id',
+      'name',
+      'price_display_text',
+      'starting_price_cents',
+      'status',
+    ])
+      expect(service, n).toContain(n)
+  })
+
   it('the edit page still answers 404 before the editor', () => {
     const src = read('app/dashboard/services/[serviceId]/edit/page.tsx')
     expect(src).toContain('notFound()')

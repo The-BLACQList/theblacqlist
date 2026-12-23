@@ -14,13 +14,12 @@ import {
 } from '@/components/admin/marketplace/look'
 import { OrderSearch } from '@/components/admin/marketplace/OrderSearch'
 import { AdminCount, AdminEmpty } from '@/components/admin/AdminKit'
-import { TAG_NEW } from '@/components/admin/adminClasses'
+import { TAG_SHAPE } from '@/components/admin/adminClasses'
 import { FOCUS_RING } from '@/components/account/refresh/look'
 import { Disclosure } from '@/components/signed-in/kit/Disclosure'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { StatusPill, statusWord } from '@/components/signed-in/kit/StatusPill'
 import { requireAdmin } from '@/lib/admin/guard'
-import { isFeatureEnabled } from '@/lib/env'
 import { CASE_KIND_LABEL, type CaseKind } from '@/lib/email/templates/shop-buyer-protection'
 import { formatCartCents } from '@/lib/marketplace/cart/build'
 import { casePhotoUrls } from '@/lib/marketplace/orders/casePhotos'
@@ -48,15 +47,15 @@ import {
 export const metadata: Metadata = { title: 'Shop Cases' }
 export const dynamic = 'force-dynamic'
 
-const CARD = `rounded-xl border border-charcoal/10 bg-white p-5 ${MK_CARD}`
-const H2 = `font-subhead text-base font-semibold text-brand-black ${MK_SECTION}`
+const CARD = `border bg-white p-5 ${MK_CARD}`
+const H2 = `${MK_SECTION}`
 /** A section that is one card: its heading is the card's. */
-const H2_CARD = `font-subhead text-base font-semibold text-brand-black ${MK_CARD_TITLE}`
-const TITLE = `font-subhead text-sm font-bold tracking-normal text-brand-black ${MK_CARD_TITLE}`
-const SIDE = `font-subhead text-xs font-semibold tracking-normal text-charcoal ${MK_INNER_TITLE}`
-const QUOTE = `mt-1 whitespace-pre-line font-body text-sm text-brand-black ${MK_BODY}`
-const SMALL = `font-body text-xs text-charcoal-soft look-new:mt-1 look-new:[overflow-wrap:anywhere] ${MK_META}`
-const SUMMARY = `cursor-pointer font-subhead text-sm font-semibold text-brand-black look-new:min-h-11 look-new:content-center look-new:text-base look-new:text-ink ${FOCUS_RING}`
+const H2_CARD = `${MK_CARD_TITLE}`
+const TITLE = `${MK_CARD_TITLE}`
+const SIDE = `font-subhead ${MK_INNER_TITLE}`
+const QUOTE = `mt-1 whitespace-pre-line font-body ${MK_BODY}`
+const SMALL = `mt-1 [overflow-wrap:anywhere] ${MK_META}`
+const SUMMARY = `cursor-pointer font-subhead font-semibold min-h-11 content-center text-base text-ink ${FOCUS_RING}`
 
 const FULFILMENT_LABELS: Record<string, string> = {
   to_ship: 'To Ship',
@@ -75,19 +74,9 @@ const SOURCE_LABELS: Record<string, string> = {
   buyer_digital: 'Digital Refund by the Shopper',
 }
 
-/** Today's one line under an empty section; a card of its own in the new look. */
-function None({ title, body, plain }: { title: string; body: string; plain: string }) {
-  return (
-    <AdminEmpty
-      heading="h3"
-      compact
-      title={title}
-      body={body}
-      plain={plain}
-      plainBox=""
-      plainBody="font-body text-sm text-charcoal-soft"
-    />
-  )
+/** An empty section. */
+function None({ title, body }: { title: string; body: string }) {
+  return <AdminEmpty heading="h3" compact title={title} body={body} />
 }
 
 interface CaseRow {
@@ -157,7 +146,6 @@ export default async function AdminShopCasesPage({
   searchParams: Promise<{ q?: string }>
 }) {
   await requireAdmin()
-  const on = isFeatureEnabled('signedInRefresh')
   const { q: rawQ } = await searchParams
   const q = rawQ?.trim().toUpperCase() ?? ''
   const service = createServiceClient()
@@ -224,12 +212,6 @@ export default async function AdminShopCasesPage({
         title="Shop Cases and Disputes"
         sub="Requests for help to decide, card disputes, and what shops owe back. Payouts on a part wait while it has an open request or dispute."
         back={{ href: '/admin/marketplace', label: 'Marketplace' }}
-        plain={{
-          back: 'amber',
-          backHover: 'hover:text-light-gold look-new:hover:text-amber',
-          title: 'mt-1 font-headline text-2xl text-brand-black',
-          sub: 'mt-0.5 font-body text-sm text-charcoal-soft',
-        }}
       />
 
       <CaseFlash />
@@ -237,13 +219,12 @@ export default async function AdminShopCasesPage({
       <section aria-labelledby="decide-heading" className="space-y-3">
         <h2 id="decide-heading" className={H2}>
           To Decide
-          {on && toDecide.length === 0 ? null : <AdminCount n={toDecide.length} />}
+          {toDecide.length === 0 ? null : <AdminCount n={toDecide.length} />}
         </h2>
         {toDecide.length === 0 && (
           <None
             title="Nothing to Decide"
             body="A request comes here when a shop doesn’t answer in time, or the shopper asks us."
-            plain="Nothing to decide."
           />
         )}
         {toDecide.map((c) => (
@@ -258,12 +239,12 @@ export default async function AdminShopCasesPage({
                   Opened {when(c.created_at)} · Sent to Us {when(c.escalated_at)}
                 </p>
               </div>
-              <span className={`font-subhead text-xs font-semibold text-charcoal ${TAG_NEW}`}>
+              <span className={`font-subhead text-xs ${TAG_SHAPE}`}>
                 {formatCartCents(leftOf(c.seller_orders))} Left to Refund
               </span>
             </div>
             <div className="mt-3 grid gap-3 md:grid-cols-2">
-              <div className={`rounded-lg bg-off-white p-3 ${MK_INSET}`}>
+              <div className={MK_INSET}>
                 <h4 className={SIDE}>The Shopper</h4>
                 <p className={QUOTE}>{c.buyer_note}</p>
                 {(photos.get(c.id) ?? []).length > 0 && (
@@ -275,9 +256,7 @@ export default async function AdminShopCasesPage({
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={
-                          on
-                            ? `Shopper Photo ${i + 1}, ${c.seller_orders.orders.public_ref}`
-                            : undefined
+                          `Shopper Photo ${i + 1}, ${c.seller_orders.orders.public_ref}`
                         }
                         className={FOCUS_RING}
                       >
@@ -285,7 +264,7 @@ export default async function AdminShopCasesPage({
                         <img
                           src={u}
                           alt={`Shopper Photo ${i + 1}`}
-                          className="size-20 rounded-md object-cover look-new:size-28 look-new:rounded-lg"
+                          className="object-cover size-28 rounded-lg"
                         />
                       </a>
                     ))}
@@ -293,11 +272,11 @@ export default async function AdminShopCasesPage({
                 )}
               </div>
               <div
-                className={`rounded-lg border border-hairline p-3 look-new:border-0 ${MK_INSET}`}
+                className={`border-hairline border-0 ${MK_INSET}`}
               >
                 <h4 className={SIDE}>The Shop</h4>
                 <p className={QUOTE}>
-                  {c.seller_note ?? (on ? 'The shop didn’t answer.' : 'No answer.')}
+                  {c.seller_note ?? 'The shop didn’t answer.'}
                 </p>
               </div>
             </div>
@@ -318,7 +297,7 @@ export default async function AdminShopCasesPage({
               <AdminCount n={waiting.length} />
             </summary>
             <ul
-              className={`mt-3 space-y-1 font-body text-sm text-charcoal look-new:space-y-2 ${MK_BODY}`}
+              className={`mt-3 font-body space-y-2 ${MK_BODY}`}
             >
               {waiting.map((c) => (
                 <li key={c.id} id={`case-${c.id}`}>
@@ -335,7 +314,7 @@ export default async function AdminShopCasesPage({
       <section aria-labelledby="disputes-heading" className="space-y-3">
         <h2 id="disputes-heading" className={H2}>
           Card Disputes
-          {on && openDisputes.length === 0 ? null : (
+          {openDisputes.length === 0 ? null : (
             <AdminCount n={openDisputes.length} word=" Open" />
           )}
         </h2>
@@ -343,49 +322,40 @@ export default async function AdminShopCasesPage({
           <None
             title="No Open Disputes"
             body="A dispute shows here when a shopper’s bank questions a charge."
-            plain="No open disputes."
           />
         )}
         {openDisputes.map((d) => (
-          <article key={d.id} className={`${CARD} border-red-200`} data-testid="admin-dispute">
+          <article key={d.id} className={CARD} data-testid="admin-dispute">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h3 className={TITLE}>
                   {d.orders?.public_ref ?? 'Order'} · {formatCartCents(d.amount_cents)}
                 </h3>
-                {on ? (
-                  <>
-                    <div className="mt-2 flex flex-wrap items-center gap-2">
-                      <StatusPill
-                        status={d.status}
-                        kind={d.evidence_submitted_at ? 'plain' : 'waiting'}
-                      />
-                      <span className={TAG_NEW}>
-                        {d.reason ? statusWord(d.reason) : 'No Reason Given'}
-                      </span>
-                      {d.evidence_due_by && (
-                        <span className={TAG_NEW}>Evidence Due {when(d.evidence_due_by)}</span>
-                      )}
-                    </div>
-                    <p className={SMALL}>Stripe Dispute {d.stripe_dispute_id}</p>
-                  </>
-                ) : (
-                  <p className={SMALL}>
-                    {d.reason ?? 'No reason given'} · Stripe Status {d.status} ·{' '}
-                    {d.stripe_dispute_id}
-                    {d.evidence_due_by && ` · Evidence Due ${when(d.evidence_due_by)}`}
-                  </p>
-                )}
+                <>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <StatusPill
+                      status={d.status}
+                      kind={d.evidence_submitted_at ? 'plain' : 'waiting'}
+                    />
+                    <span className={TAG_SHAPE}>
+                      {d.reason ? statusWord(d.reason) : 'No Reason Given'}
+                    </span>
+                    {d.evidence_due_by && (
+                      <span className={TAG_SHAPE}>Evidence Due {when(d.evidence_due_by)}</span>
+                    )}
+                  </div>
+                  <p className={SMALL}>Stripe Dispute {d.stripe_dispute_id}</p>
+                </>
               </div>
             </div>
             <div className="mt-3 space-y-2">
               {d.order_dispute_notes.length === 0 && (
-                <p className={`font-body text-sm text-charcoal-soft ${MK_BODY}`}>
+                <p className={`font-body ${MK_BODY}`}>
                   No shop notes yet.
                 </p>
               )}
               {d.order_dispute_notes.map((n) => (
-                <div key={n.listing_id} className={`rounded-lg bg-off-white p-3 ${MK_INSET}`}>
+                <div key={n.listing_id} className={MK_INSET}>
                   <h4 className={SIDE}>{n.listings?.name ?? 'Shop'}</h4>
                   <p className={QUOTE}>{n.note}</p>
                   {(notePhotos.get(`${d.id}:${n.listing_id}`) ?? []).map((u, i) => (
@@ -394,10 +364,10 @@ export default async function AdminShopCasesPage({
                       href={u}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className={`mr-3 font-subhead text-xs font-semibold text-amber hover:underline ${MK_LINK}`}
+                      className={`mr-3 ${MK_LINK}`}
                     >
                       Photo {i + 1}
-                      <span className="sr-only hidden look-new:inline">
+                      <span className="sr-only inline">
                         , {n.listings?.name ?? 'Shop'}, {d.orders?.public_ref ?? 'Order'}
                       </span>
                     </a>
@@ -407,7 +377,7 @@ export default async function AdminShopCasesPage({
             </div>
             <div className="mt-4 border-t border-charcoal/10 pt-4">
               {d.evidence_submitted_at ? (
-                <p className={`font-body text-sm text-charcoal ${MK_BODY}`}>
+                <p className={`font-body ${MK_BODY}`}>
                   Evidence sent {when(d.evidence_submitted_at)}. Waiting on the bank.
                 </p>
               ) : (
@@ -427,7 +397,7 @@ export default async function AdminShopCasesPage({
               <AdminCount n={closedDisputes.length} />
             </summary>
             <ul
-              className={`mt-3 space-y-1 font-body text-sm text-charcoal look-new:space-y-2 ${MK_BODY}`}
+              className={`mt-3 font-body space-y-2 ${MK_BODY}`}
             >
               {closedDisputes.map((d) => (
                 <li key={d.id}>
@@ -435,12 +405,8 @@ export default async function AdminShopCasesPage({
                   {d.outcome === 'won'
                     ? 'Won'
                     : d.outcome === 'lost'
-                      ? on
-                        ? `Lost · Fee ${formatCartCents(d.fee_cents)}`
-                        : `Lost (Fee ${formatCartCents(d.fee_cents)})`
-                      : on
-                        ? statusWord(d.status)
-                        : d.status}{' '}
+                      ? `Lost · Fee ${formatCartCents(d.fee_cents)}`
+                      : statusWord(d.status)}{' '}
                   · {when(d.closed_at)}
                 </li>
               ))}
@@ -453,15 +419,15 @@ export default async function AdminShopCasesPage({
         <h2 id="owed-heading" className={H2_CARD}>
           Owed Back by Shops
         </h2>
-        <p className={`mt-1 font-body text-xs text-charcoal-soft look-new:max-w-prose ${MK_BODY}`}>
+        <p className={`mt-1 font-body max-w-prose ${MK_BODY}`}>
           Refunds given after the payout went out, beyond what we could reverse. Taken from the
           shop&apos;s next payout.
         </p>
         {owed.length === 0 ? (
-          <p className={`mt-3 font-body text-sm text-charcoal-soft ${MK_BODY}`}>Nothing owed.</p>
+          <p className={`mt-3 font-body ${MK_BODY}`}>Nothing owed.</p>
         ) : (
           <ul
-            className={`mt-3 divide-y divide-hairline font-body text-sm ${MK_BODY}`}
+            className={`mt-3 divide-y divide-hairline font-body ${MK_BODY}`}
             data-testid="admin-owed"
           >
             {owed.map((r) => (
@@ -469,7 +435,7 @@ export default async function AdminShopCasesPage({
                 <span className="text-brand-black">
                   {r.seller_orders?.listings?.name ?? 'Shop'} ·{' '}
                   {r.seller_orders?.orders.public_ref ?? ''} ·{' '}
-                  {on ? (SOURCE_LABELS[r.source] ?? statusWord(r.source)) : r.source}
+                  {SOURCE_LABELS[r.source] ?? statusWord(r.source)}
                 </span>
                 <span className="font-semibold text-brand-black">
                   {formatCartCents(r.owed_cents - r.recovered_cents)}
@@ -484,23 +450,21 @@ export default async function AdminShopCasesPage({
         <h2 id="order-heading" className={H2_CARD}>
           One Order: Refund or Reset Downloads
         </h2>
-        <OrderSearch q={rawQ ?? ''} placeholder="BQ-XXXXXXXX" className="mt-3" />
+        <OrderSearch q={rawQ ?? ''} className="mt-3" />
         {q && !found && (
-          <p className={`mt-3 font-body text-sm text-charcoal-soft ${MK_BODY}`}>
+          <p className={`mt-3 font-body ${MK_BODY}`}>
             No order with that reference.
           </p>
         )}
         {found && (
           <div className="mt-4 space-y-4" data-testid="admin-found-order">
             {found.parts.map((p) => (
-              <div key={p.id} className="rounded-lg border border-hairline p-4 look-new:rounded-xl">
+              <div key={p.id} className="border border-hairline p-4 rounded-xl">
                 <h3
-                  className={`font-subhead text-sm font-bold tracking-normal text-brand-black ${MK_INNER_TITLE}`}
+                  className={`font-subhead ${MK_INNER_TITLE}`}
                 >
                   {p.listings?.name ?? 'Shop'} ·{' '}
-                  {on
-                    ? (FULFILMENT_LABELS[p.fulfillment_status] ?? statusWord(p.fulfillment_status))
-                    : p.fulfillment_status}{' '}
+                  {FULFILMENT_LABELS[p.fulfillment_status] ?? statusWord(p.fulfillment_status)}{' '}
                   · {formatCartCents(leftOf(p))} Left
                 </h3>
                 {found.grants
@@ -508,9 +472,9 @@ export default async function AdminShopCasesPage({
                   .map((g) => (
                     <div
                       key={g.id}
-                      className="mt-2 flex flex-wrap items-center justify-between gap-2 font-body text-sm look-new:text-base look-new:text-ink"
+                      className="mt-2 flex flex-wrap items-center justify-between gap-2 font-body text-base text-ink"
                     >
-                      <span className="look-new:min-w-0 look-new:[overflow-wrap:anywhere]">
+                      <span className="min-w-0 [overflow-wrap:anywhere]">
                         {grantFiles(g.files)
                           .map((f) => f.filename)
                           .join(', ')}{' '}
@@ -526,30 +490,16 @@ export default async function AdminShopCasesPage({
                   ))}
                 {leftOf(p) > 0 &&
                   p.fulfillment_status !== 'canceled' &&
-                  (on ? (
-                    <div className="mt-2">
-                      <Disclosure label="Refund This Part" item={p.listings?.name ?? 'Shop'}>
-                        <AdminRefundForm
-                          partId={p.id}
-                          leftCents={leftOf(p)}
-                          requestKey={randomUUID()}
-                          item={`${p.listings?.name ?? 'Shop'}, ${q}`}
-                        />
-                      </Disclosure>
-                    </div>
-                  ) : (
-                    <details className="mt-3">
-                      <summary className={SUMMARY}>Refund</summary>
-                      <div className="mt-3">
-                        <AdminRefundForm
-                          partId={p.id}
-                          leftCents={leftOf(p)}
-                          requestKey={randomUUID()}
-                          item={p.listings?.name ?? 'Shop'}
-                        />
-                      </div>
-                    </details>
-                  ))}
+                  <div className="mt-2">
+                    <Disclosure label="Refund This Part" item={p.listings?.name ?? 'Shop'}>
+                      <AdminRefundForm
+                        partId={p.id}
+                        leftCents={leftOf(p)}
+                        requestKey={randomUUID()}
+                        item={`${p.listings?.name ?? 'Shop'}, ${q}`}
+                      />
+                    </Disclosure>
+                  </div>}
               </div>
             ))}
           </div>

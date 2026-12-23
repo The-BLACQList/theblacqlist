@@ -2,14 +2,13 @@ import { StatusPill } from '@/components/signed-in/kit/StatusPill'
 
 const STATUS_LABEL: Record<string, string> = { draft: 'Draft', listed: 'Listed', hidden: 'Hidden' }
 
-/** Draft, Listed or Hidden: a word today, a pill in the new look (432). */
-export function DirectoryStatus({ status, plain = '' }: { status: string; plain?: string }) {
+/** Draft, Listed or Hidden: a pill (432). */
+export function DirectoryStatus({ status }: { status: string }) {
   return (
     <StatusPill
       status={status}
       kind={status === 'listed' ? 'done' : 'plain'}
       label={STATUS_LABEL[status]}
-      plain={`font-body text-charcoal ${plain}`}
     />
   )
 }

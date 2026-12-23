@@ -5,15 +5,15 @@ import { Loader2 } from 'lucide-react'
 
 import { FOCUS_RING } from '@/components/account/refresh/look'
 import {
-  NEW_APPROVE,
-  NEW_BOX,
-  NEW_DANGER,
-  NEW_ERROR,
-  NEW_FIELD,
-  NEW_LABEL,
-  NEW_OPEN_FORM,
-  NEW_SECONDARY,
-  NEW_WORDS,
+  KIT_APPROVE,
+  KIT_BOX,
+  KIT_DANGER,
+  KIT_ERROR,
+  KIT_FIELD,
+  KIT_LABEL,
+  KIT_OPEN_FORM,
+  KIT_SECONDARY,
+  KIT_WORDS,
 } from '@/components/admin/refresh/buttons'
 import { OptionalMark } from '@/components/admin/refresh/form'
 import {
@@ -59,7 +59,7 @@ export function ReviewFlash() {
   return (
     <p
       role="status"
-      className={`rounded-lg bg-green-50 px-4 py-3 font-body text-sm text-green-800 ${NEW_BOX} ${NEW_WORDS}`}
+      className={`font-body ${KIT_BOX} ${KIT_WORDS}`}
       data-review-flash=""
     >
       {message}
@@ -67,13 +67,13 @@ export function ReviewFlash() {
   )
 }
 
-const FIELD = `w-full rounded-lg border border-charcoal/15 bg-white px-3 py-2 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40 ${NEW_FIELD}`
-const LABEL = `block font-subhead text-xs font-semibold text-charcoal-soft mb-1 ${NEW_LABEL}`
-const NEW_TONE = { dark: NEW_APPROVE, light: NEW_SECONDARY, danger: NEW_DANGER }
+const FIELD = `w-full border font-body focus:outline-none focus:ring-2 focus:ring-amber-gold/40 ${KIT_FIELD}`
+const LABEL = `block font-subhead mb-1 ${KIT_LABEL}`
+const KIT_TONE = { dark: KIT_APPROVE, light: KIT_SECONDARY, danger: KIT_DANGER }
 
-/** The product or shop, read after the button's words in the new look (rule 19). */
+/** The product or shop, read after the button's words (rule 19). */
 function Item({ name }: { name: string }) {
-  return <span className="sr-only hidden look-new:inline">, {name}</span>
+  return <span className="sr-only inline">, {name}</span>
 }
 
 function Button({
@@ -90,7 +90,7 @@ function Button({
   label: string
   pending: boolean
   tone?: 'dark' | 'light' | 'danger'
-  /** The new look keeps one Primary on a card (rule 11). */
+  /** One Primary on a card (rule 11). */
   newTone?: 'dark' | 'light' | 'danger'
   item: string
 }) {
@@ -102,11 +102,11 @@ function Button({
       disabled={pending}
       data-decision={value}
       className={cn(
-        'inline-flex items-center gap-2 h-9 px-4 rounded-full font-subhead font-bold text-xs transition-colors disabled:opacity-50',
-        tone === 'dark' && 'bg-brand-black text-white hover:bg-charcoal',
-        tone === 'light' && 'border border-charcoal/20 text-brand-black hover:border-charcoal/40',
-        tone === 'danger' && 'bg-red-700 text-white hover:bg-red-800',
-        NEW_TONE[newTone],
+        'font-subhead transition-colors',
+        tone === 'dark' && '',
+        tone === 'light' && 'hover:border-charcoal/40',
+        tone === 'danger' && '',
+        KIT_TONE[newTone],
         FOCUS_RING
       )}
     >
@@ -141,10 +141,10 @@ function PanelButton({
       onClick={onClick}
       aria-expanded={open}
       aria-controls={open ? controls : undefined}
-      className={`h-9 px-4 rounded-full border font-subhead font-bold text-xs ${
+      className={`font-subhead ${
         danger
-          ? `border-red-700/40 text-red-800 hover:border-red-700 ${NEW_DANGER}`
-          : `border-charcoal/20 text-brand-black hover:border-charcoal/40 ${NEW_SECONDARY}`
+          ? `hover:border-red-700 ${KIT_DANGER}`
+          : `hover:border-charcoal/40 ${KIT_SECONDARY}`
       } ${FOCUS_RING}`}
     >
       <span>
@@ -158,11 +158,11 @@ function PanelButton({
 function Notice({ state }: { state: ProductReviewState }) {
   if (!state) return null
   return state.ok ? (
-    <p role="status" className={`font-body text-sm text-green-800 ${NEW_WORDS}`}>
+    <p role="status" className={`font-body ${KIT_WORDS}`}>
       {state.message}
     </p>
   ) : (
-    <p role="alert" className={`font-body text-sm text-red-700 ${NEW_ERROR}`}>
+    <p role="alert" className={KIT_ERROR}>
       {state.error}
     </p>
   )
@@ -305,7 +305,7 @@ export function ProductReviewActions({
         <form
           id={`${queueId}-reject`}
           action={dispatch}
-          className={`space-y-3 rounded-xl border border-charcoal/10 bg-[#f5f5f7] p-4 ${NEW_OPEN_FORM}`}
+          className={`space-y-3 border-charcoal/10 ${KIT_OPEN_FORM}`}
         >
           {hidden}
           <div>
@@ -355,10 +355,10 @@ export function ProductReviewActions({
         <form
           id={`${queueId}-uphold`}
           action={dispatch}
-          className={`space-y-3 rounded-xl border border-red-700/20 bg-red-50 p-4 ${NEW_OPEN_FORM}`}
+          className={`space-y-3 border-red-700/20 ${KIT_OPEN_FORM}`}
         >
           {hidden}
-          <p className={`font-body text-sm text-charcoal ${NEW_WORDS}`}>
+          <p className={`font-body ${KIT_WORDS}`}>
             The product comes down and the seller gets a strike and an email.
           </p>
           <Note id={`${queueId}-uphold-note`} label="Note to the Seller" />
@@ -377,10 +377,10 @@ export function ProductReviewActions({
         <form
           id={`${queueId}-proof`}
           action={dispatch}
-          className={`space-y-3 rounded-xl border border-charcoal/10 bg-[#f5f5f7] p-4 ${NEW_OPEN_FORM}`}
+          className={`space-y-3 border-charcoal/10 ${KIT_OPEN_FORM}`}
         >
           {hidden}
-          <p className={`font-body text-sm text-charcoal ${NEW_WORDS}`}>
+          <p className={`font-body ${KIT_WORDS}`}>
             The seller has 7 days to send a photo of the item next to a handwritten note with the
             shop name and the date. No strike. It stays in the Shop while they send it.
           </p>

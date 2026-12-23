@@ -14,7 +14,6 @@ import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/next'
 import { VisitBeacon } from '@/components/analytics/VisitBeacon'
 import { DEFAULT_OG_IMAGE } from '@/lib/seo/share'
-import { isFeatureEnabled } from '@/lib/env'
 
 // Both faces are self-hosted from app/fonts (latin subset, variable weight,
 // SIL Open Font License, see the OFL files beside them). next/font/google
@@ -87,7 +86,6 @@ export default function RootLayout({
     <html
       lang="en"
       className={`${jost.variable} ${inter.variable} h-full antialiased`}
-      data-shop-look={isFeatureEnabled('signedInRefresh') ? 'new' : undefined}
     >
       <body className="min-h-full bg-white text-foreground flex flex-col">
         {/* Skip link — first focusable element; becomes visible on focus */}

@@ -248,7 +248,7 @@ export async function HabitEmailPreviews() {
         <h2 className="font-headline text-[20px] font-medium leading-[1.25] text-ink">
           Habit Emails
         </h2>
-        <p className="font-subhead text-sm text-charcoal-soft mt-0.5 look-new:text-base look-new:text-charcoal">
+        <p className="font-subhead mt-0.5 text-base text-charcoal">
           The emails members turn on in Notifications: a reorder reminder, back in stock, new on a
           list, a new post from a business they saved, A Business Replied, the Thursday Weekly Edit
           and the owner weekly note. Each needs your copy OK before FEATURE_HABITS goes on. Sample

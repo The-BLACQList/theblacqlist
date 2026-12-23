@@ -75,13 +75,13 @@ describe('oneThingToday', () => {
 
 describe('Business Home wiring', () => {
   const page = readFileSync('app/dashboard/page.tsx', 'utf8')
-  const card = readFileSync('components/dashboard/home/NeedsYou.tsx', 'utf8')
+  const card = readFileSync('components/signed-in/owner/OwnerHome.tsx', 'utf8')
 
   it('is behind the habits flag and sits on top of Needs You', () => {
     expect(page).toMatch(/const oneThing = habitsOn\s*\?\s*oneThingToday\(/)
-    expect(page).toContain('<NeedsYou items={needs} oneThing={oneThing} />')
+    expect(page).toContain('<OwnerNeedsYou items={needs} oneThing={oneThing} />')
     const band = card.indexOf('data-testid="one-thing-today"')
     expect(band).toBeGreaterThan(card.indexOf('id="needs-you-heading"'))
-    expect(band).toBeLessThan(card.indexOf("You&apos;re All Caught Up"))
+    expect(band).toBeLessThan(card.indexOf("Nothing Is Waiting"))
   })
 })

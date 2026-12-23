@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
-import { NEW_BOX, NEW_WORDS } from '@/components/admin/refresh/buttons'
+import { KIT_BOX, KIT_WORDS } from '@/components/admin/refresh/buttons'
 import { AdminCount, AdminEmpty, AdminTable } from '@/components/admin/AdminKit'
 import { FACTS, Fact } from '@/components/admin/marketplace/Fact'
 import {
@@ -9,24 +9,21 @@ import {
   MK_CARD_TITLE,
   MK_LINK,
   MK_META,
-  MK_NONE,
   MK_SECTION,
-  MK_TABLE,
 } from '@/components/admin/marketplace/look'
 import { FOCUS_RING } from '@/components/account/refresh/look'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { StatusPill } from '@/components/signed-in/kit/StatusPill'
 import { BrandClaimDecision } from '@/components/admin/directory/BrandClaimDecision'
 import { requireAdmin } from '@/lib/admin/guard'
-import { isFeatureEnabled } from '@/lib/env'
 import { BRAND_CLAIM_ROLE_LABEL, declineReasonLabel } from '@/lib/marketplace/brandClaims'
 import { createServiceClient } from '@/lib/supabase/server'
 
 export const metadata: Metadata = { title: 'Brand Claims' }
 
-const H2 = `font-subhead text-sm font-semibold uppercase tracking-wide text-charcoal-soft ${MK_SECTION}`
-const SOFT = 'font-body text-charcoal-soft look-new:font-subhead look-new:text-charcoal'
-const WARN = `rounded-lg bg-amber-gold/10 px-3 py-2 font-body text-xs text-charcoal ${NEW_BOX} ${NEW_WORDS}`
+const H2 = `${MK_SECTION}`
+const SOFT = 'font-subhead text-charcoal'
+const WARN = `font-body ${KIT_BOX} ${KIT_WORDS}`
 
 // Ticket 212: people asking to claim a directory brand. Approve writes
 // claimed_by, attested_at and attest_version; it refuses a brand that already
@@ -65,7 +62,6 @@ const STATUS_LABEL: Record<string, string> = {
 
 export default async function BrandClaimsPage() {
   await requireAdmin()
-  const on = isFeatureEnabled('signedInRefresh')
   const db = createServiceClient()
   const [{ data: pending }, { data: recent }] = await Promise.all([
     db.from('directory_brand_claims').select(SELECT).eq('status', 'pending').order('created_at'),
@@ -85,12 +81,11 @@ export default async function BrandClaimsPage() {
         title="Brand Claims"
         sub="People asking to manage a directory brand. Check the email against the brand’s website before you approve."
         back={{ href: '/admin/marketplace/directory', label: 'Brand Directory' }}
-        plain={{ back: 'arrow' }}
       />
 
       <section className="space-y-3">
         <h2 className={H2}>
-          Waiting{on && open.length === 0 ? null : <AdminCount n={open.length} />}
+          Waiting{open.length === 0 ? null : <AdminCount n={open.length} />}
         </h2>
         {open.length === 0 ? (
           <AdminEmpty
@@ -98,8 +93,6 @@ export default async function BrandClaimsPage() {
             compact
             title="No Claims Waiting"
             body="A claim comes here when someone asks to manage a brand in the directory."
-            plain="No claims waiting."
-            {...MK_NONE}
           />
         ) : (
           <ul className="space-y-3">
@@ -109,18 +102,18 @@ export default async function BrandClaimsPage() {
               return (
                 <li
                   key={c.id}
-                  className={`rounded-xl border border-charcoal/10 bg-white p-5 space-y-3 look-new:space-y-4 ${MK_CARD}`}
+                  className={`border bg-white p-5 space-y-4 ${MK_CARD}`}
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <h3 className="contents">
                       <Link
                         href={`/admin/marketplace/directory/${c.brand_id}`}
-                        className={`font-subhead text-base font-semibold leading-normal tracking-normal text-brand-black hover:text-amber look-new:inline-flex look-new:min-h-11 look-new:items-center look-new:underline-offset-4 look-new:hover:underline ${MK_CARD_TITLE} ${FOCUS_RING}`}
+                        className={`hover:text-amber inline-flex min-h-11 items-center underline-offset-4 hover:underline ${MK_CARD_TITLE} ${FOCUS_RING}`}
                       >
                         {brand?.name ?? 'Brand'}
                       </Link>
                     </h3>
-                    <span className={`font-body text-xs text-charcoal-soft ${MK_META}`}>
+                    <span className={MK_META}>
                       Sent {when(c.created_at)}
                     </span>
                   </div>
@@ -138,7 +131,7 @@ export default async function BrandClaimsPage() {
                           href={brand.website_url}
                           target="_blank"
                           rel="noreferrer"
-                          className={`hover:text-amber ${MK_LINK}`}
+                          className={MK_LINK}
                         >
                           {brand.website_url}
                         </a>
@@ -146,10 +139,8 @@ export default async function BrandClaimsPage() {
                         'None on file'
                       )}
                     </Fact>
-                    <Fact label={on ? 'Agreed to the Claim Terms' : 'Attest'}>
-                      {on
-                        ? `${when(c.attested_at)} · Version ${c.attest_version}`
-                        : `${c.attest_version}, ${when(c.attested_at)}`}
+                    <Fact label="Agreed to the Claim Terms">
+                      {`${when(c.attested_at)} · Version ${c.attest_version}`}
                     </Fact>
                   </dl>
                   {conflict && (
@@ -178,14 +169,13 @@ export default async function BrandClaimsPage() {
             showCaption={false}
             rows={done}
             rowKey={(c) => c.id}
-            plain={MK_TABLE}
             columns={[
               {
                 key: 'brand',
                 head: 'Brand',
                 rowHeader: true,
                 cell: (c) => (
-                  <span className="font-body text-charcoal look-new:font-subhead look-new:text-ink">
+                  <span className="font-subhead text-ink">
                     {c.directory_brands?.name ?? 'Brand'}
                   </span>
                 ),
@@ -205,11 +195,9 @@ export default async function BrandClaimsPage() {
                     <StatusPill
                       status={c.status}
                       label={STATUS_LABEL[c.status]}
-                      plain="font-body text-charcoal"
                     />
                     {c.status === 'declined' && (
-                      <span className={`${SOFT} look-new:mt-1 look-new:block`}>
-                        <span className="look-new:hidden">: </span>
+                      <span className={`${SOFT} mt-1 block`}>
                         {declineReasonLabel(c.decline_reason)}
                       </span>
                     )}

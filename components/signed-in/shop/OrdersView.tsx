@@ -72,7 +72,7 @@ const HEAD = {
 }
 
 /**
- * Ticket 430: Shop Orders in the new look. Each order is one card with what is
+ * Ticket 430: Shop Orders. Each order is one card with what is
  * in it, where it ships and its payout; Mark Shipped opens in place, and the
  * steps and the money breakdown are on the order's own page.
  */
@@ -124,7 +124,7 @@ export function OrdersView({
       />
 
       <Suspense fallback={null}>
-        <DoneNotice />
+        <DoneNotice surface="kit" />
       </Suspense>
 
       <PageChips
