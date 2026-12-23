@@ -1,9 +1,9 @@
 # The BLACQList: Signed-In Refresh (Account, Business, Shop and Admin Pages)
 
-**Status:** Planned, not built. Written 2026-12-20.
+**Status:** Done 2026-12-22. Tickets 417–432 built it, and 448–452 removed the old look. Tickets 430–432 and 452 are on `staging/shop` until the Shop opens. Written 2026-12-20; the rest of this doc is the plan as written.
 **Source:** `main` at 98c60bf0 and `staging/shop` at 91990889, read-only.
 **Goal:** Move every signed-in page onto the modern look of the Shop and the refreshed My Account home. That covers member, owner, seller, shopper and admin pages.
-**Flag:** `FEATURE_SIGNED_IN_REFRESH`. It is off in Production and on in Preview, and it flips once all the pages are done and the founder has walked them on Preview.
+**Flag:** none any more. `FEATURE_SIGNED_IN_REFRESH` went on in Production on 2026-12-22, and was removed from the code (450, 452) and from Vercel the same day. Going back means promoting an earlier deployment.
 **Follows:** `account-refresh-plan.md` (round 3, tickets 408–416).
 
 ---
