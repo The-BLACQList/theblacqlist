@@ -9,10 +9,10 @@
 ## What changed
 
 - `app/(public)/flow-map/methodology/page.tsx`, section 4: the label is now "Total spent with businesses on The BLACQList".
-- `tests/flow-map-methodology.test.ts` keeps the old label from coming back.
+- Same page, section 3: "Spent with businesses on The BLACQList, not circulated: one hop, not velocity." (founder, 23 Dec 2026, option A, relayed by Ops)
+- `tests/flow-map-methodology.test.ts` keeps both old labels from coming back.
 
-## Not changed, still the founder's call
+## Not changed
 
-- Section 3 of the same page still says "Spent with Black-owned businesses, not circulated".
-- Section 8's caution against scaling the figure up to "total spending with Black-owned businesses". It doesn't label our figure.
+- Section 8's caution against scaling the figure up to "total spending with Black-owned businesses": the founder chose to keep it (23 Dec 2026). It doesn't label our figure.
 - `components/flow-map/FlowSummaryCards.tsx`, "Unique Black-owned businesses". No page uses it.

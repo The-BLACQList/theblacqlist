@@ -163,6 +163,8 @@ describe('the total is named for what it adds up (ticket 484)', () => {
     const copy = renderedCopy(METHODOLOGY)
     expect(copy).toContain('Total spent with businesses on The BLACQList:')
     expect(copy).not.toContain('Total spent with Black-owned businesses')
+    expect(copy).toContain('Spent with businesses on The BLACQList,')
+    expect(copy).not.toContain('Spent with Black-owned businesses,')
   })
 })
 

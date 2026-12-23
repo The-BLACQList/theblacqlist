@@ -157,7 +157,7 @@ export default function FlowMapMethodologyPage() {
               </p>
               <ul className="space-y-2 text-sm">
                 <li>
-                  <span className="font-semibold">Spent with Black-owned businesses,</span> not
+                  <span className="font-semibold">Spent with businesses on The BLACQList,</span> not
                   circulated: one hop, not velocity.
                 </li>
                 <li>
