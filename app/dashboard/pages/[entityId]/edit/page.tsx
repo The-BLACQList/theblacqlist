@@ -21,7 +21,7 @@ import { JobDetailsSection } from '@/components/dashboard/JobDetailsSection'
 import { SeoSection } from '@/components/dashboard/SeoSection'
 import { PublishSection } from '@/components/dashboard/PublishSection'
 import { isEventOver } from '@/lib/events/eventOver'
-import { toLocalInput } from '@/lib/events/localInput'
+import { eventZone, isoToWallTime } from '@/lib/events/eventZone'
 import { loadFinishData } from '@/lib/listings/finishData'
 import { PageFinishView } from '@/components/listings/PageFinishView'
 import { loadHeldFinds } from '@/lib/import/heldServer'
@@ -35,7 +35,7 @@ import { toOwnerPosts } from '@/lib/listings/happeningNow'
 import { dealsAllowed, toOwnerDeals } from '@/lib/listings/deals'
 import { OwnerShareButton } from '@/components/dashboard/OwnerShareButton'
 import { loadOwnerWhereSold } from '@/lib/listings/whereSoldOwner'
-import { itemHelp } from '@/lib/ai/itemHelpServer'
+import { ownerItemHelp } from '@/lib/ai/itemHelpServer'
 import { loadPageLookPanel } from '@/lib/entity-page/page-look'
 import { EditHeader } from '@/components/signed-in/owner/EditHeader'
 import { BTN_SECONDARY } from '@/components/signed-in/member/look'
@@ -75,7 +75,7 @@ export default async function EditPage({ params, searchParams }: Props) {
       sbEvent
         .from('listing_details_event')
         .select(
-          'starts_at, ends_at, is_online, venue_name, venue_address, city_text, state, ticket_url, price_text, cta_type, tickets_sold_out, ticket_notes, description, organizer_listing_id'
+          'starts_at, ends_at, timezone, is_online, venue_name, venue_address, city_text, state, ticket_url, price_text, cta_type, tickets_sold_out, ticket_notes, description, organizer_listing_id'
         )
         .eq('listing_id', listing.id)
         .maybeSingle(),
@@ -120,13 +120,14 @@ export default async function EditPage({ params, searchParams }: Props) {
             eventRow
               ? {
                   ...eventRow,
-                  starts_local: toLocalInput(eventRow.starts_at),
-                  ends_local: toLocalInput(eventRow.ends_at),
+                  starts_local: isoToWallTime(eventRow.starts_at, eventZone(eventRow.timezone)),
+                  ends_local: isoToWallTime(eventRow.ends_at, eventZone(eventRow.timezone)),
+                  timezone: eventZone(eventRow.timezone),
                 }
               : null
           }
           businesses={(ownerBusinesses ?? []) as { id: string; name: string }[]}
-          aiHelp={await itemHelp(listing.tier, 'event_description')}
+          aiHelp={await ownerItemHelp(supabase, owner.user.id, listing, 'event_description')}
         />
 
         <EventTicketsSection listingId={listing.id} tickets={eventRow ?? null} />
@@ -238,7 +239,7 @@ export default async function EditPage({ params, searchParams }: Props) {
           title={listing.name}
           job={job}
           businesses={(ownerBusinesses ?? []) as { id: string; name: string }[]}
-          aiHelp={await itemHelp(listing.tier, 'job_description')}
+          aiHelp={await ownerItemHelp(supabase, owner.user.id, listing, 'job_description')}
         />
 
         <SeoSection

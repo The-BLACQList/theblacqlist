@@ -118,8 +118,8 @@ export interface PlannerPlace {
   hours: { open: number; close: number } | null
   /** Known closed that day. */
   closed: boolean
-  /** An event's fixed time that day. */
-  event: { starts: number; minutes: number } | null
+  /** An event's fixed time that day, on the clock where it is held (`tz`). */
+  event: { starts: number; minutes: number; tz?: string } | null
   /** "Hours May Differ Dec 25 · Check Before You Go": on a date when hours often change and the owner set none for it. */
   note?: string | null
   /** The category the owner picked (an event's subcategory), for the purpose word. */

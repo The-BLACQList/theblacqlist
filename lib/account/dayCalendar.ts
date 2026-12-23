@@ -4,8 +4,9 @@ import { fullAddress, purposeOf } from '@/lib/account/dayWords'
 
 // Ticket 414: Add to Calendar. One event per stop of a saved day, as an .ics
 // file (RFC 5545) any calendar app opens. Times are written in UTC from the
-// member's zone, so no time zone table is needed. Nothing else about the
-// member goes in: the places, their addresses and links, and the travel.
+// member's zone (an event's from its own), so no time zone table is needed.
+// Nothing else about the member goes in: the places, their addresses and
+// links, and the travel.
 // Busy times go in only when Include Busy Times is ticked, and only as "Busy"
 // (founder pick 3).
 
@@ -58,7 +59,7 @@ export function dayCalendar(input: {
 }): string {
   const [y, m, d] = input.date.split('-').map(Number) as [number, number, number]
   const midnight = localMidnight(y, m, d, input.tz).getTime()
-  const at = (minutes: number) => new Date(midnight + minutes * 60_000)
+  const at = (minutes: number, from = midnight) => new Date(from + minutes * 60_000)
   const stamp = utcStamp(input.now ?? new Date())
   const site = input.site.replace(/\/+$/, '')
 
@@ -66,6 +67,8 @@ export function dayCalendar(input: {
   input.timed.forEach((t, i) => {
     const url = t.place.href.startsWith('http') ? t.place.href : `${site}${t.place.href}`
     const leg = legLine(t)
+    // Ticket 454: an event keeps its own clock, wherever the member is.
+    const from = t.place.event?.tz ? localMidnight(y, m, d, t.place.event.tz).getTime() : midnight
     const notes = [t.hoursLine, leg ? `Getting There: ${leg}` : null, ...t.help, url]
       .filter((v): v is string => !!v)
       .join('\n')
@@ -75,8 +78,8 @@ export function dayCalendar(input: {
       'BEGIN:VEVENT',
       `UID:${input.date}-${i + 1}-${t.place.id}@theblacqlist.com`,
       `DTSTAMP:${stamp}`,
-      `DTSTART:${utcStamp(at(t.starts))}`,
-      `DTEND:${utcStamp(at(t.ends))}`,
+      `DTSTART:${utcStamp(at(t.starts, from))}`,
+      `DTEND:${utcStamp(at(t.ends, from))}`,
       // "Lunch: Kiln Café" (round 4, S9): what the stop is for, then where.
       `SUMMARY:${icsText(`${purposeOf(t.place, t.starts)}: ${t.place.name}`)}`,
       ...(where ? [`LOCATION:${icsText(where)}`] : []),

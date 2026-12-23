@@ -1,33 +1,22 @@
 import { Calendar, CalendarPlus, MapPin, Ticket, Globe, Tag, ExternalLink } from 'lucide-react'
+import { eventDateKey, formatEventDay, formatEventTime } from '@/lib/events/eventZone'
 import { eventButtonLabel } from '@/lib/events/tickets'
 import type { EntityPageData } from '@/types'
 
-function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-US', {
-    weekday: 'long',
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  })
-}
-
-function fmtTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+/** "Friday, March 5, 2027 · 7:00 PM – 10:00 PM EST", on the event's own clock. */
+export function eventWhenLine(event: { starts_at: string; ends_at: string | null; timezone: string | null }): string {
+  const { starts_at: start, ends_at: end, timezone: tz } = event
+  const day = (iso: string) =>
+    formatEventDay(iso, tz, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })
+  if (!end) return `${day(start)} · ${formatEventTime(start, tz, true)}`
+  return eventDateKey(start, tz) === eventDateKey(end, tz)
+    ? `${day(start)} · ${formatEventTime(start, tz)} – ${formatEventTime(end, tz, true)}`
+    : `${day(start)}, ${formatEventTime(start, tz)} → ${day(end)}, ${formatEventTime(end, tz, true)}`
 }
 
 export function EntityEventDetails({ entity }: { entity: EntityPageData }) {
   const event = entity.event
   if (!event) return null
-
-  const start = new Date(event.starts_at)
-  const end = event.ends_at ? new Date(event.ends_at) : null
-  const sameDay = end && start.toDateString() === end.toDateString()
-
-  const whenLine = sameDay
-    ? `${fmtDate(event.starts_at)} · ${fmtTime(event.starts_at)} – ${fmtTime(event.ends_at!)}`
-    : end
-      ? `${fmtDate(event.starts_at)}, ${fmtTime(event.starts_at)} → ${fmtDate(event.ends_at!)}, ${fmtTime(event.ends_at!)}`
-      : `${fmtDate(event.starts_at)} · ${fmtTime(event.starts_at)}`
 
   const locationParts = event.is_online
     ? null
@@ -54,7 +43,7 @@ export function EntityEventDetails({ entity }: { entity: EntityPageData }) {
                 <dt className="font-subhead text-xs font-semibold uppercase tracking-wide text-charcoal-soft">
                   When
                 </dt>
-                <dd className="font-body text-base text-brand-black">{whenLine}</dd>
+                <dd className="font-body text-base text-brand-black">{eventWhenLine(event)}</dd>
               </div>
             </div>
 

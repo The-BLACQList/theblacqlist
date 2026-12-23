@@ -230,7 +230,7 @@ export function EntityCard({
         {entity.entity_type === 'event' && entity.event_starts_at && (
           <p className="text-xs font-subhead font-semibold text-amber flex items-center gap-1">
             <Calendar className="size-3.5 shrink-0" aria-hidden="true" />
-            {formatEventDate(entity.event_starts_at)}
+            {formatEventDate(entity)}
           </p>
         )}
 

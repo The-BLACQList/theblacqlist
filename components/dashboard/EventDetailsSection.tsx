@@ -4,14 +4,17 @@ import { useActionState, useRef, useState } from 'react'
 import { Loader2, AlertCircle, CheckCircle } from 'lucide-react'
 import { updateEventDetailsAction } from '@/lib/actions/dashboard/updateEventDetails'
 import { ItemWriteHelp } from '@/components/ai/ItemWriteHelp'
+import { EventTimeZoneField } from '@/components/listings/EventTimeZoneField'
 import { submitKeeping } from '@/components/signed-in/kit/submitKeeping'
 import type { ItemHelp } from '@/lib/ai/itemHelp'
 import type { ItemInput } from '@/lib/ai/itemFacts'
 
 interface EventValues {
-  /** Ready for the time boxes: made on the server by `toLocalInput`. */
+  /** Ready for the time boxes: on the clock of `timezone` (`isoToWallTime`). */
   starts_local: string
   ends_local: string
+  /** The zone those times are in. */
+  timezone: string
   is_online: boolean
   venue_name: string | null
   venue_address: string | null
@@ -44,6 +47,7 @@ export function EventDetailsSection({
 }: Props) {
   const [state, formAction, isPending] = useActionState(updateEventDetailsAction, null)
   const [isOnline, setIsOnline] = useState(event?.is_online ?? false)
+  const [stateText, setStateText] = useState(event?.state ?? '')
   const formRef = useRef<HTMLFormElement>(null)
   const descRef = useRef<HTMLTextAreaElement>(null)
 
@@ -117,6 +121,16 @@ export function EventDetailsSection({
                 {fieldErr('ends_at')}
               </p>
             )}
+          </div>
+          <div>
+            <EventTimeZoneField
+              id="ev-timezone"
+              state={stateText}
+              saved={event?.timezone}
+              savedState={event?.state}
+              labelClassName={labelCls}
+              selectClassName={`${inputCls} cursor-pointer`}
+            />
           </div>
         </div>
 
@@ -192,6 +206,7 @@ export function EventDetailsSection({
               type="text"
               maxLength={2}
               defaultValue={event?.state ?? ''}
+              onChange={(e) => setStateText(e.target.value)}
               className={inputCls}
               placeholder="GA"
             />

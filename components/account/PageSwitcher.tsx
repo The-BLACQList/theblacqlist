@@ -4,7 +4,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { ChevronDown } from 'lucide-react'
-import { PAGE_COOKIE, pageIdFromPath, pageInitials, type ShellPage } from '@/lib/account/shellNav'
+import { pageIdFromPath, pageInitials, type ShellPage } from '@/lib/account/shellNav'
+import { rememberPage } from '@/lib/account/shownPage'
 import { getPlanMeta, type PlanSlug } from '@/lib/stripe/plans'
 import { cn } from '@/lib/utils'
 
@@ -16,9 +17,6 @@ function planName(tier: string | null): string {
   }
 }
 
-export function rememberPage(id: string) {
-  document.cookie = `${PAGE_COOKIE}=${encodeURIComponent(id)}; path=/; max-age=31536000; samesite=lax`
-}
 
 /**
  * The owner's current page at the top of the menu (mockup A). Opening it lists
@@ -57,6 +55,11 @@ export function PageSwitcher({ pages, selectedId }: { pages: ShellPage[]; select
     const current = pageIdFromPath(pathname)
     if (current) {
       router.push(pathname.replace(`/dashboard/pages/${current}`, `/dashboard/pages/${id}`))
+    } else if (pathname === '/dashboard') {
+      // Load the plain address, not a refresh: after a Share Your Page link the
+      // router still holds ?share=<page>, even once the address bar has dropped
+      // it, and that page would win over this choice.
+      router.replace(pathname)
     } else {
       router.refresh()
     }

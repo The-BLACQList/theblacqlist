@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { eventZone } from '@/lib/events/eventZone'
 import { memberHome, memberInterestCategories, memberSavedIds, memberTimezone } from '@/lib/account/memberReads'
 import {
   composeWeek,
@@ -47,7 +48,7 @@ function card(
   kind: WeekCard['kind'],
   id: string,
   l: ListingJoin,
-  fields: { title?: string; byline?: string | null; imageSrc?: string | null; sortAt: number }
+  fields: { title?: string; byline?: string | null; imageSrc?: string | null; sortAt: number; timezone?: string }
 ): WeekCard {
   return {
     key: `${kind}:${id}`,
@@ -61,14 +62,15 @@ function card(
     categoryId: l.category_id,
     categoryName: l.categories?.name ?? null,
     sortAt: fields.sortAt,
+    ...(fields.timezone ? { timezone: fields.timezone } : {}),
   }
 }
 
-async function readEvents(supabase: Client, cityId: string, from: string, until: string, tz: string | null) {
+async function readEvents(supabase: Client, cityId: string, from: string, until: string) {
   const { data, error } = await supabase
     .from('listing_details_event')
     // Two keys point at listings (the event and its organiser): name the event's.
-    .select(`starts_at, listings!listing_details_event_listing_id_fkey!inner(${LISTING_COLS})`)
+    .select(`starts_at, timezone, listings!listing_details_event_listing_id_fkey!inner(${LISTING_COLS})`)
     .gte('starts_at', from)
     .lt('starts_at', until)
     .eq('listings.city_id', cityId)
@@ -77,9 +79,15 @@ async function readEvents(supabase: Client, cityId: string, from: string, until:
     .order('starts_at')
     .limit(READ)
   if (error) return []
-  return ((data ?? []) as unknown as { starts_at: string; listings: ListingJoin | null }[]).flatMap((e) =>
+  return ((data ?? []) as unknown as { starts_at: string; timezone: string | null; listings: ListingJoin | null }[]).flatMap((e) =>
     e.listings
-      ? [card('event', e.listings.id, e.listings, { byline: eventWhen(e.starts_at, tz), sortAt: Date.parse(e.starts_at) })]
+      ? [
+          card('event', e.listings.id, e.listings, {
+            byline: eventWhen(e.starts_at, e.timezone),
+            sortAt: Date.parse(e.starts_at),
+            timezone: eventZone(e.timezone),
+          }),
+        ]
       : []
   )
 }
@@ -190,11 +198,10 @@ async function readCity(
   supabase: Client,
   cityId: string,
   window: { from: string; until: string },
-  tz: string | null,
   now: Date
 ): Promise<CityReads> {
   const [events, posts, deals, fresh] = await Promise.all([
-    soft(readEvents(supabase, cityId, window.from, window.until, tz), []),
+    soft(readEvents(supabase, cityId, window.from, window.until), []),
     soft(readPosts(cityId), []),
     soft(readDeals(supabase, cityId, now), []),
     soft(readFresh(supabase, cityId, now), []),
@@ -222,7 +229,7 @@ export async function loadYourWeek(
     const key = `${cityId}|${window.until}|${tz ?? ''}`
     const hit = share?.cities.get(key)
     if (hit) return hit
-    const read = readCity(supabase, cityId, window, tz, now)
+    const read = readCity(supabase, cityId, window, now)
     share?.cities.set(key, read)
     return read
   }

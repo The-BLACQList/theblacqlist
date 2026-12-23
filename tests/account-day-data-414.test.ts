@@ -330,12 +330,24 @@ describe('loadPlanDay', () => {
     expect(byId[TABLE]!.source).toBe('nearby')
     expect(byId[SHOW]).toMatchObject({ source: 'event', event: { starts: 840, minutes: 120 } })
 
-    // Events that Tuesday in New York: midnight is 05:00 UTC.
+    // Read a day either side of that Tuesday in New York (midnight is 05:00 UTC):
+    // each event is then kept by its own calendar (454).
     const events = f.queries.find((q) => q.table === 'listing_details_event')!
-    expect(events.filters).toContainEqual(['gte', 'starts_at', '2026-12-29T05:00:00.000Z'])
-    expect(events.filters).toContainEqual(['lt', 'starts_at', '2026-12-30T05:00:00.000Z'])
+    expect(events.filters).toContainEqual(['gte', 'starts_at', '2026-12-28T05:00:00.000Z'])
+    expect(events.filters).toContainEqual(['lt', 'starts_at', '2026-12-31T05:00:00.000Z'])
     const overrides = f.queries.find((q) => q.table === 'listing_hours_overrides')!
     expect(overrides.filters).toContainEqual(['eq', 'date', TUE])
+  })
+
+  it("keeps an event on the day and time of the place it is held, not the member's (454)", async () => {
+    // 11:30 PM Tuesday in Chicago is already Wednesday for a member in New York.
+    const late = { starts_at: '2026-12-30T05:30:00.000Z', ends_at: null, timezone: 'America/Chicago' }
+    const shows = async (date: string, over: Partial<EventRow>) =>
+      (await loadPlanDay(world({ events: [event(over)] }).client as never, USER, { ...base, date }))!.pool.find((p) => p.id === SHOW)
+    expect((await shows(TUE, late))?.event).toMatchObject({ starts: 23 * 60 + 30, tz: 'America/Chicago' })
+    expect(await shows('2026-12-30', late)).toBeUndefined()
+    // The wider read never lets a neighbouring day's event in.
+    expect(await shows(TUE, { starts_at: '2026-12-29T04:30:00.000Z', timezone: 'America/New_York' })).toBeUndefined()
   })
 
   it("lets the owner's Holiday Hours for that date win over the weekly hours", async () => {
@@ -439,7 +451,7 @@ describe('loadPlanDay', () => {
     const la = await loadPlanDay(f.client as never, USER, { ...base, now, date: TODAY })
     expect(la).toMatchObject({ date: TODAY, today: TODAY, timezone: 'America/Los_Angeles', now: 22 * 60 + 30 })
     const events = f.queries.find((q) => q.table === 'listing_details_event')!
-    expect(events.filters).toContainEqual(['gte', 'starts_at', '2026-12-17T08:00:00.000Z'])
+    expect(events.filters).toContainEqual(['gte', 'starts_at', '2026-12-16T08:00:00.000Z'])
     const upcoming = f.queries.find((q) => q.table === 'day_plans' && q.single !== 'maybe')!
     expect(upcoming.filters).toContainEqual(['gte', 'plan_date', TODAY])
 
@@ -513,7 +525,7 @@ describe('loadDayCard', () => {
     ])
     // The pool is read for the next plan's date.
     const events = f.queries.find((q) => q.table === 'listing_details_event')!
-    expect(events.filters).toContainEqual(['gte', 'starts_at', '2026-12-19T05:00:00.000Z'])
+    expect(events.filters).toContainEqual(['gte', 'starts_at', '2026-12-18T05:00:00.000Z'])
     // The card reads the list only, never one plan.
     expect(f.queries.some((q) => q.table === 'day_plans' && q.single === 'maybe')).toBe(false)
   })

@@ -221,15 +221,16 @@ async function attachEventStartDates(
   if (eventIds.length === 0) return
   const { data, error } = await (supabase as unknown as LooseAttrQuery)
     .from('listing_details_event')
-    .select('listing_id, starts_at')
+    .select('listing_id, starts_at, timezone')
     .in('listing_id', eventIds)
   if (error || !data) return
-  const byListing = new Map<string, string>()
-  for (const row of data as Array<{ listing_id: string; starts_at: string }>) {
-    byListing.set(row.listing_id, row.starts_at)
-  }
+  const byListing = new Map(
+    (data as Array<{ listing_id: string; starts_at: string; timezone: string | null }>).map((r) => [r.listing_id, r])
+  )
   for (const e of entities) {
-    if (e.entity_type === 'event') e.event_starts_at = byListing.get(e.id) ?? null
+    if (e.entity_type !== 'event') continue
+    e.event_starts_at = byListing.get(e.id)?.starts_at ?? null
+    e.event_timezone = byListing.get(e.id)?.timezone ?? null
   }
 }
 

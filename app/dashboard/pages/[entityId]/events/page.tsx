@@ -55,7 +55,7 @@ export default async function PageEventsPage({ params }: Props) {
     getPlanAvailability(supabase),
     supabase
       .from('listing_details_event')
-      .select('listing_id, starts_at, ends_at')
+      .select('listing_id, starts_at, ends_at, timezone')
       .eq('organizer_listing_id', listing.id)
       .limit(200),
   ])
@@ -86,6 +86,7 @@ export default async function PageEventsPage({ params }: Props) {
         status: e.status,
         startsAt: t?.starts_at ?? null,
         endsAt: t?.ends_at ?? null,
+        timezone: t?.timezone ?? null,
         publicUrl: buildEntityUrl(
           e.entity_type,
           (e.cities as { slug: string } | null)?.slug,

@@ -1,3 +1,4 @@
+import { eventZone } from '@/lib/events/eventZone'
 import type {
   DayHours,
   EntityPageData,
@@ -728,7 +729,7 @@ export function buildChapterData(
     events: live
       ? []
       : (entity.organizerEvents ?? []).map((e) => {
-          const at = zonedNow(new Date(e.starts_at))
+          const at = zonedNow(new Date(e.starts_at), eventZone(e.timezone))
           return {
             id: e.id,
             day: String(at.getDate()),

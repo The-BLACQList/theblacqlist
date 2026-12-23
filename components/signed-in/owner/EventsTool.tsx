@@ -9,6 +9,7 @@ import { StatusPill } from '@/components/signed-in/kit/StatusPill'
 import { BTN_PRIMARY, BTN_SECONDARY, TEXT_LINK } from '@/components/signed-in/member/look'
 import { ToolPage, type ToolPageListing } from '@/components/signed-in/owner/ToolPage'
 import { isEventOver } from '@/lib/events/eventOver'
+import { formatEventDay } from '@/lib/events/eventZone'
 import { ownerEventStatusLabel, type OwnerEventRow } from '@/lib/events/ownerEvents'
 
 /**
@@ -131,11 +132,11 @@ export function EventsTool({
 /** ownerEventStatusLabel is sentence case for the old tab; labels here are Title Case. */
 const title = (s: string) => s.replace(/\b\w/g, (c) => c.toUpperCase())
 
-function formatWhen(iso: string | null): string {
-  if (!iso) return 'Date Not Set'
-  const d = new Date(iso)
-  if (Number.isNaN(d.getTime())) return 'Date Not Set'
-  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+function formatWhen(e: OwnerEventRow): string {
+  const day =
+    e.startsAt &&
+    formatEventDay(e.startsAt, e.timezone, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' })
+  return day || 'Date Not Set'
 }
 
 function EventRows({ rows, past = false }: { rows: OwnerEventRow[]; past?: boolean }) {
@@ -147,7 +148,7 @@ function EventRows({ rows, past = false }: { rows: OwnerEventRow[]; past?: boole
           <ListRow
             key={e.id}
             title={e.name}
-            sub={formatWhen(e.startsAt)}
+            sub={formatWhen(e)}
             badge={<StatusPill status={e.status} label={title(ownerEventStatusLabel(e.status, over))} />}
             actions={
               <>

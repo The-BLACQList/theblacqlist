@@ -18,6 +18,7 @@ import { levelsForCategory, validateLevels } from '@/lib/listings/levels'
 import { loadCategoryLevels } from '@/lib/listings/levelRows'
 import { canAccess } from '@/lib/stripe/features'
 import { eventQuotaFor, EVENTS_NEED_GROWTH_MESSAGE } from '@/lib/stripe/jobPostings'
+import { submittedZone, wallTimeToIso } from '@/lib/events/eventZone'
 import { createJobDraft, generateSlug } from '@/lib/services/listings/createJobDraft'
 import {
   VALID_ENTITY_TYPES,
@@ -272,22 +273,18 @@ export async function createListingAction(
   // Parsed event timestamps (only meaningful when isEvent).
   let startsAtIso: string | null = null
   let endsAtIso: string | null = null
+  // Ticket 454: the times are on the clock where the event is held.
+  const eventTimezone = submittedZone(formData.get('timezone'), stateText)
 
   if (isEvent) {
-    const start = startsAtRaw ? new Date(startsAtRaw) : null
-    if (!start || isNaN(start.getTime())) {
-      fieldErrors.starts_at = 'Enter a valid start date and time.'
-    } else {
-      startsAtIso = start.toISOString()
-    }
+    startsAtIso = wallTimeToIso(startsAtRaw ?? '', eventTimezone)
+    if (!startsAtIso) fieldErrors.starts_at = 'Enter a valid start date and time.'
     if (endsAtRaw) {
-      const end = new Date(endsAtRaw)
-      if (isNaN(end.getTime())) {
+      endsAtIso = wallTimeToIso(endsAtRaw, eventTimezone)
+      if (!endsAtIso) {
         fieldErrors.ends_at = 'Enter a valid end date and time.'
-      } else if (start && !isNaN(start.getTime()) && end < start) {
+      } else if (startsAtIso && endsAtIso < startsAtIso) {
         fieldErrors.ends_at = 'End must be after the start.'
-      } else {
-        endsAtIso = end.toISOString()
       }
     }
     if (!tickets.ok) fieldErrors[tickets.field] = tickets.error
@@ -686,6 +683,7 @@ export async function createListingAction(
           description,
           starts_at: startsAtIso!,
           ends_at: endsAtIso,
+          timezone: eventTimezone,
           is_online: isOnline,
           venue_name: venueName,
           venue_address: venueAddress,

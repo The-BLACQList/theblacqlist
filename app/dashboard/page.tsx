@@ -13,6 +13,7 @@ import { loadOpenClaims, openClaimNames, resolvePostingReadiness } from '@/lib/j
 import { FreeMonthNotice } from './FreeMonthNotice'
 import { getOwnerPlan } from '@/lib/services/billing/ownerPlan'
 import { PAGE_COOKIE, pickPageId } from '@/lib/account/shellNav'
+import { ShownPage } from '@/components/account/ShownPage'
 import { getUnreadMessageCount } from '@/lib/messaging/loaders'
 import { countReceiptsToVerify } from '@/lib/dashboard/receiptsToVerify'
 import { getWritingAllowance } from '@/lib/ai/allowance'
@@ -195,6 +196,7 @@ export default async function DashboardPage({
 
   return (
     <div className={PAGE} data-testid="business-home" data-page-id={listing.id}>
+      <ShownPage id={listing.id} newest={listing.id === listings[0]!.id} />
       <OwnerHomeHeader
         pageId={listing.id}
         name={listing.name}

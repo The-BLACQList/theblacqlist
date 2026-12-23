@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Loader2, AlertCircle } from 'lucide-react'
 import { createListingAction } from '@/lib/actions/listings/createListing'
 import { groupCategoriesByParent } from '@/lib/categories/sort'
+import { EventTimeZoneField } from '@/components/listings/EventTimeZoneField'
 import { submitKeeping } from '@/components/signed-in/kit/submitKeeping'
 import { DEFAULT_EVENT_BUTTON, EVENT_BUTTONS, PRICE_TEXT_MAX } from '@/lib/events/tickets'
 import { cn } from '@/lib/utils'
@@ -20,6 +21,7 @@ export function SubmitEventForm({ categories, host }: Props) {
   const router = useRouter()
   const [state, formAction, isPending] = useActionState(createListingAction, null)
   const [isOnline, setIsOnline] = useState(false)
+  const [stateText, setStateText] = useState('')
 
   useEffect(() => {
     if (state && 'success' in state) {
@@ -114,6 +116,14 @@ export function SubmitEventForm({ categories, host }: Props) {
           <input id="ends_at" name="ends_at" type="datetime-local" className={inputCls('ends_at')} />
           {fieldErr('ends_at') && <p role="alert" className={errCls}>{fieldErr('ends_at')}</p>}
         </div>
+        <div className="flex flex-col gap-1">
+          <EventTimeZoneField
+            id="timezone"
+            state={stateText}
+            labelClassName={labelCls}
+            selectClassName={cn(inputCls('timezone'), 'cursor-pointer')}
+          />
+        </div>
       </div>
 
       <label className="flex items-center gap-2.5 cursor-pointer min-h-11">
@@ -153,7 +163,7 @@ export function SubmitEventForm({ categories, host }: Props) {
         </div>
         <div className="flex flex-col gap-1">
           <label htmlFor="state_text" className={labelCls}>State</label>
-          <input id="state_text" name="state_text" type="text" maxLength={2} className={inputCls('state_text')} placeholder="GA" />
+          <input id="state_text" name="state_text" type="text" maxLength={2} onChange={(e) => setStateText(e.target.value)} className={inputCls('state_text')} placeholder="GA" />
         </div>
       </div>
 

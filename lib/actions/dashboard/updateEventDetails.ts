@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { getOwnerSession } from '@/lib/dashboard/guard'
+import { submittedZone, wallTimeToIso } from '@/lib/events/eventZone'
 import { mapEventVenue } from '@/lib/listings/eventGeocode'
 import { buildEntityUrl } from '@/lib/listings/url'
 
@@ -30,14 +31,15 @@ export async function updateEventDetailsAction(
   const description = formData.get('description')?.toString().trim() || null
   const organizerRaw = formData.get('organizer_listing_id')?.toString().trim() || ''
 
-  const start = startsAtRaw ? new Date(startsAtRaw) : null
-  if (!start || isNaN(start.getTime())) return { error: 'Enter a valid start date and time.', field: 'starts_at' }
+  // Ticket 454: the times are on the clock where the event is held.
+  const timezone = submittedZone(formData.get('timezone'), stateText)
+  const startsAtIso = wallTimeToIso(startsAtRaw, timezone)
+  if (!startsAtIso) return { error: 'Enter a valid start date and time.', field: 'starts_at' }
   let endsAtIso: string | null = null
   if (endsAtRaw) {
-    const end = new Date(endsAtRaw)
-    if (isNaN(end.getTime())) return { error: 'Enter a valid end date and time.', field: 'ends_at' }
-    if (end < start) return { error: 'End must be after the start.', field: 'ends_at' }
-    endsAtIso = end.toISOString()
+    endsAtIso = wallTimeToIso(endsAtRaw, timezone)
+    if (!endsAtIso) return { error: 'Enter a valid end date and time.', field: 'ends_at' }
+    if (endsAtIso < startsAtIso) return { error: 'End must be after the start.', field: 'ends_at' }
   }
   if (!isOnline && !venueName) {
     return { error: 'Add a venue name, or mark the event online.', field: 'venue_name' }
@@ -73,8 +75,9 @@ export async function updateEventDetailsAction(
   const { error } = await sb
     .from('listing_details_event')
     .update({
-      starts_at: start.toISOString(),
+      starts_at: startsAtIso,
       ends_at: endsAtIso,
+      timezone,
       is_online: isOnline,
       venue_name: venueName,
       venue_address: venueAddress,
