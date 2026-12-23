@@ -1,8 +1,10 @@
-# Privacy Policy and Terms Update: Fuller Website Import (Draft for Review)
+# Privacy Policy and Terms Update: Fuller Website Import and Wording Corrections (Draft for Review)
 
 > **Disclaimer:** This output is informational and does not constitute legal advice. Requirements vary by jurisdiction, business type, and product specifics. Consult a licensed attorney for guidance applicable to your situation before relying on any of the following.
 
 _Drafted: 2026-12-23 · Ticket 475 · Status: **waiting for the founder's review.** Every changed sentence is [Needs professional review]._
+
+_Updated 2026-12-23: the founder asked an outside reviewer to read this text, then approved making the factual corrections below. Nothing is published or sent until they approve the final wording._
 
 ## Why
 
@@ -16,6 +18,8 @@ The live Privacy Policy says "We read the public page you give us once, when you
 | Notice | Email every confirmed account, then wait 14 full days (founder, 2026-12-23) |
 | Dates | Proposed: takes effect **Tue Jan 12, 2027**, which needs the email out by the end of **Mon Dec 28, 2026**. If it slips, both labels and `effectiveAt` in `lib/legal/policyUpdate.ts` move, and are deployed, before the send. The script refuses to send late |
 | Where the new text shows | `/privacy/upcoming` and `/terms/upcoming` until the date, then `/privacy` and `/terms` by themselves |
+| Two false statements | Corrected the day this is posted, not on the date: "stored in anonymized form" and "cannot be traced back to any individual" in the Privacy Policy. Its "Last updated" date moves with them. The notice email says so |
+| Every other wording change | Waits for the same date as the import, and is in the same email |
 | Cookie Policy | Not changed. The found services are remembered in the browser's local storage, not a cookie. Requires confirmation |
 
 ## Each sentence, checked against the code
@@ -34,11 +38,46 @@ The live Privacy Policy says "We read the public page you give us once, when you
 | Not shown to the public | `20270113000000_import_held.sql`: owner-only rules, signed-out access removed |
 | Deleted when added, when the owner chooses "Don't Keep These", or when the account is deleted | `lib/actions/dashboard/importHeld.ts`; `lib/actions/account/deleteAccount.ts` (added in this ticket: a page outlives its owner's account, so the finds had to be removed on their own) |
 
+## The corrections, checked against the code
+
+**Live the day it's posted (Privacy Policy)**
+
+| What the text says now | Where the code does it |
+|---|---|
+| Views, saves and taps are linked to a signed-in account; the link is removed on deletion | `app/api/analytics/event/route.ts` stores `user_id`; the foreign key sets it to null. Confirmed on production 2026-12-23: 183 rows carry an account |
+| Few-or-no-result searches: words, city, category; no account, IP or location; no emails or phone numbers; 90 days | `lib/search/zeroResultLog.ts`; `20261022000000_search_events_retention.sql` |
+| Page visits: page and tab number; no account or IP; 90 days; off with Global Privacy Control. The same number goes with taps | `app/api/analytics/event/route.ts`, `lib/analytics/client.ts`; `20261221000000_page_visit_retention.sql`; same wording as the Cookie Policy |
+| Owners see totals, not who | The dashboard. See "Product gaps" 3 |
+| Totals wait for 5; The Collective names businesses at 1 receipt and the three newest; one receipt's amount can sometimes be worked out | `lib/spend/aggregate-privacy.ts`; `/flow-map/methodology`, section 5 |
+
+**From the date**
+
+| What the text says | Where the code does it |
+|---|---|
+| Terms 6: public content keeps the license; receipts and claim documents are private and not published; reviews aren't reworded | Receipts and claim documents are in private storage; `lib/actions/admin/moderateReview.ts` only publishes, rejects or removes |
+| Terms 7, Privacy 5: the business sees the photo, amount, date, first name and last initial while a receipt waits; the email has no amount or photo | `lib/spend/owner-receipts.ts`; `lib/email/templates/receipt-to-verify.tsx` |
+| Terms 2: what Verified and Certified mean; neither is for sale | `/about/trust`; `lib/services/trust/certification.ts` |
+| Terms 4: same price for everyone; ownership doesn't change search order | `/how-ranking-works`, `/about/trust` |
+| Terms 12: a ban ends any paid plan, no refund | `accountStanding.ts`; Terms 13.9 |
+| Terms 12: surviving sections are 6, 9, 10, 11, 13 (for anything owed) and 14 | The old list was numbered before Creator Pages became section 5 |
+| Privacy 3 and 6: which emails we send; Stripe is in use; The Collective, not the Circulation Map | `lib/email/templates/` |
+| Privacy 7: counted totals stay after deletion, with nothing linking to the person | `lib/actions/account/deleteAccount.ts` |
+| Anthropic may not train on what we send; normally deletes within 30 days; can keep some longer | [Commercial terms](https://www.anthropic.com/legal/commercial-terms), [retention](https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data), [training](https://privacy.claude.com/en/articles/7996868-is-my-data-used-for-model-training), read 2026-12-23. Assumes standard commercial terms and no separate agreement. The data processing addendum was not read. Requires confirmation |
+
+## Product gaps found, not fixed here
+
+1. Nothing deletes an old receipt photo while the account stays open. The founder is to choose a period; the text promises none.
+2. A receipt photo under 1.5 MB is stored as uploaded, so it can keep hidden location data. The text doesn't claim otherwise. The copy sent to Anthropic is cleaned.
+3. A database rule lets a page's owner read the raw usage rows for their own page, including the account id. Nothing on the site shows it.
+
 ## For the attorney
 
 1. Is reading the owner's site when they open the editor, without a tap, covered by the Terms wording ("you're directing us to")? **Medium.** The other choice is a button.
 2. Is 14 days by email enough for this change, and may continued use count as acceptance? **Medium.**
 3. Does the browser's local storage copy need a line in the Cookie Policy? **Low.**
+4. Is it right to post the two corrections straight away and email about them after, rather than wait 14 days? They describe what already happens. **High.**
+5. The public content license and the new Private Submissions wording, and the limit on what owners may do with a receipt. **Medium.**
+6. Left for a later update, not changed here: indemnification, court venue, eligibility wording about race, state privacy rights, the full copyright process (including the agent's phone number), Terms 3 ("whether or not you authorized it") and Terms 15 ("must stop using").
 
 ## Before the import is turned on
 

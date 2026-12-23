@@ -13,8 +13,10 @@ import {
 import { IMPORT_UPDATE } from '@/lib/legal/policyUpdate'
 
 /**
- * The notice for the fuller website import (ticket 475). It goes out at least
- * 14 days before the update takes effect, so it speaks about what will change.
+ * The notice for the dated update (ticket 475): the fuller website import, plus
+ * clearer wording on receipts, posts, AI and bans. It goes out at least 14 days
+ * before the update takes effect, so it speaks about what will change, and says
+ * plainly which two corrections already apply.
  * A service message, not marketing: every confirmed account gets it and it
  * carries no promotion.
  *
@@ -53,11 +55,36 @@ export function ImportPolicyNoticeEmail({
             <Text style={heading}>Our Privacy Policy and Terms Are Changing</Text>
 
             <Text style={paragraph}>
-              On {effective}, we&rsquo;re updating our Privacy Policy and Terms of Service. The
-              change is about how business owners bring in details from their own website. If you
-              don&rsquo;t have a business page, nothing changes for you.
+              On {effective}, we&rsquo;re updating our Privacy Policy and Terms of Service. Some of
+              this is new, and some of it explains what we already do more clearly. Here&rsquo;s
+              what to know.
             </Text>
 
+            <Text style={subheading}>For Everyone</Text>
+            <Text style={item}>
+              <strong style={itemTitle}>Your receipts.</strong> While a receipt waits for review, the
+              business you bought from can see the photo, the amount, the date, and your first name
+              and last initial. The updated Terms say owners may use that only to check the purchase.
+              Cover anything on the receipt you don&rsquo;t want them to see, like a card number.
+            </Text>
+            <Text style={item}>
+              <strong style={itemTitle}>What you post, and what you send us.</strong> Reviews, photos
+              and posts are public, and our license to show them stays the same. Receipts and claim
+              documents are private. The updated Terms say we don&rsquo;t publish them, and our
+              permission to use them ends when we delete them.
+            </Text>
+            <Text style={item}>
+              <strong style={itemTitle}>AI.</strong> The updated policy says what Anthropic, the
+              company that makes the Claude AI model, does with what we send it. Its terms say it may
+              not train its AI models on it, and it says it normally deletes it within 30 days.
+            </Text>
+            <Text style={item}>
+              <strong style={itemTitle}>Paid plans.</strong> The updated Terms say plainly that a ban
+              ends any paid plan, with no refund. They also say every plan costs the same for every
+              business, whoever owns it.
+            </Text>
+
+            <Text style={subheading}>For Business Owners</Text>
             <Text style={item}>
               <strong style={itemTitle}>We&rsquo;ll read more of the site.</strong> Today we read
               the one public page an owner gives us. From {effective}, we&rsquo;ll also read up to
@@ -71,9 +98,8 @@ export function ImportPolicyNoticeEmail({
             </Text>
             <Text style={item}>
               <strong style={itemTitle}>AI will help suggest details.</strong> We&rsquo;ll send
-              words from those pages, and product names from a Shopify store, to Anthropic, the
-              company that makes the Claude AI model, so it can suggest things like services, hours,
-              and answers to common questions. First we take out anything that looks like an email
+              words from those pages, and product names from a Shopify store, to Anthropic so its AI
+              can suggest things like services, hours, and answers to common questions. First we take out anything that looks like an email
               address, phone number, or street address, along with the owner&rsquo;s name. Our filter
               can miss things.
             </Text>
@@ -88,6 +114,22 @@ export function ImportPolicyNoticeEmail({
               the owner picks it, and we don&rsquo;t keep a copy of the web pages.
             </Text>
 
+            <Text style={subheading}>Two Corrections That Already Apply</Text>
+            <Text style={paragraph}>
+              Our Privacy Policy had two lines that weren&rsquo;t right, and we&rsquo;ve fixed them.
+            </Text>
+            <Text style={item}>
+              <strong style={itemTitle}>Your activity.</strong> It said we store how you use the site
+              in anonymized form. If you&rsquo;re signed in, the pages you view and save, and your
+              taps on buttons like Call, are linked to your account. If you delete your account, we
+              remove that link.
+            </Text>
+            <Text style={item}>
+              <strong style={itemTitle}>Community totals.</strong> It said public totals can&rsquo;t
+              be traced back to anyone. We never show who added a receipt or its amount, but someone
+              who compares totals could sometimes work out the amount of a single receipt.
+            </Text>
+
             <Button href={`${siteUrl}/privacy/upcoming`} style={button}>
               Read the Updated Privacy Policy
             </Button>
@@ -97,7 +139,7 @@ export function ImportPolicyNoticeEmail({
               <a href={`${siteUrl}/terms/upcoming`} style={inlineLink}>
                 Terms of Service
               </a>
-              . Until {effective}, the current versions apply.
+              . Apart from those two corrections, the current versions apply until {effective}.
             </Text>
 
             <Hr style={divider} />
@@ -183,6 +225,14 @@ const heading: React.CSSProperties = {
   fontWeight: '700',
   lineHeight: '1.25',
   margin: '0 0 16px',
+}
+
+const subheading: React.CSSProperties = {
+  color: '#08080A',
+  fontSize: '16px',
+  fontWeight: '700',
+  lineHeight: '1.4',
+  margin: '24px 0 10px',
 }
 
 const paragraph: React.CSSProperties = {

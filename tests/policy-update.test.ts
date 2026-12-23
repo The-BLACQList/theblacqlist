@@ -105,6 +105,15 @@ describe('the fuller-import update (ticket 475)', () => {
     expect(html).not.toContain('href="https://example.test/privacy"')
     expect(html).toContain('need to do anything')
   })
+
+  it('covers shoppers too, and says which corrections already apply', async () => {
+    const html = (await render(ImportPolicyNoticeEmail({}))).replace(/<!-- -->/g, '').replace(/\s+/g, ' ')
+    expect(html).not.toContain('nothing changes for you')
+    expect(html).toContain('your first name and last initial')
+    expect(html).toContain('a ban ends any paid plan, with no refund')
+    expect(html).toContain('Two Corrections That Already Apply')
+    expect(html).toContain('Apart from those two corrections, the current versions apply until')
+  })
 })
 
 describe('the policy notice send script', () => {

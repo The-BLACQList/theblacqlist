@@ -122,8 +122,10 @@ export const PRIVACY_PROVIDERS_UPDATE = {
   // line (ticket 234), then to the review reply lines (ticket 242, founder 2026-11-21),
   // then to the company's legal name, BLACQList, LLC (ticket 301, founder 2026-12-01),
   // then to "aggregated" spend data (ticket 318, founder review 2026-12-05, no notice email).
-  // Change it if this text goes live on a later day.
-  postedOnLabel: 'December 5, 2026',
+  // then to the corrected usage data and community totals lines (ticket 475, founder
+  // 2026-12-23): what we store is linked to a signed-in account, and a public total
+  // can't promise that no one could work out a receipt. Set it to the merge day.
+  postedOnLabel: 'December 24, 2026',
 } as const
 
 /**
@@ -140,7 +142,9 @@ export const COOKIE_POLICY_UPDATE = {
 /**
  * Personalized Discover (ticket 441): the city picked on Discover, in both
  * policies. The lines and this date show only while discoverForYouOn(), so the
- * pages name the cookie exactly while we set it.
+ * pages name the cookie exactly while we set it. The Privacy Policy has since
+ * moved to a later date of its own (PRIVACY_PROVIDERS_UPDATE), so this one now
+ * shows only under the Cookie Policy's title.
  * Change it to the day the switch goes on, if that's later. Once the fuller
  * import text shows (IMPORT_UPDATE), its date is the one under the title: if
  * this switch goes on after that, move this date into that subtitle too.
