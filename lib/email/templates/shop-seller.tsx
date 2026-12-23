@@ -174,7 +174,8 @@ export function SellerStrikeEmail({
       <Box label="What It Means">
         {left > 0
           ? `At ${limit} strikes your shop is paused and your products leave the Shop. ${left} more would pause it.`
-          : `At ${limit} strikes your shop is paused and your products leave the Shop.`}
+          : `At ${limit} strikes your shop is paused and your products leave the Shop.`}{' '}
+        Each strike drops off 6 months after it was given.
       </Box>
       <P>If you think we got it wrong, reply to this email by {appealBy} and we will look again.</P>
     </ShopSellerLayout>

@@ -85,6 +85,7 @@ const result = (): FulfilmentJobResult => ({
   transferred: 0,
   transferFailed: 0,
   transferSkipped: 0,
+  holdbacksReleased: 0,
   reminders: 0,
   delayNotices: 0,
   autoCanceled: 0,
@@ -223,6 +224,10 @@ function transferRow(over: Record<string, unknown> = {}, order: Record<string, u
   }
 }
 
+/** The money calls: the open-problems read (486) comes before them in every run. */
+const moneyRpcs = (db: { rpcs: { name: string; args: Record<string, unknown> }[] }) =>
+  db.rpcs.filter((c) => c.name !== 'seller_open_problems')
+
 function transferDb(
   rows: unknown[],
   opts: {
@@ -289,8 +294,8 @@ describe('transfers', () => {
       }),
       { idempotencyKey: `transfer:${PART}:0` }
     )
-    expect(db.rpcs.map((c) => c.name)).toEqual(['apply_seller_offset', 'mark_part_transferred'])
-    expect(db.rpcs[1]?.args).toEqual({
+    expect(moneyRpcs(db).map((c) => c.name)).toEqual(['apply_seller_offset', 'mark_part_transferred'])
+    expect(moneyRpcs(db)[1]?.args).toEqual({
       p_seller_order_id: PART,
       p_transfer_id: 'tr_1',
       p_sent_cents: 1734,
@@ -310,7 +315,7 @@ describe('transfers', () => {
     await runTransfers(db.client as never, NOW, r)
     expect(h.transfersCreate).not.toHaveBeenCalled()
     expect(r.transferred).toBe(1)
-    expect(db.rpcs[1]?.args).toMatchObject({ p_transfer_id: 'tr_old', p_sent_cents: 1734 })
+    expect(moneyRpcs(db)[1]?.args).toMatchObject({ p_transfer_id: 'tr_old', p_sent_cents: 1734 })
   })
 
   it('only reads parts past their release time (new sellers wait 7 days)', async () => {
@@ -367,7 +372,7 @@ describe('transfers', () => {
     const r = result()
     await runTransfers(db.client as never, NOW, r)
     expect(h.transfersCreate).toHaveBeenCalledWith(expect.objectContaining({ amount: 1088 }), expect.anything())
-    expect(db.rpcs[1]?.args).toMatchObject({ p_sent_cents: 1088 })
+    expect(moneyRpcs(db)[1]?.args).toMatchObject({ p_sent_cents: 1088 })
     expect(r.transferred).toBe(1)
   })
 
@@ -376,7 +381,7 @@ describe('transfers', () => {
     const r = result()
     await runTransfers(db.client as never, NOW, r)
     expect(h.transfersCreate).not.toHaveBeenCalled()
-    expect(db.rpcs[1]).toEqual({
+    expect(moneyRpcs(db)[1]).toEqual({
       name: 'mark_part_transferred',
       args: { p_seller_order_id: PART, p_transfer_id: '', p_sent_cents: 0, p_at: NOW.toISOString() },
     })
@@ -422,7 +427,7 @@ describe('transfers', () => {
       await runTransfers(db.client as never, NOW, r)
       expect(r.transferSkipped).toBe(1)
       expect(r.transferred).toBe(0)
-      expect(db.rpcs).toEqual([])
+      expect(moneyRpcs(db)).toEqual([])
       expect(updatesOf(db.queries, 'seller_orders')).toEqual([
         expect.objectContaining({
           transfer_error: 'seller has not accepted the current Seller Agreement',

@@ -18,6 +18,7 @@ import { StatusPill, statusWord } from '@/components/signed-in/kit/StatusPill'
 import { requireAdmin } from '@/lib/admin/guard'
 import { formatCartCents } from '@/lib/marketplace/cart/build'
 import { TRANSFER_ALERT_AFTER, carrierLabel, payoutLabel } from '@/lib/marketplace/fulfilment'
+import { PROBLEMS_TO_FREEZE } from '@/lib/marketplace/orders/fulfilmentJob'
 import { createServiceClient } from '@/lib/supabase/server'
 
 // =============================================================================
@@ -119,7 +120,7 @@ function day(date: string): string {
 }
 
 /** What this part is worth, one number to a line. */
-function money(p: Part): [string, number][] {
+function money(p: Part, held: { held_cents: number; status: string } | undefined): [string, number][] {
   return [
     ['Items', p.items_cents],
     ['Shipping', p.shipping_cents],
@@ -127,6 +128,9 @@ function money(p: Part): [string, number][] {
     ['Our Fee', p.fee_cents],
     ['Card Fee', p.stripe_fee_share_cents],
     ['Payout', p.transfer_amount_cents],
+    ...(held
+      ? [[held.status === 'held' ? 'Held Back' : 'Held Back, Released', held.held_cents] as [string, number]]
+      : []),
     ...(p.refunded_cents > 0 ? [['Refunded', p.refunded_cents] as [string, number]] : []),
   ]
 }
@@ -162,12 +166,21 @@ export default async function AdminShopOrdersPage({ searchParams }: Props) {
   const orders = (data ?? []) as unknown as Order[]
 
   const listingIds = [...new Set(orders.flatMap((o) => o.seller_orders.map((p) => p.listing_id)))]
-  const { data: statusRows } = listingIds.length
-    ? await service
-        .from('seller_status')
-        .select('listing_id, trust, transfers_frozen_at, late_count')
-        .in('listing_id', listingIds)
-    : { data: [] }
+  const partIds = orders.flatMap((o) => o.seller_orders.map((p) => p.id))
+  const [{ data: statusRows }, { data: newRows }, { data: problemRows }, { data: heldRows }] = listingIds.length
+    ? await Promise.all([
+        service.from('seller_status').select('listing_id, transfers_frozen_at, late_count').in('listing_id', listingIds),
+        service.rpc('sellers_new', { p_listing_ids: listingIds }),
+        service.rpc('seller_open_problems', { p_listing_ids: listingIds }),
+        service.from('seller_holdbacks').select('seller_order_id, held_cents, status').in('seller_order_id', partIds),
+      ])
+    : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }]
+  const newSellers = new Set((newRows ?? []).map((s) => s.listing_id))
+  // Two or more cases or card disputes open at once stop a seller's payouts.
+  const autoFrozen = new Set(
+    (problemRows ?? []).filter((o) => o.open_count >= PROBLEMS_TO_FREEZE).map((o) => o.listing_id)
+  )
+  const heldBack = new Map((heldRows ?? []).map((h) => [h.seller_order_id, h]))
   const sellerStatus = new Map((statusRows ?? []).map((s) => [s.listing_id, s]))
   const now = new Date()
 
@@ -273,7 +286,10 @@ export default async function AdminShopOrdersPage({ searchParams }: Props) {
                         {s?.transfers_frozen_at && (
                           <StatusPill status="held" label="Seller Frozen" />
                         )}
-                        {s?.trust === 'new' && (
+                        {autoFrozen.has(p.listing_id) && (
+                          <StatusPill status="held" label="Payouts Stopped: 2 or More Open Cases" />
+                        )}
+                        {newSellers.has(p.listing_id) && (
                           <span className={`${TAG_SHAPE} ${WHITE_TAG}`}>New Seller</span>
                         )}
                         {(s?.late_count ?? 0) > 0 && (
@@ -283,7 +299,7 @@ export default async function AdminShopOrdersPage({ searchParams }: Props) {
                         )}
                       </div>
                       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
-                        {money(p).map(([label, cents]) => (
+                        {money(p, heldBack.get(p.id)).map(([label, cents]) => (
                           <div key={label}>
                             <dt className={MK_META}>{label}</dt>
                             <dd className="font-semibold tabular-nums">

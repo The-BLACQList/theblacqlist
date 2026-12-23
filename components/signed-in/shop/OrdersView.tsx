@@ -36,7 +36,13 @@ import {
   RefundOrder,
 } from '@/components/signed-in/shop/OrderForms'
 import { PageChips } from '@/components/signed-in/shop/PageChips'
-import { moneyLines, payoutWords, type MoneyPart } from '@/components/signed-in/shop/orderWords'
+import {
+  heldWords,
+  moneyLines,
+  payoutWords,
+  type HeldBack,
+  type MoneyPart,
+} from '@/components/signed-in/shop/orderWords'
 import { CASE_KIND_LABEL } from '@/lib/email/templates/shop-buyer-protection'
 import { formatCartCents } from '@/lib/marketplace/cart/build'
 import { addCalendarDays, latestRevisedDate, type PayoutPart } from '@/lib/marketplace/fulfilment'
@@ -62,6 +68,8 @@ export interface OrderEntry {
   /** "Request" or "Card Dispute" while the payout is on hold. */
   hold: string | null
   owedCents: number
+  /** Money kept back from this payout for a case or card dispute (486). */
+  held: HeldBack | null
   leftCents: number
   requestKey: string
 }
@@ -224,7 +232,7 @@ export function OrdersView({
 }
 
 function OrderCard({ entry, now }: { entry: OrderEntry; now: Date }) {
-  const { part, publicRef, paidAt, items, shipTo, hold, owedCents, leftCents, requestKey } = entry
+  const { part, publicRef, paidAt, items, shipTo, hold, owedCents, held, leftCents, requestKey } = entry
   const today = easternDate(now)
   const toShip = part.fulfillment_status === 'to_ship'
   const name = `Order ${publicRef}`
@@ -282,6 +290,11 @@ function OrderCard({ entry, now }: { entry: OrderEntry; now: Date }) {
         {owedCents > 0 && (
           <span className="block" data-testid="order-owed">
             Owed Back: {formatCartCents(owedCents)}, taken from your next payout.
+          </span>
+        )}
+        {held && (
+          <span className="block" data-testid="order-held">
+            {heldWords(held)}
           </span>
         )}
       </p>

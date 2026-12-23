@@ -7,7 +7,7 @@
 // reports hide it until someone looks. Shop sweep M7: only reports from
 // accounts at least 7 days old count towards the hide, so three throwaway
 // IPs can't take a rival off sale. Every report still lands in the queue. A reject with a strike, or an upheld
-// report, adds a strike, and 3 strikes suspend the seller.
+// report, adds a strike, and 3 strikes in 6 months suspend the seller (486).
 //
 // Founder 2026-12-10 (355): on a report or a spot check the admin can ask for
 // a private Proof Photo, the item next to a handwritten note with the shop
