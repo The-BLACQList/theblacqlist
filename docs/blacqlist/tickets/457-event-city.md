@@ -1,6 +1,6 @@
 # Ticket 457: Events Owners Add Belong to a City
 
-**Phase:** V1.5 · **Priority:** P1 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P1 · **Status:** Merged #714 (`a87bdf32`) 2026-12-23
 **Depends on:** 380 (home cities), 414 (Plan Your Day), 454 (event times).
 **Branch:** main.
 **Gates:** None. No migration, no flag. Live on merge.
