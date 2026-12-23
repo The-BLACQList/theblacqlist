@@ -51,6 +51,8 @@ export default async function NewProductPage({ searchParams }: Props) {
     return (
       <div className={PAGE_WIDE}>
         {header(STAGE_LABELS[stage], stage)}
+        {/* Holds the notice's place, so the editor below stays mounted after the first save. */}
+        {null}
         <ProductEditor
           action={updateProductAction}
           listings={[ws.listing]}
