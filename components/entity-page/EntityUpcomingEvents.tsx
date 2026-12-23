@@ -1,19 +1,7 @@
 import Link from 'next/link'
 import { Calendar, Globe, MapPin, ChevronRight } from 'lucide-react'
+import { formatEventDay, formatEventTime } from '@/lib/events/eventZone'
 import type { EntityPageData } from '@/types'
-
-function fmtWhen(iso: string): string {
-  const d = new Date(iso)
-  return d.toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'short',
-    day: 'numeric',
-  })
-}
-
-function fmtTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-}
 
 export function EntityUpcomingEvents({ entity }: { entity: EntityPageData }) {
   const events = entity.organizerEvents ?? []
@@ -38,7 +26,7 @@ export function EntityUpcomingEvents({ entity }: { entity: EntityPageData }) {
                 <div className="flex flex-col items-center justify-center shrink-0 w-14 text-center">
                   <Calendar className="size-4 text-amber" aria-hidden="true" />
                   <span className="font-subhead text-xs font-semibold text-brand-black mt-1">
-                    {fmtWhen(ev.starts_at)}
+                    {formatEventDay(ev.starts_at, ev.timezone)}
                   </span>
                 </div>
                 <div className="flex-1 min-w-0">
@@ -59,7 +47,7 @@ export function EntityUpcomingEvents({ entity }: { entity: EntityPageData }) {
                       </>
                     )}
                     <span aria-hidden="true">·</span>
-                    {fmtTime(ev.starts_at)}
+                    {formatEventTime(ev.starts_at, ev.timezone, true)}
                   </p>
                 </div>
                 <ChevronRight

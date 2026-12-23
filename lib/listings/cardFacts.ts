@@ -1,3 +1,4 @@
+import { formatEventDay } from '@/lib/events/eventZone'
 import type { DiscoveryEntity, LocationType } from '@/types'
 import { buildEntityUrl } from '@/lib/listings/url'
 
@@ -52,8 +53,7 @@ export function getEntityHref(entity: DiscoveryEntity): string {
   return buildEntityUrl(entity.entity_type, entity.city?.slug, entity.slug)
 }
 
-export function formatEventDate(iso: string): string {
-  const d = new Date(iso)
-  if (isNaN(d.getTime())) return ''
-  return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+/** "Sat, Dec 19", on the event's own calendar. */
+export function formatEventDate(entity: Pick<DiscoveryEntity, 'event_starts_at' | 'event_timezone'>): string {
+  return entity.event_starts_at ? formatEventDay(entity.event_starts_at, entity.event_timezone) : ''
 }

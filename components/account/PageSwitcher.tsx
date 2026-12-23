@@ -4,7 +4,8 @@ import { useEffect, useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { ChevronDown } from 'lucide-react'
-import { PAGE_COOKIE, pageIdFromPath, pageInitials, type ShellPage } from '@/lib/account/shellNav'
+import { pageIdFromPath, pageInitials, type ShellPage } from '@/lib/account/shellNav'
+import { rememberPage } from '@/lib/account/shownPage'
 import { getPlanMeta, type PlanSlug } from '@/lib/stripe/plans'
 import { cn } from '@/lib/utils'
 
@@ -16,9 +17,6 @@ function planName(tier: string | null): string {
   }
 }
 
-export function rememberPage(id: string) {
-  document.cookie = `${PAGE_COOKIE}=${encodeURIComponent(id)}; path=/; max-age=31536000; samesite=lax`
-}
 
 /**
  * The owner's current page at the top of the menu (mockup A). Opening it lists
@@ -57,6 +55,9 @@ export function PageSwitcher({ pages, selectedId }: { pages: ShellPage[]; select
     const current = pageIdFromPath(pathname)
     if (current) {
       router.push(pathname.replace(`/dashboard/pages/${current}`, `/dashboard/pages/${id}`))
+    } else if (new URLSearchParams(window.location.search).has('share')) {
+      // A Share Your Page link names its page, which would win over the choice.
+      router.replace(pathname)
     } else {
       router.refresh()
     }

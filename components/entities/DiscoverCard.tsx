@@ -73,7 +73,7 @@ export function DiscoverCard({
   const identity = entity.identity_chips?.[0]
   const eventDate =
     entity.entity_type === 'event' && entity.event_starts_at
-      ? formatEventDate(entity.event_starts_at)
+      ? formatEventDate(entity)
       : ''
 
   // Set only on cards the sponsored path spliced in (lib/listings/query.ts).

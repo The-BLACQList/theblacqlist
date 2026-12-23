@@ -1,6 +1,7 @@
 import { isFeatureEnabled } from '@/lib/env'
 import { growthIsOpen } from '@/lib/marketplace/entitlements'
 import { canAccess } from '@/lib/stripe/features'
+import { helpTier } from './helpTier'
 import { ITEM_AGENT_GATE, itemHelpFor, type ItemAgentType, type ItemHelp } from './itemHelp'
 
 /**
@@ -16,6 +17,22 @@ export async function itemHelp(tier: string | null, agentType: ItemAgentType): P
     aiOn,
     growthOpen: offersGrowth ? await growthIsOpen() : false,
   })
+}
+
+/**
+ * The same for an event or a job, which follow their owner's plan (ticket 455).
+ * If the plan can't be read, no help is shown: a wrong "comes with Starter"
+ * would ask an owner to buy what they have.
+ */
+export async function ownerItemHelp(
+  supabase: unknown,
+  userId: string,
+  listing: { entity_type: string; tier: string | null },
+  agentType: ItemAgentType
+): Promise<ItemHelp> {
+  if (!isFeatureEnabled('aiBeta')) return null
+  const tier = await helpTier(supabase, userId, listing)
+  return tier.ok ? itemHelp(tier.value, agentType) : null
 }
 
 /**

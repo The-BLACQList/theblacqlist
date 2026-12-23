@@ -3,6 +3,7 @@ import 'server-only'
 import { agentGate, findAgent } from '@/lib/ai/agents'
 import { getWritingAllowance } from '@/lib/ai/allowance'
 import { loadGenerateContext } from '@/lib/ai/context'
+import { helpTier } from '@/lib/ai/helpTier'
 import { ITEM_LIMITS, parseItemInput, type ItemFacts, type ItemKind } from '@/lib/ai/itemFacts'
 import { loadOwnerNames } from '@/lib/ai/ownerName'
 import { generate, RATE_LIMIT_PER_LISTING_24H } from '@/lib/ai/provider'
@@ -23,8 +24,8 @@ import { createClient } from '@/lib/supabase/server'
  * The caller has already checked that writing help is on and who is signed
  * in. This is the authorization boundary after that: `generate()` trusts its
  * caller and writes with the service role. Checked in order, cheapest first:
- * the agent exists, the user owns the listing, and the listing's plan
- * includes writing help. The plan's monthly allowance and the daily cap are
+ * the agent exists, the user owns the listing, and the plan behind it
+ * includes writing help (an event or job follows its owner's plan). The plan's monthly allowance and the daily cap are
  * enforced inside `generate()` on paid calls.
  *
  * The result is a **pending** suggestion. Nothing reaches the page until the
@@ -84,7 +85,7 @@ export async function requestSuggestion(
   const supabase = await createClient()
   const { data: listing } = await supabase
     .from('listings')
-    .select('id, tier')
+    .select('id, tier, entity_type')
     .eq('id', listingId)
     .eq('owner_user_id', userId)
     .is('deleted_at', null)
@@ -94,11 +95,19 @@ export async function requestSuggestion(
     return { error: 'Listing not found or you do not have permission to edit it.', code: 'invalid' }
   }
 
-  if (!canAccess(listing.tier, 'ai_suggestions')) {
+  // An event or job follows its owner's plan (ticket 455). An unread plan is
+  // "try again", never "comes with Starter".
+  const plan = await helpTier(supabase, userId, listing)
+  if (!plan.ok) {
+    return { error: "Couldn't write a suggestion right now. Try again.", code: 'failed' }
+  }
+  const tier = plan.value
+
+  if (!canAccess(tier, 'ai_suggestions')) {
     return { error: LOCKED_MESSAGE.ai_suggestions, code: 'locked' }
   }
   const gate = agentGate(agent)
-  if (!canAccess(listing.tier, gate)) {
+  if (!canAccess(tier, gate)) {
     return { error: LOCKED_MESSAGE[gate], code: 'locked' }
   }
 
@@ -150,10 +159,10 @@ export async function requestSuggestion(
     listingId,
     triggeredBy: userId,
     context,
-    monthlyQuota: aiQuota(listing.tier),
+    monthlyQuota: aiQuota(tier),
     ownerNames: ownerNames.names,
   })
-  const allowance = await getWritingAllowance(listingId, listing.tier)
+  const allowance = await getWritingAllowance(listingId, tier)
 
   if (!result.ok) {
     switch (result.code) {

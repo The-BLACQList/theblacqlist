@@ -137,7 +137,7 @@ async function sideFor({ supabase, userId, interests, timezone }: Reads) {
   )
   const weekCards: SideItem[] = (week.hero ? [week.hero, ...week.more] : []).map((c) => ({
     key: c.key,
-    label: c.kind === 'event' ? dayOf(c.sortAt, timezone) : WEEK_CARD_LABEL[c.kind],
+    label: c.kind === 'event' ? dayOf(c.sortAt, c.timezone ?? timezone) : WEEK_CARD_LABEL[c.kind],
     title: c.title,
     place: c.listingName,
     href: c.href,

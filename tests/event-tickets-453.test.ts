@@ -70,7 +70,7 @@ import { updateEventDetailsAction } from '@/lib/actions/dashboard/updateEventDet
 import { updateEventTicketsAction } from '@/lib/actions/dashboard/updateEventTickets'
 import { EntityEventDetails } from '@/components/entity-page/EntityEventDetails'
 import { playableVideos } from '@/components/entity-page/EntityVideoSection'
-import { toLocalInput } from '@/lib/events/localInput'
+import { isoToWallTime, wallTimeToIso } from '@/lib/events/eventZone'
 import {
   EVENT_BUTTONS,
   TICKET_LINK_ERROR,
@@ -344,9 +344,10 @@ describe('the public page', () => {
 describe('a saved time', () => {
   it('comes back as the time that was typed', () => {
     for (const typed of ['2027-03-01T19:00', '2027-07-04T00:05'])
-      expect(toLocalInput(new Date(typed).toISOString())).toBe(typed)
-    expect(toLocalInput(null)).toBe('')
-    expect(toLocalInput('nope')).toBe('')
+      for (const tz of ['America/New_York', 'America/Chicago', 'Pacific/Honolulu'])
+        expect(isoToWallTime(wallTimeToIso(typed, tz), tz)).toBe(typed)
+    expect(isoToWallTime(null, 'America/Chicago')).toBe('')
+    expect(isoToWallTime('nope', 'America/Chicago')).toBe('')
   })
 })
 

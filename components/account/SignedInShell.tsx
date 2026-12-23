@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { NavRail, RailTitle } from '@/components/nav/NavRail'
-import { PageSwitcher, rememberPage } from '@/components/account/PageSwitcher'
+import { PageSwitcher } from '@/components/account/PageSwitcher'
 import { signOutAction } from '@/lib/actions/auth/signOut'
 import {
   SHELL_DEFAULT_OPEN,
@@ -17,6 +17,7 @@ import {
   siteGroup,
 } from '@/lib/account/shellNav'
 import type { ShellData } from '@/lib/account/shellData'
+import { readShownPage, rememberPage, subscribeShownPage } from '@/lib/account/shownPage'
 
 /** Members only: where their business tools would be (mockup A). */
 function OwnBusinessCard() {
@@ -83,16 +84,17 @@ export function SignedInShell({
   search: ReactNode
 }) {
   const pathname = usePathname()
-  const pageId = pickPageId(pathname, data.pages, data.cookiePageId)
+  // This layout is not read again as you move between pages, so the cookie it
+  // was loaded with goes stale. The page this tab last showed wins (ticket 456).
+  const shownPageId = useSyncExternalStore(subscribeShownPage, readShownPage, () => null)
+  const pageId = pickPageId(pathname, data.pages, shownPageId ?? data.cookiePageId)
 
   // Opening a page's tool makes it the chosen page, so Home and the menu
   // follow the page you were last working on.
   const pathPageId = pageIdFromPath(pathname)
   useEffect(() => {
-    if (pathPageId && pathPageId === pageId && pathPageId !== data.cookiePageId) {
-      rememberPage(pathPageId)
-    }
-  }, [pathPageId, pageId, data.cookiePageId])
+    if (pathPageId && pathPageId === pageId) rememberPage(pathPageId)
+  }, [pathPageId, pageId])
 
   const groups = buildShellGroups({
     isOwner: data.isOwner,

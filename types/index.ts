@@ -101,6 +101,8 @@ export interface DiscoveryEntity {
   identity_chips?: string[]
   /** Event start (ISO) — attached fail-soft for entity_type='event' so cards can show a date. */
   event_starts_at?: string | null
+  /** The event's own zone, for that date. */
+  event_timezone?: string | null
   /** Job facts for the job card — attached fail-soft for entity_type='job' (ticket 149). */
   job_details?: JobCardDetails | null
   /** Per-user save state — attached fail-soft in queryListings (anon → false). */
@@ -317,6 +319,8 @@ export interface OrganizerEvent {
   name: string
   url: string
   starts_at: string
+  /** Eastern when not set (lib/events/eventZone.ts). */
+  timezone?: string | null
   is_online: boolean
   venue_name: string | null
   city_name: string | null

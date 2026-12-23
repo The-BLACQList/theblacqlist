@@ -95,7 +95,7 @@ export async function GreetingChipsIsland({
     saved: savedCount,
     interests: interests.length,
     tuneUntil: TUNE_UNTIL,
-    event: event ? { title: event.title, weekday: weekdayOf(event.sortAt, timezone), href: event.href } : null,
+    event: event ? { title: event.title, weekday: weekdayOf(event.sortAt, event.timezone ?? timezone), href: event.href } : null,
   })
   return <GreetingChipList chips={chips} />
 }

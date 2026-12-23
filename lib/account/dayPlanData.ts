@@ -46,6 +46,7 @@ import { parseWeeklyHours } from '@/lib/listings/hours'
 import { HOURS_OVERRIDE_COLUMNS, toHoursOverrides } from '@/lib/listings/hoursOverrides'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { distanceMiles, radiusBounds, type LatLng } from '@/lib/map/distance'
+import { isoToWallTime } from '@/lib/events/eventZone'
 import { cleanTimezone, FALLBACK_TIMEZONE } from '@/lib/notify/timezone'
 import type { createClient } from '@/lib/supabase/server'
 
@@ -104,6 +105,8 @@ export interface EventRow {
   listing_id: string
   starts_at: string
   ends_at: string | null
+  /** The event's own zone. */
+  timezone?: string | null
   venue_name: string | null
   venue_address: string | null
   /** The venue's map point (414 round 4); null when online or not mapped. */
@@ -124,7 +127,7 @@ export interface EventRow {
 }
 
 const EVENT_COLS =
-  'listing_id, starts_at, ends_at, venue_name, venue_address, lat, lng, city_text, state, listings!listing_details_event_listing_id_fkey!inner(id, name, slug, entity_type, cover_image_path, cities!listings_city_id_fkey(name, slug), categories!listings_category_id_fkey(name, parent_id))'
+  'listing_id, starts_at, ends_at, timezone, venue_name, venue_address, lat, lng, city_text, state, listings!listing_details_event_listing_id_fkey!inner(id, name, slug, entity_type, cover_image_path, cities!listings_city_id_fkey(name, slug), categories!listings_category_id_fkey(name, parent_id))'
 
 /** A saved day: its window, Busy times, travel mode and the stops as kept. */
 export interface DayRow {
@@ -355,22 +358,26 @@ export function nearestRows(rows: readonly ListingRow[], home: LatLng): ListingR
     .map((x) => x.row)
 }
 
-/** Events that day: in the home city, plus any of `ids` (saved, or in the plan). */
+/** Where an event is held decides its clock (ticket 454); the member's zone only when none was saved. */
+const zoneOf = (e: { timezone?: string | null }, tz: string) => cleanTimezone(e.timezone) ?? tz
+
+/** Events that day, on their own calendar: in the home city, plus any of `ids` (saved, or in the plan). */
 async function readEvents(
   supabase: Client,
-  opts: { cityId: string | null; ids: string[]; from: string; until: string }
+  opts: { cityId: string | null; ids: string[]; date: string; tz: string }
 ): Promise<EventRow[]> {
+  const { from, until } = aroundDate(opts.date, opts.tz)
   const base = () =>
     supabase
       .from('listing_details_event')
       .select(EVENT_COLS as never)
-      .gte('starts_at', opts.from)
-      .lt('starts_at', opts.until)
+      .gte('starts_at', from)
+      .lt('starts_at', until)
       .eq('listings.status', 'published')
       .is('listings.deleted_at', null)
   const [city, byId] = await Promise.all([
-    opts.cityId ? base().eq('listings.city_id', opts.cityId).order('starts_at').limit(EVENTS_READ) : null,
-    opts.ids.length ? base().in('listing_id', opts.ids).limit(EVENTS_READ) : null,
+    opts.cityId ? base().eq('listings.city_id', opts.cityId).order('starts_at').limit(EVENTS_READ * 3) : null,
+    opts.ids.length ? base().in('listing_id', opts.ids).limit(EVENTS_READ * 3) : null,
   ])
   const rows = [
     ...((city && !city.error ? city.data : null) ?? []),
@@ -379,6 +386,7 @@ async function readEvents(
   const seen = new Set<string>()
   return rows.filter((e) => {
     if (!e.listings || seen.has(e.listing_id)) return false
+    if (isoToWallTime(e.starts_at, zoneOf(e, opts.tz)).slice(0, 10) !== opts.date) return false
     seen.add(e.listing_id)
     return true
   })
@@ -438,6 +446,7 @@ export function eventPlace(
   if (!l) return null
   const startsAt = new Date(e.starts_at)
   if (Number.isNaN(startsAt.getTime())) return null
+  const zone = zoneOf(e, tz)
   const endsAt = e.ends_at ? new Date(e.ends_at) : null
   const length =
     endsAt && !Number.isNaN(endsAt.getTime()) ? Math.round((endsAt.getTime() - startsAt.getTime()) / 60000) : EVENT_MINUTES
@@ -463,16 +472,16 @@ export function eventPlace(
     zip: null,
     hours: null,
     closed: false,
-    event: { starts: minutesOfDay(startsAt, tz), minutes: clampMinutes(length) },
+    event: { starts: minutesOfDay(startsAt, zone), minutes: clampMinutes(length), tz: zone },
     category,
     purpose,
   }
 }
 
-/** The instants that bound `date` in the zone, for the events read. */
-function dayBounds(date: string, tz: string): { from: string; until: string } {
+/** `date` in the zone with a day either side: an event elsewhere can fall on it by its own calendar. */
+function aroundDate(date: string, tz: string): { from: string; until: string } {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number]
-  return { from: localMidnight(y, m, d, tz).toISOString(), until: localMidnight(y, m, d + 1, tz).toISOString() }
+  return { from: localMidnight(y, m, d - 1, tz).toISOString(), until: localMidnight(y, m, d + 2, tz).toISOString() }
 }
 
 /**
@@ -490,7 +499,7 @@ export async function loadPlannerPlaces(
   const tz = cleanTimezone(opts.timezone) ?? FALLBACK_TIMEZONE
   const [listings, events, parents] = await Promise.all([
     readListings(supabase, unique),
-    readEvents(supabase, { cityId: null, ids: unique, ...dayBounds(opts.date, tz) }),
+    readEvents(supabase, { cityId: null, ids: unique, date: opts.date, tz }),
     readParents(supabase),
   ])
   const overrides = await readOverrides(
@@ -536,7 +545,7 @@ async function readPool(
   const planIds = [...opts.planIds]
   const [listings, events] = await Promise.all([
     readListings(supabase, [...new Set([...savedIds, ...pickIds, ...planIds])]),
-    readEvents(supabase, { cityId, ids: [...new Set([...savedIds, ...planIds])], ...dayBounds(opts.date, opts.tz) }),
+    readEvents(supabase, { cityId, ids: [...new Set([...savedIds, ...planIds])], date: opts.date, tz: opts.tz }),
   ])
   // No home set: look near the member's own places instead, so the day can
   // still fill. `origin` stays null, so nothing says "from home".

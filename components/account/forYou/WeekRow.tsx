@@ -87,7 +87,7 @@ function WeekRowCard({ card, yours, timezone }: { card: WeekCard; yours: boolean
         <span
           className={`absolute left-3 top-3 rounded-full px-3 py-1 font-subhead text-xs font-bold ${card.kind === 'event' ? 'bg-gold text-brand-black' : 'bg-brand-black/85 text-gold'}`}
         >
-          {card.kind === 'event' ? dayOf(card.sortAt, timezone) : WEEK_CARD_LABEL[card.kind]}
+          {card.kind === 'event' ? dayOf(card.sortAt, card.timezone ?? timezone) : WEEK_CARD_LABEL[card.kind]}
         </span>
         {yours && (
           <span className="absolute bottom-3 left-3 rounded-full bg-off-white px-3 py-1 font-subhead text-xs font-semibold text-ink">

@@ -7,6 +7,8 @@ export interface OwnerEventRow {
   status: string
   startsAt: string | null
   endsAt: string | null
+  /** The event's own zone, for its date. */
+  timezone?: string | null
   publicUrl: string
 }
 

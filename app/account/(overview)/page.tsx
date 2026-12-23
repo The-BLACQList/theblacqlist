@@ -37,6 +37,7 @@ import { RefreshOwnerHome } from '@/components/account/refresh/owner/RefreshOwne
 import { OWNER_HIDE_COOKIE, parseHidden } from '@/lib/account/refresh/owner'
 import { loadOwnerHome } from '@/lib/account/refresh/ownerData'
 import { pickPageId } from '@/lib/account/shellNav'
+import { ShownPage } from '@/components/account/ShownPage'
 import { getShellData } from '@/lib/account/shellData'
 import { ALL_INTERESTS, INTERESTS_METADATA_KEY, readSavedInterests } from '@/lib/onboarding/interests'
 
@@ -344,23 +345,26 @@ export default async function AccountOverviewPage() {
     if (home) {
       const jar = await cookies()
       return (
-        <RefreshOwnerHome
-          supabase={supabase}
-          userId={user.id}
-          displayName={displayName}
-          interests={interests}
-          notice={notice}
-          home={home}
-          hidden={parseHidden(jar.get(OWNER_HIDE_COOKIE)?.value)}
-          rows={accountRows({
-            savedCount,
-            reviewsCount,
-            collectiveSoon,
-            receipts: receiptsLine,
-            claim: claimLine,
-            pages: ownedPages.length,
-          })}
-        />
+        <>
+          <ShownPage id={home.page.id} newest={home.page.id === ownedPages[0]?.id} />
+          <RefreshOwnerHome
+            supabase={supabase}
+            userId={user.id}
+            displayName={displayName}
+            interests={interests}
+            notice={notice}
+            home={home}
+            hidden={parseHidden(jar.get(OWNER_HIDE_COOKIE)?.value)}
+            rows={accountRows({
+              savedCount,
+              reviewsCount,
+              collectiveSoon,
+              receipts: receiptsLine,
+              claim: claimLine,
+              pages: ownedPages.length,
+            })}
+          />
+        </>
       )
     }
   }

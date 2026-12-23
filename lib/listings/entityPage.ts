@@ -1018,7 +1018,7 @@ async function loadEntityPage(slug: string): Promise<EntityPageData | null> {
       'organizer_events',
       sb
         .from('listing_details_event')
-        .select('listing_id, starts_at, is_online, venue_name, city_text')
+        .select('listing_id, starts_at, timezone, is_online, venue_name, city_text')
         .eq('organizer_listing_id', raw.id)
         .gte('starts_at', nowIso)
         .order('starts_at', { ascending: true })
@@ -1028,6 +1028,7 @@ async function loadEntityPage(slug: string): Promise<EntityPageData | null> {
       (evRows as {
         listing_id: string
         starts_at: string
+        timezone: string | null
         is_online: boolean
         venue_name: string | null
         city_text: string | null
@@ -1063,6 +1064,7 @@ async function loadEntityPage(slug: string): Promise<EntityPageData | null> {
             name: l.name,
             url: l.url,
             starts_at: e.starts_at,
+            timezone: e.timezone,
             is_online: e.is_online,
             venue_name: e.venue_name,
             city_name: e.city_text,
@@ -1094,15 +1096,19 @@ async function loadEntityPage(slug: string): Promise<EntityPageData | null> {
       'related_event_dates',
       sb
         .from('listing_details_event')
-        .select('listing_id, starts_at')
+        .select('listing_id, starts_at, timezone')
         .in('listing_id', relatedEventIds)
     )
-    const relStartMap = new Map<string, string>()
-    for (const row of (relEvRows as { listing_id: string; starts_at: string }[] | null) ?? []) {
-      relStartMap.set(row.listing_id, row.starts_at)
-    }
+    const relStartMap = new Map(
+      ((relEvRows as { listing_id: string; starts_at: string; timezone: string | null }[] | null) ?? []).map((r) => [
+        r.listing_id,
+        r,
+      ])
+    )
     for (const e of related) {
-      if (e.entity_type === 'event') e.event_starts_at = relStartMap.get(e.id) ?? null
+      if (e.entity_type !== 'event') continue
+      e.event_starts_at = relStartMap.get(e.id)?.starts_at ?? null
+      e.event_timezone = relStartMap.get(e.id)?.timezone ?? null
     }
   }
 

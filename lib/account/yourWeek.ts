@@ -17,7 +17,7 @@
 // =============================================================================
 
 import { localClock } from '@/lib/notify/clock'
-import { cleanTimezone, FALLBACK_TIMEZONE } from '@/lib/notify/timezone'
+import { cleanTimezone, FALLBACK_TIMEZONE, offsetMs } from '@/lib/notify/timezone'
 
 export const WEEK_CARDS = 3
 export const NEW_BUSINESS_DAYS = 14
@@ -49,6 +49,8 @@ export interface WeekCard {
   categoryName: string | null
   /** Sort time inside a rung: an event's start, a post's or deal's end, a business's first day. */
   sortAt: number
+  /** An event's own zone: its day and time are shown on that clock (ticket 454). */
+  timezone?: string
 }
 
 export interface WeekWindow {
@@ -88,23 +90,6 @@ export interface WeekInput {
 }
 
 // ─── Time ────────────────────────────────────────────────────────────────────
-
-/** Milliseconds the zone is ahead of UTC at this instant. */
-function offsetMs(at: Date, tz: string): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
-    timeZone: tz,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-    hourCycle: 'h23',
-  }).formatToParts(at)
-  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0)
-  const asUtc = Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'), get('second'))
-  return asUtc - Math.floor(at.getTime() / 1000) * 1000
-}
 
 /** The UTC instant of local midnight on a local calendar date (y, m 1-based, d may overflow). */
 export function localMidnight(y: number, m: number, d: number, tz: string): Date {
