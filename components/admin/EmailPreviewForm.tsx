@@ -238,7 +238,7 @@ export function EmailPreviewForm() {
           <p className={`mt-0.5 ${KIT_HINT}`}>
             {emailKind === 'invite'
               ? 'Leave it blank and the greeting reads “You’re in early.”'
-              : 'Leave it blank and the greeting reads “Thank you.”'}
+              : 'Leave it blank and the greeting reads “Thank you.”'}{' '}
             Example: Andrea
           </p>
           <input

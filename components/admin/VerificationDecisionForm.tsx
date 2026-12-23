@@ -34,7 +34,7 @@ export function VerificationDecisionForm({ listingId }: Props) {
 
       <div>
         <label htmlFor="ver-notes" className={`block font-subhead mb-1.5 ${KIT_LABEL}`}>
-          Admin Notes
+          Admin Notes{' '}
           <span className="font-normal text-charcoal inline">· Optional</span>
         </label>
         <textarea

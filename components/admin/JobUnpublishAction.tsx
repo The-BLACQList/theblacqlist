@@ -66,7 +66,7 @@ export function JobUnpublishAction({ listingId, listingName }: Props) {
           <input type="hidden" name="listing_id" value={listingId} />
           <div>
             <label htmlFor="unpublish-note" className={`block font-subhead mb-1 ${KIT_LABEL}`}>
-              Note for the Record
+              Note for the Record{' '}
               <span className="font-normal text-charcoal inline">· Optional</span>
             </label>
             <p id="unpublish-note-hint" className="font-subhead text-sm text-charcoal mb-2 block">
