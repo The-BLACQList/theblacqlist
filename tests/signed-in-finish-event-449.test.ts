@@ -46,7 +46,12 @@ describe('449 the editor fields', () => {
   it('gives the hours a line of their own on phones, so AM and PM show', () => {
     expect(hours).toContain('flex-wrap')
     expect(hours).toContain('sm:w-auto')
-    expect(hours).toContain('max-[359px]:flex-col')
+    // 469: under 390px each time has its own line, named Opens and Closes.
+    expect(hours).toContain('max-[390px]:grid-cols-[3.25rem_1fr]')
+    expect(hours).toMatch(/max-\[390px\]:block">\s*Opens\s*</)
+    expect(hours).toMatch(/max-\[390px\]:block">\s*Closes\s*</)
+    // 16px text needs more than 128px to show AM and PM.
+    expect(hours.match(/sm:w-36/g)).toHaveLength(2)
     expect(hours.match(/min-h-11 min-w-0 flex-1/g)).toHaveLength(2)
   })
 
