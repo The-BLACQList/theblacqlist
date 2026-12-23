@@ -102,7 +102,8 @@ interface GuideSeed {
   title: string
   slug: string
   subtitle: string
-  description: string
+  /** Shown above the sections. Null when the subtitle already opens the guide. */
+  description: string | null
   metaDescription: string
   city: string | null
   publishedOffsetMinutes: number
@@ -419,77 +420,222 @@ Founder, The BLACQList`,
 
 const GUIDES: GuideSeed[] = [
   {
-    title: 'Reviews That Do Real Work',
+    // Ticket 471 (2026-12-23): the founder's new text, word for word. Section
+    // headings stay as typed. The CTA points at /discover so it works on every
+    // host; the page has no rule, so the `---` before the sign-off is dropped.
+    title: 'How to Write a Review That Helps Someone Decide',
     slug: 'reviews-that-do-real-work',
-    subtitle: 'How to write one that actually helps the next person decide.',
-    description:
-      'Most reviews are a star and a shrug. Here is how to write the kind somebody reads twice, and what our policy will and will not take down.',
+    subtitle:
+      'Two honest sentences can help someone discover their new favorite business. Here’s what makes a review worth reading, why we protect honest criticism, and where The BLACQList draws the line.',
+    description: null,
     metaDescription:
-      'A short guide to writing reviews that help people decide, and a plain explanation of what The BLACQList removes and what it leaves up.',
+      'Two honest sentences can help someone discover their new favorite business. Here’s what makes a review worth reading, why we protect honest criticism, and where The BLACQList draws the line.',
     city: null,
     publishedOffsetMinutes: 15,
     sections: [
       {
-        heading: 'A review is a favor you do for a stranger',
-        body: `Think about the last time you were deciding between two places you had never been. You did not want a star average. You wanted one person to tell you what it was actually like.
+        heading: 'A review is a favor you do for a stranger.',
+        body: `Think about the last time you were looking for a new hairstylist, a mechanic you could trust, or somewhere to take somebody you really wanted to impress.
 
-That is the whole job. You are not grading the business. You are handing the next person the thing you wish somebody had handed you.
+You probably looked at the stars. Then you went straight to the reviews.
 
-Everything below is just how to do that well.`,
+You scrolled past the *“Amazing!”* and the *“Highly recommend!”* until you found somebody who answered the question you actually had.
+
+Somebody who had your hair texture. Somebody who needed the same repair. Somebody who could tell you whether the restaurant was intimate enough for a date or loud enough to lose your voice over dinner.
+
+**That person helped you make a decision without ever meeting you.**
+
+That's the power of a good review. And on The BLACQList, it's one of the simplest ways we can help each other spend our money more intentionally.`,
       },
       {
-        heading: 'Say what you bought',
-        body: `The single biggest upgrade to any review is naming the thing.
+        heading: 'Tell us what you spent your money on.',
+        body: `The easiest way to make a review more useful is to get specific about what you bought.
 
-"Great food" tells nobody anything. "The oxtail is worth the wait, and the wait is real on Sundays" tells somebody exactly what to order and when not to show up hungry.
+Consider the difference.
 
-Same for services. What did you get, how long did it take, and did it hold up. A locs retwist that still looked good three weeks later is a completely different review from one that looked good walking out the door.
+> ⭐⭐⭐⭐⭐
+> Great food! Definitely coming back.
 
-Specific is not the same as long. Two honest sentences about one real purchase beat a paragraph of adjectives.`,
+And then there's this.
+
+> ⭐⭐⭐⭐⭐
+> The oxtails were falling off the bone, the mac and cheese was baked just right, and the portions were enough for lunch the next day. Get there early on Sundays because the wait is real.
+
+Now somebody knows what to order, what to expect, and when to get there.
+
+The same goes for services.
+
+> ⭐⭐⭐⭐⭐
+> I went in for a retwist and style on my shoulder-length locs. Three weeks later, my parts were still clean, my scalp felt good, and the style was holding up beautifully.
+
+For somebody who's been looking for a loctician for six months, those details might be enough to finally book an appointment.
+
+**A good review doesn't have to be long. It just has to say something.**`,
       },
       {
-        heading: 'Give the reader the context they cannot see',
-        body: `You know things the photos do not show, and those things are usually what decide it for somebody.
+        heading: "Tell us what the pictures can't.",
+        body: `A beautiful website can show you the space. A product photo can show you the packaging. A menu can tell you what's available.
 
-Is there parking, and is it a fight. Is the room loud or is it somewhere you could actually have a conversation. Did they take walk-ins or should you book. Is it cash friendly. Did they take care of your kid, your grandmother, your dietary thing, without making it awkward.
+Your experience fills in everything else.
 
-Write down the detail you would text a friend. That detail is the review.`,
+- Was parking easy, or should you give yourself an extra 20 minutes?
+- Could you comfortably have a conversation over dinner?
+- Do they actually take walk-ins?
+- Did the stylist understand how to care for your 4C hair?
+- Did the clothing fit true to size?
+- Did your order arrive when they said it would?
+- Was the space accessible for someone with limited mobility?
+- Did they accommodate your dietary restrictions without making you feel like an inconvenience?
+- When something went wrong, how did they handle it?
+
+These are the things we ask our friends before we spend our money somewhere new.
+
+They're also the things we rarely find in a business description.
+
+Write the review the way you'd answer a friend who texted you, *“Okay, but how was it really?”*`,
       },
       {
-        heading: 'Stars are one signal, not the point',
-        body: `We are not building a scoreboard.
+        heading: 'The stars get our attention. The details help us decide.',
+        body: `A five-star rating might get someone to open a business's Page. What you write underneath it could be the reason they walk through the door.
 
-A rating is a quick summary for people skimming, and that is a real job, so pick the number that honestly matches your experience. But the words are what people trust, and the words are what an owner can actually act on.
+And sometimes, a three-star review can do the same thing.
 
-If you are torn between two ratings, stop fussing over the number and go spend that energy on the sentence underneath it. Nobody has ever changed their mind because of a fourth star. Plenty of people have changed their mind because of one clear line.`,
+Imagine reading this.
+
+> ⭐⭐⭐
+> The food was excellent, but the music was a little too loud for me, and the atmosphere was much livelier than I expected. Probably wouldn't come back for a quiet dinner.
+
+Somebody planning a birthday dinner with twelve of their closest friends just found exactly what they were looking for.
+
+That's the beauty of context. What didn't work for you might be precisely what someone else wants.
+
+Choose the rating that honestly reflects your experience. Then give people enough information to decide for themselves.`,
       },
       {
-        heading: 'A bad experience is worth writing, if you write it fairly',
-        body: `Negative reviews stay up here. We want to be clear about that, because plenty of people assume the opposite.
+        heading: 'Yes, you can leave a negative review here.',
+        body: `Let's address something that's especially important to us as a platform dedicated to Black-owned businesses.
 
-A genuine bad experience is real information, and burying it would make every good review worth less. So write it. Just write it the way you would want yours written.
+**Supporting Black-owned businesses and holding them accountable can coexist.**
 
-Say what happened, not what you assume about the people involved. Keep it to your own visit and your own facts. Give the date or the general timeframe, because a rough Tuesday two years ago under different management is not the same as last week. And if the owner fixed it, come back and say that too. That is the most useful review on the whole page.
+You don't have to choose between supporting your community and being honest about how you were treated or what you received in exchange for your money.
 
-What does not belong in a review is anybody's personal information, threats, or slurs. That is not a bad review. That is a different thing entirely, and we take it down.`,
+You work hard for your money. You deserve to feel good about where you spend it.
+
+And Black business owners deserve the opportunity to hear meaningful feedback, address concerns, and earn the trust of the people they serve.
+
+If you had a bad experience, we want you to feel comfortable sharing it.
+
+We simply ask that you share it fairly.
+
+### Stick to what happened.
+
+There's a meaningful difference between these two reviews.
+
+> They don't care about their customers. Completely unprofessional.
+
+And this one.
+
+> My appointment was scheduled for 10 a.m. I arrived 15 minutes early and wasn't seen until 11:20. No one communicated the delay or offered to reschedule, and I had to rearrange the rest of my morning.
+
+The second review gives a prospective customer something to consider and a business owner something specific to address.
+
+### Give us a sense of when it happened.
+
+Businesses change. Staff changes. Management changes. Policies change.
+
+An experience you had last Tuesday carries different context from one you had three years ago. Even an approximate timeframe helps someone understand how relevant your experience might be today.
+
+### Come back and tell us how it ended.
+
+Did the owner reach out? Was your order replaced? Did someone apologize, issue a refund, or make a meaningful effort to resolve the issue?
+
+Update your review.
+
+You don't have to erase your original experience or change your rating. How a business responds when something goes wrong is valuable information in its own right.
+
+Sometimes, that's the part of the review that earns someone's trust.`,
       },
       {
-        heading: 'What we remove, and what we do not',
-        body: `Our moderation policy is published, and it is short on purpose.
+        heading: "What we'll take down. And what we won't.",
+        body: `Trust is one of the most valuable things we can build at The BLACQList. That means being transparent about how we moderate reviews, even when the feedback is uncomfortable.
 
-We remove spam and advertising, hate, harassment, threats, and doxxing. We remove reviews that expose somebody's personal information. We remove reviews we can demonstrate are fake, including bulk patterns and competitor sabotage. We remove owners reviewing their own business.
+### What we remove
 
-We do not remove a review for being negative. Not when the owner asks. Not when it stings. A directory that quietly deletes its bad reviews is not a directory anybody should trust, including you.
+- **Spam and advertising**, including unsolicited promotions disguised as reviews.
+- **Hate speech, harassment, slurs, and threats.**
+- **Doxxing and the disclosure of personal information**, including private contact information and home addresses.
+- **Demonstrably fake reviews**, including coordinated review campaigns and competitor sabotage.
+- **Self-reviews** from business owners reviewing their own businesses.
 
-Owners get the better remedy anyway, which is a reply. If you own the business, claim your Page and respond in your own voice. A thoughtful response to a hard review does more for you than the review's removal ever would.`,
+### What we won't remove simply because of it
+
+- A one-star rating.
+- An unfavorable opinion.
+- An honest account of poor customer service.
+- A disappointing experience with a product or service.
+- Feedback a business owner disagrees with.
+- A negative review a business owner asks us to remove.
+
+If a review follows our guidelines, being critical is never grounds for removal.
+
+**Every honest negative review we protect makes every positive review on this platform mean more.**
+
+That's a commitment we make to the people using The BLACQList and the businesses building their reputations here.`,
       },
       {
-        heading: 'Your turn',
-        body: `Think of one Black-owned business you already go back to. Not a hypothetical, a real one, the one you would name if somebody asked you right now.
+        heading: 'A word to business owners.',
+        body: `We know how much of yourself goes into building a business.
 
-Find its Page and write two sentences. What you buy there, and one thing the next person should know before they walk in.
+The long nights. The personal investments. The sacrifices nobody sees. The countless things you get right that never make it into a review.
 
-That is it. Two sentences, once. It is the cheapest thing any of us can do for a business we like.`,
+Reading a negative review about something you've poured yourself into can be difficult.
+
+It can also be an opportunity.
+
+When you claim your Page on The BLACQList, you have the opportunity to respond to reviews in your own voice. Acknowledge the concern. Offer context where it's helpful. Explain what you're doing to address it.
+
+And remember that the person who left the review is only one member of your audience.
+
+Every prospective customer who comes across that exchange gets to see how you conduct business when things don't go according to plan.
+
+A thoughtful response can earn the trust of someone who hasn't spent a single dollar with you yet.`,
+      },
+      {
+        heading: 'Before you go, think of one business.',
+        body: `The Black-owned restaurant where they already know your order.
+
+The barber you've followed through three different shops.
+
+The woman who makes the body butter you've been ordering for years.
+
+The accountant who finally helped you understand your taxes.
+
+The bookstore you tell everybody about.
+
+You probably already have a name in mind.
+
+Somewhere, somebody is looking for exactly what you've already found. They might be searching through old Facebook posts, digging through Instagram comments, or asking the group chat for a recommendation.
+
+You could make their search a little easier.
+
+Find that business on The BLACQList and leave two sentences.
+
+**What did you buy, and what's one thing you wish you'd known before your first visit or purchase?**
+
+That's it.
+
+Word of mouth has carried Black businesses for generations. Every recommendation passed across a kitchen table, shared in a barbershop, or dropped into a group chat has helped somebody discover a business they might never have found otherwise.
+
+Imagine what happens when those recommendations become searchable, accessible, and available to people across the country.
+
+That's part of what we're building here.
+
+And it starts with you.
+
+**[Find a Business & Leave a Review →](/discover)**
+
+*The BLACQList*
+**Find & Be Found.**`,
       },
     ],
   },

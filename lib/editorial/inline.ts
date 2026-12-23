@@ -1,4 +1,5 @@
-// Inline markdown for editorial bodies: links only, `[text](href)`.
+// Inline markdown for editorial bodies: `[text](href)` links, `**bold**` and
+// `*italic*` (ticket 471). Emphasis may wrap a link; it never nests.
 //
 // Story bodies are written by admins, but they are still rendered as public
 // HTML, so the href is checked before it becomes a link:
@@ -9,11 +10,21 @@
 
 export type HrefKind = 'internal' | 'external'
 
+/** Emphasis on a token. Absent when the text is plain, so plain tokens keep their old shape. */
+export interface InlineStyle {
+  bold?: true
+  italic?: true
+}
+
 export type InlineToken =
-  | { type: 'text'; text: string }
-  | { type: 'link'; text: string; href: string; kind: HrefKind }
+  | ({ type: 'text'; text: string } & InlineStyle)
+  | ({ type: 'link'; text: string; href: string; kind: HrefKind } & InlineStyle)
 
 const LINK = /\[([^\]\n]+)\]\(([^)\s]+)\)/g
+
+// `**bold**` or `*italic*` on one line. The text inside may not start or end
+// with a space, so a lone `*` or `5 * 3 * 2` stays plain text.
+const EMPHASIS = /\*\*([^*\s](?:[^*\n]*[^*\s])?)\*\*|\*([^*\s](?:[^*\n]*[^*\s])?)\*/g
 
 export function classifyHref(href: string): HrefKind | null {
   // `//host` and `/\host` are protocol-relative: browsers treat both as
@@ -28,18 +39,38 @@ export function classifyHref(href: string): HrefKind | null {
   }
 }
 
-export function parseInline(text: string): InlineToken[] {
+function parseLinks(text: string, style: InlineStyle): InlineToken[] {
   const tokens: InlineToken[] = []
   let last = 0
   for (const match of text.matchAll(LINK)) {
     const [whole, label = '', href = ''] = match
     const start = match.index ?? 0
-    if (start > last) tokens.push({ type: 'text', text: text.slice(last, start) })
+    if (start > last) tokens.push({ type: 'text', text: text.slice(last, start), ...style })
     const kind = classifyHref(href)
-    tokens.push(kind ? { type: 'link', text: label, href, kind } : { type: 'text', text: label })
+    tokens.push(
+      kind
+        ? { type: 'link', text: label, href, kind, ...style }
+        : { type: 'text', text: label, ...style }
+    )
     last = start + whole.length
   }
-  if (last < text.length) tokens.push({ type: 'text', text: text.slice(last) })
+  if (last < text.length) tokens.push({ type: 'text', text: text.slice(last), ...style })
+  return tokens
+}
+
+export function parseInline(text: string): InlineToken[] {
+  const tokens: InlineToken[] = []
+  let last = 0
+  for (const match of text.matchAll(EMPHASIS)) {
+    const [whole, bold, italic] = match
+    const start = match.index ?? 0
+    if (start > last) tokens.push(...parseLinks(text.slice(last, start), {}))
+    tokens.push(
+      ...parseLinks(bold ?? italic ?? '', bold !== undefined ? { bold: true } : { italic: true })
+    )
+    last = start + whole.length
+  }
+  if (last < text.length) tokens.push(...parseLinks(text.slice(last), {}))
   return tokens
 }
 
@@ -58,6 +89,26 @@ export function inlineHrefs(text: string): { href: string; kind: HrefKind }[] {
 }
 
 /**
+ * The lines of a `> ` blockquote paragraph, each without its `>` marker. A
+ * quote can run over several lines (a star rating, then the words).
+ */
+export function quoteLines(para: string): string[] {
+  return para
+    .split('\n')
+    .map((line) => line.trim().replace(/^>\s?/, '').trim())
+    .filter(Boolean)
+}
+
+/** True when every line of the paragraph starts with `- `: a bullet list. */
+export function isBulletList(para: string): boolean {
+  const lines = para
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+  return lines.length > 0 && lines.every((line) => line.startsWith('- '))
+}
+
+/**
  * The first `> ` blockquote in a body, as plain text, or null. Split the same
  * way `EditorialRichTextDisplay` splits paragraphs, so the index pull quote is
  * exactly the quote the article page renders.
@@ -66,7 +117,7 @@ export function firstPullQuote(body: string | null | undefined): string | null {
   for (const para of (body ?? '').split(/\n\n+/)) {
     const p = para.trim()
     if (p.startsWith('> ')) {
-      const quote = stripInline(p.slice(2)).trim()
+      const quote = stripInline(quoteLines(p).join(' ')).trim()
       if (quote) return quote
     }
   }
