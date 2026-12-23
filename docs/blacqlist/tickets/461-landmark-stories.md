@@ -1,6 +1,6 @@
 # Ticket 461: Landmarks Open a Story Card
 
-**Phase:** V1.5 · **Priority:** P2 · **Status:** In review
+**Phase:** V1.5 · **Priority:** P2 · **Status:** Merged #704 `7dfec163`
 **Depends on:** 439 (map marks and groups a keyboard can reach).
 **Branch:** main.
 **Gates:** the founder reads the 26 stories before merge. No migration, no flag: it is live on merge, in both the current and the new map design.
