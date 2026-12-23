@@ -4682,7 +4682,7 @@ html:has(.lp) {
 }
 /* Verified is a trust tier, so it gets the round trust mark (Creative DR-004,
    DR-006 A; For Business spec v2 §4) in place of the square marker. Labels
-   such as Black-Owned keep the square. The mark sits 7px from the word. */
+   such as Ally keep the square. The mark sits 7px from the word. */
 .lp .badge.tier::before {
   content: none;
 }
@@ -4717,6 +4717,17 @@ html:has(.lp) {
 @media (min-width: 1024px) {
   .lp .s-visit.no-map {
     grid-template-columns: 1fr;
+  }
+}
+/* What the Ally label means, right under the label (ticket 472). On phones the
+   hero puts its buttons first, so the line follows the facts there too. */
+.lp .ally-note {
+  margin-top: 10px;
+  max-width: 52ch;
+}
+@media (max-width: 767px) {
+  .lp .ally-note {
+    order: 2;
   }
 }
 /* Save, Share, Message under the hero buttons; shown at every width. */

@@ -1,0 +1,21 @@
+# 472: The full layout names Ally only
+
+**Founder, 23 Dec 2026:** "fix it" (remove the automatic Black-Owned badge from the full page layout and show the Ally label there).
+
+## What was wrong
+
+Since 16 Oct 2026 every page is assumed Black-owned and only Ally is labeled. Terms section 4 says the same. The full layout (`chapters`, Starter and up) never caught up:
+
+- It printed a "Black-Owned" badge, so a paid plan decided whether the badge showed.
+- It showed no "Ally" label on Ally pages.
+
+## What changed
+
+- The hero's badge is "Ally" ("Ally Creator" for a creator), and nothing for a Black-owned page.
+- The approved Ally line and "What This Means" sit under it, as on the standard page.
+- No change to the data, the Terms, or the details an owner picks (including "Black-Owned" under identity).
+
+## Checks
+
+- Tests: `full-layout-ally-label-472`.
+- All three hero designs at 320, 390 and 1280.

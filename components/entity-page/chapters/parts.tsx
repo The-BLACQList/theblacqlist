@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import type { CSSProperties, ReactNode } from 'react'
 import type { ItemHelp } from '@/lib/ai/itemHelp'
 import type {
@@ -232,37 +233,47 @@ export function Glance({ items }: { items: string[] }) {
 
 export function Facts({ data }: { data: ChapterData }) {
   return (
-    <p className="facts">
-      <span>
-        <Stars rating={data.rating} decorative /> {data.rating.toFixed(1)}
-        <span className="vh"> out of 5</span>{' '}
-        <span className="meta">({data.reviewCount} Reviews)</span>
-      </span>
-      {data.status && (
+    <>
+      <p className="facts">
         <span>
-          <Status status={data.status} />
+          <Stars rating={data.rating} decorative /> {data.rating.toFixed(1)}
+          <span className="vh"> out of 5</span>{' '}
+          <span className="meta">({data.reviewCount} Reviews)</span>
         </span>
-      )}
-      {data.facts.map((f) => (
-        <span key={f}>{f}</span>
-      ))}
-      {/* Round means trust, square means a label (Creative DR-004): a trust
-          tier gets the round mark, Black-Owned keeps the square marker. */}
-      {data.badges.map((b) =>
-        b.quiet ? (
-          <StatusBadge key={b.label} tier={b.quiet} quiet />
-        ) : b.tier !== null ? (
-          <span key={b.label} className="badge tier">
-            <TrustMark tier={b.tier} />
-            {b.label}
+        {data.status && (
+          <span>
+            <Status status={data.status} />
           </span>
-        ) : (
-          <span key={b.label} className="badge">
-            {b.label}
-          </span>
-        )
+        )}
+        {data.facts.map((f) => (
+          <span key={f}>{f}</span>
+        ))}
+        {/* Round means trust, square means a label (Creative DR-004): a trust
+            tier gets the round mark, Ally keeps the square marker. */}
+        {data.badges.map((b) =>
+          b.quiet ? (
+            <StatusBadge key={b.label} tier={b.quiet} quiet />
+          ) : b.tier !== null ? (
+            <span key={b.label} className="badge tier">
+              <TrustMark tier={b.tier} />
+              {b.label}
+            </span>
+          ) : (
+            <span key={b.label} className="badge">
+              {b.label}
+            </span>
+          )
+        )}
+      </p>
+      {data.allyNote && (
+        <p className="ally-note meta">
+          <strong>{data.allyNote.label}:</strong> {data.allyNote.text}{' '}
+          <Link className="tlink" href="/about#who-we-feature">
+            What This Means
+          </Link>
+        </p>
       )}
-    </p>
+    </>
   )
 }
 
