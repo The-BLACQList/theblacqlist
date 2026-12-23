@@ -48,7 +48,7 @@ The live Privacy Policy says "We read the public page you give us once, when you
 | Few-or-no-result searches: words, city, category; no account, IP or location; no emails or phone numbers; 90 days | `lib/search/zeroResultLog.ts`; `20261022000000_search_events_retention.sql` |
 | Page visits: page and tab number; no account or IP; 90 days; off with Global Privacy Control. The same number goes with taps | `app/api/analytics/event/route.ts`, `lib/analytics/client.ts`; `20261221000000_page_visit_retention.sql`; same wording as the Cookie Policy |
 | Owners see totals, not who | The dashboard. See "Product gaps" 3 |
-| Totals wait for 5; The Collective names businesses at 1 receipt and up to five of the newest; one receipt's amount can sometimes be worked out | `lib/spend/aggregate-privacy.ts`; `TICKER_ROWS` in `lib/spend/collective-demo.ts`; `/flow-map/methodology`, section 5 (that page still says three) |
+| Totals wait for 5; The Collective names businesses at 1 receipt and up to five of the newest; one receipt's amount can sometimes be worked out | `lib/spend/aggregate-privacy.ts`; `TICKER_ROWS` in `lib/spend/collective-demo.ts`; `/flow-map/methodology`, section 5 |
 
 **From the date**
 

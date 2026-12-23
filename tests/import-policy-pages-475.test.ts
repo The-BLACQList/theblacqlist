@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import type { ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -148,4 +149,10 @@ describe('from the date', () => {
     expect(() => UpcomingTermsPage()).toThrow('NEXT_REDIRECT')
     expect(redirect).toHaveBeenLastCalledWith('/terms')
   })
+})
+
+it('names the same number of newest businesses on the How We Count page and in the policy', () => {
+  const page = readFileSync('app/(public)/flow-map/methodology/page.tsx', 'utf8')
+  expect(page).toContain('up to {TICKER_ROWS} at a time')
+  expect(page).not.toContain('three newest')
 })

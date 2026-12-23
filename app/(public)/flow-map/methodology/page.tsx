@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Section } from '@/components/layout/section'
 import { PageHeader } from '@/components/layout/page-header'
 import { AGGREGATE_MIN_TRANSACTIONS } from '@/lib/spend/aggregate-privacy'
+import { TICKER_ROWS } from '@/lib/spend/collective-demo'
 import { ADMIN_FALLBACK_DAYS } from '@/lib/spend/owner-receipts'
 
 export const metadata: Metadata = {
@@ -252,8 +253,8 @@ export default function FlowMapMethodologyPage() {
               it says someone shopped there, never how much. The dollar figure and the receipt count
               still wait for {AGGREGATE_MIN_TRANSACTIONS} or more purchases. The Latest list on The
               Collective appears once {AGGREGATE_MIN_TRANSACTIONS} or more receipts are counted. It
-              names the businesses behind the three newest counted receipts, and the day each was
-              counted. It never shows an amount or a shopper.
+              names the businesses behind the newest counted receipts, up to {TICKER_ROWS} at a time,
+              and the day each was counted. It never shows an amount or a shopper.
             </p>
             <p>
               A receipt you add for a business on The BLACQList shows on your own map straight away
