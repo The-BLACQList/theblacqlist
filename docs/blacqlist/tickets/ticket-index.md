@@ -449,3 +449,4 @@
 | [468](468-intro-email.md) | Intro email: one email per intro received, inside the 2-a-week cap | V1.5 | P2 | 466 | Not started | Founder 22 Dec Grow Your Network: B, Need Tabs; intros to every claimed owner; all plans; behind `FEATURE_GROW_NETWORK`; GATE-COMMS |
 | [469](469-hours-phone-times.md) | Weekly and Special Hours show both times in full on phones | V1.5 | P2 | 449 | Done | Founder 22 Dec: "fix it"; merged #708 `81f204b1` |
 | [470](470-plan-day-keeps-going.md) | Plan Your Day keeps filling the day after coffee | V1.5 | P1 | 414 | Merged #711 (`4941d0da`) 2026-12-23 | Founder 22 Dec: "yes" to the fix; "merge it" 23 Dec |
+| [472](472-full-layout-ally-label.md) | The full page layout names Ally only, never Black-Owned | V1.5 | P1 | 239 | In review | Founder 23 Dec: "fix it"; Terms §4 and the 16 Oct label decision |

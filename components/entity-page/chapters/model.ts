@@ -11,6 +11,7 @@ import { toTitleCase } from '@/lib/text/title-case'
 import type { ItemHelp } from '@/lib/ai/itemHelp'
 import { reviewReplyHelp } from '@/lib/ai/itemHelpServer'
 import { TIER_MEANING } from '@/components/ui/status-badge'
+import { ALLY_ONE_LINER, ownershipLabelText } from '@/lib/constants/listing'
 import type { MarkedTier } from '@/lib/listings/quietPill'
 import {
   getCtaHref,
@@ -384,6 +385,8 @@ export interface ChapterData {
   reviewCount: number
   facts: string[]
   badges: BadgeView[]
+  /** What the Ally label means, in the approved words. Null on every other page. */
+  allyNote: { label: string; text: string } | null
   /** The city, for "More Like This in Atlanta"; null leaves the place out. */
   place: string | null
   /** The trust line under reviews and its short form in the footer; null hides both. */
@@ -644,8 +647,13 @@ export function buildChapterData(
     : entity.cover_image_path
   const place = live ? (entity.city?.name ?? null) : (preset.place ?? 'Atlanta')
 
+  // Black-owned is the default and goes unsaid; only Ally is named (founder
+  // decision 2026-10-16, Terms §4). This layout caught up in ticket 472.
+  const allyLabel =
+    entity.ownership_label === 'ally' ? ownershipLabelText('ally', entity.entity_type) : null
+
   const badges: BadgeView[] = [
-    ...(entity.ownership_label === 'black_owned' ? [{ label: 'Black-Owned', tier: null }] : []),
+    ...(allyLabel ? [{ label: allyLabel, tier: null }] : []),
     ...(live
       ? entity.trust_tier !== 'unclaimed'
         ? [
@@ -669,6 +677,7 @@ export function buildChapterData(
     reviewCount: entity.review_count ?? 0,
     facts: d?.price_range ? [d.price_range] : [],
     badges,
+    allyNote: allyLabel ? { label: allyLabel, text: ALLY_ONE_LINER } : null,
     place,
     trust: live
       ? trustFor(entity.trust_tier)
