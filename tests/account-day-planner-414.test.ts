@@ -693,6 +693,74 @@ describe('Build My Day', () => {
     expect(timed.map((t) => t.place.id)).not.toContain(show.id)
   })
 
+  describe('when nothing fits right away, it looks later (ticket 470)', () => {
+    const coffee = () => place({ kind: 'coffee', name: 'Coffee', hours: H('07:00', '15:00') })
+    const lunch = () => place({ kind: 'meal', name: 'Lunch Spot', hours: H('11:00', '22:00') })
+    const row = (timed: readonly TimedStop[]) => timed.map((t) => [t.place.name, clock(t.starts)])
+
+    it('goes on to lunch after a 10 AM coffee with no shop or museum near', () => {
+      n = 0
+      const { timed, s } = build([coffee(), lunch()])
+      expect(row(timed)).toEqual([['Coffee', '10:00 AM'], ['Lunch Spot', '11:30 AM']])
+      expectFits(timed, s)
+    })
+
+    it('has lunch, then the museum and shop that open at noon', () => {
+      n = 0
+      const pool = [
+        coffee(),
+        lunch(),
+        place({ kind: 'shop', name: 'Shop Noon', hours: H('12:00', '18:00') }),
+        place({ kind: 'culture', name: 'Museum Noon', hours: H('12:00', '18:00') }),
+      ]
+      const { timed, s } = build(pool)
+      expect(timed.map((t) => t.place.name)).toEqual(['Coffee', 'Lunch Spot', 'Museum Noon', 'Shop Noon'])
+      expectFits(timed, s)
+    })
+
+    it('starts the day at lunch when nothing is open at From', () => {
+      n = 0
+      const { timed, s, empty } = build([lunch()])
+      expect(empty).toBe(false)
+      expect(row(timed)).toEqual([['Lunch Spot', '11:30 AM']])
+      expectFits(timed, s)
+    })
+
+    it('leaves two hours free at most between stops', () => {
+      n = 0
+      const late = (open: string) => [coffee(), place({ kind: 'shop', name: 'Late Shop', hours: H(open, '18:00') })]
+      expect(build(late('12:30')).timed.map((t) => t.place.name)).toEqual(['Coffee', 'Late Shop'])
+      expect(build(late('14:00')).timed.map((t) => t.place.name)).toEqual(['Coffee'])
+    })
+
+    it('still keeps a saved event at its time', () => {
+      n = 0
+      const show = place({ kind: 'show', name: 'Matinee', source: 'saved', event: { starts: 14 * 60, minutes: 120 } })
+      const { timed, s } = build([coffee(), lunch(), show])
+      expect(row(timed)).toEqual([['Coffee', '10:00 AM'], ['Lunch Spot', '11:30 AM'], ['Matinee', '2:00 PM']])
+      expectFits(timed, s)
+    })
+
+    it('still keeps clear of Busy', () => {
+      n = 0
+      const { timed, s } = build([coffee(), lunch()], { busy: [{ starts: 11 * 60 + 30, ends: 12 * 60 + 30 }] })
+      expect(timed.map((t) => t.place.name)).toEqual(['Coffee', 'Lunch Spot'])
+      expectFits(timed, s)
+    })
+  })
+
+  it('keeps lunch planned for after Busy after it, not at 10 AM before it', () => {
+    n = 0
+    const pool = [
+      place({ kind: 'coffee', name: 'Coffee', hours: H('07:00', '15:00') }),
+      place({ kind: 'meal', name: 'Early Kitchen', hours: H('07:00', '22:00') }),
+    ]
+    const { timed, s } = build(pool, { start: 8 * 60, busy: [{ starts: 11 * 60, ends: 12 * 60 }] })
+    expect(timed.map((t) => t.place.name)).toEqual(['Coffee', 'Early Kitchen'])
+    expect(timed[1]!.starts).toBeGreaterThanOrEqual(12 * 60 + BUSY_BUFFER)
+    expectFits(timed, s)
+  })
+
   it('starts with the places Tell Us Your Day picked', () => {
     const ids = build(town(), { prefer: ['p4', 'p9'] }).timed.map((t) => t.place.id)
     expect(ids).toContain('p4')
