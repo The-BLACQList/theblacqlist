@@ -124,8 +124,8 @@ describe('Special Hours on board v3', () => {
     expect(html).toContain('Shoppers see it next to the date, like Inventory Day.')
   })
 
-  it('stacks the two times under 360px (U13)', () => {
-    expect(src).toContain('min-[360px]:grid-cols-2')
+  it('stacks the two times under 400px, so AM and PM show (U13, 469)', () => {
+    expect(src).toContain('min-[400px]:grid-cols-2')
   })
 
   it('has one Primary, never the banned line', () => {

@@ -104,21 +104,29 @@ export function HoursSection({ listingId, hours: initialHours }: Props) {
                 </label>
 
                 {!day.closed && (
-                  <div className="flex w-full min-w-0 items-center gap-2 pb-2 max-[359px]:flex-col max-[359px]:items-stretch sm:w-auto sm:pb-0">
+                  // 469: under 390px two times side by side cut off AM and PM,
+                  // so each takes its own line, named.
+                  <div className="flex w-full min-w-0 items-center gap-2 pb-2 max-[390px]:grid max-[390px]:grid-cols-[3.25rem_1fr] sm:w-auto sm:pb-0">
+                    <span aria-hidden="true" className="hidden font-body text-xs text-charcoal-soft max-[390px]:block">
+                      Opens
+                    </span>
                     <input
                       type="time"
                       value={day.open}
                       onChange={(e) => setDay(key, { open: e.target.value })}
                       aria-label={`${label} opening time`}
-                      className="min-h-11 min-w-0 flex-1 px-2 py-1.5 sm:w-32 sm:flex-none rounded-lg border border-charcoal/20 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+                      className="min-h-11 min-w-0 flex-1 px-2 py-1.5 sm:w-36 sm:flex-none rounded-lg border border-charcoal/20 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
                     />
-                    <span className="font-body text-xs text-charcoal-faint max-[359px]:hidden">–</span>
+                    <span className="font-body text-xs text-charcoal-faint max-[390px]:hidden">–</span>
+                    <span aria-hidden="true" className="hidden font-body text-xs text-charcoal-soft max-[390px]:block">
+                      Closes
+                    </span>
                     <input
                       type="time"
                       value={day.close}
                       onChange={(e) => setDay(key, { close: e.target.value })}
                       aria-label={`${label} closing time`}
-                      className="min-h-11 min-w-0 flex-1 px-2 py-1.5 sm:w-32 sm:flex-none rounded-lg border border-charcoal/20 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
+                      className="min-h-11 min-w-0 flex-1 px-2 py-1.5 sm:w-36 sm:flex-none rounded-lg border border-charcoal/20 font-body text-sm text-brand-black focus:outline-none focus:ring-2 focus:ring-amber-gold/40"
                     />
                   </div>
                 )}
