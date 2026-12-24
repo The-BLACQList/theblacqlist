@@ -469,7 +469,7 @@ Somebody who had your hair texture. Somebody who needed the same repair. Somebod
 
 That’s the power of a good review. And on The BLACQList, it’s one of the simplest ways we can help each other spend our money more intentionally.
 
-![A braider at work, cornrowing a client’s hair](/images/editorial/braiding-chair.webp "Somebody who had your hair texture.")`,
+![A braider at work, cornrowing a client’s hair](/images/editorial/braiding-chair.webp "Somebody who works well with your hair texture.")`,
       },
       {
         heading: 'Tell us what you spent your money on.',
