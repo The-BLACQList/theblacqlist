@@ -18,7 +18,7 @@ import { getUnreadMessageCount } from '@/lib/messaging/loaders'
 import { countReceiptsToVerify } from '@/lib/dashboard/receiptsToVerify'
 import { getWritingAllowance } from '@/lib/ai/allowance'
 import { descriptionDone, needsYouItems, pageChecklist } from '@/lib/dashboard/home'
-import { countReviewsToAnswer, hasOwnerShared, loadHomeSnapshot } from '@/lib/dashboard/homeData'
+import { countReviewsForOwner, hasOwnerShared, loadHomeSnapshot } from '@/lib/dashboard/homeData'
 import { PageToDoList } from '@/components/account/refresh/PageToDoList'
 import { loadFinishData } from '@/lib/listings/finishData'
 import { checklistForPage, pageToDos } from '@/lib/listings/pageToDos'
@@ -138,13 +138,15 @@ export default async function DashboardPage({
   // where it is filled in. Events and jobs load null and keep the old card.
   const refresh = isFeatureEnabled('accountRefresh')
 
+  const canReply = canAccess(listing.tier, 'review_response')
+
   // Ticket 237: the owner's plan. Free pages read no analytics at all.
   const [ownerPlan, snapshot, reviewsToAnswer, messagesUnread, receiptsToVerify, allowance, finish] =
     await Promise.all([
       getOwnerPlan(supabase, owner.user.id, listings),
       hasNumbers ? loadHomeSnapshot(supabase, listing.id) : Promise.resolve(null),
       listing.status === 'published'
-        ? countReviewsToAnswer(supabase, listing.id)
+        ? countReviewsForOwner(supabase, listing.id, canReply)
         : Promise.resolve(0),
       messagingOn ? getUnreadMessageCount(supabase) : Promise.resolve(undefined),
       receiptsOn ? countReceiptsToVerify(owner.user.id, [listing.id]) : Promise.resolve(undefined),
@@ -159,7 +161,7 @@ export default async function DashboardPage({
     reviewsToAnswer,
     publicUrl,
     status: listing.status,
-    canReply: canAccess(listing.tier, 'review_response'),
+    canReply,
   })
   const checklist = pageChecklist({
     cover: !!listing.cover_image_path,

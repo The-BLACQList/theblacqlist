@@ -11,10 +11,17 @@ interface PolicyUpdateBannerProps {
   docName: string
   /** The other version of this page. */
   href: string
+  /** The day this update takes effect. Defaults to the October 2026 update's. */
+  effectiveOnLabel?: string
 }
 
 /** A short note at the top of a policy page while an update is on its way. */
-export function PolicyUpdateBanner({ kind, docName, href }: PolicyUpdateBannerProps) {
+export function PolicyUpdateBanner({
+  kind,
+  docName,
+  href,
+  effectiveOnLabel = POLICY_UPDATE.effectiveOnLabel,
+}: PolicyUpdateBannerProps) {
   return (
     <div
       role="note"
@@ -22,14 +29,14 @@ export function PolicyUpdateBanner({ kind, docName, href }: PolicyUpdateBannerPr
     >
       {kind === 'coming' ? (
         <p>
-          We&apos;re updating our {docName} on {POLICY_UPDATE.effectiveOnLabel}.{' '}
+          We&apos;re updating our {docName} on {effectiveOnLabel}.{' '}
           <Link href={href} className="font-semibold text-brand-black underline underline-offset-2 hover:text-amber">
             See what&apos;s changing
           </Link>
         </p>
       ) : (
         <p>
-          This is our updated {docName}. It takes effect on {POLICY_UPDATE.effectiveOnLabel}. Until
+          This is our updated {docName}. It takes effect on {effectiveOnLabel}. Until
           then, the{' '}
           <Link href={href} className="font-semibold text-brand-black underline underline-offset-2 hover:text-amber">
             current version

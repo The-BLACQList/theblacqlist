@@ -57,13 +57,37 @@ export async function loadHomeSnapshot(
 }
 
 /** Published reviews on the page with no owner reply yet. 0 on a failed read. */
-export async function countReviewsToAnswer(supabase: Client, listingId: string): Promise<number> {
+async function countReviewsToAnswer(supabase: Client, listingId: string): Promise<number> {
   const { count, error } = await supabase
     .from('reviews')
     .select('id', { count: 'exact', head: true })
     .eq('listing_id', listingId)
     .eq('status', 'published')
     .is('owner_response', null)
+  return error ? 0 : (count ?? 0)
+}
+
+const WEEK_MS = 7 * 86_400_000
+
+/**
+ * The review count for Needs You and the greeting (ticket 487). Plans that can
+ * reply count reviews with no reply yet. Free can't reply, so an unanswered
+ * count would never clear: it counts reviews published in the last 7 days.
+ */
+export async function countReviewsForOwner(
+  supabase: Client,
+  listingId: string,
+  canReply: boolean,
+  now: Date = new Date()
+): Promise<number> {
+  if (canReply) return countReviewsToAnswer(supabase, listingId)
+  const { count, error } = await supabase
+    .from('reviews')
+    .select('id', { count: 'exact', head: true })
+    .eq('listing_id', listingId)
+    .eq('status', 'published')
+    .gte('published_at', new Date(now.getTime() - WEEK_MS).toISOString())
+    .lt('published_at', now.toISOString())
   return error ? 0 : (count ?? 0)
 }
 

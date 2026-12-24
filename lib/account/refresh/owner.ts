@@ -182,7 +182,11 @@ const many = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : m
 
 const NOTE_PARTS: Record<NeedsYouItem['key'], (n: NeedsYouItem) => string> = {
   review: () => 'Your Page Is in Review',
-  reviews: (n) => `${many(n.count ?? 1, 'Review', 'Reviews')} to Answer`,
+  // Free can't reply, so its item reads "Read New Reviews" (487).
+  reviews: (n) =>
+    n.label === 'Reply to Reviews'
+      ? `${many(n.count ?? 1, 'Review', 'Reviews')} to Answer`
+      : many(n.count ?? 1, 'New Review', 'New Reviews'),
   messages: (n) => `${many(n.count ?? 1, 'Message', 'Messages')} Waiting`,
   receipts: (n) => `${many(n.count ?? 1, 'Receipt', 'Receipts')} to Verify`,
 }
@@ -224,9 +228,13 @@ export const ONE_THING_BUTTON: Record<AccountOneThing['key'], string> = {
   photo: 'Add Photos',
 }
 
-/** Why This Tip?: how the one thing is picked. */
+/** Why This Tip?: how the one thing is picked, on plans that can reply to reviews. */
 export const ONE_THING_HOW =
   'We pick one thing a day: reviews waiting for a reply first, then the biggest step left on your page, then a post or a photo idea.'
+
+/** The same on Free, where a review reply is never the one thing (487). */
+export const ONE_THING_HOW_FREE =
+  'We pick one thing a day: the biggest step left on your page first, then a post or a photo idea.'
 
 // Off switches on /account (412). The named switches (Hide Setup Checklist,
 // Weekly Snapshot) don't exist yet, so each block carries its own Hide and

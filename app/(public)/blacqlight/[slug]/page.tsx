@@ -8,6 +8,9 @@ import { createClient } from '@/lib/supabase/server'
 import { Container } from '@/components/layout/container'
 import { BlogPostCard } from '@/components/editorial/BlogPostCard'
 import { EditorialRichTextDisplay } from '@/components/editorial/EditorialRichTextDisplay'
+import { EndBand } from '@/components/editorial/EndBand'
+import { FeatureArticle } from '@/components/editorial/FeatureArticle'
+import { featureArticle, parseBlocks, splitStory } from '@/lib/editorial/blocks'
 import { resolveEditorialCover } from '@/lib/editorial/cover'
 import { pageOpenGraph, pageTwitter } from '@/lib/seo/share'
 import { PHOTO_FOCAL } from '@/lib/design/surfaces'
@@ -20,6 +23,7 @@ import {
   TRUST_TIER_META,
   type TrustTier,
 } from '@/lib/constants/listing'
+import type { Database } from '@/lib/supabase/types'
 
 // Ticket 117, the BLACQLight article page. Spec:
 // docs/blacqlist/design/page-workshop-2026-10-spec.md §3 "Article page changes".
@@ -102,6 +106,60 @@ export default async function ArticleDetailPage({ params }: Props) {
 
   const kind = editorialKind(article.tags)
   const cover = resolveEditorialCover(article.cover_image_path)
+  // Ticket 477: a story with a `:::summary` gets the photo-cover layout.
+  const feature = featureArticle(splitStory(parseBlocks(article.body)))
+
+  const byline = (
+    <p className="font-subhead text-sm text-charcoal-soft">
+      By <span className="font-semibold text-brand-black">{article.author_name}</span>
+      {article.published_at && (
+        <>
+          {' · '}
+          <time dateTime={article.published_at}>{formatDate(article.published_at)}</time>
+        </>
+      )}
+      {' · '}
+      {readMinutes(article.body)} min read
+    </p>
+  )
+  const links = (
+    <div className="mt-12 pt-8 border-t border-charcoal/10 flex flex-col sm:flex-row gap-3">
+      <Link
+        href="/blacqlight"
+        className={`${pill} border border-brand-black text-brand-black hover:bg-brand-black hover:text-white`}
+      >
+        More Stories
+      </Link>
+      <Link href="/discover" className={`${pill} bg-gold text-brand-black hover:bg-light-gold`}>
+        Explore Businesses
+      </Link>
+    </div>
+  )
+  const more = others && others.length > 0 && <MoreStories stories={others} />
+
+  if (feature) {
+    return (
+      <main className="min-h-screen bg-white">
+        <FeatureArticle
+          article={feature}
+          eyebrow={{ label: kind ?? 'The BLACQLight', href: '/blacqlight' }}
+          jumpTitle="In This Story"
+          title={article.title}
+          subtitle={article.subtitle}
+          meta={byline}
+          cover={cover}
+        />
+        {(featured.length > 0 || !feature.end) && (
+          <Container className="max-w-[720px] pb-12 md:pb-16">
+            {featured.length > 0 && <FeaturedInStory listings={featured} />}
+            {!feature.end && links}
+          </Container>
+        )}
+        {feature.end && <EndBand end={feature.end} />}
+        {more}
+      </main>
+    )
+  }
 
   return (
     <main className="min-h-screen bg-off-white">
@@ -128,17 +186,7 @@ export default async function ArticleDetailPage({ params }: Props) {
               {article.subtitle}
             </p>
           )}
-          <p className="font-subhead text-sm text-charcoal-soft">
-            By <span className="font-semibold text-brand-black">{article.author_name}</span>
-            {article.published_at && (
-              <>
-                {' · '}
-                <time dateTime={article.published_at}>{formatDate(article.published_at)}</time>
-              </>
-            )}
-            {' · '}
-            {readMinutes(article.body)} min read
-          </p>
+          {byline}
         </Container>
       </section>
 
@@ -171,51 +219,47 @@ export default async function ArticleDetailPage({ params }: Props) {
 
           {featured.length > 0 && <FeaturedInStory listings={featured} />}
 
-          <div className="mt-12 pt-8 border-t border-charcoal/10 flex flex-col sm:flex-row gap-3">
-            <Link
-              href="/blacqlight"
-              className={`${pill} border border-brand-black text-brand-black hover:bg-brand-black hover:text-white`}
-            >
-              More Stories
-            </Link>
-            <Link
-              href="/discover"
-              className={`${pill} bg-gold text-brand-black hover:bg-light-gold`}
-            >
-              Explore Businesses
-            </Link>
-          </div>
+          {links}
         </Container>
       </section>
 
-      {others && others.length > 0 && (
-        <section className="bg-white" aria-labelledby="more-heading">
-          <Container className="py-14 md:py-20 flex flex-col gap-8">
-            <h2
-              id="more-heading"
-              className="font-headline font-medium text-[28px] md:text-[36px] leading-[1.1] text-ink"
-            >
-              More Stories
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-              {others.map((a) => (
-                <BlogPostCard
-                  key={a.id}
-                  title={a.title}
-                  slug={a.slug}
-                  subtitle={a.subtitle}
-                  authorName={a.author_name}
-                  headingLevel="h3"
-                  kind={editorialKind(a.tags)}
-                  readMinutes={readMinutes(a.body)}
-                  coverSrc={resolveEditorialCover(a.cover_image_path)}
-                />
-              ))}
-            </div>
-          </Container>
-        </section>
-      )}
+      {more}
     </main>
+  )
+}
+
+type Story = Pick<
+  Database['public']['Tables']['editorial_articles']['Row'],
+  'id' | 'title' | 'slug' | 'subtitle' | 'body' | 'author_name' | 'tags' | 'cover_image_path'
+>
+
+function MoreStories({ stories }: { stories: Story[] }) {
+  return (
+    <section className="bg-white" aria-labelledby="more-heading">
+      <Container className="py-14 md:py-20 flex flex-col gap-8">
+        <h2
+          id="more-heading"
+          className="font-headline font-medium text-[28px] md:text-[36px] leading-[1.1] text-ink"
+        >
+          More Stories
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          {stories.map((a) => (
+            <BlogPostCard
+              key={a.id}
+              title={a.title}
+              slug={a.slug}
+              subtitle={a.subtitle}
+              authorName={a.author_name}
+              headingLevel="h3"
+              kind={editorialKind(a.tags)}
+              readMinutes={readMinutes(a.body)}
+              coverSrc={resolveEditorialCover(a.cover_image_path)}
+            />
+          ))}
+        </div>
+      </Container>
+    </section>
   )
 }
 

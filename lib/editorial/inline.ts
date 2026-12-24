@@ -108,13 +108,23 @@ export function isBulletList(para: string): boolean {
   return lines.length > 0 && lines.every((line) => line.startsWith('- '))
 }
 
+// Layout marks (`:::name … :::`, lib/editorial/blocks.ts), read here only to find
+// the pull quote and to step over the rest.
+const MARK = /^:::([a-z]+)[ \t]*\n([\s\S]*?)\n:::[ \t]*$/gm
+
 /**
- * The first `> ` blockquote in a body, as plain text, or null. Split the same
- * way `EditorialRichTextDisplay` splits paragraphs, so the index pull quote is
- * exactly the quote the article page renders.
+ * The body's pull quote as plain text, or null: its `:::pull` when it has one,
+ * else its first `> ` blockquote. Quotes inside the other layout marks are
+ * examples, not pull quotes. Split the same way `EditorialRichTextDisplay`
+ * splits paragraphs, so the index shows exactly what the article page renders.
  */
 export function firstPullQuote(body: string | null | undefined): string | null {
-  for (const para of (body ?? '').split(/\n\n+/)) {
+  const text = (body ?? '').replace(/\r\n?/g, '\n')
+  for (const [, name, inner = ''] of text.matchAll(MARK)) {
+    const pulled = name === 'pull' ? stripInline(inner.replace(/\s+/g, ' ')).trim() : ''
+    if (pulled) return pulled
+  }
+  for (const para of text.replace(MARK, '\n').split(/\n\n+/)) {
     const p = para.trim()
     if (p.startsWith('> ')) {
       const quote = stripInline(quoteLines(p).join(' ')).trim()

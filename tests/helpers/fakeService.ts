@@ -12,7 +12,7 @@ export interface FakeQuery {
   single?: 'single' | 'maybe'
 }
 
-export type Answer = { data?: unknown; error?: { code?: string; message?: string } | null }
+export type Answer = { data?: unknown; count?: number; error?: { code?: string; message?: string } | null }
 
 export function fakeService(opts: {
   answer?: (q: FakeQuery) => Answer | undefined
@@ -74,10 +74,10 @@ export function fakeService(opts: {
           q.single = 'single'
           return b
         },
-        then<T>(resolve: (v: { data: unknown; error: unknown }) => T, reject?: (e: unknown) => T) {
+        then<T>(resolve: (v: { data: unknown; count: number | null; error: unknown }) => T, reject?: (e: unknown) => T) {
           queries.push(q)
           const a = opts.answer?.(q) ?? {}
-          return Promise.resolve({ data: a.data ?? null, error: a.error ?? null }).then(resolve, reject)
+          return Promise.resolve({ data: a.data ?? null, count: a.count ?? null, error: a.error ?? null }).then(resolve, reject)
         },
       }
       return b

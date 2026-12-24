@@ -68,7 +68,7 @@ export const STOREFRONT_PRESET: StorefrontPreset = {
   glance: ['Est. 2014', 'Takes Reservations', 'Dogs Welcome on the Patio'],
   neighbourhood: 'Old Fourth Ward, Atlanta',
   cta: 'Order Online',
-  coverAlt: 'The café’s main room and pastry counter',
+  coverAlt: 'The café’s main room, with round marble tables beside tall windows',
   // F09: the pull quote comes from a review outside the carousel's first view,
   // so the band never shows the same words twice at once.
   pull: {

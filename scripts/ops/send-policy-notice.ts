@@ -1,8 +1,11 @@
 /**
- * Send the October 2026 policy update notice (ticket 139) to every account
- * with a confirmed email. The update took effect on October 16, 2026, the day
- * it was posted (founder approved 2026-10-16, counsel review to follow), so
- * send this promptly to tell people what changed.
+ * Send the fuller-import policy notice (ticket 475) to every account with a
+ * confirmed email. The founder chose 14 days' notice, so this refuses to send
+ * when fewer than 14 days are left before the update takes effect: move the
+ * date in lib/legal/policyUpdate.ts and deploy that first.
+ *
+ * Check that /privacy/upcoming and /terms/upcoming are live before sending: the
+ * email links to them. (October's notice, ticket 139, used this script too.)
  *
  * ONLY THE FOUNDER RUNS THIS. An email cannot be unsent.
  *
@@ -26,11 +29,11 @@ import { existsSync, readFileSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 
-import { POLICY_UPDATE } from '../../lib/legal/policyUpdate'
+import { IMPORT_NOTICE_DAYS, IMPORT_UPDATE, importNoticeStillInTime } from '../../lib/legal/policyUpdate'
 import {
-  PolicyUpdateNoticeEmail,
-  policyUpdateNoticeSubject,
-} from '../../lib/email/templates/policy-update-notice'
+  ImportPolicyNoticeEmail,
+  importPolicyNoticeSubject,
+} from '../../lib/email/templates/import-policy-notice'
 
 const SUPABASE_URL = process.env['SUPABASE_URL']
 const SUPABASE_SERVICE_ROLE_KEY = process.env['SUPABASE_SERVICE_ROLE_KEY']
@@ -40,11 +43,13 @@ const SITE_URL = process.env['NEXT_PUBLIC_SITE_URL'] ?? 'https://theblacqlist.co
 
 // Resend allows about 2 requests a second by default. Stay under it.
 const GAP_MS = 600
+// The gap plus the request itself, on the slow side.
+const SECONDS_PER_EMAIL = 1.5
 const PAGE_SIZE = 1000
 
 const PROGRESS_FILE = join(
   tmpdir(),
-  `blacqlist-policy-notice-${POLICY_UPDATE.effectiveAt.slice(0, 10)}.json`
+  `blacqlist-policy-notice-${IMPORT_UPDATE.effectiveAt.slice(0, 10)}.json`
 )
 
 interface Recipient {
@@ -107,23 +112,29 @@ async function main(): Promise<void> {
   const sentIds = readSentIds()
   const remaining = all.filter((r) => !sentIds.has(r.id))
 
-  console.log(`Notice: "${policyUpdateNoticeSubject()}"`)
-  console.log(`Took effect: ${POLICY_UPDATE.effectiveOnLabel}.`)
+  console.log(`Notice: "${importPolicyNoticeSubject()}"`)
+  console.log(`Takes effect: ${IMPORT_UPDATE.effectiveOnLabel}.`)
   console.log(`Confirmed accounts: ${all.length}. Already sent: ${all.length - remaining.length}. Left to send: ${remaining.length}.`)
 
+  // Leave room for the send itself: the last email must go out in time too.
+  const inTime = importNoticeStillInTime(new Date(Date.now() + remaining.length * SECONDS_PER_EMAIL * 1000))
+  const tooLate = `fewer than ${IMPORT_NOTICE_DAYS} full days would be left before ${IMPORT_UPDATE.effectiveOnLabel}. Move the date and deploy it first.`
+
   if (!send) {
+    if (!inTime) console.log(`Too late to send: ${tooLate}`)
     console.log(`Dry run. Nothing sent. To send: --send --confirm=${remaining.length}`)
     return
   }
 
+  if (!inTime) fail(tooLate)
   if (!RESEND_API_KEY) fail('RESEND_API_KEY must be set for a real send.')
   if (argValue('confirm') !== String(remaining.length)) {
     fail(`--confirm must equal the number left to send (${remaining.length}). Run the dry run first.`)
   }
 
   const resend = new Resend(RESEND_API_KEY)
-  const subject = policyUpdateNoticeSubject()
-  const react = PolicyUpdateNoticeEmail({ siteUrl: SITE_URL })
+  const subject = importPolicyNoticeSubject()
+  const react = ImportPolicyNoticeEmail({ siteUrl: SITE_URL })
 
   let sent = 0
   let failed = 0

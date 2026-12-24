@@ -85,6 +85,12 @@ describe('the greeting line', () => {
     expect(ownerNote({ needs: [MESSAGES, REPLY], week: null })).toBe('2 Messages Waiting · 1 Review to Answer.')
   })
 
+  it('on Free, counts new reviews and never says to answer them (ticket 487)', () => {
+    const read = (count: number): NeedsYouItem => ({ ...REPLY, label: 'Read New Reviews', count })
+    expect(ownerNote({ needs: [read(2)], week: null })).toBe('2 New Reviews.')
+    expect(ownerNote({ needs: [read(1)], week: null })).toBe('1 New Review.')
+  })
+
   it('never says 0 or a slow week, and is calm when clear', () => {
     expect(ownerNote({ needs: [], week: WEEK_SLOW })).toBe('All Caught Up.')
     expect(ownerNote({ needs: [], week: null })).not.toMatch(/\b0\b|Fewer|slow|quiet/i)
@@ -145,6 +151,18 @@ describe('the cover card', () => {
     expect(out).toContain(`aria-label="${ONE_THING_BUTTON.step}, Kiln &amp; Clay Studio"`)
     expect(hrefs(out)).toContain('/dashboard/pages/p1/edit#hours')
     expect(out).toContain('Why This Tip?')
+  })
+
+  it('Why This Tip? mentions review replies only on plans that have them (ticket 487)', () => {
+    const why = (tier: string) =>
+      html(createElement(OwnerCoverCard, { page: { ...PAGE, tier }, oneThing: ONE_STEP, todos: null, week: null }))
+    expect(why('free')).toContain(
+      'We pick one thing a day: the biggest step left on your page first, then a post or a photo idea.'
+    )
+    expect(why('free')).not.toContain('waiting for a reply')
+    for (const tier of ['starter', 'growth', 'premium']) {
+      expect(why(tier)).toContain('We pick one thing a day: reviews waiting for a reply first,')
+    }
   })
 
   it('This Week vs Last: views, reviews, then Posts This Month apart; no red', () => {

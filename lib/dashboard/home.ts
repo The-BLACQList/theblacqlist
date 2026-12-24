@@ -12,7 +12,7 @@ export interface NeedsYouInput {
   messagesUnread?: number
   /** Receipts waiting for this owner. Undefined when the feature is off. */
   receiptsToVerify?: number
-  /** Published reviews on this page with no reply yet. */
+  /** From countReviewsForOwner: no reply yet, or on Free the last 7 days. */
   reviewsToAnswer: number
   /** The page's public address, for review replies (owners reply on the page). */
   publicUrl: string | null
@@ -58,7 +58,7 @@ export function needsYouItems(input: NeedsYouInput): NeedsYouItem[] {
       label: input.canReply === false ? 'Read New Reviews' : 'Reply to Reviews',
       detail:
         input.canReply === false
-          ? `${plural(input.reviewsToAnswer, 'review has', 'reviews have')} no reply yet. Replying comes with Starter.`
+          ? `${plural(input.reviewsToAnswer, 'review', 'reviews')} this week. Replying comes with Starter.`
           : `${plural(input.reviewsToAnswer, 'review has', 'reviews have')} no reply yet.`,
       href: `${input.publicUrl}#reviews-heading`,
       count: input.reviewsToAnswer,

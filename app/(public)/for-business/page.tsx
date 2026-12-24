@@ -111,7 +111,7 @@ const SAMPLES: { variant: ExampleVariant; look: PageLook; shot: string; body: st
   {
     variant: 'storefront',
     look: 'cover',
-    shot: '/images/for-business/sample-storefront.webp',
+    shot: '/images/for-business/sample-storefront-cafe.webp',
     body: 'For places people visit, like cafés, shops, and salons. The sample is a café with a menu and bookings.',
   },
   {

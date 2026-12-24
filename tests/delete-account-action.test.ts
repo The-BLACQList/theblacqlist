@@ -16,6 +16,9 @@ const h = vi.hoisted(() => {
   const user = { id: 'user-1', email: 'owner@example.com' }
   // Ticket 293: receipt rows cascade with the account; their photos don't.
   const receiptRows: { file_path: string | null }[] = []
+  // Ticket 475: the owner's pages, whose kept import finds go too.
+  const pageRows: { id: string }[] = []
+  const heldError: { current: { code: string } | null } = { current: null }
 
   const service = {
     from(table: string) {
@@ -26,11 +29,15 @@ const h = vi.hoisted(() => {
           return builder
         },
         eq: () => builder,
+        in: (column: string, ids: string[]) => {
+          calls.push(`in:${table}:${column}:${ids.join(',')}`)
+          return builder
+        },
         maybeSingle: async () => ({ data: null, error: null }),
         then: (resolve: (v: unknown) => unknown) =>
           resolve({
-            data: table === 'receipt_uploads' ? receiptRows : [],
-            error: null,
+            data: table === 'receipt_uploads' ? receiptRows : table === 'listings' ? pageRows : [],
+            error: table === 'import_held' ? heldError.current : null,
           }),
       }
       return builder
@@ -49,6 +56,8 @@ const h = vi.hoisted(() => {
   return {
     calls,
     receiptRows,
+    pageRows,
+    heldError,
     cancelPlans,
     deleteUser,
     user,
@@ -86,6 +95,8 @@ beforeEach(() => {
   vi.clearAllMocks()
   h.calls.length = 0
   h.receiptRows.length = 0
+  h.pageRows.length = 0
+  h.heldError.current = null
 })
 
 describe('deleteAccountAction and the paid plan', () => {
@@ -113,6 +124,30 @@ describe('deleteAccountAction and the paid plan', () => {
     const res = await deleteAccountAction(null, form('delete me'))
     expect(res).toEqual({ error: 'Type DELETE to confirm.' })
     expect(h.cancelPlans).not.toHaveBeenCalled()
+  })
+})
+
+describe('deleteAccountAction and kept import finds (ticket 475)', () => {
+  it("removes them for the owner's pages before the account goes", async () => {
+    h.pageRows.push({ id: 'page-1' }, { id: 'page-2' })
+    await expect(deleteAccountAction(null, form('DELETE'))).rejects.toThrow('NEXT_REDIRECT')
+    expect(h.calls).toContain('in:import_held:listing_id:page-1,page-2')
+    expect(h.calls.indexOf('delete:import_held')).toBeLessThan(h.calls.indexOf('deleteUser'))
+  })
+
+  it('still deletes the account where the table does not exist, without logging', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    h.pageRows.push({ id: 'page-1' })
+    h.heldError.current = { code: 'PGRST205' }
+    await expect(deleteAccountAction(null, form('DELETE'))).rejects.toThrow('NEXT_REDIRECT')
+    expect(h.deleteUser).toHaveBeenCalled()
+    expect(log).not.toHaveBeenCalled()
+    log.mockRestore()
+  })
+
+  it('touches nothing when the person has no pages', async () => {
+    await expect(deleteAccountAction(null, form('DELETE'))).rejects.toThrow('NEXT_REDIRECT')
+    expect(h.calls).not.toContain('delete:import_held')
   })
 })
 

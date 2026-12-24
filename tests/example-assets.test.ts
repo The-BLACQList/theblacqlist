@@ -18,7 +18,7 @@ const LIVE_INPUTS: Array<[string, string | null | undefined]> = [
   ['empty string', ''],
   ['https URL', 'https://cdn.example.com/cover.jpg'],
   ['storage key', 'abc/cover.jpg'],
-  ['example asset', '/images/example/cafe-cover.webp'],
+  ['example asset', '/images/example/cafe-main-room.webp'],
   ['editorial asset', '/images/editorial/atlanta.webp'],
 ]
 
@@ -30,7 +30,7 @@ describe('resolveEntityCover in live mode', () => {
   })
 
   it('defaults to live mode when no mode is passed', () => {
-    const path = '/images/example/cafe-cover.webp'
+    const path = '/images/example/cafe-main-room.webp'
     expect(resolveEntityCover(path, 'restaurant', LISTING_ID)).toEqual(
       resolveCoverImage(path, 'restaurant', LISTING_ID)
     )
@@ -41,7 +41,7 @@ describe('resolveEntityCover in live mode', () => {
 
 describe('resolveEntityCover in example mode', () => {
   it('passes an example asset through as its own src', () => {
-    const path = '/images/example/cafe-cover.webp'
+    const path = '/images/example/cafe-main-room.webp'
     expect(resolveEntityCover(path, 'restaurant', LISTING_ID, 'example')).toEqual({ src: path })
   })
 
@@ -59,7 +59,7 @@ describe('resolveEntityCover in example mode', () => {
 
 describe('EXAMPLE_ASSET_PATH', () => {
   it.each([
-    '/images/example/cafe-cover.webp',
+    '/images/example/cafe-main-room.webp',
     '/images/example/dish-1.jpg',
     '/images/example/a.png',
     '/images/example/work-sample-04.jpeg',
