@@ -24,6 +24,7 @@ export default function PrivacyPage() {
       importUpdate={inEffect}
       meaningSearch={isFeatureEnabled('semanticSearch')}
       discoverCity={discoverForYouOn()}
+      habitEmails={isFeatureEnabled('habits')}
       notice={
         inEffect ? undefined : (
           <PolicyUpdateBanner

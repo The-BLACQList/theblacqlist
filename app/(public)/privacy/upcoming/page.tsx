@@ -25,6 +25,7 @@ export default function UpcomingPrivacyPage() {
       importUpdate
       meaningSearch={isFeatureEnabled('semanticSearch')}
       discoverCity={discoverForYouOn()}
+      habitEmails={isFeatureEnabled('habits')}
       notice={
         <PolicyUpdateBanner
           kind="preview"

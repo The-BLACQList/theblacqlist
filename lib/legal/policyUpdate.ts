@@ -72,10 +72,21 @@ export function isImportUpdateInEffect(now: Date = new Date()): boolean {
   return now.getTime() >= new Date(IMPORT_UPDATE.effectiveAt).getTime()
 }
 
-/** The line under the title of the fuller-import text. */
-export function importUpdateSubtitle(now: Date = new Date()): string {
+/** The newest of several "Month D, YYYY" labels. */
+export function latestLabel(...labels: string[]): string {
+  return labels.reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a))
+}
+
+/**
+ * The line under the title of the fuller-import text. `postedOn` is a later
+ * date when another line was posted after the import text.
+ */
+export function importUpdateSubtitle(
+  now: Date = new Date(),
+  postedOn: string = IMPORT_UPDATE.postedOnLabel
+): string {
   const when = isImportUpdateInEffect(now) ? 'In effect since' : 'Takes effect'
-  return `Last updated: ${IMPORT_UPDATE.postedOnLabel} · ${when}: ${IMPORT_UPDATE.effectiveOnLabel}`
+  return `Last updated: ${postedOn} · ${when}: ${IMPORT_UPDATE.effectiveOnLabel}`
 }
 
 /** Whether an email finished at `now` still gives the full notice. */
@@ -151,6 +162,15 @@ export const COOKIE_POLICY_UPDATE = {
  */
 export const DISCOVER_CITY_UPDATE = {
   postedOnLabel: 'December 23, 2026',
+} as const
+
+/**
+ * The optional emails (ticket 361, FEATURE_HABITS): their Privacy Policy lines,
+ * founder 2026-12-23. The lines and this date show only while the switch is on.
+ * Set it to the day the switch goes on, in the deploy before it.
+ */
+export const HABIT_EMAILS_UPDATE = {
+  postedOnLabel: 'December 24, 2026',
 } as const
 
 /**
