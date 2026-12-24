@@ -253,7 +253,7 @@ describe('per-entity aggregate queries are gated at the threshold', () => {
   })
 
   it('the Latest list and the category totals are held with the totals', () => {
-    expect(source('app/(public)/flow-map/page.tsx')).toContain('(totals ? spendData : [])')
+    expect(source('app/(public)/flow-map/page.tsx')).toContain('latestPublishable(totals ? spendData : [], publishable.businesses)')
     expect(source('app/account/community-spend/page.tsx')).toContain(
       'if (totals && spentListingIds.length > 0)'
     )

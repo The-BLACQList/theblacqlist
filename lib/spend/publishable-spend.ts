@@ -49,6 +49,23 @@ export function publishableIds(rows: readonly CountedSpendRow[]): PublishableIds
   }
 }
 
+/**
+ * Receipts the Latest list may name, newest first: only those at a business
+ * that clears the bar itself. A name and a day at any other business could be
+ * one shopper's receipt.
+ */
+export function latestPublishable(
+  rows: readonly CountedSpendRow[],
+  businesses: ReadonlySet<string>
+): (CountedSpendRow & { listing_id: string })[] {
+  return rows
+    .filter(
+      (r): r is CountedSpendRow & { listing_id: string } =>
+        r.listing_id !== null && businesses.has(r.listing_id)
+    )
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+}
+
 export interface PublishedNode {
   entity_id: string
   total_amount_cents: number

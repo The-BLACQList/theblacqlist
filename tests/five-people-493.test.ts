@@ -69,7 +69,12 @@ vi.mock('@/lib/supabase/server', () => ({
 
 import { createServiceClient } from '@/lib/supabase/server'
 import { DELETED_PERSON, readCountedSpend } from '@/lib/spend/counted-spend'
-import { publishableIds, readTopEdges, readTopNodes } from '@/lib/spend/publishable-spend'
+import {
+  latestPublishable,
+  publishableIds,
+  readTopEdges,
+  readTopNodes,
+} from '@/lib/spend/publishable-spend'
 import { GET as exportGet } from '@/app/api/flow-map/export/route'
 import CommunitySpendPage from '@/app/account/community-spend/page'
 
@@ -210,6 +215,29 @@ describe('businesses, cities and connections', () => {
     expect(publishableIds(await spend()).businesses.has(SHARED)).toBe(true)
     db.spend_events![1]!.receipt_uploads = null
     expect(publishableIds(await spend()).businesses.has(SHARED)).toBe(false)
+  })
+})
+
+describe('the Latest list', () => {
+  it('names only a business that clears both bars, newest first', async () => {
+    for (let i = 1; i <= 5; i++) receipt(SHARED, ATLANTA, person(i))
+    for (let i = 0; i < 9; i++) receipt(SOLO, MACON, person(1))
+    db.spend_events!.forEach((r, i) => {
+      r.created_at = `2026-12-${String(i + 10).padStart(2, '0')}T00:00:00Z`
+    })
+    const rows = await spend()
+    expect(communityTotals(rows)).not.toBeNull()
+    const latest = latestPublishable(rows, publishableIds(rows).businesses)
+    // Solo Diner has the newest nine receipts, all from one person.
+    expect(latest.map((r) => r.listing_id)).toEqual(Array(5).fill(SHARED))
+    expect(latest.map((r) => r.created_at.slice(8, 10))).toEqual(['14', '13', '12', '11', '10'])
+  })
+
+  it('is what the map page lists from', async () => {
+    const { readFileSync } = await import('node:fs')
+    expect(readFileSync('app/(public)/flow-map/page.tsx', 'utf8')).toContain(
+      'latestPublishable(totals ? spendData : [], publishable.businesses)'
+    )
   })
 })
 
