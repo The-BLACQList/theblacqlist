@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 
 import { refuseUnauthorizedCron } from '@/lib/cron/auth'
 import { isFeatureEnabled } from '@/lib/env'
+import { purgeOldOwnershipDocuments } from '@/lib/services/expiry/ownershipDocuments'
 import { purgeOldReceiptPhotos } from '@/lib/services/expiry/receiptPhotos'
 import {
   closeExpiredJobs,
@@ -16,7 +17,7 @@ import { sendFreeMonthReminders } from '@/lib/tour/upgradeReminder'
 
 /**
  * =============================================================================
- * Daily expiry cron — the scheduled half of seven time-based rules
+ * Daily expiry cron — the scheduled half of eight time-based rules
  * =============================================================================
  *
  * The rules themselves live in `lib/services/expiry/sweeps.ts` and, for the
@@ -111,6 +112,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     failures.push('receiptPhotos')
     results.receiptPhotos = { error: err instanceof Error ? err.message : 'unknown error' }
     console.error('[cron/expiry] old receipt photo purge failed:', err)
+  }
+
+  // Claim and verification documents, 12 months after the decision (ticket 492).
+  try {
+    results.ownershipDocuments = await purgeOldOwnershipDocuments(supabase, now)
+  } catch (err) {
+    failures.push('ownershipDocuments')
+    results.ownershipDocuments = { error: err instanceof Error ? err.message : 'unknown error' }
+    console.error('[cron/expiry] old ownership document purge failed:', err)
   }
 
   // Not flag-gated: the free month outlives the tour (founder, 2026-10-10).

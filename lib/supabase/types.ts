@@ -2564,6 +2564,7 @@ export type Database = {
           updated_by: string | null
           verification_docs: string[] | null
           verification_notes: string | null
+          verification_reviewed_at: string | null
           verification_status: string
           verified_at: string | null
           verified_by: string | null
@@ -2635,6 +2636,7 @@ export type Database = {
           updated_by?: string | null
           verification_docs?: string[] | null
           verification_notes?: string | null
+          verification_reviewed_at?: string | null
           verification_status?: string
           verified_at?: string | null
           verified_by?: string | null
@@ -2705,6 +2707,7 @@ export type Database = {
           updated_by?: string | null
           verification_docs?: string[] | null
           verification_notes?: string | null
+          verification_reviewed_at?: string | null
           verification_status?: string
           verified_at?: string | null
           verified_by?: string | null
