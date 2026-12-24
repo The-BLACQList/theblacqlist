@@ -100,10 +100,21 @@ export function ImportPolicyNoticeEmail({
             />
             <p style={eyebrow}>Policy Update</p>
             <h1 style={title}>
-              Updates to Our <span style={{ color: GOLD }}>Privacy Policy and Terms of Service</span>
+              Updates to Our{' '}
+              <span style={{ color: GOLD }}>
+                {'Privacy\u00a0Policy and Terms\u00a0of\u00a0Service'}
+              </span>
             </h1>
             <p style={{ ...opening, margin: '0 0 14px' }}>
-              {`Effective ${effective}, we’re updating The BLACQList’s Privacy Policy and Terms of Service.`}
+              {`Effective ${effective}, we’re updating The BLACQList’s `}
+              <a href={`${siteUrl}/privacy/upcoming`} style={openingLink}>
+                Privacy Policy
+              </a>
+              {' and '}
+              <a href={`${siteUrl}/terms/upcoming`} style={openingLink}>
+                Terms of Service
+              </a>
+              .
             </p>
             <p style={{ ...opening, margin: '0 0 14px' }}>
               These updates introduce new features, clarify how we handle your information, and
@@ -190,7 +201,7 @@ export function ImportPolicyNoticeEmail({
 
           <Band background={WHITE} padding="24px 40px 16px">
             <div style={amberLine}>
-              <h2 style={{ ...sectionTitle, margin: '0 0 8px' }}>
+              <h2 style={{ ...sectionTitle, margin: '0 0 12px' }}>
                 Corrections to Our Current Privacy Policy
               </h2>
               <p style={itemText}>
@@ -406,6 +417,8 @@ const button: React.CSSProperties = {
 const buttonGap: React.CSSProperties = { fontSize: '12px', height: '12px', lineHeight: '12px' }
 
 const link: React.CSSProperties = { color: AMBER, textDecoration: 'underline' }
+
+const openingLink: React.CSSProperties = { color: GOLD, textDecoration: 'underline' }
 
 const footer: React.CSSProperties = {
   borderTop: '1px solid #DDD8D2',

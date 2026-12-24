@@ -174,6 +174,15 @@ describe('the policy notice in the new email look (ticket 490)', () => {
     ])
   })
 
+  it('links both documents at the top too, since the buttons come last', async () => {
+    const { root } = await load()
+    const links = root.querySelector('h1')?.nextElementSibling?.querySelectorAll('a') ?? []
+    expect(links.map((a) => [a.text.trim(), a.getAttribute('href')])).toEqual([
+      ['Privacy Policy', 'https://example.test/privacy/upcoming'],
+      ['Terms of Service', 'https://example.test/terms/upcoming'],
+    ])
+  })
+
   it('shows our logo, named for anyone who has pictures off, and no other picture', async () => {
     const { root } = await load()
     const images = root.querySelectorAll('img')

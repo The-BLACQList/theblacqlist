@@ -9,6 +9,7 @@ The notice for the 12 Jan 2027 update (ticket 475) still used the old email fram
 - **Layout:** square color bands, our logo, Jost headings, Inter text at 16px, amber buttons. Real h1, h2 and h3 headings.
 - **Fonts:** loaded from our own site (`public/fonts/email/`), never from Google. Apps that block web fonts use the backups.
 - **Wording:** the founder's own text (24 Dec 2026), word for word, except for the changes below.
+- **Links at the top:** the two policy names in the opening link to the upcoming pages, because the buttons come last (Creative, 24 Dec).
 - **Test send:** `scripts/ops/send-policy-notice.ts --test` sends one copy to one typed address. It never prints the address and marks nobody as sent.
 
 ## Changes to the founder's text
