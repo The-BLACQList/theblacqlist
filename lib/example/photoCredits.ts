@@ -6,7 +6,7 @@
 export type ExamplePhotoSource = 'unsplash' | 'pexels' | 'first-party'
 
 export interface ExamplePhotoCredit {
-  /** File name under /images/example, e.g. 'cafe-cover.webp'. */
+  /** File name under /images/example, e.g. 'cafe-main-room.webp'. */
   file: string
   source: ExamplePhotoSource
   /** The photo's page on the source site. null for first-party artwork. */
@@ -59,16 +59,6 @@ export const EXAMPLE_PHOTO_CREDITS: readonly ExamplePhotoCredit[] = [
     identifiablePeople: false,
   },
   {
-    file: 'cafe-cover.webp',
-    source: 'unsplash',
-    pageUrl:
-      'https://unsplash.com/photos/modern-cafe-interior-with-artwork-and-seating-6lpikFFzyd4',
-    author: 'Aleksandra Dementeva',
-    license: 'Unsplash License',
-    downloadedOn: '2026-11-13',
-    identifiablePeople: false,
-  },
-  {
     file: 'cafe-croissant.webp',
     source: 'unsplash',
     pageUrl: 'https://unsplash.com/photos/a-croissant-on-a-plate-on-a-wooden-table-PZEQz_37APs',
@@ -111,6 +101,16 @@ export const EXAMPLE_PHOTO_CREDITS: readonly ExamplePhotoCredit[] = [
     author: 'Jonas Jacobsson',
     license: 'Unsplash License',
     downloadedOn: '2026-11-13',
+    identifiablePeople: false,
+  },
+  {
+    file: 'cafe-main-room.webp',
+    source: 'unsplash',
+    pageUrl:
+      'https://unsplash.com/photos/a-room-with-a-bunch-of-chairs-and-tables-tmz-XrN6R9Y',
+    author: 'Zoshua Colah',
+    license: 'Unsplash License',
+    downloadedOn: '2026-12-23',
     identifiablePeople: false,
   },
   {

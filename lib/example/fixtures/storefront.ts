@@ -113,7 +113,7 @@ export function storefrontEntity(now: Date): EntityPageData {
     featured_bucket: 'restaurant',
     is_sponsored: false,
     logo_path: null,
-    cover_image_path: asset('cafe-cover.webp'),
+    cover_image_path: asset('cafe-main-room.webp'),
     avg_rating: 4.8,
     review_count: 48,
     save_count: 312,

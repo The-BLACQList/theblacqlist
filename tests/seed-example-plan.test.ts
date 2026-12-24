@@ -83,7 +83,7 @@ describe('photos', () => {
   })
 
   it('reads only /images/example paths', () => {
-    expect(assetFile('/images/example/cafe-cover.webp')).toBe('cafe-cover.webp')
+    expect(assetFile('/images/example/cafe-main-room.webp')).toBe('cafe-main-room.webp')
     expect(assetFile('/images/other/x.webp')).toBeNull()
     expect(assetFile('/images/example/../secret.webp')).toBeNull()
     expect(assetFile('https://example.com/x.webp')).toBeNull()
