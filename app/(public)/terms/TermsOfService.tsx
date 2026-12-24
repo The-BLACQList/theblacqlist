@@ -2,26 +2,40 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Section } from '@/components/layout/section'
 import { PageHeader } from '@/components/layout/page-header'
-import { TERMS_PAID_PLANS, type PolicyVersion } from '@/lib/legal/policyUpdate'
+import { importUpdateSubtitle, TERMS_PAID_PLANS, type PolicyVersion } from '@/lib/legal/policyUpdate'
 
 interface TermsOfServiceProps {
   /** `current` is the June 30 text. `next` adds the October 2026 update (ticket 139). */
   version: PolicyVersion
   /** Shown under the title, for the "update coming" or "preview" note. */
   notice?: ReactNode
+  /**
+   * The dated update (ticket 475, IMPORT_UPDATE): the fuller website import and
+   * the wording fixes that ride with it. On at /terms/upcoming, and on /terms
+   * from its date.
+   */
+  importUpdate?: boolean
 }
 
 // [Needs professional review] Everything inside an `isNext` block is the
 // October 2026 update from docs/blacqlist/legal/ai-and-site-import-policy-update-2026-10.md.
 // Counsel reviews it before the notice email goes out.
-export function TermsOfService({ version, notice }: TermsOfServiceProps) {
+// [Needs professional review] So is everything behind `importUpdate`, from
+// docs/blacqlist/legal/fuller-site-import-policy-update-2027-01.md.
+export function TermsOfService({ version, notice, importUpdate = false }: TermsOfServiceProps) {
   const isNext = version === 'next'
   return (
     <>
       <Section variant="pale-lavender">
         <PageHeader
           title="Terms of Service"
-          subtitle={isNext ? `Last updated: ${TERMS_PAID_PLANS.postedOnLabel}` : 'Last updated: June 30, 2026'}
+          subtitle={
+            isNext && importUpdate
+              ? importUpdateSubtitle()
+              : isNext
+                ? `Last updated: ${TERMS_PAID_PLANS.postedOnLabel}`
+                : 'Last updated: June 30, 2026'
+          }
         />
         {notice}
       </Section>
@@ -60,6 +74,8 @@ export function TermsOfService({ version, notice }: TermsOfServiceProps) {
               </Link>
               , which is incorporated by reference. If you do not agree to these Terms, do not use
               the Platform.
+              {importUpdate &&
+                ' The Platform is operated by BLACQList, LLC. In these Terms, “The BLACQList,” “we” and “us” mean that company.'}
             </p>
             <p>
               These Terms apply to all visitors, registered users, business owners who create or
@@ -79,13 +95,29 @@ export function TermsOfService({ version, notice }: TermsOfServiceProps) {
               their listings, and that allow community members to discover, save, review, and support
               those businesses.
             </p>
-            <p>
-              The BLACQList does not independently verify all information submitted by business
-              owners. Listings with a &ldquo;Verified&rdquo; or &ldquo;Certified by The BLACQList&rdquo;
-              badge have been reviewed through our verification process, but we cannot guarantee
-              the accuracy of any listing information. Users should verify business information
-              independently before transacting.
-            </p>
+            {importUpdate ? (
+              <p>
+                The BLACQList does not independently verify all information submitted by business
+                owners. &ldquo;Verified&rdquo; means the owner sent us documents, issued by someone
+                else, that tie them to the business, and a person on our team reviewed them.
+                &ldquo;Certified by The BLACQList&rdquo; means a Verified business also meets the
+                marks listed on{' '}
+                <Link href="/about/trust" className="text-brand-black underline underline-offset-2 hover:text-amber transition-colors">
+                  How Trust Works Here
+                </Link>
+                , such as its reviews and its time on the Platform. Neither badge is for sale. Even so,
+                we cannot guarantee the accuracy of any listing information. Users should verify business information
+                independently before transacting.
+              </p>
+            ) : (
+              <p>
+                The BLACQList does not independently verify all information submitted by business
+                owners. Listings with a &ldquo;Verified&rdquo; or &ldquo;Certified by The BLACQList&rdquo;
+                badge have been reviewed through our verification process, but we cannot guarantee
+                the accuracy of any listing information. Users should verify business information
+                independently before transacting.
+              </p>
+            )}
           </section>
 
           <section id="user-accounts" className="space-y-3">
@@ -132,6 +164,17 @@ export function TermsOfService({ version, notice }: TermsOfServiceProps) {
               our How Ranking Works page. We reserve the right to decline, remove, or re-label any
               submission, and to exercise that discretion without prior notice and without liability.
             </p>
+            {importUpdate && (
+              <p>
+                <strong>Open to every business.</strong> A business does not have to be Black-owned
+                to join. Every plan is sold at the same price to every business, whoever owns it, and
+                who owns a business does not change its place in search results. Our{' '}
+                <Link href="/how-ranking-works" className="text-brand-black underline underline-offset-2 hover:text-amber transition-colors">
+                  How Ranking Works
+                </Link>{' '}
+                page explains the order.
+              </p>
+            )}
             <p>Business owners who create or claim listings represent and warrant that:</p>
             <ul className="list-disc list-inside space-y-1 pl-2">
               <li>They have authority to represent the business (as an owner, partner, or authorized agent)</li>
@@ -160,11 +203,27 @@ export function TermsOfService({ version, notice }: TermsOfServiceProps) {
             {isNext && (
               <>
                 <p>
-                  <strong>Bringing in your website.</strong> You can ask us to read a public web page
-                  to fill in your draft. Only give us a link to your own business&apos;s site, or a
-                  page you&apos;re authorized to use for it. When you ask, you&apos;re directing us to
-                  make that one request for you. We may decline any page, and we may review or remove
-                  any listing set up this way.
+                  <strong>Bringing in your website.</strong>{' '}
+                  {importUpdate ? (
+                    <>
+                      You can give us a link to your business website so we can suggest details for
+                      your page. Only give us a link to your own business&apos;s site, or a site
+                      you&apos;re authorized to use for it. When you do, you&apos;re directing us to
+                      read that page, up to four more public pages on the same site, and your
+                      store&apos;s public product list if it&apos;s a Shopify store. You&apos;re also
+                      directing us to use AI to suggest details from them. We read the site when you
+                      ask, and when you open your page editor or page setup while your page has no
+                      services yet. We may decline any page, and we may review or remove any listing
+                      set up this way.
+                    </>
+                  ) : (
+                    <>
+                      You can ask us to read a public web page to fill in your draft. Only give us a
+                      link to your own business&apos;s site, or a page you&apos;re authorized to use
+                      for it. When you ask, you&apos;re directing us to make that one request for you.
+                      We may decline any page, and we may review or remove any listing set up this way.
+                    </>
+                  )}
                 </p>
                 <p>
                   <strong>AI writing help.</strong> We may offer AI drafts for your page. AI drafts
@@ -261,28 +320,57 @@ export function TermsOfService({ version, notice }: TermsOfServiceProps) {
               Unruh); counsel reviews the wording. */}
           <section id="community-content" className="space-y-3">
             <h2 className="font-headline text-xl text-brand-black">6. Community Content</h2>
-            <p>
-              By submitting reviews, receipts, photos, or other content to the Platform
-              (&ldquo;User Content&rdquo;), you grant The BLACQList a non-exclusive, worldwide,
-              royalty-free, perpetual license to use, reproduce, display, distribute, and prepare
-              derivative works of that content solely for the purpose of operating and improving
-              the Platform. You retain ownership of your User Content.
-            </p>
+            {importUpdate ? (
+              <>
+                <p>
+                  <strong>What you post publicly.</strong> Reviews, photos, posts, replies, and the
+                  details you put on a business or creator page are your &ldquo;Public Content.&rdquo;
+                  You grant The BLACQList a non-exclusive, worldwide, royalty-free, perpetual license
+                  to use, reproduce, display, distribute, and prepare derivative works of your Public
+                  Content solely for the purpose of operating and improving the Platform. You retain
+                  ownership of it.
+                </p>
+                <p>
+                  <strong>What you send us privately.</strong> Receipts, and documents you send to
+                  claim or verify a business, are your &ldquo;Private Submissions.&rdquo; They are not
+                  Public Content, and we do not publish them. You allow us and our service providers
+                  to store and use them only to check them, to count a receipt in community totals
+                  (unless you keep it out), to run a feature you ask for, to prevent fraud, and to meet
+                  our legal duties. That permission ends when we delete them. Section 7 and our Privacy
+                  Policy say who can see them. You retain ownership of them.
+                </p>
+                <p>Together, these are your &ldquo;User Content.&rdquo;</p>
+              </>
+            ) : (
+              <p>
+                By submitting reviews, receipts, photos, or other content to the Platform
+                (&ldquo;User Content&rdquo;), you grant The BLACQList a non-exclusive, worldwide,
+                royalty-free, perpetual license to use, reproduce, display, distribute, and prepare
+                derivative works of that content solely for the purpose of operating and improving
+                the Platform. You retain ownership of your User Content.
+              </p>
+            )}
             <p>You represent that your User Content:</p>
             <ul className="list-disc list-inside space-y-1 pl-2">
               <li>Is accurate to the best of your knowledge</li>
               <li>Does not infringe any third party&apos;s intellectual property, privacy, or publicity rights</li>
               <li>Does not contain false, defamatory, harassing, abusive, racist, or discriminatory material</li>
-              <li>Is not spam or commercially motivated beyond genuine community sharing</li>
+              <li>
+                {importUpdate
+                  ? 'Is not spam and, if it is a review, is not commercially motivated beyond genuine community sharing'
+                  : 'Is not spam or commercially motivated beyond genuine community sharing'}
+              </li>
               <li>Does not violate any applicable law or regulation</li>
             </ul>
             <p>
-              We reserve the right to review, moderate, edit, or remove User Content that violates
-              these Terms or our{' '}
+              We reserve the right to{' '}
+              {importUpdate ? 'review, moderate, or remove' : 'review, moderate, edit, or remove'} User
+              Content that violates these Terms or our{' '}
               <Link href="/guidelines" className="text-amber hover:underline">
                 Community Guidelines
               </Link>
               , which are part of these Terms.
+              {importUpdate && ' We may publish or remove a review, but we do not change its words.'}
             </p>
           </section>
 
@@ -300,7 +388,11 @@ export function TermsOfService({ version, notice }: TermsOfServiceProps) {
             <ul className="list-disc list-inside space-y-1 pl-2">
               <li>The receipt represents a genuine transaction you made</li>
               <li>You are the submitting party and have the right to upload the receipt</li>
-              <li>You consent to your spend data being reviewed by our team for verification purposes</li>
+              <li>
+                {importUpdate
+                  ? 'You consent to your receipt being reviewed, for verification purposes, by our team and by the business you bought from'
+                  : 'You consent to your spend data being reviewed by our team for verification purposes'}
+              </li>
               <li>You consent to your spend data being included in community aggregate totals, unless you opt that receipt out when you submit it, or from Account &rarr; Receipts before it is approved</li>
             </ul>
             {/* [Needs professional review] Receipt reading (ticket 163). Merge only after
@@ -318,6 +410,13 @@ export function TermsOfService({ version, notice }: TermsOfServiceProps) {
                 the receipt. The promises above apply to what you add, whether you typed it or it
                 was filled in from your photo. This help may have limits, may change, and we may
                 pause it or turn it off without notice.
+              </p>
+            )}
+            {importUpdate && (
+              <p>
+                <strong>If you own the business.</strong> When you review a customer&apos;s receipt,
+                you may use what you see only to check that purchase. You may not copy it, share it,
+                or use it for anything else, such as marketing or contacting the customer.
               </p>
             )}
             <p>
@@ -467,6 +566,7 @@ export function TermsOfService({ version, notice }: TermsOfServiceProps) {
               discriminatory language or behavior leads to a ban. A person on our team makes every
               restrict or ban decision. We will email you the reason, and you may appeal once by
               replying to that email within 14 days.
+              {importUpdate && ' A ban also ends any paid plan, with no refund (see Section 13.9).'}
             </p>
             <p>
               You may delete your account at any time through your account settings. Upon account
@@ -474,8 +574,10 @@ export function TermsOfService({ version, notice }: TermsOfServiceProps) {
               Publicly indexed listing content may persist in search engine caches beyond our control.
             </p>
             <p>
-              Provisions that by their nature should survive termination will survive, including
-              Sections 5, 8, 9, 10, 12, and 13.
+              Provisions that by their nature should survive termination will survive, including{' '}
+              {importUpdate
+                ? 'Sections 6, 9, 10, 11, 13 (for anything owed), and 14.'
+                : 'Sections 5, 8, 9, 10, 12, and 13.'}
             </p>
           </section>
 

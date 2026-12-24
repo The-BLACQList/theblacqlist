@@ -7,6 +7,28 @@ import { createClient, createServiceClient } from '@/lib/supabase/server'
 
 type DeleteAccountState = { error: string } | null
 
+/** Postgres and PostgREST codes for "no such table": the import isn't set up here yet. */
+const NO_TABLE = new Set(['42P01', 'PGRST205'])
+
+/** Best effort: a failure is logged and never blocks the deletion. */
+async function deleteHeldFinds(service: ReturnType<typeof createServiceClient>, userId: string) {
+  const { data: pages, error: pagesErr } = await service.from('listings').select('id').eq('owner_user_id', userId)
+  if (pagesErr) {
+    console.error('[deleteAccount] kept import finds: pages lookup failed:', pagesErr)
+    return
+  }
+  const ids = (pages ?? []).map((p) => p.id)
+  if (ids.length === 0) return
+  // Not in the generated types until its migration is on production.
+  const { error } = await service
+    .from('import_held' as never)
+    .delete()
+    .in('listing_id', ids)
+  if (error && !NO_TABLE.has(error.code)) {
+    console.error('[deleteAccount] kept import finds delete failed:', error)
+  }
+}
+
 /**
  * Permanently delete the signed-in user's account.
  *
@@ -18,12 +40,15 @@ type DeleteAccountState = { error: string } | null
  *                analytics references are anonymized; spend_events stay as
  *                de-linked anonymous aggregates (Privacy §7: not retroactively removed)
  *
- * Three things the bare cascade does NOT cover, handled explicitly here:
+ * Four things the bare cascade does NOT cover, handled explicitly here:
  *   0. A paid plan (Terms 13.9): its Stripe subscriptions are cancelled and its
  *      pages dropped to free FIRST, while the rows linking the user to Stripe
  *      still exist (ticket 243). If that fails, the account is kept.
  *   1. Reviews (reviewer_user_id is SET NULL) — the spec says *remove* the user's
  *      reviews, so we delete them before deleting the auth user.
+ *   1b. What the website import kept for after an upgrade (`import_held`, ticket
+ *      475) hangs off the listing, which survives unclaimed. Left alone, the next
+ *      owner to claim the page would see it, so it goes before the auth user.
  *   2. Storage objects do not cascade — receipt images and the avatar are removed
  *      best-effort (the PII rows are already gone, so a storage hiccup must not
  *      block or fail the deletion the user asked for).
@@ -107,6 +132,10 @@ export async function deleteAccountAction(
     if (savesErr) {
       console.error('[deleteAccount] saves delete failed:', savesErr)
     }
+
+    // 2c) Remove what the import kept for this owner's pages (ticket 475). It
+    //     must run while the pages still name the owner.
+    await deleteHeldFinds(service, userId)
 
     // 3) Delete the auth user. FK cascades/SET NULLs handle the relational cleanup.
     const { error: deleteErr } = await service.auth.admin.deleteUser(userId)

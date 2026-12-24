@@ -1092,6 +1092,7 @@ export function PageFinishView({
                 sheet={importSheet}
                 onOpenChange={(open) => setImportSheet((cur) => ({ ...cur, open }))}
                 surface={importSurface}
+                fullFill={findServices}
                 listingId={data.id}
                 now={importNow}
                 options={{
