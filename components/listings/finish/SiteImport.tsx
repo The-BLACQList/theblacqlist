@@ -84,6 +84,8 @@ interface Props {
   onImported?: () => void
   /** Ticket 398: the strength meter's inputs, for "Takes Your Page from 40% to 92%". */
   meterArgs?: ChecklistArgs
+  /** Ticket 475: the fuller import is on, so the intro says what it reads and that AI helps. */
+  fullFill?: boolean
 }
 
 type Phase =
@@ -192,6 +194,7 @@ function ImportFlow({
   onSaved,
   onImported,
   meterArgs,
+  fullFill: fullFillOn = false,
   onClose,
   surface,
   trigger,
@@ -271,7 +274,9 @@ function ImportFlow({
         <SheetHeader className="border-b border-charcoal/8 px-6 py-5">
           <SheetTitle className="font-headline text-xl text-brand-black">Import from My Website</SheetTitle>
           <SheetDescription className="font-body text-sm text-charcoal-soft">
-            We read your public page once, when you ask. Nothing changes on your page until you pick what to keep.
+            {fullFillOn
+              ? 'We read your public page and up to four more pages on your site, and AI helps suggest details. Nothing changes on your page until you pick what to keep.'
+              : 'We read your public page once, when you ask. Nothing changes on your page until you pick what to keep.'}
           </SheetDescription>
         </SheetHeader>
         <form onSubmit={read} className="flex flex-col gap-4 px-6 py-5">

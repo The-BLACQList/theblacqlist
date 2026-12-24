@@ -31,6 +31,7 @@ import {
   ONLINE_PLACES_HREF,
   type DiscoverCity,
 } from '@/lib/discover/place'
+import { COOKIE_POLICY_UPDATE, PRIVACY_PROVIDERS_UPDATE } from '@/lib/legal/policyUpdate'
 
 const ATL: DiscoverCity = { name: 'Atlanta', slug: 'atlanta-ga', state_code: 'GA', lat: 33.749, lng: -84.388 }
 const DC: DiscoverCity = { name: 'Washington', slug: 'washington-dc', state_code: 'DC', lat: 38.9072, lng: -77.0369 }
@@ -231,16 +232,17 @@ describe('saving a pick', () => {
 
 describe('the policies', () => {
   it('name the city pick and its cookie only while it is on', () => {
-    for (const [Policy, words] of [
-      [PrivacyPolicy, 'The city you pick on Discover'],
-      [CookiePolicy, 'bl_city'],
+    // Both have moved on to a later date of their own (tickets 475 and 485).
+    for (const [Policy, words, date] of [
+      [PrivacyPolicy, 'The city you pick on Discover', PRIVACY_PROVIDERS_UPDATE.postedOnLabel],
+      [CookiePolicy, 'bl_city', COOKIE_POLICY_UPDATE.postedOnLabel],
     ] as const) {
       const off = renderToStaticMarkup(createElement(Policy, { version: 'next' }))
       expect(off).not.toContain(words)
       expect(off).not.toContain('December 23, 2026')
       const on = renderToStaticMarkup(createElement(Policy, { version: 'next', discoverCity: true }))
       expect(on).toContain(words)
-      expect(on).toContain('Last updated: December 23, 2026')
+      expect(on).toContain(`Last updated: ${date}`)
     }
   })
 

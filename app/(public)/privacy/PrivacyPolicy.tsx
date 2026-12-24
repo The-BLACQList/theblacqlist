@@ -2,7 +2,16 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Section } from '@/components/layout/section'
 import { PageHeader } from '@/components/layout/page-header'
-import { DISCOVER_CITY_UPDATE, PRIVACY_PROVIDERS_UPDATE, type PolicyVersion } from '@/lib/legal/policyUpdate'
+import {
+  HABIT_EMAILS_UPDATE,
+  IMPORT_UPDATE,
+  importUpdateSubtitle,
+  latestLabel,
+  PRIVACY_PROVIDERS_UPDATE,
+  type PolicyVersion,
+} from '@/lib/legal/policyUpdate'
+import { AGGREGATE_MIN_TRANSACTIONS } from '@/lib/spend/aggregate-privacy'
+import { TICKER_ROWS } from '@/lib/spend/collective-demo'
 
 interface PrivacyPolicyProps {
   /** `current` is the June 30 text. `next` adds the October 2026 update (ticket 139). */
@@ -15,24 +24,53 @@ interface PrivacyPolicyProps {
    * while we send it anything, and never before.
    */
   meaningSearch?: boolean
-  /** The city pick on Discover is on (ticket 441, discoverForYouOn). Adds its line and moves the date. */
+  /** The city pick on Discover is on (ticket 441, discoverForYouOn). Adds its line. */
   discoverCity?: boolean
+  /**
+   * The optional emails are on (ticket 361, FEATURE_HABITS). Adds their line, so
+   * the page names them exactly while we can send them, and never before.
+   */
+  habitEmails?: boolean
+  /**
+   * The dated update (ticket 475, IMPORT_UPDATE): the fuller website import
+   * (more pages, the product list, AI suggestions and kept finds), and the
+   * wording fixes that ride with it. On at /privacy/upcoming, and on /privacy
+   * from the update's date.
+   */
+  importUpdate?: boolean
 }
 
 // [Needs professional review] Everything inside an `isNext` block is the
 // October 2026 update from docs/blacqlist/legal/ai-and-site-import-policy-update-2026-10.md.
 // Counsel reviews it before the notice email goes out.
-export function PrivacyPolicy({ version, notice, meaningSearch = false, discoverCity = false }: PrivacyPolicyProps) {
+// [Needs professional review] So is everything behind `importUpdate`, from
+// docs/blacqlist/legal/fuller-site-import-policy-update-2027-01.md.
+export function PrivacyPolicy({
+  version,
+  notice,
+  meaningSearch = false,
+  discoverCity = false,
+  habitEmails = false,
+  importUpdate = false,
+}: PrivacyPolicyProps) {
   const isNext = version === 'next'
+  // Each part moves the date on its own, so the title shows the newest one.
+  const postedOn = latestLabel(
+    PRIVACY_PROVIDERS_UPDATE.postedOnLabel,
+    ...(importUpdate ? [IMPORT_UPDATE.postedOnLabel] : []),
+    ...(habitEmails ? [HABIT_EMAILS_UPDATE.postedOnLabel] : [])
+  )
   return (
     <>
       <Section variant="pale-lavender">
         <PageHeader
           title="Privacy Policy"
           subtitle={
-            isNext
-              ? `Last updated: ${(discoverCity ? DISCOVER_CITY_UPDATE : PRIVACY_PROVIDERS_UPDATE).postedOnLabel}`
-              : 'Last updated: June 30, 2026'
+            isNext && importUpdate
+              ? importUpdateSubtitle(new Date(), postedOn)
+              : isNext
+                ? `Last updated: ${postedOn}`
+                : 'Last updated: June 30, 2026'
           }
         />
         {notice}
@@ -69,6 +107,7 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
               ) : (
                 <>a directory and discovery platform dedicated to Black-owned businesses across the United States.</>
               )}{' '}
+              {importUpdate && 'The company that runs it is BLACQList, LLC. '}
               This Privacy Policy explains how we collect, use,
               disclose, and safeguard your information when you visit or use our platform. Questions
               about this policy can be directed to{' '}
@@ -110,9 +149,21 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
                 <h3 className="font-subhead font-semibold text-brand-black mt-4">Information from a Website You Give Us</h3>
                 <p>
                   If you own a business and give us a link to your business website or link-in-bio
-                  page, we read that public page when you ask. We look for things you&apos;ve already
-                  published there, like your business name, description, phone number, email,
-                  address, hours, social links, and photos. See{' '}
+                  page, {importUpdate ? (
+                    <>
+                      we read public pages on that site. We look for things you&apos;ve already
+                      published there, like your business name, description, phone number, email,
+                      address, hours, social links, photos, services, prices, questions and
+                      answers, and product names.
+                    </>
+                  ) : (
+                    <>
+                      we read that public page when you ask. We look for things you&apos;ve already
+                      published there, like your business name, description, phone number, email,
+                      address, hours, social links, and photos.
+                    </>
+                  )}{' '}
+                  See{' '}
                   <a href="#bringing-in-your-website" className="text-amber hover:underline">
                     &ldquo;Bringing in your website&rdquo;
                   </a>{' '}
@@ -125,10 +176,21 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
             <p>When you use the platform, we automatically collect:</p>
             <ul className="list-disc list-inside space-y-1 pl-2">
               <li>Log data (browser type, operating system, referring URLs, pages visited, time and date of your visit). Your IP address is used transiently to deliver and secure the service and, where recorded for analytics, is stored only in irreversible hashed form. We do not retain your raw IP address</li>
-              <li>Usage data (search queries, listings viewed, saves, clicks on calls-to-action), stored in anonymized form</li>
+              {/* Ticket 475, live on posting. The old line said this was stored "in anonymized
+                  form"; analytics_events keeps the account of a signed-in visitor. The search line
+                  is lib/search/zeroResultLog.ts, and page visits match the Cookie Policy. */}
+              {isNext ? (
+                <>
+                  <li>How you use pages: which pages you view and save, and your taps on buttons like Call or Website. If you&apos;re signed in, we link these to your account to run features like recently viewed and your recommendations. We show business owners totals, not who you are. If you delete your account, we remove that link</li>
+                  <li>Searches that find few or no results: the words you searched, the city and the category, without your account, IP address or exact location. We don&apos;t save a search that looks like an email address or a phone number. We delete these after 90 days</li>
+                  <li>Page visits: each page you open, with a random number for that browser tab. These records don&apos;t include your account or IP address, and we delete them after 90 days. We also send that number with taps on a business page. If your browser sends Global Privacy Control, we don&apos;t record page visits</li>
+                </>
+              ) : (
+                <li>Usage data (search queries, listings viewed, saves, clicks on calls-to-action), stored in anonymized form</li>
+              )}
               <li>Device information (device type, screen resolution)</li>
-              {/* Ticket 234. Moves the "Last updated" date (PRIVACY_PROVIDERS_UPDATE). */}
-              <li>When you create an account, where you came from: the campaign tags in the link you followed to our site (utm_source, utm_medium and utm_campaign) and the name of the website that sent you, such as instagram.com, but not the full address of that page. We keep this with your account to learn which outreach brings people in, and we never use it for advertising</li>
+              {/* Tickets 234 and 485. Moves the "Last updated" date (PRIVACY_PROVIDERS_UPDATE). */}
+              <li>When you create an account, claim a page or add a business, where you came from: the campaign tags in the link you followed to our site (utm_source, utm_medium, utm_campaign and utm_content) and the name of the website that sent you, such as instagram.com, but not the full address of that page. We keep this with your account, claim or page to learn which outreach brings people in, and we never use it for advertising</li>
               <li>Session authentication tokens managed through cookies (see our <Link href="/cookies" className="text-brand-black underline underline-offset-2 hover:text-amber transition-colors">Cookie Policy</Link>)</li>
             </ul>
           </section>
@@ -140,7 +202,11 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
               <li>Create and maintain your account and business listings</li>
               {isNext && (
                 <>
-                  <li>Fill in your business page draft from a public web page you point us to, when you ask</li>
+                  <li>
+                    {importUpdate
+                      ? 'Suggest details for your business page from the public website you give us'
+                      : 'Fill in your business page draft from a public web page you point us to, when you ask'}
+                  </li>
                   <li>
                     Offer optional AI writing help to business owners (see{' '}
                     <a href="#ai-writing-help" className="text-amber hover:underline">&ldquo;AI writing help&rdquo;</a>{' '}
@@ -162,9 +228,25 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
               )}
               <li>Process and verify business claim submissions</li>
               <li>Display business listing content to visitors searching the platform</li>
-              <li>Send transactional emails you have requested (account verification, claim status updates, password reset)</li>
-              <li>Generate aggregated community spend data for public display on the Circulation Map</li>
-              <li>Provide analytics to business owners about their listing performance (page views, saves, CTA clicks, all anonymized at the user level)</li>
+              {importUpdate ? (
+                <>
+                  <li>Send you emails about your account and what you do here (such as confirming your email, resetting your password, claim and verification decisions, reviews, receipts, booking requests, payments, account standing, and changes to our policies)</li>
+                  <li>Generate aggregated community spend data for public display on The Collective</li>
+                </>
+              ) : (
+                <>
+                  <li>Send transactional emails you have requested (account verification, claim status updates, password reset)</li>
+                  <li>Generate aggregated community spend data for public display on the Circulation Map</li>
+                </>
+              )}
+              {habitEmails && (
+                <li>Send you optional emails you turn on, like the Weekly Edit, a weekly note about your business, new posts from places you saved, replies from a business, and plan reminders. They&apos;re off until you turn them on, and every one has an unsubscribe link</li>
+              )}
+              {isNext ? (
+                <li>Show business owners how their page is doing, as totals (page views, saves, and taps on buttons)</li>
+              ) : (
+                <li>Provide analytics to business owners about their listing performance (page views, saves, CTA clicks, all anonymized at the user level)</li>
+              )}
               <li>Detect, investigate, and prevent fraudulent or unauthorized activity</li>
               <li>Improve platform performance and features</li>
               <li>Comply with applicable legal obligations</li>
@@ -179,20 +261,65 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
                 <h3 id="bringing-in-your-website" className="font-subhead font-semibold text-brand-black mt-6 scroll-mt-24">
                   Bringing in Your Website (Business Owners Only)
                 </h3>
-                <p>
-                  When you add a business, you can give us a link to your business website or
-                  link-in-bio page instead of typing everything.
-                </p>
-                <p>
-                  We read the public page you give us once, when you ask. Nothing is copied that you
-                  don&apos;t pick.
-                </p>
+                {importUpdate ? (
+                  <>
+                    <p>
+                      When you add or manage a business page, you can give us a link to your business
+                      website or link-in-bio page instead of typing everything.
+                    </p>
+                    <p>
+                      <strong>What we read:</strong> the public page you give us, up to four more
+                      public pages on the same site (like your services, menu, hours, or FAQ page),
+                      and your store&apos;s public product list if it&apos;s a Shopify store. Nothing
+                      goes on your page until you pick it.
+                    </p>
+                    <p>
+                      <strong>When we read it:</strong> when you ask. We also read it when you open
+                      your page editor or page setup, if your page has a website but no services yet,
+                      so we can show you the services we find. Your browser remembers what we found
+                      for a week, so we usually don&apos;t read your site again in that time. This
+                      stops once your page has a service.
+                    </p>
+                    <p>
+                      <strong>How AI helps:</strong> we send words from those pages, and your
+                      store&apos;s product names and types, to Anthropic so its AI can suggest
+                      details for your page. See{' '}
+                      <a href="#ai-writing-help" className="text-amber hover:underline">&ldquo;AI writing help&rdquo;</a>{' '}
+                      below.
+                    </p>
+                    <p>
+                      <strong>What we keep for later:</strong> if you save an import and we found
+                      something your plan can&apos;t show yet (extra photos, social links, questions
+                      and answers, or the full version of your About section), we keep it with your
+                      page so you can add it after you upgrade. For photos, we keep only the link and
+                      description, not the photo. What we keep isn&apos;t shown to the public. We
+                      delete it when you add it to your page, when you choose
+                      &ldquo;Don&apos;t Keep These&rdquo; in your page editor, or when you delete your
+                      account.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p>
+                      When you add a business, you can give us a link to your business website or
+                      link-in-bio page instead of typing everything.
+                    </p>
+                    <p>
+                      We read the public page you give us once, when you ask. Nothing is copied that you
+                      don&apos;t pick.
+                    </p>
+                  </>
+                )}
                 <ul className="list-disc list-inside space-y-1 pl-2">
-                  <li>We read the page the way a visitor&apos;s browser would. We follow the site&apos;s robots.txt rules, we don&apos;t log in, and we don&apos;t use cookies.</li>
+                  <li>
+                    {importUpdate
+                      ? 'We read these pages the way a visitor’s browser would. We follow the site’s robots.txt rules, we don’t log in, and we don’t use cookies.'
+                      : 'We read the page the way a visitor’s browser would. We follow the site’s robots.txt rules, we don’t log in, and we don’t use cookies.'}
+                  </li>
                   <li>What we find shows up in your draft so you can check it, change it, or remove it. Only what you save becomes part of your page.</li>
                   <li>Photos are copied to our storage only if you pick them. Before we save a photo, we remove its location data (like GPS) and other hidden details stored in the file.</li>
                   <li>We note which website a page was set up from, so our team can spot a page set up from someone else&apos;s site.</li>
-                  <li>We don&apos;t keep a copy of the web page itself.</li>
+                  <li>{importUpdate ? 'We don’t keep a copy of the web pages themselves.' : 'We don’t keep a copy of the web page itself.'}</li>
                 </ul>
 
                 <h3 id="ai-writing-help" className="font-subhead font-semibold text-brand-black mt-6 scroll-mt-24">
@@ -204,7 +331,13 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
                   model, so it can suggest drafts. Drafts can include a tagline, an About section, a
                   search title and description, and a category for your business. It can also
                   suggest a reply to a review on your page, a Happening Now post, or a description
-                  for a product, service, event or job.
+                  for a product, service, event or job.{' '}
+                  {importUpdate && (
+                    <>
+                      When we read your website, it can also suggest services and prices, questions
+                      and answers, hours, the year you were founded, and a price range.
+                    </>
+                  )}
                 </p>
                 <p>
                   <strong>What we send:</strong> your business name, your city, category names, and
@@ -229,11 +362,20 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
                   drafts can be wrong, so read them before you use them.
                 </p>
                 <p>
-                  {/* [VERIFY BEFORE POSTING] Add Anthropic's current commercial terms for our
-                      account (training use, retention) once confirmed. No number from memory. */}
+                  {/* The training and 30-day lines are Anthropic's standard commercial terms and
+                      its privacy center (articles 7996866 and 7996868), read 2026-12-23. They
+                      assume we have no separate agreement. Check them again if either changes. */}
                   <strong>What Anthropic does with it:</strong> Anthropic handles this information for
-                  us as a service provider, under a contract that limits what it can do with it. You
-                  can read{' '}
+                  us as a service provider, under a contract that limits what it can do with it.{' '}
+                  {importUpdate && (
+                    <>
+                      Its terms say it may not use what we send to train its AI models. It says it
+                      normally deletes what we send, and what its AI sends back, within 30 days. It
+                      can keep some of it longer, for example when the law requires it or to look
+                      into misuse.{' '}
+                    </>
+                  )}
+                  You can read{' '}
                   <a
                     href="https://www.anthropic.com/legal/privacy"
                     target="_blank"
@@ -435,14 +577,36 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
                 live sentence stays true because admins review every receipt. */}
             {isNext ? (
               <>
+                {/* Ticket 475, live on posting. This said public totals "cannot be traced back
+                    to any individual". The counting rules are lib/spend/aggregate-privacy.ts and
+                    must match /flow-map/methodology, section 5. The number of newest receipts is
+                    TICKER_ROWS, the length of the Latest list. */}
                 <p>
-                  Individual receipt data (amounts, dates, specific businesses visited) is not shown
-                  publicly. It is visible to you, to The BLACQList&apos;s admins, and, for the purpose of verifying
+                  Your receipt, its amount and your name are not shown publicly. They are visible to
+                  you, to The BLACQList&apos;s admins, and, for the purpose of verifying
                   your purchase, to the business you bought from. That business sees your receipt photo,
                   the amount, the date and your first name and last initial, only while the receipt is
-                  waiting to be verified. It never sees your email address or your other receipts.
-                  Aggregated data shown publicly contains no personally identifiable information and
-                  cannot be traced back to any individual.
+                  waiting to be verified. It never sees your email address or your receipts from other
+                  businesses.
+                </p>
+                <p>
+                  <strong>What we show publicly:</strong> totals. A business or city gets a dollar
+                  total only once {AGGREGATE_MIN_TRANSACTIONS} or more separate purchases are behind
+                  it, and community totals wait for {AGGREGATE_MIN_TRANSACTIONS} or more receipts
+                  too. The Collective also shows which businesses have at least one counted receipt,
+                  and it names the businesses behind the newest counted receipts, up to{' '}
+                  {TICKER_ROWS} at a time, and the day each was counted. We never show the amount on
+                  a single receipt or who added it.
+                </p>
+                <p>
+                  <strong>What totals can still reveal:</strong> someone who watches a total change,
+                  or compares one total with another, could sometimes work out the amount of a single
+                  receipt. The record we count carries no account. Until you delete your account, we
+                  can still match it to your receipt. See{' '}
+                  <Link href="/flow-map/methodology" className="text-brand-black underline underline-offset-2 hover:text-amber transition-colors">
+                    How We Count Community Spend
+                  </Link>
+                  .
                 </p>
                 <p>
                   After you upload a receipt you may choose to make a support post to share on social
@@ -495,7 +659,27 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
                 the business name, description, address, photos, hours, and contact information you
                 submit are displayed publicly on the platform and may be indexed by search engines.
                 This is the intended purpose of a business listing.
+                {importUpdate && (
+                  <>
+                    {' '}
+                    The same goes for anything else you make public, like a creator page, posts,
+                    events, products and replies to reviews. We set up some business pages from
+                    public information or community suggestions before an owner joins. If one is
+                    about your business, you can claim it, or email us at privacy@theblacqlist.com to
+                    correct or remove it.
+                  </>
+                )}
               </li>
+              {importUpdate && (
+                <li>
+                  <strong>Receipts you add:</strong> While your receipt waits for review, the business
+                  you bought from can see the photo, the amount, the date, and your first name and
+                  last initial. The photo shows whatever is printed on it, so cover anything you
+                  don&apos;t want them to see, like a card number. We also email the owner that a
+                  receipt is waiting, with your first name and last initial, but not the amount or the
+                  photo.
+                </li>
+              )}
               {/* Founder, 2026-11-19: review authors show as first name + last initial
                   (review_author_names, 20261129000000). This line moved the "Last updated"
                   date (PRIVACY_PROVIDERS_UPDATE). */}
@@ -571,7 +755,12 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
                   </tr>
                   <tr>
                     <td className="border-b border-gray-200 p-3">Resend</td>
-                    <td className="border-b border-gray-200 p-3">Transactional email delivery</td>
+                    <td className="border-b border-gray-200 p-3">
+                      {importUpdate
+                        ? 'Delivers our emails, like account, claim, review, receipt, booking and billing messages, and policy notices'
+                        : 'Transactional email delivery'}
+                      {habitEmails && ', and the optional emails you turn on'}
+                    </td>
                     <td className="border-b border-gray-200 p-3">
                       <a
                         href="https://resend.com/legal/privacy-policy"
@@ -601,7 +790,11 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
                   </tr>
                   <tr className={isNext ? 'border-b border-gray-200' : undefined}>
                     <td className="p-3">Stripe</td>
-                    <td className="p-3">Payment processing, used when paid features become available</td>
+                    <td className="p-3">
+                      {importUpdate
+                        ? 'Payment processing for paid plans'
+                        : 'Payment processing, used when paid features become available'}
+                    </td>
                     <td className="p-3">
                       <a
                         href="https://stripe.com/privacy"
@@ -618,7 +811,7 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
                     <>
                       <tr>
                         <td className="border-b border-gray-200 p-3">Anthropic</td>
-                        <td className="border-b border-gray-200 p-3">Optional AI writing help for business owners, including replies to reviews (drafts you choose whether to use), the home page guide and Cue, our AI assistant, that search our listings for what a visitor types and write a reply from what they find (not saved), and Cue on the owner dashboard, which answers a business owner&apos;s questions about their own pages (not saved). Also reads a receipt photo when a shopper asks it to (what it reads is not saved)</td>
+                        <td className="border-b border-gray-200 p-3">Optional AI writing help for business owners, including replies to reviews (drafts you choose whether to use), {importUpdate && 'suggestions for a business page from the words on the owner’s website, '}the home page guide and Cue, our AI assistant, that search our listings for what a visitor types and write a reply from what they find (not saved), and Cue on the owner dashboard, which answers a business owner&apos;s questions about their own pages (not saved). Also reads a receipt photo when a shopper asks it to (what it reads is not saved)</td>
                         <td className="border-b border-gray-200 p-3">
                           <a
                             href="https://www.anthropic.com/legal/privacy"
@@ -714,10 +907,21 @@ export function PrivacyPolicy({ version, notice, meaningSearch = false, discover
             <ul className="list-disc list-inside space-y-1 pl-2">
               <li>Your profile and personal information will be deleted within 30 days</li>
               <li>Business listings you own may be retained in an anonymized or unclaimed state for the benefit of the directory (you may request full removal)</li>
-              <li>Anonymized analytics data and aggregated spend totals that have already been incorporated into community statistics will not be retroactively removed</li>
+              {importUpdate ? (
+                <>
+                  <li>Community totals that already include your receipts stay. What&apos;s left behind each one is an amount, a date and a business, with nothing that links it to you. If you want your spend taken out, ask us before you delete your account (see Section 4)</li>
+                  <li>Records of how you used pages stay, with the link to your account removed</li>
+                </>
+              ) : (
+                <li>Anonymized analytics data and aggregated spend totals that have already been incorporated into community statistics will not be retroactively removed</li>
+              )}
               {isNext && (
                 <>
-                  <li>When you bring in your website, we don&apos;t keep a copy of the page. We keep only what you save to your page, plus a note of which website it came from.</li>
+                  {importUpdate ? (
+                    <li>When you bring in your website, we don&apos;t keep a copy of the pages. We keep what you save to your page, a note of which website it came from, and anything we&apos;re holding for you until you upgrade. If you delete your account, we delete what we&apos;re holding.</li>
+                  ) : (
+                    <li>When you bring in your website, we don&apos;t keep a copy of the page. We keep only what you save to your page, plus a note of which website it came from.</li>
+                  )}
                   <li>For AI writing help, we keep a record that a draft was requested, without the text. If you delete your account, your name is removed from those records.</li>
                   <li>For receipt reading, we keep a record that a read was asked for, without what was read. If you delete your account, your name is removed from those records.</li>
                   <li>For Cue on your dashboard, we keep a record that you used it, without what you typed or what Cue wrote. If you delete your account, your name is removed from those records.</li>

@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { checkRateLimit } from '@/lib/security/rate-limit'
 import { isFeatureEnabled } from '@/lib/env'
+import { recordSource } from '@/lib/analytics/recordSource'
 import { trackServerEvent } from '@/lib/analytics/server'
 import { checkDescription } from '@/lib/stripe/planChecks'
 import { geocodeAddress } from '@/lib/listings/geocode'
@@ -787,6 +788,10 @@ export async function createListingAction(
         'Your draft is saved, but your new category suggestion did not go through. You can suggest it again from your page.'
     }
   }
+
+  // Where the owner first came from (ticket 485, best effort). Events aren't
+  // new pages for this count.
+  if (isBusinessPath) await recordSource(createServiceClient(), { listing_id: listing.id })
 
   trackServerEvent({
     event_name: 'listing_draft_created',
