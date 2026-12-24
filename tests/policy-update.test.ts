@@ -1,7 +1,8 @@
-import { readFileSync } from 'fs'
+import { existsSync, readFileSync } from 'fs'
 import path from 'path'
 
 import { render } from '@react-email/components'
+import { parse } from 'node-html-parser'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -116,8 +117,80 @@ describe('the fuller-import update (ticket 475)', () => {
   })
 })
 
+describe('the policy notice in the new email look (ticket 490)', () => {
+  const load = async () => {
+    const html = (await render(ImportPolicyNoticeEmail({ siteUrl: 'https://example.test' })))
+      .replace(/<!-- -->/g, '')
+      .replace(/\s+/g, ' ')
+    return { html, root: parse(html) }
+  }
+
+  it('has real headings, so a screen reader can jump between sections', async () => {
+    const { root } = await load()
+    const text = (tag: string) => root.querySelectorAll(tag).map((h) => h.text.trim())
+    expect(text('h1')).toEqual(['Our Privacy Policy and Terms Are Changing'])
+    expect(text('h2')).toEqual(['For Everyone', 'For Business Owners', 'Two Corrections That Already Apply'])
+    expect(text('h3')).toHaveLength(11)
+    for (const title of text('h3')) expect(title).not.toMatch(/\.$/)
+  })
+
+  it('gives each document its own button', async () => {
+    const { root } = await load()
+    const buttons = root.querySelectorAll('a.btn').map((a) => [a.text.trim(), a.getAttribute('href')])
+    expect(buttons.map(([label]) => label)).toEqual([
+      expect.stringContaining('Read the Updated Privacy Policy'),
+      expect.stringContaining('Read the Updated Terms of Service'),
+    ])
+    expect(buttons.map(([, href]) => href)).toEqual([
+      'https://example.test/privacy/upcoming',
+      'https://example.test/terms/upcoming',
+    ])
+  })
+
+  it('shows our logo, named for anyone who has pictures off, and no other picture', async () => {
+    const { root } = await load()
+    const images = root.querySelectorAll('img')
+    expect(images).toHaveLength(1)
+    expect(images[0]?.getAttribute('alt')).toBe('The BLACQList')
+    expect(images[0]?.getAttribute('src')).toBe('https://example.test/brand/blacqlist-lockup-email.png')
+    expect(existsSync(path.resolve(process.cwd(), 'public/brand/blacqlist-lockup-email.png'))).toBe(true)
+  })
+
+  it('loads nothing from another company, and carries no tracking tags', async () => {
+    const { html } = await load()
+    const urls = [...html.matchAll(/https?:\/\/[^"')\s]+/g)].map((m) => m[0]).filter((u) => !u.includes('w3.org'))
+    expect(urls.length).toBeGreaterThan(0)
+    for (const url of urls) expect(url).toMatch(/^https:\/\/example\.test/)
+    expect(html).not.toContain('utm_')
+  })
+
+  it('serves the same font files the site uses', () => {
+    for (const file of ['jost-latin-wght.woff2', 'inter-latin-wght.woff2']) {
+      const [mail, site] = ['public/fonts/email', 'app/fonts'].map((dir) =>
+        readFileSync(path.resolve(process.cwd(), dir, file))
+      )
+      expect(mail!.equals(site!)).toBe(true)
+    }
+  })
+
+  it('drops the pale gray, and stays under the size where Gmail cuts an email off', async () => {
+    const { html } = await load()
+    expect(html.toUpperCase()).not.toContain('#9B9B9B')
+    expect(Buffer.byteLength(html)).toBeLessThan(100_000)
+  })
+})
+
 describe('the policy notice send script', () => {
   const source = readFileSync(path.resolve(process.cwd(), 'scripts/ops/send-policy-notice.ts'), 'utf8')
+
+  it('sends a test to one typed address, without the list and without marking anyone as sent', () => {
+    const test = source.slice(source.indexOf('async function sendTest'), source.indexOf('async function main'))
+    expect(test).toContain("process.argv.includes('--send')")
+    expect(test).not.toMatch(/listRecipients|sentIds|writeSentIds|error\.message/)
+    expect(test).not.toMatch(/(console\.log|fail)\([^)]*address\}/)
+    const main = source.slice(source.indexOf('async function main'))
+    expect(main.indexOf("process.argv.includes('--test')")).toBeLessThan(main.indexOf('listRecipients'))
+  })
 
   it('never prints an email address', () => {
     const printLines = source.split('\n').filter((l) => /console\.(log|error|warn|info)|fail\(/.test(l))

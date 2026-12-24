@@ -20,3 +20,11 @@ Rendering them into a PNG carries no obligation at all. The license texts are at
 https://openfontlicense.org.
 
 Added 2026-11-13 with the profile share sheet.
+
+## Email fonts (ticket 490)
+
+`public/fonts/email/` holds copies of the site's own Jost and Inter files (from
+`app/fonts`) with their OFL license texts beside them. An email needs a fixed
+public address for a font, and the site's build gives its fonts a new name each
+time. Loading them from our site means no other company learns that someone
+opened an email.
