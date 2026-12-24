@@ -67,7 +67,7 @@ describe('buildSiloBusinesses: owner marks', () => {
   const listings = { [A]: listing(), [B]: listing(), [C]: listing() }
 
   it('marks only the ids it is given', () => {
-    const out = buildSiloBusinesses({ nodes, listings })
+    const out = buildSiloBusinesses({ nodes, listings, publishableIds: new Set() })
     expect(out.every((b) => !b.isOwned && !b.ownedPending)).toBe(true)
   })
 
@@ -75,6 +75,7 @@ describe('buildSiloBusinesses: owner marks', () => {
     const out = buildSiloBusinesses({
       nodes,
       listings,
+      publishableIds: new Set(),
       ownedIds: new Set([A, B]),
       ownedPendingIds: new Set([A, B, C]),
     })

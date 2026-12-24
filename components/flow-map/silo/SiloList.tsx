@@ -61,7 +61,7 @@ export function SiloList({ businesses, cities, note, action }: Props) {
           nodes={businessRows}
           title="Businesses, by Money Spent"
           linkToEntity
-          emptyText="No business has enough receipts counted yet to show a total."
+          emptyText="No business has enough shoppers counted yet to show a total."
         />
         {cities.length > 0 && (
           <FlowNodeTable nodes={[...cities]} title="Top Cities" emptyText="No cities yet." />

@@ -4,7 +4,8 @@ import { CollectiveView } from '@/components/signed-in/member/CollectiveView'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { readInBatches } from '@/lib/supabase/read-all'
 import { readCountedSpend } from '@/lib/spend/counted-spend'
-import { AGGREGATE_MIN_TRANSACTIONS, communityTotals } from '@/lib/spend/aggregate-privacy'
+import { communityTotals } from '@/lib/spend/aggregate-privacy'
+import { publishableIds, publishableKeys, readTopNodes } from '@/lib/spend/publishable-spend'
 
 export const metadata: Metadata = {
   title: 'The Collective',
@@ -44,21 +45,16 @@ export default async function CommunitySpendPage() {
 
   const { data: spendRows } = await readCountedSpend(serviceClient)
 
-  // Null until enough receipts are counted site-wide (ticket 286).
+  // Null until enough receipts and people are counted site-wide (tickets 286, 493).
   const totals = communityTotals(spendRows)
+  const publishable = publishableIds(spendRows)
 
   // Top businesses. Gated at the same threshold /flow-map publishes — this page
   // names a business next to its exact dollar total, which is the disclosure the
   // threshold exists to prevent below the bar.
-  const { data: topBusinessNodes } = await serviceClient
-    .from('flow_nodes')
-    .select('entity_id, total_amount_cents, transaction_count')
-    .eq('node_type', 'business')
-    .gte('transaction_count', AGGREGATE_MIN_TRANSACTIONS)
-    .order('total_amount_cents', { ascending: false })
-    .limit(8)
+  const { data: topBusinessNodes } = await readTopNodes(serviceClient, 'business', publishable, 8)
 
-  const businessIds = (topBusinessNodes ?? []).map((n) => n.entity_id)
+  const businessIds = topBusinessNodes.map((n) => n.entity_id)
   let businessNames: Record<string, { name: string; slug: string }> = {}
   if (businessIds.length > 0) {
     const { data: listings } = await supabase
@@ -70,7 +66,7 @@ export default async function CommunitySpendPage() {
     )
   }
 
-  const topBusinesses: SpendNode[] = (topBusinessNodes ?? []).map((n) => ({
+  const topBusinesses: SpendNode[] = topBusinessNodes.map((n) => ({
     entity_id: n.entity_id,
     name: businessNames[n.entity_id]?.name ?? 'Unknown Business',
     total_amount_cents: n.total_amount_cents,
@@ -78,22 +74,16 @@ export default async function CommunitySpendPage() {
   }))
 
   // Top cities
-  const { data: topCityNodes } = await serviceClient
-    .from('flow_nodes')
-    .select('entity_id, total_amount_cents, transaction_count')
-    .eq('node_type', 'city')
-    .gte('transaction_count', AGGREGATE_MIN_TRANSACTIONS)
-    .order('total_amount_cents', { ascending: false })
-    .limit(8)
+  const { data: topCityNodes } = await readTopNodes(serviceClient, 'city', publishable, 8)
 
-  const cityIds = (topCityNodes ?? []).map((n) => n.entity_id)
+  const cityIds = topCityNodes.map((n) => n.entity_id)
   let cityNames: Record<string, string> = {}
   if (cityIds.length > 0) {
     const { data: cities } = await supabase.from('cities').select('id, name').in('id', cityIds)
     cityNames = Object.fromEntries((cities ?? []).map((c) => [c.id, c.name]))
   }
 
-  const topCities: SpendNode[] = (topCityNodes ?? []).map((n) => ({
+  const topCities: SpendNode[] = topCityNodes.map((n) => ({
     entity_id: n.entity_id,
     name: cityNames[n.entity_id] ?? 'Unknown City',
     total_amount_cents: n.total_amount_cents,
@@ -109,7 +99,8 @@ export default async function CommunitySpendPage() {
   )
 
   let topCategories: SpendNode[] = []
-  // Held with the totals: one receipt in a category is that receipt's amount.
+  // Held with the totals, and each category clears the same bar on its own
+  // (ticket 493): one receipt in a category is that receipt's amount.
   if (totals && spentListingIds.length > 0) {
     const { data: listingCategories } = await readInBatches(spentListingIds, (ids) =>
       supabase.from('listings').select('id, category_id').in('id', ids)
@@ -117,11 +108,14 @@ export default async function CommunitySpendPage() {
 
     const categoryByListing = new Map(listingCategories.map((l) => [l.id, l.category_id as string]))
 
+    const categoryOf = (row: { listing_id: string | null }) =>
+      row.listing_id ? categoryByListing.get(row.listing_id) : undefined
+    const publishableCategories = publishableKeys(spendRows, categoryOf)
+
     const totals = new Map<string, { amount: number; count: number }>()
     for (const row of spendRows) {
-      if (!row.listing_id) continue
-      const categoryId = categoryByListing.get(row.listing_id)
-      if (!categoryId) continue
+      const categoryId = categoryOf(row)
+      if (!categoryId || !publishableCategories.has(categoryId)) continue
       const current = totals.get(categoryId) ?? { amount: 0, count: 0 }
       totals.set(categoryId, {
         amount: current.amount + row.amount_cents,
