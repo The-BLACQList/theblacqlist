@@ -34,6 +34,7 @@ Defaults: words only, up to 1,000 characters. Any time after the first review is
 ## Checks
 
 - `tests/add-an-update-478.test.ts`, `tests/review-update-email-478.test.ts`, `tests/migrations/review-updates.test.ts`.
-- Staging walk, then a Preview for the founder.
+- Database change run on staging 23 Dec 2026. Staging walk passed on local dev at 320, 390 and 1280: write, don't publish, undo, fix and send again, publish, owner reply, report, first review taken down. Test rows removed.
+- Next: a Preview for the founder.
 - Prod database change and merge: each on the founder's OK. Undo is at the top of the migration file.
 - Then 481.
