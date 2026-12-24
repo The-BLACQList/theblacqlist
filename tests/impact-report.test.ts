@@ -284,7 +284,7 @@ describe('the export route', () => {
   })
 
   it('caps the row count', () => {
-    expect(src).toContain('.limit(IMPACT_EXPORT_MAX_ROWS)')
+    expect(src).toMatch(/readTopNodes\([\s\S]{0,200}IMPACT_EXPORT_MAX_ROWS\s*\)/)
     expect(IMPACT_EXPORT_MAX_ROWS).toBeGreaterThan(0)
   })
 
@@ -297,7 +297,13 @@ describe('the export route', () => {
   it('does not select any column beyond the three the report needs', () => {
     // flow_nodes carries no PII today, but an export is the wrong place to
     // discover that it has started to. Pin the projection.
-    expect(src).toContain("select('entity_id, total_amount_cents, transaction_count')")
+    // The read is shared with the other surfaces since ticket 493.
+    const read = readFileSync(
+      path.resolve(process.cwd(), 'lib/spend/publishable-spend.ts'),
+      'utf8'
+    )
+    expect(src).not.toContain(".from('flow_nodes')")
+    expect(read).toContain("select('entity_id, total_amount_cents, transaction_count')")
   })
 
   it('returns an error envelope, not a partial CSV, when the query fails', () => {

@@ -201,7 +201,7 @@ export default async function HomePage() {
   }))
 
   const collectiveSoon = isCovered('collective')
-  // Null until enough receipts are counted site-wide (ticket 286).
+  // Null until enough receipts and people are counted site-wide (tickets 286, 493).
   const communityTotal = communityTotals(spendRes.data)
 
   // The newest article anchors the hero; everything after it falls into the rail.
