@@ -8,7 +8,7 @@ import { buildEntityUrl } from '@/lib/listings/url'
 import { readAllRows, readInBatches } from '@/lib/supabase/read-all'
 import { readCountedSpend } from '@/lib/spend/counted-spend'
 import { LINK_MIN_TRANSACTIONS, communityTotals } from '@/lib/spend/aggregate-privacy'
-import { publishableIds, readTopNodes } from '@/lib/spend/publishable-spend'
+import { latestPublishable, publishableIds, readTopNodes } from '@/lib/spend/publishable-spend'
 import {
   businessDisplayName,
   buildSiloBusinesses,
@@ -231,18 +231,17 @@ export default async function FlowMapPage({ searchParams }: FlowMapPageProps) {
     ownedPendingIds,
   })
 
-  // The latest receipts (TICKER_ROWS, ticket 336) at linked businesses (from 1 counted receipt,
-  // ticket 250), by name and the day only. Never an amount. Held with the
-  // totals (ticket 286): beside one counted receipt's total, a name and a day
-  // are that receipt.
+  // The latest receipts (TICKER_ROWS, ticket 336), by business name and the day
+  // only. Never an amount. Held with the community totals (ticket 286), and a
+  // business is named only once it clears both bars itself (ticket 493): before
+  // that, a name and a day could be one shopper's receipt.
   const siloById = new Map(siloBusinesses.map((b) => [b.id, b]))
-  const ticker: SiloTickerItem[] = (totals ? spendData : [])
-    .filter((r) => r.listing_id && siloById.get(r.listing_id)?.linked)
-    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+  const ticker: SiloTickerItem[] = latestPublishable(totals ? spendData : [], publishable.businesses)
+    .filter((r) => siloById.has(r.listing_id))
     .slice(0, TICKER_ROWS)
     .map((r, i) => ({
       id: `${i}-${r.created_at}`,
-      label: businessDisplayName(siloById.get(r.listing_id!)!),
+      label: businessDisplayName(siloById.get(r.listing_id)!),
       when: dayLabel(r.created_at),
     }))
 
