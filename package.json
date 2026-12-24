@@ -34,6 +34,7 @@
     "meta:exchange-token": "npx tsx scripts/meta/exchange-token.ts",
     "ops:metrics": "npx tsx scripts/ops/metrics-pull.ts",
     "ops:kpis": "npx tsx scripts/ops/weekly-kpis.ts",
+    "ops:claim-sources": "npx tsx scripts/ops/claim-sources.ts",
     "prepare": "husky"
   },
   "dependencies": {

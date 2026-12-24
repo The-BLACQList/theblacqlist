@@ -112,14 +112,15 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl
 
-  // ─── Where a visitor came from (ticket 234) ────────────────────────────────
-  // A signed-out page visit that arrives with campaign tags or from another site
-  // keeps that in bl_ft (lib/analytics/first-touch.ts) unless it is already
-  // set: first touch wins. signUpAction saves it with the new account. It is
+  // ─── Where a visitor came from (tickets 234, 485) ──────────────────────────
+  // A page visit, signed in or not, that arrives with campaign tags or from
+  // another site keeps that in bl_ft (lib/analytics/first-touch.ts) unless it is
+  // already set: first touch wins. signUpAction saves it with the new account,
+  // and the claim and new-page actions with the claim or page. It is
   // stamped on whatever this proxy answers, including the coming-soon bounce
   // below, which drops the query string the tags arrived in.
   const touch =
-    !user && request.method === 'GET' && !pathname.startsWith('/api') && !request.cookies.has(FIRST_TOUCH_COOKIE)
+    request.method === 'GET' && !pathname.startsWith('/api') && !request.cookies.has(FIRST_TOUCH_COOKIE)
       ? firstTouchFrom(request.nextUrl.searchParams, request.headers.get('referer'), request.nextUrl.hostname)
       : null
   const done = <T extends NextResponse>(res: T): T => {

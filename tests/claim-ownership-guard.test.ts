@@ -67,6 +67,7 @@ const h = vi.hoisted(() => {
     getAdminSession: vi.fn(async () => ({ user: { id: 'admin-1' } })),
     writeAuditLog: vi.fn(async () => undefined),
     trackServerEvent: vi.fn(),
+    recordSource: vi.fn(async () => undefined),
   }
 })
 
@@ -75,6 +76,7 @@ vi.mock('@/lib/supabase/server', () => ({
   createServiceClient: h.createServiceClient,
 }))
 vi.mock('@/lib/analytics/server', () => ({ trackServerEvent: h.trackServerEvent }))
+vi.mock('@/lib/analytics/recordSource', () => ({ recordSource: h.recordSource }))
 vi.mock('@/lib/security/turnstile', () => ({
   TURNSTILE_ERROR: 'turnstile',
   verifyTurnstileFormData: vi.fn(async () => true),
@@ -160,6 +162,7 @@ describe('createClaimAction refuses pages that already have an owner', () => {
     expect(result).toEqual({ error: 'You already manage this page. Find it in your dashboard.' })
     expect(h.writes).toHaveLength(0)
     expect(h.trackServerEvent).not.toHaveBeenCalled()
+    expect(h.recordSource).not.toHaveBeenCalled()
   })
 
   it('still accepts a claim on a page with no owner', async () => {
@@ -178,6 +181,10 @@ describe('createClaimAction refuses pages that already have an owner', () => {
         properties: { listing_id: LISTING_ID, has_verification_email: true },
       })
     )
+    // Ticket 485: one source row, for the claim.
+    expect(h.recordSource).toHaveBeenCalledExactlyOnceWith(expect.anything(), {
+      claim_id: 'new-claim',
+    })
   })
 })
 
