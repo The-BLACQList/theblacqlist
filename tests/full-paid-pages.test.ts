@@ -135,7 +135,7 @@ describe('photoKey', () => {
   })
 
   it('keeps other addresses as they are', () => {
-    expect(photoKey('/example/cafe-cover.webp')).toBe('example/cafe-cover.webp')
+    expect(photoKey('/example/cafe-main-room.webp')).toBe('example/cafe-main-room.webp')
   })
 })
 
