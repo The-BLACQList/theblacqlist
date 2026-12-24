@@ -44,7 +44,8 @@ interface PrivacyPolicyProps {
 // October 2026 update from docs/blacqlist/legal/ai-and-site-import-policy-update-2026-10.md.
 // Counsel reviews it before the notice email goes out.
 // [Needs professional review] So is everything behind `importUpdate`, from
-// docs/blacqlist/legal/fuller-site-import-policy-update-2027-01.md.
+// docs/blacqlist/legal/fuller-site-import-policy-update-2027-01.md, which also
+// matches each sentence of the second legal review (ticket 491) to the code.
 export function PrivacyPolicy({
   version,
   notice,
@@ -169,6 +170,22 @@ export function PrivacyPolicy({
                   </a>{' '}
                   in Section 3.
                 </p>
+
+                {/* Ticket 491, live on posting: things we already collect that this
+                    page didn't name. */}
+                <h3 className="font-subhead font-semibold text-brand-black mt-4">What You Send When You Use a Feature</h3>
+                <p>Some features need more details. We collect these only when you use them:</p>
+                <ul className="list-disc list-inside space-y-2 pl-2">
+                  <li><strong>Who owns a business:</strong> When you add a page, we record it as Black-owned unless you list it as an Ally. On a creator page, listing as an Ally Creator tells us you aren&apos;t Black. We show only the Ally label. We don&apos;t use your answer to set prices, decide who can buy a plan, or order search results. We don&apos;t use software to guess anyone&apos;s race or ethnicity, and we don&apos;t ask for it when you create an account. If we set up a page from public information or a suggestion, its ownership details come from there</li>
+                  <li><strong>Ownership tags:</strong> Tags you choose for a page, like woman-owned, veteran-owned, LGBTQ+-owned or faith-based. These are public</li>
+                  <li><strong>Creator pages:</strong> The kind of content you make, your platforms and links, the audience size you choose, and whether you&apos;re open to brand deals. These are public</li>
+                  <li><strong>Claiming or verifying a business:</strong> Your email address, phone number, role and notes, and any document you send to show the business is yours. Our team uses these to check your request, and we don&apos;t publish them</li>
+                  <li><strong>Booking requests:</strong> Your name, email address and phone number, the service, date and time you want, how many people are coming, and your note</li>
+                  <li><strong>Messages:</strong> What you and a business write to each other, and when</li>
+                  <li><strong>Paid plans:</strong> Your plan, its status and renewal dates, and Stripe&apos;s reference numbers for you. Stripe collects your card details, and we don&apos;t store them</li>
+                  <li><strong>Our mailing list:</strong> Your email address, where you signed up, and the date</li>
+                  <li><strong>Reports:</strong> What you tell us when you report content or a problem. A problem report also includes the page you were on and your browser type. We also keep a record of what our team decides, including any limit or ban on an account</li>
+                </ul>
               </>
             )}
 
@@ -178,12 +195,15 @@ export function PrivacyPolicy({
               <li>Log data (browser type, operating system, referring URLs, pages visited, time and date of your visit). Your IP address is used transiently to deliver and secure the service and, where recorded for analytics, is stored only in irreversible hashed form. We do not retain your raw IP address</li>
               {/* Ticket 475, live on posting. The old line said this was stored "in anonymized
                   form"; analytics_events keeps the account of a signed-in visitor. The search line
-                  is lib/search/zeroResultLog.ts, and page visits match the Cookie Policy. */}
+                  is lib/search/zeroResultLog.ts, and page visits match the Cookie Policy. Ticket
+                  491 split the two kinds of record and says where they meet: lib/analytics/client.ts
+                  sends the tab number with every event, and the route adds the account. */}
               {isNext ? (
                 <>
-                  <li>How you use pages: which pages you view and save, and your taps on buttons like Call or Website. If you&apos;re signed in, we link these to your account to run features like recently viewed and your recommendations. We show business owners totals, not who you are. If you delete your account, we remove that link</li>
-                  <li>Searches that find few or no results: the words you searched, the city and the category, without your account, IP address or exact location. We don&apos;t save a search that looks like an email address or a phone number. We delete these after 90 days</li>
-                  <li>Page visits: each page you open, with a random number for that browser tab. These records don&apos;t include your account or IP address, and we delete them after 90 days. We also send that number with taps on a business page. If your browser sends Global Privacy Control, we don&apos;t record page visits</li>
+                  <li><strong>Account activity:</strong> Which business pages you view and save, and your taps on buttons like Call or Website. If you&apos;re signed in, we link these to your account to run features like recently viewed and your recommendations. We show business owners totals, not who you are. If you delete your account, we remove that link</li>
+                  <li><strong>Searches that find few or no results:</strong> The words you searched, the city and the category, without your account, IP address or exact location. We don&apos;t save a search that looks like an email address or a phone number. We delete these after 90 days</li>
+                  <li><strong>Site analytics:</strong> A separate record of each page you open, with a random number for that browser tab. These records don&apos;t include your account or IP address, and we delete them after 90 days. If your browser sends Global Privacy Control, we don&apos;t make them</li>
+                  <li><strong>Where the two meet:</strong> Taps on business pages and some other buttons carry that random number too. If you&apos;re signed in, a tap can hold both your account and the number, so for up to 90 days the two kinds of record could be matched. Global Privacy Control stops the site analytics records. It doesn&apos;t stop account activity</li>
                 </>
               ) : (
                 <li>Usage data (search queries, listings viewed, saves, clicks on calls-to-action), stored in anonymized form</li>
@@ -239,6 +259,13 @@ export function PrivacyPolicy({
                   <li>Generate aggregated community spend data for public display on the Circulation Map</li>
                 </>
               )}
+              {isNext && (
+                <li>
+                  Send you news and offers, if you join our mailing list (see{' '}
+                  <a href="#marketing-emails" className="text-amber hover:underline">&ldquo;Marketing emails&rdquo;</a>{' '}
+                  below)
+                </li>
+              )}
               {habitEmails && (
                 <li>Send you optional emails you turn on, like the Weekly Edit, a weekly note about your business, new posts from places you saved, replies from a business, and plan reminders. They&apos;re off until you turn them on, and every one has an unsubscribe link</li>
               )}
@@ -258,6 +285,18 @@ export function PrivacyPolicy({
 
             {isNext && (
               <>
+                {/* Ticket 491. launch_subscribers holds the list. No code sends to it yet, so the
+                    unsubscribe link is a promise every future send has to keep. */}
+                <h3 id="marketing-emails" className="font-subhead font-semibold text-brand-black mt-6 scroll-mt-24">
+                  Marketing Emails
+                </h3>
+                <p>
+                  If you join our mailing list or ask for updates, we may send you newsletters,
+                  business recommendations, news about features, offers, and other information about
+                  The BLACQList. You can unsubscribe with the link in any marketing email. We&apos;ll
+                  still send emails you need about your account, security, billing or service.
+                </p>
+
                 <h3 id="bringing-in-your-website" className="font-subhead font-semibold text-brand-black mt-6 scroll-mt-24">
                   Bringing in Your Website (Business Owners Only)
                 </h3>
@@ -366,16 +405,11 @@ export function PrivacyPolicy({
                       its privacy center (articles 7996866 and 7996868), read 2026-12-23. They
                       assume we have no separate agreement. Check them again if either changes. */}
                   <strong>What Anthropic does with it:</strong> Anthropic handles this information for
-                  us as a service provider, under a contract that limits what it can do with it.{' '}
-                  {importUpdate && (
-                    <>
-                      Its terms say it may not use what we send to train its AI models. It says it
-                      normally deletes what we send, and what its AI sends back, within 30 days. It
-                      can keep some of it longer, for example when the law requires it or to look
-                      into misuse.{' '}
-                    </>
-                  )}
-                  You can read{' '}
+                  us as a service provider, under a contract that limits what it can do with it. Its
+                  terms say it may not use what we send to train its AI models. It says it normally
+                  deletes what we send, and what its AI sends back, within 30 days. It can keep some
+                  of it longer, for example when the law requires it or to look into misuse. This is
+                  separate from what we keep ourselves. You can read{' '}
                   <a
                     href="https://www.anthropic.com/legal/privacy"
                     target="_blank"
@@ -420,7 +454,8 @@ export function PrivacyPolicy({
                   your browser tab and clears when you close the tab or tap Clear chat. We don&apos;t
                   save what you type or what Cue writes back, and we don&apos;t link it to you or your
                   account. We only keep a record that the guide or Cue was used (when, whether it
-                  worked, and how much AI it used). If you tap Near me or ask for something near you,
+                  worked, and how much AI it used). Anthropic may keep what we send it for a time, as
+                  described above under &ldquo;AI writing help.&rdquo; If you tap Near me or ask for something near you,
                   your browser rounds your location to about a city block before sending it, and we
                   use it only to find and sort results near you. If you send another message right
                   after a Near me answer, we ask your browser for your location again for that
@@ -435,7 +470,9 @@ export function PrivacyPolicy({
 
                 {/* [Needs professional review] Meaning search (tickets 259, 260). Shown
                     only while FEATURE_SEMANTIC_SEARCH is on. Founder OK'd the wording
-                    2026-11-21 and opted out of Voyage data training in its dashboard. */}
+                    2026-11-21 and opted out of Voyage data training in its dashboard. Ticket
+                    491: the founder checked again 2026-12-24 that it says Opted Out, which Voyage's
+                    documents call zero-day retention. Take the last sentence out if that changes. */}
                 {meaningSearch && (
                   <p id="meaning-search" className="scroll-mt-24">
                     <strong>Finding businesses by meaning.</strong> So that a search like
@@ -444,11 +481,15 @@ export function PrivacyPolicy({
                     means. We send Voyage the public text of each business page (its name, tagline,
                     category, description, service area, city and tags), which anyone can already
                     see on our site. When Cue or our quick answer looks for businesses related to what
-                    you searched, we send Voyage the words you searched, with nothing that says who
-                    you are, and no account, location or IP address. We keep the numbers for business
+                    you searched, we send Voyage the words you searched so it can help us find
+                    results. We don&apos;t attach your account, your device&apos;s location or your IP
+                    address. But anything you type in your search can be part of what we send, so
+                    please leave out sensitive personal information. We keep the numbers for business
                     pages so we don&apos;t have to ask again; we don&apos;t keep the ones made from
                     what you searched beyond a short time in our server&apos;s memory. Voyage handles
-                    this text for us as a service provider.
+                    this text for us as a service provider. We&apos;ve set our Voyage account so the
+                    text we send isn&apos;t kept after it&apos;s processed or used to train its AI
+                    models.
                   </p>
                 )}
 
@@ -496,7 +537,8 @@ export function PrivacyPolicy({
                   writes back. We keep a record that you used Cue (when, whether it worked, and how
                   much AI it used), linked to your account so we can limit how many messages each
                   owner sends. Anthropic handles your messages for us as a service provider, under
-                  the same contract described above under &ldquo;AI writing help.&rdquo;
+                  the same contract described above under &ldquo;AI writing help,&rdquo; and may keep
+                  them for a time as described there.
                 </p>
                 <p>
                   <strong>It&apos;s optional.</strong> You can manage your pages without it.
@@ -538,7 +580,8 @@ export function PrivacyPolicy({
                 <p>
                   <strong>It&apos;s optional.</strong> You can always type the details in yourself.
                   Anthropic handles the photo for us as a service provider, under the same contract
-                  described above under &ldquo;AI writing help.&rdquo;
+                  described above under &ldquo;AI writing help,&rdquo; and may keep it for a time as
+                  described there.
                 </p>
               </>
             )}
@@ -583,19 +626,46 @@ export function PrivacyPolicy({
                     TICKER_ROWS, the length of the Latest list. */}
                 <p>
                   Your receipt, its amount and your name are not shown publicly. They are visible to
-                  you, to The BLACQList&apos;s admins, and, for the purpose of verifying
-                  your purchase, to the business you bought from. That business sees your receipt photo,
-                  the amount, the date and your first name and last initial, only while the receipt is
-                  waiting to be verified. It never sees your email address or your receipts from other
-                  businesses.
+                  you, to our team, and, to check your purchase, to the business you bought from.
+                </p>
+                {/* Ticket 491. lib/spend/owner-receipts.ts is what the business sees. The photo is
+                    whatever was printed, so this can't say "never". */}
+                <p>
+                  <strong>What the business sees:</strong> your receipt photo, the amount, the date,
+                  and your first name and last initial, only while the receipt is waiting to be
+                  verified. We may also email the business that a receipt is waiting, with your first
+                  name and last initial, but not the amount or the photo. We don&apos;t separately
+                  give the business your account email address or the receipts you add for other
+                  businesses. But anything printed on the receipt may be visible in the photo.
                 </p>
                 <p>
-                  <strong>What we show publicly:</strong> totals. A business or city gets a dollar
-                  total only once {AGGREGATE_MIN_TRANSACTIONS} or more separate purchases are behind
-                  it, and community totals wait for {AGGREGATE_MIN_TRANSACTIONS} or more receipts
-                  too. The Collective also shows which businesses have at least one counted receipt,
-                  and it names the businesses behind the newest counted receipts, up to{' '}
-                  {TICKER_ROWS} at a time, and the day each was counted. We never show the amount on
+                  <strong>How long we keep the photo:</strong> we delete it 12 months after the
+                  receipt is reviewed, or when you delete your account, whichever comes first.
+                </p>
+                <p>
+                  <strong>What we show publicly:</strong> totals.{' '}
+                  {/* Ticket 493 makes the five-people rule true, before the date. */}
+                  {importUpdate ? (
+                    <>
+                      A business or city gets a dollar total only once {AGGREGATE_MIN_TRANSACTIONS} or
+                      more separate purchases, made by 5 or more different people, are behind it.
+                      Community totals wait for the same. The Collective also shows a business, and
+                      the lines that connect it to others, from its first counted receipt, but with
+                      no amount. Once a business has enough receipts and people for a total, it can
+                      also be named in the list of the newest counted receipts, up to {TICKER_ROWS} at
+                      a time, with the day each was counted.
+                    </>
+                  ) : (
+                    <>
+                      A business or city gets a dollar total only once {AGGREGATE_MIN_TRANSACTIONS} or
+                      more separate purchases are behind it, and community totals wait for{' '}
+                      {AGGREGATE_MIN_TRANSACTIONS} or more receipts too. The Collective also shows
+                      which businesses have at least one counted receipt, and it names the businesses
+                      behind the newest counted receipts, up to {TICKER_ROWS} at a time, and the day
+                      each was counted.
+                    </>
+                  )}{' '}
+                  We never show the amount on
                   a single receipt or who added it.
                 </p>
                 <p>
@@ -674,10 +744,17 @@ export function PrivacyPolicy({
                 <li>
                   <strong>Receipts you add:</strong> While your receipt waits for review, the business
                   you bought from can see the photo, the amount, the date, and your first name and
-                  last initial. The photo shows whatever is printed on it, so cover anything you
-                  don&apos;t want them to see, like a card number. We also email the owner that a
-                  receipt is waiting, with your first name and last initial, but not the amount or the
-                  photo.
+                  last initial. The photo shows whatever is printed on it. You can cover private
+                  details we don&apos;t need, like a card number, but leave the business, the date and
+                  the total showing. We may also email the owner that a receipt is waiting, with your
+                  first name and last initial, but not the amount or the photo.
+                </li>
+              )}
+              {isNext && (
+                <li>
+                  <strong>Booking requests and messages:</strong> These go to the business you send
+                  them to. If someone reports a message, our team can see it and a few messages
+                  before and after it.
                 </li>
               )}
               {/* Founder, 2026-11-19: review authors show as first name + last initial
@@ -756,8 +833,8 @@ export function PrivacyPolicy({
                   <tr>
                     <td className="border-b border-gray-200 p-3">Resend</td>
                     <td className="border-b border-gray-200 p-3">
-                      {importUpdate
-                        ? 'Delivers our emails, like account, claim, review, receipt, booking and billing messages, and policy notices'
+                      {isNext
+                        ? 'Delivers our emails, like account, claim, review, receipt, booking and billing messages, policy notices, and marketing emails if you sign up for them'
                         : 'Transactional email delivery'}
                       {habitEmails && ', and the optional emails you turn on'}
                     </td>
@@ -811,7 +888,7 @@ export function PrivacyPolicy({
                     <>
                       <tr>
                         <td className="border-b border-gray-200 p-3">Anthropic</td>
-                        <td className="border-b border-gray-200 p-3">Optional AI writing help for business owners, including replies to reviews (drafts you choose whether to use), {importUpdate && 'suggestions for a business page from the words on the owner’s website, '}the home page guide and Cue, our AI assistant, that search our listings for what a visitor types and write a reply from what they find (not saved), and Cue on the owner dashboard, which answers a business owner&apos;s questions about their own pages (not saved). Also reads a receipt photo when a shopper asks it to (what it reads is not saved)</td>
+                        <td className="border-b border-gray-200 p-3">Optional AI writing help for business owners, including replies to reviews (drafts you choose whether to use), {importUpdate && 'suggestions for a business page from the words on the owner’s website, '}the home page guide and Cue, our AI assistant, that search our listings for what a visitor types and write a reply from what they find, and Cue on the owner dashboard, which answers a business owner&apos;s questions about their own pages. Also reads a receipt photo when a shopper asks it to. We don&apos;t save these conversations or what is read from a receipt. Section 3 explains that, and how long Anthropic may keep what we send</td>
                         <td className="border-b border-gray-200 p-3">
                           <a
                             href="https://www.anthropic.com/legal/privacy"
@@ -844,7 +921,7 @@ export function PrivacyPolicy({
                       {meaningSearch && (
                         <tr>
                           <td className="border-b border-gray-200 p-3">Voyage AI</td>
-                          <td className="border-b border-gray-200 p-3">Turns the public text of business pages, and the words you search, into numbers that capture their meaning, so search can find related businesses when the words don&apos;t match. Gets no account, location or IP address</td>
+                          <td className="border-b border-gray-200 p-3">Turns the public text of business pages, and the words you search, into numbers that capture their meaning, so search can find related businesses when the words don&apos;t match. Gets the words you type, but we don&apos;t attach your account, location or IP address</td>
                           <td className="border-b border-gray-200 p-3">
                             <a
                               href="https://www.voyageai.com/privacy"
@@ -909,8 +986,9 @@ export function PrivacyPolicy({
               <li>Business listings you own may be retained in an anonymized or unclaimed state for the benefit of the directory (you may request full removal)</li>
               {importUpdate ? (
                 <>
-                  <li>Community totals that already include your receipts stay. What&apos;s left behind each one is an amount, a date and a business, with nothing that links it to you. If you want your spend taken out, ask us before you delete your account (see Section 4)</li>
+                  <li>Community totals that already include your receipts may stay. We remove the link between your account and each counted record. What&apos;s left is an amount, a date and a business, and we don&apos;t use it to try to identify you. If you want your spend taken out, ask us before you delete your account, because afterwards we may not be able to tell which records were yours (see Section 4). We&apos;ll also honor any legal rights you have over what&apos;s left</li>
                   <li>Records of how you used pages stay, with the link to your account removed</li>
+                  <li>Records of booking requests and claims you made may stay, with your name, contact details and documents removed</li>
                 </>
               ) : (
                 <li>Anonymized analytics data and aggregated spend totals that have already been incorporated into community statistics will not be retroactively removed</li>
@@ -929,44 +1007,115 @@ export function PrivacyPolicy({
               )}
               <li>We may retain certain records longer when required by law, for fraud prevention, or for legitimate business purposes such as resolving disputes</li>
             </ul>
+            {isNext && (
+              <>
+                <p>Some things have their own timing, whether or not you delete your account:</p>
+                <ul className="list-disc list-inside space-y-1 pl-2">
+                  <li>Receipt photos are deleted 12 months after the receipt is reviewed, or when you delete your account, whichever comes first</li>
+                  {importUpdate && (
+                    <li>Documents you send to claim or verify a business are deleted 12 months after we decide, or when you delete your account, whichever comes first</li>
+                  )}
+                  <li>Your mailing list sign-up stays until you unsubscribe or ask us to remove it. Deleting your account doesn&apos;t remove it</li>
+                  <li>Stripe keeps records of payments under its own rules and the law</li>
+                  <li>We keep a log of actions our team takes, which can include an account&apos;s reference number</li>
+                  <li>Deleted information can stay in our backups for a limited time, until those backups are replaced</li>
+                </ul>
+              </>
+            )}
           </section>
 
           <section id="your-rights" className="space-y-3">
             <h2 className="font-headline text-xl text-brand-black">8. Your Rights</h2>
-            <p>
-              Depending on your location, you may have the following rights regarding your personal
-              information:
-            </p>
-            <ul className="list-disc list-inside space-y-1 pl-2">
-              <li><strong>Access:</strong> Request a copy of the personal data we hold about you</li>
-              <li><strong>Correction:</strong> Request correction of inaccurate or incomplete data</li>
-              <li><strong>Deletion:</strong> Delete your account and personal data yourself from Account → Settings, or request deletion by email</li>
-              <li><strong>Opt-out of aggregation:</strong> Choose, for each receipt you submit, whether it is included in community aggregate totals &mdash; changeable from Account &rarr; Receipts until that receipt is approved (see Section 4)</li>
-              <li><strong>Portability:</strong> Request a copy of your data; we will provide it in a structured, machine-readable format where technically feasible</li>
-              <li><strong>Complaint:</strong> Lodge a complaint with a data protection supervisory authority in your jurisdiction</li>
-            </ul>
-            <p className="mt-2">
-              <strong>California residents</strong> (CCPA): You have the right to know what personal
-              information we collect, the right to delete it, and the right to opt out of its sale.
-              We do not sell personal information. To exercise your rights, contact us at{' '}
-              <a
-                href="mailto:privacy@theblacqlist.com"
-                className="text-brand-black underline underline-offset-2 hover:text-amber transition-colors"
-              >
-                privacy@theblacqlist.com
-              </a>
-              .
-            </p>
-            <p>
-              To exercise any of these rights, email{' '}
-              <a
-                href="mailto:privacy@theblacqlist.com"
-                className="text-brand-black underline underline-offset-2 hover:text-amber transition-colors"
-              >
-                privacy@theblacqlist.com
-              </a>{' '}
-              with the subject line &ldquo;Privacy Request.&rdquo; We will respond within 30 days.
-            </p>
+            {importUpdate ? (
+              <>
+                {/* Ticket 491. Requests and appeals are answered by hand:
+                    docs/blacqlist/legal/admin-guides/privacy-requests-and-appeals.md */}
+                <p>
+                  Depending on where you live, you may have some or all of these rights over your
+                  personal information. You can ask us no matter where you live.
+                </p>
+                <ul className="list-disc list-inside space-y-1 pl-2">
+                  <li><strong>Access:</strong> Ask whether we have personal information about you, and get a copy of it</li>
+                  <li><strong>Correction:</strong> Ask us to fix information that is wrong or incomplete</li>
+                  <li><strong>Deletion:</strong> Delete your account and personal data yourself from Account → Settings, or request deletion by email</li>
+                  <li><strong>Portability:</strong> Get your copy in a structured, machine-readable format where technically feasible</li>
+                  <li><strong>Opt-out of aggregation:</strong> Choose, for each receipt you submit, whether it is included in community aggregate totals. You can change it from Account &rarr; Receipts until that receipt is approved (see Section 4)</li>
+                  <li><strong>Opt-out of sale, ads and profiling:</strong> Say no to the sale or sharing of your personal information, to targeted advertising, and to automated profiling behind decisions with legal or similarly serious effects. We don&apos;t do any of these</li>
+                  <li><strong>Sensitive information:</strong> Ask us to limit how we use sensitive information, or take back your consent to it. For example, information about race, or a document that shows your ID</li>
+                  <li><strong>Appeal:</strong> Ask us to look again if we say no to a request</li>
+                  <li><strong>Fair treatment:</strong> We won&apos;t refuse you service, charge you more, or treat you worse for using these rights</li>
+                  <li><strong>Complaint:</strong> Complain to your state&apos;s attorney general or the privacy regulator where you live</li>
+                </ul>
+                <p className="mt-2">
+                  <strong>California residents</strong> (CCPA): You have the right to know what
+                  personal information we collect and how we use and disclose it, to get a copy of it,
+                  to correct it, to delete it, to opt out of its sale or sharing, to limit the use of
+                  sensitive information, and not to be treated worse for using these rights. We do not
+                  sell personal information, or share it for cross-context behavioral advertising.
+                </p>
+                <p>
+                  <strong>How to ask:</strong> email{' '}
+                  <a
+                    href="mailto:privacy@theblacqlist.com"
+                    className="text-brand-black underline underline-offset-2 hover:text-amber transition-colors"
+                  >
+                    privacy@theblacqlist.com
+                  </a>{' '}
+                  with the subject line &ldquo;Privacy Request.&rdquo; We may need to check that
+                  it&apos;s you, for example by asking you to write from the email address on your
+                  account. Someone you&apos;ve authorized can ask for you, and we may ask for proof
+                  that you authorized them.
+                </p>
+                <p>
+                  <strong>When we answer:</strong> we aim to respond within 30 days, and we will
+                  respond within the time the law requires. If the law allows more time and we need
+                  it, we&apos;ll tell you and explain why.
+                </p>
+                <p>
+                  <strong>If we say no:</strong> we&apos;ll tell you why. You can appeal by emailing
+                  the same address with the subject line &ldquo;Privacy Appeal.&rdquo; We&apos;ll
+                  answer in writing within the time the law requires. If you still disagree, you can
+                  contact your state&apos;s attorney general.
+                </p>
+              </>
+            ) : (
+              <>
+                <p>
+                  Depending on your location, you may have the following rights regarding your personal
+                  information:
+                </p>
+                <ul className="list-disc list-inside space-y-1 pl-2">
+                  <li><strong>Access:</strong> Request a copy of the personal data we hold about you</li>
+                  <li><strong>Correction:</strong> Request correction of inaccurate or incomplete data</li>
+                  <li><strong>Deletion:</strong> Delete your account and personal data yourself from Account → Settings, or request deletion by email</li>
+                  <li><strong>Opt-out of aggregation:</strong> Choose, for each receipt you submit, whether it is included in community aggregate totals &mdash; changeable from Account &rarr; Receipts until that receipt is approved (see Section 4)</li>
+                  <li><strong>Portability:</strong> Request a copy of your data; we will provide it in a structured, machine-readable format where technically feasible</li>
+                  <li><strong>Complaint:</strong> Lodge a complaint with a data protection supervisory authority in your jurisdiction</li>
+                </ul>
+                <p className="mt-2">
+                  <strong>California residents</strong> (CCPA): You have the right to know what personal
+                  information we collect, the right to delete it, and the right to opt out of its sale.
+                  We do not sell personal information. To exercise your rights, contact us at{' '}
+                  <a
+                    href="mailto:privacy@theblacqlist.com"
+                    className="text-brand-black underline underline-offset-2 hover:text-amber transition-colors"
+                  >
+                    privacy@theblacqlist.com
+                  </a>
+                  .
+                </p>
+                <p>
+                  To exercise any of these rights, email{' '}
+                  <a
+                    href="mailto:privacy@theblacqlist.com"
+                    className="text-brand-black underline underline-offset-2 hover:text-amber transition-colors"
+                  >
+                    privacy@theblacqlist.com
+                  </a>{' '}
+                  with the subject line &ldquo;Privacy Request.&rdquo; We will respond within 30 days.
+                </p>
+              </>
+            )}
           </section>
 
           <section id="security" className="space-y-3">
@@ -997,8 +1146,11 @@ export function PrivacyPolicy({
               recent revision was made.
             </p>
             <p>
-              Your continued use of the platform after changes take effect constitutes acceptance of
-              the updated Privacy Policy.
+              {importUpdate
+                ? 'Where the law requires your consent to a change, we will ask for it. Otherwise, your'
+                : 'Your'}{' '}
+              continued use of the platform after changes take effect
+              constitutes acceptance of the updated Privacy Policy.
             </p>
           </section>
 

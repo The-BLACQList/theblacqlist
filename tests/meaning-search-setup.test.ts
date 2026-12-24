@@ -415,7 +415,8 @@ describe('Privacy Policy and Voyage', () => {
     const on = renderToStaticMarkup(createElement(PrivacyPolicy, { version: 'next', meaningSearch: true }))
     expect(on).toContain('id="meaning-search"')
     expect(on).toContain('Voyage AI')
-    expect(on).toContain('no account, location or IP address')
+    expect(on).toContain('we don&#x27;t attach your account, location or IP address')
+    expect(on).toContain('please leave out sensitive personal information')
   })
 
   it('reads the flag on both policy pages', () => {

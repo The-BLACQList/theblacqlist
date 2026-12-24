@@ -21,7 +21,9 @@ interface TermsOfServiceProps {
 // October 2026 update from docs/blacqlist/legal/ai-and-site-import-policy-update-2026-10.md.
 // Counsel reviews it before the notice email goes out.
 // [Needs professional review] So is everything behind `importUpdate`, from
-// docs/blacqlist/legal/fuller-site-import-policy-update-2027-01.md.
+// docs/blacqlist/legal/fuller-site-import-policy-update-2027-01.md, which also
+// covers the second legal review (ticket 491). Indemnification is left out on
+// purpose until a lawyer approves it (founder 2026-12-24).
 export function TermsOfService({ version, notice, importUpdate = false }: TermsOfServiceProps) {
   const isNext = version === 'next'
   return (
@@ -133,11 +135,19 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
                 </a>
               </li>
             </ul>
-            <p>
-              You are responsible for all activity that occurs under your account, whether or not
-              you authorized it. We will not be liable for losses arising from unauthorized use of
-              your account where you failed to maintain the security of your credentials.
-            </p>
+            {importUpdate ? (
+              <p>
+                You are responsible for activity on your account that you carry out or allow. We are
+                not liable for losses that happen because you did not keep your sign-in details
+                secure. That does not cover losses caused by a security failure on our side.
+              </p>
+            ) : (
+              <p>
+                You are responsible for all activity that occurs under your account, whether or not
+                you authorized it. We will not be liable for losses arising from unauthorized use of
+                your account where you failed to maintain the security of your credentials.
+              </p>
+            )}
             <p>
               You may not create more than one account per person. Accounts created to circumvent
               suspension or to misrepresent business ownership are prohibited.
@@ -152,23 +162,42 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
               Labels are Ally-only from 2026-10-16 (#243); this wording caught up 2026-10-19. */}
           <section id="business-listings" className="space-y-3">
             <h2 className="font-headline text-xl text-brand-black">4. Business Listings</h2>
-            <p>
-              <strong>Editorial focus.</strong> The BLACQList is an editorial directory that centers
-              and elevates Black-owned businesses, meaning businesses in which Black or African
-              American individual(s) hold majority ownership (≥51%) and exercise meaningful
-              operational control or management authority. Business listings carry no ownership
-              label, except that a business that is not majority Black-owned may be listed as an
-              &ldquo;Ally,&rdquo; meaning a business that supports Black-owned businesses but is not
-              itself majority Black-owned. How listings are presented and prioritized is an
-              editorial decision. The weekly Featured badge is earned by activity, as described on
-              our How Ranking Works page. We reserve the right to decline, remove, or re-label any
-              submission, and to exercise that discretion without prior notice and without liability.
-            </p>
+            {importUpdate ? (
+              <p>
+                <strong>Editorial focus.</strong> The BLACQList is an editorial directory that centers
+                and elevates Black-owned businesses. In these Terms, a business is
+                &ldquo;Black-owned&rdquo; when one or more Black or African American people together
+                own at least 51% of it and have meaningful operational control or management
+                authority. Business listings carry no ownership label, except that a business that
+                does not meet this definition may be listed as an &ldquo;Ally,&rdquo; meaning a
+                business that supports Black-owned businesses but is not itself Black-owned. How
+                listings are presented and prioritized is an editorial decision. The weekly Featured
+                badge is earned by activity, as described on our How Ranking Works page. We may
+                decline, remove, or re-label any submission without prior notice and, to the extent
+                the law allows, without liability.
+              </p>
+            ) : (
+              <p>
+                <strong>Editorial focus.</strong> The BLACQList is an editorial directory that centers
+                and elevates Black-owned businesses, meaning businesses in which Black or African
+                American individual(s) hold majority ownership (≥51%) and exercise meaningful
+                operational control or management authority. Business listings carry no ownership
+                label, except that a business that is not majority Black-owned may be listed as an
+                &ldquo;Ally,&rdquo; meaning a business that supports Black-owned businesses but is not
+                itself majority Black-owned. How listings are presented and prioritized is an
+                editorial decision. The weekly Featured badge is earned by activity, as described on
+                our How Ranking Works page. We reserve the right to decline, remove, or re-label any
+                submission, and to exercise that discretion without prior notice and without liability.
+              </p>
+            )}
             {importUpdate && (
               <p>
                 <strong>Open to every business.</strong> A business does not have to be Black-owned
-                to join. Every plan is sold at the same price to every business, whoever owns it, and
-                who owns a business does not change its place in search results. Our{' '}
+                to join. Who can buy a plan, our standard prices, and the paid features you get do not
+                depend on the race or ethnicity of a business&apos;s owners. We may offer discounts,
+                promotions, sponsorships or other benefits under their own rules, in line with the
+                law. An owner&apos;s race or ethnicity does not decide a business&apos;s place in
+                standard search results. Our{' '}
                 <Link href="/how-ranking-works" className="text-brand-black underline underline-offset-2 hover:text-amber transition-colors">
                   How Ranking Works
                 </Link>{' '}
@@ -181,7 +210,7 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
               <li>All information submitted is accurate, complete, and not misleading</li>
               <li>
                 If they list as an Ally, that label is accurate: the business supports Black-owned
-                businesses and is not itself majority Black-owned
+                businesses and is not itself {importUpdate ? 'Black-owned, as defined above' : 'majority Black-owned'}
               </li>
               {isNext ? (
                 <>
@@ -250,7 +279,8 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
               We reserve the right to remove, modify, or decline any listing that violates these
               Terms, contains false or misleading information, is submitted fraudulently, or is
               otherwise inconsistent with the purpose and values of the Platform. We may exercise
-              this right without prior notice and without liability to you.
+              this right without prior notice and{importUpdate && ', to the extent the law allows,'}{' '}
+              without liability to you.
             </p>
             <p>
               Business listing content you make public (business name, description, address, hours,
@@ -274,13 +304,25 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
               without that person&apos;s consent, and you may not create a creator page about
               someone else. You must be at least 18 years old to have a creator page.
             </p>
+            {importUpdate && (
+              <p>
+                <strong>Creators of any race.</strong> Creators can take part in the Platform whatever
+                their race or ethnicity. Our editorial mission guides the communities, stories and
+                creative work we highlight. Who can buy the paid services we offer does not depend on
+                a creator&apos;s race or ethnicity.
+              </p>
+            )}
             <p>
               <strong>Creator labels.</strong> Creator pages carry no ownership label, except
               that a creator who is not Black may be listed as an &ldquo;Ally Creator,&rdquo;
               meaning a creator who is not Black and who supports Black-owned businesses and
-              creators. As with business listings, how creator pages are presented is an
+              creators.{' '}
+              {importUpdate &&
+                'Listing as an Ally Creator is your choice and your own statement. We do not guess anyone’s race or ethnicity. '}
+              As with business listings, how creator pages are presented is an
               editorial decision, and we may decline, remove, or re-label any creator page
-              without prior notice and without liability.
+              without prior notice and{importUpdate && ', to the extent the law allows,'} without
+              liability.
             </p>
             <p>Creators who add a page represent and warrant that:</p>
             <ul className="list-disc list-inside space-y-1 pl-2">
@@ -325,10 +367,21 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
                 <p>
                   <strong>What you post publicly.</strong> Reviews, photos, posts, replies, and the
                   details you put on a business or creator page are your &ldquo;Public Content.&rdquo;
-                  You grant The BLACQList a non-exclusive, worldwide, royalty-free, perpetual license
-                  to use, reproduce, display, distribute, and prepare derivative works of your Public
-                  Content solely for the purpose of operating and improving the Platform. You retain
-                  ownership of it.
+                  You grant The BLACQList a non-exclusive, worldwide, royalty-free license to host,
+                  reproduce, display, format, distribute, and adapt your Public Content as reasonably
+                  needed to operate, maintain, improve, and promote the Platform. That includes
+                  editorial features, collections, newsletters, and social media that highlight the
+                  businesses and creators taking part.
+                </p>
+                <p>
+                  You keep the rights you hold in your content. This license lasts while your content
+                  is on the Platform, and for a reasonable time afterward as needed to maintain
+                  backups, finish uses already under way, resolve disputes, and meet legal
+                  obligations.
+                </p>
+                <p>
+                  <strong>Paid ads.</strong> We will ask for your separate permission before we use
+                  your face, your words as a testimonial, or a personal photo in a paid ad.
                 </p>
                 <p>
                   <strong>What you send us privately.</strong> Receipts, and documents you send to
@@ -337,7 +390,7 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
                   to store and use them only to check them, to count a receipt in community totals
                   (unless you keep it out), to run a feature you ask for, to prevent fraud, and to meet
                   our legal duties. That permission ends when we delete them. Section 7 and our Privacy
-                  Policy say who can see them. You retain ownership of them.
+                  Policy say who can see them. You keep any ownership rights you hold in them.
                 </p>
                 <p>Together, these are your &ldquo;User Content.&rdquo;</p>
               </>
@@ -413,6 +466,23 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
               </p>
             )}
             {importUpdate && (
+              <>
+                <p>
+                  <strong>What The Collective shows.</strong> If you include a receipt in community
+                  totals, information from it may count toward public totals, show that a business
+                  has community spend, and appear in recent activity on The Collective, as our Privacy
+                  Policy explains. We do not publicly show your receipt or say that you added it.
+                </p>
+                <p>
+                  <strong>Covering private details.</strong> You may cover personal, financial, or
+                  other sensitive information that is not needed to check your purchase, such as a
+                  card number. Leave the business, the date and the total showing. You may not make up
+                  a receipt, or change its business, date, amount, or other important details in a
+                  misleading way.
+                </p>
+              </>
+            )}
+            {importUpdate && (
               <p>
                 <strong>If you own the business.</strong> When you review a customer&apos;s receipt,
                 you may use what you see only to check that purchase. You may not copy it, share it,
@@ -420,9 +490,11 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
               </p>
             )}
             <p>
-              Submitting fraudulent receipts, receipts for transactions you did not make, or
-              doctored receipts is a material breach of these Terms and may result in immediate
-              account termination and referral to appropriate authorities.
+              Submitting fraudulent receipts, receipts for transactions you did not make, or{' '}
+              {importUpdate ? 'receipts changed to misrepresent a purchase' : 'doctored receipts'} is a
+              material breach of these Terms and may result in{' '}
+              {importUpdate ? 'account' : 'immediate account'} termination and referral to appropriate
+              authorities.
             </p>
           </section>
 
@@ -440,7 +512,12 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
               <li>Impersonate another person or entity</li>
               <li>Post content containing viruses, malware, or other harmful code</li>
               <li>Post hateful, racist, or discriminatory content, or treat anyone as less because of their race or another protected trait</li>
-              <li>Present AI-generated or AI-altered images as real photos of your products, food, work, or space (AI-made art for flyers and ads is allowed)</li>
+              <li>
+                Present AI-generated or AI-altered images as real photos of your products, food, work, or space{' '}
+                {importUpdate
+                  ? 'in a way that misleads people (ordinary edits such as cropping, lighting and color are fine, and AI-made art for flyers and ads is allowed)'
+                  : '(AI-made art for flyers and ads is allowed)'}
+              </li>
               <li>Work against the Platform&apos;s purpose of supporting Black-owned businesses, for example by misrepresenting who owns a business, leaving fake or coordinated reviews, or harassing business owners</li>
             </ul>
           </section>
@@ -459,8 +536,9 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
                 <>
                   Business listing content uploaded or brought in by business owners (business name,
                   description, photos, logos, and photos picked from the owner&apos;s website) remains
-                  the property of those business owners, subject to the license granted in Section 6.
-                  As between you and us, AI drafts you choose to use on your page are treated as your
+                  the property of those business owners
+                  {importUpdate && ', or of whoever licensed it to them'}, subject to the license
+                  granted in Section 6. As between you and us, AI drafts you choose to use on your page are treated as your
                   listing content.
                 </>
               ) : (
@@ -488,8 +566,12 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
               location of the allegedly infringing material on the Platform, a statement of good-faith
               belief that the use is unauthorized, a statement under penalty of perjury that your
               notice is accurate and you are authorized to act, and your physical or electronic
-              signature. We will remove infringing material in appropriate cases and may terminate
-              the accounts of repeat infringers.
+              signature. We will remove infringing material in appropriate cases{' '}
+              {/* Ticket 491: docs/blacqlist/legal/admin-guides/repeat-copyright-complaints.md is
+                  the policy this sentence points to. */}
+              {importUpdate
+                ? 'and, under a policy we maintain and reasonably carry out, we end the accounts of repeat copyright infringers in appropriate circumstances.'
+                : 'and may terminate the accounts of repeat infringers.'}
             </p>
             <p className="text-sm text-charcoal-soft">
               Our designated agent for copyright notices is BLACQList, LLC, registered with the
@@ -511,6 +593,9 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
               <li>Listing information is accurate, complete, or current</li>
               {isNext && (
                 <li>AI drafts, or information brought in from a website, are accurate, complete, or right for your page</li>
+              )}
+              {importUpdate && (
+                <li>Cue&apos;s answers, search answers, recommendations, or details read from a receipt are accurate, complete, or right for you</li>
               )}
               <li>The Platform will be uninterrupted, error-free, or secure</li>
               <li>Any goods or services offered by listed businesses meet any particular standard of quality</li>
@@ -545,6 +630,8 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
             <p>
               Some jurisdictions do not allow the exclusion of certain warranties or limitations
               of liability, so some of the above limitations may not apply to you.
+              {importUpdate &&
+                ' Nothing in these Terms limits or excludes liability that the law does not allow us to limit or exclude.'}
             </p>
           </section>
 
@@ -566,7 +653,7 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
               discriminatory language or behavior leads to a ban. A person on our team makes every
               restrict or ban decision. We will email you the reason, and you may appeal once by
               replying to that email within 14 days.
-              {importUpdate && ' A ban also ends any paid plan, with no refund (see Section 13.9).'}
+              {importUpdate && ' A ban also ends any paid plan and stops future renewals (see Section 13.9).'}
             </p>
             <p>
               You may delete your account at any time through your account settings. Upon account
@@ -607,23 +694,38 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
               you choose at checkout. Payments are processed by Stripe. Prices are in US dollars and
               do not include any taxes that apply.
             </p>
-            <p>
-              <strong>13.3 Automatic renewal.</strong> Your plan renews automatically at the end of
-              each monthly or yearly term, and we charge the payment method on file at the
-              then-current price, until you cancel. We will tell you at least 30 days before any
-              price change takes effect for you. For yearly plans, we will email you at least 15 days
-              before each renewal.
-            </p>
+            {importUpdate ? (
+              <p>
+                <strong>13.3 Automatic renewal.</strong> Your plan renews automatically at the end of
+                each monthly or yearly term unless you cancel before your renewal date. You authorize
+                us and Stripe, our payment processor, to charge the payment method on file for each
+                renewal at the then-current price, plus any taxes that apply. We will tell you at
+                least 30 days before any price change takes effect for you, and give you any other
+                notice the law requires. For yearly plans, we will email you at least 15 days before
+                each renewal with the renewal date, the price, how often you are charged, and how to
+                cancel.
+              </p>
+            ) : (
+              <p>
+                <strong>13.3 Automatic renewal.</strong> Your plan renews automatically at the end of
+                each monthly or yearly term, and we charge the payment method on file at the
+                then-current price, until you cancel. We will tell you at least 30 days before any
+                price change takes effect for you. For yearly plans, we will email you at least 15 days
+                before each renewal.
+              </p>
+            )}
             <p>
               <strong>13.4 Cancelling.</strong> You can cancel at any time from your dashboard under
               Upgrade, then Manage subscription. You do not need to contact us. When you cancel, your
               plan stays active until the end of the term you already paid for, then the pages it
               covered move to the free plan.
+              {importUpdate &&
+                ' If you cannot sign in, email support@theblacqlist.com and we will help you cancel.'}
             </p>
             <p>
               <strong>13.5 Refunds.</strong> Payments are non-refundable, including for partial
-              months or years, except where the law requires otherwise or where we decide to give a
-              refund.
+              months or years, except where the law requires otherwise{importUpdate && ', where Section 13.9 says so,'}{' '}
+              or where we decide to give a refund.
             </p>
             <p>
               <strong>13.6 Changing plans.</strong> If you move to a higher plan, the change takes
@@ -644,13 +746,34 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
               what happens when it ends. A free period that did not ask for a card ends on its own,
               with no charge.
             </p>
-            <p>
-              <strong>13.9 Ending your account.</strong> If you delete your account, your paid plan
-              is cancelled at the same time and no further charges are made. Section 13.5 applies to
-              anything already paid. If we terminate your account under Section 12 for a breach of
-              these Terms, no refund is due. If we end the service or a plan for any other reason, we
-              will refund the unused part of any prepaid term.
-            </p>
+            {importUpdate ? (
+              <>
+                <p>
+                  <strong>13.9 Ending your account.</strong> If you delete your account, your paid
+                  plan is cancelled at the same time and no further charges are made. Section 13.5
+                  applies to anything already paid.
+                </p>
+                <p>
+                  If we ban or terminate your account, your paid plan ends and will not renew. If that
+                  was for a material breach of these Terms, amounts already paid are not refunded,
+                  except where the law requires otherwise. If we reverse a ban after an appeal, we
+                  will restore the access you are eligible for and make up the paid time you lost
+                  because of the ban, with a credit, extra time, or a refund.
+                </p>
+                <p>
+                  If we end the service or a plan for any other reason, we will refund the unused part
+                  of any prepaid term.
+                </p>
+              </>
+            ) : (
+              <p>
+                <strong>13.9 Ending your account.</strong> If you delete your account, your paid plan
+                is cancelled at the same time and no further charges are made. Section 13.5 applies to
+                anything already paid. If we terminate your account under Section 12 for a breach of
+                these Terms, no refund is due. If we end the service or a plan for any other reason, we
+                will refund the unused part of any prepaid term.
+              </p>
+            )}
           </section>
 
           <section id="governing-law" className="space-y-3">
@@ -660,6 +783,8 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
               States and the state of Georgia, without regard to its conflict of law principles.
               Any disputes arising from or relating to these Terms or the Platform shall be subject
               to the exclusive jurisdiction of the state and federal courts located in Georgia.
+              {importUpdate &&
+                ' This section does not take away any consumer protection that the law where you live gives you and does not let you give up.'}
             </p>
             <p>
               If any provision of these Terms is found to be unenforceable, the remaining provisions
@@ -675,8 +800,11 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
               date at the top of this page reflects the most recent revision.
             </p>
             <p>
-              Continued use of the Platform after changes take effect constitutes your acceptance
-              of the updated Terms. If you do not agree to the updated Terms, you must stop using
+              {importUpdate
+                ? 'Where the law requires your consent to a change, we will ask for it. Otherwise, continued'
+                : 'Continued'}{' '}
+              use of the Platform after changes take effect constitutes your acceptance of the
+              updated Terms. If you do not agree to the updated Terms, you must stop using
               the Platform.
             </p>
           </section>

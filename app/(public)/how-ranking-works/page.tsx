@@ -231,10 +231,10 @@ export default function HowRankingWorksPage() {
               </li>
               <li>
                 <span className="font-semibold">
-                  Every business pays the same and gets the same.
+                  Standard prices are the same for every business.
                 </span>{' '}
-                Every plan is sold to every business at the same price, whoever owns it, and no
-                plan, placement, or badge is offered to some businesses and withheld from others
+                Every plan has the same standard price, whoever owns the business. A discount or
+                promotion may have its own rules. No plan, placement, or badge is offered to some businesses and withheld from others
                 because of who owns them. Ownership does not change the order of results, and no
                 plan can buy a label.
               </li>

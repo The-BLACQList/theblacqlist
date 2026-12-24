@@ -58,7 +58,11 @@ export function nextVersionSubtitle(now: Date = new Date()): string {
  * with fewer than IMPORT_NOTICE_DAYS left.
  */
 export const IMPORT_UPDATE = {
-  /** The day the new text was posted at /upcoming. Set it to the merge day. */
+  /**
+   * The day the new text was posted at /upcoming. Set it to the merge day.
+   * Ticket 491 (second legal review, founder 2026-12-24) added to the same
+   * update, before any notice email went out.
+   */
   postedOnLabel: 'December 24, 2026',
   effectiveOnLabel: 'January 12, 2027',
   /** Midnight Eastern at the start of the effective day (standard time, UTC-5). */
@@ -138,6 +142,9 @@ export const PRIVACY_PROVIDERS_UPDATE = {
   // can't promise that no one could work out a receipt. Set it to the merge day.
   // Ticket 485 (founder 2026-12-23) went live the same day: where a claim or a new
   // page came from, and utm_content.
+  // Ticket 491 (second legal review, founder 2026-12-24): what the business sees on a
+  // receipt, what Voyage and Anthropic get and keep, the two kinds of activity record,
+  // and features this page didn't name. Same day as IMPORT_UPDATE.postedOnLabel.
   postedOnLabel: 'December 24, 2026',
 } as const
 
