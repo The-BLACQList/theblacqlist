@@ -10,7 +10,10 @@ import { PHOTO_FOCAL } from '@/lib/design/surfaces'
 import { resolveEditorialCover } from '@/lib/editorial/cover'
 import { pageOpenGraph, pageTwitter } from '@/lib/seo/share'
 import { guideLabel } from '@/lib/editorial/guide-label'
+import { featureArticle, parseBlocks } from '@/lib/editorial/blocks'
 import { EditorialRichTextDisplay } from '@/components/editorial/EditorialRichTextDisplay'
+import { EndBand } from '@/components/editorial/EndBand'
+import { FeatureArticle } from '@/components/editorial/FeatureArticle'
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -67,6 +70,30 @@ export default async function GuideDetailPage({ params }: Props) {
 
   const sections = rawSections ?? []
   const cover = resolveEditorialCover(guide.cover_image_path)
+  const parts = sections.map((s) => ({ heading: s.heading, blocks: parseBlocks(s.body) }))
+
+  // Ticket 477: a guide with a `:::summary` gets the photo-cover layout.
+  const article = featureArticle(parts)
+  if (article) {
+    return (
+      <main>
+        <FeatureArticle
+          article={article}
+          eyebrow={{ label: guide.city ? guideLabel(guide.city) : 'Guides', href: '/guides' }}
+          jumpTitle="In This Guide"
+          title={guide.title}
+          subtitle={guide.subtitle}
+          cover={cover}
+        />
+        <EndBand
+          end={article.end ?? undefined}
+          back={article.end ? undefined : { href: '/guides', label: 'All Guides' }}
+        />
+      </main>
+    )
+  }
+
+  const end = parts.flatMap((p) => p.blocks).find((b) => b.type === 'end')
 
   function formatDate(iso: string) {
     return new Date(iso).toLocaleDateString('en-US', {
@@ -132,7 +159,7 @@ export default async function GuideDetailPage({ params }: Props) {
       <section className="bg-white px-4 py-12">
         <div className="max-w-[720px] mx-auto">
           {guide.description && (
-            <p className="font-body text-base text-charcoal leading-relaxed mb-8">
+            <p className="font-body text-base lg:text-lg leading-[1.6] lg:leading-[1.6] text-charcoal mb-8">
               {guide.description}
             </p>
           )}
@@ -145,29 +172,18 @@ export default async function GuideDetailPage({ params }: Props) {
             <div className="space-y-10">
               {sections.map((section) => (
                 <div key={section.id}>
-                  <h2 className="font-headline text-xl text-brand-black mb-4">{section.heading}</h2>
-                  {section.body && <EditorialRichTextDisplay body={section.body} />}
+                  <h2 className="font-headline font-medium text-[26px] lg:text-[30px] leading-[1.2] lg:leading-[1.2] text-brand-black mb-4">
+                    {section.heading}
+                  </h2>
+                  {section.body && <EditorialRichTextDisplay body={section.body} variant="guide" />}
                 </div>
               ))}
             </div>
           )}
-
-          <div className="mt-12 pt-8 border-t border-charcoal/10 flex flex-col sm:flex-row gap-3">
-            <Link
-              href="/guides"
-              className="inline-flex items-center justify-center h-10 px-5 rounded-full border border-brand-black text-brand-black font-subhead font-bold text-sm hover:bg-brand-black hover:text-white transition-colors"
-            >
-              All Guides
-            </Link>
-            <Link
-              href="/discover"
-              className="inline-flex items-center justify-center h-10 px-5 rounded-full bg-amber-gold hover:bg-light-gold text-brand-black font-subhead font-bold text-sm transition-colors"
-            >
-              Explore Businesses
-            </Link>
-          </div>
         </div>
       </section>
+
+      <EndBand end={end} back={{ href: '/guides', label: 'All Guides' }} />
     </main>
   )
 }

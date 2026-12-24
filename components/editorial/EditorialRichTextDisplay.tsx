@@ -1,173 +1,108 @@
-import Link from 'next/link'
-import type { ReactNode } from 'react'
-
-import { isBulletList, parseInline, quoteLines, type InlineToken } from '@/lib/editorial/inline'
+import { InlineLines, Inline } from '@/components/editorial/Inline'
+import { LayoutMark } from '@/components/editorial/LayoutMarks'
+import { parseBlocks } from '@/lib/editorial/blocks'
 
 interface Props {
   body: string
   className?: string
   /**
-   * `story` is the BLACQLight article measure: larger body type, a drop cap on
-   * the first paragraph, and the pull quote set between amber rules. Guides
-   * and collections keep the default.
+   * `story` is the BLACQLight article measure: a drop cap on the first
+   * paragraph and the pull quote set between amber rules. `guide` is a guide
+   * without the photo-cover layout. Both use the Long-Read Body, 18/1.6 from
+   * 1024px and 16/1.6 below (ticket 477). Collections keep the default.
    */
-  variant?: 'default' | 'story'
+  variant?: 'default' | 'guide' | 'story'
 }
 
-const inlineLink =
-  'text-amber underline underline-offset-4 decoration-amber/40 hover:decoration-amber transition-colors'
+const LONG_READ = 'text-base lg:text-lg leading-[1.6] lg:leading-[1.6]'
 
-/** Wrap a token in <strong> / <em> when the body marked it `**bold**` / `*italic*` (ticket 471). */
-function styled(t: InlineToken, node: ReactNode, key: number): ReactNode {
-  if (t.bold)
-    return (
-      <strong key={key} className="font-semibold">
-        {node}
-      </strong>
-    )
-  if (t.italic) return <em key={key}>{node}</em>
-  return node
-}
-
-/** Text with `[text](href)` links, bold and italics. Unsafe hrefs render as their text only (lib/editorial/inline.ts). */
-function Inline({ text }: { text: string }) {
-  return (
-    <>
-      {parseInline(text).map((t, i) => {
-        const plain = !t.bold && !t.italic
-        const key = plain ? i : undefined
-        let node: ReactNode
-        if (t.type === 'text') node = <span key={key}>{t.text}</span>
-        else if (t.kind === 'internal') {
-          node = (
-            <Link key={key} href={t.href} className={inlineLink}>
-              {t.text}
-            </Link>
-          )
-        } else {
-          node = (
-            <a key={key} href={t.href} rel="noopener noreferrer" className={inlineLink}>
-              {t.text}
-            </a>
-          )
-        }
-        return styled(t, node, i)
-      })}
-    </>
-  )
-}
-
-/** A quote's lines, one per row: a star rating, then the words. */
-function QuoteLines({ para }: { para: string }) {
-  const lines = quoteLines(para)
-  return (
-    <>
-      {lines.map((line, j) => (
-        <span key={j}>
-          <Inline text={line} />
-          {j < lines.length - 1 && <br />}
-        </span>
-      ))}
-    </>
-  )
-}
+const STYLE = {
+  default: {
+    gap: 'space-y-4',
+    text: 'text-base leading-relaxed',
+    h2: 'text-xl mt-8',
+    h3: 'text-lg mt-6',
+  },
+  guide: {
+    gap: 'space-y-4 lg:space-y-5',
+    text: LONG_READ,
+    h2: 'text-[24px] leading-tight mt-10',
+    h3: 'text-[20px] mt-8',
+  },
+  story: {
+    gap: 'space-y-6',
+    text: LONG_READ,
+    h2: 'text-[28px] leading-tight mt-10',
+    h3: 'text-[22px] mt-8',
+  },
+} as const
 
 export function EditorialRichTextDisplay({ body, className = '', variant = 'default' }: Props) {
-  const paragraphs = body
-    .split(/\n\n+/)
-    .map((p) => p.trim())
-    .filter(Boolean)
-
-  if (paragraphs.length === 0) return null
+  const blocks = parseBlocks(body)
+  if (blocks.length === 0) return null
 
   const story = variant === 'story'
-  const firstParagraph = paragraphs.findIndex(
-    (p) => !p.startsWith('## ') && !p.startsWith('### ') && !p.startsWith('> ') && !isBulletList(p)
-  )
+  const style = STYLE[variant]
+  const firstParagraph = blocks.findIndex((b) => b.type === 'para')
 
   return (
-    <div className={`${story ? 'space-y-6' : 'space-y-4'} ${className}`}>
-      {paragraphs.map((para, i) => {
-        // Headings: lines starting with ## or ###
-        if (para.startsWith('### ')) {
-          return (
-            <h3
-              key={i}
-              className={`font-headline text-brand-black ${story ? 'text-[22px] mt-8' : 'text-lg mt-6'}`}
-            >
-              {para.slice(4)}
-            </h3>
-          )
-        }
-        if (para.startsWith('## ')) {
-          return (
-            <h2
-              key={i}
-              className={`font-headline text-brand-black ${story ? 'text-[28px] leading-tight mt-10' : 'text-xl mt-8'}`}
-            >
-              {para.slice(3)}
-            </h2>
-          )
-        }
-        // Blockquote: lines starting with >
-        if (para.startsWith('> ')) {
-          return story ? (
-            <blockquote
-              key={i}
-              className="my-10 border-y border-amber/60 py-8 font-headline text-[24px] md:text-[30px] leading-snug text-brand-black text-balance"
-            >
-              <QuoteLines para={para} />
-            </blockquote>
-          ) : (
-            <blockquote
-              key={i}
-              className="border-l-4 border-amber-gold/40 pl-4 italic font-body text-base text-charcoal-soft leading-relaxed"
-            >
-              <QuoteLines para={para} />
-            </blockquote>
-          )
-        }
-        // Bullet list: every line starts with "- "
-        if (isBulletList(para)) {
-          return (
-            <ul
-              key={i}
-              className={`list-disc pl-6 space-y-2 font-body text-charcoal marker:text-amber ${story ? 'text-[17px] md:text-[19px] leading-[1.75]' : 'text-base leading-relaxed'}`}
-            >
-              {para
-                .split('\n')
-                .map((line) => line.trim())
-                .filter(Boolean)
-                .map((line, j) => (
+    <div className={`${style.gap} ${className}`}>
+      {blocks.map((block, i) => {
+        switch (block.type) {
+          case 'h3':
+            return (
+              <h3 key={i} className={`font-headline text-brand-black ${style.h3}`}>
+                {block.text}
+              </h3>
+            )
+          case 'h2':
+            return (
+              <h2 key={i} className={`font-headline text-brand-black ${style.h2}`}>
+                {block.text}
+              </h2>
+            )
+          case 'quote':
+            return (
+              <blockquote
+                key={i}
+                className={
+                  story
+                    ? 'my-10 border-y border-amber/60 py-8 font-headline text-[24px] md:text-[30px] leading-snug text-brand-black text-balance'
+                    : 'border-l-4 border-amber-gold/40 pl-4 italic font-body text-base text-charcoal-soft leading-relaxed'
+                }
+              >
+                <InlineLines lines={block.lines} />
+              </blockquote>
+            )
+          case 'list':
+            return (
+              <ul
+                key={i}
+                className={`list-disc pl-6 space-y-2 font-body text-charcoal marker:text-amber ${style.text}`}
+              >
+                {block.items.map((item, j) => (
                   <li key={j}>
-                    <Inline text={line.slice(2)} />
+                    <Inline text={item} />
                   </li>
                 ))}
-            </ul>
-          )
+              </ul>
+            )
+          case 'para': {
+            const dropCap =
+              story && i === firstParagraph
+                ? 'first-letter:float-left first-letter:mr-2 first-letter:font-headline first-letter:text-[64px] first-letter:leading-[0.9] first-letter:text-amber'
+                : ''
+            return (
+              <p key={i} className={`font-body text-charcoal ${style.text} ${dropCap}`}>
+                <InlineLines lines={block.lines} />
+              </p>
+            )
+          }
+          default:
+            // A guide shows its end mark as the page's end band instead.
+            if (block.type === 'end' && variant === 'guide') return null
+            return <LayoutMark key={i} block={block} inColumn />
         }
-        // Default paragraph — render single line breaks as <br>
-        const lines = para
-          .split('\n')
-          .map((line) => line.trim())
-          .filter(Boolean)
-        const dropCap =
-          story && i === firstParagraph
-            ? 'first-letter:float-left first-letter:mr-2 first-letter:font-headline first-letter:text-[64px] first-letter:leading-[0.9] first-letter:text-amber'
-            : ''
-        return (
-          <p
-            key={i}
-            className={`font-body text-charcoal ${story ? 'text-[17px] md:text-[19px] leading-[1.75]' : 'text-base leading-relaxed'} ${dropCap}`}
-          >
-            {lines.map((line, j) => (
-              <span key={j}>
-                <Inline text={line} />
-                {j < lines.length - 1 && <br />}
-              </span>
-            ))}
-          </p>
-        )
       })}
     </div>
   )

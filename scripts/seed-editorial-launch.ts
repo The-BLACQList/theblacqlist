@@ -107,6 +107,8 @@ interface GuideSeed {
   metaDescription: string
   city: string | null
   publishedOffsetMinutes: number
+  /** A file in public/images/editorial. Left out = the cover set in admin stays. */
+  coverImagePath?: string
   sections: GuideSectionSeed[]
 }
 
@@ -140,7 +142,7 @@ Same business. A completely different amount of respect.
 
 This is the part that changes everything, and it is the easiest part to skim past.
 
-On most platforms, your business is described by whoever scraped it. Here, once you claim your Page, you write it. You set the hours. You add the photos. You say what you are known for.
+On most platforms, your business is described by whoever scraped it. Here, once you claim your Page, you write it. You set the hours, you add the photos, and you say what you are known for.
 
 We do not think of that as a feature. We think of it as the entire point. Nobody describes your business better than you do, and no directory has ever been improved by keeping the owner out of it.
 
@@ -420,9 +422,11 @@ Founder, The BLACQList`,
 
 const GUIDES: GuideSeed[] = [
   {
-    // Ticket 471 (2026-12-23): the founder's new text, word for word. Section
-    // headings stay as typed. The CTA points at /discover so it works on every
-    // host; the page has no rule, so the `---` before the sign-off is dropped.
+    // Ticket 471 (2026-12-23): the founder's new text. Ticket 477: set in the
+    // layout marks of board v3.1 (lib/editorial/blocks.ts). The words are the
+    // same except the added labels, notes and captions, and the update line,
+    // which says "soon" until ticket 478. The CTA points at /discover so it
+    // works on every host; the sign-off is part of the end band.
     title: 'How to Write a Review That Helps Someone Decide',
     slug: 'reviews-that-do-real-work',
     subtitle:
@@ -432,20 +436,40 @@ const GUIDES: GuideSeed[] = [
       'Two honest sentences can help someone discover their new favorite business. Here’s what makes a review worth reading, why we protect honest criticism, and where The BLACQList draws the line.',
     city: null,
     publishedOffsetMinutes: 15,
+    coverImagePath: '/images/editorial/notebook-and-laptop.webp',
     sections: [
       {
         heading: 'A review is a favor you do for a stranger.',
-        body: `Think about the last time you were looking for a new hairstylist, a mechanic you could trust, or somewhere to take somebody you really wanted to impress.
+        body: `:::summary
+- Say what you bought, and what the pictures can’t show.
+- Pick the stars that fit. The details do the deciding.
+- Negative reviews are welcome here. Keep them fair.
+:::
+
+:::jump
+- A Favor for a Stranger
+- What You Bought
+- What Pictures Can’t Show
+- Stars vs Details
+- Negative Reviews
+- What We Take Down
+- To Business Owners
+- Think of One Business
+:::
+
+Think about the last time you were looking for a new hairstylist, a mechanic you could trust, or somewhere to take somebody you really wanted to impress.
 
 You probably looked at the stars. Then you went straight to the reviews.
 
-You scrolled past the *“Amazing!”* and the *“Highly recommend!”* until you found somebody who answered the question you actually had.
+You scrolled past the “Amazing!” and the “Highly recommend!” until you found somebody who answered the question you actually had.
 
 Somebody who had your hair texture. Somebody who needed the same repair. Somebody who could tell you whether the restaurant was intimate enough for a date or loud enough to lose your voice over dinner.
 
 **That person helped you make a decision without ever meeting you.**
 
-That's the power of a good review. And on The BLACQList, it's one of the simplest ways we can help each other spend our money more intentionally.`,
+That’s the power of a good review. And on The BLACQList, it’s one of the simplest ways we can help each other spend our money more intentionally.
+
+![A braider at work, cornrowing a client’s hair](/images/editorial/braiding-chair.webp "Somebody who had your hair texture.")`,
       },
       {
         heading: 'Tell us what you spent your money on.',
@@ -453,31 +477,42 @@ That's the power of a good review. And on The BLACQList, it's one of the simples
 
 Consider the difference.
 
+:::compare
+### Vague
 > ⭐⭐⭐⭐⭐
 > Great food! Definitely coming back.
-
-And then there's this.
-
+Nice to read. Tells a stranger nothing.
+### Specific
+And then there’s this.
 > ⭐⭐⭐⭐⭐
 > The oxtails were falling off the bone, the mac and cheese was baked just right, and the portions were enough for lunch the next day. Get there early on Sundays because the wait is real.
+What to order, what to expect, when to go.
+:::
 
 Now somebody knows what to order, what to expect, and when to get there.
 
 The same goes for services.
 
+:::compare
+### Specific, for a Service
 > ⭐⭐⭐⭐⭐
 > I went in for a retwist and style on my shoulder-length locs. Three weeks later, my parts were still clean, my scalp felt good, and the style was holding up beautifully.
+:::
 
-For somebody who's been looking for a loctician for six months, those details might be enough to finally book an appointment.
+For somebody who’s been looking for a loctician for six months, those details might be enough to finally book an appointment.
 
-**A good review doesn't have to be long. It just has to say something.**`,
+**A good review doesn’t have to be long. It just has to say something.**`,
       },
       {
-        heading: "Tell us what the pictures can't.",
-        body: `A beautiful website can show you the space. A product photo can show you the packaging. A menu can tell you what's available.
+        heading: 'Tell us what the pictures can’t.',
+        body: `A beautiful website can show you the space. A product photo can show you the packaging. A menu can tell you what’s available.
 
 Your experience fills in everything else.
 
+![A calm living room with a cream sofa](/images/editorial/zinga-interior-design.webp "The photo shows the space. It can’t tell you if it arrived on time.")
+![Denim, tan heeled boots and a knit sweater laid flat](/images/editorial/leather-and-denim.webp "The photo shows the fabric. It can’t tell you if it fits true to size.")
+
+:::questions
 - Was parking easy, or should you give yourself an extra 20 minutes?
 - Could you comfortably have a conversation over dinner?
 - Do they actually take walk-ins?
@@ -487,37 +522,54 @@ Your experience fills in everything else.
 - Was the space accessible for someone with limited mobility?
 - Did they accommodate your dietary restrictions without making you feel like an inconvenience?
 - When something went wrong, how did they handle it?
+:::
 
 These are the things we ask our friends before we spend our money somewhere new.
 
-They're also the things we rarely find in a business description.
+They’re also the things we rarely find in a business description.
 
-Write the review the way you'd answer a friend who texted you, *“Okay, but how was it really?”*`,
+:::tip
+Write the review the way you’d answer a friend who texted you, “Okay, but how was it really?”
+:::`,
       },
       {
         heading: 'The stars get our attention. The details help us decide.',
-        body: `A five-star rating might get someone to open a business's Page. What you write underneath it could be the reason they walk through the door.
+        body: `A five-star rating might get someone to open a business’s Page. What you write underneath it could be the reason they walk through the door.
 
 And sometimes, a three-star review can do the same thing.
 
 Imagine reading this.
 
 > ⭐⭐⭐
-> The food was excellent, but the music was a little too loud for me, and the atmosphere was much livelier than I expected. Probably wouldn't come back for a quiet dinner.
+> The food was excellent, but the music was a little too loud for me, and the atmosphere was much livelier than I expected. Probably wouldn’t come back for a quiet dinner.
 
 Somebody planning a birthday dinner with twelve of their closest friends just found exactly what they were looking for.
 
-That's the beauty of context. What didn't work for you might be precisely what someone else wants.
+That’s the beauty of context. What didn’t work for you might be precisely what someone else wants.
 
-Choose the rating that honestly reflects your experience. Then give people enough information to decide for themselves.`,
+Choose the rating that honestly reflects your experience. Then give people enough information to decide for themselves.
+
+:::screen
+![The review form: four star rows that average into Overall, a title box and a review box](/images/editorial/screen-review-form.webp "The form on every business page, once you sign in. Sample page, made-up data.")
+![](/images/editorial/screen-review-form-phone.webp)
+### Rate what applies. Your Overall is the average. {0 0.4}
+Quality, Service, Value and Atmosphere each get their own stars. Three stars can still help someone decide.
+### Title it with what you bought. {56 57.2}
+“Retwist and style on shoulder-length locs.”
+### Say what the photos can’t show. {71.5 72.5}
+The parking, the noise, the fit, how they handled a problem.
+[Find a Business to Review](/discover)
+:::`,
       },
       {
         heading: 'Yes, you can leave a negative review here.',
-        body: `Let's address something that's especially important to us as a platform dedicated to Black-owned businesses.
+        body: `Let’s address something that’s especially important to us as a platform dedicated to Black-owned businesses.
 
-**Supporting Black-owned businesses and holding them accountable can coexist.**
+:::pull
+Supporting Black-owned businesses and holding them accountable can coexist.
+:::
 
-You don't have to choose between supporting your community and being honest about how you were treated or what you received in exchange for your money.
+You don’t have to choose between supporting your community and being honest about how you were treated or what you received in exchange for your money.
 
 You work hard for your money. You deserve to feel good about where you spend it.
 
@@ -529,13 +581,17 @@ We simply ask that you share it fairly.
 
 ### Stick to what happened.
 
-There's a meaningful difference between these two reviews.
+There’s a meaningful difference between these two reviews.
 
-> They don't care about their customers. Completely unprofessional.
-
+:::compare
+### Vague
+> They don’t care about their customers. Completely unprofessional.
+A feeling, nothing to act on.
+### Specific
 And this one.
-
-> My appointment was scheduled for 10 a.m. I arrived 15 minutes early and wasn't seen until 11:20. No one communicated the delay or offered to reschedule, and I had to rearrange the rest of my morning.
+> My appointment was scheduled for 10 a.m. I arrived 15 minutes early and wasn’t seen until 11:20. No one communicated the delay or offered to reschedule, and I had to rearrange the rest of my morning.
+Something to weigh, and something to fix.
+:::
 
 The second review gives a prospective customer something to consider and a business owner something specific to address.
 
@@ -549,38 +605,39 @@ An experience you had last Tuesday carries different context from one you had th
 
 Did the owner reach out? Was your order replaced? Did someone apologize, issue a refund, or make a meaningful effort to resolve the issue?
 
-Update your review.
+Soon you’ll be able to add an update under your review. You won’t have to erase your original experience or change your rating.
 
-You don't have to erase your original experience or change your rating. How a business responds when something goes wrong is valuable information in its own right.
+How a business responds when something goes wrong is valuable information in its own right.
 
-Sometimes, that's the part of the review that earns someone's trust.`,
+Sometimes, that’s the part of the review that earns someone’s trust.
+
+---`,
       },
       {
-        heading: "What we'll take down. And what we won't.",
+        heading: 'What we’ll take down. And what we won’t.',
         body: `Trust is one of the most valuable things we can build at The BLACQList. That means being transparent about how we moderate reviews, even when the feedback is uncomfortable.
 
+:::columns
 ### What we remove
-
 - **Spam and advertising**, including unsolicited promotions disguised as reviews.
 - **Hate speech, harassment, slurs, and threats.**
 - **Doxxing and the disclosure of personal information**, including private contact information and home addresses.
 - **Demonstrably fake reviews**, including coordinated review campaigns and competitor sabotage.
 - **Self-reviews** from business owners reviewing their own businesses.
-
-### What we won't remove simply because of it
-
+### What we won’t remove simply because of it
 - A one-star rating.
 - An unfavorable opinion.
 - An honest account of poor customer service.
 - A disappointing experience with a product or service.
 - Feedback a business owner disagrees with.
 - A negative review a business owner asks us to remove.
+:::
 
 If a review follows our guidelines, being critical is never grounds for removal.
 
 **Every honest negative review we protect makes every positive review on this platform mean more.**
 
-That's a commitment we make to the people using The BLACQList and the businesses building their reputations here.`,
+That’s a commitment we make to the people using The BLACQList and the businesses building their reputations here.`,
       },
       {
         heading: 'A word to business owners.',
@@ -588,54 +645,60 @@ That's a commitment we make to the people using The BLACQList and the businesses
 
 The long nights. The personal investments. The sacrifices nobody sees. The countless things you get right that never make it into a review.
 
-Reading a negative review about something you've poured yourself into can be difficult.
+Reading a negative review about something you’ve poured yourself into can be difficult.
 
 It can also be an opportunity.
 
-If you reply to a review, use your own voice. Acknowledge the concern. Offer context where it's helpful. Explain what you're doing to address it.
+If you reply to a review, use your own voice.
+
+:::screen
+![A review of a café, and the owner’s reply under it saying what they changed](/images/editorial/screen-owner-reply.webp "An owner’s reply under a review. Sample page, made-up data.")
+![](/images/editorial/screen-owner-reply-phone.webp)
+- Acknowledge the concern.
+- Offer context where it’s helpful.
+- Explain what you’re doing to address it.
+:::
 
 And remember that the person who left the review is only one member of your audience.
 
-Every prospective customer who comes across that exchange gets to see how you conduct business when things don't go according to plan.
+Every prospective customer who comes across that exchange gets to see how you conduct business when things don’t go according to plan.
 
-A thoughtful response can earn the trust of someone who hasn't spent a single dollar with you yet.`,
+A thoughtful response can earn the trust of someone who hasn’t spent a single dollar with you yet.`,
       },
       {
         heading: 'Before you go, think of one business.',
-        body: `The Black-owned restaurant where they already know your order.
+        body: `:::lines
+- The Black-owned restaurant where they already know your order.
+- The barber you’ve followed through three different shops.
+- The woman who makes the body butter you’ve been ordering for years.
+- The accountant who finally helped you understand your taxes.
+- The bookstore you tell everybody about.
+:::
 
-The barber you've followed through three different shops.
-
-The woman who makes the body butter you've been ordering for years.
-
-The accountant who finally helped you understand your taxes.
-
-The bookstore you tell everybody about.
+![A person browsing books in a bookstore](/images/editorial/afrofuturist-bookshop.webp)
 
 You probably already have a name in mind.
 
-Somewhere, somebody is looking for exactly what you've already found. They might be searching through old Facebook posts, digging through Instagram comments, or asking the group chat for a recommendation.
+Somewhere, somebody is looking for exactly what you’ve already found. They might be searching through old Facebook posts, digging through Instagram comments, or asking the group chat for a recommendation.
 
 You could make their search a little easier.
 
 Find that business on The BLACQList and leave two sentences.
 
-**What did you buy, and what's one thing you wish you'd known before your first visit or purchase?**
+**What did you buy, and what’s one thing you wish you’d known before your first visit or purchase?**
 
-That's it.
+That’s it.
 
 Word of mouth has carried Black businesses for generations. Every recommendation passed across a kitchen table, shared in a barbershop, or dropped into a group chat has helped somebody discover a business they might never have found otherwise.
 
 Imagine what happens when those recommendations become searchable, accessible, and available to people across the country.
 
-That's part of what we're building here.
+That’s part of what we’re building here.
 
+:::end
 And it starts with you.
-
-**[Find a Business & Leave a Review →](/discover)**
-
-*The BLACQList*
-**Find & Be Found.**`,
+[Find a Business & Leave a Review](/discover)
+:::`,
       },
     ],
   },
@@ -786,6 +849,7 @@ async function seedGuide(g: GuideSeed): Promise<boolean> {
     city: g.city,
     status: 'published',
     published_at: publishedAt(g.publishedOffsetMinutes),
+    ...(g.coverImagePath ? { cover_image_path: g.coverImagePath } : {}),
   }
 
   if (DRY_RUN) {

@@ -9,7 +9,8 @@
 
 import { resolveMediaPath } from '@/lib/listings/coverImage'
 
-const EDITORIAL_PATH = /^\/images\/editorial\/[a-z0-9-]+\.(webp|jpg|jpeg|png)$/
+/** The only image paths editorial pages may show from the site itself. */
+export const EDITORIAL_PATH = /^\/images\/editorial\/[a-z0-9-]+\.(webp|jpg|jpeg|png)$/
 
 /**
  * Resolve a story, guide or collection `cover_image_path`, or null when it has
