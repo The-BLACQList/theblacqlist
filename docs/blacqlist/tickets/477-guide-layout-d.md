@@ -38,3 +38,13 @@
   - the end button is gold on black;
   - "Start Here" and the founder letter still look right.
 - Ship order: founder OK on the PR, then a check-in with the Account session, then merge. Prod data only after a separate OK.
+
+## Status
+
+- Built 23 Dec 2026. The reviews guide on staging has the new body and cover; production is untouched.
+- The layout turns on when a body has a `:::summary`. Other guides keep their text and get the new end band.
+- Differences from the board, for the founder to see on the Preview:
+  - guides with no `:::end` of their own close with "See Who's on The BLACQList" and "Explore Businesses";
+  - those guides also have an "All Guides" text link;
+  - on desktop, "In This Guide" stays pinned as a slim bar once the reader is past it.
+- Checked on staging data at 390, 768, 1024 and 1440: pictures, alt text, jump links, pinned bar, end button, no layout shift, no sideways scroll. Safari and iPhone not checked.

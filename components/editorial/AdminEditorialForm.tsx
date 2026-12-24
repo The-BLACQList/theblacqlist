@@ -336,7 +336,7 @@ export function ArticleAdminForm({ action, defaultValues, redirectOnSuccess }: A
       <Field
         id="body"
         label="Body"
-        hint="Use ## for headings, ### for sub-headings, > for block quotes. Double line breaks create new paragraphs."
+        hint="Use ## for headings, ### for sub-headings, > for block quotes. Double line breaks create new paragraphs. Start with a :::summary list to turn on the photo layout. Every layout mark is listed in lib/editorial/blocks.ts."
       >
         <textarea
           aria-describedby="body-hint"

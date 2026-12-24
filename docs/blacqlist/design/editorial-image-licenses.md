@@ -676,6 +676,11 @@ about 44% of the frame's height on desktop, so each frame with a person has a
 | `greenhouse-grower.webp` | `98.png` | 302 KB | A grower with a tablet in a greenhouse | Cover of the collection *Black Farmers You Should Know About* |
 | `gallery-visit.webp` | `99.png` | 287 KB | A woman smiling in an art gallery | Cover of the collection *Black Art, Museums and Stages* |
 | `beignets-and-coffee.webp` | `100.png` | 132 KB | Beignets and café au lait, no people | Cover of the collection *New Orleans: Creole, Soul and Beyond* |
+| `screen-review-form.webp` | 29 KB | reviews guide: the review form, wide (ticket 477) | Our own product, captured 2026-12-23 on staging sample data | The BLACQList | Owned | Yes | No |
+| `screen-review-form-phone.webp` | 48 KB | reviews guide: the review form, phone (ticket 477) | Our own product, captured 2026-12-23 on staging sample data | The BLACQList | Owned | Yes | No |
+| `screen-owner-reply.webp` | 37 KB | reviews guide: an owner reply under a review, wide (ticket 477) | Our own product, captured 2026-12-23 on staging sample data | The BLACQList | Owned | Yes | No |
+| `screen-owner-reply-phone.webp` | 56 KB | reviews guide: an owner reply under a review, phone (ticket 477) | Our own product, captured 2026-12-23 on staging sample data | The BLACQList | Owned | Yes | No |
+| `screen-discover-search.webp` | 12 KB | reviews guide: the Discover search bar (ticket 477) | Our own product, captured 2026-12-23 on staging sample data | The BLACQList | Owned | Yes | No |
 
 The covers are DB values (`guides.cover_image_path`,
 `collections.cover_image_path`), so they change through GATE-DATA. All six were
