@@ -10,7 +10,7 @@ import {
   PRIVACY_PROVIDERS_UPDATE,
   type PolicyVersion,
 } from '@/lib/legal/policyUpdate'
-import { AGGREGATE_MIN_TRANSACTIONS } from '@/lib/spend/aggregate-privacy'
+import { AGGREGATE_MIN_CONTRIBUTORS, AGGREGATE_MIN_TRANSACTIONS } from '@/lib/spend/aggregate-privacy'
 import { TICKER_ROWS } from '@/lib/spend/collective-demo'
 
 interface PrivacyPolicyProps {
@@ -648,7 +648,8 @@ export function PrivacyPolicy({
                   {importUpdate ? (
                     <>
                       A business or city gets a dollar total only once {AGGREGATE_MIN_TRANSACTIONS} or
-                      more separate purchases, made by 5 or more different people, are behind it.
+                      more separate purchases, made by {AGGREGATE_MIN_CONTRIBUTORS} or more different people,
+                      are behind it.
                       Community totals wait for the same. The Collective also shows a business, and
                       the lines that connect it to others, from its first counted receipt, but with
                       no amount. Once a business has enough receipts and people for a total, it can
