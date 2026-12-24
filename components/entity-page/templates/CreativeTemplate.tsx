@@ -49,6 +49,7 @@ export function CreativeTemplate({
   userId,
   isOwner,
   hasReviewed,
+  ownReview,
   mode = 'live',
 }: EntityTemplateProps) {
   const hasPortfolio = entity.images.length > 0
@@ -226,6 +227,7 @@ export function CreativeTemplate({
               userId={userId}
               isOwner={isOwner}
               hasReviewed={hasReviewed}
+              ownReview={ownReview}
             />
           </div>
         </Reveal>

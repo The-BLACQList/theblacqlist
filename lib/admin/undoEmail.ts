@@ -17,7 +17,7 @@ type ServiceClient = ReturnType<typeof createServiceClient>
 export const UNDO_EMAIL_DELAY_MS = 30_000
 
 export interface DecisionRef {
-  table: 'claims' | 'receipt_uploads' | 'reviews'
+  table: 'claims' | 'receipt_uploads' | 'reviews' | 'review_updates'
   id: string
   status: string
   /** The `reviewed_at` this decision wrote. A later decision has another one. */

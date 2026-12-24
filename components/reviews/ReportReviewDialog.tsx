@@ -4,6 +4,7 @@ import { useActionState, useState } from 'react'
 import { CheckCircle, Loader2 } from 'lucide-react'
 import { reportReviewAction } from '@/lib/actions/reviews/reportReview'
 import { REPORT_NOTE_MAX_LENGTH, REPORT_REASONS, REPORT_REASON_LABELS } from '@/lib/messaging/constants'
+import type { ReviewReportTarget } from '@/lib/reviews/reportTargets'
 import { cn } from '@/lib/utils'
 import {
   Dialog,
@@ -14,6 +15,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+
+const TITLES: Record<ReviewReportTarget, string> = {
+  review: 'Report This Review',
+  reply: 'Report This Reply',
+  update: 'Report This Update',
+  update_reply: 'Report This Reply',
+}
 
 /**
  * Ticket 303. A small "Report" link on a published review or on the owner's
@@ -26,12 +34,12 @@ export function ReportReviewDialog({
   className,
 }: {
   reviewId: string
-  target?: 'review' | 'reply'
+  target?: ReviewReportTarget
   className?: string
 }) {
   const [open, setOpen] = useState(false)
   const [round, setRound] = useState(0)
-  const title = target === 'reply' ? 'Report This Reply' : 'Report This Review'
+  const title = TITLES[target]
 
   return (
     <Dialog
@@ -66,7 +74,7 @@ export function ReportReviewDialog({
   )
 }
 
-function ReportReviewForm({ reviewId, target }: { reviewId: string; target: 'review' | 'reply' }) {
+function ReportReviewForm({ reviewId, target }: { reviewId: string; target: ReviewReportTarget }) {
   const [state, formAction, isPending] = useActionState(reportReviewAction, null)
   const [reason, setReason] = useState<string>('')
   const [note, setNote] = useState('')

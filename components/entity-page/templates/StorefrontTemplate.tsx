@@ -58,6 +58,7 @@ export function StorefrontTemplate({
   userId,
   isOwner,
   hasReviewed,
+  ownReview,
   mode = 'live',
 }: EntityTemplateProps) {
   const hasStory = Boolean(entity.details.description?.trim())
@@ -216,6 +217,7 @@ export function StorefrontTemplate({
               userId={userId}
               isOwner={isOwner}
               hasReviewed={hasReviewed}
+              ownReview={ownReview}
             />
           </div>
         </Reveal>

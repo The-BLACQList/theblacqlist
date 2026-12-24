@@ -17,14 +17,32 @@ export const TEXT_LINK = `${TARGET} justify-center font-subhead text-base font-s
 /** The column every member list page sits in. */
 export const PAGE = 'mx-auto flex max-w-[960px] flex-col gap-6'
 
-/** "Dec 14" this year, "Dec 14, 2025" before it. */
-export function shortDate(iso: string, now: Date = new Date()): string {
+/**
+ * "Sep 2, 2026": always with the year, for the date of something that stays up.
+ * In US Eastern time, like the admin pages, so an evening post isn't dated tomorrow.
+ * For moments only: a plain "2026-09-02" would come out a day early.
+ */
+export function longDate(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'America/New_York',
+  })
+}
+
+/**
+ * "Dec 14" this year, "Dec 14, 2025" before it. UTC keeps a plain day where it is;
+ * pass US Eastern time for a moment, so an evening post isn't dated tomorrow.
+ */
+export function shortDate(iso: string, now: Date = new Date(), timeZone = 'UTC'): string {
   const d = new Date(iso)
-  const sameYear = d.getUTCFullYear() === now.getUTCFullYear()
+  const year = (x: Date) => x.toLocaleDateString('en-US', { year: 'numeric', timeZone })
+  const sameYear = year(d) === year(now)
   return d.toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     ...(sameYear ? {} : { year: 'numeric' }),
-    timeZone: 'UTC',
+    timeZone,
   })
 }

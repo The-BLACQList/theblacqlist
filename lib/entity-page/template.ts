@@ -1,3 +1,4 @@
+import type { OwnReview } from '@/lib/reviews/updateRules'
 import type { EntityPageData } from '@/types'
 
 /**
@@ -27,6 +28,8 @@ export interface EntityTemplateProps {
   userId: string | null
   isOwner: boolean
   hasReviewed: boolean
+  /** Ticket 478: the viewer's own live review, while it can still take an update. */
+  ownReview?: OwnReview | null
   /** Defaults to 'live'. See EntityRenderMode. */
   mode?: EntityRenderMode
 }

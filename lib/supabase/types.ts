@@ -3638,6 +3638,60 @@ export type Database = {
           },
         ]
       }
+      review_updates: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          owner_responded_at: string | null
+          owner_response: string | null
+          published_at: string | null
+          rejection_reason: string | null
+          review_id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          owner_responded_at?: string | null
+          owner_response?: string | null
+          published_at?: string | null
+          rejection_reason?: string | null
+          review_id: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          owner_responded_at?: string | null
+          owner_response?: string | null
+          published_at?: string | null
+          rejection_reason?: string | null
+          review_id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "review_updates_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: true
+            referencedRelation: "reviews"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reviews: {
         Row: {
           body: string | null

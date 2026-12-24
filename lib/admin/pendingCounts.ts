@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { countUpdates } from '@/lib/admin/reviewQueue'
 import { createServiceClient } from '@/lib/supabase/server'
 
 // One source for "how many things are waiting on an admin". The overview page
@@ -24,7 +25,7 @@ export interface PendingCounts {
   reports: number
   /** Receipts awaiting approval (`receipt_uploads.status = 'pending_review'`). */
   receipts: number
-  /** Reviews written by the community and not yet moderated (`reviews.status = 'intake'`). */
+  /** Reviews, and updates to live ones (478), not yet moderated (`status = 'intake'`). */
   reviews: number
   /**
    * Tester Tour reflections written in the last 7 days. Not a queue with a
@@ -54,6 +55,7 @@ export async function getPendingCounts(): Promise<PendingCounts> {
     reports,
     receipts,
     reviews,
+    reviewUpdates,
     reflections,
     feedback,
     categoryRequests,
@@ -90,6 +92,7 @@ export async function getPendingCounts(): Promise<PendingCounts> {
       .from('reviews')
       .select('id', { count: 'exact', head: true })
       .eq('status', 'intake'),
+    countUpdates(serviceClient, 'intake'),
     // A reflection row is a completion with text; the un-gated progress steps
     // leave `reflected_at` null, so filtering on it counts only real writing.
     serviceClient
@@ -115,7 +118,7 @@ export async function getPendingCounts(): Promise<PendingCounts> {
     verifications: verifications.count ?? 0,
     reports: reports.count ?? 0,
     receipts: receipts.count ?? 0,
-    reviews: reviews.count ?? 0,
+    reviews: (reviews.count ?? 0) + (reviewUpdates.count ?? 0),
     reflections: reflections.count ?? 0,
     feedback: feedback.count ?? 0,
     categoryRequests: categoryRequests.count ?? 0,

@@ -50,6 +50,7 @@ export function ProfessionalTemplate({
   userId,
   isOwner,
   hasReviewed,
+  ownReview,
   mode = 'live',
 }: EntityTemplateProps) {
   const hasServices = entity.details.services.length > 0
@@ -222,6 +223,7 @@ export function ProfessionalTemplate({
               userId={userId}
               isOwner={isOwner}
               hasReviewed={hasReviewed}
+              ownReview={ownReview}
             />
           </div>
         </Reveal>

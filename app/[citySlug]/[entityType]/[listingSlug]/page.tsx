@@ -7,6 +7,7 @@ import { IS_PRODUCTION, isFeatureEnabled } from '@/lib/env'
 import { listingMark } from '@/lib/map/listingMark'
 import { getEntityPageFromDB } from '@/lib/listings/entityPage'
 import { buildEntityUrl } from '@/lib/listings/url'
+import { ownReviewForUpdate } from '@/lib/reviews/updates'
 import { listingMetaText } from '@/lib/listings/seo'
 import { buildJobPostingJsonLd } from '@/lib/listings/jobPosting'
 import { buildJsonLd } from '@/lib/listings/jsonLd'
@@ -205,13 +206,16 @@ export default async function EntityPage({ params, searchParams }: PageProps) {
             .eq('listing_id', entity.id)
             .maybeSingle(),
           isOwner
-            ? Promise.resolve({ data: null })
+            ? Promise.resolve({ data: null, own: null })
             : supabase
                 .from('reviews')
-                .select('id')
+                .select('id, status, rating, created_at')
                 .eq('reviewer_user_id', user.id)
                 .eq('listing_id', entity.id)
-                .maybeSingle(),
+                .maybeSingle()
+                // Ticket 478: "You Reviewed This Place", with Add an Update.
+                // Chained here, so it runs beside the other reads.
+                .then(({ data }) => ownReviewForUpdate(data).then((own) => ({ data, own }))),
         ])
       : null,
     // In-app messaging depends on who is looking (signed out, the owner, a
@@ -242,6 +246,7 @@ export default async function EntityPage({ params, searchParams }: PageProps) {
   ])
   const initialSaved = !!viewerState?.[0].data
   const hasReviewed = !!viewerState?.[1].data
+  const ownReview = viewerState?.[1].own ?? null
   const pageEntity = messaging ? { ...entity, messaging } : entity
   // Mounted in thread mode too, so "Message sent" survives the refresh that
   // follows the first send (composerMounted).
@@ -283,6 +288,7 @@ export default async function EntityPage({ params, searchParams }: PageProps) {
             userId: user?.id ?? null,
             isOwner,
             hasReviewed,
+            ownReview,
             path: buildEntityUrl(entityType, citySlug, listingSlug),
             quietStatus: isFeatureEnabled('discoverRefresh'),
             mark: isFeatureEnabled('discoverRefresh') ? listingMark(entity) : undefined,
@@ -335,6 +341,7 @@ export default async function EntityPage({ params, searchParams }: PageProps) {
             userId={user?.id ?? null}
             isOwner={isOwner}
             hasReviewed={hasReviewed}
+            ownReview={ownReview}
           />
         </>
       )}

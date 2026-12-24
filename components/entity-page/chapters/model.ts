@@ -10,6 +10,9 @@ import type {
 import { toTitleCase } from '@/lib/text/title-case'
 import type { ItemHelp } from '@/lib/ai/itemHelp'
 import { reviewReplyHelp } from '@/lib/ai/itemHelpServer'
+import { longDate } from '@/components/signed-in/member/look'
+import { updateHeading, type OwnReview } from '@/lib/reviews/updateRules'
+import { canAccess } from '@/lib/stripe/features'
 import { TIER_MEANING } from '@/components/ui/status-badge'
 import { ALLY_ONE_LINER, ownershipLabelText } from '@/lib/constants/listing'
 import type { MarkedTier } from '@/lib/listings/quietPill'
@@ -299,6 +302,17 @@ export interface ReviewView {
   title: string
   body: string
   response: string | null
+  /** "Sep 4, 2026", on the owner's response. */
+  responseOn: string | null
+  /** Ticket 478: what the member added later. */
+  update: {
+    id: string
+    heading: string
+    on: string
+    body: string
+    response: string | null
+    responseOn: string | null
+  } | null
   photos: Photo[]
 }
 
@@ -356,6 +370,10 @@ export interface LiveView {
   reviewCriteria: ReviewCriterion[]
   hasReviews: boolean
   isOwner: boolean
+  /** Ticket 478: the viewer's own review, while it can take an update. */
+  ownReview: OwnReview | null
+  /** Replying to reviews comes with Starter. */
+  canReply: boolean
   /** Ticket 242: AI help under the owner's reply box. Null for everyone else. */
   replyHelp?: ItemHelp
   claimHref: string | null
@@ -367,6 +385,7 @@ export interface LiveInput {
   userId: string | null
   isOwner: boolean
   hasReviewed: boolean
+  ownReview?: OwnReview | null
   /** The page's own path, for the sign-in return. */
   path: string
   /** Discover refresh (ticket 435): draw the trust level as the quiet pill. */
@@ -566,6 +585,8 @@ function liveView(entity: EntityPageData, viewer: LiveInput): LiveView {
     reviewCriteria: entity.reviewCriteria ?? [],
     hasReviews: entity.reviews.length > 0,
     isOwner: viewer.isOwner,
+    ownReview: viewer.isOwner ? null : (viewer.ownReview ?? null),
+    canReply: canAccess(entity.tier, 'review_response'),
     claimHref: entity.trust_tier === 'unclaimed' ? `/claim/${entity.id}` : null,
   }
 }
@@ -613,6 +634,17 @@ export function buildChapterData(
     title: r.title ?? '',
     body: r.body ?? '',
     response: r.owner_response,
+    responseOn: r.owner_responded_at ? longDate(r.owner_responded_at) : null,
+    update: r.update
+      ? {
+          id: r.update.id,
+          heading: updateHeading(r.reviewer_display_name),
+          on: longDate(r.update.created_at),
+          body: r.update.body,
+          response: r.update.owner_response,
+          responseOn: r.update.owner_responded_at ? longDate(r.update.owner_responded_at) : null,
+        }
+      : null,
     photos: r.photos.map((p) => ({ src: p.src, alt: p.alt })),
   }))
 

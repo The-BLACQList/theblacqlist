@@ -9,6 +9,7 @@ import { BTN_APPROVE, BTN_DANGER, BTN_SECONDARY, FIELD } from '@/components/admi
 import { useDecisionToasts } from '@/components/admin/refresh/DecisionToasts'
 import { approveClaimAction } from '@/lib/actions/admin/approveClaim'
 import { moderateReviewAction } from '@/lib/actions/admin/moderateReview'
+import { moderateReviewUpdateAction } from '@/lib/actions/admin/moderateReviewUpdate'
 import { moveBackAction, type DecisionKind } from '@/lib/actions/admin/moveBack'
 import { rejectClaimAction } from '@/lib/actions/admin/rejectClaim'
 
@@ -57,9 +58,13 @@ export function ReasonForm({
   pending,
   onSubmit,
   onCancel,
+  confirm = 'Confirm Rejection',
+  busy = 'Rejecting…',
 }: {
   children: ReactNode
   pending: boolean
+  confirm?: string
+  busy?: string
   onSubmit: (data: FormData) => void
   onCancel: () => void
 }) {
@@ -74,7 +79,7 @@ export function ReasonForm({
       {children}
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={pending} className={BTN_DANGER}>
-          {pending ? 'Rejecting…' : 'Confirm Rejection'}
+          {pending ? busy : confirm}
         </button>
         <button type="button" onClick={onCancel} className={BTN_SECONDARY}>
           Cancel
@@ -125,13 +130,24 @@ interface DecideProps {
   line: string
   approve: { label: string; busy: string; onClick: () => void }
   reject: string
+  /** The button under the reason, when it isn't "Confirm Rejection". */
+  confirm?: { label: string; busy: string }
   reason: ReactNode
   onReject: (data: FormData) => void
   pending: boolean
   error: string | null
 }
 
-function DecideCard({ line, approve, reject, reason, onReject, pending, error }: DecideProps) {
+function DecideCard({
+  line,
+  approve,
+  reject,
+  confirm,
+  reason,
+  onReject,
+  pending,
+  error,
+}: DecideProps) {
   const [asking, setAsking] = useState(false)
   const rejectRef = useRef<HTMLButtonElement>(null)
   const cancelled = useRef(false)
@@ -146,6 +162,8 @@ function DecideCard({ line, approve, reject, reason, onReject, pending, error }:
         {asking ? (
           <ReasonForm
             pending={pending}
+            confirm={confirm?.label}
+            busy={confirm?.busy}
             onSubmit={onReject}
             onCancel={() => {
               cancelled.current = true
@@ -276,6 +294,70 @@ export function ReviewDecide({
       approve={{ label: 'Publish Review', busy: 'Publishing…', onClick: () => send(true) }}
       reject="Reject Review"
       reason={<ReasonField name="reason" optional hint="The member sees this under My Reviews." />}
+      onReject={(data) => send(false, String(data.get('reason') ?? ''))}
+      pending={pending}
+      error={error}
+    />
+  )
+}
+
+/** Ticket 478: an update goes under a review that is already on the page. */
+export function ReviewUpdateDecide({
+  updateId,
+  place,
+  reviewLive,
+  nextId,
+}: {
+  updateId: string
+  place: string
+  reviewLive: boolean
+  nextId: string | null
+}) {
+  const router = useRouter()
+  const { decided } = useDecisionToasts()
+  const { error, pending, run } = useDecision()
+  const send = (published: boolean, reason = '') =>
+    run(
+      moderateReviewUpdateAction,
+      {
+        update_id: updateId,
+        decision: published ? 'published' : 'rejected',
+        rejection_reason: reason,
+      },
+      () => {
+        decided(
+          {
+            kind: 'review_update',
+            id: updateId,
+            from: published ? 'published' : 'rejected',
+            place,
+            verb: published
+              ? 'Published the update to a review of'
+              : "Didn't publish the update to a review of",
+            rest: `. It moved to ${published ? 'Published' : 'Rejected'}.`,
+            undo: published ? 'Undo Publishing' : 'Undo Rejection',
+          },
+          nextId
+        )
+        router.push('/admin/reviews')
+      }
+    )
+  return (
+    <DecideCard
+      line={
+        reviewLive
+          ? `Publishing puts the update under the first review on ${place}'s page. If you don't publish it, the member sees the reason you write. You can undo for 10 seconds.`
+          : "The first review isn't live, so this update can't be published yet."
+      }
+      approve={{ label: 'Publish Update', busy: 'Publishing…', onClick: () => send(true) }}
+      reject="Don't Publish"
+      confirm={{ label: "Don't Publish", busy: 'Saving…' }}
+      reason={
+        <ReasonField
+          name="reason"
+          hint="The member sees this under My Reviews, and can fix the update and send it again."
+        />
+      }
       onReject={(data) => send(false, String(data.get('reason') ?? ''))}
       pending={pending}
       error={error}

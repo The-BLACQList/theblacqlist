@@ -6,6 +6,15 @@ import type { ItemHelp } from '@/lib/ai/itemHelp'
 import { reviewReplyHelp } from '@/lib/ai/itemHelpServer'
 import { ReviewFormDisclosure } from '@/components/entity-page/ReviewFormDisclosure'
 import { OwnerRespondForm } from '@/components/entity-page/OwnerRespondForm'
+import { ReplyToUpdate } from '@/components/entity-page/ReplyToUpdate'
+import { BTN_PRIMARY, longDate } from '@/components/signed-in/member/look'
+import { canAccess } from '@/lib/stripe/features'
+import {
+  ownReviewLine,
+  updateHeading,
+  writeUpdateHref,
+  type OwnReview,
+} from '@/lib/reviews/updateRules'
 import { ReportReviewDialog } from '@/components/reviews/ReportReviewDialog'
 import { buildEntityUrl } from '@/lib/listings/url'
 
@@ -14,6 +23,8 @@ interface Props {
   userId: string | null
   isOwner: boolean
   hasReviewed: boolean
+  /** Ticket 478: the viewer's own live review, while it can take an update. */
+  ownReview?: OwnReview | null
 }
 
 function StarRow({ rating, size = 'sm' }: { rating: number; size?: 'sm' | 'md' }) {
@@ -31,11 +42,6 @@ function StarRow({ rating, size = 'sm' }: { rating: number; size?: 'sm' | 'md' }
       ))}
     </span>
   )
-}
-
-function formatDate(iso: string): string {
-  const d = new Date(iso)
-  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
 }
 
 function CriteriaChips({ criteria }: { criteria: ReviewItem['criteria'] }) {
@@ -63,11 +69,14 @@ function ReviewCard({
   isOwner,
   listingId,
   replyHelp,
+  canReply,
 }: {
   review: ReviewItem
   isOwner: boolean
   listingId: string
   replyHelp: ItemHelp
+  /** The page's plan includes replying to reviews. */
+  canReply: boolean
 }) {
   const displayName = review.reviewer_display_name ?? 'Community Member'
   // Ticket 479: the date it was written, not when it was approved.
@@ -128,7 +137,7 @@ function ReviewCard({
             {displayName}
           </p>
           {writtenAt && (
-            <p className="font-body text-xs text-charcoal-soft mt-0.5">{formatDate(writtenAt)}</p>
+            <p className="font-body text-xs text-charcoal-soft mt-0.5">{longDate(writtenAt)}</p>
           )}
         </div>
         <ReportReviewDialog reviewId={review.id} className="ml-auto" />
@@ -142,7 +151,7 @@ function ReviewCard({
             <p className="font-subhead text-xs font-semibold text-charcoal-soft">
               Response from the Owner
               {review.owner_responded_at && (
-                <span className="font-normal ml-1">· {formatDate(review.owner_responded_at)}</span>
+                <span className="font-normal ml-1">· {longDate(review.owner_responded_at)}</span>
               )}
             </p>
           </div>
@@ -155,13 +164,66 @@ function ReviewCard({
       {isOwner && !review.owner_response && (
         <OwnerRespondForm reviewId={review.id} listingId={listingId} aiHelp={replyHelp} />
       )}
+
+      {/* Ticket 478: what the member added later, and the owner's reply to it. */}
+      {review.update && (
+        <div className="mt-1 flex flex-col gap-3 border-t border-charcoal/15 pt-4">
+          <div className="flex flex-col gap-1.5">
+            <p className="flex flex-wrap items-baseline gap-x-3 font-subhead text-sm text-charcoal-soft">
+              <span>
+                <span className="font-semibold text-brand-black">
+                  {updateHeading(review.reviewer_display_name)}
+                </span>{' '}
+                · {longDate(review.update.created_at)}
+              </span>
+              <ReportReviewDialog reviewId={review.id} target="update" className="text-sm" />
+            </p>
+            <p className="whitespace-pre-line font-body text-sm leading-relaxed text-charcoal">
+              {review.update.body}
+            </p>
+          </div>
+          {review.update.owner_response && (
+            <div className="rounded-lg border border-charcoal/10 bg-pale-lavender/40 px-4 py-3">
+              <p className="mb-1.5 flex items-center gap-1.5 font-subhead text-xs font-semibold text-charcoal-soft">
+                <MessageSquare className="size-3.5" aria-hidden="true" />
+                <span>
+                  Response from the Owner
+                  {review.update.owner_responded_at && (
+                    <span className="ml-1 font-normal">
+                      · {longDate(review.update.owner_responded_at)}
+                    </span>
+                  )}
+                </span>
+              </p>
+              <p className="whitespace-pre-line font-body text-sm leading-relaxed text-charcoal">
+                {review.update.owner_response}
+              </p>
+              {!isOwner && (
+                <ReportReviewDialog reviewId={review.id} target="update_reply" className="mt-1.5 text-sm" />
+              )}
+            </div>
+          )}
+          {isOwner && !review.update.owner_response && (
+            <ReplyToUpdate
+              reviewId={review.id}
+              updateId={review.update.id}
+              listingId={listingId}
+              heading={updateHeading(review.reviewer_display_name)}
+              date={longDate(review.update.created_at)}
+              text={review.update.body}
+              canReply={canReply}
+            />
+          )}
+        </div>
+      )}
     </article>
   )
 }
 
-export function EntityReviewsSection({ entity, userId, isOwner, hasReviewed }: Props) {
+export function EntityReviewsSection({ entity, userId, isOwner, hasReviewed, ownReview = null }: Props) {
   const canReview = !!userId && !isOwner && !hasReviewed
   const hasReviews = entity.reviews && entity.reviews.length > 0
+  const canReply = canAccess(entity.tier, 'review_response')
   const replyHelp = isOwner ? reviewReplyHelp(entity.tier) : null
   // Ticket 370: sign-in comes back with the review form open
   // (ReviewFormDisclosure opens on #write-review).
@@ -173,7 +235,7 @@ export function EntityReviewsSection({ entity, userId, isOwner, hasReviewed }: P
   // reviews used to see nothing. Give them a reason to sign in.] Signed-in
   // visitors who cannot review (owners, people who already reviewed) still get
   // nothing, as before.
-  if (!hasReviews && !canReview) {
+  if (!hasReviews && !canReview && !ownReview) {
     if (userId) return null
     return (
       <section aria-labelledby="reviews-heading" className="bg-white py-12 md:py-16">
@@ -262,6 +324,7 @@ export function EntityReviewsSection({ entity, userId, isOwner, hasReviewed }: P
                 isOwner={isOwner}
                 listingId={entity.id}
                 replyHelp={replyHelp}
+                canReply={canReply}
               />
             ))}
           </div>
@@ -286,6 +349,23 @@ export function EntityReviewsSection({ entity, userId, isOwner, hasReviewed }: P
               criteria={entity.reviewCriteria}
               hasReviews={hasReviews}
             />
+          </div>
+        )}
+
+        {/* Ticket 478: this spot used to go blank once you had reviewed the
+            place. It stays even when your review isn't among the latest shown. */}
+        {ownReview && !isOwner && (
+          <div className="flex max-w-xl flex-col items-start gap-2 rounded-xl border border-charcoal/10 bg-white p-5">
+            <h3 className="font-subhead text-base font-semibold text-brand-black">
+              You Reviewed This Place
+            </h3>
+            <p className="font-body text-sm text-charcoal-soft">
+              {longDate(ownReview.createdAt)} · {ownReviewLine(ownReview.rating)}
+            </p>
+            <p className="font-body text-base text-charcoal">Been back? Tell people what changed.</p>
+            <Link href={writeUpdateHref(ownReview.id)} className={`${BTN_PRIMARY} mt-1`}>
+              Add an Update
+            </Link>
           </div>
         )}
 

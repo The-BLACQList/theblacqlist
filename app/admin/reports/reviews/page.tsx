@@ -22,11 +22,25 @@ import { RemoveReviewContentForm } from '@/components/admin/RemoveReviewContentF
 import { REPORT_REASON_LABELS, type ReportReason } from '@/lib/messaging/constants'
 import { formatMessageTime } from '@/lib/messaging/format'
 import { isUuid } from '@/lib/messaging/rules'
+import { updateHref } from '@/lib/admin/reviewQueue'
+import {
+  isUpdateTarget,
+  reportTarget,
+  type ReviewReportTarget,
+} from '@/lib/reviews/reportTargets'
+import { updatesForReviews } from '@/lib/reviews/updates'
 
 export const metadata: Metadata = { title: 'Review Reports' }
 
 const PATH = '/admin/reports/reviews'
 const PAGE_SIZE = 25
+
+const TARGET_WORDS: Record<ReviewReportTarget, string> = {
+  review: 'Review',
+  reply: 'Owner reply',
+  update: 'Update to a review',
+  update_reply: 'Owner reply to an update',
+}
 
 const STATUS_TABS = [
   { value: 'pending', label: 'Pending' },
@@ -38,7 +52,7 @@ const STATUS_TABS = [
 interface ReportDetails {
   reviewId: string | null
   listingId: string | null
-  target: 'review' | 'reply'
+  target: ReviewReportTarget
   reportedUserId: string | null
   reason: string | null
   note: string | null
@@ -51,7 +65,7 @@ function readDetails(raw: unknown): ReportDetails {
   return {
     reviewId: id(d.review_id),
     listingId: id(d.listing_id),
-    target: d.target === 'reply' ? 'reply' : 'review',
+    target: reportTarget(d.target),
     reportedUserId: id(d.reported_user_id),
     reason: str(d.reason),
     note: str(d.note),
@@ -122,6 +136,9 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
         .select('id, status, title, body, rating, owner_response, listings(name)')
         .in('id', reviewIds)
     : { data: [] }
+  const updates = await updatesForReviews([
+    ...new Set(reports.flatMap((r) => (isUpdateTarget(r.d.target) ? (r.d.reviewId ?? []) : []))),
+  ])
   const reviews = new Map(((reviewRows ?? []) as unknown as ReviewRow[]).map((r) => [r.id, r]))
 
   return (
@@ -130,7 +147,7 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
         back={{ href: '/admin/reports', label: 'Reports & Corrections' }}
         eyebrow={queueEyebrow()}
         title="Review Reports"
-        sub="Reports about published reviews and owner replies."
+        sub="Reports about published reviews, their updates and owner replies."
       />
 
       <QueueTabs hints={MOVE_KEYS}>
@@ -163,11 +180,22 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
               const { d } = r
               const review = d.reviewId ? reviews.get(d.reviewId) : undefined
               const open = r.status === 'pending' || r.status === 'assigned'
-              const isReply = d.target === 'reply'
+              const update = d.reviewId ? updates?.get(d.reviewId) : undefined
+              const onUpdate = isUpdateTarget(d.target)
               const place = review?.listings?.name ?? 'unknown business'
-              const stillUp = isReply
-                ? Boolean(review?.owner_response)
-                : review?.status === 'published'
+              const stillUp = {
+                review: review?.status === 'published',
+                reply: Boolean(review?.owner_response),
+                update: review?.status === 'published' && update?.status === 'published',
+                update_reply: Boolean(update?.owner_response),
+              }[d.target]
+              // What was reported, when it isn't the review itself.
+              const words = {
+                review: null,
+                reply: review?.owner_response ?? 'Reply already removed.',
+                update: update?.body ?? 'Update already removed.',
+                update_reply: update?.owner_response ?? 'Reply already removed.',
+              }[d.target]
               return (
                 <ReviewCard
                   key={r.id}
@@ -187,7 +215,7 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
                   meta={
                     <>
                       <p className={CELL.text}>
-                        {isReply ? 'Owner reply' : 'Review'} on {place} ·
+                        {TARGET_WORDS[d.target]} on {place} ·
                         {formatMessageTime(r.created_at)}
                       </p>
                       <p className={CELL.machine}>
@@ -206,11 +234,18 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
                       )}
                       {d.reviewId && (
                         <Link
-                          href={`/admin/reviews/${d.reviewId}`}
-                          aria-label={actionName('Open Review', place)}
+                          href={
+                            onUpdate && update
+                              ? updateHref(update.id)
+                              : `/admin/reviews/${d.reviewId}`
+                          }
+                          aria-label={actionName(
+                            onUpdate && update ? 'Open Update' : 'Open Review',
+                            place
+                          )}
                           className={CELL.link}
                         >
-                          Open Review
+                          {onUpdate && update ? 'Open Update' : 'Open Review'}
                         </Link>
                       )}
                       {d.reportedUserId && (
@@ -229,11 +264,9 @@ export default async function AdminReviewReportsPage({ searchParams }: PageProps
 
                   {review && (
                     <div className="border rounded-xl border-[#E7E6EB] p-4 space-y-1">
-                      {isReply ? (
+                      {words !== null ? (
                         <p className="font-body whitespace-pre-wrap break-words text-base text-ink">
-                          {review.owner_response ?? (
-                            <span className="italic text-charcoal">Reply already removed.</span>
-                          )}
+                          {words}
                         </p>
                       ) : (
                         <>

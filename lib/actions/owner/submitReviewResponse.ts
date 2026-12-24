@@ -1,15 +1,21 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { getOwnerSession } from '@/lib/dashboard/guard'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { canAccess } from '@/lib/stripe/features'
+import { isUuid } from '@/lib/messaging/rules'
 import { assertCanPost } from '@/lib/account/standing'
 
 export type ReviewResponseState = {
   error?: string
   success?: boolean
+}
+
+function listingPath(listing: { entity_type: string; slug: string; cities: unknown }): string {
+  const citySlug = (listing.cities as { slug: string } | null)?.slug ?? null
+  return buildEntityUrl(listing.entity_type, citySlug, listing.slug)
 }
 
 export async function submitReviewResponse(
@@ -23,10 +29,12 @@ export async function submitReviewResponse(
   if (cantPost) return { error: cantPost }
 
   const reviewId = (formData.get('review_id') as string | null) ?? ''
+  const updateId = (formData.get('update_id') as string | null) ?? ''
   const listingId = (formData.get('listing_id') as string | null) ?? ''
   const response = ((formData.get('response') as string | null) ?? '').trim()
 
   if (!reviewId || !listingId) return { error: 'Invalid request.' }
+  if (updateId && !isUuid(updateId)) return { error: 'Invalid request.' }
   if (!response) return { error: 'Response cannot be empty.' }
   if (response.length > 2000) return { error: 'Response must be 2000 characters or fewer.' }
 
@@ -59,6 +67,27 @@ export async function submitReviewResponse(
 
   if (!review) return { error: 'Review not found.' }
 
+  // Ticket 478: a reply to the update. One reply, kept once it is up. The table
+  // has no owner write, so this goes through the service client, after the same
+  // checks as above.
+  if (updateId) {
+    const { data: saved, error } = await createServiceClient()
+      .from('review_updates')
+      .update({ owner_response: response, owner_responded_at: new Date().toISOString() })
+      .eq('id', updateId)
+      .eq('review_id', reviewId)
+      .eq('status', 'published')
+      .is('owner_response', null)
+      .select('id')
+    if (error) {
+      console.error('[submitReviewResponse] update reply', error.code)
+      return { error: 'Failed to save response. Please try again.' }
+    }
+    if (!saved?.length) return { error: 'You can’t reply to this update now. Refresh the page.' }
+    revalidatePath(listingPath(listing))
+    return { success: true }
+  }
+
   const { error } = await supabase
     .from('reviews')
     .update({
@@ -72,8 +101,7 @@ export async function submitReviewResponse(
     return { error: 'Failed to save response. Please try again.' }
   }
 
-  const citySlug = (listing.cities as { slug: string } | null)?.slug ?? null
-  revalidatePath(buildEntityUrl(listing.entity_type, citySlug, listing.slug))
+  revalidatePath(listingPath(listing))
 
   return { success: true }
 }

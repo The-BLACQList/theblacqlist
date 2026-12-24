@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import {
   Body,
   Button,
@@ -50,9 +51,64 @@ export function NewReviewEmail({
 }: NewReviewEmailProps) {
   const line = ratingLine(reviewer, rating)
   return (
+    <ReviewEmailFrame
+      listingName={listingName}
+      preview={`${listingName} has a new review. ${line}`}
+      eyebrowText="A New Review"
+      headingText={`${listingName} Has a New Review`}
+      quotedTitle={title}
+      quoted={excerpt}
+      readLabel="Read the Review"
+      readUrl={reviewUrl}
+      replyLine={canReply ? REPLY_TO_REVIEWS_LINE : null}
+      upgradeUrl={upgradeUrl}
+      siteUrl={siteUrl}
+    >
+      {/* The line below says the rating in words; the stars are for the eye. */}
+      <Text style={stars} aria-hidden="true">
+        {starLine(rating)}
+      </Text>
+      <Text style={paragraph}>{line}</Text>
+    </ReviewEmailFrame>
+  )
+}
+
+/**
+ * The email a page owner gets about a review: a new one (377), or an update to
+ * one they already have (478, review-update.tsx).
+ */
+export function ReviewEmailFrame({
+  listingName,
+  preview,
+  eyebrowText,
+  headingText,
+  children,
+  quotedTitle = null,
+  quoted,
+  readLabel,
+  readUrl,
+  replyLine,
+  upgradeUrl,
+  siteUrl,
+}: {
+  listingName: string
+  preview: string
+  eyebrowText: string
+  headingText: string
+  children: ReactNode
+  quotedTitle?: string | null
+  quoted: string | null
+  readLabel: string
+  readUrl: string
+  /** Null for a Free owner, who sees that replying comes with Starter. */
+  replyLine: string | null
+  upgradeUrl: string
+  siteUrl: string
+}) {
+  return (
     <Html lang="en">
       <Head />
-      <Preview>{`${listingName} has a new review. ${line}`}</Preview>
+      <Preview>{preview}</Preview>
       <Body style={body}>
         <Container style={container}>
           <Section style={header}>
@@ -60,29 +116,25 @@ export function NewReviewEmail({
           </Section>
 
           <Section style={content}>
-            <Text style={eyebrow}>A New Review</Text>
-            <Text style={heading}>{`${listingName} Has a New Review`}</Text>
-            {/* The line below says the rating in words; the stars are for the eye. */}
-            <Text style={stars} aria-hidden="true">
-              {starLine(rating)}
-            </Text>
-            <Text style={paragraph}>{line}</Text>
+            <Text style={eyebrow}>{eyebrowText}</Text>
+            <Text style={heading}>{headingText}</Text>
+            {children}
 
-            {title || excerpt ? (
+            {quotedTitle || quoted ? (
               <Section style={quote}>
-                {title ? <Text style={quoteTitle}>{title}</Text> : null}
-                {excerpt ? <Text style={quoteText}>&ldquo;{excerpt}&rdquo;</Text> : null}
+                {quotedTitle ? <Text style={quoteTitle}>{quotedTitle}</Text> : null}
+                {quoted ? <Text style={quoteText}>&ldquo;{quoted}&rdquo;</Text> : null}
               </Section>
             ) : null}
 
-            <Button href={reviewUrl} style={button}>
-              Read the Review
+            <Button href={readUrl} style={button}>
+              {readLabel}
             </Button>
 
             <Hr style={divider} />
 
-            {canReply ? (
-              <Text style={paragraph}>{REPLY_TO_REVIEWS_LINE}</Text>
+            {replyLine ? (
+              <Text style={paragraph}>{replyLine}</Text>
             ) : (
               <Text style={paragraph}>
                 {REPLY_WITH_STARTER_LINE}{' '}
@@ -161,7 +213,7 @@ const heading: React.CSSProperties = {
   margin: '0 0 16px',
 }
 
-const paragraph: React.CSSProperties = {
+export const paragraph: React.CSSProperties = {
   color: '#595758',
   fontSize: '15px',
   lineHeight: '1.6',

@@ -265,6 +265,14 @@ export interface ReviewCriterionScore {
   rating: number
 }
 
+export interface ReviewItemUpdate {
+  id: string
+  body: string
+  created_at: string
+  owner_response: string | null
+  owner_responded_at: string | null
+}
+
 export interface ReviewItem {
   id: string
   rating: number
@@ -277,6 +285,8 @@ export interface ReviewItem {
   reviewer_display_name?: string | null
   owner_response: string | null
   owner_responded_at: string | null
+  /** Ticket 478: what the member added later, once it is live. */
+  update?: ReviewItemUpdate | null
   criteria: ReviewCriterionScore[]
   photos: GalleryImage[]
 }

@@ -26,6 +26,7 @@ export function EventTemplate({
   userId,
   isOwner,
   hasReviewed,
+  ownReview,
 }: EntityTemplateProps) {
   const hasGallery = entity.images.length > 0
   const hasVideo = playableVideos(entity).length > 0
@@ -61,6 +62,7 @@ export function EventTemplate({
             userId={userId}
             isOwner={isOwner}
             hasReviewed={hasReviewed}
+            ownReview={ownReview}
           />
         </div>
       </Reveal>

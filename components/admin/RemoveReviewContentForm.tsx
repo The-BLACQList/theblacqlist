@@ -3,10 +3,24 @@
 import { useActionState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { KIT_DANGER, KIT_ERROR, KIT_FIELD, KIT_LABEL } from '@/components/admin/refresh/buttons'
-import { removeOwnerReplyAction, removeReviewAction } from '@/lib/actions/admin/removeReviewContent'
+import {
+  removeOwnerReplyAction,
+  removeReviewAction,
+  removeReviewUpdateAction,
+  removeUpdateReplyAction,
+} from '@/lib/actions/admin/removeReviewContent'
+import type { ReviewReportTarget } from '@/lib/reviews/reportTargets'
+
+const TARGETS = {
+  review: { action: removeReviewAction, label: 'Remove Review', done: 'Review removed.' },
+  reply: { action: removeOwnerReplyAction, label: 'Remove Reply', done: 'Reply removed.' },
+  update: { action: removeReviewUpdateAction, label: 'Remove Update', done: 'Update removed.' },
+  update_reply: { action: removeUpdateReplyAction, label: 'Remove Reply', done: 'Reply removed.' },
+} as const
 
 /**
  * Ticket 303. Take down one published review, or one owner reply, with a note.
+ * Ticket 478 adds the update to a review, and the reply to that.
  * The account itself is not touched; Restrict or Ban lives on the user page.
  */
 export function RemoveReviewContentForm({
@@ -15,20 +29,17 @@ export function RemoveReviewContentForm({
   queueId = null,
 }: {
   reviewId: string
-  target: 'review' | 'reply'
+  target: ReviewReportTarget
   queueId?: string | null
 }) {
-  const [state, formAction, pending] = useActionState(
-    target === 'reply' ? removeOwnerReplyAction : removeReviewAction,
-    null
-  )
-  const label = target === 'reply' ? 'Remove Reply' : 'Remove Review'
+  const { action, label, done } = TARGETS[target]
+  const [state, formAction, pending] = useActionState(action, null)
   const noteId = `remove-${target}-note-${reviewId}${queueId ? `-${queueId}` : ''}`
 
   if (state && 'success' in state) {
     return (
       <p role="status" className="font-body text-base text-ink">
-        {target === 'reply' ? 'Reply removed.' : 'Review removed.'}
+        {done}
       </p>
     )
   }

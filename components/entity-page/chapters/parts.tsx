@@ -20,10 +20,13 @@ import { ContactLink } from '@/components/entity-page/ContactLink'
 import { DistanceFromYou } from '@/components/entity-page/DistanceFromYou'
 import { EntityLocationMap } from '@/components/entity-page/EntityLocationMap'
 import { OwnerRespondForm } from '@/components/entity-page/OwnerRespondForm'
+import { ReplyToUpdate } from '@/components/entity-page/ReplyToUpdate'
 import { ReportCorrectionForm } from '@/components/entity-page/ReportCorrectionForm'
 import { ReviewFormDisclosure } from '@/components/entity-page/ReviewFormDisclosure'
 import { ReportPhotoPicker } from '@/components/entity-page/ReportPhoto'
 import { ReportReviewDialog } from '@/components/reviews/ReportReviewDialog'
+import { longDate } from '@/components/signed-in/member/look'
+import { ownReviewLine, writeUpdateHref } from '@/lib/reviews/updateRules'
 
 /**
  * Server-rendered pieces of the chapters layout (ticket 204), ported one for
@@ -704,6 +707,7 @@ function ReviewCard({
   respondAs,
   replyHelp = null,
   canReport = false,
+  canReply = false,
 }: {
   r: ReviewView
   index: number
@@ -714,6 +718,8 @@ function ReviewCard({
   replyHelp?: ItemHelp
   /** Ticket 303: live pages only; sample reviews have no real id. */
   canReport?: boolean
+  /** Ticket 478: the page's plan includes replying to reviews. */
+  canReply?: boolean
 }) {
   const n = r.photos.length
   return (
@@ -772,6 +778,7 @@ function ReviewCard({
         <div className="resp">
           <strong>Response from the Owner</strong>
           {r.response}
+          {r.responseOn && <span className="on">{r.responseOn}</span>}
           {canReport && !respondAs && (
             <span className="block mt-1">
               <ReportReviewDialog reviewId={r.id} target="reply" />
@@ -784,6 +791,52 @@ function ReviewCard({
           <OwnerRespondForm reviewId={r.id} listingId={respondAs} aiHelp={replyHelp} />
         </div>
       )}
+      {r.update && (
+        <div className="upd">
+          <p className="upd-h">
+            <span>
+              <strong>{r.update.heading}</strong> · {r.update.on}
+            </span>
+            {canReport && (
+              <ReportReviewDialog
+                reviewId={r.id}
+                target="update"
+                className="text-sm text-inherit hover:text-white"
+              />
+            )}
+          </p>
+          <p className="upd-b">{r.update.body}</p>
+          {r.update.response && (
+            <div className="resp">
+              <strong>Response from the Owner</strong>
+              {r.update.response}
+              {r.update.responseOn && <span className="on">{r.update.responseOn}</span>}
+              {canReport && !respondAs && (
+                <span className="block mt-1">
+                  <ReportReviewDialog
+                    reviewId={r.id}
+                    target="update_reply"
+                    className="text-sm text-inherit hover:text-white"
+                  />
+                </span>
+              )}
+            </div>
+          )}
+          {respondAs && !r.update.response && (
+            <div className="resp-form">
+              <ReplyToUpdate
+                reviewId={r.id}
+                updateId={r.update.id}
+                listingId={respondAs}
+                heading={r.update.heading}
+                date={r.update.on}
+                text={r.update.body}
+                canReply={canReply}
+              />
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -793,11 +846,13 @@ function ReviewCarousel({
   respondAs,
   replyHelp = null,
   canReport = false,
+  canReply = false,
 }: {
   reviews: ReviewView[]
   respondAs?: string | null
   replyHelp?: ItemHelp
   canReport?: boolean
+  canReply?: boolean
 }) {
   const n = reviews.length
   return (
@@ -835,6 +890,7 @@ function ReviewCarousel({
               respondAs={respondAs}
               replyHelp={replyHelp}
               canReport={canReport}
+              canReply={canReply}
             />
           ))}
         </div>
@@ -875,6 +931,20 @@ function ReviewActions({ data }: { data: ChapterData }) {
           criteria={live.reviewCriteria}
           hasReviews={live.hasReviews}
         />
+      </div>
+    )
+  // Ticket 478: this spot used to go blank once you had reviewed the place.
+  if (live.ownReview)
+    return (
+      <div className="own-rev">
+        <h3>You Reviewed This Place</h3>
+        <p className="on">
+          {longDate(live.ownReview.createdAt)} · {ownReviewLine(live.ownReview.rating)}
+        </p>
+        <p>Been back? Tell people what changed.</p>
+        <Link className="btn btn-fill" href={writeUpdateHref(live.ownReview.id)}>
+          Add an Update
+        </Link>
       </div>
     )
   return null
@@ -932,6 +1002,7 @@ export function ReviewsBand({ data }: { data: ChapterData }) {
             respondAs={respondAs}
             replyHelp={replyHelp}
             canReport={Boolean(data.live)}
+            canReply={data.live?.canReply ?? false}
           />
         )}
         <ReviewActions data={data} />
