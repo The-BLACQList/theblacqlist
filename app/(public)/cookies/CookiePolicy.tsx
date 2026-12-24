@@ -2,7 +2,12 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Section } from '@/components/layout/section'
 import { PageHeader } from '@/components/layout/page-header'
-import { COOKIE_POLICY_UPDATE, DISCOVER_CITY_UPDATE, type PolicyVersion } from '@/lib/legal/policyUpdate'
+import {
+  COOKIE_POLICY_UPDATE,
+  DISCOVER_CITY_UPDATE,
+  latestLabel,
+  type PolicyVersion,
+} from '@/lib/legal/policyUpdate'
 
 interface CookiePolicyProps {
   /** `current` is the June 30 text. `next` adds the October 2026 update (ticket 139). */
@@ -17,6 +22,9 @@ interface CookiePolicyProps {
 // from docs/blacqlist/legal/ai-and-site-import-policy-update-2026-10.md.
 export function CookiePolicy({ version, notice, discoverCity = false }: CookiePolicyProps) {
   const isNext = version === 'next'
+  const postedOn = discoverCity
+    ? latestLabel(COOKIE_POLICY_UPDATE.postedOnLabel, DISCOVER_CITY_UPDATE.postedOnLabel)
+    : COOKIE_POLICY_UPDATE.postedOnLabel
   return (
     <>
       <Section variant="pale-lavender">
@@ -24,7 +32,7 @@ export function CookiePolicy({ version, notice, discoverCity = false }: CookiePo
           title="Cookie Policy"
           subtitle={
             isNext
-              ? `Last updated: ${(discoverCity ? DISCOVER_CITY_UPDATE : COOKIE_POLICY_UPDATE).postedOnLabel}`
+              ? `Last updated: ${postedOn}`
               : 'Last updated: June 30, 2026'
           }
         />
@@ -86,7 +94,7 @@ export function CookiePolicy({ version, notice, discoverCity = false }: CookiePo
                 </p>
               </div>
 
-              {/* Ticket 234. Moves the "Last updated" date (COOKIE_POLICY_UPDATE). */}
+              {/* Tickets 234 and 485. Moves the "Last updated" date (COOKIE_POLICY_UPDATE). */}
               <div>
                 <h3 className="font-subhead font-semibold text-brand-black mb-2">
                   Where You Came From
@@ -94,14 +102,15 @@ export function CookiePolicy({ version, notice, discoverCity = false }: CookiePo
                 <p>
                   When you arrive from another website, or through a link with campaign tags, we
                   set one first-party cookie that remembers how you got here. If you create an
-                  account, we save it with the account so we can learn which outreach brings
-                  people in. It is never shared with anyone or used for advertising.
+                  account, claim a page or add a business, we save it with that, so we can learn
+                  which outreach brings people in. It is never shared with anyone or used for
+                  advertising.
                 </p>
                 <ul className="list-disc list-inside space-y-1 pl-2 mt-2 text-sm">
                   <li>
                     <strong>bl_ft</strong>: the campaign tags in the link you followed (utm_source,
-                    utm_medium and utm_campaign) and the name of the website that sent you, such as
-                    instagram.com, but not the full address of that page. Set on your first such
+                    utm_medium, utm_campaign and utm_content) and the name of the website that sent
+                    you, such as instagram.com, but not the full address of that page. Set on your first such
                     visit and kept for 30 days
                   </li>
                   <li>

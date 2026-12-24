@@ -136,6 +136,8 @@ export const PRIVACY_PROVIDERS_UPDATE = {
   // then to the corrected usage data and community totals lines (ticket 475, founder
   // 2026-12-23): what we store is linked to a signed-in account, and a public total
   // can't promise that no one could work out a receipt. Set it to the merge day.
+  // Ticket 485 (founder 2026-12-23) went live the same day: where a claim or a new
+  // page came from, and utm_content.
   postedOnLabel: 'December 24, 2026',
 } as const
 
@@ -147,7 +149,9 @@ export const PRIVACY_PROVIDERS_UPDATE = {
  */
 export const COOKIE_POLICY_UPDATE = {
   // Ticket 373 added Page Visits (blacq_sid). Was 'November 20, 2026' (ticket 234).
-  postedOnLabel: 'December 16, 2026',
+  // Ticket 485 (founder 2026-12-23): where a claim or new page came from, and
+  // utm_content. Was 'December 16, 2026'. Set it to the merge day.
+  postedOnLabel: 'December 24, 2026',
 } as const
 
 /**

@@ -189,8 +189,8 @@ export function PrivacyPolicy({
                 <li>Usage data (search queries, listings viewed, saves, clicks on calls-to-action), stored in anonymized form</li>
               )}
               <li>Device information (device type, screen resolution)</li>
-              {/* Ticket 234. Moves the "Last updated" date (PRIVACY_PROVIDERS_UPDATE). */}
-              <li>When you create an account, where you came from: the campaign tags in the link you followed to our site (utm_source, utm_medium and utm_campaign) and the name of the website that sent you, such as instagram.com, but not the full address of that page. We keep this with your account to learn which outreach brings people in, and we never use it for advertising</li>
+              {/* Tickets 234 and 485. Moves the "Last updated" date (PRIVACY_PROVIDERS_UPDATE). */}
+              <li>When you create an account, claim a page or add a business, where you came from: the campaign tags in the link you followed to our site (utm_source, utm_medium, utm_campaign and utm_content) and the name of the website that sent you, such as instagram.com, but not the full address of that page. We keep this with your account, claim or page to learn which outreach brings people in, and we never use it for advertising</li>
               <li>Session authentication tokens managed through cookies (see our <Link href="/cookies" className="text-brand-black underline underline-offset-2 hover:text-amber transition-colors">Cookie Policy</Link>)</li>
             </ul>
           </section>

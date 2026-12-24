@@ -1,6 +1,6 @@
 # 485: Where Claims and New Pages Came From
 
-**Founder, 23 Dec 2026:** yes, start building (relayed by Ops). The migration, the policy words and the merge are each asked separately.
+**Founder, 23 Dec 2026:** yes, start building. The same day: yes to the policy words below, the table on staging and production, and the merge, once #722 was live.
 
 Marketing asked for this: weekly claims by source, live by Fri 15 Jan 2027.
 
@@ -25,7 +25,7 @@ Table: `acquisition_sources`, in `supabase/migrations/20270119000000_acquisition
 
 ## Before the merge
 
-1. **Policy words (GATE-PUBLISH).** The policies say the source is saved with an account, and don't name `utm_content`. Apply after PR #722 merges, which edits the same files, and move `COOKIE_POLICY_UPDATE` and `PRIVACY_PROVIDERS_UPDATE` to the day it goes live.
+1. **Policy words (GATE-PUBLISH).** The policies say the source is saved with an account, and don't name `utm_content`. Applied after PR #722, with `COOKIE_POLICY_UPDATE` and `PRIVACY_PROVIDERS_UPDATE` on the day it goes live.
    - **Cookie Policy, Where You Came From:** "If you create an account, claim a page or add a business, we save it with that, so we can learn which outreach brings people in. It is never shared with anyone or used for advertising."
    - **Cookie Policy, bl_ft:** "the campaign tags in the link you followed (utm_source, utm_medium, utm_campaign and utm_content) and the name of the website that sent you, …" (the rest is unchanged)
    - **Privacy Policy, Information Collected Automatically:** "When you create an account, claim a page or add a business, where you came from: the campaign tags in the link you followed to our site (utm_source, utm_medium, utm_campaign and utm_content) and the name of the website that sent you, such as instagram.com, but not the full address of that page. We keep this with your account, claim or page to learn which outreach brings people in, and we never use it for advertising"
