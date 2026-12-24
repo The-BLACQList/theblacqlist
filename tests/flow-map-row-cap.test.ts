@@ -8,7 +8,7 @@ const CAP = 1000
 const uuid = (prefix: string, n: number) =>
   `${prefix}0000000-0000-4000-8000-${String(n).padStart(12, '0')}`
 
-const state = { businesses: 0, receipts: 0, failLaterPage: null as string | null }
+const state = { businesses: 0, receipts: 0, people: 0, failLaterPage: null as string | null }
 
 function rowsFor(table: string): { id: string }[] {
   if (table === 'listings') {
@@ -27,6 +27,9 @@ function rowsFor(table: string): { id: string }[] {
       id: uuid('b', i + 1),
       amount_cents: 2500,
       listing_id: uuid('a', 1),
+      city_id: null,
+      // Everyone is a different person unless a test says how many there are.
+      receipt_uploads: { user_id: uuid('c', state.people ? i % state.people : i) },
       created_at: '2026-11-24T00:00:00Z',
     }))
   }
@@ -110,6 +113,7 @@ const renderPage = async () => FlowMapPage({ searchParams: Promise.resolve({}) }
 beforeEach(() => {
   state.businesses = 0
   state.receipts = 0
+  state.people = 0
   state.failLaterPage = null
 })
 
@@ -139,13 +143,24 @@ describe('/flow-map past the row cap', () => {
     expect(map.headline).toBe('Where Does Our Money Go?')
   })
 
-  it('publishes them at 5 receipts', async () => {
+  it('publishes them at 5 receipts from 5 people', async () => {
     state.businesses = 3
     state.receipts = 5
     const map = findMap(await renderPage())!
     expect(map.totalSpentCents).toBe(5 * 2500)
     expect(map.receiptCount).toBe(5)
     expect(map.headline).toBe('$125 spent with businesses on the list')
+  })
+
+  // Ticket 493: receipts alone don't clear the bar.
+  it.each([1, 4])('holds everything when 50 receipts come from %i people', async (people) => {
+    state.businesses = 3
+    state.receipts = 50
+    state.people = people
+    const map = findMap(await renderPage())!
+    expect(map.totalSpentCents).toBeNull()
+    expect(map.receiptCount).toBeNull()
+    expect(map.ticker).toEqual([])
   })
 
   it.each(['listings', 'spend_events'])(

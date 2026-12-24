@@ -32,7 +32,7 @@ import Link from 'next/link'
 
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
 import { useReportOpener } from '@/lib/feedback/reportBridge'
-import { AGGREGATE_MIN_TRANSACTIONS } from '@/lib/spend/aggregate-privacy'
+import { AGGREGATE_MIN_CONTRIBUTORS } from '@/lib/spend/aggregate-privacy'
 import {
   DEMO_ARRIVAL,
   DEMO_INTRO_LINE,
@@ -200,7 +200,7 @@ function rememberView(view: CollectiveView) {
 }
 
 /** Short, so it fits one line on a phone. Its hidden label names the two it means (ticket 286). */
-const KPIS_HELD_LINE = `Totals show at ${AGGREGATE_MIN_TRANSACTIONS} receipts.`
+const KPIS_HELD_LINE = `Totals show at ${AGGREGATE_MIN_CONTRIBUTORS} shoppers.`
 
 export function SiloExperience({
   totalSpentCents: realSpentCents,
@@ -1287,10 +1287,10 @@ export function SiloExperience({
               <h4>How We Count</h4>
               <p>
                 Every published business is on the map. A line appears once a business has one
-                counted receipt. Its dollar total waits for at least {AGGREGATE_MIN_TRANSACTIONS}{' '}
-                receipts, so no total can point back at one shopper. We only count the first stop: a
-                shopper&apos;s receipt at a business on the list. The floors below say &quot;Not
-                tracked yet&quot; until we can count them honestly.{' '}
+                counted receipt. Its dollar total waits until {AGGREGATE_MIN_CONTRIBUTORS} different
+                people have one there, so no total is one shopper&apos;s spending. We only count the
+                first stop: a shopper&apos;s receipt at a business on the list. The floors below say
+                &quot;Not tracked yet&quot; until we can count them honestly.{' '}
                 <Link href="/flow-map/methodology">Read the method</Link>
               </p>
             </div>

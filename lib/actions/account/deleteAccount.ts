@@ -2,6 +2,7 @@
 
 import { redirect } from 'next/navigation'
 
+import { clearPrivateRecords } from '@/lib/services/account/privateRecords'
 import { cancelPlansForDeletedAccount } from '@/lib/services/billing/accountDeletion'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 
@@ -37,13 +38,17 @@ async function deleteHeldFinds(service: ReturnType<typeof createServiceClient>, 
  * most of the work on `auth.admin.deleteUser`:
  *   - CASCADE  → profiles, user_roles, saves, receipt_uploads rows are removed
  *   - SET NULL → owned listings survive but become unclaimed; authorship/audit/
- *                analytics references are anonymized; spend_events stay as
- *                de-linked anonymous aggregates (Privacy §7: not retroactively removed)
+ *                analytics references lose their link to the person; spend_events
+ *                stay with no account on them (Privacy §7: not retroactively removed)
  *
- * Four things the bare cascade does NOT cover, handled explicitly here:
+ * Five things the bare cascade does NOT cover, handled explicitly here:
  *   0. A paid plan (Terms 13.9): its Stripe subscriptions are cancelled and its
  *      pages dropped to free FIRST, while the rows linking the user to Stripe
  *      still exist (ticket 243). If that fails, the account is kept.
+ *   0b. Private details on rows that outlive the account (ticket 492): documents
+ *      sent to claim or verify a business, and the contact details on claims and
+ *      booking requests. If that fails, the account is kept too, because once the
+ *      user is gone nothing says which rows were theirs.
  *   1. Reviews (reviewer_user_id is SET NULL) — the spec says *remove* the user's
  *      reviews, so we delete them before deleting the auth user.
  *   1b. What the website import kept for after an upgrade (`import_held`, ticket
@@ -83,6 +88,16 @@ export async function deleteAccountAction(
     return {
       error:
         "We couldn't cancel your paid plan, so your account wasn't deleted. Please try again, or email privacy@theblacqlist.com.",
+    }
+  }
+
+  try {
+    await clearPrivateRecords(service, userId)
+  } catch (err) {
+    console.error('[deleteAccount] private records not cleared; account kept:', { userId, err })
+    return {
+      error:
+        "We couldn't remove your documents and contact details, so your account wasn't deleted. Please try again, or email privacy@theblacqlist.com.",
     }
   }
 

@@ -7,11 +7,8 @@ import { getRequestUser } from '@/lib/supabase/requestUser'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { readAllRows, readInBatches } from '@/lib/supabase/read-all'
 import { readCountedSpend } from '@/lib/spend/counted-spend'
-import {
-  AGGREGATE_MIN_TRANSACTIONS,
-  LINK_MIN_TRANSACTIONS,
-  communityTotals,
-} from '@/lib/spend/aggregate-privacy'
+import { LINK_MIN_TRANSACTIONS, communityTotals } from '@/lib/spend/aggregate-privacy'
+import { publishableIds, readTopNodes } from '@/lib/spend/publishable-spend'
 import {
   businessDisplayName,
   buildSiloBusinesses,
@@ -77,9 +74,11 @@ export default async function FlowMapPage({ searchParams }: FlowMapPageProps) {
         .order('total_amount_cents', { ascending: false })
         .limit(500),
     ])
-  // Null until enough receipts are counted site-wide (ticket 286). Held figures
-  // and the Latest rows never leave the server.
+  // Null until enough receipts, from enough different people, are counted
+  // site-wide (tickets 286 and 493). Held figures and the Latest rows never leave
+  // the server.
   const totals = communityTotals(spendData)
+  const publishable = publishableIds(spendData)
 
   // ── Collective businesses (tickets 167 and 171) ──────────────────────────────
   //
@@ -87,8 +86,8 @@ export default async function FlowMapPage({ searchParams }: FlowMapPageProps) {
   // any receipt is counted (ticket 171). Spend totals are a separate read. A
   // business gets its line from LINK_MIN_TRANSACTIONS counted receipt (ticket
   // 250), but its total stays gated at the threshold the methodology page
-  // promises: below AGGREGATE_MIN_TRANSACTIONS a business total approaches
-  // publishing one person's receipt, so buildSiloBusinesses zeroes it and it
+  // promises, in receipts and in people (publishableIds, ticket 493): below it a
+  // business total approaches publishing one person's receipt, so buildSiloBusinesses zeroes it and it
   // never leaves the server. Events and jobs are listings but not places money
   // is spent.
 
@@ -154,22 +153,16 @@ export default async function FlowMapPage({ searchParams }: FlowMapPageProps) {
 
   // ── Top cities (for the list view) ───────────────────────────────────────────
 
-  const { data: cityNodes } = await serviceClient
-    .from('flow_nodes')
-    .select('entity_id, total_amount_cents, transaction_count')
-    .eq('node_type', 'city')
-    .gte('transaction_count', AGGREGATE_MIN_TRANSACTIONS)
-    .order('total_amount_cents', { ascending: false })
-    .limit(8)
+  const { data: cityNodes } = await readTopNodes(serviceClient, 'city', publishable, 8)
 
-  const cityIds = (cityNodes ?? []).map((n) => n.entity_id)
+  const cityIds = cityNodes.map((n) => n.entity_id)
   let cityMap: Record<string, string> = {}
   if (cityIds.length > 0) {
     const { data: cities } = await serviceClient.from('cities').select('id, name').in('id', cityIds)
     cityMap = Object.fromEntries((cities ?? []).map((c) => [c.id, c.name]))
   }
 
-  const topCities = (cityNodes ?? []).map((n) => ({
+  const topCities = cityNodes.map((n) => ({
     entity_id: n.entity_id,
     name: cityMap[n.entity_id] ?? 'Unknown City',
     total_amount_cents: n.total_amount_cents,
@@ -230,6 +223,7 @@ export default async function FlowMapPage({ searchParams }: FlowMapPageProps) {
   // (buildSiloBusinesses, ticket 250).
   const siloBusinesses = buildSiloBusinesses({
     nodes: businessNodes ?? [],
+    publishableIds: publishable.businesses,
     listings: listingMeta,
     youIds,
     youPendingIds,

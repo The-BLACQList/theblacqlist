@@ -14,6 +14,7 @@ interface Row {
   amount_cents: number
   listing_id: string
   created_at: string
+  receipt_uploads: { user_id: string } | null
 }
 
 const rowsOf = (n: number): Row[] =>
@@ -22,6 +23,7 @@ const rowsOf = (n: number): Row[] =>
     amount_cents: 100,
     listing_id: id(9000 + (i % 7)),
     created_at: '2026-11-24T00:00:00Z',
+    receipt_uploads: { user_id: id(5000 + i) },
   }))
 
 /** Answers like the API: at most `cap` rows, with the full count of what matched. */

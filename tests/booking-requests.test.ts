@@ -559,6 +559,23 @@ describe('respondToBookingAction', () => {
     ])
   })
 
+  it('refuses to answer someone who deleted their account, and sends nothing', async () => {
+    Object.assign(h.state.tables.booking_requests![0]!, {
+      requester_name: 'Deleted Account',
+      requester_email: 'deleted@deleted.invalid',
+    })
+    expect(
+      await respondToBookingAction({
+        listingId: LISTING_ID,
+        id: REQ_ID,
+        decision: 'accept',
+        reply: '',
+      })
+    ).toHaveProperty('error')
+    expect(h.emails).toHaveLength(0)
+    expect(h.state.tables.booking_requests![0]!.status).toBe('pending')
+  })
+
   it('answers once: a second answer is refused and sends nothing', async () => {
     await respondToBookingAction({
       listingId: LISTING_ID,

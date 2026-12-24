@@ -1,16 +1,16 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { readCountedSpend } from '@/lib/spend/counted-spend'
-import { AGGREGATE_MIN_TRANSACTIONS, communityTotals } from '@/lib/spend/aggregate-privacy'
+import { communityTotals } from '@/lib/spend/aggregate-privacy'
+import { publishableIds, readTopEdges, readTopNodes } from '@/lib/spend/publishable-spend'
 
 // GET /api/flow-map/summary
 // Public. Returns anonymized aggregate flow data.
 // Cache: 1 hour ISR.
 //
-// Every per-entity result — business nodes, city nodes, edges — is gated at
-// AGGREGATE_MIN_TRANSACTIONS. The edge query carried that bound from the start;
-// the node queries did not, which meant the same page could suppress an edge
-// while naming the business on both ends of it.
+// Every per-entity result — business nodes, city nodes, edges — needs enough
+// receipts from enough different people (lib/spend/publishable-spend.ts, ticket
+// 493), so no row here can stand for one person's spending.
 export const revalidate = 3600
 
 export async function GET() {
@@ -26,19 +26,14 @@ export async function GET() {
     )
   }
 
-  // Null while too few receipts are counted site-wide (ticket 286).
+  // Null while too few receipts or people are counted site-wide (tickets 286, 493).
   const totals = communityTotals(rows)
+  const publishable = publishableIds(rows)
 
   // Top business nodes
-  const { data: businessNodes } = await serviceClient
-    .from('flow_nodes')
-    .select('entity_id, total_amount_cents, transaction_count')
-    .eq('node_type', 'business')
-    .gte('transaction_count', AGGREGATE_MIN_TRANSACTIONS)
-    .order('total_amount_cents', { ascending: false })
-    .limit(10)
+  const { data: businessNodes } = await readTopNodes(serviceClient, 'business', publishable, 10)
 
-  const businessIds = (businessNodes ?? []).map((n) => n.entity_id)
+  const businessIds = businessNodes.map((n) => n.entity_id)
   let businessMap: Record<string, { name: string; slug: string }> = {}
   if (businessIds.length > 0) {
     const { data: listings } = await serviceClient
@@ -50,7 +45,7 @@ export async function GET() {
     )
   }
 
-  const topBusinesses = (businessNodes ?? []).map((n) => ({
+  const topBusinesses = businessNodes.map((n) => ({
     entity_id: n.entity_id,
     name: businessMap[n.entity_id]?.name ?? 'Unknown Business',
     slug: businessMap[n.entity_id]?.slug ?? '',
@@ -59,35 +54,24 @@ export async function GET() {
   }))
 
   // Top city nodes
-  const { data: cityNodes } = await serviceClient
-    .from('flow_nodes')
-    .select('entity_id, total_amount_cents, transaction_count')
-    .eq('node_type', 'city')
-    .gte('transaction_count', AGGREGATE_MIN_TRANSACTIONS)
-    .order('total_amount_cents', { ascending: false })
-    .limit(10)
+  const { data: cityNodes } = await readTopNodes(serviceClient, 'city', publishable, 10)
 
-  const cityIds = (cityNodes ?? []).map((n) => n.entity_id)
+  const cityIds = cityNodes.map((n) => n.entity_id)
   let cityMap: Record<string, string> = {}
   if (cityIds.length > 0) {
     const { data: cities } = await serviceClient.from('cities').select('id, name').in('id', cityIds)
     cityMap = Object.fromEntries((cities ?? []).map((c) => [c.id, c.name]))
   }
 
-  const topCities = (cityNodes ?? []).map((n) => ({
+  const topCities = cityNodes.map((n) => ({
     entity_id: n.entity_id,
     name: cityMap[n.entity_id] ?? 'Unknown City',
     total_amount_cents: n.total_amount_cents,
     transaction_count: n.transaction_count,
   }))
 
-  // Edges meeting the minimum-transaction threshold (privacy guard)
-  const { data: edges } = await serviceClient
-    .from('flow_edges')
-    .select('id, source_node_id, target_node_id, total_amount_cents, transaction_count')
-    .gte('transaction_count', AGGREGATE_MIN_TRANSACTIONS)
-    .order('total_amount_cents', { ascending: false })
-    .limit(50)
+  // Business-to-city connections that clear the same bar on their own.
+  const { data: edges } = await readTopEdges(serviceClient, publishable, 50)
 
   return NextResponse.json({
     data: {
@@ -96,7 +80,7 @@ export async function GET() {
       unique_businesses: totals?.businesses ?? null,
       top_businesses: topBusinesses,
       top_cities: topCities,
-      edges: edges ?? [],
+      edges,
     },
   })
 }

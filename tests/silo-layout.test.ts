@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { AGGREGATE_MIN_TRANSACTIONS, LINK_MIN_TRANSACTIONS } from '@/lib/spend/aggregate-privacy'
+import {
+  AGGREGATE_MIN_CONTRIBUTORS,
+  AGGREGATE_MIN_TRANSACTIONS,
+  LINK_MIN_TRANSACTIONS,
+} from '@/lib/spend/aggregate-privacy'
 import {
   CATEGORY_FAMILIES,
   FALLBACK_FAMILY_INDEX,
@@ -15,7 +19,7 @@ import {
   SPENT_HELD_TEXT,
   anonymousBusinessLabel,
   buildFloors,
-  buildSiloBusinesses,
+  buildSiloBusinesses as buildWithIds,
   businessDisplayName,
   businessFiguresText,
   colorForBusiness,
@@ -80,6 +84,16 @@ import {
 
 const MIN = AGGREGATE_MIN_TRANSACTIONS
 
+/**
+ * Enough different people everywhere, so these cases test the receipt bar alone.
+ * Pass `publishableIds` to test the people (ticket 493).
+ */
+const buildSiloBusinesses = (
+  input: Omit<Parameters<typeof buildWithIds>[0], 'publishableIds'> & {
+    publishableIds?: ReadonlySet<string>
+  }
+) => buildWithIds({ publishableIds: new Set(input.nodes.map((n) => n.entity_id)), ...input })
+
 function listing(over: Partial<BusinessListingMeta> = {}): BusinessListingMeta {
   return {
     name: 'Test Listing',
@@ -122,9 +136,9 @@ describe('buildFloors', () => {
     expect(floor.amountCents).toBeNull()
     expect(floor.barShare).toBe(0)
     expect(floorValueText(floor)).toBe(SPENT_HELD_TEXT)
-    expect(SPENT_HELD_TEXT).toContain(String(AGGREGATE_MIN_TRANSACTIONS))
+    expect(SPENT_HELD_TEXT).toContain(String(AGGREGATE_MIN_CONTRIBUTORS))
     expect(floorSpokenLabel(floor, 0)).toBe(
-      `Shoppers: spending shows once ${AGGREGATE_MIN_TRANSACTIONS} receipts are counted`
+      `Shoppers: spending shows once ${AGGREGATE_MIN_CONTRIBUTORS} different people have a counted receipt`
     )
   })
 
@@ -211,6 +225,22 @@ describe('buildSiloBusinesses', () => {
       listings: { m: listing(), z: listing() },
     })
     expect(pair.map((b) => b.id)).toEqual(['m', 'z'])
+  })
+
+  // Ticket 493: plenty of receipts, too few people.
+  it('keeps the line but no figure when too few people are behind the receipts', () => {
+    const [b] = buildSiloBusinesses({
+      nodes: [{ entity_id: 'x', total_amount_cents: 77_700, transaction_count: MIN * 4 }],
+      listings: { x: listing() },
+      publishableIds: new Set(),
+    })
+    expect(b).toMatchObject({
+      linked: true,
+      figuresShown: false,
+      amountCents: 0,
+      transactionCount: 0,
+    })
+    expect(JSON.stringify(b)).not.toMatch(/777|20/)
   })
 
   it('never puts a sub-threshold figure in the payload', () => {
@@ -735,7 +765,7 @@ describe('businessFiguresText', () => {
   it('says receipts are counted, with no figure, between the line and the total', () => {
     const text = businessFiguresText({ ...b, figuresShown: false })
     expect(text).toBe(
-      `Receipts are counted here. The total shows once ${AGGREGATE_MIN_TRANSACTIONS} are in.`
+      `Receipts are counted here. The total shows once ${AGGREGATE_MIN_CONTRIBUTORS} different people have one.`
     )
     expect(text).not.toMatch(/\$|125|\b6\b/)
   })

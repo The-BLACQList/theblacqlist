@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { getAppUrl } from '@/lib/env'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { getOwnerSession } from '@/lib/dashboard/guard'
+import { listingDocumentPaths, removeDocuments } from '@/lib/services/expiry/ownershipDocuments'
 import { sendEmail } from '@/lib/email/resend'
 import { adminNotificationRecipients } from '@/lib/email/adminRecipients'
 import { VerificationSubmittedEmail } from '@/lib/email/templates/verification-submitted'
@@ -32,7 +33,7 @@ export async function submitVerificationRequest(
 
   const { data: listing } = await supabase
     .from('listings')
-    .select('id, name, trust_tier, verification_status, owner_user_id')
+    .select('id, name, trust_tier, verification_status, verification_docs, owner_user_id')
     .eq('id', listingId)
     .is('deleted_at', null)
     .maybeSingle()
@@ -64,6 +65,17 @@ export async function submitVerificationRequest(
   if (updateError) return { error: 'Failed to submit request. Please try again.' }
 
   const serviceClient = createServiceClient()
+
+  // A new request replaces the last one's documents. Nothing points at the old
+  // files any more, so they go now instead of staying forever (ticket 492).
+  const replaced = listingDocumentPaths(listingId, listing.verification_docs).filter(
+    (path) => !rawPaths.includes(path)
+  )
+  try {
+    await removeDocuments(serviceClient, replaced)
+  } catch (err) {
+    console.error('[submitVerificationRequest] replaced documents not removed:', listingId, err)
+  }
 
   // Second line of defence behind the status guard above: never stack a second
   // unresolved verification row on the same listing. Two admins picking up

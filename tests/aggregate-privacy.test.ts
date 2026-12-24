@@ -1,9 +1,10 @@
 // =============================================================================
 // Community-aggregate privacy threshold
 // =============================================================================
-// /flow-map publishes a promise to the community: a named business or city only
-// appears once AGGREGATE_MIN_TRANSACTIONS or more distinct transactions are
-// behind its total.
+// /flow-map publishes a promise to the community: a named business, city or
+// category only appears once AGGREGATE_MIN_TRANSACTIONS or more distinct
+// transactions, from AGGREGATE_MIN_CONTRIBUTORS or more different people, are
+// behind its total. tests/five-people-493.test.ts runs the people half.
 //
 // Before this suite the promise was kept by exactly ONE of the per-entity
 // queries that back it — a bare `.gte('transaction_count', 5)` on the flow_edges
@@ -28,6 +29,7 @@ import { readFileSync, readdirSync } from 'node:fs'
 import path from 'node:path'
 
 import {
+  AGGREGATE_MIN_CONTRIBUTORS,
   AGGREGATE_MIN_TRANSACTIONS,
   meetsAggregateThreshold,
   filterToPublishable,
@@ -53,6 +55,7 @@ describe('AGGREGATE_MIN_TRANSACTIONS', () => {
     // types "5" back into the copy, changing the constant would silently make
     // the page lie.
     expect(page).toContain('{AGGREGATE_MIN_TRANSACTIONS}')
+    expect(page).toContain('{AGGREGATE_MIN_CONTRIBUTORS}')
   })
 })
 
@@ -128,8 +131,11 @@ describe('per-entity aggregate queries are gated at the threshold', () => {
   //
   // The CSV export is on this list deliberately. It is the one surface that
   // publishes the WHOLE publishable set rather than a top-10 slice, which makes
-  // it the surface where a dropped .gte() would disclose the most — every
+  // it the surface where a dropped gate would disclose the most — every
   // sub-threshold business by name, in a file built for redistribution.
+  //
+  // Ticket 493: the reads themselves moved into one module, because the bar now
+  // needs the people too and `flow_nodes` can't say how many there are.
   const SURFACES = [
     'app/(public)/flow-map/page.tsx',
     'app/api/flow-map/summary/route.ts',
@@ -146,26 +152,41 @@ describe('per-entity aggregate queries are gated at the threshold', () => {
     'app/page.tsx',
   ] as const
 
-  it.each(SURFACES)('%s imports the shared threshold', (file) => {
-    expect(source(file)).toContain("from '@/lib/spend/aggregate-privacy'")
+  const GATED_READS = 'lib/spend/publishable-spend.ts'
+
+  it.each(SURFACES)('%s publishes only ids that clear both bars', (file) => {
+    const src = source(file)
+    expect(src).toContain("from '@/lib/spend/publishable-spend'")
+    expect(src).toMatch(/publishableIds\(\w+(\.data)?\)/)
   })
 
-  it.each(SURFACES)('%s gates every flow_nodes read on transaction_count', (file) => {
-    const src = source(file)
-    // One .gte per flow_nodes query. Both node types (business, city) are read
-    // on all four surfaces, so the count is the check: a dropped .gte shows up
-    // as 1 instead of 2.
-    const nodeQueries = src.match(/\.from\('flow_nodes'\)/g) ?? []
-    // /flow-map reads business nodes at LINK_MIN_TRANSACTIONS (ticket 250) to
-    // draw lines, and zeroes every figure under the aggregate bar in
-    // buildSiloBusinesses. No other surface may use the line bar.
-    const bar =
-      file === 'app/(public)/flow-map/page.tsx'
-        ? /\.gte\('transaction_count', (AGGREGATE|LINK)_MIN_TRANSACTIONS\)/g
-        : /\.gte\('transaction_count', AGGREGATE_MIN_TRANSACTIONS\)/g
-    const gated = src.match(bar) ?? []
-    expect(nodeQueries.length).toBeGreaterThan(0)
-    expect(gated.length).toBeGreaterThanOrEqual(nodeQueries.length)
+  it('the gated reads carry the receipt bar and take only publishable ids', () => {
+    const src = source(GATED_READS)
+    // A read that selects an amount goes through applyAggregateThreshold and an
+    // id list built from publishableIds; the id-only node lookup carries none.
+    const amountReads = src.match(/\.select\('[^']*total_amount_cents[^']*'\)/g) ?? []
+    expect(amountReads).toHaveLength(2)
+    expect(src.match(/applyAggregateThreshold\(\s*serviceClient/g) ?? []).toHaveLength(2)
+    expect(src).toContain(
+      "nodeType === 'business' ? publishable.businesses : publishable.cities"
+    )
+    expect(src).toContain('publishable.pairs.has(')
+  })
+
+  it('only /flow-map reads flow_nodes itself, for lines, and hands the ids that may show figures', () => {
+    for (const file of SURFACES) {
+      const src = source(file)
+      const direct = src.match(/\.from\('flow_(nodes|edges)'\)/g) ?? []
+      if (file !== 'app/(public)/flow-map/page.tsx') {
+        expect(direct, `${file} reads the graph around ${GATED_READS}`).toEqual([])
+        continue
+      }
+      // Ticket 250: business nodes at the line bar. buildSiloBusinesses zeroes
+      // every figure whose id isn't publishable.
+      expect(direct).toHaveLength(1)
+      expect(src).toContain(".gte('transaction_count', LINK_MIN_TRANSACTIONS)")
+      expect(src).toContain('publishableIds: publishable.businesses')
+    }
   })
 
   it('only /flow-map reads at the line bar, never an API, export or account surface', () => {
@@ -176,15 +197,13 @@ describe('per-entity aggregate queries are gated at the threshold', () => {
   })
 
   it('no surface hardcodes the threshold value in a query', () => {
-    for (const file of SURFACES) {
+    for (const file of [...SURFACES, GATED_READS]) {
       expect(source(file)).not.toMatch(/\.gte\('transaction_count',\s*\d/)
     }
   })
 
-  it('the flow_edges query is gated on the same constant', () => {
-    const src = source('app/api/flow-map/summary/route.ts')
-    const edgeBlock = src.slice(src.indexOf("from('flow_edges')"))
-    expect(edgeBlock).toContain(".gte('transaction_count', AGGREGATE_MIN_TRANSACTIONS)")
+  it('connections come from the gated read, not from a query of their own', () => {
+    expect(source('app/api/flow-map/summary/route.ts')).toContain('readTopEdges(')
   })
 
   // The threshold is only worth what the table underneath it enforces. These
@@ -201,7 +220,12 @@ describe('per-entity aggregate queries are gated at the threshold', () => {
   it('every read of the three aggregate tables goes through the service client', () => {
     const AGGREGATE_TABLES = ['spend_events', 'flow_nodes', 'flow_edges']
 
-    for (const file of [...SURFACES, 'app/page.tsx', 'lib/spend/counted-spend.ts']) {
+    for (const file of [
+      ...SURFACES,
+      'app/page.tsx',
+      'lib/spend/counted-spend.ts',
+      GATED_READS,
+    ]) {
       const src = source(file)
       for (const table of AGGREGATE_TABLES) {
         // Walk backwards from each .from('<table>') to the client it hangs off.
@@ -238,7 +262,11 @@ describe('per-entity aggregate queries are gated at the threshold', () => {
 
 describe('communityTotals (ticket 286)', () => {
   const rows = (n: number) =>
-    Array.from({ length: n }, (_, i) => ({ amount_cents: 1000 + i, listing_id: `b${i % 2}` }))
+    Array.from({ length: n }, (_, i) => ({
+      amount_cents: 1000 + i,
+      listing_id: `b${i % 2}`,
+      person: i + 1,
+    }))
 
   it.each([0, 1, AGGREGATE_MIN_TRANSACTIONS - 1])('is null, never zero, at %i receipts', (n) => {
     expect(communityTotals(rows(n))).toBeNull()
@@ -253,7 +281,7 @@ describe('communityTotals (ticket 286)', () => {
   })
 
   it('takes the number in the held words from the constant', () => {
-    expect(TOTALS_HELD_NOTE).toContain(String(AGGREGATE_MIN_TRANSACTIONS))
+    expect(TOTALS_HELD_NOTE).toContain(`${AGGREGATE_MIN_CONTRIBUTORS} different people`)
   })
 })
 

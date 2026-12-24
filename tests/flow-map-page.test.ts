@@ -62,9 +62,7 @@ describe('/flow-map data reads', () => {
     expect(page).toMatch(
       /\.eq\('node_type', 'business'\)\s*\.gte\('transaction_count', LINK_MIN_TRANSACTIONS\)/
     )
-    expect(page).toMatch(
-      /\.eq\('node_type', 'city'\)\s*\.gte\('transaction_count', AGGREGATE_MIN_TRANSACTIONS\)/
-    )
+    expect(page).toContain("readTopNodes(serviceClient, 'city', publishable, 8)")
     expect(page).toContain('buildSiloBusinesses(')
   })
 
