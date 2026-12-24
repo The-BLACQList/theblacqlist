@@ -263,9 +263,10 @@ export default function FlowMapMethodologyPage() {
               it says someone shopped there, never how much. The dollar figure and the receipt count
               still wait for {AGGREGATE_MIN_TRANSACTIONS} or more purchases by{' '}
               {AGGREGATE_MIN_CONTRIBUTORS} or more different people. The Latest list on The
-              Collective appears when the community-wide totals do. It names the businesses behind
-              the newest counted receipts, up to {TICKER_ROWS} at a time, and the day each was
-              counted. It never shows an amount or a shopper.
+              Collective appears when the community-wide totals do. It names a business only
+              once that business has enough purchases and people for a total of its own. It shows the
+              newest counted receipts, up to {TICKER_ROWS} at a time, by business and the day each
+              was counted. It never shows an amount or a shopper.
             </p>
             <p>
               A receipt you add for a business on The BLACQList shows on your own map straight away
