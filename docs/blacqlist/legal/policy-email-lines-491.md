@@ -1,5 +1,7 @@
 # Notice Email: New Lines After the Second Legal Review (Ticket 491)
 
+> **Not used for the email (24 Dec 2026).** The founder supplied their own email text. The exact words now live in PR #743, `lib/email/templates/import-policy-notice.tsx`, and are approved there. These lines stay only as a record of what the policies in ticket 491 changed.
+
 For PR #743 (ticket 490), which keeps the design. The founder approves these lines with the policy wording. Subject, preview line, opening, buttons, account note, questions line and footer don't change. Links stay `/privacy/upcoming` and `/terms/upcoming`. The date stays January 12, 2027.
 
 ## For Everyone
