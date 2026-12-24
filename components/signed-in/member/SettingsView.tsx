@@ -206,7 +206,7 @@ export function DeleteAccountCard() {
             </button>
           </DialogTrigger>
           <DialogContent>
-            <div className="p-6">
+            <div className="max-h-[calc(100dvh-2rem)] overflow-y-auto p-6">
               <DialogHeader>
                 <DialogTitle>Delete Your Account?</DialogTitle>
                 <DialogDescription>This is permanent and cannot be undone.</DialogDescription>
@@ -218,6 +218,8 @@ export function DeleteAccountCard() {
                     <li>Your account and sign-in</li>
                     <li>Your saved businesses and reviews</li>
                     <li>Your receipts and personal spend records</li>
+                    <li>Documents you sent to claim or verify a business</li>
+                    <li>Your name and contact details on claims and booking requests</li>
                     <li>Your paid plan, if you have one: cancelled right away, with no further charges</li>
                   </ul>
                 </div>
@@ -225,8 +227,25 @@ export function DeleteAccountCard() {
                   <p className="mb-1 font-subhead font-semibold">What Stays</p>
                   <ul className="list-inside list-disc space-y-0.5 text-charcoal">
                     <li>Businesses you listed remain in the directory as unclaimed</li>
-                    <li>Anonymous community spend totals already counted</li>
+                    <li>Community spend totals already counted</li>
                   </ul>
+                </div>
+                <div>
+                  <p className="mb-1 font-subhead font-semibold">
+                    Want to Remove Your Community Spending Contributions?
+                  </p>
+                  <p className="text-charcoal">
+                    Once your account is deleted, we may no longer be able to identify and remove your
+                    individual contributions from The Collective. Request removal before continuing if
+                    you want your eligible spending taken out. Email{' '}
+                    <a
+                      href="mailto:privacy@theblacqlist.com"
+                      className={`text-ink underline underline-offset-2 ${FOCUS_RING}`}
+                    >
+                      privacy@theblacqlist.com
+                    </a>
+                    .
+                  </p>
                 </div>
               </div>
               <form action={action} className="mt-5 grid gap-4">

@@ -13,6 +13,10 @@ const h = vi.hoisted(() => {
     calls.push('deleteUser')
     return { error: null }
   })
+  // Ticket 492: its own rules are tested in private-documents-492.test.ts.
+  const clearPrivateRecords = vi.fn(async () => {
+    calls.push('clearPrivateRecords')
+  })
   const user = { id: 'user-1', email: 'owner@example.com' }
   // Ticket 293: receipt rows cascade with the account; their photos don't.
   const receiptRows: { file_path: string | null }[] = []
@@ -59,6 +63,7 @@ const h = vi.hoisted(() => {
     pageRows,
     heldError,
     cancelPlans,
+    clearPrivateRecords,
     deleteUser,
     user,
     service,
@@ -81,6 +86,9 @@ vi.mock('@/lib/supabase/server', () => ({
 }))
 vi.mock('@/lib/services/billing/accountDeletion', () => ({
   cancelPlansForDeletedAccount: h.cancelPlans,
+}))
+vi.mock('@/lib/services/account/privateRecords', () => ({
+  clearPrivateRecords: h.clearPrivateRecords,
 }))
 
 import { deleteAccountAction } from '@/lib/actions/account/deleteAccount'
@@ -124,6 +132,23 @@ describe('deleteAccountAction and the paid plan', () => {
     const res = await deleteAccountAction(null, form('delete me'))
     expect(res).toEqual({ error: 'Type DELETE to confirm.' })
     expect(h.cancelPlans).not.toHaveBeenCalled()
+  })
+})
+
+describe('deleteAccountAction and private records (ticket 492)', () => {
+  it('clears them after the plan and before anything else', async () => {
+    await expect(deleteAccountAction(null, form('DELETE'))).rejects.toThrow('NEXT_REDIRECT')
+    expect(h.clearPrivateRecords).toHaveBeenCalledWith(h.service, 'user-1')
+    expect(h.calls.slice(0, 2)).toEqual(['cancelPlans', 'clearPrivateRecords'])
+  })
+
+  it('keeps the account when they cannot be cleared', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    h.clearPrivateRecords.mockRejectedValueOnce(new Error('storage down'))
+    const res = await deleteAccountAction(null, form('DELETE'))
+    expect(res).toEqual({ error: expect.stringContaining("couldn't remove your documents") })
+    expect(h.calls).toEqual(['cancelPlans'])
+    log.mockRestore()
   })
 })
 

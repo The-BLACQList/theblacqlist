@@ -65,6 +65,8 @@ export async function updateVerificationStatusAction(
       verification_status: decision,
       trust_tier: newTrustTier,
       verification_notes: notes,
+      // Both decisions: the documents are deleted 12 months after this (ticket 492).
+      verification_reviewed_at: now,
       ...(decision === 'verified' && { verified_at: now, verified_by: admin.user.id }),
       last_admin_updated_at: now,
     })
