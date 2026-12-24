@@ -38,7 +38,7 @@ const headCss = (siteUrl: string) => `
 @font-face{font-family:'Jost';font-style:normal;font-weight:300 500;mso-font-alt:'Arial';src:url(${siteUrl}/fonts/email/jost-latin-wght.woff2) format('woff2')}
 @font-face{font-family:'Inter';font-style:normal;font-weight:400 600;mso-font-alt:'Arial';src:url(${siteUrl}/fonts/email/inter-latin-wght.woff2) format('woff2')}
 :root{color-scheme:light;supported-color-schemes:light}
-@media (max-width:599px){.pad{padding-left:24px!important;padding-right:24px!important}.btn{max-width:100%!important}}
+@media (max-width:599px){.wrap{width:100%!important}.pad{padding-left:24px!important;padding-right:24px!important}.btn{max-width:100%!important}}
 `
 
 function Band({ background, padding, children }: { background: string; padding: string; children: ReactNode }) {
@@ -67,7 +67,9 @@ function Item({ title, children }: { title: string; children: ReactNode }) {
 export function ImportPolicyNoticeEmail({
   siteUrl = 'https://theblacqlist.com',
 }: ImportPolicyNoticeEmailProps) {
-  const effective = IMPORT_UPDATE.effectiveOnLabel
+  const dateLabel = IMPORT_UPDATE.effectiveOnLabel
+  // Non-breaking spaces keep the date on one line at phone widths.
+  const effective = dateLabel.replaceAll(' ', '\u00a0')
 
   return (
     <Html lang="en">
@@ -78,9 +80,9 @@ export function ImportPolicyNoticeEmail({
         <title>{importPolicyNoticeSubject()}</title>
         <style dangerouslySetInnerHTML={{ __html: headCss(siteUrl) }} />
       </Head>
-      <Preview>{`What will change on ${effective}. You don't need to do anything.`}</Preview>
+      <Preview>{`What will change on ${dateLabel}. You don't need to do anything.`}</Preview>
       <Body style={body}>
-        <Container style={container}>
+        <Container className="wrap" width="600" style={container}>
           <Band background={INK} padding="24px 40px 44px">
             <Img
               src={`${siteUrl}/brand/blacqlist-lockup-email.png`}
@@ -152,8 +154,8 @@ export function ImportPolicyNoticeEmail({
             </Item>
           </Band>
 
-          <Band background={WHITE} padding="40px 40px 16px">
-            <div style={goldLine}>
+          <Band background={WHITE} padding="24px 40px 16px">
+            <div style={amberLine}>
               <h2 style={{ ...sectionTitle, margin: '0 0 8px' }}>Two Corrections That Already Apply</h2>
               <p style={itemText}>
                 Our Privacy Policy had two lines that weren&rsquo;t right, and we&rsquo;ve fixed them.
@@ -234,8 +236,9 @@ const body: React.CSSProperties = {
 
 const container: React.CSSProperties = {
   margin: '0 auto',
-  maxWidth: '600px',
-  width: '100%',
+  // Outlook on Windows ignores max-width, so the fixed width comes first.
+  maxWidth: '100%',
+  width: '600px',
 }
 
 const logo: React.CSSProperties = {
@@ -283,7 +286,7 @@ const sectionTitle: React.CSSProperties = {
   fontFamily: JOST,
   fontSize: '26px',
   fontWeight: 500,
-  letterSpacing: '0.01em',
+  letterSpacing: '0.02em',
   lineHeight: '32px',
   margin: '0 0 20px',
 }
@@ -301,9 +304,9 @@ const itemText: React.CSSProperties = { ...paragraph, margin: '0 0 24px' }
 
 const closing: React.CSSProperties = { ...paragraph, margin: '0 0 16px' }
 
-const goldLine: React.CSSProperties = {
+const amberLine: React.CSSProperties = {
   borderTop: `2px solid ${AMBER}`,
-  paddingTop: '24px',
+  paddingTop: '20px',
 }
 
 const button: React.CSSProperties = {
