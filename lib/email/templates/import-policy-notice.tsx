@@ -7,12 +7,14 @@ import { IMPORT_UPDATE } from '@/lib/legal/policyUpdate'
  * The notice for the dated update (ticket 475): the fuller website import, plus
  * clearer wording on receipts, posts, AI and bans. It goes out at least 14 days
  * before the update takes effect, so it speaks about what will change, and says
- * plainly which two corrections already apply.
+ * plainly which corrections already apply.
  * A service message, not marketing: every confirmed account gets it and it
  * carries no promotion, no photo, no social links and no tracking tags.
  *
  * Ticket 490 moved it to the new email look: square colour bands, our logo, Jost
  * for headings and Inter for the rest. Every word stays visible in the email.
+ * The words are the founder's (2026-12-24), with the changes that ticket 490 lists
+ * so each line matches the policies (ticket 491) on the day it goes out.
  *
  * [Needs professional review] GATE-COMMS: the founder approves this copy before
  * any send.
@@ -26,7 +28,7 @@ interface ImportPolicyNoticeEmailProps {
 }
 
 export function importPolicyNoticeSubject(): string {
-  return `Our Privacy Policy and Terms Are Changing on ${IMPORT_UPDATE.effectiveOnLabel}`
+  return 'Important Updates to The BLACQList’s Privacy Policy and Terms of Service'
 }
 
 /**
@@ -55,11 +57,16 @@ function Band({ background, padding, children }: { background: string; padding: 
   )
 }
 
-function Item({ title, children }: { title: string; children: ReactNode }) {
+/** One topic: its title, then a paragraph for each entry. */
+function Item({ title, text }: { title: string; text: string[] }) {
   return (
     <>
       <h3 style={itemTitle}>{title}</h3>
-      <p style={itemText}>{children}</p>
+      {text.map((words, i) => (
+        <p key={words} style={i === text.length - 1 ? itemText : itemTextMore}>
+          {words}
+        </p>
+      ))}
     </>
   )
 }
@@ -80,7 +87,7 @@ export function ImportPolicyNoticeEmail({
         <title>{importPolicyNoticeSubject()}</title>
         <style dangerouslySetInnerHTML={{ __html: headCss(siteUrl) }} />
       </Head>
-      <Preview>{`What will change on ${dateLabel}. You don't need to do anything.`}</Preview>
+      <Preview>{`Learn what’s changing on ${dateLabel}, and how these updates affect your account.`}</Preview>
       <Body style={body}>
         <Container className="wrap" width="600" style={container}>
           <Band background={INK} padding="24px 40px 44px">
@@ -93,87 +100,145 @@ export function ImportPolicyNoticeEmail({
             />
             <p style={eyebrow}>Policy Update</p>
             <h1 style={title}>
-              Our Privacy Policy and Terms <span style={{ color: GOLD, whiteSpace: 'nowrap' }}>Are Changing</span>
+              Updates to Our <span style={{ color: GOLD }}>Privacy Policy and Terms of Service</span>
             </h1>
+            <p style={{ ...opening, margin: '0 0 14px' }}>
+              {`Effective ${effective}, we’re updating The BLACQList’s Privacy Policy and Terms of Service.`}
+            </p>
+            <p style={{ ...opening, margin: '0 0 14px' }}>
+              These updates introduce new features, clarify how we handle your information, and
+              provide greater transparency about how the platform operates. We’ve also corrected some
+              statements in our existing Privacy Policy and added details that were missing, which we
+              explain below.
+            </p>
             <p style={opening}>
-              On {effective}, we&rsquo;re updating our Privacy Policy and Terms of Service. Some of
-              this is new, and some of it is a clearer explanation of what we already do. Here&rsquo;s
-              what to know.
+              We encourage you to review both documents in full. Here’s a summary of the most
+              important changes.
             </p>
           </Band>
 
           <Band background={WHITE} padding="40px 40px 16px">
-            <h2 style={sectionTitle}>For Everyone</h2>
-            <Item title="Your Receipts">
-              While a receipt waits for review, the business you bought from can see the photo, the
-              amount, the date, and your first name and last initial. The updated Terms say owners may
-              use that only to check the purchase. Cover anything on the receipt you don&rsquo;t want
-              them to see, like a card number.
-            </Item>
-            <Item title="What You Post, and What You Send Us">
-              Reviews, photos and posts are public, and our license to show them stays the same.
-              Receipts and claim documents are private. The updated Terms say we don&rsquo;t publish
-              them, and our permission to use them ends when we delete them.
-            </Item>
-            <Item title="AI">
-              The updated policy says what Anthropic, the company that makes the Claude AI model, does
-              with what we send it. Anthropic&rsquo;s terms say it may not train its AI models on what
-              we send, and Anthropic says it normally deletes it within 30 days.
-            </Item>
-            <Item title="Paid Plans">
-              The updated Terms say plainly that a ban ends any paid plan, with no refund. They also
-              say every plan costs the same for every business, whoever owns it.
-            </Item>
+            <h2 style={sectionTitle}>Updates for All Members</h2>
+            <Item
+              title="Receipt Privacy and Verification"
+              text={[
+                'While a receipt is awaiting verification, the business you purchased from can view the receipt image, transaction amount, date, and your first name and last initial.',
+                'Our updated Terms expressly prohibit businesses from using this information for any purpose other than verifying your purchase.',
+                'Before submitting a receipt, please cover any sensitive information you do not wish to share, such as payment card details. Leave the business name, date, and total visible so the purchase can be verified.',
+              ]}
+            />
+            <Item
+              title="Public Content and Private Submissions"
+              text={[
+                'Our updated Terms more clearly distinguish between content you share publicly and information you submit privately.',
+                'We’ve also rewritten our license to use reviews, public photos, and posts. It is no longer perpetual. It lasts while your content is on the platform and for a reasonable time afterward. It allows us to feature your content on the platform, in newsletters, and on social media. We’ll ask for your separate permission before using your face, your words as a testimonial, or a personal photo in a paid ad.',
+                'Receipts and business claim or verification documents are private. We do not publish these documents, and our permission to use them ends when they are deleted.',
+              ]}
+            />
+            <Item
+              title="Artificial Intelligence and Your Information"
+              text={[
+                'Our updated Privacy Policy provides additional information about how Anthropic, the company behind Claude, processes information submitted through our AI-powered features.',
+                'Under its applicable terms, Anthropic may not use the information we submit to train its AI models. Anthropic states that it generally deletes submitted information and generated responses within 30 days, subject to certain legal and security exceptions.',
+              ]}
+            />
+            <Item
+              title="Paid Plans and Account Eligibility"
+              text={[
+                'Our updated Terms clarify that an account ban ends any associated paid subscription. If the ban is for a material breach of our Terms, amounts already paid are not refunded, except where the law requires otherwise. If we reverse a ban after an appeal, we’ll make up the paid time you lost.',
+                'They also confirm that our standard subscription prices are the same for every business, regardless of ownership.',
+              ]}
+            />
           </Band>
 
           <Band background={LIGHT} padding="40px 40px 16px">
-            <h2 style={sectionTitle}>For Business Owners</h2>
-            <Item title="We’ll Read More of the Site">
-              Today we read the one public page an owner gives us. From {effective}, we&rsquo;ll also
-              read up to four more public pages on the same site, and the public product list if
-              it&rsquo;s a Shopify store.
-            </Item>
-            <Item title="When We’ll Read It">
-              When the owner asks, and when they open their page editor or page setup while their page
-              has a website but no services yet.
-            </Item>
-            <Item title="AI Will Help Suggest Details">
-              We&rsquo;ll send words from those pages, and product names from a Shopify store, to
-              Anthropic so its AI can suggest things like services, hours, and answers to common
-              questions. First we take out anything that looks like an email address, phone number, or
-              street address, along with the owner&rsquo;s name. Our filter can miss things.
-            </Item>
-            <Item title="We’ll Keep Some Finds for Later">
-              If we find something an owner&rsquo;s plan can&rsquo;t show yet, like extra photos,
-              we&rsquo;ll keep it with their page so they can add it after they upgrade. They can
-              remove it anytime.
-            </Item>
-            <Item title="What Stays the Same">
-              Nothing goes on a page until the owner picks it, and we don&rsquo;t keep a copy of the
-              web pages.
-            </Item>
+            <h2 style={sectionTitle}>Updates for Business Owners</h2>
+            <Item
+              title="Expanded Website Imports"
+              text={[
+                `Beginning ${effective}, our website import feature will be able to review additional publicly available information to help you build and maintain your business Page.`,
+                'In addition to the public webpage you provide, we’ll be able to review up to four additional public pages on the same website and, where applicable, your Shopify store’s public product catalog.',
+              ]}
+            />
+            <Item
+              title="When We Access Your Website"
+              text={[
+                'We’ll review your website when you request an import. We may also review it when you open your Page editor or begin setting up your Page if a website is listed but no services have been added.',
+              ]}
+            />
+            <Item
+              title="AI-Assisted Suggestions"
+              text={[
+                'We’ll use information from these public pages, including applicable Shopify product names and types, to generate suggestions for your business Page. These may include services, operating hours, pricing, and answers to frequently asked questions.',
+                'Before sending this information to Anthropic, we apply filters designed to remove the Page owner’s name, email addresses, telephone numbers, and street addresses. These filters may not identify every instance.',
+              ]}
+            />
+            <Item
+              title="Saving Additional Information"
+              text={[
+                'If you save an import that includes information beyond your current plan’s limits, we may retain those additional details privately so you can add them to your Page if you upgrade.',
+                'For additional photos, we retain only the image link and description. You can remove saved suggestions at any time.',
+              ]}
+            />
+            <Item
+              title="You Remain in Control"
+              text={[
+                'Nothing is published to your business Page without your approval. You can review, edit, or decline suggested information, and we do not retain copies of the webpages we access.',
+              ]}
+            />
           </Band>
 
           <Band background={WHITE} padding="24px 40px 16px">
             <div style={amberLine}>
-              <h2 style={{ ...sectionTitle, margin: '0 0 8px' }}>Two Corrections That Already Apply</h2>
+              <h2 style={{ ...sectionTitle, margin: '0 0 8px' }}>
+                Corrections to Our Current Privacy Policy
+              </h2>
               <p style={itemText}>
-                Our Privacy Policy had two lines that weren&rsquo;t right, and we&rsquo;ve fixed them.
+                We identified statements in our existing Privacy Policy that did not accurately
+                describe our practices, and some details that were missing. We have corrected them,
+                and the corrections are already in effect.
               </p>
             </div>
-            <Item title="Your Activity">
-              It said we store how you use the site in anonymized form. If you&rsquo;re signed in, the
-              pages you view and save, and your taps on buttons like Call, are linked to your account.
-              If you delete your account, we remove that connection.
-            </Item>
-            <Item title="Community Totals">
-              It said public totals can&rsquo;t be traced back to anyone. We never show who added a
-              receipt or its amount, but someone who compares totals could sometimes work out the
-              amount of a single receipt.
-            </Item>
+            <Item
+              title="How We Record Your Activity"
+              text={[
+                'Our previous Privacy Policy stated that information about your activity was stored in anonymized form.',
+                'When you’re signed in, certain activities, including the Pages you view and save and your interactions with buttons such as Call and Website, are associated with your account. This allows us to provide features such as recently viewed Pages and personalized recommendations.',
+                'Business owners receive activity totals without your identity. If you delete your account, we remove the connection between your account and these activity records. The Global Privacy Control browser setting stops our separate page-visit records, but not these activity records.',
+              ]}
+            />
+            <Item
+              title="Community Spending Totals"
+              text={[
+                'Our previous Privacy Policy stated that publicly displayed spending totals could not be traced back to an individual.',
+                'We do not publicly display who submitted a receipt or the amount of an individual receipt. However, someone monitoring changes in public totals or comparing different totals may, in certain circumstances, be able to determine the amount of an individual transaction.',
+                'We’ve updated our Privacy Policy to explain this possibility more accurately.',
+              ]}
+            />
+            <Item
+              title="Receipt Photos"
+              text={[
+                'Our previous Privacy Policy stated that a business verifying your receipt never sees your email address. We do not give the business your account email address, but anything printed on the receipt may be visible in the photo.',
+                'We delete receipt photos 12 months after the receipt is reviewed, or when you delete your account, whichever comes first.',
+              ]}
+            />
+            <Item
+              title="Search and Voyage AI"
+              text={[
+                'When Cue, our AI assistant, or a quick answer looks for related businesses, the words you type are sent to a company called Voyage AI. Our previous Privacy Policy stated that nothing sent would say who you are.',
+                'We do not attach your account, location, or IP address, but anything you type can be part of what we send. Please leave out sensitive personal information.',
+              ]}
+            />
+            <Item
+              title="Additional Information We Collect"
+              text={[
+                'We’ve added details about information we already collect through bookings, messages, business claims, creator pages, ownership labels, paid plans, reports, and our mailing list.',
+              ]}
+            />
           </Band>
 
           <Band background={LIGHT} padding="40px 40px 32px">
+            <h2 style={sectionTitle}>Review the Updated Policies</h2>
             <Button className="btn" href={`${siteUrl}/privacy/upcoming`} style={button}>
               Read the Updated Privacy Policy
             </Button>
@@ -181,28 +246,38 @@ export function ImportPolicyNoticeEmail({
             <Button className="btn" href={`${siteUrl}/terms/upcoming`} style={button}>
               Read the Updated Terms of Service
             </Button>
-            <p style={{ ...closing, margin: '28px 0 16px' }}>
-              Apart from those two corrections, the current versions apply until {effective}.
+            <h2 style={{ ...sectionTitle, margin: '36px 0 12px' }}>What This Means for You</h2>
+            <p style={closing}>No action is required to continue using The BLACQList.</p>
+            <p style={closing}>
+              {`With the exception of the corrections described above, our current policies remain in effect until ${effective}.`}
             </p>
             <p style={closing}>
-              You don&rsquo;t need to do anything. If you keep using The BLACQList from {effective},
-              the updated versions apply. If you don&rsquo;t agree with them, you can delete your
-              account in your account settings at any time.
+              {`Your continued use of The BLACQList on or after ${effective}, constitutes acceptance of the updated Terms of Service and Privacy Policy. If you do not agree to the updated policies, please discontinue your use of the platform. You may delete your account at any time through your account settings.`}
             </p>
             <p style={closing}>
-              Questions? Email us at{' '}
+              If you have questions about these updates or how we handle your information, please
+              contact us at{' '}
               <a href="mailto:privacy@theblacqlist.com" style={link}>
                 privacy@theblacqlist.com
               </a>
               .
             </p>
+            <p style={closing}>
+              Thank you for being part of The BLACQList and for trusting us with your information.
+            </p>
+            <p style={{ ...closing, color: INK, fontWeight: 600 }}>The BLACQList Team</p>
             <div style={footer}>
               <p style={footerText}>
-                You&rsquo;re getting this because you have an account on The BLACQList. We send
-                policy notices like this one to every account.
+                You’re receiving this notice because you have an account with The BLACQList. We send
+                important policy and service-related communications to all registered account holders,
+                regardless of marketing email preferences.
               </p>
               <p style={footerText}>
-                BLACQList, LLC · 3133 Maple Dr NE, Ste 240 #1130 · Atlanta, GA 30305
+                BLACQList, LLC
+                <br />
+                3133 Maple Dr NE, Ste 240 #1130
+                <br />
+                Atlanta, GA 30305
               </p>
               <p style={footerText}>
                 <a href={siteUrl} style={{ color: GRAY, textDecoration: 'underline' }}>
@@ -300,7 +375,9 @@ const itemTitle: React.CSSProperties = {
   margin: '0 0 4px',
 }
 
-const itemText: React.CSSProperties = { ...paragraph, margin: '0 0 24px' }
+const itemText: React.CSSProperties = { ...paragraph, margin: '0 0 28px' }
+
+const itemTextMore: React.CSSProperties = { ...paragraph, margin: '0 0 12px' }
 
 const closing: React.CSSProperties = { ...paragraph, margin: '0 0 16px' }
 

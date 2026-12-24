@@ -99,21 +99,35 @@ describe('the fuller-import update (ticket 475)', () => {
 
   it('emails the date and links the upcoming pages, not the live ones', async () => {
     const html = await render(ImportPolicyNoticeEmail({ siteUrl: 'https://example.test' }))
-    expect(importPolicyNoticeSubject()).toContain(IMPORT_UPDATE.effectiveOnLabel)
+    expect(importPolicyNoticeSubject()).toBe(
+      'Important Updates to The BLACQList’s Privacy Policy and Terms of Service'
+    )
+    expect(html).toContain(`changing on ${IMPORT_UPDATE.effectiveOnLabel}`)
     expect(html).toContain(IMPORT_UPDATE.effectiveOnLabel)
     expect(html).toContain('href="https://example.test/privacy/upcoming"')
     expect(html).toContain('href="https://example.test/terms/upcoming"')
     expect(html).not.toContain('href="https://example.test/privacy"')
-    expect(html).toContain('need to do anything')
+    expect(html).toContain('No action is required')
   })
 
   it('covers shoppers too, and says which corrections already apply', async () => {
     const html = (await render(ImportPolicyNoticeEmail({}))).replace(/<!-- -->/g, '').replace(/\s+/g, ' ')
     expect(html).not.toContain('nothing changes for you')
     expect(html).toContain('your first name and last initial')
-    expect(html).toContain('a ban ends any paid plan, with no refund')
-    expect(html).toContain('Two Corrections That Already Apply')
-    expect(html).toContain('Apart from those two corrections, the current versions apply until')
+    expect(html).toContain('the corrections are already in effect')
+    expect(html).toContain('With the exception of the corrections described above, our current policies remain in effect')
+  })
+
+  it('says what the updated policies say, not what the old ones did (ticket 491)', async () => {
+    const html = (await render(ImportPolicyNoticeEmail({}))).replace(/<!-- -->/g, '').replace(/\s+/g, ' ')
+    expect(html).toContain('It is no longer perpetual')
+    expect(html).toContain('amounts already paid are not refunded, except where the law requires otherwise')
+    expect(html).toContain('standard subscription prices are the same for every business')
+    expect(html).toContain('Leave the business name, date, and total visible')
+    expect(html).toContain('remove the Page owner’s name')
+    for (const old of ['existing content license', 'two statements', 'two corrections', 'personal names', 'effective immediately', 'without a refund']) {
+      expect(html).not.toContain(old)
+    }
   })
 })
 
@@ -128,9 +142,22 @@ describe('the policy notice in the new email look (ticket 490)', () => {
   it('has real headings, so a screen reader can jump between sections', async () => {
     const { root } = await load()
     const text = (tag: string) => root.querySelectorAll(tag).map((h) => h.text.trim())
-    expect(text('h1')).toEqual(['Our Privacy Policy and Terms Are Changing'])
-    expect(text('h2')).toEqual(['For Everyone', 'For Business Owners', 'Two Corrections That Already Apply'])
-    expect(text('h3')).toHaveLength(11)
+    expect(text('h1')).toEqual(['Updates to Our Privacy Policy and Terms of Service'])
+    expect(text('h2')).toEqual([
+      'Updates for All Members',
+      'Updates for Business Owners',
+      'Corrections to Our Current Privacy Policy',
+      'Review the Updated Policies',
+      'What This Means for You',
+    ])
+    expect(text('h3')).toHaveLength(14)
+    expect(text('h3').slice(-5)).toEqual([
+      'How We Record Your Activity',
+      'Community Spending Totals',
+      'Receipt Photos',
+      'Search and Voyage AI',
+      'Additional Information We Collect',
+    ])
     for (const title of text('h3')) expect(title).not.toMatch(/\.$/)
   })
 
