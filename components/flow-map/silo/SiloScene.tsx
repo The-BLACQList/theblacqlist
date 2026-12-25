@@ -57,6 +57,7 @@ import {
   floorForHeight,
   smoothDamp,
   clampLabelPos,
+  slideClear,
   snapLabelPos,
   wedgeAngle,
   wedgePoint,
@@ -101,7 +102,14 @@ import {
   trailSpotlight,
   type Spotlight,
 } from '@/lib/spend/silo-spotlight'
-import { frameStop, frameWhole, headingAt, type Clear } from '@/lib/spend/silo-frame'
+import {
+  frameStop,
+  frameWhole,
+  headingAt,
+  outOfClear,
+  stopNear,
+  type Clear,
+} from '@/lib/spend/silo-frame'
 import { YOUR_LINE_DRAW, yourLineDrawAt } from '@/lib/spend/your-line'
 import { clearArea } from './clear-area'
 import { FLOOR_ICON_PATHS } from './floor-icons'
@@ -135,6 +143,8 @@ const GAP_SIZE = 4.6
 const PLATE_TINTS = ['#ffe9b8', '#ffd867', '#e9c27a', '#d9a866', '#c99560'] as const
 /** Ticket 494: the Shops floor joins the others, so gold is kept for what matters. */
 const COOL_PLATE_TINTS = ['#ffe9b8', '#c4a065', '#e9c27a', '#d9a866', '#c99560'] as const
+/** Ticket 498: the trail is brand gold, a little lifted, never the hot yellow. */
+const TRAIL_LIFT = 1.3
 /** A line at rest. Cooler lines don't add up where they cross, so each one starts a little higher. */
 const REST_LINK = { today: 0.2, cool: 0.3 } as const
 const REST_SUPPLY = { today: 0.13, cool: 0.2 } as const
@@ -213,6 +223,8 @@ export interface SiloSceneProps {
   onLeaveFloor?: () => void
   /** Ticket 496: the camera left the picked business, which stays lit. */
   onLeaveStop?: () => void
+  /** Ticket 498: the view came to rest with the string out of sight, or back in it. */
+  onStringAway?: (away: boolean) => void
   navRef?: RefObject<SiloNav | null>
   onHover: (id: string | null) => void
   onContextLost: () => void
@@ -828,6 +840,9 @@ function trackParts(el: HTMLElement) {
   return stage && track ? { stage, track } : null
 }
 
+/** Seconds the string's stop is out of sight before the button says so. */
+const AWAY_WAIT = 0.3
+
 /** Where the page has the stage on its track. Null when the track is off. */
 function trackT(el: HTMLElement): number | null {
   const parts = trackParts(el)
@@ -962,6 +977,8 @@ function Controls(
   })
   const outNow = useRef(false)
   const zoomNow = useRef(0)
+  const awayNow = useRef(false)
+  const awayFor = useRef(0)
   const pendingFloor = useRef<number | null>(null)
   const floorNow = useRef<number | null>(null)
   /** The stop the camera last framed, so the next one can show the way between them. */
@@ -1462,10 +1479,14 @@ function Controls(
     /** Moves down (+) or up (-) the silo. False past either end. */
     function travel(dt: number): boolean {
       const r = rig.current
-      if (!r.focus && ((r.t <= 0 && dt < 0) || (r.t >= 1 && dt > 0))) return false
+      const { shape, full } = live.current
+      // Full-screen with a string lit, the ride ends at the last floor. Past it
+      // is only the core, with no string in sight (ticket 498).
+      const end = full && stringOn() ? scrollForFloor(shape.y.length - 1, shape) : 1
+      if (!r.focus && ((r.t <= 0 && dt < 0) || (r.t >= end && dt > 0))) return false
       r.ease = ORBIT.easeS
       letGo()
-      r.t = THREE.MathUtils.clamp(r.t + dt, 0, 1)
+      r.t = THREE.MathUtils.clamp(r.t + dt, 0, end)
       seatTrack(el, r.t)
       invalidate()
       return true
@@ -1622,7 +1643,12 @@ function Controls(
     const v = view.current
     if (r.focus || !l.string) v.turned = false
     else if (l.full && !v.turned) {
-      const az = headingAt(l.string.path, rideHeight(r.t, shape))
+      const y = rideHeight(r.t, shape)
+      // Let go, it faces the stop nearest to where the swipe will come to rest.
+      // Halfway between two shows neither.
+      const rest = rideHeight(r.t + r.glide / RIDE.coastDecay, shape)
+      const stop = r.dragging ? null : stopNear(l.string.path, rest)
+      const az = stop ? headingTo(stop) : headingAt(l.string.path, y)
       if (az !== null) r.az += wrapAngle(az - r.az) * (1 - Math.exp(-6 * dt))
     }
     if (r.via && (!r.focus || r.dragging || (r.via.left -= dt) <= 0)) r.via = null
@@ -1658,6 +1684,28 @@ function Controls(
     camera.lookAt(look.x, look.y, look.z)
     if (l.tighten && shiftView(l, v, camera as THREE.PerspectiveCamera, gl.domElement, dt)) {
       settled = false
+    }
+
+    // Ticket 498: say when the string's stop here is out of sight. A moment's
+    // wait keeps a swipe that only passes by from changing the button.
+    if (l.tighten && !r.dragging) {
+      const stop =
+        l.full && l.string && !l.string.whole
+          ? stopNear(l.string.path, rideHeight(r.t, shape))
+          : null
+      let away = false
+      if (stop && v.c) {
+        camera.updateMatrixWorld()
+        projected.set(stop.x, stop.y, stop.z).project(camera)
+        const x = ((projected.x + 1) / 2) * v.c.W
+        const y = ((1 - projected.y) / 2) * v.c.H
+        away = projected.z > 1 || projected.z < -1 || outOfClear({ x, y }, v.c)
+      }
+      awayFor.current = away === awayNow.current ? 0 : awayFor.current + dt
+      if (away !== awayNow.current && (settled || awayFor.current > AWAY_WAIT)) {
+        awayNow.current = away
+        l.onStringAway?.(away)
+      }
     }
 
     // Fog thins and the floors even out as the camera backs out of the tower.
@@ -2309,12 +2357,13 @@ function useStrandSet(role: StrandRole, time: { value: number }) {
 }
 
 /** Fills a set whenever its strands change, and redraws once with the loop on demand. */
-function useStrands(set: StrandSet, specs: readonly StrandSpec[]) {
+function useStrands(set: StrandSet, specs: readonly StrandSpec[], picked = false) {
   const invalidate = useThree((s) => s.invalidate)
   useEffect(() => {
     set.setStrands(specs)
+    set.setPicked(picked)
     invalidate()
-  }, [set, specs, invalidate])
+  }, [set, specs, picked, invalidate])
 }
 
 /** One line per linked business, from its family's crowd down to it. */
@@ -2367,7 +2416,7 @@ function Links({
         }),
     [shown, colorBy, selectedId, spot, crowd, whole, rest]
   )
-  useStrands(set, specs)
+  useStrands(set, specs, !!crowd)
   return <primitive object={set.object} />
 }
 
@@ -2678,7 +2727,7 @@ function SupplyLinks({
     }
     return out
   }, [shown, supply, colorBy, selectedId, spot, dimmed, rest, on, off])
-  useStrands(set, specs)
+  useStrands(set, specs, tight && !!spot)
   return <primitive object={set.object} />
 }
 
@@ -2705,13 +2754,16 @@ function TrailPath({
   motion: boolean
 } & StrandProps) {
   const set = useStrandSet('trail', time)
+  const tight = useContext(Tighten)
   const { specs, hop } = useMemo(() => {
     const byId = new Map(shown.map((s) => [s.b.id, s]))
     const stops = trail.ids.map((id) => byId.get(id)).filter((s): s is Shown => !!s)
     const curves: THREE.Curve<THREE.Vector3>[] = []
     if (stops[0]) curves.push(linkCurve(stops[0]))
     for (let i = 1; i < stops.length; i++) curves.push(supplyCurve(stops[i - 1]!.p, stops[i]!.p))
-    const bright = new THREE.Color(GOLD_BRIGHT)
+    const bright = tight
+      ? new THREE.Color(GOLD).multiplyScalar(TRAIL_LIFT)
+      : new THREE.Color(GOLD_BRIGHT)
     const faint = new THREE.Color(GOLD).multiplyScalar(0.22)
     return {
       specs: curves.map((curve, i): StrandSpec => {
@@ -2720,7 +2772,7 @@ function TrailPath({
       }),
       hop: curves[Math.min(trail.stop, curves.length - 1)] ?? null,
     }
-  }, [shown, trail])
+  }, [shown, trail, tight])
   useStrands(set, specs)
   const spark = useHead(dot)
 
@@ -2990,6 +3042,11 @@ function Nodes({
   )
 }
 
+/** The picked business's ring is at least this far from its middle, in CSS pixels. */
+const PICK_RING_PX = 9
+/** How much of the `pick` texture's half width the ring's radius takes. */
+const PICK_RING_SHARE = 78 / 96
+
 /** A gold ring around You and a white ring around the picked business. */
 function Marks({
   shown,
@@ -3005,6 +3062,18 @@ function Marks({
 }) {
   const you = shown.filter((s) => s.b.isYou)
   const sel = selectedId ? shown.find((s) => s.b.id === selectedId) : undefined
+  const mark = useRef<THREE.Sprite>(null)
+  // The ring around a small dot stays big enough to see (ticket 498).
+  useFrame(({ camera, size }) => {
+    if (!pick || !sel || !mark.current) return
+    const { fov } = camera as THREE.PerspectiveCamera
+    const pxPerUnit =
+      size.height /
+      (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2)) /
+      Math.max(camera.position.distanceTo(mark.current.position), 0.1)
+    const least = (2 * PICK_RING_PX) / PICK_RING_SHARE / pxPerUnit
+    mark.current.scale.setScalar(Math.max(Math.max(sel.size, 0.6) * 3, least))
+  })
   return (
     <>
       {you.map((s) => (
@@ -3025,6 +3094,7 @@ function Marks({
       ))}
       {sel && (
         <sprite
+          ref={mark}
           position={[sel.p.x, sel.p.y, sel.p.z]}
           scale={Math.max(sel.size, 0.6) * (pick ? 3 : 4)}
           renderOrder={3}
@@ -3129,7 +3199,7 @@ const GAP_LABEL_DIST = 150
 const GAP_LABEL_R = 42
 const HUD_SELECTORS = '.hud > *, .ctx, .dock, .silo-tag, .silo-hint'
 /** Ticket 497: the round buttons float above the dock's own box on a phone. */
-const HUD_SELECTORS_TIGHT = `${HUD_SELECTORS}, .dock .tools > *`
+const HUD_SELECTORS_TIGHT = `${HUD_SELECTORS}, .dock .tools > *, .dock > button, .ps-bar, .silo-enter`
 
 /** How often the names are chosen while the camera moves. */
 const LABEL_PICK_MS = 100
@@ -3158,6 +3228,8 @@ function newLabelState() {
     height: LABEL_H,
     since: new Map<string, number>() as ReadonlyMap<string, number>,
     boxes: [] as LabelBox[],
+    /** The boxes without the scene's own name tags. */
+    controls: [] as LabelBox[],
     frame: 0,
     pickedAt: -Infinity,
     stale: true,
@@ -3267,17 +3339,20 @@ function Tags({
     if (due() || st.frame++ % 20 === 0) {
       const root = gl.domElement.closest('.silo')
       const c = gl.domElement.getBoundingClientRect()
+      const controls: LabelBox[] = []
       const boxes = root
         ? Array.from(root.querySelectorAll<HTMLElement>(tight ? HUD_SELECTORS_TIGHT : HUD_SELECTORS))
             .filter((el) => !el.hidden && el.offsetParent !== null)
             .map((el) => {
               const r = el.getBoundingClientRect()
-              return {
+              const box = {
                 l: r.left - c.left,
                 t: r.top - c.top,
                 r: r.right - c.left,
                 b: r.bottom - c.top,
               }
+              if (!el.classList.contains('silo-tag')) controls.push(box)
+              return box
             })
             .filter((b) => b.r > b.l && b.b > b.t)
         : []
@@ -3290,6 +3365,7 @@ function Tags({
       if (under > 0) boxes.push({ l: 0, t: c.height - under, r: c.width, b: c.height })
       if (!sameBoxes(boxes, st.boxes)) {
         st.boxes = boxes
+        st.controls = controls
         st.stale = true
       }
     }
@@ -3383,7 +3459,8 @@ function Tags({
             )
           }
           // A real width only ever arrives once, so one more pick settles it.
-          if (!st.widths.has(id)) {
+          // Hidden names (Whole String) have none yet, so they wait their turn.
+          if (!st.widths.has(id) && el.offsetWidth > 0) {
             st.widths.set(id, el.offsetWidth)
             st.height = Math.max(tight && spot ? st.height : 0, el.offsetHeight || LABEL_H)
             st.stale = true
@@ -3441,7 +3518,7 @@ function Tags({
         const at = dotAt(s)
         if (!at) return
         const w = st.widths.get(s.b.id) ?? el.offsetWidth
-        st.widths.set(s.b.id, w)
+        if (w > 0) st.widths.set(s.b.id, w)
         const l = snapLabelPos(at.x - w / 2, w, size.width, slot.l)
         const t = snapLabelPos(at.top, st.height, size.height, slot.t)
         moveLabel(el, slot, l, t)
@@ -3483,11 +3560,16 @@ function Tags({
         return
       }
       el.hidden = false
-      const x = ((projected.x + 1) / 2) * size.width
+      let x = ((projected.x + 1) / 2) * size.width
       const y = ((1 - projected.y) / 2) * size.height
+      if (tight && phone) {
+        const half = el.offsetWidth / 2
+        const box = { l: x - half, t: y - lift - el.offsetHeight, r: x + half, b: y - lift }
+        x += slideClear(box, st.controls, size.width)
+      }
       el.style.transform = `${anchor} translate(${x.toFixed(1)}px, ${(y - lift).toFixed(1)}px)`
     }
-    if (moved || changed) {
+    if (moved || changed || (tight && pick)) {
       place(
         hoverTagRef.current,
         hover && !hover.b.isYou ? hover.p : undefined,

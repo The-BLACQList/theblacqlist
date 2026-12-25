@@ -566,10 +566,12 @@ interface KeyMapProps {
   shortcutsOn: boolean
   onShortcutsChange: (on: boolean) => void
   hasYou: boolean
+  /** W shows the whole string while one is on (ticket 497). */
+  onString?: boolean
 }
 
 export const SiloKeyMap = forwardRef<HTMLDivElement, KeyMapProps>(function SiloKeyMap(
-  { shortcutsOn, onShortcutsChange, hasYou },
+  { shortcutsOn, onShortcutsChange, hasYou, onString = false },
   ref
 ) {
   return (
@@ -605,7 +607,7 @@ export const SiloKeyMap = forwardRef<HTMLDivElement, KeyMapProps>(function SiloK
         <dt>
           <kbd>W</kbd>
         </dt>
-        <dd>Whole tower, or back inside</dd>
+        <dd>{onString ? 'Whole string, or back to your stop' : 'Whole tower, or back inside'}</dd>
         <dt>
           <kbd>R</kbd>
         </dt>

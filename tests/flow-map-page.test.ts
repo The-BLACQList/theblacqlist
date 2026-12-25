@@ -264,7 +264,9 @@ describe('/flow-map phone full-screen (ticket 248)', () => {
     expect(experience).toContain('Enter The Collective')
     expect(experience).toContain('window.history.pushState(')
     expect(experience).toContain("addEventListener('popstate', onPop)")
-    expect(experience).toContain('aria-label="Close Full Screen"')
+    expect(experience).toContain(
+      "aria-label={tighten ? 'Exit Full Screen' : 'Close Full Screen'}"
+    )
   })
 
   it('only goes full-screen on a phone-sized window', () => {
