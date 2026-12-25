@@ -142,6 +142,8 @@ const REST_SUPPLY = { today: 0.13, cool: 0.2 } as const
 const QUIET = { rest: 0.75, string: 0.32 } as const
 /** Lines on the string, and off it. */
 const STRING_LINE = { on: 0.95, link: 0.05, supply: 0.03 } as const
+/** Ticket 496: a string's dot takes a tap this far past its edge, and never less than this, in px. */
+const STRING_TAP = { pad: 12, min: 24 } as const
 /** Dots off the string: how far to the background, and their share of their size. */
 const OFF_STRING = { fade: 0.88, size: 0.4 } as const
 
@@ -187,6 +189,8 @@ export interface SiloSceneProps {
   onFloorChange?: (floor: number) => void
   /** The reader moved off the floor they picked. */
   onLeaveFloor?: () => void
+  /** Ticket 496: the camera left the picked business, which stays lit. */
+  onLeaveStop?: () => void
   navRef?: RefObject<SiloNav | null>
   onHover: (id: string | null) => void
   onContextLost: () => void
@@ -443,7 +447,7 @@ function SceneContents(props: Inner) {
 
   return (
     <>
-      <Controls {...props} shown={shown} halos={halos} glass={glass} lit={!!spot} />
+      <Controls {...props} shown={shown} halos={halos} glass={glass} spot={spot} />
       <GlassTower glass={glass} shape={shape} />
       <Sky phone={phone} dot={textures.dot} shape={shape} glass={glass} motion={motion} />
       <Core glow={textures.glow} motion={motion} glass={glass} shape={shape} />
@@ -848,8 +852,8 @@ function Controls(
     shown: readonly Shown[]
     halos: readonly Halo[]
     glass: Glass
-    /** A string is lit, so its surroundings dim (ticket 495). */
-    lit: boolean
+    /** The lit string: its surroundings dim (ticket 495) and it holds (496). */
+    spot: Spotlight | null
   }
 ) {
   const { camera, gl, invalidate, scene } = useThree()
@@ -982,6 +986,11 @@ function Controls(
     // A pinch ends one finger at a time. Until all are up, nothing is a tap.
     let pinched = false
 
+    /** The pick holds through every move of the camera (ticket 496). */
+    function stringOn(): boolean {
+      return !!live.current.tighten && live.current.selectedId !== null
+    }
+
     function fingerGap(): number {
       const [a, b] = [...fingers.values()]
       return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0
@@ -1013,6 +1022,20 @@ function Controls(
       }
       let best: Pick = null
       let bestD = Infinity
+      // Around a string its own businesses come first, with more room for a
+      // thumb, so a near miss doesn't jump off it (ticket 496).
+      const string = stringOn() ? live.current.spot : null
+      if (string) {
+        for (const s of live.current.shown) {
+          if (!s.on || !string.ids.has(s.b.id)) continue
+          const sp = toScreen(s.p, s.size)
+          if (sp && sp.d < Math.max(sp.r + STRING_TAP.pad, STRING_TAP.min) && sp.d < bestD) {
+            bestD = sp.d
+            best = { kind: 'business', id: s.b.id }
+          }
+        }
+        if (best) return best
+      }
       for (const s of live.current.shown) {
         if (!s.on) continue
         const sp = toScreen(s.p, s.size)
@@ -1021,7 +1044,8 @@ function Controls(
           best = { kind: 'business', id: s.b.id }
         }
       }
-      if (best) return best
+      // Gaps and rings wait until the string is let go.
+      if (best || string) return best
       for (const g of live.current.gaps) {
         const sp = toScreen(gapPoint(g, live.current.shape), GAP_SIZE / 2)
         if (sp && sp.d < Math.max(sp.r, 14) && sp.d < bestD) {
@@ -1114,8 +1138,9 @@ function Controls(
         if (pinch.moving || Math.abs(gap - pinch.gap) >= PINCH.startPx) {
           pinch.moving = true
           const next = pinchZoom(pinch.zoom, pinch.gap, gap)
-          // Backing out leaves a close-up, as Move Farther does.
-          if (next > pinch.zoom && r.focus) letGo()
+          // Backing out leaves a close-up, as Move Farther does. On a string it
+          // backs away from the stop instead (ticket 496).
+          if (next > pinch.zoom && r.focus && !stringOn()) letGo()
           r.zoom = next
         }
         invalidate()
@@ -1213,6 +1238,8 @@ function Controls(
         // The same dot again lets it go (ticket 329): the chain dims back and
         // the camera is free, like a tap on empty space.
         l.onSelect(hit.id === l.selectedId ? null : hit.id)
+      } else if (stringOn()) {
+        // Empty space keeps the string (ticket 496).
       } else if (hit?.kind === 'gap') l.onSelectGap?.(hit.gap)
       else if (hit?.kind === 'halo') focusRing(hit.halo)
       else {
@@ -1241,13 +1268,24 @@ function Controls(
 
     function hasPick(): boolean {
       const l = live.current
-      return !!rig.current.focus || !!l.selectedId || !!l.selectedGap || l.focusFloor !== null
+      // A held string doesn't hold the camera, so only its close-up counts.
+      const picked = !!l.selectedId && !stringOn()
+      return !!rig.current.focus || picked || !!l.selectedGap || l.focusFloor !== null
     }
 
-    /** Closes whatever is picked, for a move that takes the reader off it. */
+    /**
+     * Closes whatever is picked, for a move that takes the reader off it. A
+     * string stays lit and only its close-up ends (ticket 496).
+     */
     function letGo() {
       const l = live.current
+      const wasClose = !!rig.current.focus
       clearFocus(rig.current)
+      if (stringOn()) {
+        if (wasClose) l.onLeaveStop?.()
+        if (l.focusFloor !== null) l.onLeaveFloor?.()
+        return
+      }
       if (l.selectedId) l.onSelect(null)
       if (l.selectedGap) l.onSelectGap?.(null)
       if (l.focusFloor !== null) l.onLeaveFloor?.()
@@ -1290,7 +1328,7 @@ function Controls(
           const next = stepZoom(r.zoom, dir)
           if (next === r.zoom) return
           // Backing out leaves a close-up; stepping in from one keeps it.
-          if (dir > 0 && r.focus) letGo()
+          if (dir > 0 && r.focus && !stringOn()) letGo()
           r.zoom = next
           r.spin = 0
           r.ease = live.current.reducedMotion ? ORBIT.easeS : ZOOM_STEP_S
@@ -1453,7 +1491,7 @@ function Controls(
       THREE.MathUtils.clamp((shape.y[0]! - at) / floorGap(shape), 0, shape.y.length - 1)
     )
     // Ticket 495: the surroundings dim around a string and come back after it.
-    const quietGap = (l.lit ? QUIET.string : QUIET.rest) - glass.quiet.value
+    const quietGap = (l.spot ? QUIET.string : QUIET.rest) - glass.quiet.value
     if (l.tighten && quietGap !== 0) {
       const near = l.reducedMotion || Math.abs(quietGap) < 0.002
       setUniform(

@@ -238,6 +238,8 @@ export function SiloExperience({
   // Follow a Dollar (demo only): a sample trail from a shop down to a grower.
   const [trail, setTrail] = useState<DollarTrail | null>(null)
   const trailCount = useRef(0)
+  // Ticket 496: once the reader leaves the stop, the trail waits for them.
+  const [trailHeld, setTrailHeld] = useState(false)
   const dollarBtnRef = useRef<HTMLButtonElement>(null)
 
   const [Scene, setScene] = useState<Scene | null>(null)
@@ -454,8 +456,12 @@ export function SiloExperience({
   }
 
   function pickFloor(i: number) {
-    setTrail(null)
-    setSelectedId(null)
+    // A string holds while the reader rides to another floor (ticket 496).
+    if (tighten && selectedId !== null) setTrailHeld(true)
+    else {
+      setTrail(null)
+      setSelectedId(null)
+    }
     setSelectedGap(null)
     const next = focusFloor === i ? null : i
     setFocusFloor(next)
@@ -565,6 +571,7 @@ export function SiloExperience({
     if (ids.length === 0) return
     // Every stop shows, whatever the key was hiding.
     setFilter(new Set())
+    setTrailHeld(false)
     showStop({ ids, stop: 0 })
   }
 
@@ -590,14 +597,14 @@ export function SiloExperience({
   const trailIds = activeTrail?.ids
   const trailStop = activeTrail?.stop ?? -1
   useEffect(() => {
-    if (!trailIds || trailStop >= trailIds.length - 1 || !motion || !active) return
+    if (!trailIds || trailStop >= trailIds.length - 1 || trailHeld || !motion || !active) return
     const t = window.setTimeout(() => nextStopRef.current(), TRAIL_STEP_MS)
     return () => window.clearTimeout(t)
-  }, [trailIds, trailStop, motion, active])
+  }, [trailIds, trailStop, motion, active, trailHeld])
 
   function leaveFloor() {
     setFocusFloor(null)
-    setStatus('Showing every floor.')
+    if (!(tighten && selectedId !== null)) setStatus('Showing every floor.')
   }
 
   function togglePause() {
@@ -903,6 +910,7 @@ export function SiloExperience({
                     onPickFloor={pickFloor}
                     onFloorChange={changeLiveFloor}
                     onLeaveFloor={leaveFloor}
+                    onLeaveStop={() => setTrailHeld(true)}
                     navRef={navRef}
                     onHover={setHoveredId}
                     onContextLost={() => setContextLost(true)}
