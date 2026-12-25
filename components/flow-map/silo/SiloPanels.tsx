@@ -1,6 +1,6 @@
 'use client'
 
-import { forwardRef, type ReactNode } from 'react'
+import { forwardRef, type CSSProperties, type ReactNode } from 'react'
 
 import {
   CATEGORY_FAMILIES,
@@ -112,27 +112,60 @@ interface GaugeProps {
   currentFloor: number | null
   youFloors: ReadonlySet<number>
   onPick: (floor: number) => void
+  /** Ticket 497: how many of the string's stops sit on each floor, and the pick's floor. */
+  string?: { counts: readonly number[]; pickFloor: number } | null
 }
 
-export function SiloGauge({ floors, counts, gaps, currentFloor, youFloors, onPick }: GaugeProps) {
+function stringFloorLabel(f: SiloFloor, n: number): string {
+  if (n === 0) return `${f.short}, not on this string`
+  if (f.index === 0) return `${f.short}, where this string starts`
+  return `${f.short}, ${n} ${n === 1 ? 'business' : 'businesses'} on this string`
+}
+
+export function SiloGauge({
+  floors,
+  counts,
+  gaps,
+  currentFloor,
+  youFloors,
+  onPick,
+  string = null,
+}: GaugeProps) {
+  const lit = string ? floors.filter((f) => (string.counts[f.index] ?? 0) > 0) : []
+  const span =
+    lit.length > 0
+      ? ({
+          '--from': Math.min(...lit.map((f) => f.index)),
+          '--to': Math.max(...lit.map((f) => f.index)),
+        } as CSSProperties)
+      : undefined
   return (
     <nav className="gauge" aria-label="Floors">
-      <ol>
+      <ol style={span} data-string={string ? '' : undefined}>
         {floors.map((f) => {
           const g = gaps[f.index] ?? 0
           const gapText = g > 0 ? `, ${g} ${g === 1 ? 'gap' : 'gaps'}` : ''
+          const n = string?.counts[f.index] ?? 0
+          const mark = string
+            ? `${n > 0 ? ' on' : ' off'}${string.pickFloor === f.index ? ' pick' : ''}`
+            : ''
           return (
             <li key={f.key}>
               <button
                 type="button"
-                className={`fl${youFloors.has(f.index) ? ' you' : ''}`}
+                className={`fl${youFloors.has(f.index) ? ' you' : ''}${mark}`}
                 aria-current={currentFloor === f.index ? 'location' : undefined}
-                aria-label={`${floorSpokenLabel(f, counts[f.index] ?? 0)}${gapText}`}
+                aria-label={
+                  string
+                    ? stringFloorLabel(f, n)
+                    : `${floorSpokenLabel(f, counts[f.index] ?? 0)}${gapText}`
+                }
                 onClick={() => onPick(f.index)}
               >
                 <span className="ic" aria-hidden="true">
                   <FloorIcon floor={f.index} />
-                  {g > 0 && <span className="gp">{g}</span>}
+                  {!string && g > 0 && <span className="gp">{g}</span>}
+                  {n > 1 && <span className="sc">{n}</span>}
                 </span>
                 <span className="nm" aria-hidden="true">
                   {f.short}
@@ -269,6 +302,35 @@ export function SiloTicker({ items }: { items: readonly SiloTickerItem[] }) {
 
 // ─── Context card ────────────────────────────────────────────────────────────
 
+/** What the card says about one business, shared with the string's strip (ticket 497). */
+export function BusinessDetails({
+  business: b,
+  link = true,
+}: {
+  business: SiloBusiness
+  /** Off when the strip already has its own Open the Listing button. */
+  link?: boolean
+}) {
+  return (
+    <>
+      <p>
+        {businessFiguresText(b)}
+        {b.isYou && ' You have a counted receipt here.'}
+        {b.youPending &&
+          " Your receipt here is in review. Your line stays dashed until it's approved, and only you can see it."}
+        {b.isOwned && ' This is your business.'}
+        {b.ownedPending &&
+          " A shopper's receipt here is waiting for you. The line stays dashed until you approve it, and only you can see it."}
+      </p>
+      {link && b.href && (
+        <p>
+          <a href={b.href}>Open the Listing</a>
+        </p>
+      )}
+    </>
+  )
+}
+
 interface CardProps {
   selected: SiloBusiness | null
   selectedGap: SiloGap | null
@@ -400,20 +462,7 @@ export function SiloCard({
           </div>
           {close}
         </div>
-        <p>
-          {businessFiguresText(selected)}
-          {selected.isYou && ' You have a counted receipt here.'}
-          {selected.youPending &&
-            " Your receipt here is in review. Your line stays dashed until it's approved, and only you can see it."}
-          {selected.isOwned && ' This is your business.'}
-          {selected.ownedPending &&
-            " A shopper's receipt here is waiting for you. The line stays dashed until you approve it, and only you can see it."}
-        </p>
-        {selected.href && (
-          <p>
-            <a href={selected.href}>Open the Listing</a>
-          </p>
-        )}
+        <BusinessDetails business={selected} />
       </aside>
     )
   }

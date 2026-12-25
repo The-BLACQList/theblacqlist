@@ -101,10 +101,13 @@ import {
   trailSpotlight,
   type Spotlight,
 } from '@/lib/spend/silo-spotlight'
+import { frameStop, frameWhole, headingAt, type Clear } from '@/lib/spend/silo-frame'
 import { YOUR_LINE_DRAW, yourLineDrawAt } from '@/lib/spend/your-line'
+import { clearArea } from './clear-area'
 import { FLOOR_ICON_PATHS } from './floor-icons'
 import { strandSeed, type StrandSpec } from './strand-geometry'
 import { StrandSet, type StrandRole } from './strands'
+import type { Project } from './SiloString'
 import { SkyNetworkView } from './sky-network-view'
 
 const BG_HEX = '#0a0907'
@@ -162,6 +165,25 @@ export interface SiloNav {
   zoomStep: (dir: 1 | -1) => void
   /** Back to the opening view at the current level, with nothing picked (ticket 247). */
   recenter: () => void
+}
+
+/** Ticket 497: the string being followed, and the stop to show. */
+export interface SceneString {
+  spot: Spotlight
+  /** Businesses whose Shoppers line is on the string. */
+  crowd: ReadonlySet<string>
+  /** One way through it, top to bottom, that passes through the stop. */
+  path: readonly Point3[]
+  /** Every stop on it, for Whole String. */
+  points: readonly Point3[]
+  /** The stop, and the ones just above and below it. */
+  at: Point3
+  near: readonly Point3[]
+  nearIds: readonly string[]
+  floor: number
+  whole: boolean
+  /** Goes up by one each time the camera should frame the stop or the string. */
+  cue: number
 }
 
 export interface SiloSceneProps {
@@ -239,6 +261,9 @@ export interface SiloSceneProps {
   onSelectGap?: (gap: SiloGap | null) => void
   /** Tickets 494 to 498, FEATURE_COLLECTIVE_TIGHTEN. Off, the scene draws as before. */
   tighten?: boolean
+  string?: SceneString | null
+  /** Where a place in the tower is on screen, for the names Whole String shows. */
+  projectRef?: RefObject<Project | null>
   /** A pool of name labels, filled each frame with the nearest businesses. */
   labelsRef?: RefObject<HTMLDivElement | null>
   /** One label per gap, in `gaps` order. */
@@ -426,13 +451,19 @@ function SceneContents(props: Inner) {
   // Dollar moves the pick stop by stop and has its own dimming, so it wins.
   // Ticket 495 dims around a trail the same way: its own stops are the string.
   const trailing = !!props.trail
+  // Ticket 497 steps along one string, so the stop can move and the string stays.
   const trailIds = tight ? props.trail?.ids : undefined
+  const string = props.string ?? null
+  const stringSpot = string?.spot ?? null
+  const stringCrowdIds = string?.crowd ?? null
   const spot = useMemo(
     () =>
-      trailIds
-        ? trailSpotlight(trailIds)
-        : trailing ? null : spotlightFor(props.selectedId, props.supply),
-    [trailIds, trailing, props.selectedId, props.supply]
+      stringSpot
+        ? stringSpot
+        : trailIds
+          ? trailSpotlight(trailIds)
+          : trailing ? null : spotlightFor(props.selectedId, props.supply),
+    [stringSpot, trailIds, trailing, props.selectedId, props.supply]
   )
   /** Ticket 495: whose Shoppers line lights. A trail draws its own. */
   const crowd = useMemo(
@@ -441,9 +472,12 @@ function SceneContents(props: Inner) {
         ? null
         : trailing
           ? new Set<string>()
-          : stringCrowd(spot, props.selectedId, businesses),
-    [tight, spot, trailing, props.selectedId, businesses]
+          : (stringCrowdIds ?? stringCrowd(spot, props.selectedId, businesses)),
+    [tight, spot, trailing, stringCrowdIds, props.selectedId, businesses]
   )
+  // Every line on a string is lit the same, so a step redraws none of them.
+  const lineId = string ? null : props.selectedId
+  const whole = !!string?.whole
 
   return (
     <>
@@ -462,9 +496,10 @@ function SceneContents(props: Inner) {
       <Links
         shown={shown}
         colorBy={props.colorBy}
-        selectedId={props.selectedId}
+        selectedId={lineId}
         spot={spot}
         crowd={crowd}
+        whole={whole}
         time={glass.time}
       />
       {props.supply && props.supply.length > 0 && (
@@ -472,9 +507,10 @@ function SceneContents(props: Inner) {
           shown={shown}
           supply={props.supply}
           colorBy={props.colorBy}
-          selectedId={props.selectedId}
+          selectedId={lineId}
           spot={spot}
           dimmed={trailing}
+          whole={whole}
           time={glass.time}
         />
       )}
@@ -513,7 +549,7 @@ function SceneContents(props: Inner) {
       />
       <Marks
         shown={shown}
-        selectedId={props.selectedId}
+        selectedId={string?.floor === 0 ? null : props.selectedId}
         ring={textures.ring}
         pick={tight ? textures.pick : null}
       />
@@ -725,6 +761,8 @@ interface Rig {
   az: number
   el: number
   focus: Focus | null
+  /** A view passed through on the way to the focus, so a step shows both stops (ticket 497). */
+  via: { orbit: Orbit; left: number } | null
   /** Heading speed a drag leaves behind, in radians a second. */
   spin: number
   /** Track speed of a phone swipe, in track a second, for where it settles (ticket 248). */
@@ -770,6 +808,11 @@ function zoomGoal(base: Orbit, zoom: number, phone: boolean, shape: SiloShape): 
 const WHOLE_TOWER_S = 0.8
 /** Seconds for one zoom step, slow enough to read as a glide. */
 const ZOOM_STEP_S = 0.45
+
+/** Seconds for a step along the string, and how long of it looks at both stops. */
+const STRING_STEP = { ease: 0.6, via: 0.55 } as const
+/** How often the clear part of the screen is measured again, in frames. */
+const CLEAR_EVERY = 20
 
 /** Turns whichever view is live, so a close-up circles what it's looking at. */
 function turn(r: Rig, dAz: number, dEl: number) {
@@ -837,6 +880,9 @@ function clearFocus(r: Rig) {
   r.ease = ORBIT.jumpS
 }
 
+const samePoint = (a: Point3, b: Point3) =>
+  Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < 0.01
+
 const v3 = (p: Point3) => new THREE.Vector3(p.x, p.y, p.z)
 const projected = new THREE.Vector3()
 const worldTmp = new THREE.Vector3()
@@ -847,6 +893,48 @@ type Pick =
   | { kind: 'halo'; halo: Halo }
   | null
 
+/**
+ * Ticket 497: slides the picture so its middle sits in the middle of the clear
+ * part of the screen, above the card and beside the floor list. True while it
+ * is still sliding.
+ */
+function shiftView(
+  l: { full?: boolean; phone: boolean; string?: SceneString | null; reducedMotion?: boolean },
+  v: { c: Clear | null; x: number; y: number; frame: number },
+  camera: THREE.PerspectiveCamera,
+  canvas: HTMLElement,
+  dt: number
+): boolean {
+  // The preview in the page keeps its own framing.
+  if (l.phone && !l.full) {
+    if (camera.view?.enabled) camera.clearViewOffset()
+    v.c = null
+    v.x = v.y = 0
+    return false
+  }
+  if (!v.c || v.frame++ % CLEAR_EVERY === 0) v.c = clearArea(canvas)
+  const { c } = v
+  const on = l.full || l.string
+  const gapX = (on ? c.W / 2 - c.cx : 0) - v.x
+  const gapY = (on ? c.H / 2 - c.cy : 0) - v.y
+  const still = Math.abs(gapX) < 0.3 && Math.abs(gapY) < 0.3
+  const k = still || l.reducedMotion ? 1 : 1 - Math.exp(-6 * dt)
+  v.x += gapX * k
+  v.y += gapY * k
+  const was = camera.view
+  if (!was?.enabled && v.x === 0 && v.y === 0) return false
+  if (
+    !was?.enabled ||
+    was.offsetX !== v.x ||
+    was.offsetY !== v.y ||
+    was.fullWidth !== c.W ||
+    was.fullHeight !== c.H
+  ) {
+    camera.setViewOffset(c.W, c.H, v.x, v.y, c.W, c.H)
+  }
+  return !still
+}
+
 function Controls(
   props: Inner & {
     shown: readonly Shown[]
@@ -856,12 +944,13 @@ function Controls(
     spot: Spotlight | null
   }
 ) {
-  const { camera, gl, invalidate, scene } = useThree()
+  const { camera, gl, invalidate, scene, size } = useThree()
   const rig = useRef<Rig>({
     t: 0,
     az: 0,
     el: ORBIT.el,
     focus: null,
+    via: null,
     spin: 0,
     glide: 0,
     dragging: false,
@@ -875,10 +964,31 @@ function Controls(
   const zoomNow = useRef(0)
   const pendingFloor = useRef<number | null>(null)
   const floorNow = useRef<number | null>(null)
+  /** The stop the camera last framed, so the next one can show the way between them. */
+  const lastStop = useRef<Point3 | null>(null)
+  /** Where the picture's middle sits, and whether the reader has turned it by hand (ticket 497). */
+  const view = useRef({ c: null as Clear | null, x: 0, y: 0, frame: 0, turned: false })
   const live = useRef(props)
   useEffect(() => {
     live.current = props
   })
+
+  const { projectRef } = props
+  useEffect(() => {
+    if (!projectRef) return
+    projectRef.current = (p) => {
+      projected.set(p.x, p.y, p.z).project(camera)
+      if (projected.z > 1 || projected.z < -1) return null
+      const c = gl.domElement.getBoundingClientRect()
+      return {
+        x: c.left + ((projected.x + 1) / 2) * c.width,
+        y: c.top + ((1 - projected.y) / 2) * c.height,
+      }
+    }
+    return () => {
+      projectRef.current = null
+    }
+  }, [projectRef, camera, gl])
 
   // First frame: start at the top of the silo, looking down.
   useEffect(() => {
@@ -934,6 +1044,8 @@ function Controls(
       invalidate()
       return
     }
+    // A string frames its own stops, below.
+    if (live.current.string) return
     focusOn(
       r,
       gl.domElement,
@@ -944,6 +1056,61 @@ function Controls(
     )
     invalidate()
   }, [selectedId, placed, gl, invalidate])
+
+  // Ticket 497: each cue frames a stop with the ones either side of it, or the
+  // whole string, in the part of the screen the card leaves free. Turning the
+  // phone frames it again.
+  const cue = props.string?.cue ?? -1
+  const sideways = size.width > size.height
+  useEffect(() => {
+    if (cue < 0) {
+      lastStop.current = null
+      return
+    }
+    // Two frames, so the strip has its height before the clear part is measured.
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => {
+        const { string: s, shape, phone, reducedMotion } = live.current
+        if (!s) return
+        const r = rig.current
+        const el = gl.domElement
+        const c = clearArea(el)
+        const { fov } = camera as THREE.PerspectiveCamera
+        r.t = scrollForFloor(s.floor, shape)
+        seatTrack(el, r.t)
+        const last = lastStop.current
+        const from =
+          last && !s.whole && !samePoint(last, s.at) && s.near.some((p) => samePoint(p, last))
+            ? last
+            : null
+        lastStop.current = s.whole ? null : s.at
+        const orbit = s.whole
+          ? frameWhole(s.points, c, fov)
+          : frameStop(s.at, s.near, c, fov, phone && from ? r.cur.az : null)
+        r.focus = { kind: 'business', orbit }
+        r.via = null
+        if (from && !reducedMotion) {
+          const mid = {
+            x: (from.x + s.at.x) / 2,
+            y: (from.y + s.at.y) / 2,
+            z: (from.z + s.at.z) / 2,
+          }
+          const az = r.cur.az + wrapAngle(orbit.az - r.cur.az) / 2
+          r.via = {
+            orbit: { ...frameStop(mid, [from, s.at], c, fov, az), az },
+            left: STRING_STEP.via,
+          }
+        }
+        r.zoom = 0
+        r.spin = 0
+        r.glide = 0
+        r.ease = s.whole || from ? STRING_STEP.ease : ORBIT.jumpS
+        view.current.c = c
+        invalidate()
+      })
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [cue, sideways, camera, gl, invalidate])
 
   // A gap: frame its square from above, like a floor ring.
   const { selectedGap } = props
@@ -1181,6 +1348,7 @@ function Controls(
           if (down.mouse || down.axis === 'x') {
             const rate = down.mouse ? DRAG_TURN : swipeTurnRate(el.clientWidth, DRAG_TURN)
             const dAz = -dx * rate
+            view.current.turned = true
             turn(r, dAz, down.mouse ? dy * DRAG_TILT : 0)
             r.dragging = true
             r.ease = ORBIT.easeS
@@ -1311,6 +1479,7 @@ function Controls(
           const r = rig.current
           r.ease = ORBIT.easeS
           r.spin = 0
+          view.current.turned = true
           turn(r, dAz, 0)
           invalidate()
         },
@@ -1449,11 +1618,20 @@ function Controls(
       else [r.t, r.glide] = rideCoast(r.t, r.glide, dt)
     }
 
+    // Ticket 497: riding turns with the string, until a finger turns it by hand.
+    const v = view.current
+    if (r.focus || !l.string) v.turned = false
+    else if (l.full && !v.turned) {
+      const az = headingAt(l.string.path, rideHeight(r.t, shape))
+      if (az !== null) r.az += wrapAngle(az - r.az) * (1 - Math.exp(-6 * dt))
+    }
+    if (r.via && (!r.focus || r.dragging || (r.via.left -= dt) <= 0)) r.via = null
+
     // Phone full-screen rides at eye height and looks freely (ticket 270).
     const base =
       r.focus?.orbit ??
       (l.full ? rideOrbit(r.t, r.az, r.pitch, shape) : orbitForScroll(r.t, r.az, r.el, shape))
-    const goal = r.zoom ? zoomGoal(base, r.zoom, l.phone, shape) : base
+    const goal = r.zoom ? zoomGoal(base, r.zoom, l.phone, shape) : (r.via?.orbit ?? base)
     // The floor being ridden, not where a tipped view happens to look.
     const at = r.focus ? base.y : rideHeight(r.t, shape)
     const floor = floorForHeight(at, shape)
@@ -1461,7 +1639,7 @@ function Controls(
       floorNow.current = floor
       l.onFloorChange?.(floor)
     }
-    let settled = !r.spin && !r.glide
+    let settled = !r.spin && !r.glide && !r.via
     for (const k of ORBIT_KEYS) {
       const gap = k === 'az' ? wrapAngle(goal.az - r.cur.az) : goal[k] - r.cur[k]
       if (l.reducedMotion || (Math.abs(gap) < 0.001 && Math.abs(r.vel[k]) < 0.001)) {
@@ -1478,6 +1656,9 @@ function Controls(
     const { pos, look } = orbitPose(r.cur)
     camera.position.set(pos.x, pos.y, pos.z)
     camera.lookAt(look.x, look.y, look.z)
+    if (l.tighten && shiftView(l, v, camera as THREE.PerspectiveCamera, gl.domElement, dt)) {
+      settled = false
+    }
 
     // Fog thins and the floors even out as the camera backs out of the tower.
     const out = zoomAmount(r.cur.R, shape)
@@ -2143,6 +2324,7 @@ function Links({
   selectedId,
   spot,
   crowd,
+  whole,
   time,
 }: {
   shown: readonly Shown[]
@@ -2151,6 +2333,8 @@ function Links({
   spot: Spotlight | null
   /** Ticket 495: whose line is on the string. Null keeps the ticket 329 levels. */
   crowd: ReadonlySet<string> | null
+  /** Whole String: the lines off it step back further. */
+  whole: boolean
 } & StrandProps) {
   const set = useStrandSet('link', time)
   const rest = useContext(Tighten) ? REST_LINK.cool : REST_LINK.today
@@ -2164,7 +2348,7 @@ function Links({
           const k = crowd
             ? crowd.has(s.b.id)
               ? STRING_LINE.on
-              : STRING_LINE.link
+              : STRING_LINE.link * (whole ? 0.5 : 1)
             : s.b.id === selectedId
               ? 0.95
               : spot
@@ -2181,7 +2365,7 @@ function Links({
             seed: strandSeed(s.b.id),
           }
         }),
-    [shown, colorBy, selectedId, spot, crowd, rest]
+    [shown, colorBy, selectedId, spot, crowd, whole, rest]
   )
   useStrands(set, specs)
   return <primitive object={set.object} />
@@ -2457,6 +2641,7 @@ function SupplyLinks({
   selectedId,
   spot,
   dimmed,
+  whole,
   time,
 }: {
   shown: readonly Shown[]
@@ -2465,12 +2650,13 @@ function SupplyLinks({
   selectedId: string | null
   spot: Spotlight | null
   dimmed: boolean
+  whole: boolean
 } & StrandProps) {
   const set = useStrandSet('supply', time)
   const tight = useContext(Tighten)
   const rest = tight ? REST_SUPPLY.cool : REST_SUPPLY.today
   const on = tight ? STRING_LINE.on : 0.8
-  const off = tight ? STRING_LINE.supply : SPOTLIGHT_DIM * 0.4
+  const off = tight ? STRING_LINE.supply * (whole ? 0.5 : 1) : SPOTLIGHT_DIM * 0.4
   const specs = useMemo(() => {
     const byId = new Map(shown.map((s) => [s.b.id, s]))
     const out: StrandSpec[] = []
@@ -2935,11 +3121,15 @@ function Gaps({
 const LABEL_MAX = { desk: 10, phone: 7 }
 /** A dot this many pixels across or bigger can carry its name. */
 const LABEL_MIN_PX = { desk: 9, phone: 8 }
+/** The next stop up and down count as this big, so their names win (ticket 497). */
+const NEXT_STOP_PX = 99
 /** Gap labels show once the camera is this close to the square. */
 const GAP_LABEL_DIST = 150
 /** The plate radius GAP_LABEL_DIST was tuned on; a wider tower reaches further. */
 const GAP_LABEL_R = 42
 const HUD_SELECTORS = '.hud > *, .ctx, .dock, .silo-tag, .silo-hint'
+/** Ticket 497: the round buttons float above the dock's own box on a phone. */
+const HUD_SELECTORS_TIGHT = `${HUD_SELECTORS}, .dock .tools > *`
 
 /** How often the names are chosen while the camera moves. */
 const LABEL_PICK_MS = 100
@@ -2974,6 +3164,8 @@ function newLabelState() {
     // The view the labels were last placed for.
     pos: new THREE.Vector3(NaN, NaN, NaN),
     quat: new THREE.Quaternion(),
+    shiftX: 0,
+    shiftY: 0,
     w: 0,
     h: 0,
     shown: null as readonly Shown[] | null,
@@ -2988,10 +3180,17 @@ type LabelState = ReturnType<typeof newLabelState>
 
 /** True when the camera has moved enough to show. Small drift adds up and still counts. */
 function cameraMoved(camera: THREE.Camera, st: LabelState): boolean {
+  const slid = (camera as THREE.PerspectiveCamera).view
+  const shiftX = slid?.enabled ? slid.offsetX : 0
+  const shiftY = slid?.enabled ? slid.offsetY : 0
   const same =
     camera.position.distanceToSquared(st.pos) < 1e-6 &&
-    1 - Math.abs(camera.quaternion.dot(st.quat)) < 1e-9
+    1 - Math.abs(camera.quaternion.dot(st.quat)) < 1e-9 &&
+    Math.abs(shiftX - st.shiftX) < 0.1 &&
+    Math.abs(shiftY - st.shiftY) < 0.1
   if (same) return false
+  st.shiftX = shiftX
+  st.shiftY = shiftY
   st.pos.copy(camera.position)
   st.quat.copy(camera.quaternion)
   return true
@@ -3022,6 +3221,7 @@ function Tags({
   phone,
   shape,
   spot,
+  string,
 }: Inner & { shown: readonly Shown[]; spot: Spotlight | null }) {
   const { camera, size, gl, invalidate } = useThree()
   const tight = useContext(Tighten)
@@ -3063,7 +3263,7 @@ function Tags({
       const root = gl.domElement.closest('.silo')
       const c = gl.domElement.getBoundingClientRect()
       const boxes = root
-        ? Array.from(root.querySelectorAll<HTMLElement>(HUD_SELECTORS))
+        ? Array.from(root.querySelectorAll<HTMLElement>(tight ? HUD_SELECTORS_TIGHT : HUD_SELECTORS))
             .filter((el) => !el.hidden && el.offsetParent !== null)
             .map((el) => {
               const r = el.getBoundingClientRect()
@@ -3124,11 +3324,13 @@ function Tags({
           // A pick names only its own chain; the dimmed dots stay unnamed (ticket 329).
           if (spot && !spot.ids.has(s.b.id)) continue
           const at = dotAt(s)
-          if (!at || at.pr < minPx * LABEL_KEEP || !inView(at.x, at.y)) continue
+          // The stops either side of this one always get their names.
+          const near = !!string?.nearIds.includes(s.b.id)
+          if (!at || (!near && at.pr < minPx * LABEL_KEEP) || !inView(at.x, at.y)) continue
           const w =
             st.widths.get(s.b.id) ??
             Math.min(maxW, LABEL_CHROME_PX + LABEL_CHAR_PX * businessDisplayName(s.b).length)
-          candidates.push({ id: s.b.id, x: at.x, top: at.top, size: at.pr, w, h: st.height })
+          candidates.push({ id: s.b.id, x: at.x, top: at.top, size: near ? NEXT_STOP_PX : at.pr, w, h: st.height })
         }
         while (st.slots.length < pool.length) {
           pool[st.slots.length]?.classList.remove('on')
@@ -3235,13 +3437,13 @@ function Tags({
         if (!at) return
         const w = st.widths.get(s.b.id) ?? el.offsetWidth
         st.widths.set(s.b.id, w)
-        moveLabel(
-          el,
-          slot,
-          snapLabelPos(at.x - w / 2, w, size.width, slot.l),
-          snapLabelPos(at.top, st.height, size.height, slot.t)
-        )
-        toggleLabel(el, slot, true)
+        const l = snapLabelPos(at.x - w / 2, w, size.width, slot.l)
+        const t = snapLabelPos(at.top, st.height, size.height, slot.t)
+        moveLabel(el, slot, l, t)
+        // On a string, a name that rides under a control goes at once.
+        const box = { l, t, r: l + w, b: t + st.height }
+        const under = tight && !!spot && st.boxes.some((x) => overlaps(x, box))
+        toggleLabel(el, slot, !under)
       })
       gaps.forEach((g, i) => {
         const el = gapEls?.[i]
