@@ -94,7 +94,13 @@ import {
   type SiloGap,
 } from '@/lib/spend/silo-layout'
 import { demoArrivalAt, type DemoSupplyLink } from '@/lib/spend/collective-demo'
-import { isChainLink, spotlightFor, type Spotlight } from '@/lib/spend/silo-spotlight'
+import {
+  isChainLink,
+  spotlightFor,
+  stringCrowd,
+  trailSpotlight,
+  type Spotlight,
+} from '@/lib/spend/silo-spotlight'
 import { YOUR_LINE_DRAW, yourLineDrawAt } from '@/lib/spend/your-line'
 import { FLOOR_ICON_PATHS } from './floor-icons'
 import { strandSeed, type StrandSpec } from './strand-geometry'
@@ -129,6 +135,15 @@ const COOL_PLATE_TINTS = ['#ffe9b8', '#c4a065', '#e9c27a', '#d9a866', '#c99560']
 /** A line at rest. Cooler lines don't add up where they cross, so each one starts a little higher. */
 const REST_LINK = { today: 0.2, cool: 0.3 } as const
 const REST_SUPPLY = { today: 0.13, cool: 0.2 } as const
+/**
+ * Ticket 495: how much of its own light everything but the lines keeps (the
+ * glass, rings, core and shopper glow), at rest and while a string is lit.
+ */
+const QUIET = { rest: 0.75, string: 0.32 } as const
+/** Lines on the string, and off it. */
+const STRING_LINE = { on: 0.95, link: 0.05, supply: 0.03 } as const
+/** Dots off the string: how far to the background, and their share of their size. */
+const OFF_STRING = { fade: 0.88, size: 0.4 } as const
 
 /** The tightened Collective (tickets 494 to 498, FEATURE_COLLECTIVE_TIGHTEN). Off, the scene is unchanged. */
 const Tighten = createContext(false)
@@ -333,6 +348,7 @@ type Inner = SiloSceneProps & { phone: boolean }
 function SceneContents(props: Inner) {
   const { businesses, placed, visible, motion, active, phone, shape } = props
   const invalidate = useThree((s) => s.invalidate)
+  const tight = useContext(Tighten)
 
   // Any prop change redraws once, even with the loop on demand.
   useEffect(() => {
@@ -347,8 +363,9 @@ function SceneContents(props: Inner) {
       floor: { value: 0 },
       out: { value: 0 },
       time: { value: 0 },
+      quiet: { value: tight ? QUIET.rest : 1 },
     }),
-    [shape]
+    [shape, tight]
   )
 
   const { shown, halos } = useMemo(() => {
@@ -403,15 +420,30 @@ function SceneContents(props: Inner) {
 
   // Ticket 329: a pick lights its whole chain and dims the rest. Follow a
   // Dollar moves the pick stop by stop and has its own dimming, so it wins.
+  // Ticket 495 dims around a trail the same way: its own stops are the string.
   const trailing = !!props.trail
+  const trailIds = tight ? props.trail?.ids : undefined
   const spot = useMemo(
-    () => (trailing ? null : spotlightFor(props.selectedId, props.supply)),
-    [trailing, props.selectedId, props.supply]
+    () =>
+      trailIds
+        ? trailSpotlight(trailIds)
+        : trailing ? null : spotlightFor(props.selectedId, props.supply),
+    [trailIds, trailing, props.selectedId, props.supply]
+  )
+  /** Ticket 495: whose Shoppers line lights. A trail draws its own. */
+  const crowd = useMemo(
+    () =>
+      !tight || !spot
+        ? null
+        : trailing
+          ? new Set<string>()
+          : stringCrowd(spot, props.selectedId, businesses),
+    [tight, spot, trailing, props.selectedId, businesses]
   )
 
   return (
     <>
-      <Controls {...props} shown={shown} halos={halos} glass={glass} />
+      <Controls {...props} shown={shown} halos={halos} glass={glass} lit={!!spot} />
       <GlassTower glass={glass} shape={shape} />
       <Sky phone={phone} dot={textures.dot} shape={shape} glass={glass} motion={motion} />
       <Core glow={textures.glow} motion={motion} glass={glass} shape={shape} />
@@ -419,14 +451,16 @@ function SceneContents(props: Inner) {
         shape={shape}
         halos={halos}
         colorBy={props.colorBy}
-        focusFloor={props.focusFloor}
+        focusFloor={tight && spot ? null : props.focusFloor}
         textures={textures}
+        glass={glass}
       />
       <Links
         shown={shown}
         colorBy={props.colorBy}
         selectedId={props.selectedId}
         spot={spot}
+        crowd={crowd}
         time={glass.time}
       />
       {props.supply && props.supply.length > 0 && (
@@ -451,7 +485,7 @@ function SceneContents(props: Inner) {
       )}
       <PendingLinks shown={shown} spot={spot} time={glass.time} />
       {motion && active && <Pulses shown={shown} spot={spot} dot={textures.dot} />}
-      {props.arrivals && motion && active && (
+      {props.arrivals && motion && active && !(tight && spot) && (
         <Arrivals shown={shown} dot={textures.dot} time={glass.time} />
       )}
       {props.drawYouId && (
@@ -468,11 +502,17 @@ function SceneContents(props: Inner) {
         shape={shape}
         gaps={props.gaps}
         selected={props.selectedGap}
-        tex={textures.gap}
+        tex={tight ? textures.gapClear : textures.gap}
         ring={textures.ring}
         phone={phone}
+        glass={glass}
       />
-      <Marks shown={shown} selectedId={props.selectedId} ring={textures.ring} />
+      <Marks
+        shown={shown}
+        selectedId={props.selectedId}
+        ring={textures.ring}
+        pick={tight ? textures.pick : null}
+      />
       <Tags {...props} shown={shown} spot={spot} />
       {!phone && <Bloom />}
     </>
@@ -487,6 +527,8 @@ interface Glass {
   /** 0 inside the tower, 1 at the whole-tower view. */
   out: { value: number }
   time: { value: number }
+  /** The surroundings' share of their own light (ticket 495). 1 is today's. */
+  quiet: { value: number }
 }
 
 /** A gap square's spot: the middle of its wedge, just above the plate. */
@@ -502,6 +544,9 @@ interface Textures {
   ring: THREE.Texture
   atlas: THREE.Texture
   gap: THREE.Texture
+  /** Ticket 495: the picked business's ring, and an easier gap square to find. */
+  pick: THREE.Texture
+  gapClear: THREE.Texture
 }
 
 function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
@@ -600,6 +645,25 @@ function useTextures(): Textures {
         ctx.strokeStyle = GAP_HEX
         ctx.strokeRect(14, 14, 100, 100)
       }),
+      // One clear ring on a dark one, so it reads on any line behind it.
+      pick: canvasTexture(192, 192, (ctx) => {
+        ctx.beginPath()
+        ctx.arc(96, 96, 78, 0, Math.PI * 2)
+        ctx.strokeStyle = 'rgba(10,9,7,.8)'
+        ctx.lineWidth = 18
+        ctx.stroke()
+        ctx.strokeStyle = '#fff'
+        ctx.lineWidth = 5.5
+        ctx.stroke()
+      }),
+      gapClear: canvasTexture(128, 128, (ctx) => {
+        ctx.fillStyle = 'rgba(255,140,207,.3)'
+        ctx.fillRect(14, 14, 100, 100)
+        ctx.setLineDash([16, 9])
+        ctx.lineWidth = 11
+        ctx.strokeStyle = GAP_HEX
+        ctx.strokeRect(14, 14, 100, 100)
+      }),
     }),
     []
   )
@@ -608,7 +672,7 @@ function useTextures(): Textures {
   const gl = useThree((st) => st.gl)
   useEffect(() => {
     const most = Math.min(8, gl.capabilities.getMaxAnisotropy())
-    for (const t of [textures.ring, textures.gap]) {
+    for (const t of [textures.ring, textures.gap, textures.gapClear]) {
       if (t.anisotropy === most) continue
       t.anisotropy = most
       t.needsUpdate = true
@@ -780,7 +844,13 @@ type Pick =
   | null
 
 function Controls(
-  props: Inner & { shown: readonly Shown[]; halos: readonly Halo[]; glass: Glass }
+  props: Inner & {
+    shown: readonly Shown[]
+    halos: readonly Halo[]
+    glass: Glass
+    /** A string is lit, so its surroundings dim (ticket 495). */
+    lit: boolean
+  }
 ) {
   const { camera, gl, invalidate, scene } = useThree()
   const rig = useRef<Rig>({
@@ -1382,6 +1452,16 @@ function Controls(
       glass.floor,
       THREE.MathUtils.clamp((shape.y[0]! - at) / floorGap(shape), 0, shape.y.length - 1)
     )
+    // Ticket 495: the surroundings dim around a string and come back after it.
+    const quietGap = (l.lit ? QUIET.string : QUIET.rest) - glass.quiet.value
+    if (l.tighten && quietGap !== 0) {
+      const near = l.reducedMotion || Math.abs(quietGap) < 0.002
+      setUniform(
+        glass.quiet,
+        glass.quiet.value + quietGap * (near ? 1 : 1 - Math.exp(-7 * dt))
+      )
+      settled = false
+    }
     const isOut = r.zoom >= 0.5
     if (isOut !== outNow.current) {
       outNow.current = isOut
@@ -1432,6 +1512,7 @@ uniform float uOut;
 uniform float uDensity;
 uniform float uEdge;
 uniform float uFill;
+uniform float uQuiet;
 varying vec2 vUv;
 varying float vD;
 ${FOG_GLSL}
@@ -1442,7 +1523,7 @@ void main() {
   float dim = mix(mix(0.35, 1.0, lit), 0.85, uOut);
   float edge = smoothstep(0.95, 0.995, r) * (1.0 - smoothstep(0.995, 1.0, r));
   float fill = uFill * (1.0 - r * 0.7);
-  float a = (fill + edge * uEdge) * dim * fogF(vD);
+  float a = (fill + edge * uEdge) * dim * uQuiet * fogF(vD);
   gl_FragColor = vec4(uTint * a, 1.0);
   #include <colorspace_fragment>
 }
@@ -1483,6 +1564,7 @@ const SHELL_FRAG = /* glsl */ `
 uniform vec3 uTint;
 uniform float uLevels[${SILO_FLOORS.length}];
 uniform float uDensity;
+uniform float uQuiet;
 varying float vY;
 varying float vD;
 varying vec3 vN;
@@ -1496,7 +1578,7 @@ void main() {
     bands += exp(-d * d);
   }
   float rim = pow(clamp(1.0 - abs(dot(safeNormalize(vN), safeNormalize(vV))), 0.0, 1.0), 3.0);
-  float a = (bands * 0.022 + rim * 0.005) * fogF(vD);
+  float a = (bands * 0.022 + rim * 0.005) * uQuiet * fogF(vD);
   gl_FragColor = vec4(uTint * a, 1.0);
   #include <colorspace_fragment>
 }
@@ -1505,11 +1587,12 @@ void main() {
 /** The light that rises from the core up through every floor. */
 const COLUMN_FRAG = /* glsl */ `
 uniform float uDensity;
+uniform float uQuiet;
 varying vec2 vUv;
 varying float vD;
 ${FOG_GLSL}
 void main() {
-  float a = 0.03 * (0.2 + 0.8 * (1.0 - vUv.y)) * fogF(vD);
+  float a = 0.03 * uQuiet * (0.2 + 0.8 * (1.0 - vUv.y)) * fogF(vD);
   gl_FragColor = vec4(vec3(1.0, 0.8, 0.45) * a, 1.0);
   #include <colorspace_fragment>
 }
@@ -1532,13 +1615,14 @@ void main() {
  */
 const SPHERE_FRAG = /* glsl */ `
 uniform float uTime;
+uniform float uQuiet;
 varying vec3 vN;
 varying vec3 vV;
 ${SAFE_GLSL}
 void main() {
   float fr = pow(clamp(1.0 - dot(safeNormalize(vN), safeNormalize(vV)), 0.0, 1.0), 2.2);
   float breathe = 0.94 + 0.06 * sin(uTime * 0.9);
-  vec3 c = mix(vec3(0.26, 0.2, 0.11), vec3(0.17, 0.11, 0.04), fr) * (0.8 + fr * 0.5) * breathe;
+  vec3 c = mix(vec3(0.26, 0.2, 0.11), vec3(0.17, 0.11, 0.04), fr) * (0.8 + fr * 0.5) * breathe * uQuiet;
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }
@@ -1572,6 +1656,7 @@ function GlassTower({ glass, shape }: { glass: Glass; shape: SiloShape }) {
             uDensity: glass.fog,
             uEdge: { value: 0.2 },
             uFill: { value: 0.0015 },
+            uQuiet: glass.quiet,
           },
         })
       )
@@ -1592,6 +1677,7 @@ function GlassTower({ glass, shape }: { glass: Glass; shape: SiloShape }) {
         uniforms: {
           uTint: { value: new THREE.Color(GOLD) },
           uLevels: { value: [...shape.y] },
+          uQuiet: glass.quiet,
           uDensity: glass.fog,
         },
       })
@@ -1736,7 +1822,7 @@ function Core({
       new THREE.ShaderMaterial({
         vertexShader: CORE_VERT,
         fragmentShader: SPHERE_FRAG,
-        uniforms: { uTime: glass.time },
+        uniforms: { uTime: glass.time, uQuiet: glass.quiet },
       })
     )
     sphere.position.set(shape.hub.x, shape.hub.y, shape.hub.z)
@@ -1747,15 +1833,17 @@ function Core({
         ...glassBlend,
         vertexShader: GLASS_VERT,
         fragmentShader: COLUMN_FRAG,
-        uniforms: { uDensity: glass.fog },
+        uniforms: { uDensity: glass.fog, uQuiet: glass.quiet },
       })
     )
     column.position.set(shape.hub.x, shape.hub.y + height / 2, shape.hub.z)
     return [sphere, column]
   }, [glass, shape])
   useEffect(() => () => disposeAll(objects), [objects])
+  const glowRef = useRef<THREE.SpriteMaterial>(null)
   useFrame((_, delta) => {
     if (motion) setUniform(glass.time, glass.time.value + Math.min(delta, 0.05))
+    if (glowRef.current) glowRef.current.opacity = 0.28 * glass.quiet.value
   })
   return (
     <>
@@ -1764,6 +1852,7 @@ function Core({
       ))}
       <sprite position={[hub.x, hub.y, hub.z]} scale={hubR * 5}>
         <spriteMaterial
+          ref={glowRef}
           map={glow}
           color={GOLD_BRIGHT}
           transparent
@@ -1855,12 +1944,14 @@ function Halos({
   focusFloor,
   textures,
   shape,
+  glass,
 }: {
   shape: SiloShape
   halos: readonly Halo[]
   colorBy: ColorBy
   focusFloor: number | null
   textures: Textures
+  glass: Glass
 }) {
   return (
     <>
@@ -1875,6 +1966,7 @@ function Halos({
             color={color}
             lit={lit}
             textures={textures}
+            glass={glass}
           />
         )
       })}
@@ -1891,20 +1983,25 @@ function HaloRing({
   color,
   lit,
   textures,
+  glass,
 }: {
   h: Halo
   shape: SiloShape
   color: string
   lit: boolean
   textures: Textures
+  glass: Glass
 }) {
   const invalidate = useThree((s) => s.invalidate)
   const ringRef = useRef<THREE.MeshBasicMaterial>(null)
+  const crowdRef = useRef<THREE.SpriteMaterial>(null)
   // Eased, never snapped: a whole floor of rings jumping at once reads as a flash.
   useFrame((_, delta) => {
     const m = ringRef.current
     if (!m) return
-    const goal = lit ? 0.26 : 0.1
+    const quiet = glass.quiet.value
+    if (crowdRef.current) crowdRef.current.opacity = 0.14 * Math.max(0.45, quiet)
+    const goal = (lit ? 0.26 : 0.1) * quiet
     const gap = goal - m.opacity
     if (Math.abs(gap) < 0.002) {
       if (gap !== 0) m.opacity = goal
@@ -1943,6 +2040,7 @@ function HaloRing({
         // The shopper crowd: one soft glow, never a dot per person.
         <sprite scale={shape.crowdR * 2} renderOrder={1}>
           <spriteMaterial
+            ref={crowdRef}
             map={textures.glow}
             color={color}
             transparent
@@ -2006,12 +2104,15 @@ function Links({
   colorBy,
   selectedId,
   spot,
+  crowd,
   time,
 }: {
   shown: readonly Shown[]
   colorBy: ColorBy
   selectedId: string | null
   spot: Spotlight | null
+  /** Ticket 495: whose line is on the string. Null keeps the ticket 329 levels. */
+  crowd: ReadonlySet<string> | null
 } & StrandProps) {
   const set = useStrandSet('link', time)
   const rest = useContext(Tighten) ? REST_LINK.cool : REST_LINK.today
@@ -2022,8 +2123,11 @@ function Links({
         .map((s): StrandSpec => {
           // The reader's own line, as its shopper or its owner (ticket 320), stays bright.
           // With a pick (ticket 329), only its chain keeps a line worth reading.
-          const k =
-            s.b.id === selectedId
+          const k = crowd
+            ? crowd.has(s.b.id)
+              ? STRING_LINE.on
+              : STRING_LINE.link
+            : s.b.id === selectedId
               ? 0.95
               : spot
                 ? spot.ids.has(s.b.id)
@@ -2039,7 +2143,7 @@ function Links({
             seed: strandSeed(s.b.id),
           }
         }),
-    [shown, colorBy, selectedId, spot, rest]
+    [shown, colorBy, selectedId, spot, crowd, rest]
   )
   useStrands(set, specs)
   return <primitive object={set.object} />
@@ -2325,7 +2429,10 @@ function SupplyLinks({
   dimmed: boolean
 } & StrandProps) {
   const set = useStrandSet('supply', time)
-  const rest = useContext(Tighten) ? REST_SUPPLY.cool : REST_SUPPLY.today
+  const tight = useContext(Tighten)
+  const rest = tight ? REST_SUPPLY.cool : REST_SUPPLY.today
+  const on = tight ? STRING_LINE.on : 0.8
+  const off = tight ? STRING_LINE.supply : SPOTLIGHT_DIM * 0.4
   const specs = useMemo(() => {
     const byId = new Map(shown.map((s) => [s.b.id, s]))
     const out: StrandSpec[] = []
@@ -2337,7 +2444,7 @@ function SupplyLinks({
       const lit = spot
         ? isChainLink(l, spot)
         : selectedId !== null && (l.from === selectedId || l.to === selectedId)
-      const k = lit ? 0.8 : spot ? SPOTLIGHT_DIM * 0.4 : dimmed ? 0.05 : rest
+      const k = lit ? on : spot ? off : dimmed ? 0.05 : rest
       out.push({
         curve: supplyCurve(a.p, b.p),
         from: new THREE.Color(colorBy === 'category' ? familyColor(a.b.familyIndex) : GOLD).multiplyScalar(k),
@@ -2346,7 +2453,7 @@ function SupplyLinks({
       })
     }
     return out
-  }, [shown, supply, colorBy, selectedId, spot, dimmed, rest])
+  }, [shown, supply, colorBy, selectedId, spot, dimmed, rest, on, off])
   useStrands(set, specs)
   return <primitive object={set.object} />
 }
@@ -2505,6 +2612,12 @@ const NODE_MIN_PX = 2.5
 /** Under about this many CSS pixels a dot is a plain disc, not its icon. */
 const NODE_PLAIN_PX = 9
 
+/** 0 beside the camera, 1 from 44 units away. */
+function nearFade(cam: THREE.Vector3, p: Point3): number {
+  const d = Math.hypot(cam.x - p.x, cam.y - p.y, cam.z - p.z)
+  return THREE.MathUtils.clamp((d - 14) / 30, 0, 1)
+}
+
 /**
  * Every business in one draw call: an icon disc per floor, tinted by the
  * color mode, with a soft glow behind it on larger screens.
@@ -2526,6 +2639,7 @@ function Nodes({
   spot: Spotlight | null
 }) {
   const { gl, camera, invalidate } = useThree()
+  const tight = useContext(Tighten)
 
   const objects = useMemo(() => {
     const n = shown.length
@@ -2606,12 +2720,14 @@ function Nodes({
     shown.forEach((s, i) => {
       c.set(colorForBusiness(s.b, colorBy))
       // Filtered out, or off the pick's chain (ticket 329): the same faded look.
-      if (!s.on || (spot && !spot.ids.has(s.b.id))) c.lerp(BG, 0.78)
+      if (!s.on || (spot && !spot.ids.has(s.b.id))) {
+        c.lerp(BG, tight && spot ? OFF_STRING.fade : 0.78)
+      }
       attr.setXYZ(i, c.r, c.g, c.b)
     })
     attr.needsUpdate = true
     invalidate()
-  }, [objects, shown, colorBy, spot, invalidate])
+  }, [objects, shown, colorBy, spot, tight, invalidate])
 
   // Sizes ease toward their resting size; new nodes grow in from nothing.
   const current = useRef<Map<string, number>>(new Map())
@@ -2629,11 +2745,14 @@ function Nodes({
     let moving = false
     shown.forEach((s, i) => {
       const was = current.current.get(s.b.id) ?? 0
-      const target = s.on && (!spot || spot.ids.has(s.b.id)) ? s.size : s.size * 0.8
+      const off = !!spot && !spot.ids.has(s.b.id)
+      const target = s.on && !off ? s.size : s.size * (tight && off ? OFF_STRING.size : 0.8)
       const now = was + (target - was) * k
       if (Math.abs(target - now) > 0.002) moving = true
       current.current.set(s.b.id, now)
-      attr.setX(i, s.b.id === selectedId ? now * beat : now)
+      // Off the string, a dot shrinks away before it can fill the view (ticket 495).
+      const near = tight && off ? nearFade(cam.position, s.p) : 1
+      attr.setX(i, (s.b.id === selectedId ? now * beat : now) * near)
     })
     attr.needsUpdate = true
     if (moving && !motion) invalidate()
@@ -2652,10 +2771,13 @@ function Marks({
   shown,
   selectedId,
   ring,
+  pick,
 }: {
   shown: readonly Shown[]
   selectedId: string | null
   ring: THREE.Texture
+  /** Ticket 495: a clearer, closer ring for the picked business. */
+  pick: THREE.Texture | null
 }) {
   const you = shown.filter((s) => s.b.isYou)
   const sel = selectedId ? shown.find((s) => s.b.id === selectedId) : undefined
@@ -2680,11 +2802,11 @@ function Marks({
       {sel && (
         <sprite
           position={[sel.p.x, sel.p.y, sel.p.z]}
-          scale={Math.max(sel.size, 0.6) * 4}
+          scale={Math.max(sel.size, 0.6) * (pick ? 3 : 4)}
           renderOrder={3}
         >
           <spriteMaterial
-            map={ring}
+            map={pick ?? ring}
             color="#fcfaf4"
             transparent
             depthTest={false}
@@ -2707,6 +2829,7 @@ function Gaps({
   ring,
   phone,
   shape,
+  glass,
 }: {
   shape: SiloShape
   gaps: readonly SiloGap[]
@@ -2714,26 +2837,39 @@ function Gaps({
   tex: THREE.Texture
   ring: THREE.Texture
   phone: boolean
+  glass: Glass
 }) {
+  const tight = useContext(Tighten)
+  const squares = useRef<THREE.Group>(null)
+  // The squares dim with everything else around a string (ticket 495).
+  useFrame(() => {
+    if (!tight || !squares.current) return
+    const opacity = 0.95 * Math.min(1, glass.quiet.value / QUIET.rest)
+    for (const o of squares.current.children) {
+      if (o instanceof THREE.Sprite) o.material.opacity = opacity
+    }
+  })
   const base = phone ? GAP_SIZE * 0.7 : GAP_SIZE
   const isSel = (g: SiloGap) =>
     !!selected && selected.familyIndex === g.familyIndex && selected.floorIndex === g.floorIndex
   return (
     <>
-      {gaps.map((g) => {
-        const c = gapPoint(g, shape)
-        const on = isSel(g)
-        return (
-          <sprite
-            key={`${g.familyIndex}:${g.floorIndex}`}
-            position={[c.x, c.y, c.z]}
-            scale={on ? base * 1.35 : base}
-            renderOrder={2}
-          >
-            <spriteMaterial map={tex} transparent opacity={0.95} depthWrite={false} />
-          </sprite>
-        )
-      })}
+      <group ref={squares}>
+        {gaps.map((g) => {
+          const c = gapPoint(g, shape)
+          const on = isSel(g)
+          return (
+            <sprite
+              key={`${g.familyIndex}:${g.floorIndex}`}
+              position={[c.x, c.y, c.z]}
+              scale={on ? base * 1.35 : base}
+              renderOrder={2}
+            >
+              <spriteMaterial map={tex} transparent opacity={0.95} depthWrite={false} />
+            </sprite>
+          )
+        })}
+      </group>
       {selected && (
         <sprite
           position={(() => {
@@ -2850,6 +2986,7 @@ function Tags({
   spot,
 }: Inner & { shown: readonly Shown[]; spot: Spotlight | null }) {
   const { camera, size, gl, invalidate } = useThree()
+  const tight = useContext(Tighten)
   const tagged = hoveredId ?? selectedId
   const hover = tagged ? shown.find((s) => s.b.id === tagged) : undefined
   const you = shown.find((s) => s.b.isYou)
@@ -3015,6 +3152,8 @@ function Tags({
           const el = gapEls[i]
           if (!(el instanceof HTMLElement)) return
           const slot = (st.gapSlots[i] ??= newSlot())
+          // Off the string, so not named (ticket 495).
+          if (tight && spot) return toggleLabel(el, slot, false)
           const c = gapPoint(g, shape)
           worldTmp.set(c.x, c.y, c.z)
           const reach = GAP_LABEL_DIST * (shape.R / GAP_LABEL_R) * (slot.on ? 1.1 : 1)

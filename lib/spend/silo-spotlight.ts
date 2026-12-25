@@ -71,3 +71,25 @@ export function isChainLink(link: SpotlightLink, spot: Spotlight): boolean {
     (spot.down.has(link.from) && spot.down.has(link.to))
   )
 }
+
+/** Follow a Dollar's stops as a spotlight. The trail draws its own line, so no supply line lights. */
+export function trailSpotlight(ids: readonly string[]): Spotlight {
+  return { ids: new Set(ids), up: new Set(), down: new Set() }
+}
+
+/**
+ * Whose Shoppers line is part of the string: the pick's own, and the shops at
+ * the top of it. A grower's own shoppers are not on a string that reached the
+ * grower through a shop.
+ */
+export function stringCrowd(
+  spot: Spotlight,
+  pickId: string | null,
+  businesses: readonly { id: string; linked: boolean; floorIndex: number }[]
+): ReadonlySet<string> {
+  return new Set(
+    businesses
+      .filter((b) => b.linked && spot.ids.has(b.id) && (b.id === pickId || b.floorIndex === 1))
+      .map((b) => b.id)
+  )
+}
