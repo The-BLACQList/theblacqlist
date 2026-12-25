@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { buildDemoCollective, demoDollarTrail } from '@/lib/spend/collective-demo'
 import { frameStop, frameWhole, headingAt, type Clear } from '@/lib/spend/silo-frame'
 import {
+  GOLD,
   SILO,
   headingTo,
   placeBusinesses,
@@ -107,6 +108,7 @@ describe('Ticket 497: a string in floor order', () => {
     const ids = demoDollarTrail(businesses, supply, 0)
     const s = buildString(ids[0]!, businesses, supply, placed, ids)!
     expect(s.kind).toBe('trail')
+    expect(s.color).toBe(GOLD)
     expect(pathThrough(s, newMemo(), ids[1]!).filter((id) => id !== CROWD)).toEqual([...ids])
   })
 })

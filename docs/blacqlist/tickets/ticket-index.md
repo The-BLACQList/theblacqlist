@@ -468,5 +468,5 @@
 | [494](494-collective-cooler-light.md) | Cooler Light: lines in The Collective no longer burn to white; adds `FEATURE_COLLECTIVE_TIGHTEN` | V1.5 | P1 | 319 | In review | Founder 25 Dec: "too bright and hot"; pick A |
 | [495](495-collective-quiet-surroundings.md) | Quiet Surroundings: everything off the picked string dims, in Follow a Dollar too | V1.5 | P1 | 329, 494 | In review | Comes with every pick |
 | [496](496-collective-string-stays-on.md) | String Stays On: a pick holds through swipe, turn and zoom | V1.5 | P1 | 329, 495 | In review | Founder 25 Dec: pick A; replaces 329's rule that zooming out lets go |
-| [497](497-collective-step-along.md) | Step Along the String: Up and Down buttons, floor marks and Whole String | V1.5 | P1 | 496 | Planned | Founder 25 Dec: pick A |
+| [497](497-collective-step-along.md) | Step Along the String: Up and Down buttons, floor marks and Whole String | V1.5 | P1 | 496 | In review | Founder 25 Dec: pick A |
 | [498](498-collective-room-for-the-map.md) | Room for the Map: one-line top and a slim card on phones | V1.5 | P1 | 497 | Planned | Founder 25 Dec: pick A; full phone gate here |

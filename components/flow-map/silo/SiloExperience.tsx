@@ -625,6 +625,12 @@ export function SiloExperience({
     else clearCard()
   }
 
+  function closePeek() {
+    setString((s) => ({ ...s, peekId: null }))
+    const b = byId.get(stopId ?? '')
+    setStatus(b ? `Back to ${businessDisplayName(b)}.` : 'Back to your string.')
+  }
+
   function leaveStop() {
     setTrailHeld(true)
     setString((s) => ({ ...s, riding: true, whole: false }))
@@ -933,7 +939,7 @@ export function SiloExperience({
     }
     if (e.key === 'Escape') {
       if (keysOpen) closeKeys()
-      else if (string.peekId) setString((s) => ({ ...s, peekId: null }))
+      else if (string.peekId) closePeek()
       else if (activeTrail) endTrail()
       else if (selectedId) selectBusiness(null)
       else if (selectedGap) setSelectedGap(null)
@@ -1517,7 +1523,7 @@ export function SiloExperience({
               onGo={goStop}
               onOpen={() => setString((s) => ({ ...s, open: !s.open }))}
               onPeekFollow={() => selectBusiness(peek)}
-              onPeekClose={() => setString((s) => ({ ...s, peekId: null }))}
+              onPeekClose={closePeek}
               onClear={activeTrail ? endTrail : clearCard}
             />
           ) : (

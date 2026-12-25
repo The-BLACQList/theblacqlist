@@ -303,7 +303,19 @@ export function StringChips({
       const left = (rail && !railRight ? rail.right : phone ? 0 : 230) + 8
       const top = (phone ? (rect('.hud')?.bottom ?? 0) : 90) + 4
       const low = (phone ? (rect('.ctx')?.top ?? innerHeight) : innerHeight - 40) - 4
-      const tools = phone ? rect('.dock .tools') : undefined
+      // The buttons themselves: sideways, their row is as wide as the screen.
+      const round = phone
+        ? Array.from(stage.querySelectorAll('.dock .tools button'), (el) => el.getBoundingClientRect())
+            .filter((r) => r.width > 0)
+        : []
+      const tools = round.length
+        ? {
+            left: Math.min(...round.map((r) => r.left)),
+            right: Math.max(...round.map((r) => r.right)),
+            top: Math.min(...round.map((r) => r.top)),
+            bottom: Math.max(...round.map((r) => r.bottom)),
+          }
+        : null
       const els = Array.from(root.children).filter((el): el is HTMLElement => el instanceof HTMLElement)
       const h = els.map((el) => el.offsetHeight)
       // Stacked top to bottom, never on top of each other, all between the bars.
@@ -325,8 +337,10 @@ export function StringChips({
         const goLeft = (lean > 0 && onLeft >= left) || onRight + w > right
         let x = goLeft ? onLeft : onRight
         // Never under the round buttons.
-        const blocked = !!tools && y + h[i]! > tools.top && y < tools.bottom && x + w > tools.left - 8
-        if (blocked && tools.left > innerWidth / 2) x = tools.left - w - 8
+        const level = !!tools && y + h[i]! > tools.top && y < tools.bottom
+        if (level && x + w > tools.left - 8 && x < tools.right + 8) {
+          x = tools.left > innerWidth / 2 ? tools.left - w - 8 : tools.right + 8
+        }
         x = Math.max(left, Math.min(x, right - w))
         const move = `translate(${(x - o.left).toFixed(1)}px, ${(y - o.top).toFixed(1)}px)`
         if (el.style.transform !== move) el.style.transform = move

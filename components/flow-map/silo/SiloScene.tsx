@@ -3249,6 +3249,11 @@ function Tags({
       st.gap !== selectedGap ||
       st.spot !== spot
     if (changed) {
+      // Names on a string wrap instead of cutting off, so they measure anew (497).
+      if (tight && !spot !== !st.spot) {
+        st.widths.clear()
+        st.height = LABEL_H
+      }
       st.shown = shown
       st.hovered = hoveredId
       st.selected = selectedId
@@ -3380,7 +3385,7 @@ function Tags({
           // A real width only ever arrives once, so one more pick settles it.
           if (!st.widths.has(id)) {
             st.widths.set(id, el.offsetWidth)
-            st.height = el.offsetHeight || LABEL_H
+            st.height = Math.max(tight && spot ? st.height : 0, el.offsetHeight || LABEL_H)
             st.stale = true
           }
         }

@@ -2726,13 +2726,36 @@ html.silo-full-lock body {
   background: var(--string);
 }
 
+/* Names on the string show whole: a long one takes a second line. */
+.silo-track[data-string] .silo-lbl {
+  width: max-content;
+  max-width: 200px;
+}
+.silo-track[data-string] .silo-lbl b {
+  overflow: visible;
+  white-space: normal;
+  text-wrap: balance;
+}
+.silo-track[data-string] .silo-tag {
+  width: max-content;
+  max-width: min(260px, 64vw);
+  border-radius: 14px;
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
+}
+
 /* Whole String: one name a floor, beside its dot. */
 .silo-labels[hidden] {
   display: none;
 }
-.silo-tag.ps-off,
-.silo-track[data-whole] .gauge .fl .nm {
+.silo-tag.ps-off {
   visibility: hidden;
+}
+@media (max-width: 759px) and (min-height: 501px), (max-height: 500px) {
+  .silo-track[data-whole] .gauge .fl .nm {
+    visibility: hidden;
+  }
 }
 .ps-chips {
   position: absolute;

@@ -107,7 +107,8 @@ export function buildString(
     floors,
     ups: (id) => above.get(id) ?? (crowd.has(id) ? toCrowd : none),
     downs: (id) => below.get(id) ?? none,
-    color: CATEGORY_FAMILIES[pick.familyIndex]?.color ?? GOLD,
+    // A dollar's trail is drawn in gold, so its marks are gold too.
+    color: trail ? GOLD : (CATEGORY_FAMILIES[pick.familyIndex]?.color ?? GOLD),
     size: [...floors.values()].reduce((n, ids) => n + ids.length, 0),
   }
 }
