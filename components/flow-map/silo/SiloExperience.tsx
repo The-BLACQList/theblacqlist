@@ -158,6 +158,8 @@ interface Props {
   cta?: ReactNode
   /** How It Works, for the More sheet. */
   steps?: ReactNode
+  /** The tightened Collective (tickets 494 to 498, FEATURE_COLLECTIVE_TIGHTEN). */
+  tighten?: boolean
 }
 
 /**
@@ -214,6 +216,7 @@ export function SiloExperience({
   headline,
   cta,
   steps,
+  tighten = false,
 }: Props) {
   const support = useSiloSupport()
   const reducedMotion = usePrefersReducedMotion()
@@ -918,6 +921,7 @@ export function SiloExperience({
                     shape={shape}
                     labelsRef={labelsRef}
                     gapLabelsRef={gapLabelsRef}
+                    tighten={tighten}
                   />
                 </SceneBoundary>
               )}

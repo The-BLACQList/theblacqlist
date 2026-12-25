@@ -95,6 +95,7 @@ export type FeatureFlag =
   | 'semanticSearch'
   | 'discoverRefresh'
   | 'discoverForYou'
+  | 'collectiveTighten'
   | 'siteImport'
   | 'siteTour'
   | 'testerTour'
@@ -178,6 +179,13 @@ const FEATURE_FLAG_ENV_VARS: Record<FeatureFlag, string> = {
   // wording go live together (GATE-PUBLISH). The default (on in Preview, off
   // in Production until the founder says yes).
   discoverForYou: 'FEATURE_DISCOVER_FOR_YOU',
+  // The Collective, tightened (tickets 494 to 498, collective-tighten plan
+  // 2026-12-25): cooler light, quieter surroundings, a string that stays lit
+  // while you move, Up and Down along it, and more room for the map on a phone.
+  // Read once in app/(public)/flow-map/page.tsx and passed down. Off, the map
+  // is exactly as before. The default (on in Preview, off in Production until
+  // the founder says yes).
+  collectiveTighten: 'FEATURE_COLLECTIVE_TIGHTEN',
   // The habit features (ticket 361 on, Shop launch plan 2026-12-15): the
   // Notifications page, the opt-in cards, and every habit email and alert
   // (Weekly Edit, owner weekly note, saved-list alerts, A Business Replied,

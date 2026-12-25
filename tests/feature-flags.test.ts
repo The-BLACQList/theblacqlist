@@ -243,6 +243,7 @@ describe('getEnabledFeatures', () => {
       'accountHome',
       'accountRefresh',
       'aiBeta',
+      'collectiveTighten',
       'coupons',
       'discoverForYou',
       'discoverRefresh',

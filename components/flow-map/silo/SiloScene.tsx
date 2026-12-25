@@ -16,7 +16,7 @@
  * visible; with motion off it draws on demand, once per change.
  */
 
-import { useEffect, useMemo, useRef, type RefObject } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
@@ -124,6 +124,14 @@ const GAP_HEX = '#ff8ccf'
 const GAP_SIZE = 4.6
 /** Floor plate tints, Shoppers first: light gold at the top, warmer lower down. */
 const PLATE_TINTS = ['#ffe9b8', '#ffd867', '#e9c27a', '#d9a866', '#c99560'] as const
+/** Ticket 494: the Shops floor joins the others, so gold is kept for what matters. */
+const COOL_PLATE_TINTS = ['#ffe9b8', '#c4a065', '#e9c27a', '#d9a866', '#c99560'] as const
+/** A line at rest. Cooler lines don't add up where they cross, so each one starts a little higher. */
+const REST_LINK = { today: 0.2, cool: 0.3 } as const
+const REST_SUPPLY = { today: 0.13, cool: 0.2 } as const
+
+/** The tightened Collective (tickets 494 to 498, FEATURE_COLLECTIVE_TIGHTEN). Off, the scene is unchanged. */
+const Tighten = createContext(false)
 
 /** What the keys can do to the camera. */
 export interface SiloNav {
@@ -210,6 +218,8 @@ export interface SiloSceneProps {
   gaps: readonly SiloGap[]
   selectedGap: SiloGap | null
   onSelectGap?: (gap: SiloGap | null) => void
+  /** Tickets 494 to 498, FEATURE_COLLECTIVE_TIGHTEN. Off, the scene draws as before. */
+  tighten?: boolean
   /** A pool of name labels, filled each frame with the nearest businesses. */
   labelsRef?: RefObject<HTMLDivElement | null>
   /** One label per gap, in `gaps` order. */
@@ -293,7 +303,9 @@ export default function SiloScene(props: SiloSceneProps) {
       }}
     >
       <fogExp2 attach="fog" args={[BG_HEX, props.shape.fogNear]} />
-      <SceneContents {...props} phone={phone} />
+      <Tighten.Provider value={props.tighten ?? false}>
+        <SceneContents {...props} phone={phone} />
+      </Tighten.Provider>
     </Canvas>
   )
 }
@@ -1540,10 +1552,11 @@ const glassBlend = {
 
 /** One glass plate per floor and the glass wall (ticket 246). Nothing in here is a label. */
 function GlassTower({ glass, shape }: { glass: Glass; shape: SiloShape }) {
+  const tints = useContext(Tighten) ? COOL_PLATE_TINTS : PLATE_TINTS
   const objects = useMemo(() => {
     const out: THREE.Mesh[] = []
     shape.y.forEach((y, k) => {
-      const tint = new THREE.Color(PLATE_TINTS[k] ?? PLATE_TINTS[0])
+      const tint = new THREE.Color(tints[k] ?? tints[0])
       const m = new THREE.Mesh(
         new THREE.CircleGeometry(shape.R, 160),
         new THREE.ShaderMaterial({
@@ -1586,7 +1599,7 @@ function GlassTower({ glass, shape }: { glass: Glass; shape: SiloShape }) {
     shell.position.y = (top + bottom) / 2
     shell.renderOrder = -1
     return [...out, shell]
-  }, [glass, shape])
+  }, [glass, shape, tints])
   useEffect(() => () => disposeAll(objects), [objects])
   return (
     <>
@@ -1967,7 +1980,11 @@ interface StrandProps {
  * when their data changes.
  */
 function useStrandSet(role: StrandRole, time: { value: number }) {
-  const set = useMemo(() => new StrandSet({ role, segments: LINK_SEGMENTS, time }), [role, time])
+  const cool = useContext(Tighten)
+  const set = useMemo(
+    () => new StrandSet({ role, segments: LINK_SEGMENTS, time, cool }),
+    [role, time, cool]
+  )
   const size = useThree((s) => s.size)
   useEffect(() => set.setResolution(size.width, size.height), [set, size])
   useEffect(() => () => set.dispose(), [set])
@@ -1997,6 +2014,7 @@ function Links({
   spot: Spotlight | null
 } & StrandProps) {
   const set = useStrandSet('link', time)
+  const rest = useContext(Tighten) ? REST_LINK.cool : REST_LINK.today
   const specs = useMemo(
     () =>
       shown
@@ -2013,7 +2031,7 @@ function Links({
                   : SPOTLIGHT_DIM
                 : s.b.isYou || s.b.isOwned
                   ? 0.85
-                  : 0.2
+                  : rest
           return {
             curve: linkCurve(s),
             from: new THREE.Color(crowdColor(s.b.familyIndex, colorBy)).multiplyScalar(k),
@@ -2021,7 +2039,7 @@ function Links({
             seed: strandSeed(s.b.id),
           }
         }),
-    [shown, colorBy, selectedId, spot]
+    [shown, colorBy, selectedId, spot, rest]
   )
   useStrands(set, specs)
   return <primitive object={set.object} />
@@ -2307,6 +2325,7 @@ function SupplyLinks({
   dimmed: boolean
 } & StrandProps) {
   const set = useStrandSet('supply', time)
+  const rest = useContext(Tighten) ? REST_SUPPLY.cool : REST_SUPPLY.today
   const specs = useMemo(() => {
     const byId = new Map(shown.map((s) => [s.b.id, s]))
     const out: StrandSpec[] = []
@@ -2318,7 +2337,7 @@ function SupplyLinks({
       const lit = spot
         ? isChainLink(l, spot)
         : selectedId !== null && (l.from === selectedId || l.to === selectedId)
-      const k = lit ? 0.8 : spot ? SPOTLIGHT_DIM * 0.4 : dimmed ? 0.05 : 0.13
+      const k = lit ? 0.8 : spot ? SPOTLIGHT_DIM * 0.4 : dimmed ? 0.05 : rest
       out.push({
         curve: supplyCurve(a.p, b.p),
         from: new THREE.Color(colorBy === 'category' ? familyColor(a.b.familyIndex) : GOLD).multiplyScalar(k),
@@ -2327,7 +2346,7 @@ function SupplyLinks({
       })
     }
     return out
-  }, [shown, supply, colorBy, selectedId, spot, dimmed])
+  }, [shown, supply, colorBy, selectedId, spot, dimmed, rest])
   useStrands(set, specs)
   return <primitive object={set.object} />
 }
