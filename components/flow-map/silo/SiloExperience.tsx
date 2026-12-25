@@ -100,6 +100,7 @@ import {
   type SiloTickerItem,
   type SiloTrailView,
 } from './SiloPanels'
+import { ViewBar } from './SiloViewBar'
 import { StringChips, StringStrip, type Project } from './SiloString'
 import {
   readShortcutsOn,
@@ -941,6 +942,7 @@ export function SiloExperience({
       if (keysOpen) closeKeys()
       else if (string.peekId) closePeek()
       else if (activeTrail) endTrail()
+      else if (tighten && selectedId) clearCard()
       else if (selectedId) selectBusiness(null)
       else if (selectedGap) setSelectedGap(null)
       else if (focusFloor !== null) pickFloor(focusFloor)
@@ -1015,7 +1017,9 @@ export function SiloExperience({
     if (showList && section && section.getBoundingClientRect().top < 0) {
       section.scrollIntoView({ block: 'start', behavior: 'instant' })
     }
-  }, [showList])
+    // Full-screen scrolls inside the section, so the list opens at its top.
+    if (showList && tighten && section) section.scrollTop = 0
+  }, [showList, tighten])
 
   // The button that made the swap is gone by now. Runs after More hands focus back.
   useEffect(() => {
@@ -1114,6 +1118,8 @@ export function SiloExperience({
         className="silo-track"
         data-mode={showList ? 'list' : 'map'}
         data-full={full ? '' : undefined}
+        data-tight={tighten ? '' : undefined}
+        data-open={stringModel && string.open ? '' : undefined}
         data-string={stringModel?.kind}
         data-whole={stringModel && string.whole ? '' : undefined}
         style={stringModel ? ({ '--string': stringModel.color } as CSSProperties) : undefined}
@@ -1261,11 +1267,11 @@ export function SiloExperience({
 
           {showHint && (
             <p className="silo-hint">
-              {full && tighten
-                ? 'Tap a Business to Follow Its String'
-                : full
-                ? 'Swipe to ride and turn. Two fingers to look up or down.'
-                : 'Keep scrolling to see every floor'}
+              {!full
+                ? 'Keep scrolling to see every floor'
+                : tighten
+                  ? 'Tap a Business to Follow Its String'
+                  : 'Swipe to ride and turn. Two fingers to look up or down.'}
             </p>
           )}
 
@@ -1383,12 +1389,16 @@ export function SiloExperience({
               <button
                 type="button"
                 className="close"
-                aria-label="Close Full Screen"
+                aria-label={tighten ? 'Exit Full Screen' : 'Close Full Screen'}
                 onClick={exitFull}
               >
-                <svg viewBox="0 0 20 20" aria-hidden="true">
-                  <path d="M5 5l10 10M15 5L5 15" />
-                </svg>
+                {tighten ? (
+                  'Exit'
+                ) : (
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M5 5l10 10M15 5L5 15" />
+                  </svg>
+                )}
               </button>
             )}
           </div>
@@ -1398,6 +1408,20 @@ export function SiloExperience({
               shortcutsOn={shortcutsOn}
               onShortcutsChange={changeShortcuts}
               hasYou={!!you}
+              onString={canWhole}
+            />
+          )}
+
+          {tighten && full && (
+            <ViewBar
+              view={view}
+              onView={switchView}
+              links={linkedCount}
+              figures={
+                totalSpentCents === null || receiptCount === null
+                  ? KPIS_HELD_LINE
+                  : `${formatDollars(totalSpentCents)} spent. ${receiptCount.toLocaleString('en-US')} receipts.`
+              }
             />
           )}
 
@@ -1585,7 +1609,7 @@ export function SiloExperience({
                 </button>
               </div>
             </div>
-            <div className="more-group">
+            <div className="more-group more-keys">
               <h4>Keys</h4>
               <ShortcutsToggle on={shortcutsOn} onChange={changeShortcuts} />
             </div>

@@ -57,6 +57,7 @@ import {
   floorForHeight,
   smoothDamp,
   clampLabelPos,
+  slideClear,
   snapLabelPos,
   wedgeAngle,
   wedgePoint,
@@ -135,6 +136,8 @@ const GAP_SIZE = 4.6
 const PLATE_TINTS = ['#ffe9b8', '#ffd867', '#e9c27a', '#d9a866', '#c99560'] as const
 /** Ticket 494: the Shops floor joins the others, so gold is kept for what matters. */
 const COOL_PLATE_TINTS = ['#ffe9b8', '#c4a065', '#e9c27a', '#d9a866', '#c99560'] as const
+/** Ticket 498: the trail is brand gold, a little lifted, never the hot yellow. */
+const TRAIL_LIFT = 1.3
 /** A line at rest. Cooler lines don't add up where they cross, so each one starts a little higher. */
 const REST_LINK = { today: 0.2, cool: 0.3 } as const
 const REST_SUPPLY = { today: 0.13, cool: 0.2 } as const
@@ -1462,10 +1465,14 @@ function Controls(
     /** Moves down (+) or up (-) the silo. False past either end. */
     function travel(dt: number): boolean {
       const r = rig.current
-      if (!r.focus && ((r.t <= 0 && dt < 0) || (r.t >= 1 && dt > 0))) return false
+      const { shape, full } = live.current
+      // Full-screen with a string lit, the ride ends at the last floor. Past it
+      // is only the core, with no string in sight (ticket 498).
+      const end = full && stringOn() ? scrollForFloor(shape.y.length - 1, shape) : 1
+      if (!r.focus && ((r.t <= 0 && dt < 0) || (r.t >= end && dt > 0))) return false
       r.ease = ORBIT.easeS
       letGo()
-      r.t = THREE.MathUtils.clamp(r.t + dt, 0, 1)
+      r.t = THREE.MathUtils.clamp(r.t + dt, 0, end)
       seatTrack(el, r.t)
       invalidate()
       return true
@@ -2705,13 +2712,16 @@ function TrailPath({
   motion: boolean
 } & StrandProps) {
   const set = useStrandSet('trail', time)
+  const tight = useContext(Tighten)
   const { specs, hop } = useMemo(() => {
     const byId = new Map(shown.map((s) => [s.b.id, s]))
     const stops = trail.ids.map((id) => byId.get(id)).filter((s): s is Shown => !!s)
     const curves: THREE.Curve<THREE.Vector3>[] = []
     if (stops[0]) curves.push(linkCurve(stops[0]))
     for (let i = 1; i < stops.length; i++) curves.push(supplyCurve(stops[i - 1]!.p, stops[i]!.p))
-    const bright = new THREE.Color(GOLD_BRIGHT)
+    const bright = tight
+      ? new THREE.Color(GOLD).multiplyScalar(TRAIL_LIFT)
+      : new THREE.Color(GOLD_BRIGHT)
     const faint = new THREE.Color(GOLD).multiplyScalar(0.22)
     return {
       specs: curves.map((curve, i): StrandSpec => {
@@ -2720,7 +2730,7 @@ function TrailPath({
       }),
       hop: curves[Math.min(trail.stop, curves.length - 1)] ?? null,
     }
-  }, [shown, trail])
+  }, [shown, trail, tight])
   useStrands(set, specs)
   const spark = useHead(dot)
 
@@ -3129,7 +3139,7 @@ const GAP_LABEL_DIST = 150
 const GAP_LABEL_R = 42
 const HUD_SELECTORS = '.hud > *, .ctx, .dock, .silo-tag, .silo-hint'
 /** Ticket 497: the round buttons float above the dock's own box on a phone. */
-const HUD_SELECTORS_TIGHT = `${HUD_SELECTORS}, .dock .tools > *`
+const HUD_SELECTORS_TIGHT = `${HUD_SELECTORS}, .dock .tools > *, .dock > button, .ps-bar, .silo-enter`
 
 /** How often the names are chosen while the camera moves. */
 const LABEL_PICK_MS = 100
@@ -3158,6 +3168,8 @@ function newLabelState() {
     height: LABEL_H,
     since: new Map<string, number>() as ReadonlyMap<string, number>,
     boxes: [] as LabelBox[],
+    /** The boxes without the scene's own name tags. */
+    controls: [] as LabelBox[],
     frame: 0,
     pickedAt: -Infinity,
     stale: true,
@@ -3267,17 +3279,20 @@ function Tags({
     if (due() || st.frame++ % 20 === 0) {
       const root = gl.domElement.closest('.silo')
       const c = gl.domElement.getBoundingClientRect()
+      const controls: LabelBox[] = []
       const boxes = root
         ? Array.from(root.querySelectorAll<HTMLElement>(tight ? HUD_SELECTORS_TIGHT : HUD_SELECTORS))
             .filter((el) => !el.hidden && el.offsetParent !== null)
             .map((el) => {
               const r = el.getBoundingClientRect()
-              return {
+              const box = {
                 l: r.left - c.left,
                 t: r.top - c.top,
                 r: r.right - c.left,
                 b: r.bottom - c.top,
               }
+              if (!el.classList.contains('silo-tag')) controls.push(box)
+              return box
             })
             .filter((b) => b.r > b.l && b.b > b.t)
         : []
@@ -3290,6 +3305,7 @@ function Tags({
       if (under > 0) boxes.push({ l: 0, t: c.height - under, r: c.width, b: c.height })
       if (!sameBoxes(boxes, st.boxes)) {
         st.boxes = boxes
+        st.controls = controls
         st.stale = true
       }
     }
@@ -3483,11 +3499,16 @@ function Tags({
         return
       }
       el.hidden = false
-      const x = ((projected.x + 1) / 2) * size.width
+      let x = ((projected.x + 1) / 2) * size.width
       const y = ((1 - projected.y) / 2) * size.height
+      if (tight && phone) {
+        const half = el.offsetWidth / 2
+        const box = { l: x - half, t: y - lift - el.offsetHeight, r: x + half, b: y - lift }
+        x += slideClear(box, st.controls, size.width)
+      }
       el.style.transform = `${anchor} translate(${x.toFixed(1)}px, ${(y - lift).toFixed(1)}px)`
     }
-    if (moved || changed) {
+    if (moved || changed || (tight && pick)) {
       place(
         hoverTagRef.current,
         hover && !hover.b.isYou ? hover.p : undefined,
