@@ -48,7 +48,7 @@ describe('what keeps a string', () => {
 
   it('a floor picked from the list keeps it', () => {
     expect(body(experience, 'function pickFloor', '\n  }\n')).toContain(
-      'if (tighten && selectedId !== null) setTrailHeld(true)'
+      'if (stringModel) {\n      setTrailHeld(true)'
     )
   })
 })
@@ -77,7 +77,8 @@ describe('taps around a string', () => {
 describe('Follow a Dollar', () => {
   it('waits once the reader leaves the stop, and starts fresh with a new trail', () => {
     expect(experience).toContain('|| trailHeld || !motion || !active) return')
-    expect(experience).toContain('onLeaveStop={() => setTrailHeld(true)}')
+    expect(experience).toContain('onLeaveStop={leaveStop}')
+    expect(body(experience, 'function leaveStop', '\n  }\n')).toContain('setTrailHeld(true)')
     expect(body(experience, 'function startTrail', '\n  }\n')).toContain('setTrailHeld(false)')
   })
 })
