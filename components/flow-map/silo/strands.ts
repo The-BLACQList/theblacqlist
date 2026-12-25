@@ -343,6 +343,12 @@ export class StrandSet {
     this.object.material.uniforms.opacity!.value = o
   }
 
+  /** Ticket 498: a picked string is full from its first stop. A bundle starts soft. */
+  setPicked(on: boolean) {
+    this.object.material.uniforms.uStart!.value =
+      on || this.opts.role === 'trail' ? 1 : COOL_START
+  }
+
   setVisible(on: boolean) {
     this.object.visible = on && this.count > 0
   }

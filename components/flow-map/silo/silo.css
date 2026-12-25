@@ -3037,6 +3037,27 @@ html.silo-full-lock body {
   .silo-track[data-full][data-tight][data-string] .dock .tools .tower .lbl {
     display: inline;
   }
+  /* The string is out of sight, so the way back says so. */
+  .silo-track[data-full][data-tight][data-string] .dock .tools .recenter[data-away] {
+    width: auto;
+    gap: 7px;
+    padding: 0 14px 0 11px;
+  }
+  .silo-track[data-full][data-tight][data-string] .dock .tools .recenter[data-away] .lbl {
+    display: inline;
+    font-size: 14px;
+  }
+  /* Short of height, two marks side by side keep off the floor buttons. */
+  .silo-track[data-full][data-tight][data-string] .silo[data-short] .dock .tools {
+    flex-direction: row;
+  }
+  .silo-track[data-full][data-tight][data-string] .silo[data-short] .dock .tools .tower {
+    width: 44px;
+    padding: 0;
+  }
+  .silo-track[data-full][data-tight][data-string] .silo[data-short] .dock .tools .tower .lbl {
+    display: none;
+  }
   .silo-track[data-full][data-tight]:not([data-string]) .dock .tools .dollar {
     position: fixed;
     left: calc(env(safe-area-inset-left, 0px) + 10px);

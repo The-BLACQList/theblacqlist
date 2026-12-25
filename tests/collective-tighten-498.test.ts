@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest'
 
 import { SiloKeyMap } from '@/components/flow-map/silo/SiloPanels'
 import { ViewBar } from '@/components/flow-map/silo/SiloViewBar'
+import { StrandSet } from '@/components/flow-map/silo/strands'
+import { outOfClear, stopNear } from '@/lib/spend/silo-frame'
 import { SILO, overlaps, scrollForFloor, slideClear } from '@/lib/spend/silo-layout'
 
 const read = (f: string) => readFileSync(`components/flow-map/silo/${f}`, 'utf8')
@@ -116,5 +118,54 @@ describe('Ticket 498: names stay clear of the controls', () => {
 
   it('stays on its dot when there is no room beside the button', () => {
     expect(slideClear(name(60, 200), [{ ...button, l: 0, r: 320 }], 320)).toBe(0)
+  })
+})
+
+describe('Ticket 498: after Creative and Brand looked at the build', () => {
+  const path = [
+    { x: 0, y: 40, z: 10 },
+    { x: 10, y: 20, z: 0 },
+    { x: 0, y: 0, z: -10 },
+  ]
+
+  it('rests on the nearest stop, never between two', () => {
+    expect(stopNear(path, 60)).toBe(path[0])
+    expect(stopNear(path, 24)).toBe(path[1])
+    expect(stopNear(path, 9)).toBe(path[2])
+    expect(stopNear([], 0)).toBeNull()
+  })
+
+  it('knows when a stop is outside the clear part of the screen', () => {
+    const clear = { cx: 160, cy: 250, w: 320, h: 380, W: 390, H: 664 }
+    expect(outOfClear({ x: 160, y: 250 }, clear)).toBe(false)
+    expect(outOfClear({ x: 319, y: 61 }, clear)).toBe(false)
+    expect(outOfClear({ x: 330, y: 250 }, clear)).toBe(true)
+    expect(outOfClear({ x: 160, y: 460 }, clear)).toBe(true)
+  })
+
+  it('names the way back in words, and to a screen reader', () => {
+    expect(EXPERIENCE).toContain("backToString ? 'Back to String' : 'Recenter'")
+    expect(EXPERIENCE).toContain('aria-label={recenterLabel}')
+    expect(BLOCK).toMatch(/\.recenter\[data-away\] \.lbl \{\s*display: inline;/)
+  })
+
+  it('keeps Whole String off the floor buttons when height is short', () => {
+    expect(EXPERIENCE).toContain("toggleAttribute('data-short', short)")
+    expect(BLOCK).toMatch(/\.silo\[data-short\] \.dock \.tools \{\s*flex-direction: row;/)
+  })
+
+  it('never measures a hidden name as zero wide', () => {
+    expect(SCENE).toContain('!st.widths.has(id) && el.offsetWidth > 0')
+  })
+
+  it('draws a picked string full from its first stop, and a bundle soft', () => {
+    const set = new StrandSet({ role: 'supply', segments: 8, time: { value: 0 }, cool: true })
+    const start = () => set.object.material.uniforms.uStart!.value as number
+    expect(start()).toBeLessThan(0.5)
+    set.setPicked(true)
+    expect(start()).toBe(1)
+    set.setPicked(false)
+    expect(start()).toBeLessThan(0.5)
+    set.dispose()
   })
 })

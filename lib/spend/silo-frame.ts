@@ -132,6 +132,19 @@ export function frameWhole(points: readonly Point3[], c: Clear, fovDeg: number):
   return best ?? { ...mid, az: home, el: 0.2, R: 300 }
 }
 
+/** The string's stop closest to a height: where a swipe comes to rest. */
+export function stopNear(path: readonly Point3[], y: number): Point3 | null {
+  return path.reduce<Point3 | null>(
+    (best, p) => (!best || Math.abs(p.y - y) < Math.abs(best.y - y) ? p : best),
+    null
+  )
+}
+
+/** Whether a canvas point is outside the part the controls leave free. */
+export function outOfClear(at: { x: number; y: number }, c: Clear): boolean {
+  return Math.abs(at.x - c.cx) > c.w / 2 || Math.abs(at.y - c.cy) > c.h / 2
+}
+
 /** The string's heading at a height, so riding turns with it. */
 export function headingAt(path: readonly Point3[], y: number): number | null {
   const p = [...path].sort((a, b) => b.y - a.y)
