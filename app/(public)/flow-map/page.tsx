@@ -2,6 +2,7 @@ import Link from 'next/link'
 import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
 
+import { isFeatureEnabled } from '@/lib/env'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getRequestUser } from '@/lib/supabase/requestUser'
 import { buildEntityUrl } from '@/lib/listings/url'
@@ -320,6 +321,7 @@ export default async function FlowMapPage({ searchParams }: FlowMapPageProps) {
           headline={headline}
           cta={<FirstLookButton state={firstLookState} size="sm" />}
           steps={<FirstLookSteps layout="sheet" />}
+          tighten={isFeatureEnabled('collectiveTighten')}
         />
       )}
 

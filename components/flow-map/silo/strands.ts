@@ -45,7 +45,18 @@ export interface StrandSetOptions {
   segments: number
   /** The glass clock in seconds. Moves only while the motion is on. */
   time: { value: number }
+  /**
+   * Ticket 494: cooler light. Lines that cross show the brightest one instead
+   * of the sum, start soft where a family's lines leave from one point, and
+   * carry a gentler moving light. The reader's pending line never changes.
+   */
+  cool?: boolean
 }
+
+/** How bright a cooler strand starts, and its moving light's floor and lift (ticket 494). */
+const COOL_START = 0.35
+const COOL_LIFT_BASE = 0.8
+const COOL_LIFT_PEAK = 0.6
 
 // ─── Shaders ─────────────────────────────────────────────────────────────────
 
@@ -152,6 +163,9 @@ const LINE_FRAG = /* glsl */ `
   uniform float uHalo;
   uniform float uHaloK;
   uniform float uGain;
+  #ifdef COOL
+    uniform float uStart;
+  #endif
   #ifdef DASHED
     uniform float uDash;
     uniform float uGap;
@@ -182,14 +196,25 @@ const LINE_FRAG = /* glsl */ `
       float f = fract(vDist / ${FLOW_SPACING.toFixed(1)} - uTime * ${(FLOW_SPEED / FLOW_SPACING).toFixed(4)} + vSeed);
       float band = smoothstep(0.35, 0.9, f);
       band = band * band * (1.0 - smoothstep(0.9, 0.96, f));
-      lift = 0.6 + 1.8 * band;
+      #ifdef COOL
+        lift = ${COOL_LIFT_BASE.toFixed(2)} + ${COOL_LIFT_PEAK.toFixed(2)} * band;
+      #else
+        lift = 0.6 + 1.8 * band;
+      #endif
     #endif
 
     float a = (core + halo) * lift * uGain * opacity;
+    #ifdef COOL
+      a *= mix(uStart, 1.0, smoothstep(0.0, 0.3, vT));
+    #endif
     ${FOG_FADE}
     gl_FragColor = vec4(vStrandColor, min(a, 1.0));
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
+    #ifdef COOL
+      // The brighter-of-two blend ignores alpha, so the fade goes into the colour.
+      gl_FragColor = vec4(gl_FragColor.rgb * gl_FragColor.a, gl_FragColor.a);
+    #endif
   }
 `
 
@@ -210,8 +235,9 @@ const PENDING_LINE: LineLook = { core: 0.8, halo: 2.0, haloK: 0.3, gain: 1 }
 /** The glow fades out well inside the quad: e^-(2.4^2) is under 1%. */
 const QUAD_REACH = 2.4
 
-function strandLineMaterial(role: StrandRole) {
+function strandLineMaterial(role: StrandRole, coolLight: boolean) {
   const pending = role === 'pending'
+  const cool = coolLight && !pending
   const spec = pending ? PENDING_LINE : CURRENT_LINE
   const weight = ROLE_WIDTH[role] / ROLE_WIDTH.link
   const core = spec.core * weight
@@ -222,6 +248,7 @@ function strandLineMaterial(role: StrandRole) {
   if (!pending) defines.TAPER = ''
   if (pending) defines.DASHED = ''
   if (moving) defines.FLOW = ''
+  if (cool) defines.COOL = ''
   return new THREE.ShaderMaterial({
     defines,
     uniforms: THREE.UniformsUtils.merge([
@@ -237,12 +264,21 @@ function strandLineMaterial(role: StrandRole) {
         uGain: { value: spec.gain },
         uDash: { value: DASH },
         uGap: { value: GAP },
+        // The trail is one line, so it has no bundle to soften.
+        uStart: { value: role === 'trail' ? 1 : COOL_START },
       },
     ]),
     vertexShader: LINE_VERT,
     fragmentShader: LINE_FRAG,
     transparent: true,
-    blending: THREE.AdditiveBlending,
+    ...(cool
+      ? {
+          blending: THREE.CustomBlending,
+          blendEquation: THREE.MaxEquation,
+          blendSrc: THREE.OneFactor,
+          blendDst: THREE.OneFactor,
+        }
+      : { blending: THREE.AdditiveBlending }),
     depthWrite: false,
     fog: true,
   })
@@ -275,7 +311,7 @@ export class StrandSet {
 
   constructor(opts: StrandSetOptions, specs: readonly StrandSpec[] = []) {
     this.opts = opts
-    const mat = strandLineMaterial(opts.role)
+    const mat = strandLineMaterial(opts.role, opts.cool ?? false)
     // Shared, so the strands move with the glass clock without a per-frame write.
     mat.uniforms.uTime = opts.time
     this.object = new THREE.Mesh(new LineSegmentsGeometry(), mat)
@@ -305,6 +341,12 @@ export class StrandSet {
 
   setOpacity(o: number) {
     this.object.material.uniforms.opacity!.value = o
+  }
+
+  /** Ticket 498: a picked string is full from its first stop. A bundle starts soft. */
+  setPicked(on: boolean) {
+    this.object.material.uniforms.uStart!.value =
+      on || this.opts.role === 'trail' ? 1 : COOL_START
   }
 
   setVisible(on: boolean) {

@@ -1234,6 +1234,26 @@ export function snapLabelPos(start: number, length: number, stage: number, prev:
   return Math.abs(raw - prev) < 1 ? prev : Math.round(raw)
 }
 
+/**
+ * How far a name slides sideways to stay on the stage and off the controls
+ * (ticket 498). It takes the shorter way round, and stays put when neither fits.
+ */
+export function slideClear(
+  box: LabelBox,
+  controls: readonly LabelBox[],
+  stageW: number
+): number {
+  const w = box.r - box.l
+  const clear = (l: number) => !controls.some((c) => overlaps(c, { ...box, l, r: l + w }))
+  const home = clampLabelPos(box.l, w, stageW)
+  if (clear(home)) return home - box.l
+  const beside = controls
+    .flatMap((c) => [c.l - w - LABEL_EDGE, c.r + LABEL_EDGE])
+    .filter((l) => clampLabelPos(l, w, stageW) === l && clear(l))
+    .sort((a, b) => Math.abs(a - home) - Math.abs(b - home))
+  return (beside[0] ?? home) - box.l
+}
+
 function labelBox(c: LabelCandidate, stageW: number, stageH: number): LabelBox {
   const l = clampLabelPos(c.x - c.w / 2, c.w, stageW)
   const t = clampLabelPos(c.top, c.h, stageH)

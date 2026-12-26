@@ -63,7 +63,7 @@ export const IMPORT_UPDATE = {
    * Ticket 491 (second legal review, founder 2026-12-24) added to the same
    * update, before any notice email went out.
    */
-  postedOnLabel: 'December 24, 2026',
+  postedOnLabel: 'December 26, 2026',
   effectiveOnLabel: 'January 12, 2027',
   /** Midnight Eastern at the start of the effective day (standard time, UTC-5). */
   effectiveAt: '2027-01-12T00:00:00-05:00',
@@ -145,7 +145,7 @@ export const PRIVACY_PROVIDERS_UPDATE = {
   // Ticket 491 (second legal review, founder 2026-12-24): what the business sees on a
   // receipt, what Voyage and Anthropic get and keep, the two kinds of activity record,
   // and features this page didn't name. Same day as IMPORT_UPDATE.postedOnLabel.
-  postedOnLabel: 'December 24, 2026',
+  postedOnLabel: 'December 26, 2026',
 } as const
 
 /**

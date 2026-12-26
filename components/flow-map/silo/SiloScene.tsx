@@ -16,7 +16,7 @@
  * visible; with motion off it draws on demand, once per change.
  */
 
-import { useEffect, useMemo, useRef, type RefObject } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, type RefObject } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
@@ -57,6 +57,7 @@ import {
   floorForHeight,
   smoothDamp,
   clampLabelPos,
+  slideClear,
   snapLabelPos,
   wedgeAngle,
   wedgePoint,
@@ -94,11 +95,27 @@ import {
   type SiloGap,
 } from '@/lib/spend/silo-layout'
 import { demoArrivalAt, type DemoSupplyLink } from '@/lib/spend/collective-demo'
-import { isChainLink, spotlightFor, type Spotlight } from '@/lib/spend/silo-spotlight'
+import {
+  isChainLink,
+  spotlightFor,
+  stringCrowd,
+  trailSpotlight,
+  type Spotlight,
+} from '@/lib/spend/silo-spotlight'
+import {
+  frameStop,
+  frameWhole,
+  headingAt,
+  outOfClear,
+  stopNear,
+  type Clear,
+} from '@/lib/spend/silo-frame'
 import { YOUR_LINE_DRAW, yourLineDrawAt } from '@/lib/spend/your-line'
+import { clearArea } from './clear-area'
 import { FLOOR_ICON_PATHS } from './floor-icons'
 import { strandSeed, type StrandSpec } from './strand-geometry'
 import { StrandSet, type StrandRole } from './strands'
+import type { Project } from './SiloString'
 import { SkyNetworkView } from './sky-network-view'
 
 const BG_HEX = '#0a0907'
@@ -124,6 +141,27 @@ const GAP_HEX = '#ff8ccf'
 const GAP_SIZE = 4.6
 /** Floor plate tints, Shoppers first: light gold at the top, warmer lower down. */
 const PLATE_TINTS = ['#ffe9b8', '#ffd867', '#e9c27a', '#d9a866', '#c99560'] as const
+/** Ticket 494: the Shops floor joins the others, so gold is kept for what matters. */
+const COOL_PLATE_TINTS = ['#ffe9b8', '#c4a065', '#e9c27a', '#d9a866', '#c99560'] as const
+/** Ticket 498: the trail is brand gold, a little lifted, never the hot yellow. */
+const TRAIL_LIFT = 1.3
+/** A line at rest. Cooler lines don't add up where they cross, so each one starts a little higher. */
+const REST_LINK = { today: 0.2, cool: 0.3 } as const
+const REST_SUPPLY = { today: 0.13, cool: 0.2 } as const
+/**
+ * Ticket 495: how much of its own light everything but the lines keeps (the
+ * glass, rings, core and shopper glow), at rest and while a string is lit.
+ */
+const QUIET = { rest: 0.75, string: 0.32 } as const
+/** Lines on the string, and off it. */
+const STRING_LINE = { on: 0.95, link: 0.05, supply: 0.03 } as const
+/** Ticket 496: a string's dot takes a tap this far past its edge, and never less than this, in px. */
+const STRING_TAP = { pad: 12, min: 24 } as const
+/** Dots off the string: how far to the background, and their share of their size. */
+const OFF_STRING = { fade: 0.88, size: 0.4 } as const
+
+/** The tightened Collective (tickets 494 to 498, FEATURE_COLLECTIVE_TIGHTEN). Off, the scene is unchanged. */
+const Tighten = createContext(false)
 
 /** What the keys can do to the camera. */
 export interface SiloNav {
@@ -137,6 +175,25 @@ export interface SiloNav {
   zoomStep: (dir: 1 | -1) => void
   /** Back to the opening view at the current level, with nothing picked (ticket 247). */
   recenter: () => void
+}
+
+/** Ticket 497: the string being followed, and the stop to show. */
+export interface SceneString {
+  spot: Spotlight
+  /** Businesses whose Shoppers line is on the string. */
+  crowd: ReadonlySet<string>
+  /** One way through it, top to bottom, that passes through the stop. */
+  path: readonly Point3[]
+  /** Every stop on it, for Whole String. */
+  points: readonly Point3[]
+  /** The stop, and the ones just above and below it. */
+  at: Point3
+  near: readonly Point3[]
+  nearIds: readonly string[]
+  floor: number
+  whole: boolean
+  /** Goes up by one each time the camera should frame the stop or the string. */
+  cue: number
 }
 
 export interface SiloSceneProps {
@@ -164,6 +221,10 @@ export interface SiloSceneProps {
   onFloorChange?: (floor: number) => void
   /** The reader moved off the floor they picked. */
   onLeaveFloor?: () => void
+  /** Ticket 496: the camera left the picked business, which stays lit. */
+  onLeaveStop?: () => void
+  /** Ticket 498: the view came to rest with the string out of sight, or back in it. */
+  onStringAway?: (away: boolean) => void
   navRef?: RefObject<SiloNav | null>
   onHover: (id: string | null) => void
   onContextLost: () => void
@@ -210,6 +271,11 @@ export interface SiloSceneProps {
   gaps: readonly SiloGap[]
   selectedGap: SiloGap | null
   onSelectGap?: (gap: SiloGap | null) => void
+  /** Tickets 494 to 498, FEATURE_COLLECTIVE_TIGHTEN. Off, the scene draws as before. */
+  tighten?: boolean
+  string?: SceneString | null
+  /** Where a place in the tower is on screen, for the names Whole String shows. */
+  projectRef?: RefObject<Project | null>
   /** A pool of name labels, filled each frame with the nearest businesses. */
   labelsRef?: RefObject<HTMLDivElement | null>
   /** One label per gap, in `gaps` order. */
@@ -293,7 +359,9 @@ export default function SiloScene(props: SiloSceneProps) {
       }}
     >
       <fogExp2 attach="fog" args={[BG_HEX, props.shape.fogNear]} />
-      <SceneContents {...props} phone={phone} />
+      <Tighten.Provider value={props.tighten ?? false}>
+        <SceneContents {...props} phone={phone} />
+      </Tighten.Provider>
     </Canvas>
   )
 }
@@ -321,6 +389,7 @@ type Inner = SiloSceneProps & { phone: boolean }
 function SceneContents(props: Inner) {
   const { businesses, placed, visible, motion, active, phone, shape } = props
   const invalidate = useThree((s) => s.invalidate)
+  const tight = useContext(Tighten)
 
   // Any prop change redraws once, even with the loop on demand.
   useEffect(() => {
@@ -335,8 +404,9 @@ function SceneContents(props: Inner) {
       floor: { value: 0 },
       out: { value: 0 },
       time: { value: 0 },
+      quiet: { value: tight ? QUIET.rest : 1 },
     }),
-    [shape]
+    [shape, tight]
   )
 
   const { shown, halos } = useMemo(() => {
@@ -391,15 +461,39 @@ function SceneContents(props: Inner) {
 
   // Ticket 329: a pick lights its whole chain and dims the rest. Follow a
   // Dollar moves the pick stop by stop and has its own dimming, so it wins.
+  // Ticket 495 dims around a trail the same way: its own stops are the string.
   const trailing = !!props.trail
+  // Ticket 497 steps along one string, so the stop can move and the string stays.
+  const trailIds = tight ? props.trail?.ids : undefined
+  const string = props.string ?? null
+  const stringSpot = string?.spot ?? null
+  const stringCrowdIds = string?.crowd ?? null
   const spot = useMemo(
-    () => (trailing ? null : spotlightFor(props.selectedId, props.supply)),
-    [trailing, props.selectedId, props.supply]
+    () =>
+      stringSpot
+        ? stringSpot
+        : trailIds
+          ? trailSpotlight(trailIds)
+          : trailing ? null : spotlightFor(props.selectedId, props.supply),
+    [stringSpot, trailIds, trailing, props.selectedId, props.supply]
   )
+  /** Ticket 495: whose Shoppers line lights. A trail draws its own. */
+  const crowd = useMemo(
+    () =>
+      !tight || !spot
+        ? null
+        : trailing
+          ? new Set<string>()
+          : (stringCrowdIds ?? stringCrowd(spot, props.selectedId, businesses)),
+    [tight, spot, trailing, stringCrowdIds, props.selectedId, businesses]
+  )
+  // Every line on a string is lit the same, so a step redraws none of them.
+  const lineId = string ? null : props.selectedId
+  const whole = !!string?.whole
 
   return (
     <>
-      <Controls {...props} shown={shown} halos={halos} glass={glass} />
+      <Controls {...props} shown={shown} halos={halos} glass={glass} spot={spot} />
       <GlassTower glass={glass} shape={shape} />
       <Sky phone={phone} dot={textures.dot} shape={shape} glass={glass} motion={motion} />
       <Core glow={textures.glow} motion={motion} glass={glass} shape={shape} />
@@ -407,14 +501,17 @@ function SceneContents(props: Inner) {
         shape={shape}
         halos={halos}
         colorBy={props.colorBy}
-        focusFloor={props.focusFloor}
+        focusFloor={tight && spot ? null : props.focusFloor}
         textures={textures}
+        glass={glass}
       />
       <Links
         shown={shown}
         colorBy={props.colorBy}
-        selectedId={props.selectedId}
+        selectedId={lineId}
         spot={spot}
+        crowd={crowd}
+        whole={whole}
         time={glass.time}
       />
       {props.supply && props.supply.length > 0 && (
@@ -422,9 +519,10 @@ function SceneContents(props: Inner) {
           shown={shown}
           supply={props.supply}
           colorBy={props.colorBy}
-          selectedId={props.selectedId}
+          selectedId={lineId}
           spot={spot}
           dimmed={trailing}
+          whole={whole}
           time={glass.time}
         />
       )}
@@ -439,7 +537,7 @@ function SceneContents(props: Inner) {
       )}
       <PendingLinks shown={shown} spot={spot} time={glass.time} />
       {motion && active && <Pulses shown={shown} spot={spot} dot={textures.dot} />}
-      {props.arrivals && motion && active && (
+      {props.arrivals && motion && active && !(tight && spot) && (
         <Arrivals shown={shown} dot={textures.dot} time={glass.time} />
       )}
       {props.drawYouId && (
@@ -456,11 +554,17 @@ function SceneContents(props: Inner) {
         shape={shape}
         gaps={props.gaps}
         selected={props.selectedGap}
-        tex={textures.gap}
+        tex={tight ? textures.gapClear : textures.gap}
         ring={textures.ring}
         phone={phone}
+        glass={glass}
       />
-      <Marks shown={shown} selectedId={props.selectedId} ring={textures.ring} />
+      <Marks
+        shown={shown}
+        selectedId={string?.floor === 0 ? null : props.selectedId}
+        ring={textures.ring}
+        pick={tight ? textures.pick : null}
+      />
       <Tags {...props} shown={shown} spot={spot} />
       {!phone && <Bloom />}
     </>
@@ -475,6 +579,8 @@ interface Glass {
   /** 0 inside the tower, 1 at the whole-tower view. */
   out: { value: number }
   time: { value: number }
+  /** The surroundings' share of their own light (ticket 495). 1 is today's. */
+  quiet: { value: number }
 }
 
 /** A gap square's spot: the middle of its wedge, just above the plate. */
@@ -490,6 +596,9 @@ interface Textures {
   ring: THREE.Texture
   atlas: THREE.Texture
   gap: THREE.Texture
+  /** Ticket 495: the picked business's ring, and an easier gap square to find. */
+  pick: THREE.Texture
+  gapClear: THREE.Texture
 }
 
 function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
@@ -588,6 +697,25 @@ function useTextures(): Textures {
         ctx.strokeStyle = GAP_HEX
         ctx.strokeRect(14, 14, 100, 100)
       }),
+      // One clear ring on a dark one, so it reads on any line behind it.
+      pick: canvasTexture(192, 192, (ctx) => {
+        ctx.beginPath()
+        ctx.arc(96, 96, 78, 0, Math.PI * 2)
+        ctx.strokeStyle = 'rgba(10,9,7,.8)'
+        ctx.lineWidth = 18
+        ctx.stroke()
+        ctx.strokeStyle = '#fff'
+        ctx.lineWidth = 5.5
+        ctx.stroke()
+      }),
+      gapClear: canvasTexture(128, 128, (ctx) => {
+        ctx.fillStyle = 'rgba(255,140,207,.3)'
+        ctx.fillRect(14, 14, 100, 100)
+        ctx.setLineDash([16, 9])
+        ctx.lineWidth = 11
+        ctx.strokeStyle = GAP_HEX
+        ctx.strokeRect(14, 14, 100, 100)
+      }),
     }),
     []
   )
@@ -596,7 +724,7 @@ function useTextures(): Textures {
   const gl = useThree((st) => st.gl)
   useEffect(() => {
     const most = Math.min(8, gl.capabilities.getMaxAnisotropy())
-    for (const t of [textures.ring, textures.gap]) {
+    for (const t of [textures.ring, textures.gap, textures.gapClear]) {
       if (t.anisotropy === most) continue
       t.anisotropy = most
       t.needsUpdate = true
@@ -645,6 +773,8 @@ interface Rig {
   az: number
   el: number
   focus: Focus | null
+  /** A view passed through on the way to the focus, so a step shows both stops (ticket 497). */
+  via: { orbit: Orbit; left: number } | null
   /** Heading speed a drag leaves behind, in radians a second. */
   spin: number
   /** Track speed of a phone swipe, in track a second, for where it settles (ticket 248). */
@@ -691,6 +821,11 @@ const WHOLE_TOWER_S = 0.8
 /** Seconds for one zoom step, slow enough to read as a glide. */
 const ZOOM_STEP_S = 0.45
 
+/** Seconds for a step along the string, and how long of it looks at both stops. */
+const STRING_STEP = { ease: 0.6, via: 0.55 } as const
+/** How often the clear part of the screen is measured again, in frames. */
+const CLEAR_EVERY = 20
+
 /** Turns whichever view is live, so a close-up circles what it's looking at. */
 function turn(r: Rig, dAz: number, dEl: number) {
   const o = r.focus?.orbit ?? r
@@ -704,6 +839,9 @@ function trackParts(el: HTMLElement) {
   const track = stage?.parentElement
   return stage && track ? { stage, track } : null
 }
+
+/** Seconds the string's stop is out of sight before the button says so. */
+const AWAY_WAIT = 0.3
 
 /** Where the page has the stage on its track. Null when the track is off. */
 function trackT(el: HTMLElement): number | null {
@@ -757,6 +895,9 @@ function clearFocus(r: Rig) {
   r.ease = ORBIT.jumpS
 }
 
+const samePoint = (a: Point3, b: Point3) =>
+  Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < 0.01
+
 const v3 = (p: Point3) => new THREE.Vector3(p.x, p.y, p.z)
 const projected = new THREE.Vector3()
 const worldTmp = new THREE.Vector3()
@@ -767,15 +908,64 @@ type Pick =
   | { kind: 'halo'; halo: Halo }
   | null
 
+/**
+ * Ticket 497: slides the picture so its middle sits in the middle of the clear
+ * part of the screen, above the card and beside the floor list. True while it
+ * is still sliding.
+ */
+function shiftView(
+  l: { full?: boolean; phone: boolean; string?: SceneString | null; reducedMotion?: boolean },
+  v: { c: Clear | null; x: number; y: number; frame: number },
+  camera: THREE.PerspectiveCamera,
+  canvas: HTMLElement,
+  dt: number
+): boolean {
+  // The preview in the page keeps its own framing.
+  if (l.phone && !l.full) {
+    if (camera.view?.enabled) camera.clearViewOffset()
+    v.c = null
+    v.x = v.y = 0
+    return false
+  }
+  if (!v.c || v.frame++ % CLEAR_EVERY === 0) v.c = clearArea(canvas)
+  const { c } = v
+  const on = l.full || l.string
+  const gapX = (on ? c.W / 2 - c.cx : 0) - v.x
+  const gapY = (on ? c.H / 2 - c.cy : 0) - v.y
+  const still = Math.abs(gapX) < 0.3 && Math.abs(gapY) < 0.3
+  const k = still || l.reducedMotion ? 1 : 1 - Math.exp(-6 * dt)
+  v.x += gapX * k
+  v.y += gapY * k
+  const was = camera.view
+  if (!was?.enabled && v.x === 0 && v.y === 0) return false
+  if (
+    !was?.enabled ||
+    was.offsetX !== v.x ||
+    was.offsetY !== v.y ||
+    was.fullWidth !== c.W ||
+    was.fullHeight !== c.H
+  ) {
+    camera.setViewOffset(c.W, c.H, v.x, v.y, c.W, c.H)
+  }
+  return !still
+}
+
 function Controls(
-  props: Inner & { shown: readonly Shown[]; halos: readonly Halo[]; glass: Glass }
+  props: Inner & {
+    shown: readonly Shown[]
+    halos: readonly Halo[]
+    glass: Glass
+    /** The lit string: its surroundings dim (ticket 495) and it holds (496). */
+    spot: Spotlight | null
+  }
 ) {
-  const { camera, gl, invalidate, scene } = useThree()
+  const { camera, gl, invalidate, scene, size } = useThree()
   const rig = useRef<Rig>({
     t: 0,
     az: 0,
     el: ORBIT.el,
     focus: null,
+    via: null,
     spin: 0,
     glide: 0,
     dragging: false,
@@ -787,12 +977,35 @@ function Controls(
   })
   const outNow = useRef(false)
   const zoomNow = useRef(0)
+  const awayNow = useRef(false)
+  const awayFor = useRef(0)
   const pendingFloor = useRef<number | null>(null)
   const floorNow = useRef<number | null>(null)
+  /** The stop the camera last framed, so the next one can show the way between them. */
+  const lastStop = useRef<Point3 | null>(null)
+  /** Where the picture's middle sits, and whether the reader has turned it by hand (ticket 497). */
+  const view = useRef({ c: null as Clear | null, x: 0, y: 0, frame: 0, turned: false })
   const live = useRef(props)
   useEffect(() => {
     live.current = props
   })
+
+  const { projectRef } = props
+  useEffect(() => {
+    if (!projectRef) return
+    projectRef.current = (p) => {
+      projected.set(p.x, p.y, p.z).project(camera)
+      if (projected.z > 1 || projected.z < -1) return null
+      const c = gl.domElement.getBoundingClientRect()
+      return {
+        x: c.left + ((projected.x + 1) / 2) * c.width,
+        y: c.top + ((1 - projected.y) / 2) * c.height,
+      }
+    }
+    return () => {
+      projectRef.current = null
+    }
+  }, [projectRef, camera, gl])
 
   // First frame: start at the top of the silo, looking down.
   useEffect(() => {
@@ -848,6 +1061,8 @@ function Controls(
       invalidate()
       return
     }
+    // A string frames its own stops, below.
+    if (live.current.string) return
     focusOn(
       r,
       gl.domElement,
@@ -858,6 +1073,61 @@ function Controls(
     )
     invalidate()
   }, [selectedId, placed, gl, invalidate])
+
+  // Ticket 497: each cue frames a stop with the ones either side of it, or the
+  // whole string, in the part of the screen the card leaves free. Turning the
+  // phone frames it again.
+  const cue = props.string?.cue ?? -1
+  const sideways = size.width > size.height
+  useEffect(() => {
+    if (cue < 0) {
+      lastStop.current = null
+      return
+    }
+    // Two frames, so the strip has its height before the clear part is measured.
+    let raf = requestAnimationFrame(() => {
+      raf = requestAnimationFrame(() => {
+        const { string: s, shape, phone, reducedMotion } = live.current
+        if (!s) return
+        const r = rig.current
+        const el = gl.domElement
+        const c = clearArea(el)
+        const { fov } = camera as THREE.PerspectiveCamera
+        r.t = scrollForFloor(s.floor, shape)
+        seatTrack(el, r.t)
+        const last = lastStop.current
+        const from =
+          last && !s.whole && !samePoint(last, s.at) && s.near.some((p) => samePoint(p, last))
+            ? last
+            : null
+        lastStop.current = s.whole ? null : s.at
+        const orbit = s.whole
+          ? frameWhole(s.points, c, fov)
+          : frameStop(s.at, s.near, c, fov, phone && from ? r.cur.az : null)
+        r.focus = { kind: 'business', orbit }
+        r.via = null
+        if (from && !reducedMotion) {
+          const mid = {
+            x: (from.x + s.at.x) / 2,
+            y: (from.y + s.at.y) / 2,
+            z: (from.z + s.at.z) / 2,
+          }
+          const az = r.cur.az + wrapAngle(orbit.az - r.cur.az) / 2
+          r.via = {
+            orbit: { ...frameStop(mid, [from, s.at], c, fov, az), az },
+            left: STRING_STEP.via,
+          }
+        }
+        r.zoom = 0
+        r.spin = 0
+        r.glide = 0
+        r.ease = s.whole || from ? STRING_STEP.ease : ORBIT.jumpS
+        view.current.c = c
+        invalidate()
+      })
+    })
+    return () => cancelAnimationFrame(raf)
+  }, [cue, sideways, camera, gl, invalidate])
 
   // A gap: frame its square from above, like a floor ring.
   const { selectedGap } = props
@@ -900,6 +1170,11 @@ function Controls(
     // A pinch ends one finger at a time. Until all are up, nothing is a tap.
     let pinched = false
 
+    /** The pick holds through every move of the camera (ticket 496). */
+    function stringOn(): boolean {
+      return !!live.current.tighten && live.current.selectedId !== null
+    }
+
     function fingerGap(): number {
       const [a, b] = [...fingers.values()]
       return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0
@@ -931,6 +1206,20 @@ function Controls(
       }
       let best: Pick = null
       let bestD = Infinity
+      // Around a string its own businesses come first, with more room for a
+      // thumb, so a near miss doesn't jump off it (ticket 496).
+      const string = stringOn() ? live.current.spot : null
+      if (string) {
+        for (const s of live.current.shown) {
+          if (!s.on || !string.ids.has(s.b.id)) continue
+          const sp = toScreen(s.p, s.size)
+          if (sp && sp.d < Math.max(sp.r + STRING_TAP.pad, STRING_TAP.min) && sp.d < bestD) {
+            bestD = sp.d
+            best = { kind: 'business', id: s.b.id }
+          }
+        }
+        if (best) return best
+      }
       for (const s of live.current.shown) {
         if (!s.on) continue
         const sp = toScreen(s.p, s.size)
@@ -939,7 +1228,8 @@ function Controls(
           best = { kind: 'business', id: s.b.id }
         }
       }
-      if (best) return best
+      // Gaps and rings wait until the string is let go.
+      if (best || string) return best
       for (const g of live.current.gaps) {
         const sp = toScreen(gapPoint(g, live.current.shape), GAP_SIZE / 2)
         if (sp && sp.d < Math.max(sp.r, 14) && sp.d < bestD) {
@@ -1032,8 +1322,9 @@ function Controls(
         if (pinch.moving || Math.abs(gap - pinch.gap) >= PINCH.startPx) {
           pinch.moving = true
           const next = pinchZoom(pinch.zoom, pinch.gap, gap)
-          // Backing out leaves a close-up, as Move Farther does.
-          if (next > pinch.zoom && r.focus) letGo()
+          // Backing out leaves a close-up, as Move Farther does. On a string it
+          // backs away from the stop instead (ticket 496).
+          if (next > pinch.zoom && r.focus && !stringOn()) letGo()
           r.zoom = next
         }
         invalidate()
@@ -1074,6 +1365,7 @@ function Controls(
           if (down.mouse || down.axis === 'x') {
             const rate = down.mouse ? DRAG_TURN : swipeTurnRate(el.clientWidth, DRAG_TURN)
             const dAz = -dx * rate
+            view.current.turned = true
             turn(r, dAz, down.mouse ? dy * DRAG_TILT : 0)
             r.dragging = true
             r.ease = ORBIT.easeS
@@ -1131,6 +1423,8 @@ function Controls(
         // The same dot again lets it go (ticket 329): the chain dims back and
         // the camera is free, like a tap on empty space.
         l.onSelect(hit.id === l.selectedId ? null : hit.id)
+      } else if (stringOn()) {
+        // Empty space keeps the string (ticket 496).
       } else if (hit?.kind === 'gap') l.onSelectGap?.(hit.gap)
       else if (hit?.kind === 'halo') focusRing(hit.halo)
       else {
@@ -1159,13 +1453,24 @@ function Controls(
 
     function hasPick(): boolean {
       const l = live.current
-      return !!rig.current.focus || !!l.selectedId || !!l.selectedGap || l.focusFloor !== null
+      // A held string doesn't hold the camera, so only its close-up counts.
+      const picked = !!l.selectedId && !stringOn()
+      return !!rig.current.focus || picked || !!l.selectedGap || l.focusFloor !== null
     }
 
-    /** Closes whatever is picked, for a move that takes the reader off it. */
+    /**
+     * Closes whatever is picked, for a move that takes the reader off it. A
+     * string stays lit and only its close-up ends (ticket 496).
+     */
     function letGo() {
       const l = live.current
+      const wasClose = !!rig.current.focus
       clearFocus(rig.current)
+      if (stringOn()) {
+        if (wasClose) l.onLeaveStop?.()
+        if (l.focusFloor !== null) l.onLeaveFloor?.()
+        return
+      }
       if (l.selectedId) l.onSelect(null)
       if (l.selectedGap) l.onSelectGap?.(null)
       if (l.focusFloor !== null) l.onLeaveFloor?.()
@@ -1174,10 +1479,14 @@ function Controls(
     /** Moves down (+) or up (-) the silo. False past either end. */
     function travel(dt: number): boolean {
       const r = rig.current
-      if (!r.focus && ((r.t <= 0 && dt < 0) || (r.t >= 1 && dt > 0))) return false
+      const { shape, full } = live.current
+      // Full-screen with a string lit, the ride ends at the last floor. Past it
+      // is only the core, with no string in sight (ticket 498).
+      const end = full && stringOn() ? scrollForFloor(shape.y.length - 1, shape) : 1
+      if (!r.focus && ((r.t <= 0 && dt < 0) || (r.t >= end && dt > 0))) return false
       r.ease = ORBIT.easeS
       letGo()
-      r.t = THREE.MathUtils.clamp(r.t + dt, 0, 1)
+      r.t = THREE.MathUtils.clamp(r.t + dt, 0, end)
       seatTrack(el, r.t)
       invalidate()
       return true
@@ -1191,6 +1500,7 @@ function Controls(
           const r = rig.current
           r.ease = ORBIT.easeS
           r.spin = 0
+          view.current.turned = true
           turn(r, dAz, 0)
           invalidate()
         },
@@ -1208,7 +1518,7 @@ function Controls(
           const next = stepZoom(r.zoom, dir)
           if (next === r.zoom) return
           // Backing out leaves a close-up; stepping in from one keeps it.
-          if (dir > 0 && r.focus) letGo()
+          if (dir > 0 && r.focus && !stringOn()) letGo()
           r.zoom = next
           r.spin = 0
           r.ease = live.current.reducedMotion ? ORBIT.easeS : ZOOM_STEP_S
@@ -1329,11 +1639,25 @@ function Controls(
       else [r.t, r.glide] = rideCoast(r.t, r.glide, dt)
     }
 
+    // Ticket 497: riding turns with the string, until a finger turns it by hand.
+    const v = view.current
+    if (r.focus || !l.string) v.turned = false
+    else if (l.full && !v.turned) {
+      const y = rideHeight(r.t, shape)
+      // Let go, it faces the stop nearest to where the swipe will come to rest.
+      // Halfway between two shows neither.
+      const rest = rideHeight(r.t + r.glide / RIDE.coastDecay, shape)
+      const stop = r.dragging ? null : stopNear(l.string.path, rest)
+      const az = stop ? headingTo(stop) : headingAt(l.string.path, y)
+      if (az !== null) r.az += wrapAngle(az - r.az) * (1 - Math.exp(-6 * dt))
+    }
+    if (r.via && (!r.focus || r.dragging || (r.via.left -= dt) <= 0)) r.via = null
+
     // Phone full-screen rides at eye height and looks freely (ticket 270).
     const base =
       r.focus?.orbit ??
       (l.full ? rideOrbit(r.t, r.az, r.pitch, shape) : orbitForScroll(r.t, r.az, r.el, shape))
-    const goal = r.zoom ? zoomGoal(base, r.zoom, l.phone, shape) : base
+    const goal = r.zoom ? zoomGoal(base, r.zoom, l.phone, shape) : (r.via?.orbit ?? base)
     // The floor being ridden, not where a tipped view happens to look.
     const at = r.focus ? base.y : rideHeight(r.t, shape)
     const floor = floorForHeight(at, shape)
@@ -1341,7 +1665,7 @@ function Controls(
       floorNow.current = floor
       l.onFloorChange?.(floor)
     }
-    let settled = !r.spin && !r.glide
+    let settled = !r.spin && !r.glide && !r.via
     for (const k of ORBIT_KEYS) {
       const gap = k === 'az' ? wrapAngle(goal.az - r.cur.az) : goal[k] - r.cur[k]
       if (l.reducedMotion || (Math.abs(gap) < 0.001 && Math.abs(r.vel[k]) < 0.001)) {
@@ -1358,6 +1682,31 @@ function Controls(
     const { pos, look } = orbitPose(r.cur)
     camera.position.set(pos.x, pos.y, pos.z)
     camera.lookAt(look.x, look.y, look.z)
+    if (l.tighten && shiftView(l, v, camera as THREE.PerspectiveCamera, gl.domElement, dt)) {
+      settled = false
+    }
+
+    // Ticket 498: say when the string's stop here is out of sight. A moment's
+    // wait keeps a swipe that only passes by from changing the button.
+    if (l.tighten && !r.dragging) {
+      const stop =
+        l.full && l.string && !l.string.whole
+          ? stopNear(l.string.path, rideHeight(r.t, shape))
+          : null
+      let away = false
+      if (stop && v.c) {
+        camera.updateMatrixWorld()
+        projected.set(stop.x, stop.y, stop.z).project(camera)
+        const x = ((projected.x + 1) / 2) * v.c.W
+        const y = ((1 - projected.y) / 2) * v.c.H
+        away = projected.z > 1 || projected.z < -1 || outOfClear({ x, y }, v.c)
+      }
+      awayFor.current = away === awayNow.current ? 0 : awayFor.current + dt
+      if (away !== awayNow.current && (settled || awayFor.current > AWAY_WAIT)) {
+        awayNow.current = away
+        l.onStringAway?.(away)
+      }
+    }
 
     // Fog thins and the floors even out as the camera backs out of the tower.
     const out = zoomAmount(r.cur.R, shape)
@@ -1370,6 +1719,16 @@ function Controls(
       glass.floor,
       THREE.MathUtils.clamp((shape.y[0]! - at) / floorGap(shape), 0, shape.y.length - 1)
     )
+    // Ticket 495: the surroundings dim around a string and come back after it.
+    const quietGap = (l.spot ? QUIET.string : QUIET.rest) - glass.quiet.value
+    if (l.tighten && quietGap !== 0) {
+      const near = l.reducedMotion || Math.abs(quietGap) < 0.002
+      setUniform(
+        glass.quiet,
+        glass.quiet.value + quietGap * (near ? 1 : 1 - Math.exp(-7 * dt))
+      )
+      settled = false
+    }
     const isOut = r.zoom >= 0.5
     if (isOut !== outNow.current) {
       outNow.current = isOut
@@ -1420,6 +1779,7 @@ uniform float uOut;
 uniform float uDensity;
 uniform float uEdge;
 uniform float uFill;
+uniform float uQuiet;
 varying vec2 vUv;
 varying float vD;
 ${FOG_GLSL}
@@ -1430,7 +1790,7 @@ void main() {
   float dim = mix(mix(0.35, 1.0, lit), 0.85, uOut);
   float edge = smoothstep(0.95, 0.995, r) * (1.0 - smoothstep(0.995, 1.0, r));
   float fill = uFill * (1.0 - r * 0.7);
-  float a = (fill + edge * uEdge) * dim * fogF(vD);
+  float a = (fill + edge * uEdge) * dim * uQuiet * fogF(vD);
   gl_FragColor = vec4(uTint * a, 1.0);
   #include <colorspace_fragment>
 }
@@ -1471,6 +1831,7 @@ const SHELL_FRAG = /* glsl */ `
 uniform vec3 uTint;
 uniform float uLevels[${SILO_FLOORS.length}];
 uniform float uDensity;
+uniform float uQuiet;
 varying float vY;
 varying float vD;
 varying vec3 vN;
@@ -1484,7 +1845,7 @@ void main() {
     bands += exp(-d * d);
   }
   float rim = pow(clamp(1.0 - abs(dot(safeNormalize(vN), safeNormalize(vV))), 0.0, 1.0), 3.0);
-  float a = (bands * 0.022 + rim * 0.005) * fogF(vD);
+  float a = (bands * 0.022 + rim * 0.005) * uQuiet * fogF(vD);
   gl_FragColor = vec4(uTint * a, 1.0);
   #include <colorspace_fragment>
 }
@@ -1493,11 +1854,12 @@ void main() {
 /** The light that rises from the core up through every floor. */
 const COLUMN_FRAG = /* glsl */ `
 uniform float uDensity;
+uniform float uQuiet;
 varying vec2 vUv;
 varying float vD;
 ${FOG_GLSL}
 void main() {
-  float a = 0.03 * (0.2 + 0.8 * (1.0 - vUv.y)) * fogF(vD);
+  float a = 0.03 * uQuiet * (0.2 + 0.8 * (1.0 - vUv.y)) * fogF(vD);
   gl_FragColor = vec4(vec3(1.0, 0.8, 0.45) * a, 1.0);
   #include <colorspace_fragment>
 }
@@ -1520,13 +1882,14 @@ void main() {
  */
 const SPHERE_FRAG = /* glsl */ `
 uniform float uTime;
+uniform float uQuiet;
 varying vec3 vN;
 varying vec3 vV;
 ${SAFE_GLSL}
 void main() {
   float fr = pow(clamp(1.0 - dot(safeNormalize(vN), safeNormalize(vV)), 0.0, 1.0), 2.2);
   float breathe = 0.94 + 0.06 * sin(uTime * 0.9);
-  vec3 c = mix(vec3(0.26, 0.2, 0.11), vec3(0.17, 0.11, 0.04), fr) * (0.8 + fr * 0.5) * breathe;
+  vec3 c = mix(vec3(0.26, 0.2, 0.11), vec3(0.17, 0.11, 0.04), fr) * (0.8 + fr * 0.5) * breathe * uQuiet;
   gl_FragColor = vec4(c, 1.0);
   #include <colorspace_fragment>
 }
@@ -1540,10 +1903,11 @@ const glassBlend = {
 
 /** One glass plate per floor and the glass wall (ticket 246). Nothing in here is a label. */
 function GlassTower({ glass, shape }: { glass: Glass; shape: SiloShape }) {
+  const tints = useContext(Tighten) ? COOL_PLATE_TINTS : PLATE_TINTS
   const objects = useMemo(() => {
     const out: THREE.Mesh[] = []
     shape.y.forEach((y, k) => {
-      const tint = new THREE.Color(PLATE_TINTS[k] ?? PLATE_TINTS[0])
+      const tint = new THREE.Color(tints[k] ?? tints[0])
       const m = new THREE.Mesh(
         new THREE.CircleGeometry(shape.R, 160),
         new THREE.ShaderMaterial({
@@ -1559,6 +1923,7 @@ function GlassTower({ glass, shape }: { glass: Glass; shape: SiloShape }) {
             uDensity: glass.fog,
             uEdge: { value: 0.2 },
             uFill: { value: 0.0015 },
+            uQuiet: glass.quiet,
           },
         })
       )
@@ -1579,6 +1944,7 @@ function GlassTower({ glass, shape }: { glass: Glass; shape: SiloShape }) {
         uniforms: {
           uTint: { value: new THREE.Color(GOLD) },
           uLevels: { value: [...shape.y] },
+          uQuiet: glass.quiet,
           uDensity: glass.fog,
         },
       })
@@ -1586,7 +1952,7 @@ function GlassTower({ glass, shape }: { glass: Glass; shape: SiloShape }) {
     shell.position.y = (top + bottom) / 2
     shell.renderOrder = -1
     return [...out, shell]
-  }, [glass, shape])
+  }, [glass, shape, tints])
   useEffect(() => () => disposeAll(objects), [objects])
   return (
     <>
@@ -1723,7 +2089,7 @@ function Core({
       new THREE.ShaderMaterial({
         vertexShader: CORE_VERT,
         fragmentShader: SPHERE_FRAG,
-        uniforms: { uTime: glass.time },
+        uniforms: { uTime: glass.time, uQuiet: glass.quiet },
       })
     )
     sphere.position.set(shape.hub.x, shape.hub.y, shape.hub.z)
@@ -1734,15 +2100,17 @@ function Core({
         ...glassBlend,
         vertexShader: GLASS_VERT,
         fragmentShader: COLUMN_FRAG,
-        uniforms: { uDensity: glass.fog },
+        uniforms: { uDensity: glass.fog, uQuiet: glass.quiet },
       })
     )
     column.position.set(shape.hub.x, shape.hub.y + height / 2, shape.hub.z)
     return [sphere, column]
   }, [glass, shape])
   useEffect(() => () => disposeAll(objects), [objects])
+  const glowRef = useRef<THREE.SpriteMaterial>(null)
   useFrame((_, delta) => {
     if (motion) setUniform(glass.time, glass.time.value + Math.min(delta, 0.05))
+    if (glowRef.current) glowRef.current.opacity = 0.28 * glass.quiet.value
   })
   return (
     <>
@@ -1751,6 +2119,7 @@ function Core({
       ))}
       <sprite position={[hub.x, hub.y, hub.z]} scale={hubR * 5}>
         <spriteMaterial
+          ref={glowRef}
           map={glow}
           color={GOLD_BRIGHT}
           transparent
@@ -1842,12 +2211,14 @@ function Halos({
   focusFloor,
   textures,
   shape,
+  glass,
 }: {
   shape: SiloShape
   halos: readonly Halo[]
   colorBy: ColorBy
   focusFloor: number | null
   textures: Textures
+  glass: Glass
 }) {
   return (
     <>
@@ -1862,6 +2233,7 @@ function Halos({
             color={color}
             lit={lit}
             textures={textures}
+            glass={glass}
           />
         )
       })}
@@ -1878,20 +2250,25 @@ function HaloRing({
   color,
   lit,
   textures,
+  glass,
 }: {
   h: Halo
   shape: SiloShape
   color: string
   lit: boolean
   textures: Textures
+  glass: Glass
 }) {
   const invalidate = useThree((s) => s.invalidate)
   const ringRef = useRef<THREE.MeshBasicMaterial>(null)
+  const crowdRef = useRef<THREE.SpriteMaterial>(null)
   // Eased, never snapped: a whole floor of rings jumping at once reads as a flash.
   useFrame((_, delta) => {
     const m = ringRef.current
     if (!m) return
-    const goal = lit ? 0.26 : 0.1
+    const quiet = glass.quiet.value
+    if (crowdRef.current) crowdRef.current.opacity = 0.14 * Math.max(0.45, quiet)
+    const goal = (lit ? 0.26 : 0.1) * quiet
     const gap = goal - m.opacity
     if (Math.abs(gap) < 0.002) {
       if (gap !== 0) m.opacity = goal
@@ -1930,6 +2307,7 @@ function HaloRing({
         // The shopper crowd: one soft glow, never a dot per person.
         <sprite scale={shape.crowdR * 2} renderOrder={1}>
           <spriteMaterial
+            ref={crowdRef}
             map={textures.glow}
             color={color}
             transparent
@@ -1967,7 +2345,11 @@ interface StrandProps {
  * when their data changes.
  */
 function useStrandSet(role: StrandRole, time: { value: number }) {
-  const set = useMemo(() => new StrandSet({ role, segments: LINK_SEGMENTS, time }), [role, time])
+  const cool = useContext(Tighten)
+  const set = useMemo(
+    () => new StrandSet({ role, segments: LINK_SEGMENTS, time, cool }),
+    [role, time, cool]
+  )
   const size = useThree((s) => s.size)
   useEffect(() => set.setResolution(size.width, size.height), [set, size])
   useEffect(() => () => set.dispose(), [set])
@@ -1975,12 +2357,13 @@ function useStrandSet(role: StrandRole, time: { value: number }) {
 }
 
 /** Fills a set whenever its strands change, and redraws once with the loop on demand. */
-function useStrands(set: StrandSet, specs: readonly StrandSpec[]) {
+function useStrands(set: StrandSet, specs: readonly StrandSpec[], picked = false) {
   const invalidate = useThree((s) => s.invalidate)
   useEffect(() => {
     set.setStrands(specs)
+    set.setPicked(picked)
     invalidate()
-  }, [set, specs, invalidate])
+  }, [set, specs, picked, invalidate])
 }
 
 /** One line per linked business, from its family's crowd down to it. */
@@ -1989,14 +2372,21 @@ function Links({
   colorBy,
   selectedId,
   spot,
+  crowd,
+  whole,
   time,
 }: {
   shown: readonly Shown[]
   colorBy: ColorBy
   selectedId: string | null
   spot: Spotlight | null
+  /** Ticket 495: whose line is on the string. Null keeps the ticket 329 levels. */
+  crowd: ReadonlySet<string> | null
+  /** Whole String: the lines off it step back further. */
+  whole: boolean
 } & StrandProps) {
   const set = useStrandSet('link', time)
+  const rest = useContext(Tighten) ? REST_LINK.cool : REST_LINK.today
   const specs = useMemo(
     () =>
       shown
@@ -2004,8 +2394,11 @@ function Links({
         .map((s): StrandSpec => {
           // The reader's own line, as its shopper or its owner (ticket 320), stays bright.
           // With a pick (ticket 329), only its chain keeps a line worth reading.
-          const k =
-            s.b.id === selectedId
+          const k = crowd
+            ? crowd.has(s.b.id)
+              ? STRING_LINE.on
+              : STRING_LINE.link * (whole ? 0.5 : 1)
+            : s.b.id === selectedId
               ? 0.95
               : spot
                 ? spot.ids.has(s.b.id)
@@ -2013,7 +2406,7 @@ function Links({
                   : SPOTLIGHT_DIM
                 : s.b.isYou || s.b.isOwned
                   ? 0.85
-                  : 0.2
+                  : rest
           return {
             curve: linkCurve(s),
             from: new THREE.Color(crowdColor(s.b.familyIndex, colorBy)).multiplyScalar(k),
@@ -2021,9 +2414,9 @@ function Links({
             seed: strandSeed(s.b.id),
           }
         }),
-    [shown, colorBy, selectedId, spot]
+    [shown, colorBy, selectedId, spot, crowd, whole, rest]
   )
-  useStrands(set, specs)
+  useStrands(set, specs, !!crowd)
   return <primitive object={set.object} />
 }
 
@@ -2297,6 +2690,7 @@ function SupplyLinks({
   selectedId,
   spot,
   dimmed,
+  whole,
   time,
 }: {
   shown: readonly Shown[]
@@ -2305,8 +2699,13 @@ function SupplyLinks({
   selectedId: string | null
   spot: Spotlight | null
   dimmed: boolean
+  whole: boolean
 } & StrandProps) {
   const set = useStrandSet('supply', time)
+  const tight = useContext(Tighten)
+  const rest = tight ? REST_SUPPLY.cool : REST_SUPPLY.today
+  const on = tight ? STRING_LINE.on : 0.8
+  const off = tight ? STRING_LINE.supply * (whole ? 0.5 : 1) : SPOTLIGHT_DIM * 0.4
   const specs = useMemo(() => {
     const byId = new Map(shown.map((s) => [s.b.id, s]))
     const out: StrandSpec[] = []
@@ -2318,7 +2717,7 @@ function SupplyLinks({
       const lit = spot
         ? isChainLink(l, spot)
         : selectedId !== null && (l.from === selectedId || l.to === selectedId)
-      const k = lit ? 0.8 : spot ? SPOTLIGHT_DIM * 0.4 : dimmed ? 0.05 : 0.13
+      const k = lit ? on : spot ? off : dimmed ? 0.05 : rest
       out.push({
         curve: supplyCurve(a.p, b.p),
         from: new THREE.Color(colorBy === 'category' ? familyColor(a.b.familyIndex) : GOLD).multiplyScalar(k),
@@ -2327,8 +2726,8 @@ function SupplyLinks({
       })
     }
     return out
-  }, [shown, supply, colorBy, selectedId, spot, dimmed])
-  useStrands(set, specs)
+  }, [shown, supply, colorBy, selectedId, spot, dimmed, rest, on, off])
+  useStrands(set, specs, tight && !!spot)
   return <primitive object={set.object} />
 }
 
@@ -2355,13 +2754,16 @@ function TrailPath({
   motion: boolean
 } & StrandProps) {
   const set = useStrandSet('trail', time)
+  const tight = useContext(Tighten)
   const { specs, hop } = useMemo(() => {
     const byId = new Map(shown.map((s) => [s.b.id, s]))
     const stops = trail.ids.map((id) => byId.get(id)).filter((s): s is Shown => !!s)
     const curves: THREE.Curve<THREE.Vector3>[] = []
     if (stops[0]) curves.push(linkCurve(stops[0]))
     for (let i = 1; i < stops.length; i++) curves.push(supplyCurve(stops[i - 1]!.p, stops[i]!.p))
-    const bright = new THREE.Color(GOLD_BRIGHT)
+    const bright = tight
+      ? new THREE.Color(GOLD).multiplyScalar(TRAIL_LIFT)
+      : new THREE.Color(GOLD_BRIGHT)
     const faint = new THREE.Color(GOLD).multiplyScalar(0.22)
     return {
       specs: curves.map((curve, i): StrandSpec => {
@@ -2370,7 +2772,7 @@ function TrailPath({
       }),
       hop: curves[Math.min(trail.stop, curves.length - 1)] ?? null,
     }
-  }, [shown, trail])
+  }, [shown, trail, tight])
   useStrands(set, specs)
   const spark = useHead(dot)
 
@@ -2486,6 +2888,12 @@ const NODE_MIN_PX = 2.5
 /** Under about this many CSS pixels a dot is a plain disc, not its icon. */
 const NODE_PLAIN_PX = 9
 
+/** 0 beside the camera, 1 from 44 units away. */
+function nearFade(cam: THREE.Vector3, p: Point3): number {
+  const d = Math.hypot(cam.x - p.x, cam.y - p.y, cam.z - p.z)
+  return THREE.MathUtils.clamp((d - 14) / 30, 0, 1)
+}
+
 /**
  * Every business in one draw call: an icon disc per floor, tinted by the
  * color mode, with a soft glow behind it on larger screens.
@@ -2507,6 +2915,7 @@ function Nodes({
   spot: Spotlight | null
 }) {
   const { gl, camera, invalidate } = useThree()
+  const tight = useContext(Tighten)
 
   const objects = useMemo(() => {
     const n = shown.length
@@ -2587,12 +2996,14 @@ function Nodes({
     shown.forEach((s, i) => {
       c.set(colorForBusiness(s.b, colorBy))
       // Filtered out, or off the pick's chain (ticket 329): the same faded look.
-      if (!s.on || (spot && !spot.ids.has(s.b.id))) c.lerp(BG, 0.78)
+      if (!s.on || (spot && !spot.ids.has(s.b.id))) {
+        c.lerp(BG, tight && spot ? OFF_STRING.fade : 0.78)
+      }
       attr.setXYZ(i, c.r, c.g, c.b)
     })
     attr.needsUpdate = true
     invalidate()
-  }, [objects, shown, colorBy, spot, invalidate])
+  }, [objects, shown, colorBy, spot, tight, invalidate])
 
   // Sizes ease toward their resting size; new nodes grow in from nothing.
   const current = useRef<Map<string, number>>(new Map())
@@ -2610,11 +3021,14 @@ function Nodes({
     let moving = false
     shown.forEach((s, i) => {
       const was = current.current.get(s.b.id) ?? 0
-      const target = s.on && (!spot || spot.ids.has(s.b.id)) ? s.size : s.size * 0.8
+      const off = !!spot && !spot.ids.has(s.b.id)
+      const target = s.on && !off ? s.size : s.size * (tight && off ? OFF_STRING.size : 0.8)
       const now = was + (target - was) * k
       if (Math.abs(target - now) > 0.002) moving = true
       current.current.set(s.b.id, now)
-      attr.setX(i, s.b.id === selectedId ? now * beat : now)
+      // Off the string, a dot shrinks away before it can fill the view (ticket 495).
+      const near = tight && off ? nearFade(cam.position, s.p) : 1
+      attr.setX(i, (s.b.id === selectedId ? now * beat : now) * near)
     })
     attr.needsUpdate = true
     if (moving && !motion) invalidate()
@@ -2628,18 +3042,38 @@ function Nodes({
   )
 }
 
+/** The picked business's ring is at least this far from its middle, in CSS pixels. */
+const PICK_RING_PX = 9
+/** How much of the `pick` texture's half width the ring's radius takes. */
+const PICK_RING_SHARE = 78 / 96
+
 /** A gold ring around You and a white ring around the picked business. */
 function Marks({
   shown,
   selectedId,
   ring,
+  pick,
 }: {
   shown: readonly Shown[]
   selectedId: string | null
   ring: THREE.Texture
+  /** Ticket 495: a clearer, closer ring for the picked business. */
+  pick: THREE.Texture | null
 }) {
   const you = shown.filter((s) => s.b.isYou)
   const sel = selectedId ? shown.find((s) => s.b.id === selectedId) : undefined
+  const mark = useRef<THREE.Sprite>(null)
+  // The ring around a small dot stays big enough to see (ticket 498).
+  useFrame(({ camera, size }) => {
+    if (!pick || !sel || !mark.current) return
+    const { fov } = camera as THREE.PerspectiveCamera
+    const pxPerUnit =
+      size.height /
+      (2 * Math.tan(THREE.MathUtils.degToRad(fov) / 2)) /
+      Math.max(camera.position.distanceTo(mark.current.position), 0.1)
+    const least = (2 * PICK_RING_PX) / PICK_RING_SHARE / pxPerUnit
+    mark.current.scale.setScalar(Math.max(Math.max(sel.size, 0.6) * 3, least))
+  })
   return (
     <>
       {you.map((s) => (
@@ -2660,12 +3094,13 @@ function Marks({
       ))}
       {sel && (
         <sprite
+          ref={mark}
           position={[sel.p.x, sel.p.y, sel.p.z]}
-          scale={Math.max(sel.size, 0.6) * 4}
+          scale={Math.max(sel.size, 0.6) * (pick ? 3 : 4)}
           renderOrder={3}
         >
           <spriteMaterial
-            map={ring}
+            map={pick ?? ring}
             color="#fcfaf4"
             transparent
             depthTest={false}
@@ -2688,6 +3123,7 @@ function Gaps({
   ring,
   phone,
   shape,
+  glass,
 }: {
   shape: SiloShape
   gaps: readonly SiloGap[]
@@ -2695,26 +3131,39 @@ function Gaps({
   tex: THREE.Texture
   ring: THREE.Texture
   phone: boolean
+  glass: Glass
 }) {
+  const tight = useContext(Tighten)
+  const squares = useRef<THREE.Group>(null)
+  // The squares dim with everything else around a string (ticket 495).
+  useFrame(() => {
+    if (!tight || !squares.current) return
+    const opacity = 0.95 * Math.min(1, glass.quiet.value / QUIET.rest)
+    for (const o of squares.current.children) {
+      if (o instanceof THREE.Sprite) o.material.opacity = opacity
+    }
+  })
   const base = phone ? GAP_SIZE * 0.7 : GAP_SIZE
   const isSel = (g: SiloGap) =>
     !!selected && selected.familyIndex === g.familyIndex && selected.floorIndex === g.floorIndex
   return (
     <>
-      {gaps.map((g) => {
-        const c = gapPoint(g, shape)
-        const on = isSel(g)
-        return (
-          <sprite
-            key={`${g.familyIndex}:${g.floorIndex}`}
-            position={[c.x, c.y, c.z]}
-            scale={on ? base * 1.35 : base}
-            renderOrder={2}
-          >
-            <spriteMaterial map={tex} transparent opacity={0.95} depthWrite={false} />
-          </sprite>
-        )
-      })}
+      <group ref={squares}>
+        {gaps.map((g) => {
+          const c = gapPoint(g, shape)
+          const on = isSel(g)
+          return (
+            <sprite
+              key={`${g.familyIndex}:${g.floorIndex}`}
+              position={[c.x, c.y, c.z]}
+              scale={on ? base * 1.35 : base}
+              renderOrder={2}
+            >
+              <spriteMaterial map={tex} transparent opacity={0.95} depthWrite={false} />
+            </sprite>
+          )
+        })}
+      </group>
       {selected && (
         <sprite
           position={(() => {
@@ -2742,11 +3191,15 @@ function Gaps({
 const LABEL_MAX = { desk: 10, phone: 7 }
 /** A dot this many pixels across or bigger can carry its name. */
 const LABEL_MIN_PX = { desk: 9, phone: 8 }
+/** The next stop up and down count as this big, so their names win (ticket 497). */
+const NEXT_STOP_PX = 99
 /** Gap labels show once the camera is this close to the square. */
 const GAP_LABEL_DIST = 150
 /** The plate radius GAP_LABEL_DIST was tuned on; a wider tower reaches further. */
 const GAP_LABEL_R = 42
 const HUD_SELECTORS = '.hud > *, .ctx, .dock, .silo-tag, .silo-hint'
+/** Ticket 497: the round buttons float above the dock's own box on a phone. */
+const HUD_SELECTORS_TIGHT = `${HUD_SELECTORS}, .dock .tools > *, .dock > button, .ps-bar, .silo-enter`
 
 /** How often the names are chosen while the camera moves. */
 const LABEL_PICK_MS = 100
@@ -2775,12 +3228,16 @@ function newLabelState() {
     height: LABEL_H,
     since: new Map<string, number>() as ReadonlyMap<string, number>,
     boxes: [] as LabelBox[],
+    /** The boxes without the scene's own name tags. */
+    controls: [] as LabelBox[],
     frame: 0,
     pickedAt: -Infinity,
     stale: true,
     // The view the labels were last placed for.
     pos: new THREE.Vector3(NaN, NaN, NaN),
     quat: new THREE.Quaternion(),
+    shiftX: 0,
+    shiftY: 0,
     w: 0,
     h: 0,
     shown: null as readonly Shown[] | null,
@@ -2795,10 +3252,17 @@ type LabelState = ReturnType<typeof newLabelState>
 
 /** True when the camera has moved enough to show. Small drift adds up and still counts. */
 function cameraMoved(camera: THREE.Camera, st: LabelState): boolean {
+  const slid = (camera as THREE.PerspectiveCamera).view
+  const shiftX = slid?.enabled ? slid.offsetX : 0
+  const shiftY = slid?.enabled ? slid.offsetY : 0
   const same =
     camera.position.distanceToSquared(st.pos) < 1e-6 &&
-    1 - Math.abs(camera.quaternion.dot(st.quat)) < 1e-9
+    1 - Math.abs(camera.quaternion.dot(st.quat)) < 1e-9 &&
+    Math.abs(shiftX - st.shiftX) < 0.1 &&
+    Math.abs(shiftY - st.shiftY) < 0.1
   if (same) return false
+  st.shiftX = shiftX
+  st.shiftY = shiftY
   st.pos.copy(camera.position)
   st.quat.copy(camera.quaternion)
   return true
@@ -2829,8 +3293,10 @@ function Tags({
   phone,
   shape,
   spot,
+  string,
 }: Inner & { shown: readonly Shown[]; spot: Spotlight | null }) {
   const { camera, size, gl, invalidate } = useThree()
+  const tight = useContext(Tighten)
   const tagged = hoveredId ?? selectedId
   const hover = tagged ? shown.find((s) => s.b.id === tagged) : undefined
   const you = shown.find((s) => s.b.isYou)
@@ -2855,6 +3321,11 @@ function Tags({
       st.gap !== selectedGap ||
       st.spot !== spot
     if (changed) {
+      // Names on a string wrap instead of cutting off, so they measure anew (497).
+      if (tight && !spot !== !st.spot) {
+        st.widths.clear()
+        st.height = LABEL_H
+      }
       st.shown = shown
       st.hovered = hoveredId
       st.selected = selectedId
@@ -2868,17 +3339,20 @@ function Tags({
     if (due() || st.frame++ % 20 === 0) {
       const root = gl.domElement.closest('.silo')
       const c = gl.domElement.getBoundingClientRect()
+      const controls: LabelBox[] = []
       const boxes = root
-        ? Array.from(root.querySelectorAll<HTMLElement>(HUD_SELECTORS))
+        ? Array.from(root.querySelectorAll<HTMLElement>(tight ? HUD_SELECTORS_TIGHT : HUD_SELECTORS))
             .filter((el) => !el.hidden && el.offsetParent !== null)
             .map((el) => {
               const r = el.getBoundingClientRect()
-              return {
+              const box = {
                 l: r.left - c.left,
                 t: r.top - c.top,
                 r: r.right - c.left,
                 b: r.bottom - c.top,
               }
+              if (!el.classList.contains('silo-tag')) controls.push(box)
+              return box
             })
             .filter((b) => b.r > b.l && b.b > b.t)
         : []
@@ -2891,6 +3365,7 @@ function Tags({
       if (under > 0) boxes.push({ l: 0, t: c.height - under, r: c.width, b: c.height })
       if (!sameBoxes(boxes, st.boxes)) {
         st.boxes = boxes
+        st.controls = controls
         st.stale = true
       }
     }
@@ -2930,11 +3405,13 @@ function Tags({
           // A pick names only its own chain; the dimmed dots stay unnamed (ticket 329).
           if (spot && !spot.ids.has(s.b.id)) continue
           const at = dotAt(s)
-          if (!at || at.pr < minPx * LABEL_KEEP || !inView(at.x, at.y)) continue
+          // The stops either side of this one always get their names.
+          const near = !!string?.nearIds.includes(s.b.id)
+          if (!at || (!near && at.pr < minPx * LABEL_KEEP) || !inView(at.x, at.y)) continue
           const w =
             st.widths.get(s.b.id) ??
             Math.min(maxW, LABEL_CHROME_PX + LABEL_CHAR_PX * businessDisplayName(s.b).length)
-          candidates.push({ id: s.b.id, x: at.x, top: at.top, size: at.pr, w, h: st.height })
+          candidates.push({ id: s.b.id, x: at.x, top: at.top, size: near ? NEXT_STOP_PX : at.pr, w, h: st.height })
         }
         while (st.slots.length < pool.length) {
           pool[st.slots.length]?.classList.remove('on')
@@ -2982,9 +3459,10 @@ function Tags({
             )
           }
           // A real width only ever arrives once, so one more pick settles it.
-          if (!st.widths.has(id)) {
+          // Hidden names (Whole String) have none yet, so they wait their turn.
+          if (!st.widths.has(id) && el.offsetWidth > 0) {
             st.widths.set(id, el.offsetWidth)
-            st.height = el.offsetHeight || LABEL_H
+            st.height = Math.max(tight && spot ? st.height : 0, el.offsetHeight || LABEL_H)
             st.stale = true
           }
         }
@@ -2996,6 +3474,8 @@ function Tags({
           const el = gapEls[i]
           if (!(el instanceof HTMLElement)) return
           const slot = (st.gapSlots[i] ??= newSlot())
+          // Off the string, so not named (ticket 495).
+          if (tight && spot) return toggleLabel(el, slot, false)
           const c = gapPoint(g, shape)
           worldTmp.set(c.x, c.y, c.z)
           const reach = GAP_LABEL_DIST * (shape.R / GAP_LABEL_R) * (slot.on ? 1.1 : 1)
@@ -3038,14 +3518,14 @@ function Tags({
         const at = dotAt(s)
         if (!at) return
         const w = st.widths.get(s.b.id) ?? el.offsetWidth
-        st.widths.set(s.b.id, w)
-        moveLabel(
-          el,
-          slot,
-          snapLabelPos(at.x - w / 2, w, size.width, slot.l),
-          snapLabelPos(at.top, st.height, size.height, slot.t)
-        )
-        toggleLabel(el, slot, true)
+        if (w > 0) st.widths.set(s.b.id, w)
+        const l = snapLabelPos(at.x - w / 2, w, size.width, slot.l)
+        const t = snapLabelPos(at.top, st.height, size.height, slot.t)
+        moveLabel(el, slot, l, t)
+        // On a string, a name that rides under a control goes at once.
+        const box = { l, t, r: l + w, b: t + st.height }
+        const under = tight && !!spot && st.boxes.some((x) => overlaps(x, box))
+        toggleLabel(el, slot, !under)
       })
       gaps.forEach((g, i) => {
         const el = gapEls?.[i]
@@ -3080,11 +3560,16 @@ function Tags({
         return
       }
       el.hidden = false
-      const x = ((projected.x + 1) / 2) * size.width
+      let x = ((projected.x + 1) / 2) * size.width
       const y = ((1 - projected.y) / 2) * size.height
+      if (tight && phone) {
+        const half = el.offsetWidth / 2
+        const box = { l: x - half, t: y - lift - el.offsetHeight, r: x + half, b: y - lift }
+        x += slideClear(box, st.controls, size.width)
+      }
       el.style.transform = `${anchor} translate(${x.toFixed(1)}px, ${(y - lift).toFixed(1)}px)`
     }
-    if (moved || changed) {
+    if (moved || changed || (tight && pick)) {
       place(
         hoverTagRef.current,
         hover && !hover.b.isYou ? hover.p : undefined,
