@@ -1,6 +1,6 @@
 'use client'
 
-import { Suspense, useActionState, useState } from 'react'
+import { Suspense, useActionState, useEffect, useRef, useState } from 'react'
 import { useFormStatus } from 'react-dom'
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
@@ -75,6 +75,17 @@ function SignUpContent() {
 
   const isSuccess = state && 'success' in state && state.success
 
+  // Ticket 500: the success card is much shorter than the form, so on a phone
+  // the page stayed scrolled to the footer and "Check Your Inbox" was above
+  // the screen. Bring it into view, and move focus so it is read aloud.
+  const successHeadingRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (!isSuccess) return
+    const heading = successHeadingRef.current
+    heading?.focus({ preventScroll: true })
+    heading?.scrollIntoView({ block: 'center', behavior: 'instant' })
+  }, [isSuccess])
+
   const getFieldError = (field: string) =>
     state && 'error' in state && state.field === field ? state.error : null
 
@@ -89,7 +100,13 @@ function SignUpContent() {
         <div className="w-14 h-14 rounded-full bg-amber-gold/10 flex items-center justify-center mx-auto mb-4">
           <Mail className="size-7 text-amber" aria-hidden="true" />
         </div>
-        <h1 className="font-headline text-[22px] text-brand-black mb-2">Check Your Inbox</h1>
+        <h1
+          ref={successHeadingRef}
+          tabIndex={-1}
+          className="font-headline text-[22px] text-brand-black mb-2 outline-none"
+        >
+          Check Your Inbox
+        </h1>
         <p className="font-subhead text-sm text-charcoal leading-relaxed">
           We sent a verification link to{' '}
           <span className="font-semibold text-brand-black">
