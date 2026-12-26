@@ -62,9 +62,7 @@ describe('/flow-map data reads', () => {
     expect(page).toMatch(
       /\.eq\('node_type', 'business'\)\s*\.gte\('transaction_count', LINK_MIN_TRANSACTIONS\)/
     )
-    expect(page).toMatch(
-      /\.eq\('node_type', 'city'\)\s*\.gte\('transaction_count', AGGREGATE_MIN_TRANSACTIONS\)/
-    )
+    expect(page).toContain("readTopNodes(serviceClient, 'city', publishable, 8)")
     expect(page).toContain('buildSiloBusinesses(')
   })
 
@@ -135,7 +133,7 @@ describe('Silo loading', () => {
     expect(experience).toContain("import('./SiloScene')")
     // A static import would pull three into the page's first JS.
     expect(experience).not.toMatch(/import\s+SiloScene\s+from/)
-    expect(experience).toMatch(/import type \{ SiloNav, SiloSceneProps \} from '\.\/SiloScene'/)
+    expect(experience).toMatch(/import type \{ (SceneString, )?SiloNav, SiloSceneProps \} from '\.\/SiloScene'/)
   })
 
   it('falls back to the list when the chunk fails or the context is lost', () => {
@@ -180,7 +178,7 @@ describe('Silo a11y fixes', () => {
   })
 
   it('reads each floor amount aloud (fix 4)', () => {
-    expect(read(PANELS)).toMatch(/aria-label=\{`\$\{floorSpokenLabel\(/)
+    expect(read(PANELS)).toMatch(/`\$\{floorSpokenLabel\(/)
   })
 
   it('has one screen reader status line (fix 5)', () => {
@@ -266,7 +264,9 @@ describe('/flow-map phone full-screen (ticket 248)', () => {
     expect(experience).toContain('Enter The Collective')
     expect(experience).toContain('window.history.pushState(')
     expect(experience).toContain("addEventListener('popstate', onPop)")
-    expect(experience).toContain('aria-label="Close Full Screen"')
+    expect(experience).toContain(
+      "aria-label={tighten ? 'Exit Full Screen' : 'Close Full Screen'}"
+    )
   })
 
   it('only goes full-screen on a phone-sized window', () => {

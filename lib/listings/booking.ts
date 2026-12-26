@@ -234,6 +234,12 @@ export function parseBookingSettings(input: {
 
 // ── The owner's inbox ────────────────────────────────────────────────────────
 
+/** What a request says once the person deletes their account (ticket 492). `.invalid` never delivers. */
+export const DELETED_REQUESTER = { name: 'Deleted Account', email: 'deleted@deleted.invalid' } as const
+
+export const isDeletedRequester = (request: { requester_email: string }) =>
+  request.requester_email === DELETED_REQUESTER.email
+
 export const BOOKING_REQUEST_COLUMNS =
   'id, requester_name, requester_email, requester_phone, service_id, requested_date, time_window, party_size, note, status, owner_reply, responded_at, created_at'
 

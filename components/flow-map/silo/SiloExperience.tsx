@@ -25,6 +25,7 @@ import {
   useRef,
   useState,
   type ComponentType,
+  type CSSProperties,
   type KeyboardEvent,
   type ReactNode,
 } from 'react'
@@ -32,7 +33,7 @@ import Link from 'next/link'
 
 import { GoldBrandMark } from '@/components/ui/gold-brand-mark'
 import { useReportOpener } from '@/lib/feedback/reportBridge'
-import { AGGREGATE_MIN_TRANSACTIONS } from '@/lib/spend/aggregate-privacy'
+import { AGGREGATE_MIN_CONTRIBUTORS } from '@/lib/spend/aggregate-privacy'
 import {
   DEMO_ARRIVAL,
   DEMO_INTRO_LINE,
@@ -57,6 +58,7 @@ import {
   businessDisplayName,
   businessFiguresText,
   businessesPerFloor,
+  crowdAnchor,
   formatDollars,
   gapLabel,
   gapsPerFloor,
@@ -67,24 +69,39 @@ import {
   siloGaps,
   ZOOM,
   type ColorBy,
+  type Point3,
   type SiloBusiness,
   type SiloGap,
 } from '@/lib/spend/silo-layout'
+import {
+  CROWD,
+  buildString,
+  newMemo,
+  pathMemo,
+  pathThrough,
+  stepMemo,
+  type StepDir,
+  type StringMemo,
+} from '@/lib/spend/silo-string'
 import { FloorIcon } from './floor-icons'
-import type { SiloNav, SiloSceneProps } from './SiloScene'
+import type { SceneString, SiloNav, SiloSceneProps } from './SiloScene'
 import { SceneBoundary, SiloList, type SiloCityRow } from './SiloList'
 import { SiloMore } from './SiloMore'
 import {
+  BusinessDetails,
   ShortcutsToggle,
   SiloCard,
   SiloGauge,
   SiloKeyMap,
   SiloLegend,
   SiloTicker,
+  TRAIL_NOTE,
   TRAIL_TITLE,
   type SiloTickerItem,
   type SiloTrailView,
 } from './SiloPanels'
+import { ViewBar } from './SiloViewBar'
+import { StringChips, StringStrip, type Project } from './SiloString'
 import {
   readShortcutsOn,
   useCompactStage,
@@ -106,6 +123,9 @@ const SIDEWAYS_STAGE = '(max-height: 500px)'
 /** The sheet still counts as on the bottom edge this far above it, because a
     collapsed iOS toolbar opens a gap under the stage. */
 const SHEET_EDGE_PX = 120
+
+/** Whole String over Recenter, above the card, with room to spare. */
+const TOOLS_PX = 116
 
 /** Name labels the scene can place at once (round 17 shows about ten). */
 const LABEL_POOL = 12
@@ -158,6 +178,8 @@ interface Props {
   cta?: ReactNode
   /** How It Works, for the More sheet. */
   steps?: ReactNode
+  /** The tightened Collective (tickets 494 to 498, FEATURE_COLLECTIVE_TIGHTEN). */
+  tighten?: boolean
 }
 
 /**
@@ -172,6 +194,45 @@ interface DollarTrail {
   stop: number
 }
 
+/** Where the reader is on a string (ticket 497). The stop itself is `selectedId`. */
+interface StringState {
+  /** The business the string was picked from. Null on a trail. */
+  anchorId: string | null
+  /** The stop is the Shoppers, as a group. */
+  atCrowd: boolean
+  /** Showing the whole string at once. */
+  whole: boolean
+  /** Moving by hand, away from the stop's own view. */
+  riding: boolean
+  /** A business tapped that isn't on the string. */
+  peekId: string | null
+  /** The strip is pulled open for its details. */
+  open: boolean
+  memo: StringMemo
+  /** Goes up by one to have the camera frame the stop, or the string. */
+  cue: number
+}
+
+const STRING_REST: StringState = {
+  anchorId: null,
+  atCrowd: false,
+  whole: false,
+  riding: false,
+  peekId: null,
+  open: false,
+  memo: newMemo(),
+  cue: 0,
+}
+
+/** A fresh string, or none. */
+const freshString =
+  (anchorId: string | null) =>
+  (s: StringState): StringState => ({ ...STRING_REST, anchorId, cue: s.cue + 1 })
+
+/** Phone full screen lands on Shops, the first floor with businesses to tap. */
+const LANDING_FLOOR = 1
+const LANDING_MS = 900
+
 /** Each stop holds this long before the trail moves on, while motion is on. */
 const TRAIL_STEP_MS = 8000
 
@@ -183,15 +244,30 @@ const INTRO_DRAW_MS = 200
 
 /** The history entry full-screen adds, so the phone's Back closes it (ticket 248). */
 const FULL_STATE = 'siloFull'
+/** The one a lit string adds on top, so Back clears the string first (ticket 499). */
+const STRING_ENTRY = 'siloString'
 
-function isFullEntry(): boolean {
+function entryHas(key: string): boolean {
   const state: unknown = window.history.state
-  return !!state && typeof state === 'object' && FULL_STATE in state
+  return !!state && typeof state === 'object' && key in state
+}
+const isFullEntry = () => entryHas(FULL_STATE)
+const isStringEntry = () => entryHas(STRING_ENTRY)
+
+/** Adds a history entry at this address, keeping what Next.js stores on the current one. */
+function pushEntry(key: string) {
+  const state: unknown = window.history.state
+  const base = state && typeof state === 'object' ? state : {}
+  window.history.pushState({ ...base, [key]: true }, '')
 }
 
 /** Remembers the Demo / Live choice, and keeps a `?view=` in the URL in step. */
 function rememberView(view: CollectiveView) {
   document.cookie = `${VIEW_COOKIE}=${view}; Max-Age=${VIEW_COOKIE_MAX_AGE}; Path=/flow-map; SameSite=Lax`
+  keepViewInUrl(view)
+}
+
+function keepViewInUrl(view: CollectiveView) {
   const url = new URL(window.location.href)
   if (url.searchParams.has('view')) {
     url.searchParams.set('view', view)
@@ -200,7 +276,7 @@ function rememberView(view: CollectiveView) {
 }
 
 /** Short, so it fits one line on a phone. Its hidden label names the two it means (ticket 286). */
-const KPIS_HELD_LINE = `Totals show at ${AGGREGATE_MIN_TRANSACTIONS} receipts.`
+const KPIS_HELD_LINE = `Totals show at ${AGGREGATE_MIN_CONTRIBUTORS} shoppers.`
 
 export function SiloExperience({
   totalSpentCents: realSpentCents,
@@ -214,6 +290,7 @@ export function SiloExperience({
   headline,
   cta,
   steps,
+  tighten = false,
 }: Props) {
   const support = useSiloSupport()
   const reducedMotion = usePrefersReducedMotion()
@@ -235,6 +312,14 @@ export function SiloExperience({
   // Follow a Dollar (demo only): a sample trail from a shop down to a grower.
   const [trail, setTrail] = useState<DollarTrail | null>(null)
   const trailCount = useRef(0)
+  // Ticket 496: once the reader leaves the stop, the trail waits for them.
+  const [trailHeld, setTrailHeld] = useState(false)
+  const [string, setString] = useState<StringState>(STRING_REST)
+  const [stringAway, setStringAway] = useState(false)
+  // Ticket 499: set while we step off a cleared string's history entry ourselves.
+  const droppingEntry = useRef(false)
+  const onBackRef = useRef<(ours: boolean) => void>(() => {})
+  const projectRef = useRef<Project | null>(null)
   const dollarBtnRef = useRef<HTMLButtonElement>(null)
 
   const [Scene, setScene] = useState<Scene | null>(null)
@@ -331,6 +416,57 @@ export function SiloExperience({
   // Escape or a switch to Live ends it without an effect.
   const activeTrail = demo && trail && selectedId === trail.ids[trail.stop] ? trail : null
 
+  const trailIds = activeTrail?.ids
+  const trailStop = activeTrail?.stop ?? -1
+
+  // ── The string (ticket 497) ──
+  const byId = useMemo(() => new Map(businesses.map((b) => [b.id, b])), [businesses])
+  const picked = selectedId !== null
+  const { anchorId } = string
+  const stringModel = useMemo(() => {
+    if (!tighten) return null
+    const supply = demo?.supply ?? []
+    if (trailIds) return buildString(trailIds[0]!, businesses, supply, placed, trailIds)
+    if (!anchorId || !picked) return null
+    return buildString(anchorId, businesses, supply, placed, null)
+  }, [tighten, demo, trailIds, anchorId, picked, businesses, placed])
+  const stopId = string.atCrowd ? CROWD : (selectedId ?? '')
+  /** One stop a floor, top to bottom, through the one the reader is at. */
+  const stringPath = useMemo(() => {
+    if (!stringModel || !stopId) return []
+    const pick = byId.get(stringModel.pickId)
+    return pathThrough(stringModel, string.memo, stopId).flatMap((id) => {
+      const p: Point3 | undefined =
+        id === CROWD ? crowdAnchor(pick?.familyIndex ?? 0, shape) : placed.get(id)
+      return p ? [{ id, p, floor: byId.get(id)?.floorIndex ?? 0 }] : []
+    })
+  }, [stringModel, stopId, string.memo, placed, byId, shape])
+  const canWhole = stringPath.length > 1
+  const sceneString = useMemo((): SceneString | null => {
+    if (!stringModel) return null
+    const i = stringPath.findIndex((x) => x.id === stopId)
+    const at = stringPath[i]
+    if (!at) return null
+    const near = [stringPath[i - 1], stringPath[i + 1]].filter((x) => x !== undefined)
+    const points: Point3[] = [...stringModel.spot.ids].flatMap((id) => placed.get(id) ?? [])
+    const head = stringPath[0]
+    if (head?.id === CROWD) points.push(head.p)
+    return {
+      spot: stringModel.spot,
+      crowd: stringModel.crowd,
+      path: stringPath.map((x) => x.p),
+      points,
+      at: at.p,
+      near: near.map((x) => x.p),
+      nearIds: near.map((x) => x.id),
+      floor: at.floor,
+      whole: string.whole,
+      cue: string.cue,
+    }
+  }, [stringModel, stringPath, stopId, placed, string.whole, string.cue])
+  const stopFloor = string.atCrowd ? 0 : (selected?.floorIndex ?? null)
+  const stringFloor = stringModel && !string.riding ? stopFloor : null
+
   // ── Which view ──
   const canMap = support === 'ok' || (support === 'low-power' && mapAnyway)
   const wantMap = canMap && !listChosen && !contextLost && !chunkFailed
@@ -405,6 +541,7 @@ export function SiloExperience({
     (b: SiloBusiness | null) => {
       setTrail(null)
       setSelectedId(b?.id ?? null)
+      setString(freshString(b?.id ?? null))
       if (b) {
         setFocusFloor(null)
         setSelectedGap(null)
@@ -435,6 +572,7 @@ export function SiloExperience({
       setSelectedGap(g)
       if (g) {
         setSelectedId(null)
+        setString(freshString(null))
         setFocusFloor(null)
         setStatus(`${gapLabel(g)}.`)
       }
@@ -447,10 +585,101 @@ export function SiloExperience({
     setSelectedId(null)
     setSelectedGap(null)
     setFocusFloor(null)
-    setStatus('Showing every floor.')
+    if (stringModel) {
+      setString(freshString(null))
+      setStatus('String cleared.')
+      // The strip and its X are gone, so focus goes back to the map.
+      sectionRef.current?.focus({ preventScroll: true })
+    } else setStatus('Showing every floor.')
+  }
+
+  /** The X on the strip, and the phone's Back. */
+  function clearString() {
+    if (activeTrail) endTrail()
+    else clearCard()
+  }
+
+  /** Goes to a stop on the string: up or down a line, or across to another one. */
+  function goStop(id: string, dir: StepDir) {
+    if (!stringModel) return
+    setString((s) => ({
+      ...s,
+      atCrowd: id === CROWD,
+      whole: false,
+      riding: false,
+      peekId: null,
+      memo: stepMemo(stringModel, s.memo, stopId, id, dir),
+      cue: s.cue + 1,
+    }))
+    setFocusFloor(null)
+    setHintGone(true)
+    setTrailHeld(true)
+    if (id === CROWD) {
+      setStatus('Shoppers. The string starts here.')
+      return
+    }
+    const i = activeTrail ? activeTrail.ids.indexOf(id) : -1
+    if (activeTrail && i >= 0) {
+      showStop({ ...activeTrail, stop: i })
+      return
+    }
+    setSelectedId(id)
+    const b = byId.get(id)
+    if (b) setStatus(`${businessDisplayName(b)}, ${SILO_FLOORS[b.floorIndex]!.short}.`)
+  }
+
+  function showWhole(on: boolean) {
+    setString((s) => ({ ...s, whole: on, riding: false, peekId: null, cue: s.cue + 1 }))
+    setFocusFloor(null)
+    setStatus(on ? 'Showing the whole string.' : 'Back to your stop.')
+  }
+
+  /** The middle button: the whole string while one is on, the whole tower otherwise. */
+  function toggleWhole() {
+    if (canWhole) showWhole(!string.whole)
+    else navRef.current?.wholeTower()
+  }
+
+  /** A tap on a dot. Null is the open business tapped again. */
+  function tapOnMap(id: string | null) {
+    const b = id === null ? null : (byId.get(id) ?? null)
+    if (!stringModel) selectBusiness(b)
+    else if (b && stringModel.spot.ids.has(b.id)) goStop(b.id, 'side')
+    else if (b) {
+      setString((s) => ({ ...s, peekId: b.id }))
+      setStatus(`${businessDisplayName(b)}. Not on this string.`)
+    } else if (selectedId !== null && (string.whole || string.riding || string.atCrowd)) {
+      goStop(selectedId, 'side')
+    } else if (activeTrail) endTrail()
+    else clearCard()
+  }
+
+  function closePeek() {
+    setString((s) => ({ ...s, peekId: null }))
+    const b = byId.get(stopId ?? '')
+    setStatus(b ? `Back to ${businessDisplayName(b)}.` : 'Back to your string.')
+  }
+
+  function leaveStop() {
+    setTrailHeld(true)
+    setString((s) => ({ ...s, riding: true, whole: false }))
   }
 
   function pickFloor(i: number) {
+    // A string holds while the reader rides to another floor (ticket 496), and
+    // its own floors go to the stop there (ticket 497).
+    if (stringModel) {
+      setTrailHeld(true)
+      const id = stringPath.find((x) => x.floor === i)?.id ?? stringModel.floors.get(i)?.[0]
+      if (id) {
+        goStop(id, 'side')
+        return
+      }
+      setString((s) => ({ ...s, riding: true, whole: false, peekId: null }))
+      setFocusFloor(i)
+      setStatus(`${SILO_FLOORS[i]!.short}. Not on this string.`)
+      return
+    }
     setTrail(null)
     setSelectedId(null)
     setSelectedGap(null)
@@ -463,15 +692,18 @@ export function SiloExperience({
 
   function changeLiveFloor(floor: number) {
     setLiveFloor(floor)
-    if (floor > 0) setHintGone(true)
+    if (floor > 0 && !tighten) setHintGone(true)
+    // Riding onto one of the string's floors makes its business the stop.
+    if (!stringModel || !string.riding || activeTrail) return
+    const on = stringPath.find((x) => x.floor === floor)
+    if (!on || on.id === stopId) return
+    const path = stringPath.map((x) => x.id)
+    setString((s) => ({ ...s, atCrowd: on.id === CROWD, memo: pathMemo(s.memo, path) }))
+    if (on.id !== CROWD) setSelectedId(on.id)
   }
 
   const enterFull = useCallback(() => {
-    if (!isFullEntry()) {
-      const state: unknown = window.history.state
-      const base = state && typeof state === 'object' ? state : {}
-      window.history.pushState({ ...base, [FULL_STATE]: true }, '')
-    }
+    if (!isFullEntry()) pushEntry(FULL_STATE)
     setFullAsked(true)
     setStatus(
       'Full screen. Swipe up or down to ride the tower, sideways to turn, two fingers to look up or down. Back to close.'
@@ -480,19 +712,32 @@ export function SiloExperience({
 
   /** The X and Escape step back off the entry, so Back stays in step. */
   const exitFull = useCallback(() => {
-    if (isFullEntry()) window.history.back()
-    else setFullAsked(false)
+    if (!isFullEntry()) setFullAsked(false)
+    // A lit string has its own entry above full-screen's; step off both.
+    else window.history.go(isStringEntry() && !droppingEntry.current ? -2 : -1)
   }, [])
 
-  // Back (or the X, through Back) closes full-screen.
+  // Back clears a lit string first, then closes full-screen (tickets 248, 499).
+  // The X on full-screen arrives here too, already past both entries.
   useEffect(() => {
     if (!fullAsked) return
     const onPop = () => {
+      const ours = droppingEntry.current
+      droppingEntry.current = false
       if (!isFullEntry()) setFullAsked(false)
+      else onBackRef.current(ours)
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [fullAsked])
+
+  // A reload, or Back from a listing, lands on entries whose full-screen is
+  // gone. Step off them, so no Back press does nothing. `?you` reopens it.
+  useEffect(() => {
+    if (!tighten || focusYou || !isFullEntry()) return
+    const t = window.setTimeout(() => window.history.go(isStringEntry() ? -2 : -1), 0)
+    return () => window.clearTimeout(t)
+  }, [tighten, focusYou])
 
   // Full-screen holds the page still and takes focus; closing hands focus back.
   const wasFull = useRef(false)
@@ -511,6 +756,25 @@ export function SiloExperience({
     }
   }, [full, setStatus])
 
+  // Ticket 497: full screen opens on Shops, unless the reader has moved or picked.
+  const landed = useRef(false)
+  useEffect(() => {
+    landed.current = false
+  }, [full])
+  useEffect(() => {
+    if (!tighten || !full || landed.current) return
+    if (picked) {
+      landed.current = true
+      return
+    }
+    const t = window.setTimeout(() => {
+      if (landed.current) return
+      landed.current = true
+      setFocusFloor((f) => f ?? LANDING_FLOOR)
+    }, LANDING_MS)
+    return () => window.clearTimeout(t)
+  }, [tighten, full, picked])
+
   // `?you=1` on a phone opens full-screen, where the card can show (ticket 248).
   const fullForYouOnce = useRef(false)
   useEffect(() => {
@@ -521,6 +785,10 @@ export function SiloExperience({
   }, [focusYou, youTarget, compact, enterFull])
 
   function recenter() {
+    if (stringModel) {
+      showWhole(false)
+      return
+    }
     navRef.current?.recenter()
     setStatus('Back to the starting view.')
   }
@@ -530,6 +798,7 @@ export function SiloExperience({
     setView(next)
     setTrail(null)
     setSelectedId(null)
+    setString(freshString(null))
     setSelectedGap(null)
     setHoveredId(null)
     setFocusFloor(null)
@@ -549,6 +818,15 @@ export function SiloExperience({
     const s = stops[next.stop]
     if (!s) return
     setTrail(next)
+    setString((s) => ({
+      ...s,
+      anchorId: null,
+      atCrowd: false,
+      whole: false,
+      riding: false,
+      peekId: null,
+      cue: s.cue + 1,
+    }))
     setSelectedId(next.ids[next.stop]!)
     setSelectedGap(null)
     setFocusFloor(null)
@@ -562,6 +840,8 @@ export function SiloExperience({
     if (ids.length === 0) return
     // Every stop shows, whatever the key was hiding.
     setFilter(new Set())
+    setTrailHeld(false)
+    setString(freshString(null))
     showStop({ ids, stop: 0 })
   }
 
@@ -574,6 +854,7 @@ export function SiloExperience({
   function endTrail() {
     setTrail(null)
     setSelectedId(null)
+    setString(freshString(null))
     setStatus('Trail ended.')
     dollarBtnRef.current?.focus({ preventScroll: true })
   }
@@ -584,17 +865,22 @@ export function SiloExperience({
   useEffect(() => {
     nextStopRef.current = nextStop
   })
-  const trailIds = activeTrail?.ids
-  const trailStop = activeTrail?.stop ?? -1
+  const lookingAway = string.whole || string.peekId !== null
   useEffect(() => {
-    if (!trailIds || trailStop >= trailIds.length - 1 || !motion || !active) return
+    if (!trailIds || trailStop >= trailIds.length - 1) return
+    if (lookingAway || trailHeld || !motion || !active) return
     const t = window.setTimeout(() => nextStopRef.current(), TRAIL_STEP_MS)
     return () => window.clearTimeout(t)
-  }, [trailIds, trailStop, motion, active])
+  }, [trailIds, trailStop, motion, active, trailHeld, lookingAway])
+
+  function touchedFull() {
+    landed.current = true
+    setHintGone(true)
+  }
 
   function leaveFloor() {
     setFocusFloor(null)
-    setStatus('Showing every floor.')
+    if (!(tighten && selectedId !== null)) setStatus('Showing every floor.')
   }
 
   function togglePause() {
@@ -673,8 +959,8 @@ export function SiloExperience({
     if (key === 'ArrowDown') return nav.travel(KEY_TRAVEL)
     if (key === 'ArrowLeft') nav.turn(-KEY_TURN)
     else if (key === 'ArrowRight') nav.turn(KEY_TURN)
-    else if (key === 'PageUp') return goTo(liveFloor - 1)
-    else if (key === 'PageDown') return goTo(liveFloor + 1)
+    else if (key === 'PageUp') return goTo((stringFloor ?? liveFloor) - 1)
+    else if (key === 'PageDown') return goTo((stringFloor ?? liveFloor) + 1)
     else if (key === 'Home') return goTo(0)
     else if (key === 'End') return goTo(last)
     else return false
@@ -691,7 +977,9 @@ export function SiloExperience({
     }
     if (e.key === 'Escape') {
       if (keysOpen) closeKeys()
+      else if (string.peekId) closePeek()
       else if (activeTrail) endTrail()
+      else if (tighten && selectedId) clearCard()
       else if (selectedId) selectBusiness(null)
       else if (selectedGap) setSelectedGap(null)
       else if (focusFloor !== null) pickFloor(focusFloor)
@@ -703,7 +991,7 @@ export function SiloExperience({
     if (k === 'y' && you) findMe()
     else if (k === 'c') toggleColor()
     else if (k === 't') toggleList()
-    else if (k === 'w' && showScene) navRef.current?.wholeTower()
+    else if (k === 'w' && showScene) toggleWhole()
     else if (k === 'r' && showScene) recenter()
     else if ((k === '-' || k === '_') && showScene) navRef.current?.zoomStep(1)
     else if ((k === '=' || k === '+') && showScene) navRef.current?.zoomStep(-1)
@@ -744,6 +1032,41 @@ export function SiloExperience({
   }
   const showList = !showScene && support !== 'pending' && !(wantMap && !Scene)
 
+  // ── The phone's Back (ticket 499) ──
+  // One entry for as long as a string is lit in full screen, whichever string it
+  // is. Cleared any other way, the entry goes too.
+  const stringHoldsBack = full && showScene && stringModel !== null
+  useEffect(() => {
+    if (!isFullEntry() || droppingEntry.current) return
+    if (stringHoldsBack && !isStringEntry()) pushEntry(STRING_ENTRY)
+    else if (full && !stringHoldsBack && isStringEntry()) {
+      droppingEntry.current = true
+      window.history.back()
+    }
+  }, [full, stringHoldsBack])
+
+  /** After a step back that stays in full screen. `ours` is the entry dropped above. */
+  function onBack(ours: boolean) {
+    keepViewInUrl(view)
+    if (isStringEntry()) {
+      // Forward onto a string that is gone.
+      if (!stringHoldsBack) {
+        droppingEntry.current = true
+        window.history.back()
+      }
+    } else if (stringHoldsBack) {
+      // Ours, and another string was picked before it landed.
+      if (ours) pushEntry(STRING_ENTRY)
+      else {
+        setMoreOpen(false)
+        clearString()
+      }
+    }
+  }
+  useEffect(() => {
+    onBackRef.current = onBack
+  })
+
   // The opening's steps. The title holds until the scene is up (or INTRO.waitMs
   // passes), plays for INTRO.endMs, and a cut-short opening fades out quickly.
   useEffect(() => {
@@ -766,7 +1089,9 @@ export function SiloExperience({
     if (showList && section && section.getBoundingClientRect().top < 0) {
       section.scrollIntoView({ block: 'start', behavior: 'instant' })
     }
-  }, [showList])
+    // Full-screen scrolls inside the section, so the list opens at its top.
+    if (showList && tighten && section) section.scrollTop = 0
+  }, [showList, tighten])
 
   // The button that made the swap is gone by now. Runs after More hands focus back.
   useEffect(() => {
@@ -792,6 +1117,8 @@ export function SiloExperience({
     return () => window.clearTimeout(t)
   }, [liveFloor, focusFloor, selectedId, selectedGap, setStatus])
 
+  // The strip and the card are different elements, so a new one is measured.
+  const onString = stringModel !== null
   useEffect(() => {
     const section = sectionRef.current
     const sheet = section?.querySelector<HTMLElement>('.ctx')
@@ -809,9 +1136,13 @@ export function SiloExperience({
         section.getBoundingClientRect().bottom > edge - SHEET_EDGE_PX
       const lift = phone.matches && onEdge ? Math.round(edge - top) : 0
       const side = sideways.matches && onEdge ? sheet.offsetWidth : 0
-      const key = `${sheet.offsetHeight}:${lift}:${side}`
+      const rail = section.querySelector('.gauge ol')?.getBoundingClientRect()
+      // Too little height for the two buttons one over the other (ticket 498).
+      const short = tighten && phone.matches && !!rail && top - rail.bottom < TOOLS_PX
+      const key = `${sheet.offsetHeight}:${lift}:${side}:${short}`
       if (key === last) return
       last = key
+      section.toggleAttribute('data-short', short)
       writeSheetLift(section, sheet.offsetHeight, lift, side)
     }
     update()
@@ -825,7 +1156,7 @@ export function SiloExperience({
       window.removeEventListener('resize', update)
       writeSheetLift(section, 0, 0)
     }
-  }, [showList, full])
+  }, [showList, full, onString, tighten])
 
   const trailView: Omit<SiloTrailView, 'onNext' | 'onEnd'> | null = useMemo(() => {
     if (!demo || !trailIds) return null
@@ -837,7 +1168,18 @@ export function SiloExperience({
     return { ...s, stop: trailStop, count: stops.length, color: fam.color }
   }, [demo, trailIds, trailStop])
 
-  const currentFloor = showScene ? liveFloor : (focusFloor ?? selected?.floorIndex ?? null)
+  const currentFloor = showScene ? (stringFloor ?? liveFloor) : (focusFloor ?? selected?.floorIndex ?? null)
+  const wholeLabel = canWhole
+    ? string.whole
+      ? 'Back to Stop'
+      : 'Whole String'
+    : wholeTower
+      ? 'Go Inside'
+      : 'Whole Tower'
+  // The way back says so in words once the string is out of sight (ticket 498).
+  const backToString = !!stringModel && !string.whole && stringAway
+  const recenterLabel = backToString ? 'Back to String' : 'Recenter'
+  const peek = string.peekId ? (byId.get(string.peekId) ?? null) : null
   const showIntro = intro !== 'done' && !showList
   const showHint =
     showScene &&
@@ -845,7 +1187,7 @@ export function SiloExperience({
     !hintGone &&
     !selected &&
     !selectedGap &&
-    focusFloor === null &&
+    (tighten || focusFloor === null) &&
     !keysOpen &&
     !moreOpen
 
@@ -855,6 +1197,11 @@ export function SiloExperience({
         className="silo-track"
         data-mode={showList ? 'list' : 'map'}
         data-full={full ? '' : undefined}
+        data-tight={tighten ? '' : undefined}
+        data-open={stringModel && string.open ? '' : undefined}
+        data-string={stringModel?.kind}
+        data-whole={stringModel && string.whole ? '' : undefined}
+        style={stringModel ? ({ '--string': stringModel.color } as CSSProperties) : undefined}
       >
         {!showList && (
           <a className="silo-skip" href="#silo-after">
@@ -874,7 +1221,7 @@ export function SiloExperience({
           aria-modal={full ? true : undefined}
           tabIndex={-1}
           onKeyDown={onKeyDown}
-          onPointerDown={full ? () => setHintGone(true) : undefined}
+          onPointerDown={full ? touchedFull : undefined}
         >
           {showList ? (
             <SiloList businesses={businesses} cities={cities} note={listNote} action={listAction} />
@@ -895,11 +1242,13 @@ export function SiloExperience({
                     active={active}
                     gaps={gaps}
                     selectedGap={selectedGap}
-                    onSelect={(id) => selectBusiness(businesses.find((b) => b.id === id) ?? null)}
+                    onSelect={tapOnMap}
                     onSelectGap={selectGap}
                     onPickFloor={pickFloor}
                     onFloorChange={changeLiveFloor}
                     onLeaveFloor={leaveFloor}
+                    onLeaveStop={leaveStop}
+                    onStringAway={setStringAway}
                     navRef={navRef}
                     onHover={setHoveredId}
                     onContextLost={() => setContextLost(true)}
@@ -918,11 +1267,18 @@ export function SiloExperience({
                     shape={shape}
                     labelsRef={labelsRef}
                     gapLabelsRef={gapLabelsRef}
+                    tighten={tighten}
+                    string={sceneString}
+                    projectRef={projectRef}
                   />
                 </SceneBoundary>
               )}
               {showScene && (
-                <div className="silo-labels" aria-hidden="true">
+                <div
+                  className="silo-labels"
+                  aria-hidden="true"
+                  hidden={!!stringModel && string.whole}
+                >
                   <div ref={labelsRef}>
                     {Array.from({ length: LABEL_POOL }, (_, i) => (
                       <div key={i} className="silo-lbl">
@@ -949,7 +1305,21 @@ export function SiloExperience({
                   </div>
                 </div>
               )}
-              <div ref={hoverTagRef} className="silo-tag" hidden aria-hidden="true">
+              {showScene && stringModel && string.whole && (
+                <StringChips
+                  stops={stringPath}
+                  model={stringModel}
+                  businesses={byId}
+                  projectRef={projectRef}
+                  onGo={(id) => goStop(id, 'side')}
+                />
+              )}
+              <div
+                ref={hoverTagRef}
+                className={`silo-tag${stringModel && string.whole ? ' ps-off' : ''}`}
+                hidden
+                aria-hidden="true"
+              >
                 {hovered ? businessDisplayName(hovered) : ''}
               </div>
               <div ref={youTagRef} className="silo-tag is-you" hidden aria-hidden="true">
@@ -977,9 +1347,11 @@ export function SiloExperience({
 
           {showHint && (
             <p className="silo-hint">
-              {full
-                ? 'Swipe to ride and turn. Two fingers to look up or down.'
-                : 'Keep scrolling to see every floor'}
+              {!full
+                ? 'Keep scrolling to see every floor'
+                : tighten
+                  ? 'Tap a Business to Follow Its String'
+                  : 'Swipe to ride and turn. Two fingers to look up or down.'}
             </p>
           )}
 
@@ -1035,17 +1407,17 @@ export function SiloExperience({
                   <button
                     type="button"
                     className="tower"
-                    aria-pressed={wholeTower}
-                    aria-label={wholeTower ? 'Go Inside' : 'Whole Tower'}
-                    title={wholeTower ? 'Go Inside (W)' : 'Whole Tower (W)'}
-                    onClick={() => navRef.current?.wholeTower()}
+                    aria-pressed={canWhole ? string.whole : wholeTower}
+                    aria-label={wholeLabel}
+                    title={`${wholeLabel} (W)`}
+                    onClick={toggleWhole}
                   >
                     <svg viewBox="0 0 20 20" aria-hidden="true">
                       <ellipse cx="10" cy="4" rx="6" ry="2" />
                       <ellipse cx="10" cy="10" rx="6" ry="2" />
                       <ellipse cx="10" cy="16" rx="6" ry="2" />
                     </svg>
-                    <span className="lbl">{wholeTower ? 'Go Inside' : 'Whole Tower'}</span>
+                    <span className="lbl">{wholeLabel}</span>
                   </button>
                   <button
                     type="button"
@@ -1060,15 +1432,16 @@ export function SiloExperience({
                   <button
                     type="button"
                     className="recenter"
-                    aria-label="Recenter"
-                    title="Recenter (R)"
+                    data-away={backToString ? '' : undefined}
+                    aria-label={recenterLabel}
+                    title={`${recenterLabel} (R)`}
                     onClick={recenter}
                   >
                     <svg viewBox="0 0 20 20" aria-hidden="true">
                       <circle cx="10" cy="10" r="5.5" />
                       <path d="M10 1.5v4M10 14.5v4M1.5 10h4M14.5 10h4" />
                     </svg>
-                    <span className="lbl">Recenter</span>
+                    <span className="lbl">{recenterLabel}</span>
                   </button>
                 </>
               )}
@@ -1097,12 +1470,16 @@ export function SiloExperience({
               <button
                 type="button"
                 className="close"
-                aria-label="Close Full Screen"
+                aria-label={tighten ? 'Exit Full Screen' : 'Close Full Screen'}
                 onClick={exitFull}
               >
-                <svg viewBox="0 0 20 20" aria-hidden="true">
-                  <path d="M5 5l10 10M15 5L5 15" />
-                </svg>
+                {tighten ? (
+                  'Exit'
+                ) : (
+                  <svg viewBox="0 0 20 20" aria-hidden="true">
+                    <path d="M5 5l10 10M15 5L5 15" />
+                  </svg>
+                )}
               </button>
             )}
           </div>
@@ -1112,6 +1489,20 @@ export function SiloExperience({
               shortcutsOn={shortcutsOn}
               onShortcutsChange={changeShortcuts}
               hasYou={!!you}
+              onString={canWhole}
+            />
+          )}
+
+          {tighten && full && (
+            <ViewBar
+              view={view}
+              onView={switchView}
+              links={linkedCount}
+              figures={
+                totalSpentCents === null || receiptCount === null
+                  ? KPIS_HELD_LINE
+                  : `${formatDollars(totalSpentCents)} spent. ${receiptCount.toLocaleString('en-US')} receipts.`
+              }
             />
           )}
 
@@ -1184,6 +1575,16 @@ export function SiloExperience({
               currentFloor={currentFloor}
               youFloors={youFloors}
               onPick={pickFloor}
+              string={
+                stringModel && {
+                  counts: SILO_FLOORS.map((_, i) =>
+                    i === 0
+                      ? Math.min(1, stringModel.crowd.size)
+                      : (stringModel.floors.get(i)?.length ?? 0)
+                  ),
+                  pickFloor: byId.get(stringModel.pickId)?.floorIndex ?? 0,
+                }
+              }
             />
 
             <SiloLegend
@@ -1197,6 +1598,40 @@ export function SiloExperience({
             <SiloTicker items={ticker} />
           </div>
 
+          {stringModel ? (
+            <StringStrip
+              model={stringModel}
+              memo={string.memo}
+              stopId={stopId}
+              businesses={byId}
+              liveFloor={stringFloor ?? liveFloor}
+              whole={string.whole}
+              open={string.open}
+              peek={peek}
+              trail={
+                trailView && {
+                  stop: trailView.stop,
+                  count: trailView.count,
+                  text: trailView.text,
+                  note: TRAIL_NOTE,
+                  onAgain: startTrail,
+                }
+              }
+              details={
+                string.atCrowd ? (
+                  <p>Shoppers show as one group, never as one person.</p>
+                ) : (
+                  selected && <BusinessDetails business={selected} link={stringModel.size > 1} />
+                )
+              }
+              href={selected?.href ?? null}
+              onGo={goStop}
+              onOpen={() => setString((s) => ({ ...s, open: !s.open }))}
+              onPeekFollow={() => selectBusiness(peek)}
+              onPeekClose={closePeek}
+              onClear={clearString}
+            />
+          ) : (
           <SiloCard
             selected={selected}
             selectedGap={selectedGap}
@@ -1218,6 +1653,7 @@ export function SiloExperience({
               />
             }
           />
+          )}
 
           <SiloMore open={moreOpen} onClose={() => setMoreOpen(false)} returnFocusRef={moreBtnRef}>
             <SiloLegend
@@ -1254,7 +1690,7 @@ export function SiloExperience({
                 </button>
               </div>
             </div>
-            <div className="more-group">
+            <div className="more-group more-keys">
               <h4>Keys</h4>
               <ShortcutsToggle on={shortcutsOn} onChange={changeShortcuts} />
             </div>
@@ -1287,10 +1723,10 @@ export function SiloExperience({
               <h4>How We Count</h4>
               <p>
                 Every published business is on the map. A line appears once a business has one
-                counted receipt. Its dollar total waits for at least {AGGREGATE_MIN_TRANSACTIONS}{' '}
-                receipts, so no total can point back at one shopper. We only count the first stop: a
-                shopper&apos;s receipt at a business on the list. The floors below say &quot;Not
-                tracked yet&quot; until we can count them honestly.{' '}
+                counted receipt. Its dollar total waits until {AGGREGATE_MIN_CONTRIBUTORS} different
+                people have one there, so no total is one shopper&apos;s spending. We only count the
+                first stop: a shopper&apos;s receipt at a business on the list. The floors below say
+                &quot;Not tracked yet&quot; until we can count them honestly.{' '}
                 <Link href="/flow-map/methodology">Read the method</Link>
               </p>
             </div>

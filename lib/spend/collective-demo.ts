@@ -256,7 +256,7 @@ export function buildDemoCollective(): DemoCollective {
 
         const roll = rnd()
         if (roll < 0.55) {
-          // Half of the linked ones clear the total bar (5 receipts).
+          // Half of the linked ones clear the total bar (5 receipts, 5 shoppers).
           const receipts = roll < 0.28 ? 5 + Math.floor(rnd() * 40) : 1 + Math.floor(rnd() * 4)
           let cents = 0
           for (let r = 0; r < receipts; r++) cents += receiptCents(rnd)
@@ -268,7 +268,9 @@ export function buildDemoCollective(): DemoCollective {
     })
   }
 
-  const businesses = buildSiloBusinesses({ nodes, listings })
+  // In the sample, every receipt is a different made-up shopper.
+  const publishableIds = new Set(nodes.map((n) => n.entity_id))
+  const businesses = buildSiloBusinesses({ nodes, listings, publishableIds })
   return {
     businesses,
     totalSpentCents,

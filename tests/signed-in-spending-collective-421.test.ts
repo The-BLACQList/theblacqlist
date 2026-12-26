@@ -1,7 +1,7 @@
 // =============================================================================
 // Ticket 421 (Signed-In Refresh): My Spending and The Collective on the Data
 // template. The Collective's
-// threshold (AGGREGATE_MIN_TRANSACTIONS) stays in the page, unchanged.
+// threshold (lib/spend/aggregate-privacy.ts) stays in the page, unchanged.
 // =============================================================================
 
 import { readFileSync } from 'node:fs'
@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
 
 import { CollectiveView, type CollectiveRow } from '@/components/signed-in/member/CollectiveView'
 import { SpendingView } from '@/components/signed-in/member/SpendingView'
-import { AGGREGATE_MIN_TRANSACTIONS } from '@/lib/spend/aggregate-privacy'
+import { AGGREGATE_MIN_CONTRIBUTORS } from '@/lib/spend/aggregate-privacy'
 import type { MonthBucket } from '@/lib/spend/personal-spend'
 
 const src = (f: string) => readFileSync(path.join(process.cwd(), f), 'utf8')
@@ -147,11 +147,11 @@ const row = (id: string, name: string, cents: number, n: number): CollectiveRow 
 })
 
 describe('The Collective, new look', () => {
-  it(`Empty: held below ${AGGREGATE_MIN_TRANSACTIONS} receipts, no figure shown`, () => {
+  it(`Empty: held below ${AGGREGATE_MIN_CONTRIBUTORS} shoppers, no figure shown`, () => {
     const h = html(
       createElement(CollectiveView, { totals: null, topBusinesses: [], topCities: [], topCategories: [] })
     )
-    expect(h).toContain(`Totals Show at ${AGGREGATE_MIN_TRANSACTIONS} Receipts`)
+    expect(h).toContain(`Totals Show at ${AGGREGATE_MIN_CONTRIBUTORS} Shoppers`)
     expect(h).not.toContain('data-kit="stat-tile"')
     expect(h).not.toContain('$')
     expect(h).toContain('All totals are aggregated.')

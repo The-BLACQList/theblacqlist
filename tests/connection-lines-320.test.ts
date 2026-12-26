@@ -67,7 +67,7 @@ describe('buildSiloBusinesses: owner marks', () => {
   const listings = { [A]: listing(), [B]: listing(), [C]: listing() }
 
   it('marks only the ids it is given', () => {
-    const out = buildSiloBusinesses({ nodes, listings })
+    const out = buildSiloBusinesses({ nodes, listings, publishableIds: new Set() })
     expect(out.every((b) => !b.isOwned && !b.ownedPending)).toBe(true)
   })
 
@@ -75,6 +75,7 @@ describe('buildSiloBusinesses: owner marks', () => {
     const out = buildSiloBusinesses({
       nodes,
       listings,
+      publishableIds: new Set(),
       ownedIds: new Set([A, B]),
       ownedPendingIds: new Set([A, B, C]),
     })
@@ -221,7 +222,8 @@ describe('the pages', () => {
     const scene = read('components/flow-map/silo/SiloScene.tsx')
     expect(scene).toContain('(s.b.youPending || s.b.ownedPending) && !s.b.linked')
     // Ticket 329 wrapped the line; the reader's own line still rests at 0.85.
-    expect(scene).toMatch(/s\.b\.isYou \|\| s\.b\.isOwned\s*\?\s*0\.85\s*:\s*0\.2/)
+    expect(scene).toMatch(/s\.b\.isYou \|\| s\.b\.isOwned\s*\?\s*0\.85\s*:\s*rest/)
+    expect(scene).toMatch(/REST_LINK = \{ today: 0\.2,/)
   })
 
   it('gives the owner "See the Connection" on the review page and after Approve, never after Not Ours', () => {

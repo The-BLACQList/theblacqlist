@@ -13,6 +13,7 @@ import {
   BOOKING_REQUEST_COLUMNS,
   DECISION_STATUS,
   canRespond,
+  isDeletedRequester,
   isUuid,
   parseBookingReply,
   parseBookingSettings,
@@ -148,6 +149,9 @@ export async function respondToBookingAction(input: {
     .maybeSingle()
   const current = toOwnerBookings(row ? [row] : [])[0]
   if (!current) return { error: 'Request not found.' }
+  if (isDeletedRequester(current)) {
+    return { error: 'This person deleted their account, so we can’t send them an answer.' }
+  }
   if (!canRespond(current.status)) {
     return { error: 'You’ve already answered this request.' }
   }

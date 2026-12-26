@@ -6,7 +6,7 @@ import { SOON_FEATURES } from '@/lib/features/opening-soon'
 import { TOTALS_HELD_NOTE, type CommunityTotals } from '@/lib/spend/aggregate-privacy'
 
 interface Props {
-  /** Null while too few receipts are counted to publish them (ticket 286). */
+  /** Null while too few receipts or people are counted to publish them (tickets 286, 493). */
   totals: CommunityTotals | null
   /** Lines lit in the drawing. Shows from the first receipt, even while totals are held. */
   artLines: number
@@ -30,7 +30,7 @@ function formatDollars(cents: number): string {
  * tracking a receipt (joining) and links out to The Collective map, beside a
  * close-up of the Silo that lights up as receipts come in. While the totals are
  * held (ticket 286) it says when they show, never zeros. The art lights from the
- * first receipt: at most 3 lines under 5 receipts, with no figure.
+ * first receipt: at most 3 lines while the totals are held, with no figure.
  */
 export function ImpactBand({ totals, artLines, covered }: Props) {
   if (covered) return <CoveredBand />

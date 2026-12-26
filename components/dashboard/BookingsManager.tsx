@@ -7,6 +7,7 @@ import {
   BOOKING_PROMPT_MAX,
   BOOKING_REPLY_MAX,
   canRespond,
+  isDeletedRequester,
   whenLabel,
   type BookingDecision,
   type BookingSettings,
@@ -186,6 +187,10 @@ function SettingsCard({
   )
 }
 
+/** Nobody is left to answer once the person deletes their account (ticket 492). */
+const canAnswer = (request: OwnerBookingRequest) =>
+  canRespond(request.status) && !isDeletedRequester(request)
+
 function RequestCard({
   listingId,
   request,
@@ -200,7 +205,8 @@ function RequestCard({
   const [reply, setReply] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [pending, startTransition] = useTransition()
-  const open = canRespond(request.status)
+  const deleted = isDeletedRequester(request)
+  const open = canAnswer(request)
 
   function answer(decision: BookingDecision) {
     setError(null)
@@ -257,18 +263,20 @@ function RequestCard({
             <dd className="inline">{request.party_size}</dd>
           </div>
         )}
-        <div className="flex items-center gap-2 min-w-0">
-          <Mail className="size-4 text-charcoal-soft" aria-hidden="true" />
-          <dt className="sr-only">Email</dt>
-          <dd className="truncate">
-            <a
-              href={`mailto:${request.requester_email}`}
-              className="underline underline-offset-2 decoration-current"
-            >
-              {request.requester_email}
-            </a>
-          </dd>
-        </div>
+        {!deleted && (
+          <div className="flex items-center gap-2 min-w-0">
+            <Mail className="size-4 text-charcoal-soft" aria-hidden="true" />
+            <dt className="sr-only">Email</dt>
+            <dd className="truncate">
+              <a
+                href={`mailto:${request.requester_email}`}
+                className="underline underline-offset-2 decoration-current"
+              >
+                {request.requester_email}
+              </a>
+            </dd>
+          </div>
+        )}
         {request.requester_phone && (
           <div className="flex items-center gap-2">
             <Phone className="size-4 text-charcoal-soft" aria-hidden="true" />
@@ -371,8 +379,8 @@ export function BookingsManager({
   serviceNames,
 }: Props) {
   const [requests, setRequests] = useState(initialRequests)
-  const waiting = requests.filter((r) => canRespond(r.status))
-  const answered = requests.filter((r) => !canRespond(r.status))
+  const waiting = requests.filter(canAnswer)
+  const answered = requests.filter((r) => !canAnswer(r))
 
   function replace(updated: OwnerBookingRequest) {
     setRequests((list) => list.map((r) => (r.id === updated.id ? updated : r)))

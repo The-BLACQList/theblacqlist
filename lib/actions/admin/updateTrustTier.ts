@@ -46,6 +46,10 @@ export async function updateTrustTier(
   // the tier it attests to, or the listing keeps a verified_at/verified_by
   // record while displaying as unclaimed/claimed.
   const isRevocation = newTier === 'unclaimed' || newTier === 'claimed'
+  // A request still waiting ends here, so this is its decision date. An earlier
+  // decision keeps its own (ticket 492).
+  const endsWaitingRequest =
+    isRevocation && ['pending', 'under_review'].includes(existing.verification_status)
 
   const { error } = await serviceClient
     .from('listings')
@@ -56,6 +60,7 @@ export async function updateTrustTier(
         verified_at: null,
         verified_by: null,
       }),
+      ...(endsWaitingRequest && { verification_reviewed_at: new Date().toISOString() }),
     })
     .eq('id', listingId)
 

@@ -51,7 +51,7 @@ function plansText(openTiers: ReadonlySet<PlanSlug>): string {
   })
   return [
     ...lines,
-    'Change plans on Upgrade in the dashboard sidebar. Every plan is the same price for every business.',
+    'Change plans on Upgrade in the dashboard sidebar. Standard prices are the same for every business.',
   ].join('\n')
 }
 

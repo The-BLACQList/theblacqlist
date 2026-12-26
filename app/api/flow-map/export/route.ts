@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
-import { AGGREGATE_MIN_TRANSACTIONS } from '@/lib/spend/aggregate-privacy'
+import { readCountedSpend } from '@/lib/spend/counted-spend'
+import { publishableIds, readTopNodes } from '@/lib/spend/publishable-spend'
 import {
   IMPACT_DATASETS,
   IMPACT_EXPORT_CACHE_CONTROL,
@@ -17,7 +18,8 @@ import {
 //
 // This is the same data /api/flow-map/summary already publishes, with one
 // difference: summary returns the top 10 for the page, this returns every row
-// that clears AGGREGATE_MIN_TRANSACTIONS. The bound is identical — the
+// that clears the same bar: enough receipts, from enough different people
+// (lib/spend/publishable-spend.ts, ticket 493). The bound is identical — the
 // truncation on the page was a display choice, not a privacy one.
 //
 // Public rather than admin-gated on purpose. The done-when on the board is
@@ -56,25 +58,25 @@ export async function GET(request: Request) {
 
   const serviceClient = createServiceClient()
 
-  // The privacy bound. Every row below it is excluded here, in the query,
-  // before anything is shaped or encoded — the same position it holds on the
-  // page, the JSON API, and /account/community-spend.
-  const { data: nodes, error: nodesError } = await serviceClient
-    .from('flow_nodes')
-    .select('entity_id, total_amount_cents, transaction_count')
-    .eq('node_type', dataset === 'businesses' ? 'business' : 'city')
-    .gte('transaction_count', AGGREGATE_MIN_TRANSACTIONS)
-    .order('total_amount_cents', { ascending: false })
-    .limit(IMPACT_EXPORT_MAX_ROWS)
+  // The privacy bound. Every row below it is excluded here, before anything is
+  // shaped or encoded — the same position it holds on the page, the JSON API,
+  // and /account/community-spend. A failed people count fails the report: it
+  // must never read as "nothing to hide".
+  const { data: spendRows, error: spendError } = await readCountedSpend(serviceClient)
+  const { data: nodeRows, error: nodesError } = await readTopNodes(
+    serviceClient,
+    dataset === 'businesses' ? 'business' : 'city',
+    publishableIds(spendRows),
+    IMPACT_EXPORT_MAX_ROWS
+  )
 
-  if (nodesError) {
+  if (spendError || nodesError) {
     return NextResponse.json(
       { error: 'Failed to build the report.', code: 'SERVER_ERROR' },
       { status: 500 }
     )
   }
 
-  const nodeRows = nodes ?? []
   const entityIds = nodeRows.map((n) => n.entity_id)
 
   // Resolve names. A node whose entity has since been deleted keeps its row

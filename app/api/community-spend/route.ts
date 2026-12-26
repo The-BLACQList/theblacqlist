@@ -1,14 +1,15 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { readCountedSpend } from '@/lib/spend/counted-spend'
-import { AGGREGATE_MIN_TRANSACTIONS, communityTotals } from '@/lib/spend/aggregate-privacy'
+import { communityTotals } from '@/lib/spend/aggregate-privacy'
+import { publishableIds, readTopNodes } from '@/lib/spend/publishable-spend'
 
 // GET /api/community-spend
 // Public endpoint — returns anonymized community spend aggregates.
 // Cached 1 hour. No user IDs exposed.
 //
-// Per-entity rows (named businesses, named cities) are gated at
-// AGGREGATE_MIN_TRANSACTIONS. This endpoint is unauthenticated and
+// Per-entity rows (named businesses, named cities) need enough receipts from
+// enough different people (readTopNodes, ticket 493). This endpoint is unauthenticated and
 // machine-readable, so a sub-threshold row here is the most quotable version of
 // the disclosure — it returns the business name, its exact total, and the
 // transaction count in one JSON object.
@@ -27,20 +28,15 @@ export async function GET() {
     )
   }
 
-  // Null while too few receipts are counted site-wide (ticket 286).
+  // Null while too few receipts or people are counted site-wide (tickets 286, 493).
   const totals = communityTotals(totalData)
+  const publishable = publishableIds(totalData)
 
   // Top businesses by spend (via flow_nodes)
-  const { data: topBusinesses } = await serviceClient
-    .from('flow_nodes')
-    .select('entity_id, total_amount_cents, transaction_count')
-    .eq('node_type', 'business')
-    .gte('transaction_count', AGGREGATE_MIN_TRANSACTIONS)
-    .order('total_amount_cents', { ascending: false })
-    .limit(10)
+  const { data: topBusinesses } = await readTopNodes(serviceClient, 'business', publishable, 10)
 
   // Enrich top businesses with listing name
-  const topBusinessIds = (topBusinesses ?? []).map((n) => n.entity_id)
+  const topBusinessIds = topBusinesses.map((n) => n.entity_id)
   let businessNames: Record<string, string> = {}
   if (topBusinessIds.length > 0) {
     const { data: listings } = await serviceClient
@@ -51,7 +47,7 @@ export async function GET() {
     businessNames = Object.fromEntries((listings ?? []).map((l) => [l.id, l.name]))
   }
 
-  const topBusinessesEnriched = (topBusinesses ?? []).map((n) => ({
+  const topBusinessesEnriched = topBusinesses.map((n) => ({
     entity_id: n.entity_id,
     name: businessNames[n.entity_id] ?? 'Unknown Business',
     total_amount_cents: n.total_amount_cents,
@@ -59,15 +55,9 @@ export async function GET() {
   }))
 
   // Top cities by spend
-  const { data: topCities } = await serviceClient
-    .from('flow_nodes')
-    .select('entity_id, total_amount_cents, transaction_count')
-    .eq('node_type', 'city')
-    .gte('transaction_count', AGGREGATE_MIN_TRANSACTIONS)
-    .order('total_amount_cents', { ascending: false })
-    .limit(10)
+  const { data: topCities } = await readTopNodes(serviceClient, 'city', publishable, 10)
 
-  const topCityIds = (topCities ?? []).map((n) => n.entity_id)
+  const topCityIds = topCities.map((n) => n.entity_id)
   let cityNames: Record<string, string> = {}
   if (topCityIds.length > 0) {
     const { data: cities } = await serviceClient
@@ -78,7 +68,7 @@ export async function GET() {
     cityNames = Object.fromEntries((cities ?? []).map((c) => [c.id, c.name]))
   }
 
-  const topCitiesEnriched = (topCities ?? []).map((n) => ({
+  const topCitiesEnriched = topCities.map((n) => ({
     entity_id: n.entity_id,
     name: cityNames[n.entity_id] ?? 'Unknown City',
     total_amount_cents: n.total_amount_cents,

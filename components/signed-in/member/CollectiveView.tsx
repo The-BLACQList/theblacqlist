@@ -6,7 +6,7 @@ import { EmptyState } from '@/components/signed-in/kit/EmptyState'
 import { Notice } from '@/components/signed-in/kit/Notice'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import type { Stat } from '@/components/signed-in/kit/StatTile'
-import { AGGREGATE_MIN_TRANSACTIONS, type CommunityTotals } from '@/lib/spend/aggregate-privacy'
+import { AGGREGATE_MIN_CONTRIBUTORS, type CommunityTotals } from '@/lib/spend/aggregate-privacy'
 import { formatDollars } from '@/lib/spend/personal-spend'
 
 import { BTN_PRIMARY, BTN_SECONDARY, PAGE } from './look'
@@ -58,8 +58,8 @@ function TopList({ id, title, rows }: { id: string; title: string; rows: Collect
 /**
  * Ticket 421: The Collective on the Data template.
  * The page does every read and every threshold check, unchanged: `totals` is
- * null below AGGREGATE_MIN_TRANSACTIONS counted receipts, and the top lists
- * hold only rows at or over it. This view never sums or counts on its own.
+ * null below the privacy bar (receipts and different people, ticket 493), and the
+ * top lists hold only rows that clear it. This view never sums or counts on its own.
  * The totals are two StatTiles (the Data template has no dark block); bars are Ink on the outlined track, scaled to each list's top row,
  * with every value written as text (rules 22, 23).
  */
@@ -101,8 +101,8 @@ export function CollectiveView({
       <div className={PAGE} data-testid="collective-view" data-state="empty">
         {header}
         <EmptyState
-          title={`Totals Show at ${AGGREGATE_MIN_TRANSACTIONS} Receipts`}
-          body={`That means ${AGGREGATE_MIN_TRANSACTIONS} counted receipts from everyone together. Add one from a business on the list to help build The Collective.`}
+          title={`Totals Show at ${AGGREGATE_MIN_CONTRIBUTORS} Shoppers`}
+          body={`That means counted receipts from ${AGGREGATE_MIN_CONTRIBUTORS} different people. Add one from a business on the list to help build The Collective.`}
           actions={
             <Link href={NEW} className={BTN_PRIMARY}>
               <Plus className="size-4" aria-hidden="true" />
@@ -149,7 +149,7 @@ export function CollectiveView({
       ) : (
         <EmptyState
           title="No Breakdowns Yet"
-          body={`Spend breaks down by business, city, and category once an approved receipt is matched to a business on The BLACQList, and once ${AGGREGATE_MIN_TRANSACTIONS} or more transactions are behind that business or city. A receipt that wasn't matched, or that sits below the threshold, still counts toward the total above.`}
+          body={`Spend breaks down by business, city, and category once an approved receipt is matched to a business on The BLACQList, and once ${AGGREGATE_MIN_CONTRIBUTORS} different people have a counted receipt there. A receipt that wasn't matched, or that sits below the threshold, still counts toward the total above.`}
           actions={
             <Link href="/account/receipts" className={BTN_SECONDARY}>
               View Your Receipts

@@ -16,7 +16,8 @@
  *   before any receipt does (ticket 171). A business is `linked`, with a
  *   connection, from LINK_MIN_TRANSACTIONS (1) counted receipt (ticket 250).
  *   Its total and count only show once AGGREGATE_MIN_TRANSACTIONS receipts
- *   are behind it (`figuresShown`). Below that, every linked dot is the same
+ *   from AGGREGATE_MIN_CONTRIBUTORS different people are behind it
+ *   (`figuresShown`, ticket 493). Below that, every linked dot is the same
  *   size, so nothing drawn points back at one shopper's amount.
  * - Names show for every business (founder, 2026-10-31, ticket 171b): a
  *   published listing is already public.
@@ -25,7 +26,7 @@
  */
 
 import {
-  AGGREGATE_MIN_TRANSACTIONS,
+  AGGREGATE_MIN_CONTRIBUTORS,
   meetsAggregateThreshold,
   meetsLinkThreshold,
 } from './aggregate-privacy'
@@ -65,8 +66,8 @@ export interface SiloFloor extends SiloFloorDef {
 export const NOT_TRACKED_TEXT = 'Not tracked yet'
 
 /** The Shoppers floor while the community total is held (ticket 286). */
-export const SPENT_HELD_TEXT = `Shows at ${AGGREGATE_MIN_TRANSACTIONS} receipts`
-export const SPENT_HELD_SENTENCE = `Spending shows once ${AGGREGATE_MIN_TRANSACTIONS} receipts are counted.`
+export const SPENT_HELD_TEXT = `Shows at ${AGGREGATE_MIN_CONTRIBUTORS} shoppers`
+export const SPENT_HELD_SENTENCE = `Spending shows once ${AGGREGATE_MIN_CONTRIBUTORS} different people have a counted receipt.`
 
 /** `null` is a held total (ticket 286): not published yet, never zero. */
 export function buildFloors(totalSpentCents: number | null): SiloFloor[] {
@@ -112,13 +113,13 @@ export function floorSpokenLabel(floor: SiloFloor, businessCount: number): strin
   return `${floor.short}: ${formatDollars(floor.amountCents)} spent with businesses on the list`
 }
 
-/** The card's line about the money. Totals only show past the receipt gate. */
+/** The card's line about the money. Totals only show past the privacy bar. */
 export function businessFiguresText(
   b: Pick<SiloBusiness, 'linked' | 'figuresShown' | 'amountCents' | 'transactionCount'>
 ): string {
   if (!b.linked) return 'No receipts counted here yet.'
   if (!b.figuresShown) {
-    return `Receipts are counted here. The total shows once ${AGGREGATE_MIN_TRANSACTIONS} are in.`
+    return `Receipts are counted here. The total shows once ${AGGREGATE_MIN_CONTRIBUTORS} different people have one.`
   }
   const receipts = b.transactionCount === 1 ? 'receipt' : 'receipts'
   return `${formatDollars(b.amountCents)} spent here, from ${b.transactionCount} ${receipts}.`
@@ -295,6 +296,12 @@ export interface SiloBusiness {
 
 export interface BuildBusinessesInput {
   nodes: readonly BusinessNodeRow[]
+  /**
+   * Listing ids with enough receipts from enough different people to show a total
+   * (`publishableIds`, ticket 493). Required, so a caller can't forget it: a
+   * business left out shows no figures.
+   */
+  publishableIds: ReadonlySet<string>
   /** Every published business, keyed by listing id. Each one becomes a node. */
   listings: Readonly<Record<string, BusinessListingMeta>>
   /** Kept for the opt-in column if one ever lands. Names show either way. */
@@ -311,6 +318,7 @@ export interface BuildBusinessesInput {
 
 export function buildSiloBusinesses({
   nodes,
+  publishableIds,
   listings,
   isNameOptedIn,
   youIds,
@@ -324,7 +332,8 @@ export function buildSiloBusinesses({
   return Object.entries(listings)
     .map(([id, meta]) => {
       const node = counted.get(id)
-      const figuresShown = node !== undefined && meetsAggregateThreshold(node)
+      const figuresShown =
+        node !== undefined && meetsAggregateThreshold(node) && publishableIds.has(id)
       const optedIn = isNameOptedIn?.(id) ?? false
       const isYou = youIds?.has(id) ?? false
       const isOwned = ownedIds?.has(id) ?? false
@@ -1223,6 +1232,26 @@ export function clampLabelPos(start: number, length: number, stage: number): num
 export function snapLabelPos(start: number, length: number, stage: number, prev: number): number {
   const raw = clampLabelPos(start, length, stage)
   return Math.abs(raw - prev) < 1 ? prev : Math.round(raw)
+}
+
+/**
+ * How far a name slides sideways to stay on the stage and off the controls
+ * (ticket 498). It takes the shorter way round, and stays put when neither fits.
+ */
+export function slideClear(
+  box: LabelBox,
+  controls: readonly LabelBox[],
+  stageW: number
+): number {
+  const w = box.r - box.l
+  const clear = (l: number) => !controls.some((c) => overlaps(c, { ...box, l, r: l + w }))
+  const home = clampLabelPos(box.l, w, stageW)
+  if (clear(home)) return home - box.l
+  const beside = controls
+    .flatMap((c) => [c.l - w - LABEL_EDGE, c.r + LABEL_EDGE])
+    .filter((l) => clampLabelPos(l, w, stageW) === l && clear(l))
+    .sort((a, b) => Math.abs(a - home) - Math.abs(b - home))
+  return (beside[0] ?? home) - box.l
 }
 
 function labelBox(c: LabelCandidate, stageW: number, stageH: number): LabelBox {

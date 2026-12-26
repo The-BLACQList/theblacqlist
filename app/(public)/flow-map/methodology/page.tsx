@@ -3,7 +3,10 @@ import Link from 'next/link'
 
 import { Section } from '@/components/layout/section'
 import { PageHeader } from '@/components/layout/page-header'
-import { AGGREGATE_MIN_TRANSACTIONS } from '@/lib/spend/aggregate-privacy'
+import {
+  AGGREGATE_MIN_CONTRIBUTORS,
+  AGGREGATE_MIN_TRANSACTIONS,
+} from '@/lib/spend/aggregate-privacy'
 import { TICKER_ROWS } from '@/lib/spend/collective-demo'
 import { ADMIN_FALLBACK_DAYS } from '@/lib/spend/owner-receipts'
 
@@ -220,20 +223,27 @@ export default function FlowMapMethodologyPage() {
               5. How We Protect the People Behind the Numbers
             </h2>
             <p>
-              A named business or city appears beside a dollar figure only once{' '}
+              A named business, city or category appears beside a dollar figure only once{' '}
               <span className="font-semibold">
-                {AGGREGATE_MIN_TRANSACTIONS} or more separate purchases
+                {AGGREGATE_MIN_TRANSACTIONS} or more separate purchases, made by{' '}
+                {AGGREGATE_MIN_CONTRIBUTORS} or more different people,
               </span>{' '}
-              are behind that total. Below that, one person&rsquo;s receipt could be worked out from
-              the number, so we withhold it rather than round it.
+              are behind that total. Below that, the number could be mostly one person&rsquo;s
+              spending, so we withhold it rather than round it.
+            </p>
+            <p>
+              We count people by account. We can&rsquo;t tell receipts from deleted accounts apart,
+              so together they count as one person. That means a total can go away after someone
+              deletes their account.
             </p>
             <p>
               The community-wide totals wait too. Spent and Receipts show once{' '}
-              {AGGREGATE_MIN_TRANSACTIONS} or more receipts are counted across The Collective. They
-              add up every counted receipt and name no one. Once they show, someone who watches a
-              total change over time, or compares it with the totals of single businesses, could
-              still work out the amount of a single receipt. The Latest list could also help tie
-              that amount to a business and a day.
+              {AGGREGATE_MIN_TRANSACTIONS} or more receipts from {AGGREGATE_MIN_CONTRIBUTORS} or
+              more different people are counted across The Collective. They add up every counted
+              receipt and name no one. Once they show, someone who watches a total change over time,
+              or compares it with the totals of single businesses, could still work out the amount
+              of a single receipt. The Latest list could also help tie that amount to a business and
+              a day.
             </p>
             <p>
               We never publish a receipt photo, the amount on a single receipt, or who submitted it.
@@ -251,10 +261,12 @@ export default function FlowMapMethodologyPage() {
               because its Page is already public. Once one counted receipt is behind a business, it
               gets a line, so you can see money reach it. Every line under the rule looks the same:
               it says someone shopped there, never how much. The dollar figure and the receipt count
-              still wait for {AGGREGATE_MIN_TRANSACTIONS} or more purchases. The Latest list on The
-              Collective appears once {AGGREGATE_MIN_TRANSACTIONS} or more receipts are counted. It
-              names the businesses behind the newest counted receipts, up to {TICKER_ROWS} at a time,
-              and the day each was counted. It never shows an amount or a shopper.
+              still wait for {AGGREGATE_MIN_TRANSACTIONS} or more purchases by{' '}
+              {AGGREGATE_MIN_CONTRIBUTORS} or more different people. The Latest list on The
+              Collective appears when the community-wide totals do. It names a business only
+              once that business has enough purchases and people for a total of its own. It shows the
+              newest counted receipts, up to {TICKER_ROWS} at a time, by business and the day each
+              was counted. It never shows an amount or a shopper.
             </p>
             <p>
               A receipt you add for a business on The BLACQList shows on your own map straight away
@@ -373,10 +385,11 @@ export default function FlowMapMethodologyPage() {
             <h2 className="font-headline text-xl text-brand-black">10. Download the Data</h2>
             <p>
               Check our numbers yourself. Each file is a CSV spreadsheet listing every business or
-              city with {AGGREGATE_MIN_TRANSACTIONS} or more counted purchases behind its total,
-              with that total in dollars and in cents. Anything below that line is left out, so once
-              the community-wide totals show, these files can add up to less than those totals. That
-              gap comes from the privacy rule in section 5.
+              city with {AGGREGATE_MIN_TRANSACTIONS} or more counted purchases, by{' '}
+              {AGGREGATE_MIN_CONTRIBUTORS} or more different people, behind its total, with that
+              total in dollars and in cents. Anything below that line is left out, so once the
+              community-wide totals show, these files can add up to less than those totals. That gap
+              comes from the privacy rule in section 5.
             </p>
             <p className="flex flex-wrap gap-x-6 gap-y-2">
               <a
