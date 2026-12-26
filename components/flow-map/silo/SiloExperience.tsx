@@ -244,15 +244,30 @@ const INTRO_DRAW_MS = 200
 
 /** The history entry full-screen adds, so the phone's Back closes it (ticket 248). */
 const FULL_STATE = 'siloFull'
+/** The one a lit string adds on top, so Back clears the string first (ticket 499). */
+const STRING_ENTRY = 'siloString'
 
-function isFullEntry(): boolean {
+function entryHas(key: string): boolean {
   const state: unknown = window.history.state
-  return !!state && typeof state === 'object' && FULL_STATE in state
+  return !!state && typeof state === 'object' && key in state
+}
+const isFullEntry = () => entryHas(FULL_STATE)
+const isStringEntry = () => entryHas(STRING_ENTRY)
+
+/** Adds a history entry at this address, keeping what Next.js stores on the current one. */
+function pushEntry(key: string) {
+  const state: unknown = window.history.state
+  const base = state && typeof state === 'object' ? state : {}
+  window.history.pushState({ ...base, [key]: true }, '')
 }
 
 /** Remembers the Demo / Live choice, and keeps a `?view=` in the URL in step. */
 function rememberView(view: CollectiveView) {
   document.cookie = `${VIEW_COOKIE}=${view}; Max-Age=${VIEW_COOKIE_MAX_AGE}; Path=/flow-map; SameSite=Lax`
+  keepViewInUrl(view)
+}
+
+function keepViewInUrl(view: CollectiveView) {
   const url = new URL(window.location.href)
   if (url.searchParams.has('view')) {
     url.searchParams.set('view', view)
@@ -301,6 +316,9 @@ export function SiloExperience({
   const [trailHeld, setTrailHeld] = useState(false)
   const [string, setString] = useState<StringState>(STRING_REST)
   const [stringAway, setStringAway] = useState(false)
+  // Ticket 499: set while we step off a cleared string's history entry ourselves.
+  const droppingEntry = useRef(false)
+  const onBackRef = useRef<(ours: boolean) => void>(() => {})
   const projectRef = useRef<Project | null>(null)
   const dollarBtnRef = useRef<HTMLButtonElement>(null)
 
@@ -575,6 +593,12 @@ export function SiloExperience({
     } else setStatus('Showing every floor.')
   }
 
+  /** The X on the strip, and the phone's Back. */
+  function clearString() {
+    if (activeTrail) endTrail()
+    else clearCard()
+  }
+
   /** Goes to a stop on the string: up or down a line, or across to another one. */
   function goStop(id: string, dir: StepDir) {
     if (!stringModel) return
@@ -679,11 +703,7 @@ export function SiloExperience({
   }
 
   const enterFull = useCallback(() => {
-    if (!isFullEntry()) {
-      const state: unknown = window.history.state
-      const base = state && typeof state === 'object' ? state : {}
-      window.history.pushState({ ...base, [FULL_STATE]: true }, '')
-    }
+    if (!isFullEntry()) pushEntry(FULL_STATE)
     setFullAsked(true)
     setStatus(
       'Full screen. Swipe up or down to ride the tower, sideways to turn, two fingers to look up or down. Back to close.'
@@ -692,19 +712,32 @@ export function SiloExperience({
 
   /** The X and Escape step back off the entry, so Back stays in step. */
   const exitFull = useCallback(() => {
-    if (isFullEntry()) window.history.back()
-    else setFullAsked(false)
+    if (!isFullEntry()) setFullAsked(false)
+    // A lit string has its own entry above full-screen's; step off both.
+    else window.history.go(isStringEntry() && !droppingEntry.current ? -2 : -1)
   }, [])
 
-  // Back (or the X, through Back) closes full-screen.
+  // Back clears a lit string first, then closes full-screen (tickets 248, 499).
+  // The X on full-screen arrives here too, already past both entries.
   useEffect(() => {
     if (!fullAsked) return
     const onPop = () => {
+      const ours = droppingEntry.current
+      droppingEntry.current = false
       if (!isFullEntry()) setFullAsked(false)
+      else onBackRef.current(ours)
     }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [fullAsked])
+
+  // A reload, or Back from a listing, lands on entries whose full-screen is
+  // gone. Step off them, so no Back press does nothing. `?you` reopens it.
+  useEffect(() => {
+    if (!tighten || focusYou || !isFullEntry()) return
+    const t = window.setTimeout(() => window.history.go(isStringEntry() ? -2 : -1), 0)
+    return () => window.clearTimeout(t)
+  }, [tighten, focusYou])
 
   // Full-screen holds the page still and takes focus; closing hands focus back.
   const wasFull = useRef(false)
@@ -998,6 +1031,41 @@ export function SiloExperience({
     }
   }
   const showList = !showScene && support !== 'pending' && !(wantMap && !Scene)
+
+  // ── The phone's Back (ticket 499) ──
+  // One entry for as long as a string is lit in full screen, whichever string it
+  // is. Cleared any other way, the entry goes too.
+  const stringHoldsBack = full && showScene && stringModel !== null
+  useEffect(() => {
+    if (!isFullEntry() || droppingEntry.current) return
+    if (stringHoldsBack && !isStringEntry()) pushEntry(STRING_ENTRY)
+    else if (full && !stringHoldsBack && isStringEntry()) {
+      droppingEntry.current = true
+      window.history.back()
+    }
+  }, [full, stringHoldsBack])
+
+  /** After a step back that stays in full screen. `ours` is the entry dropped above. */
+  function onBack(ours: boolean) {
+    keepViewInUrl(view)
+    if (isStringEntry()) {
+      // Forward onto a string that is gone.
+      if (!stringHoldsBack) {
+        droppingEntry.current = true
+        window.history.back()
+      }
+    } else if (stringHoldsBack) {
+      // Ours, and another string was picked before it landed.
+      if (ours) pushEntry(STRING_ENTRY)
+      else {
+        setMoreOpen(false)
+        clearString()
+      }
+    }
+  }
+  useEffect(() => {
+    onBackRef.current = onBack
+  })
 
   // The opening's steps. The title holds until the scene is up (or INTRO.waitMs
   // passes), plays for INTRO.endMs, and a cut-short opening fades out quickly.
@@ -1561,7 +1629,7 @@ export function SiloExperience({
               onOpen={() => setString((s) => ({ ...s, open: !s.open }))}
               onPeekFollow={() => selectBusiness(peek)}
               onPeekClose={closePeek}
-              onClear={activeTrail ? endTrail : clearCard}
+              onClear={clearString}
             />
           ) : (
           <SiloCard
