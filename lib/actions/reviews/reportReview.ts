@@ -3,18 +3,20 @@
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { checkRateLimit } from '@/lib/security/rate-limit'
 import { REPORT_RATE_LIMIT } from '@/lib/messaging/constants'
+import { isReplyTarget, isUpdateTarget, reportTarget } from '@/lib/reviews/reportTargets'
+import { updatesForReviews } from '@/lib/reviews/updates'
 import { isUuid, parseReportInput, reportPriority } from '@/lib/messaging/rules'
 
 export type ReportReviewState = { success: true } | { error: string } | null
 
 /**
  * Ticket 303. A signed-in person reports a published review, or the owner's
- * reply to it. The report lands in the admin queue as 'review_report'
+ * reply to it, or (ticket 478) the update and the reply to that. The report lands in the admin queue as 'review_report'
  * (/admin/reports/reviews). It never changes the review or the account: a
  * person on our team decides. Same reasons as message reports, with
  * "Racist or discriminatory" first.
  *
- * Form fields: review_id, target ('review' | 'reply'), reason, note (optional).
+ * Form fields: review_id, target (see lib/reviews/reportTargets), reason, note (optional).
  */
 export async function reportReviewAction(_prev: ReportReviewState, formData: FormData): Promise<ReportReviewState> {
   const supabase = await createClient()
@@ -31,7 +33,7 @@ export async function reportReviewAction(_prev: ReportReviewState, formData: For
   if (!allowed) return { error: "You've sent a lot of reports today. Try again tomorrow." }
 
   const reviewId = formData.get('review_id')?.toString().trim() ?? ''
-  const target = formData.get('target')?.toString() === 'reply' ? 'reply' : 'review'
+  const target = reportTarget(formData.get('target')?.toString())
   if (!isUuid(reviewId)) return { error: 'Review not found.' }
 
   const parsed = parseReportInput(formData.get('reason'), formData.get('note'))
@@ -46,8 +48,17 @@ export async function reportReviewAction(_prev: ReportReviewState, formData: For
   if (!review || review.status !== 'published') return { error: 'Review not found.' }
   if (target === 'reply' && !review.owner_response) return { error: 'Reply not found.' }
 
+  // Ticket 478: a report on the update keeps the review as its entity.
+  let updateId: string | null = null
+  if (isUpdateTarget(target)) {
+    const update = (await updatesForReviews([reviewId], { liveOnly: true }))?.get(reviewId)
+    if (!update) return { error: 'Update not found.' }
+    if (target === 'update_reply' && !update.owner_response) return { error: 'Reply not found.' }
+    updateId = update.id
+  }
+
   const ownerId = (review.listings as { owner_user_id: string | null } | null)?.owner_user_id ?? null
-  const reportedUserId = target === 'reply' ? ownerId : review.reviewer_user_id
+  const reportedUserId = isReplyTarget(target) ? ownerId : review.reviewer_user_id
   if (reportedUserId && reportedUserId === user.id) return { error: "You can't report your own post." }
 
   const { error } = await service.from('moderation_queue').insert({
@@ -61,6 +72,7 @@ export async function reportReviewAction(_prev: ReportReviewState, formData: For
       review_id: reviewId,
       listing_id: review.listing_id,
       target,
+      ...(updateId ? { update_id: updateId } : {}),
       reported_user_id: reportedUserId,
       reason: parsed.value.reason,
       note: parsed.value.note,

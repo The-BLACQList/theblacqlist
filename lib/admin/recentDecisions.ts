@@ -1,5 +1,6 @@
 import 'server-only'
 
+import { updateHref } from '@/lib/admin/reviewQueue'
 import { createServiceClient } from '@/lib/supabase/server'
 
 /** One thing an admin or an owner decided, for the overview's activity list. */
@@ -20,14 +21,14 @@ export interface RecentDecision {
 type Named = { name: string | null } | null
 
 /**
- * Ticket 427: the latest decisions across the three queues that save who
- * decided and when (claims, receipts, reviews). There is no table of decisions,
+ * Ticket 427: the latest decisions across the queues that save who
+ * decided and when (claims, receipts, reviews and their updates). There is no table of decisions,
  * so each queue gives its newest `limit` and the newest of those win. Pending
  * rows are never here: they are the counts above the list.
  */
 export async function getRecentDecisions(adminId: string, limit = 4): Promise<RecentDecision[]> {
   const db = createServiceClient()
-  const [claims, receipts, reviews] = await Promise.all([
+  const [claims, receipts, reviews, updates] = await Promise.all([
     db
       .from('claims')
       .select('id, status, rejection_reason, reviewed_at, reviewed_by, listings(name)')
@@ -47,6 +48,13 @@ export async function getRecentDecisions(adminId: string, limit = 4): Promise<Re
     db
       .from('reviews')
       .select('id, status, rejection_reason, reviewed_at, reviewed_by, listings(name)')
+      .in('status', ['published', 'rejected', 'removed'])
+      .not('reviewed_at', 'is', null)
+      .order('reviewed_at', { ascending: false })
+      .limit(limit),
+    db
+      .from('review_updates')
+      .select('id, status, rejection_reason, reviewed_at, reviewed_by, reviews(listings(name))')
       .in('status', ['published', 'rejected', 'removed'])
       .not('reviewed_at', 'is', null)
       .order('reviewed_at', { ascending: false })
@@ -73,6 +81,12 @@ export async function getRecentDecisions(adminId: string, limit = 4): Promise<Re
       ...r,
       title: `Review of ${place(r.listings)}`,
       href: `/admin/reviews/${r.id}`,
+      owner: false,
+    })),
+    ...(updates.data ?? []).map((r) => ({
+      ...r,
+      title: `Update to a Review of ${place((r.reviews as { listings?: unknown } | null)?.listings)}`,
+      href: updateHref(r.id),
       owner: false,
     })),
   ]

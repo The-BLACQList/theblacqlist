@@ -2,6 +2,7 @@ import { cache } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { noteReadError, soft } from '@/lib/observability/readErrors'
+import { publicReviewUpdates } from '@/lib/reviews/publicUpdates'
 import { attachLevels } from '@/lib/listings/levelRows'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { resolveMediaPath } from '@/lib/listings/coverImage'
@@ -76,7 +77,7 @@ import type {
   ReviewCriterion,
   ReviewCriterionAverage,
 } from '@/types'
-import type { DiscoveryEntity } from '@/types'
+import type { DiscoveryEntity, ReviewItemUpdate } from '@/types'
 
 /**
  * The page's videos in the owner's order (ticket 105). Each row is a link or
@@ -689,9 +690,10 @@ async function loadEntityPage(slug: string): Promise<EntityPageData | null> {
   const reviewCriteriaMap = new Map<string, { name: string; rating: number; order: number }[]>()
   const criteriaAgg = new Map<string, { name: string; order: number; sum: number; count: number }>()
   const reviewPhotoMap = new Map<string, GalleryImage[]>()
+  let reviewUpdates = new Map<string, ReviewItemUpdate>()
   if (reviewIds.length > 0) {
     const storageBase = process.env.NEXT_PUBLIC_SUPABASE_URL ?? ''
-    const [{ data: ratingsData }, { data: reviewMedia }] = await Promise.all([
+    const [{ data: ratingsData }, { data: reviewMedia }, liveUpdates] = await Promise.all([
       soft(
         'review_ratings',
         sb
@@ -710,7 +712,9 @@ async function loadEntityPage(slug: string): Promise<EntityPageData | null> {
           .eq('is_approved', true)
           .order('created_at', { ascending: true })
       ),
+      publicReviewUpdates(supabase, reviewIds),
     ])
+    reviewUpdates = liveUpdates
     type RatingRow = {
       review_id: string
       rating: number
@@ -779,6 +783,7 @@ async function loadEntityPage(slug: string): Promise<EntityPageData | null> {
       : null,
     owner_response: r.owner_response ?? null,
     owner_responded_at: r.owner_responded_at ?? null,
+    update: reviewUpdates.get(r.id) ?? null,
     criteria: (reviewCriteriaMap.get(r.id) ?? [])
       .sort((a, b) => a.order - b.order)
       .map(({ name, rating }) => ({ name, rating })),

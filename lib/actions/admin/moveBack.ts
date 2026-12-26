@@ -3,23 +3,34 @@
 import { revalidatePath } from 'next/cache'
 
 import { getAdminSession, writeAuditLog } from '@/lib/admin/guard'
-import { moveClaimBack, moveReviewBack, MOVED_ON } from '@/lib/admin/moveBack'
+import {
+  moveClaimBack,
+  moveReviewBack,
+  moveReviewUpdateBack,
+  MOVED_ON,
+} from '@/lib/admin/moveBack'
 import { emailHasLeft } from '@/lib/admin/undoEmail'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { reverseReceiptReview } from '@/lib/spend/reverseReceiptReview'
 import { createServiceClient } from '@/lib/supabase/server'
 
-export type DecisionKind = 'claim' | 'receipt' | 'review'
+export type DecisionKind = 'claim' | 'receipt' | 'review' | 'review_update'
 
 export type MoveBackState =
   /** `emailed`: the person already has an email about the decision. */
   { success: true; emailed: boolean } | { error: string }
 
-const TABLES = { claim: 'claims', receipt: 'receipt_uploads', review: 'reviews' } as const
+const TABLES = {
+  claim: 'claims',
+  receipt: 'receipt_uploads',
+  review: 'reviews',
+  review_update: 'review_updates',
+} as const
 const FROM = {
   claim: ['approved', 'rejected'],
   receipt: ['approved', 'rejected'],
   review: ['published', 'rejected'],
+  review_update: ['published', 'rejected'],
 } as const
 
 /**
@@ -50,8 +61,9 @@ export async function moveBackAction(input: {
   if (kind === 'claim') {
     const result = await moveClaimBack(serviceClient, id, from as 'approved' | 'rejected')
     if (!result.ok) return { error: result.error }
-  } else if (kind === 'review') {
-    const result = await moveReviewBack(serviceClient, id, from as 'published' | 'rejected')
+  } else if (kind === 'review' || kind === 'review_update') {
+    const move = kind === 'review' ? moveReviewBack : moveReviewUpdateBack
+    const result = await move(serviceClient, id, from as 'published' | 'rejected')
     if (!result.ok) return { error: result.error }
     if (from === 'published' && result.listingId) {
       const { data: listing } = await serviceClient

@@ -47,15 +47,34 @@ export function reviewExcerpt(text: string | null | undefined): string | null {
   return `${head.replace(/[\s.,;:!?-]+$/, '')}…`
 }
 
+// Ticket 478: the same email when a reviewer adds an update.
+
+export const REPLY_TO_UPDATE_LINE =
+  'You can reply to this update on your page, even if you replied to the first review.'
+
+export function reviewUpdateSubject(listingName: string): string {
+  return `New Update on a Review of ${listingName}`
+}
+
+/** `firstReviewDate` is already in words, e.g. "Sep 2, 2026". */
+export function firstReviewLine(
+  listingName: string,
+  rating: number,
+  firstReviewDate: string
+): string {
+  return `Their first review of ${listingName} was ${wholeStars(rating)} out of 5, on ${firstReviewDate}. The stars stay the same.`
+}
+
+const wholeStars = (rating: number) => Math.min(5, Math.max(1, Math.round(rating) || 1))
+
 /** Whole stars 1–5, e.g. 4 → "★★★★☆". */
 export function starLine(rating: number): string {
-  const stars = Math.min(5, Math.max(1, Math.round(rating) || 1))
+  const stars = wholeStars(rating)
   return '★'.repeat(stars) + '☆'.repeat(5 - stars)
 }
 
 export function ratingLine(reviewer: string, rating: number): string {
-  const stars = Math.min(5, Math.max(1, Math.round(rating) || 1))
-  return `${reviewer} rated it ${stars} out of 5.`
+  return `${reviewer} rated it ${wholeStars(rating)} out of 5.`
 }
 
 /**

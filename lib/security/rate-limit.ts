@@ -33,6 +33,7 @@ export type RateLimitBucket =
   | 'tester_link_peek'
   | 'correction'
   | 'review'
+  | 'review_update'
   | 'listing_submit'
   | 'upload'
   | 'video_upload'

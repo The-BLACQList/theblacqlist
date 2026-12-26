@@ -173,6 +173,32 @@ export async function moveClaimBack(
   return { ok: true }
 }
 
+/** Ticket 478: an update has no photos, badge or queue row to put back. */
+export async function moveReviewUpdateBack(
+  serviceClient: ServiceClient,
+  updateId: string,
+  from: 'published' | 'rejected'
+): Promise<MoveBackResult & { listingId?: string }> {
+  const before = await stateBefore(serviceClient, 'moderate_review_update', updateId)
+  const { data: moved, error } = await serviceClient
+    .from('review_updates')
+    .update({
+      status: oneOf(before?.status, ['intake', 'pending_approval'], 'intake'),
+      published_at: null,
+      rejection_reason: null,
+      reviewed_by: null,
+      reviewed_at: null,
+    })
+    .eq('id', updateId)
+    .eq('status', from)
+    .select('id, reviews(listing_id)')
+  if (error) return { ok: false, error: FAILED }
+  const row = moved?.[0]
+  if (!row) return { ok: false, error: MOVED_ON }
+  const review = row.reviews as unknown as { listing_id: string } | null
+  return { ok: true, listingId: review?.listing_id }
+}
+
 /** How soon after a publish its auto-certification is stamped. */
 const CERTIFY_WINDOW_MS = 60_000
 

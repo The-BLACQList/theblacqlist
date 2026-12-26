@@ -12,10 +12,13 @@ import { History, type HistoryItem } from '@/components/admin/refresh/History'
 import { Card } from '@/components/signed-in/kit/Card'
 import { Disclosure } from '@/components/signed-in/kit/Disclosure'
 import { PageHeader } from '@/components/signed-in/kit/PageHeader'
+import { statusWord } from '@/components/signed-in/kit/StatusPill'
 import { Tag } from '@/components/signed-in/kit/Tag'
+import { nextWaitingId, updateHref } from '@/lib/admin/reviewQueue'
 import { resolveUserLabels, UNKNOWN_USER_LABEL } from '@/lib/admin/userLabel'
 import { resolveMediaPath } from '@/lib/listings/coverImage'
 import { buildEntityUrl } from '@/lib/listings/url'
+import { updatesForReviews } from '@/lib/reviews/updates'
 import { createServiceClient } from '@/lib/supabase/server'
 
 const LONG = 'm-0 whitespace-pre-wrap break-words font-body text-base text-ink'
@@ -49,20 +52,12 @@ export async function ReviewDetailNew({ id }: { id: string }) {
     cities: { slug: string } | null
   } | null
   const waiting = review.status === 'intake' || review.status === 'pending_approval'
-  const [labels, next] = await Promise.all([
+  const [labels, nextId, updates] = await Promise.all([
     resolveUserLabels(db, [review.reviewer_user_id, review.reviewed_by]),
-    waiting
-      ? db
-          .from('reviews')
-          .select('id')
-          .eq('status', 'intake')
-          .neq('id', id)
-          .gte('created_at', review.created_at)
-          .order('created_at', { ascending: true })
-          .limit(1)
-          .maybeSingle()
-      : null,
+    waiting ? nextWaitingId(db, id, review.created_at) : null,
+    updatesForReviews([id]),
   ])
+  const update = updates?.get(id)
   const place = page?.name ?? 'Unknown Place'
   const who = review.reviewer_user_id
     ? (labels[review.reviewer_user_id] ?? UNKNOWN_USER_LABEL)
@@ -166,6 +161,30 @@ export async function ReviewDetailNew({ id }: { id: string }) {
             </Card>
           )}
 
+          {update && (
+            <Card
+              title="The Update"
+              titleId="update-title"
+              action={
+                <Link
+                  href={updateHref(update.id)}
+                  aria-label={`Open Update: ${place}`}
+                  className={TEXT_LINK}
+                >
+                  Open Update
+                </Link>
+              }
+            >
+              <div className="grid gap-4">
+                <div className="flex flex-wrap gap-2">
+                  <Tag>{update.status === 'intake' ? 'Pending' : statusWord(update.status)}</Tag>
+                  <Tag>Sent {shortDate(update.created_at)}</Tag>
+                </div>
+                <p className={LONG}>{update.body}</p>
+              </div>
+            </Card>
+          )}
+
           <History items={history} />
 
           <Card title="People" titleId="people-title">
@@ -199,7 +218,7 @@ export async function ReviewDetailNew({ id }: { id: string }) {
             reviewId={review.id}
             place={place}
             hasPhotos={photos.length > 0}
-            nextId={next?.data?.id ?? null}
+            nextId={nextId}
           />
         ) : (
           <Card title="Decision" titleId="decision-title">
@@ -209,7 +228,7 @@ export async function ReviewDetailNew({ id }: { id: string }) {
                 <>
                   <p className="m-0 font-body text-base text-charcoal">
                     {review.status === 'published'
-                      ? 'This is live on the page. Moving it back hides it until you decide again.'
+                      ? `This is live on the page. Moving it back hides it${update?.status === 'published' ? ' and its update' : ''} until you decide again.`
                       : 'Moving this back lets you decide again.'}
                   </p>
                   <MoveBack kind="review" id={review.id} from={review.status} place={place} />

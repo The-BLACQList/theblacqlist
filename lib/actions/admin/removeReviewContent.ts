@@ -10,6 +10,7 @@ import { revalidatePath } from 'next/cache'
 import { getAdminSession, writeAuditLog } from '@/lib/admin/guard'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { isUuid } from '@/lib/messaging/rules'
+import { updatesForReviews } from '@/lib/reviews/updates'
 import { createServiceClient } from '@/lib/supabase/server'
 
 export type RemoveReviewContentState = { success: true } | { error: string } | null
@@ -39,6 +40,8 @@ function refresh(review: ReviewRow) {
   const l = review.listings
   if (l?.slug && l.cities?.slug) revalidatePath(buildEntityUrl(l.entity_type, l.cities.slug, l.slug))
   revalidatePath(`/admin/reviews/${review.id}`)
+  revalidatePath('/admin/reviews/updates/[id]', 'page')
+  revalidatePath('/account/reviews')
   revalidatePath('/admin/reports/reviews')
 }
 
@@ -126,6 +129,86 @@ export async function removeOwnerReplyAction(
     targetTable: 'reviews',
     targetId: review.id,
     beforeState: { owner_response: review.owner_response, owner_responded_at: review.owner_responded_at },
+    afterState: { owner_response: null, note: input.note, queue_item_id: input.queueId },
+  })
+
+  refresh(review)
+  return { success: true }
+}
+
+/**
+ * Ticket 478: take down a live update. The first review stays. The note is for
+ * admins only, so it goes in the audit row and not where the member reads why
+ * an update wasn't published.
+ */
+export async function removeReviewUpdateAction(
+  _prev: RemoveReviewContentState,
+  formData: FormData
+): Promise<RemoveReviewContentState> {
+  const admin = await getAdminSession()
+  if (!admin) return { error: NO_PERMISSION }
+  const input = readInput(formData)
+  if (!input.ok) return { error: input.error }
+
+  const service = createServiceClient()
+  const review = await loadReview(service, input.reviewId)
+  const update = (await updatesForReviews([input.reviewId]))?.get(input.reviewId)
+  if (!review || !update) return { error: 'Update not found.' }
+  if (update.status !== 'published') return { error: 'Only a live update can be removed here.' }
+
+  const { data: updated, error } = await service
+    .from('review_updates')
+    .update({ status: 'removed', reviewed_at: new Date().toISOString(), reviewed_by: admin.user.id })
+    .eq('id', update.id)
+    .eq('status', 'published')
+    .select('id')
+  if (error) return { error: 'Nothing was changed. Please try again.' }
+  if (!updated?.length) return { error: 'This update changed. Reload and check it.' }
+
+  await resolveQueue(service, input.queueId)
+  void writeAuditLog({
+    adminUserId: admin.user.id,
+    action: 'remove_review_update',
+    targetTable: 'review_updates',
+    targetId: update.id,
+    beforeState: { status: 'published' },
+    afterState: { status: 'removed', note: input.note, queue_item_id: input.queueId },
+  })
+
+  refresh(review)
+  return { success: true }
+}
+
+/** Ticket 478: take down the owner's reply to an update. */
+export async function removeUpdateReplyAction(
+  _prev: RemoveReviewContentState,
+  formData: FormData
+): Promise<RemoveReviewContentState> {
+  const admin = await getAdminSession()
+  if (!admin) return { error: NO_PERMISSION }
+  const input = readInput(formData)
+  if (!input.ok) return { error: input.error }
+
+  const service = createServiceClient()
+  const review = await loadReview(service, input.reviewId)
+  const update = (await updatesForReviews([input.reviewId]))?.get(input.reviewId)
+  if (!review || !update) return { error: 'Update not found.' }
+  if (!update.owner_response) return { error: 'This update has no reply.' }
+
+  const { error } = await service
+    .from('review_updates')
+    .update({ owner_response: null, owner_responded_at: null })
+    .eq('id', update.id)
+  if (error) return { error: 'Nothing was changed. Please try again.' }
+
+  await resolveQueue(service, input.queueId)
+  // The reply text is kept here, as evidence.
+  void writeAuditLog({
+    adminUserId: admin.user.id,
+    action: 'remove_update_reply',
+    targetTable: 'review_updates',
+    targetId: update.id,
+    beforeState: { owner_response: update.owner_response, owner_responded_at: update.owner_responded_at },
     afterState: { owner_response: null, note: input.note, queue_item_id: input.queueId },
   })
 

@@ -42,6 +42,7 @@ const REVALIDATING_ACTIONS = [
   'lib/actions/admin/approveClaim.ts',
   'lib/actions/admin/rejectClaim.ts',
   'lib/actions/admin/moderateReview.ts',
+  'lib/actions/admin/moderateReviewUpdate.ts',
 ]
 
 describe('lib/admin/pendingCounts.ts', () => {

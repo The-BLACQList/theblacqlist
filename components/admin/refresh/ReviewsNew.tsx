@@ -8,6 +8,7 @@ import { PageHeader } from '@/components/signed-in/kit/PageHeader'
 import { statusWord } from '@/components/signed-in/kit/StatusPill'
 import { Tag } from '@/components/signed-in/kit/Tag'
 import { waitingTag, waitingWords } from '@/lib/admin/queueFacts'
+import { countReviewsAndUpdates, reviewQueuePage } from '@/lib/admin/reviewQueue'
 import { tabCounts } from '@/lib/admin/tabCounts'
 import { resolveUserLabels, UNKNOWN_USER_LABEL } from '@/lib/admin/userLabel'
 import { createServiceClient } from '@/lib/supabase/server'
@@ -16,40 +17,25 @@ const TABS = ['intake', 'published', 'rejected', 'removed'] as const
 /** "intake" is Pending everywhere an admin reads it. */
 export const reviewWord = (s: string) => (s === 'intake' ? 'Pending' : statusWord(s))
 
-/** Ticket 428: the reviews queue, the same table as Claims. */
+/** Ticket 428: the reviews queue, the same table as Claims. Updates (478) wait in it too. */
 export async function ReviewsNew(props: { status: string; page: number }) {
   const status = TABS.find((t) => t === props.status) ?? 'intake'
   const page = props.page || 1
   const db = createServiceClient()
   const waiting = status === 'intake'
   const from = (page - 1) * PER_PAGE
-  const [{ data: reviews, count }, counts] = await Promise.all([
-    db
-      .from('reviews')
-      .select(
-        'id, rating, title, body, created_at, reviewed_at, reviewer_user_id, listings(name)',
-        { count: 'exact' }
-      )
-      .eq('status', status)
-      .order(waiting ? 'created_at' : 'reviewed_at', { ascending: waiting, nullsFirst: false })
-      .range(from, from + PER_PAGE - 1),
-    tabCounts(TABS, (s) =>
-      db.from('reviews').select('id', { count: 'exact', head: true }).eq('status', s)
-    ),
+  const [{ rows: items, total }, counts] = await Promise.all([
+    reviewQueuePage(db, status, from, PER_PAGE),
+    tabCounts(TABS, (s) => countReviewsAndUpdates(db, s)),
   ])
   const labels = await resolveUserLabels(
     db,
-    (reviews ?? []).map((r) => r.reviewer_user_id)
+    items.map((r) => r.by)
   )
   const word = reviewWord(status)
-  const rows = (reviews ?? []).map((r) => ({
-    id: r.id,
-    place: (r.listings as { name: string } | null)?.name ?? 'Unknown Place',
-    by: r.reviewer_user_id ? (labels[r.reviewer_user_id] ?? UNKNOWN_USER_LABEL) : 'Anonymous',
-    rating: r.rating,
-    words: r.title || r.body || 'Stars only',
-    sent: r.created_at,
-    decided: r.reviewed_at,
+  const rows = items.map((r) => ({
+    ...r,
+    by: r.by ? (labels[r.by] ?? UNKNOWN_USER_LABEL) : 'Anonymous',
   }))
 
   return (
@@ -57,7 +43,7 @@ export async function ReviewsNew(props: { status: string; page: number }) {
       <PageHeader
         eyebrow={TO_REVIEW}
         title="Reviews"
-        sub="Reviews members wrote. Publish the ones that follow the Community Guidelines."
+        sub="Reviews and updates members wrote. Publish the ones that follow the Community Guidelines."
       />
       <QueueBar
         hints={OPEN_KEYS}
@@ -77,7 +63,7 @@ export async function ReviewsNew(props: { status: string; page: number }) {
         {rows.length === 0 ? (
           <AdminEmpty
             title={waiting ? 'No Reviews Waiting' : `No ${word} Reviews`}
-            body={waiting ? 'New reviews show here, oldest first, before they go live.' : undefined}
+            body={waiting ? 'New reviews and updates show here, oldest first, before they go live.' : undefined}
           />
         ) : (
           <AdminTable
@@ -95,7 +81,12 @@ export async function ReviewsNew(props: { status: string; page: number }) {
               {
                 key: 'words',
                 head: 'Review',
-                cell: (r) => <span className="line-clamp-2 max-w-[36ch]">{r.words}</span>,
+                cell: (r) => (
+                  <span className="grid max-w-[36ch] justify-items-start gap-1">
+                    {r.isUpdate && <Tag>Update</Tag>}
+                    <span className="line-clamp-2">{r.words}</span>
+                  </span>
+                ),
               },
               waiting
                 ? {
@@ -110,8 +101,8 @@ export async function ReviewsNew(props: { status: string; page: number }) {
               head: 'Action',
               cell: (r) => (
                 <Link
-                  href={`/admin/reviews/${r.id}`}
-                  aria-label={`Open ${r.place} Review by ${r.by}`}
+                  href={r.href}
+                  aria-label={`Open ${r.place} ${r.isUpdate ? 'Update' : 'Review'} by ${r.by}`}
                   className={ROW_ACTION}
                 >
                   Open
@@ -121,8 +112,8 @@ export async function ReviewsNew(props: { status: string; page: number }) {
             footer={
               <AdminPager
                 page={page}
-                pages={Math.ceil((count ?? 0) / PER_PAGE)}
-                total={count}
+                pages={Math.ceil(total / PER_PAGE)}
+                total={total}
                 href={(n) => `/admin/reviews?status=${status}&page=${n}`}
               />
             }
