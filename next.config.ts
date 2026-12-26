@@ -26,7 +26,15 @@ const nextConfig: NextConfig = {
     '/api/share-card/**': ['./assets/fonts/**', './public/brand/blacqlist-mark-gold-256.png'],
   },
   async headers() {
-    return [{ source: '/:path*', headers: [...SECURITY_HEADERS] }]
+    return [
+      { source: '/:path*', headers: [...SECURITY_HEADERS] },
+      // Emails load these fonts from an email app, which is another origin, and
+      // fonts are the one asset that needs permission for that (ticket 490).
+      {
+        source: '/fonts/email/:path*',
+        headers: [{ key: 'Access-Control-Allow-Origin', value: '*' }],
+      },
+    ]
   },
   // /cities is gone. Old links and search results land on Discover, not the 404
   // page. `[Decision — founder, 2026-11-06]`

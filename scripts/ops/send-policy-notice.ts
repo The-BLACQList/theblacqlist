@@ -17,6 +17,11 @@
  *   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... RESEND_API_KEY=... \
  *   npx tsx scripts/ops/send-policy-notice.ts --send --confirm=<count>
  *
+ * Test send (one copy to the address in TEST_TO, so the founder can look at it in
+ * a real inbox first). It needs no database keys, asks for no list, and marks
+ * nobody as sent. It also proves the sending key works:
+ *   TEST_TO=... RESEND_API_KEY=... npx tsx scripts/ops/send-policy-notice.ts --test
+ *
  * Safe to re-run. Each sent account is recorded (by user id, never by address)
  * in a progress file in the system temp folder, and a re-run skips them. So if
  * it stops part way, run the dry run again and send to the rest.
@@ -101,7 +106,28 @@ async function listRecipients(): Promise<Recipient[]> {
   return recipients
 }
 
+/** One copy to one address. Prints neither the address nor the provider's message, which can repeat it. */
+async function sendTest(): Promise<void> {
+  if (process.argv.includes('--send')) fail('--test and --send cannot be used together. Nothing sent.')
+  const address = (process.env['TEST_TO'] ?? '').trim()
+  if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(address)) {
+    fail('TEST_TO must be one email address. Nothing sent.')
+  }
+  if (!RESEND_API_KEY) fail('RESEND_API_KEY must be set for a test send.')
+
+  const { error } = await new Resend(RESEND_API_KEY).emails.send({
+    from: FROM,
+    to: address,
+    subject: `[Test] ${importPolicyNoticeSubject()}`,
+    react: ImportPolicyNoticeEmail({ siteUrl: SITE_URL }),
+  })
+  if (error) fail(`the test was not sent (${error.name}).`)
+  console.log('Test sent: 1 copy, to the address you typed. Nobody was marked as sent.')
+}
+
 async function main(): Promise<void> {
+  if (process.argv.includes('--test')) return sendTest()
+
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     fail('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set (values are in .env.local, never commit them).')
   }

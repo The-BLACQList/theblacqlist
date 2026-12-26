@@ -1,7 +1,8 @@
-import { readFileSync } from 'fs'
+import { existsSync, readFileSync } from 'fs'
 import path from 'path'
 
 import { render } from '@react-email/components'
+import { parse } from 'node-html-parser'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -98,26 +99,134 @@ describe('the fuller-import update (ticket 475)', () => {
 
   it('emails the date and links the upcoming pages, not the live ones', async () => {
     const html = await render(ImportPolicyNoticeEmail({ siteUrl: 'https://example.test' }))
-    expect(importPolicyNoticeSubject()).toContain(IMPORT_UPDATE.effectiveOnLabel)
+    expect(importPolicyNoticeSubject()).toBe(
+      'Important Updates to The BLACQList’s Privacy Policy and Terms of Service'
+    )
+    expect(html).toContain(`changing on ${IMPORT_UPDATE.effectiveOnLabel}`)
     expect(html).toContain(IMPORT_UPDATE.effectiveOnLabel)
     expect(html).toContain('href="https://example.test/privacy/upcoming"')
     expect(html).toContain('href="https://example.test/terms/upcoming"')
     expect(html).not.toContain('href="https://example.test/privacy"')
-    expect(html).toContain('need to do anything')
+    expect(html).toContain('No action is required')
   })
 
   it('covers shoppers too, and says which corrections already apply', async () => {
     const html = (await render(ImportPolicyNoticeEmail({}))).replace(/<!-- -->/g, '').replace(/\s+/g, ' ')
     expect(html).not.toContain('nothing changes for you')
     expect(html).toContain('your first name and last initial')
-    expect(html).toContain('a ban ends any paid plan, with no refund')
-    expect(html).toContain('Two Corrections That Already Apply')
-    expect(html).toContain('Apart from those two corrections, the current versions apply until')
+    expect(html).toContain('the corrections are already in effect')
+    expect(html).toContain('With the exception of the corrections described above, our current policies remain in effect')
+  })
+
+  it('says what the updated policies say, not what the old ones did (ticket 491)', async () => {
+    const html = (await render(ImportPolicyNoticeEmail({}))).replace(/<!-- -->/g, '').replace(/\s+/g, ' ')
+    expect(html).toContain('It is no longer perpetual')
+    expect(html).toContain('amounts already paid are not refunded, except where the law requires otherwise')
+    expect(html).toContain('standard subscription prices are the same for every business')
+    expect(html).toContain('Leave the business name, date, and total visible')
+    expect(html).toContain('remove the Page owner’s name')
+    for (const old of ['existing content license', 'two statements', 'two corrections', 'personal names', 'effective immediately', 'without a refund']) {
+      expect(html).not.toContain(old)
+    }
+  })
+})
+
+describe('the policy notice in the new email look (ticket 490)', () => {
+  const load = async () => {
+    const html = (await render(ImportPolicyNoticeEmail({ siteUrl: 'https://example.test' })))
+      .replace(/<!-- -->/g, '')
+      .replace(/\s+/g, ' ')
+    return { html, root: parse(html) }
+  }
+
+  it('has real headings, so a screen reader can jump between sections', async () => {
+    const { root } = await load()
+    const text = (tag: string) => root.querySelectorAll(tag).map((h) => h.text.trim())
+    expect(text('h1')).toEqual(['Updates to Our Privacy Policy and Terms of Service'])
+    expect(text('h2')).toEqual([
+      'Updates for All Members',
+      'Updates for Business Owners',
+      'Corrections to Our Current Privacy Policy',
+      'Review the Updated Policies',
+      'What This Means for You',
+    ])
+    expect(text('h3')).toHaveLength(14)
+    expect(text('h3').slice(-5)).toEqual([
+      'How We Record Your Activity',
+      'Community Spending Totals',
+      'Receipt Photos',
+      'Search and Voyage AI',
+      'Additional Information We Collect',
+    ])
+    for (const title of text('h3')) expect(title).not.toMatch(/\.$/)
+  })
+
+  it('gives each document its own button', async () => {
+    const { root } = await load()
+    const buttons = root.querySelectorAll('a.btn').map((a) => [a.text.trim(), a.getAttribute('href')])
+    expect(buttons.map(([label]) => label)).toEqual([
+      expect.stringContaining('Read the Updated Privacy Policy'),
+      expect.stringContaining('Read the Updated Terms of Service'),
+    ])
+    expect(buttons.map(([, href]) => href)).toEqual([
+      'https://example.test/privacy/upcoming',
+      'https://example.test/terms/upcoming',
+    ])
+  })
+
+  it('links both documents at the top too, since the buttons come last', async () => {
+    const { root } = await load()
+    const links = root.querySelector('h1')?.nextElementSibling?.querySelectorAll('a') ?? []
+    expect(links.map((a) => [a.text.trim(), a.getAttribute('href')])).toEqual([
+      ['Privacy Policy', 'https://example.test/privacy/upcoming'],
+      ['Terms of Service', 'https://example.test/terms/upcoming'],
+    ])
+  })
+
+  it('shows our logo, named for anyone who has pictures off, and no other picture', async () => {
+    const { root } = await load()
+    const images = root.querySelectorAll('img')
+    expect(images).toHaveLength(1)
+    expect(images[0]?.getAttribute('alt')).toBe('The BLACQList')
+    expect(images[0]?.getAttribute('src')).toBe('https://example.test/brand/blacqlist-lockup-email.png')
+    expect(existsSync(path.resolve(process.cwd(), 'public/brand/blacqlist-lockup-email.png'))).toBe(true)
+  })
+
+  it('loads nothing from another company, and carries no tracking tags', async () => {
+    const { html } = await load()
+    const urls = [...html.matchAll(/https?:\/\/[^"')\s]+/g)].map((m) => m[0]).filter((u) => !u.includes('w3.org'))
+    expect(urls.length).toBeGreaterThan(0)
+    for (const url of urls) expect(url).toMatch(/^https:\/\/example\.test/)
+    expect(html).not.toContain('utm_')
+  })
+
+  it('serves the same font files the site uses', () => {
+    for (const file of ['jost-latin-wght.woff2', 'inter-latin-wght.woff2']) {
+      const [mail, site] = ['public/fonts/email', 'app/fonts'].map((dir) =>
+        readFileSync(path.resolve(process.cwd(), dir, file))
+      )
+      expect(mail!.equals(site!)).toBe(true)
+    }
+  })
+
+  it('drops the pale gray, and stays under the size where Gmail cuts an email off', async () => {
+    const { html } = await load()
+    expect(html.toUpperCase()).not.toContain('#9B9B9B')
+    expect(Buffer.byteLength(html)).toBeLessThan(100_000)
   })
 })
 
 describe('the policy notice send script', () => {
   const source = readFileSync(path.resolve(process.cwd(), 'scripts/ops/send-policy-notice.ts'), 'utf8')
+
+  it('sends a test to one typed address, without the list and without marking anyone as sent', () => {
+    const test = source.slice(source.indexOf('async function sendTest'), source.indexOf('async function main'))
+    expect(test).toContain("process.argv.includes('--send')")
+    expect(test).not.toMatch(/listRecipients|sentIds|writeSentIds|error\.message/)
+    expect(test).not.toMatch(/(console\.log|fail)\([^)]*address\}/)
+    const main = source.slice(source.indexOf('async function main'))
+    expect(main.indexOf("process.argv.includes('--test')")).toBeLessThan(main.indexOf('listRecipients'))
+  })
 
   it('never prints an email address', () => {
     const printLines = source.split('\n').filter((l) => /console\.(log|error|warn|info)|fail\(/.test(l))
