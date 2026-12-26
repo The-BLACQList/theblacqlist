@@ -36,3 +36,5 @@ Undo: revert the code, then `DROP TABLE IF EXISTS acquisition_sources;`.
 ## Checks
 
 `tests/signup-source.test.ts`, `tests/claim-sources-485.test.ts`, `tests/migrations/acquisition-sources.test.ts`, plus the claim and new-page action tests.
+
+**Merged:** #733 `6b0af4e5`, live 24 Dec 2026.

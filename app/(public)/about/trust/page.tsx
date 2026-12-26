@@ -161,8 +161,8 @@ export default function TrustPage() {
               presented as Black-owned when it is not is what we act on.
             </p>
             <p>
-              Ownership is never tied to price. Every paid tier costs the same for every business,
-              whoever owns it.{' '}
+              Ownership is never tied to price. Standard prices are the same for every
+              business, whoever owns it.{' '}
               <Link
                 href="/how-ranking-works"
                 className="text-amber hover:text-light-gold underline underline-offset-2 font-semibold"

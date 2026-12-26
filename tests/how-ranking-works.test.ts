@@ -99,7 +99,7 @@ describe('how-ranking-works page', () => {
     expect(copy).toContain('Who owns a business is not part of this, in either direction.')
     expect(copy).toContain('Ownership never moves a business up or down.')
     expect(copy).toContain('Ownership does not change the order of results')
-    expect(copy).toContain('Every plan is sold to every business at the same price, whoever owns it')
+    expect(copy).toContain('Every plan has the same standard price, whoever owns the business')
   })
 
   it('no longer claims the ownership label changes the order', () => {
