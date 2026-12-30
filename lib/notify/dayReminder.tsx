@@ -2,8 +2,8 @@ import 'server-only'
 
 import { dayLabel, reminderDate, weekStartOf } from '@/lib/account/planDay'
 import { loadPlannerPlaces, parsePlanRow } from '@/lib/account/dayPlanData'
-import { busyLabel, clock, dayRoutes, legLine, restore, retime, timelineItems, type Busy, type TimedStop } from '@/lib/account/dayPlanner'
-import { purposeOf, whereOf } from '@/lib/account/dayWords'
+import { busyLabel, clock, dayRoutes, legLine, restore, retime, timelineItems, type Busy, type PlannerPlace, type TimedStop } from '@/lib/account/dayPlanner'
+import { cityOf, purposeOf, whereOf } from '@/lib/account/dayWords'
 import type { sendEmail } from '@/lib/email/resend'
 import { DayPlanEmail, dayPlanSubject, dayPlanText, type DayEmailItem } from '@/lib/email/templates/habit-alerts'
 import { habitFooter, habitLink } from '@/lib/notify/footer'
@@ -48,10 +48,11 @@ export const planPath = (date: string) => `/account/plan?date=${date}`
 
 export const planRef = (date: string) => `plan:${date}`
 
-/** Round 5: "In Person · 204 Market Lane", the street, or null when the listing shows no address. */
-function emailWhere(p: Parameters<typeof whereOf>[0], purpose: Parameters<typeof whereOf>[1]): string | null {
-  const w = whereOf(p, purpose)
-  return w.address ? (w.lead ? `${w.lead} · ${w.text}` : w.text) : null
+/** Ticket 503: "In Person · Atlanta, GA" or the city, never the street; null when the listing shows no address. */
+function emailWhere(p: PlannerPlace, purpose: Parameters<typeof whereOf>[1]): string | null {
+  const city = cityOf(p)
+  const { lead } = whereOf(p, purpose)
+  return city && lead ? `${lead} · ${city}` : city
 }
 
 /** The email's rows: the stops and Busy times in time order. */

@@ -147,7 +147,7 @@
     - shopping stops lead with **In Person** ("In Person · 204 Market Lane");
     - the strip's first line reads "5 In-Person Stops · 9:50 AM to 4:35 PM";
     - the email says "You go to each stop in person."
-  - **Addresses in the email and calendar:** the same address the listing page already shows. Nothing more.
+  - **Addresses in the email and calendar:** the same address the listing page already shows. Nothing more. **Replaced by ticket 503:** name and city only.
   - **W2 B and W3 B, read first:**
     - once a day is built, the setup folds to one plain line ("Daytime · Your Location · Drive") with **Change**, which opens the full setup in place;
     - each stop reads in one look (time, purpose, name, address, why), with **Directions** as its button and **Change** opening Stay, Move Earlier or Later, Swap, Remove and See Their Page for that stop only, closed by **Done**;
@@ -156,7 +156,7 @@
 - **Address rule (Creative B1, closed):**
   - The planner reads only `physical` (Storefront) and `hybrid` (Storefront + Online) listings, never jobs, events as places, `traveling` (Mobile / Pop-Up), `service_area` (Comes to You), `virtual` or `national`. A pop-up comes in only as an event, at its venue address.
   - The listing page shows the full street address whenever one is stored. There is no hide field and no by-appointment flag.
-  - So a stop, the email and the .ics `LOCATION` show the address only when the listing page does.
+  - So a stop on screen shows the address only when the listing page does. **Changed by ticket 503 (December 30):** the email, the .ics `LOCATION` and the Google Maps route carry only the place's name and city.
   - A listing with no street address is never an automatic pick. If saved, its line reads "No Public Address · See Their Page".
   - **Cautions (Creative):** we don't know whether some home-based sellers picked a storefront type. A light check with a few owners is still recommended. Owner control over this is a later founder decision.
 - **Words (settled with Creative):**

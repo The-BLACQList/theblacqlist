@@ -1,12 +1,12 @@
 import { localMidnight } from '@/lib/account/yourWeek'
 import { legLine, type Busy, type TimedStop } from '@/lib/account/dayPlanner'
-import { fullAddress, purposeOf } from '@/lib/account/dayWords'
+import { nameAndCity, purposeOf } from '@/lib/account/dayWords'
 
 // Ticket 414: Add to Calendar. One event per stop of a saved day, as an .ics
 // file (RFC 5545) any calendar app opens. Times are written in UTC from the
 // member's zone (an event's from its own), so no time zone table is needed.
-// Nothing else about the member goes in: the places, their addresses and
-// links, and the travel.
+// Nothing else about the member goes in: the places, their cities and links,
+// and the travel. Never a street address (ticket 503).
 // Busy times go in only when Include Busy Times is ticked, and only as "Busy"
 // (founder pick 3).
 
@@ -72,8 +72,8 @@ export function dayCalendar(input: {
     const notes = [t.hoursLine, leg ? `Getting There: ${leg}` : null, ...t.help, url]
       .filter((v): v is string => !!v)
       .join('\n')
-    // Round 5: the street address the listing page shows, or no LOCATION at all.
-    const where = fullAddress(t.place)
+    // Ticket 503: the name and city, or no LOCATION when the listing shows no address.
+    const where = nameAndCity(t.place)
     lines.push(
       'BEGIN:VEVENT',
       `UID:${input.date}-${i + 1}-${t.place.id}@theblacqlist.com`,

@@ -164,7 +164,7 @@ export type DayEmailItem =
       /** "Lunch", "A Show": what the stop is for (round 4, S9). */
       purpose: string
       name: string
-      /** Round 5: "In Person · 204 Market Lane" for shopping, else the street; null when the listing shows none. */
+      /** Ticket 503: "In Person · Atlanta, GA" for shopping, else the city, never a street; null when the listing shows no address. */
       where: string | null
       /** "Leave by 10:50 AM · About 12 min drive · 4.1 mi" from the stop before; null on the first. */
       travel: string | null
@@ -190,7 +190,7 @@ export function dayPlanSubject(day: string, firstName: string, stops = 1): strin
 export const dayPlanHeading = (day: string, firstTime: string) => `Your Plan for ${day} Starts at ${firstTime}`
 
 export const DAY_PLAN_FINE = 'Travel times are estimates. Your plan stays private.'
-/** Round 5 (W1 A): said only when each stop has a street address. */
+/** Round 5 (W1 A): said only when each stop has a public address (`where` is null without one). */
 export const DAY_PLAN_IN_PERSON = 'You go to each stop in person.'
 
 type StopItem = Extract<DayEmailItem, { type: 'stop' }>

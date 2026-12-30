@@ -475,3 +475,4 @@
 | [498](498-collective-room-for-the-map.md) | Room for the Map: one-line top and a slim card on phones | V1.5 | P1 | 497 | In review | Founder 25 Dec: pick A; full phone gate here |
 | [501](501-policy-start-january-19.md) | New policies start January 19, 2027 instead of January 12 | V1.5 | P1 | 475, 490, 491 | In review | Founder 30 Dec: yes to January 19; show the change before it goes live |
 | [502](502-receipt-photo-advice.md) | Add a Receipt says what to cover, and who can see it | V1.5 | P2 | 183 | In review | Founder 30 Dec: "build the receipt advice"; merge asked separately |
+| [503](503-plan-day-name-and-city.md) | Plan Your Day shares a name and city, not a street address | V1.5 | P1 | 414 | In review | Founder 30 Dec: "take out the street addresses"; merge asked separately |

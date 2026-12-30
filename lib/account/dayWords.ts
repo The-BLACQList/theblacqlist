@@ -144,12 +144,31 @@ export function whereOf(p: Pick<PlannerPlace, 'street'>, purpose: Purpose): { le
   return { lead: purpose === 'Shopping' ? 'In Person' : null, text: street, address: true }
 }
 
-/** The whole address for the email and the .ics LOCATION: "77 Commons Ave, Atlanta, GA 30303". Null with no street. */
-export function fullAddress(p: Pick<PlannerPlace, 'street' | 'city' | 'state' | 'zip'>): string | null {
-  const street = p.street?.trim()
-  if (!street) return null
-  const stateZip = [p.state?.trim(), p.zip?.trim()].filter(Boolean).join(' ')
-  return [street, p.city?.trim(), stateZip].filter(Boolean).join(', ')
+// Ticket 503 (founder 12-30): what leaves the site (the calendar file, the
+// Google Maps route, the reminder email) carries a place's name and city,
+// never its street, zip or map pin. The planner's own screen still shows the
+// street the listing page shows (`whereOf`).
+
+/**
+ * The city for a stop someone can go to: "Atlanta, GA". Null when the listing
+ * shows no public street (there is nowhere to send people) or has no city.
+ */
+export function cityOf(p: Pick<PlannerPlace, 'street' | 'city' | 'state'>): string | null {
+  const city = p.city?.trim()
+  if (!p.street?.trim() || !city) return null
+  return [city, p.state?.trim()].filter(Boolean).join(', ')
+}
+
+/**
+ * The place and its city: "Kiln Café, Atlanta, GA". An event is named by its
+ * venue ("Kiln Hall, Atlanta, GA"), which is what Maps can find. Null when
+ * `cityOf` is.
+ */
+export function nameAndCity(p: Pick<PlannerPlace, 'name' | 'area' | 'event' | 'street' | 'city' | 'state'>): string | null {
+  const city = cityOf(p)
+  if (!city) return null
+  const name = (p.event && p.area?.trim()) || p.name.trim()
+  return `${name}, ${city}`
 }
 
 /**

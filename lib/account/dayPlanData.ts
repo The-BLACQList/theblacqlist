@@ -438,7 +438,7 @@ export function plannerPlace(
     lat: typeof d?.lat === 'number' ? d.lat : null,
     lng: typeof d?.lng === 'number' ? d.lng : null,
     street: d?.address_line_1 ?? null,
-    city: d?.city_text ?? null,
+    city: d?.city_text?.trim() || (row.cities?.name ?? null),
     state: d?.state ?? null,
     zip: d?.zip ?? null,
     hours: day ? hoursMinutes(day) : null,
