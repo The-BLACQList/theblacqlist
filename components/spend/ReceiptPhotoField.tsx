@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Camera, FileText, Upload } from 'lucide-react'
+import { Camera, FileText, Info, Upload } from 'lucide-react'
 
 import { MAX_RECEIPT_BYTES, RECEIPT_MIME_TYPES, RECEIPT_TOO_BIG } from '@/lib/spend/receipt-input'
 import { browserShrinkSteps, needsShrink, shrinkReceiptPhoto } from '@/lib/spend/shrink-receipt-photo'
@@ -19,6 +19,10 @@ import { browserShrinkSteps, needsShrink, shrinkReceiptPhoto } from '@/lib/spend
 /** HEIC previews don't render outside Safari, and a PDF isn't an image. */
 const PREVIEWABLE = new Set(['image/jpeg', 'image/png', 'image/webp'])
 
+/** Ticket 502: what to cover and what has to stay showing for us to check it. */
+export const RECEIPT_COVER_ADVICE =
+  "Cover card details or anything else you don't want to share, but leave the business name, date and total showing."
+
 /** The limit a chosen file breaks, in words, or null when it is fine. */
 export function receiptFileProblem(file: File): string | null {
   if (!RECEIPT_MIME_TYPES[file.type]) return 'Use a JPEG, PNG, WebP or HEIC photo, or a PDF.'
@@ -31,12 +35,14 @@ interface Props {
   onChange: (file: File | null) => void
   /** Edit mode with a stored photo: leaving this empty keeps it. */
   hasStoredPhoto: boolean
+  /** Who can see the photo (`receiptPrivacyNote`), said here, before it is added. */
+  privacyNote: string
   error?: string
   /** Bumped by the form when the photo is missing, to move focus here. */
   focusKey: number
 }
 
-export function ReceiptPhotoField({ file, onChange, hasStoredPhoto, error, focusKey }: Props) {
+export function ReceiptPhotoField({ file, onChange, hasStoredPhoto, privacyNote, error, focusKey }: Props) {
   const groupRef = useRef<HTMLDivElement>(null)
   const cameraRef = useRef<HTMLInputElement>(null)
   const pickerRef = useRef<HTMLInputElement>(null)
@@ -105,10 +111,18 @@ export function ReceiptPhotoField({ file, onChange, hasStoredPhoto, error, focus
       <p id="receipt_file-label" className="font-subhead text-sm font-semibold text-brand-black">
         Receipt photo *
       </p>
-      <p className="font-body text-xs text-charcoal-soft">
+      <p className="font-body text-sm text-charcoal">
         {hasStoredPhoto
           ? 'Your photo is attached. Choose a new one only if you want to replace it.'
-          : 'Take a clear photo of the whole receipt. JPEG, PNG, WebP, HEIC or PDF. Big photos are made smaller for you; a PDF must be under 4 MB.'}
+          : 'Take a clear photo of the whole receipt.'}{' '}
+        {RECEIPT_COVER_ADVICE}
+      </p>
+      <p className="font-body text-xs text-charcoal-soft">
+        JPEG, PNG, WebP, HEIC or PDF. Big photos are made smaller for you; a PDF must be under 4 MB.
+      </p>
+      <p className="flex items-start gap-2 rounded-lg border border-charcoal/10 bg-pale-lavender/60 p-3 font-body text-xs leading-relaxed text-charcoal-soft">
+        <Info className="mt-0.5 size-4 shrink-0 text-charcoal-faint" aria-hidden="true" />
+        <span>{privacyNote}</span>
       </p>
 
       <input

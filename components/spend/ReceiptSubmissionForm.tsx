@@ -317,6 +317,7 @@ export function ReceiptSubmissionForm({
         file={file}
         onChange={choosePhoto}
         hasStoredPhoto={Boolean(receipt?.hasFile)}
+        privacyNote={receiptPrivacyNote(ownerReview)}
         error={photoError ?? serverPhotoError}
         focusKey={photoFocusKey}
       />
@@ -444,13 +445,13 @@ export function ReceiptSubmissionForm({
             />
           </Field>
 
-          {/* Privacy notice + opt-out */}
+          {/* Community totals + opt-out. Who can see the receipt is said by the photo (ticket 502). */}
           <div className="rounded-lg bg-pale-lavender/60 border border-charcoal/10 p-4 space-y-3">
             <div className="flex items-start gap-2">
               <Info className="size-4 text-charcoal-faint shrink-0 mt-0.5" aria-hidden="true" />
               <p className="font-body text-xs text-charcoal-soft leading-relaxed">
-                {receiptPrivacyNote(ownerReview)} We use anonymized totals to power the community spend map. Your name is never
-                attached to public data.
+                We use anonymized totals to power the community spend map. Your name is never attached to public
+                data.
               </p>
             </div>
             <label className="flex items-start gap-3 min-h-11 cursor-pointer">
