@@ -64,9 +64,10 @@ export const IMPORT_UPDATE = {
    * update, before any notice email went out.
    */
   postedOnLabel: 'December 26, 2026',
-  effectiveOnLabel: 'January 12, 2027',
+  /** Was January 12: the notice email missed December 28 (ticket 501, founder 2026-12-30). */
+  effectiveOnLabel: 'January 19, 2027',
   /** Midnight Eastern at the start of the effective day (standard time, UTC-5). */
-  effectiveAt: '2027-01-12T00:00:00-05:00',
+  effectiveAt: '2027-01-19T00:00:00-05:00',
 } as const
 
 export const IMPORT_NOTICE_DAYS = 14

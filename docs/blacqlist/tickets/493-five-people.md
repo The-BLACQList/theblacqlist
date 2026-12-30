@@ -1,6 +1,6 @@
 # 493: A Public Total Needs 5 Different People
 
-**Founder, 24 Dec 2026:** 5 different people as well as 5 receipts. The Privacy Policy says so from Jan 12, 2027 (ticket 491), so this ships first.
+**Founder, 24 Dec 2026:** 5 different people as well as 5 receipts. The Privacy Policy says so from Jan 19, 2027 (ticket 491; date moved by 501), so this ships first.
 
 ## What it does
 

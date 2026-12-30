@@ -16,7 +16,7 @@ The live Privacy Policy says "We read the public page you give us once, when you
 |---|---|
 | Order | New editor first (on in production 2026-12-23), fuller import after notice (founder, 2026-12-23) |
 | Notice | Email every confirmed account, then wait 14 full days (founder, 2026-12-23) |
-| Dates | Proposed: takes effect **Tue Jan 12, 2027**, which needs the email out by the end of **Mon Dec 28, 2026**. If it slips, both labels and `effectiveAt` in `lib/legal/policyUpdate.ts` move, and are deployed, before the send. The script refuses to send late |
+| Dates | Takes effect **Tue Jan 19, 2027**, which needs the email out by the end of **Mon Jan 4, 2027** (founder, 2026-12-30, ticket 501). It was Jan 12, but the email missed Dec 28. If it slips, both labels and `effectiveAt` in `lib/legal/policyUpdate.ts` move, and are deployed, before the send. The script refuses to send late |
 | Where the new text shows | `/privacy/upcoming` and `/terms/upcoming` until the date, then `/privacy` and `/terms` by themselves |
 | Two false statements | Corrected the day this is posted, not on the date: "stored in anonymized form" and "cannot be traced back to any individual" in the Privacy Policy. Its "Last updated" date moves with them. The notice email says so |
 | Every other wording change | Waits for the same date as the import, and is in the same email |

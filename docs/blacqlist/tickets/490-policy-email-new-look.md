@@ -38,3 +38,5 @@ Our logo replaces the typed "THE BLACQLIST™".
 ## Release
 
 Ticket 491 goes live first, because the email says its corrections are already in effect. The founder OKs the look and wording, then the merge on green checks. The founder opens `/privacy/upcoming` and `/terms/upcoming`, sends a test to themself, counts, then sends by the end of Mon 28 Dec 2026, so the 12 Jan start holds.
+
+**Update, 30 Dec 2026:** the send missed 28 Dec. Ticket 501 moves the start to January 19, 2027, and the send to the end of Monday, January 4.
