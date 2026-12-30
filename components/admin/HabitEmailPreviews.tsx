@@ -65,13 +65,13 @@ export const HABIT_PREVIEWS: { key: string; subject: string; email: ReactElement
       <DayPlanEmail
         day="Sat, Dec 26"
         items={[
-          { type: 'stop', time: '10:00 AM', purpose: 'Coffee', name: 'Morning Ritual Coffee', where: '412 Auburn Ave', travel: null, hours: 'Open 7 AM to 3 PM' },
+          { type: 'stop', time: '10:00 AM', purpose: 'Coffee', name: 'Morning Ritual Coffee', where: 'Atlanta, GA', travel: null, hours: 'Open 7 AM to 3 PM' },
           {
             type: 'stop',
             time: '11:05 AM',
             purpose: 'A Class',
             name: 'Kiln & Clay Studio',
-            where: '88 Foundry St',
+            where: 'Atlanta, GA',
             travel: 'Leave by 10:50 AM · About 15 min drive · 4.1 mi',
             hours: 'Open 10 AM to 4 PM',
           },
@@ -81,7 +81,7 @@ export const HABIT_PREVIEWS: { key: string; subject: string; email: ReactElement
             time: '3:30 PM',
             purpose: 'Shopping',
             name: 'Honeycomb Row Market',
-            where: 'In Person · 15 Market Row',
+            where: 'In Person · Atlanta, GA',
             travel: 'Leave by 3:15 PM · About 15 min drive · 2.3 mi',
             hours: 'Hours Not Listed · Check Before You Go',
           },

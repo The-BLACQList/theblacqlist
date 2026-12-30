@@ -1,7 +1,7 @@
 /**
  * Ticket 414 round 5 (founder 12-21, the whole experience): an address on each
  * stop, In Person for shopping, no automatic pick without a street, Next Up on
- * the day itself, and a calendar LOCATION only with a full address.
+ * the day itself, and a calendar LOCATION only for a place with a public address.
  */
 import { describe, expect, it, vi } from 'vitest'
 
@@ -10,7 +10,7 @@ vi.mock('server-only', () => ({}))
 import { buildDay, composeDayCard, nextUp, retime, swapOptions, type PlannerPlace, type Schedule } from '@/lib/account/dayPlanner'
 import { dayCalendar } from '@/lib/account/dayCalendar'
 import { dayStrip } from '@/lib/account/dayStrip'
-import { fullAddress, kindLine, NO_ADDRESS, stopWhy, whereOf } from '@/lib/account/dayWords'
+import { cityOf, nameAndCity, kindLine, NO_ADDRESS, stopWhy, whereOf } from '@/lib/account/dayWords'
 
 const LAT = 33.75
 const LNG = -84.39
@@ -39,7 +39,7 @@ function place(id: string, over: Partial<PlannerPlace> = {}): PlannerPlace {
 
 const sched = (over: Partial<Schedule> = {}): Schedule => ({ start: 600, until: 1080, busy: [], mode: 'drive', ...over })
 
-describe('whereOf, fullAddress, kindLine, stopWhy', () => {
+describe('whereOf, cityOf, nameAndCity, kindLine, stopWhy', () => {
   it('gives the street, In Person only for shopping, and No Public Address with none', () => {
     expect(whereOf(place('a'), 'Shopping')).toEqual({ lead: 'In Person', text: '1 Example St', address: true })
     expect(whereOf(place('a'), 'Lunch')).toEqual({ lead: null, text: '1 Example St', address: true })
@@ -47,10 +47,21 @@ describe('whereOf, fullAddress, kindLine, stopWhy', () => {
     expect(NO_ADDRESS).toBe('No Public Address · See Their Page')
   })
 
-  it('writes the full address as the listing page does, or nothing with no street', () => {
-    expect(fullAddress(place('a'))).toBe('1 Example St, Atlanta, GA 30303')
-    expect(fullAddress(place('a', { zip: null }))).toBe('1 Example St, Atlanta, GA')
-    expect(fullAddress(place('a', { street: null }))).toBeNull()
+  it('names a stop by its place and city, never its street, or nothing with no street or city (503)', () => {
+    expect(cityOf(place('a'))).toBe('Atlanta, GA')
+    expect(cityOf(place('a', { state: null }))).toBe('Atlanta')
+    expect(nameAndCity(place('a', { name: 'Kiln Café' }))).toBe('Kiln Café, Atlanta, GA')
+    for (const none of [{ street: null }, { street: '  ' }, { city: null }]) {
+      expect(cityOf(place('a', none))).toBeNull()
+      expect(nameAndCity(place('a', none))).toBeNull()
+    }
+  })
+
+  it('names an event by its venue, or its title when no venue is known (503)', () => {
+    const event = { starts: 720, minutes: 120 }
+    expect(nameAndCity(place('a', { name: 'Clay Night', area: 'Kiln Hall', event }))).toBe('Kiln Hall, Atlanta, GA')
+    expect(nameAndCity(place('a', { name: 'Clay Night', area: null, event }))).toBe('Clay Night, Atlanta, GA')
+    expect(nameAndCity(place('a', { name: 'Kiln Café', area: 'Cafés' }))).toBe('Kiln Café, Atlanta, GA')
   })
 
   it('names the kind of place for shopping and sweets, the venue for an event, nothing else', () => {
@@ -127,7 +138,7 @@ describe('nextUp', () => {
 })
 
 describe('the calendar LOCATION', () => {
-  it('is the full street address, and left out with no street', () => {
+  it('is the name and city, and left out with no street (503)', () => {
     const pool = new Map([
       ['a', place('a')],
       ['b', place('b', { street: null })],
@@ -144,7 +155,7 @@ describe('the calendar LOCATION', () => {
       /\r\n /g,
       '',
     )
-    expect(ics.match(/^LOCATION:.*$/gm)).toEqual(['LOCATION:1 Example St\\, Atlanta\\, GA 30303'])
+    expect(ics.match(/^LOCATION:.*$/gm)).toEqual(['LOCATION:Place a\\, Atlanta\\, GA'])
   })
 })
 

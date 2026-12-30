@@ -610,10 +610,12 @@ describe('Add to Calendar', () => {
     const unfolded = ics().replace(/\r\n /g, '')
     // Round 4 (S9): "A Visit: Kiln, Clay; Studio", what the stop is for, then the name.
     expect(unfolded).toMatch(/SUMMARY:[A-Za-z ]+: Kiln\\, Clay\\; Studio\r\n/)
-    expect(unfolded).toContain('LOCATION:1 Peachtree St\\, Atlanta\\, GA 30303')
+    // Ticket 503: the name and city, never the street or zip.
+    expect(unfolded).toContain('LOCATION:Kiln\\, Clay\\; Studio\\, Atlanta\\, GA\r\n')
+    expect(unfolded).not.toMatch(/Peachtree|30303/)
     expect(unfolded).toContain('URL:https://theblacqlist.com/atlanta/business/kiln-clay-studio')
     expect(unfolded).toContain('Getting There: Leave by ')
-    // Round 5 (Same as Listing Page): only a full street address; a city alone is no place to go.
+    // Only a stop with a public street gets one; a city alone is no place to go.
     expect(unfolded.match(/^LOCATION:/gm)).toHaveLength(1)
     expect(unfolded).not.toContain('LOCATION:Atlanta')
   })

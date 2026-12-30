@@ -304,7 +304,7 @@ describe('emailItems', () => {
     expect(rows[2]).toMatchObject({ type: 'stop', time: '2:00 PM', travel: expect.any(String) })
   })
 
-  it('carries the street the listing shows, led by In Person for shopping (round 5)', () => {
+  it('carries the city, never the street, led by In Person for shopping (503)', () => {
     const shop = new Map([
       ['s', place('s', 'Corner Thread Co.', { kind: 'shop', category: 'Retail & Gifts', street: '204 Market Lane', zip: '30303' })],
       ['k', place('k', 'Kiln Studio', { street: '9 Foundry St', lat: 33.76 })],
@@ -320,7 +320,7 @@ describe('emailItems', () => {
       { start: 600, until: 1200, busy: [], mode: 'drive' }
     )
     const rows = emailItems(t, [])
-    expect(rows.map((r) => (r.type === 'stop' ? r.where : 'busy'))).toEqual(['In Person · 204 Market Lane', '9 Foundry St', null])
+    expect(rows.map((r) => (r.type === 'stop' ? r.where : 'busy'))).toEqual(['In Person · Atlanta, GA', 'Atlanta, GA', null])
   })
 
   it('shows Busy as its times only', () => {
@@ -341,14 +341,14 @@ const footer: HabitFooter = {
 const email = {
   day: 'Tue, Dec 29',
   items: [
-    { type: 'stop', time: '10:00 AM', purpose: 'A Class', name: 'Kiln & Clay Studio', where: '9 Foundry St', travel: null, hours: 'Open 9 AM to 5 PM' },
+    { type: 'stop', time: '10:00 AM', purpose: 'A Class', name: 'Kiln & Clay Studio', where: 'Atlanta, GA', travel: null, hours: 'Open 9 AM to 5 PM' },
     { type: 'busy', time: '1:00 PM to 3:00 PM' },
     {
       type: 'stop',
       time: '3:15 PM',
       purpose: 'Dinner',
       name: 'Ember Supper Club',
-      where: '77 Commons Ave',
+      where: 'In Person · Atlanta, GA',
       travel: 'Leave by 3:00 PM · About 12 min drive · 4.1 mi',
       hours: 'Hours Not Listed · Check Before You Go',
     },
@@ -386,15 +386,15 @@ describe('DayPlanEmail', () => {
     expect(at('Before Busy')).toBeLessThan(at('Turn Off Plan Reminders'))
   })
 
-  it('shows each address and says in person only when each stop has one (round 5)', async () => {
+  it('shows each city and says in person only when each stop has a public address (503)', async () => {
     const html = await render(createElement(DayPlanEmail, email))
-    expect(html).toContain('9 Foundry St')
-    expect(html).toContain('77 Commons Ave')
+    expect(html).toContain('Atlanta, GA')
+    expect(html).toContain('In Person · Atlanta, GA')
     expect(html).toContain('You go to each stop in person.')
     const missing = { ...email, items: email.items.map((i, n) => (n === 0 && i.type === 'stop' ? { ...i, where: null } : i)) }
     expect(await render(createElement(DayPlanEmail, missing))).not.toContain('You go to each stop in person.')
     expect(dayPlanText(missing)).not.toContain('You go to each stop in person.')
-    expect(dayPlanText(email)).toContain('  77 Commons Ave')
+    expect(dayPlanText(email)).toContain('  In Person · Atlanta, GA')
   })
 
   it('offers one Open Route when Busy does not split the day', async () => {
@@ -459,6 +459,9 @@ describe('runDayReminders', () => {
     expect(msg.text).toContain('Ember Supper Club')
     expect(msg.text).toContain('1:00 PM to 3:00 PM  Busy')
     expect(msg.text).not.toContain('Dentist')
+    // Ticket 503: cities only, in the rows and inside the route links.
+    expect(msg.text).toContain('Atlanta, GA')
+    expect(decodeURIComponent(msg.text!)).not.toMatch(/Main St|Oak Ave/)
     expect(msg.text).toContain(POSTAL)
   })
 

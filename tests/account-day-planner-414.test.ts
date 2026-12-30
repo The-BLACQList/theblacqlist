@@ -104,7 +104,7 @@ function place(over: Partial<PlannerPlace> & { kind: PlannerPlace['kind'] }): Pl
     lat: LAT + n * STEP,
     lng: LNG,
     street: '1 Example St',
-    city: null,
+    city: 'Atlanta',
     state: null,
     zip: null,
     hours: null,
@@ -1012,8 +1012,10 @@ describe('routes', () => {
     const parsed = new URL(routeUrl([a, b, nowhere, c], 'walk')!)
     expect(parsed.origin + parsed.pathname).toBe('https://www.google.com/maps/dir/')
     expect(parsed.searchParams.get('api')).toBe('1')
-    expect(parsed.searchParams.get('destination')).toBe('Table, 9 Peach St, Atlanta, GA')
-    expect(parsed.searchParams.get('waypoints')).toBe('Kiln Coffee, 12 Auburn Ave, Atlanta, GA 30303|33.76,-84.4')
+    // Ticket 503: name and city only. Loom shows no address, so its pin never goes in either.
+    expect(parsed.searchParams.get('destination')).toBe('Table, Atlanta, GA')
+    expect(parsed.searchParams.get('waypoints')).toBe('Kiln Coffee, Atlanta, GA')
+    expect(decodeURIComponent(parsed.search)).not.toMatch(/Auburn|Peach|30303|33\.76/)
     expect(parsed.searchParams.get('travelmode')).toBe('walking')
     expect(routeUrl([nowhere], 'drive')).toBeNull()
     expect(new URL(routeUrl([a], 'drive')!).searchParams.get('waypoints')).toBeNull()

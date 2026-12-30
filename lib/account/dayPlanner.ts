@@ -31,7 +31,7 @@
 // =============================================================================
 
 import { CHECK_HOURS, dayLabel, longLabel, type ReminderState } from '@/lib/account/planDay'
-import { purposeOf } from '@/lib/account/dayWords'
+import { nameAndCity, purposeOf } from '@/lib/account/dayWords'
 import { directionsUrl } from '@/lib/listings/directions'
 import { formatTime } from '@/lib/listings/openStatus'
 import { distanceMiles, formatMiles, type LatLng } from '@/lib/map/distance'
@@ -1275,24 +1275,15 @@ function rankOptions(places: PlannerPlace[], from: PlannerPlace | null, mode: Tr
 
 const ROUTE_BASE = 'https://www.google.com/maps/dir/?api=1'
 
-function routePoint(p: PlannerPlace): string | null {
-  const street = p.street?.trim()
-  if (street) {
-    const stateZip = [p.state?.trim(), p.zip?.trim()].filter(Boolean).join(' ')
-    return [p.name.trim(), street, p.city?.trim(), stateZip].filter(Boolean).join(', ')
-  }
-  const at = pointOf(p)
-  return at ? `${at.lat},${at.lng}` : null
-}
-
 /**
  * The whole day in Google Maps, from wherever the member is: the last stop
  * is the destination and the others are waypoints, in order. Google's Maps
- * URLs take up to 9 waypoints and need no key. Null when no stop has an
- * address or a map point.
+ * URLs take up to 9 waypoints and need no key. Each stop goes by its name and
+ * city only, never its street or map pin (ticket 503). Null when no stop has a
+ * public address.
  */
 export function routeUrl(places: readonly PlannerPlace[], mode: TravelMode): string | null {
-  const points = places.map(routePoint).filter((p): p is string => !!p)
+  const points = places.map(nameAndCity).filter((p): p is string => !!p)
   if (points.length === 0) return null
   const destination = points[points.length - 1]!
   const waypoints = points.slice(0, -1)
