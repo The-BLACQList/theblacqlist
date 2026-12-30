@@ -473,3 +473,4 @@
 | [496](496-collective-string-stays-on.md) | String Stays On: a pick holds through swipe, turn and zoom | V1.5 | P1 | 329, 495 | In review | Founder 25 Dec: pick A; replaces 329's rule that zooming out lets go |
 | [497](497-collective-step-along.md) | Step Along the String: Up and Down buttons, floor marks and Whole String | V1.5 | P1 | 496 | In review | Founder 25 Dec: pick A |
 | [498](498-collective-room-for-the-map.md) | Room for the Map: one-line top and a slim card on phones | V1.5 | P1 | 497 | In review | Founder 25 Dec: pick A; full phone gate here |
+| [501](501-policy-start-january-19.md) | New policies start January 19, 2027 instead of January 12 | V1.5 | P1 | 475, 490, 491 | In review | Founder 30 Dec: yes to January 19; show the change before it goes live |

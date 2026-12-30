@@ -38,7 +38,7 @@ describe('the date under the title', () => {
       'January 5, 2027'
     )
     expect(importUpdateSubtitle(new Date('2027-02-01T12:00:00Z'), 'January 20, 2027')).toBe(
-      'Last updated: January 20, 2027 · In effect since: January 12, 2027'
+      'Last updated: January 20, 2027 · In effect since: January 19, 2027'
     )
   })
 })

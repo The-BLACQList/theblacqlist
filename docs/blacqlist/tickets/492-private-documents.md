@@ -1,6 +1,6 @@
 # 492: Private Documents Are Deleted on Time
 
-**Founder, 24 Dec 2026:** delete ownership documents 12 months after a decision, and when the account is deleted. The Privacy Policy says both from Jan 12, 2027 (ticket 491), so this ships first.
+**Founder, 24 Dec 2026:** delete ownership documents 12 months after a decision, and when the account is deleted. The Privacy Policy says both from Jan 19, 2027 (ticket 491; date moved by 501), so this ships first.
 
 ## What it does
 
