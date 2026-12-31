@@ -147,7 +147,7 @@ export const PRIVACY_PROVIDERS_UPDATE = {
   // receipt, what Voyage and Anthropic get and keep, the two kinds of activity record,
   // and features this page didn't name. Same day as IMPORT_UPDATE.postedOnLabel.
   // Ticket 505 (founder 2026-12-30): the Cue filter can miss things. Set it to the merge day.
-  postedOnLabel: 'December 30, 2026',
+  postedOnLabel: 'December 31, 2026',
 } as const
 
 /**
