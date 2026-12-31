@@ -17,13 +17,23 @@ export const VALID_ENTITY_TYPES = [
 ] as const
 
 // Authoritative business ownership label (listings.ownership_label CHECK, set by
-// migration `20260707000000_listings_ownership_label`). Single-select, required
+// migration `20260707000000_listings_ownership_label`, widened by
+// `20270124000000_black_institution_label`). Single-select, required
 // at submission. 'black_owned' = majority (>=51%) Black ownership + operational
-// control; 'ally' = supports Black-owned businesses, not itself Black-owned.
+// control; 'ally' = supports Black-owned businesses, not itself Black-owned;
+// 'black_institution' = nobody owns it privately (a historically Black college,
+// a Black museum, a nonprofit, a member-owned credit union). Ticket 508.
 // Black-Owned is centered by editorial ranking only — NOT a commerce gate.
-export const VALID_OWNERSHIP_LABELS = ['black_owned', 'ally'] as const
+export const VALID_OWNERSHIP_LABELS = ['black_owned', 'ally', 'black_institution'] as const
 
 export type OwnershipLabel = (typeof VALID_OWNERSHIP_LABELS)[number]
+
+/**
+ * What someone adding their own page may choose. Only The BLACQList gives a page
+ * the Black Institution label; the database refuses it from anyone else too
+ * (`listings_institution_label_guard`).
+ */
+export const SELF_SERVE_OWNERSHIP_LABELS = ['black_owned', 'ally'] as const
 
 /**
  * The approved one-line meaning of the Ally label. One source, so the add-business
@@ -32,12 +42,21 @@ export type OwnershipLabel = (typeof VALID_OWNERSHIP_LABELS)[number]
  */
 export const ALLY_ONE_LINER = 'Not Black-owned, but supports Black-owned businesses.'
 
+/**
+ * The one-line meaning of the Black Institution label. Legal wording, same rule
+ * as ALLY_ONE_LINER. [Decision needed: founder OKs these words before a live
+ * page carries the label (ticket 508).]
+ */
+export const BLACK_INSTITUTION_ONE_LINER =
+  'Not privately owned. Black-led, or dedicated to Black communities, history or culture.'
+
 export const OWNERSHIP_LABEL_META: Record<
   OwnershipLabel,
   { label: string; shortLabel: string }
 > = {
   black_owned: { label: 'Black-Owned', shortLabel: 'Black-Owned' },
   ally: { label: 'Ally', shortLabel: 'Ally' },
+  black_institution: { label: 'Black Institution', shortLabel: 'Black Institution' },
 }
 
 // [Decision — founder, 2026-10-19] Creator pages store the same two values, so
@@ -50,6 +69,27 @@ export function ownershipLabelText(label: OwnershipLabel, entityType?: string | 
   return entityType === 'creator' && label === 'ally'
     ? ALLY_CREATOR_LABEL
     : OWNERSHIP_LABEL_META[label].label
+}
+
+/**
+ * The label a page shows, or null when it shows none. Black-owned is the default
+ * and goes unsaid (founder 2026-10-16); Ally and Black Institution are named.
+ * Every place that shows the label asks here, so they can't disagree.
+ */
+export function shownOwnershipLabel(
+  label: string | null | undefined,
+  entityType?: string | null
+): string | null {
+  return label === 'ally' || label === 'black_institution'
+    ? ownershipLabelText(label, entityType)
+    : null
+}
+
+/** What a shown label means, in the approved words; null when none is shown. */
+export function ownershipOneLiner(label: string | null | undefined): string | null {
+  if (label === 'ally') return ALLY_ONE_LINER
+  if (label === 'black_institution') return BLACK_INSTITUTION_ONE_LINER
+  return null
 }
 
 // Trust ladder (listings.trust_tier CHECK, set by the initial schema

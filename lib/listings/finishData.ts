@@ -1,7 +1,7 @@
 import 'server-only'
 
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { ownershipLabelText, type OwnershipLabel } from '@/lib/constants/listing'
+import { shownOwnershipLabel } from '@/lib/constants/listing'
 import { resolveMediaPath } from '@/lib/listings/coverImage'
 import { loadAttributeGroups, loadCategoryNodes, type FacetGroupData } from '@/lib/listings/facets'
 import { listingGroups, topCategorySlug } from '@/lib/listings/attributeScope'
@@ -280,7 +280,6 @@ export async function loadFinishData(
     group_label: groupById.get(s.id) ?? null,
   }))
 
-  const ownership = row.ownership_label as OwnershipLabel | null
 
   // Cuisine is for Food & Dining pages only (ticket 316).
   const attributeGroups = listingGroups(typeGroups, {
@@ -321,8 +320,8 @@ export async function loadFinishData(
     coverUrl: resolveMediaPath(row.cover_image_path),
     logoPath: row.logo_path ?? null,
     logoUrl: resolveMediaPath(row.logo_path),
-    // Same rule as the public page: only an ally page carries a label.
-    ownershipLabel: ownership === 'ally' ? ownershipLabelText('ally', row.entity_type) : null,
+    // Same rule as the public page.
+    ownershipLabel: shownOwnershipLabel(row.ownership_label, row.entity_type),
     categoryName: category?.name ?? null,
     categoryId: row.category_id ?? null,
     // A retired category may not come back through the join at all.

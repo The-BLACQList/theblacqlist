@@ -2,7 +2,13 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Section } from '@/components/layout/section'
 import { PageHeader } from '@/components/layout/page-header'
-import { importUpdateSubtitle, TERMS_PAID_PLANS, type PolicyVersion } from '@/lib/legal/policyUpdate'
+import {
+  IMPORT_UPDATE,
+  importUpdateSubtitle,
+  latestLabel,
+  TERMS_PAID_PLANS,
+  type PolicyVersion,
+} from '@/lib/legal/policyUpdate'
 
 interface TermsOfServiceProps {
   /** `current` is the June 30 text. `next` adds the October 2026 update (ticket 139). */
@@ -33,7 +39,10 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
           title="Terms of Service"
           subtitle={
             isNext && importUpdate
-              ? importUpdateSubtitle()
+              ? importUpdateSubtitle(
+                  new Date(),
+                  latestLabel(IMPORT_UPDATE.postedOnLabel, TERMS_PAID_PLANS.postedOnLabel)
+                )
               : isNext
                 ? `Last updated: ${TERMS_PAID_PLANS.postedOnLabel}`
                 : 'Last updated: June 30, 2026'
@@ -190,6 +199,13 @@ export function TermsOfService({ version, notice, importUpdate = false }: TermsO
                 submission, and to exercise that discretion without prior notice and without liability.
               </p>
             )}
+            {/* Ticket 508. Legal wording: the founder OKs it before it ships. */}
+            <p>
+              <strong>Black Institutions.</strong> An organization that no one owns privately, such as
+              a historically Black college, a museum, a nonprofit or a member-owned credit union, may
+              be listed as a &ldquo;Black Institution&rdquo; when it is Black-led or dedicated to Black
+              communities, history or culture. We decide which pages carry this label.
+            </p>
             {importUpdate && (
               <p>
                 <strong>Open to every business.</strong> A business does not have to be Black-owned

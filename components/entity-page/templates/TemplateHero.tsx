@@ -9,7 +9,7 @@ import { CoverImage } from '@/components/media/CoverImage'
 import { listingPlace, placeLabel } from '@/lib/listings/place'
 import { cn } from '@/lib/utils'
 import { isFeatureEnabled } from '@/lib/env'
-import { ALLY_ONE_LINER } from '@/lib/constants/listing'
+import { ownershipOneLiner, shownOwnershipLabel } from '@/lib/constants/listing'
 import type { EntityPageData } from '@/types'
 import { resolveEntityCover } from '@/lib/listings/exampleAssets'
 import type { EntityRenderMode } from '@/lib/entity-page/template'
@@ -87,6 +87,7 @@ export function TemplateHero({ entity, initialSaved = false, variant, mode = 'li
   const inert = mode === 'example'
   // One Quiet Pill (ticket 435).
   const quiet = isFeatureEnabled('discoverRefresh')
+  const labelMeaning = ownershipOneLiner(entity.ownership_label)
   // Events and jobs have no opening hours and no "is it open right now?"
   // question to answer — OpenStatus would render an empty promise there.
   const showOpenStatus = variant !== 'event' && variant !== 'job'
@@ -225,11 +226,12 @@ export function TemplateHero({ entity, initialSaved = false, variant, mode = 'li
           )}
         </div>
 
-        {/* What the Ally label means, in the approved words [Decision — founder,
+        {/* What the label means, in the approved words [Decision — founder,
             2026-10-15: simplicity pass P3]. Visible text, not a tooltip. */}
-        {entity.ownership_label === 'ally' && (
+        {labelMeaning && (
           <p className="font-body text-xs md:text-[13px] text-off-white/85 mb-3 max-w-xl">
-            <span className="font-semibold">Ally:</span> {ALLY_ONE_LINER}{' '}
+            <span className="font-semibold">{shownOwnershipLabel(entity.ownership_label)}:</span>{' '}
+            {labelMeaning}{' '}
             <Link
               href="/about#who-we-feature"
               className="font-semibold text-light-gold underline underline-offset-2 hover:text-white"

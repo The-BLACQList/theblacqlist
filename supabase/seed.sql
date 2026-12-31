@@ -333,7 +333,8 @@ INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VAL
   ('c0000002-0009-0000-0000-000000000006', 'Music Lessons',                'music-lessons',              'c0000001-0000-0000-0000-000000000009', 6, true),
   ('c0000002-0009-0000-0000-000000000007', 'Art Classes & Workshops',      'art-classes',                'c0000001-0000-0000-0000-000000000009', 7, true),
   ('c0000002-0009-0000-0000-000000000008', 'STEM & Technology Education',  'stem-technology-education',  'c0000001-0000-0000-0000-000000000009', 8, true),
-  ('c0000002-0009-0000-0000-000000000009', 'Cooking Classes',              'cooking-classes',            'c0000001-0000-0000-0000-000000000009', 9, true)
+  ('c0000002-0009-0000-0000-000000000009', 'Cooking Classes',              'cooking-classes',            'c0000001-0000-0000-0000-000000000009', 9, true),
+  ('c0000002-0009-0000-0000-000000000010', 'Colleges & Universities',      'colleges-universities',      'c0000001-0000-0000-0000-000000000009', 10, true) -- ticket 508
 ON CONFLICT (slug) DO NOTHING;
 
 

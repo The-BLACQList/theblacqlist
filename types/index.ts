@@ -1,6 +1,10 @@
 // ─── Discovery / Listing Types ───────────────────────────────────────────────
 
-import { VALID_ENTITY_TYPES, VALID_LOCATION_TYPES } from '@/lib/constants/listing'
+import {
+  VALID_ENTITY_TYPES,
+  VALID_LOCATION_TYPES,
+  type OwnershipLabel,
+} from '@/lib/constants/listing'
 import type { ListingMessaging } from '@/lib/messaging/rules'
 import type { PublicPost } from '@/lib/listings/happeningNow'
 import type { PublicDeal } from '@/lib/listings/deals'
@@ -31,7 +35,7 @@ export type TrustTier = 'unclaimed' | 'claimed' | 'verified' | 'certified'
 export type Tier = 'free' | 'standard' | 'premium'
 
 /** Authoritative ownership label. See lib/constants/listing.ts. */
-export type OwnershipLabel = 'black_owned' | 'ally'
+export type { OwnershipLabel }
 
 /** The published business behind a job, as the job page shows it. */
 export interface JobHiring {

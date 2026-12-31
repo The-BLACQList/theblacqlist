@@ -188,6 +188,7 @@ describe('buildJsonLd', () => {
     expect(schemaTypeFor('specialty-medicine')).toBe('Physician')
     expect(schemaTypeFor('mental-health-therapy')).toBe('MedicalBusiness')
     expect(schemaTypeFor('telehealth-services')).toBe('MedicalBusiness')
+    expect(schemaTypeFor('colleges-universities')).toBe('CollegeOrUniversity')
     expect(schemaTypeFor('churches-places-of-worship')).toBe('LocalBusiness')
     expect(schemaTypeFor(null)).toBe('LocalBusiness')
   })

@@ -1,3 +1,4 @@
+import { shownOwnershipLabel } from '@/lib/constants/listing'
 import { directionsUrl } from '@/lib/listings/directions'
 import { isOpenNow } from '@/lib/listings/openStatus'
 import { QUIET_PILL, quietPillClass, type MarkedTier } from '@/lib/listings/quietPill'
@@ -38,8 +39,8 @@ function quietPill(tier: MarkedTier): HTMLElement {
  */
 export function buildPopupContent(listing: MapListing, refresh = false): HTMLElement {
   const open = listing.hours ? isOpenNow(listing.hours) : null
-  // Black-owned is the default and goes unsaid; only Ally is named (2026-10-16).
-  const ownership = listing.ownershipLabel === 'ally' ? 'Ally' : null
+  // Black-owned is the default and goes unsaid (2026-10-16).
+  const ownership = shownOwnershipLabel(listing.ownershipLabel)
   const rating =
     listing.avgRating !== null && listing.reviewCount > 0
       ? `${listing.avgRating.toFixed(1)} stars, ${listing.reviewCount} reviews`
@@ -47,7 +48,7 @@ export function buildPopupContent(listing: MapListing, refresh = false): HTMLEle
 
   const root = el('div', 'blacq-popup')
   // With the refresh on, the level is a pill under the facts and this line is
-  // only for Ally. A page with no owner says nothing (ticket 435).
+  // only for Ally or Black Institution. A page with no owner says nothing (ticket 435).
   const topLine = refresh
     ? ownership
     : [ownership, TIER_LABEL[listing.trustTier]].filter(Boolean).join(' · ')

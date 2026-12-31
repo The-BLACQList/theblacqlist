@@ -130,8 +130,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const locationLabel = city.states ? `${city.name}, ${city.states.code}` : city.name
 
   // The root template adds " | The BLACQList" (ticket 330: it was here too).
-  const title = `${category.name} in ${locationLabel}: Black-Owned Businesses`
-  const description = `Discover Black-owned ${category.name.toLowerCase()} businesses in ${locationLabel}. Browse and support local on The BLACQList.`
+  // Nobody owns a college, so this one category doesn't say Black-owned (ticket 508).
+  const colleges = category.slug === 'colleges-universities'
+  const title = colleges
+    ? `${category.name} in ${locationLabel}`
+    : `${category.name} in ${locationLabel}: Black-Owned Businesses`
+  const description = colleges
+    ? `Find historically Black colleges and universities in ${locationLabel} on The BLACQList.`
+    : `Discover Black-owned ${category.name.toLowerCase()} businesses in ${locationLabel}. Browse and support local on The BLACQList.`
 
   return {
     title,
