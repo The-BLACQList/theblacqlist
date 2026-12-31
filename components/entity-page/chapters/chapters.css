@@ -4719,20 +4719,20 @@ html:has(.lp) {
     grid-template-columns: 1fr;
   }
 }
-/* What the Ally label means, right under the label (ticket 472). On phones the
+/* What the page's label means, right under the label (tickets 472, 508). On phones the
    hero puts its buttons first, so the line follows the facts there too. */
-.lp .ally-note {
+.lp .label-note {
   margin-top: 10px;
   max-width: 52ch;
 }
-.lp .ally-note a {
+.lp .label-note a {
   color: var(--acc);
   text-decoration: underline;
   text-underline-offset: 4px;
   white-space: nowrap;
 }
 @media (max-width: 767px) {
-  .lp .ally-note {
+  .lp .label-note {
     order: 2;
   }
 }

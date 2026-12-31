@@ -488,6 +488,12 @@ describe('createListingAction, creator path', () => {
     expect(h.state.inserts.listings).toBeUndefined()
   })
 
+  it('does not let anyone give their own page the Black Institution label', async () => {
+    const res = await createListingAction(null, creatorForm({ ownership_label: 'black_institution' }))
+    expect(res).toMatchObject({ fieldErrors: { ownership_label: expect.any(String) } })
+    expect(h.state.inserts.listings ?? []).toHaveLength(0)
+  })
+
   it('words a bad label for a person', async () => {
     const res = await createListingAction(null, creatorForm({ ownership_label: 'other' }))
     expect(res).toMatchObject({

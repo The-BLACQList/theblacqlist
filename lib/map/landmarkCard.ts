@@ -17,14 +17,14 @@ export interface NearbyListing {
 }
 
 /**
- * The businesses on the map closest to a landmark, nearest first. Ally pages
- * are left out: the heading says Black-owned, and they are not. A place of
+ * The businesses on the map closest to a landmark, nearest first. Ally and Black
+ * Institution pages are left out: the heading says Black-owned, and they are not. A place of
  * mourning gets none.
  */
 export function nearbyListings(listings: readonly MapListing[], at: Pick<Landmark, 'id' | 'lat' | 'lng'>): NearbyListing[] {
   if (NO_NEARBY.has(at.id)) return []
   return listings
-    .filter((listing) => listing.ownershipLabel !== 'ally')
+    .filter((listing) => listing.ownershipLabel === 'black_owned')
     .map((listing) => ({ listing, miles: distanceMiles(at, listing) }))
     .filter(({ miles }) => miles <= NEARBY_MILES)
     .sort((a, b) => a.miles - b.miles || a.listing.name.localeCompare(b.listing.name))

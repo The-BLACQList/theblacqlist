@@ -102,6 +102,8 @@ describe('Black-Owned Nearby', () => {
 
   it('leaves out ally pages, which are not Black-owned', () => {
     expect(ids([listing('ally', 0.1, { ownershipLabel: 'ally' }), listing('b', 0.2)])).toEqual(['b'])
+    // The heading says Black-Owned, so a museum nobody owns stays out (ticket 508).
+    expect(ids([listing('m', 0.1, { ownershipLabel: 'black_institution' }), listing('b', 0.2)])).toEqual(['b'])
   })
 
   it('is never shown at a place of mourning, however close a business is', () => {

@@ -140,6 +140,12 @@ export default function AboutPage() {
               built around.
             </p>
             <p>
+              <strong>Black Institution</strong> means an organization that no one owns privately,
+              such as a historically Black college, a museum, a nonprofit or a member-owned credit
+              union, and that is Black-led or dedicated to Black communities, history or culture.
+              Our team decides when a page carries this label.
+            </p>
+            <p>
               How we present and prioritize listings is an editorial judgment, the same way a
               publication decides what to cover and what to feature. This is what keeps the
               directory trustworthy for the community it was built to serve.
