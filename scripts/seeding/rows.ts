@@ -62,8 +62,13 @@ export function rowProblems(lead: Checked, copy: Copy, today: string): string[] 
   return problems
 }
 
+const SAID_BY = {
+  site: 'its own site says so',
+  news: 'a news article says so',
+  owner: 'the owner says so in an interview, press release or sponsored post',
+}
 const proofNote = (p: NonNullable<Checked['proof']>) =>
-  `Black-owned: ${p.owned_by === 'site' ? 'its own site' : 'a news article'} says so. Active in ${p.active_year}${p.npi ? '. The owner is active in the federal clinician registry' : ''}`
+  `Black-owned: ${SAID_BY[p.owned_by]}. Active in ${p.active_year}${p.npi ? '. The owner is active in the federal clinician registry' : ''}`
 
 export function toRow(lead: Checked, copy: Copy, taken: ReadonlySet<string>) {
   const source = SOURCES.find((s) => s.key === lead.source)

@@ -8,8 +8,19 @@ Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-read
 |---|---|---|---|---|---|
 | `nyc-1` (pilot) | New York City certified list | 100 | 25 of 25 right | December 31, 2026. A second run added nothing; undo tested | Waits for founder |
 | `shoppers-2` | New York City, Delaware, Cincinnati and Norfolk lists | 175 | 25 of 25 right | December 31, 2026. A second run added nothing | Waits for founder |
+| `pros-3` | New York City, Delaware and Norfolk lists (160), web research (48) | 208 | 49 of 50 right, in two draws; one description fixed | December 31, 2026. A second run added nothing | Waits for founder |
 
 `shoppers-2` by state: New York 113 (89 in New York City), Delaware 22, Ohio 20, Virginia 11, New Jersey 4, Connecticut 2, and one each in Maryland, Michigan and North Carolina.
+
+`pros-3` by state: New York 140 (106 in New York City), Delaware 9, Virginia 8, Georgia 7, New Jersey 6, Florida and Texas 5 each, California 4, Indiana and Minnesota 3 each, two each in Maryland, DC, Ohio and North Carolina, and one each in ten more states. Mostly lawyers, therapists, home care, artists, galleries and film.
+
+## Right Before Each Batch Goes to Production
+
+- Check certification dates again and leave out any that ended and weren't renewed. Ending soon:
+  - `nyc-1`: Wukkout and De L'or Cakery (February 28, 2027), Embroidery Place (March 31)
+  - `shoppers-2`: Gibbons Family Fitness and Jody D Health Coach (December 31, 2026), MeSee Cupcakes (January 26, 2027), Maliek Dance Theater (February 28), African Holistic Health Chapter of NY and Rosemerry Sparkle (March 31)
+  - `pros-3`: HERShot! Productions (January 31, 2027), Transcendent Enterprise (February 28), Bryant Rabbino and Marous Law Group (March 31)
+- Check that 5 Points Art Gallery + Studios is still open. News reported a foreclosure case in late 2025 and new loan terms in March 2026.
 
 ## Used
 
@@ -35,7 +46,17 @@ Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-read
 - Terms: the city's open data ordinance (No. 46,912, 2017). Last updated October 9, 2024.
 - 148 certifications had not expired when we read it.
 
+**Web research** (`pros-3`, December 31, 2026)
+
+- For businesses no government list names: 18 law firms, 18 artists and galleries, 7 medical practices and 5 dental practices.
+- Each needs words saying the business or its owner is Black, words tying that person to the business, and dated activity in 2025 or later. `web.ts` opens the pages again and looks for those exact words.
+- Who said Black-owned: a news article for 25, the owner in an interview, press release or sponsored post for 17, the business's own site for 6. The review sheet says which.
+- Medical and dental owners must be active in the federal clinician registry (`npiregistry.cms.hhs.gov`).
+
 **Extra checks**
+
+- Lawyers: official records in New York (`eqw2-r5nb`, current registration only), California and Pennsylvania. In other states we could only search the web, which is not an official clearance. Two firms were left out after this check.
+- New York health businesses: no owner we could name matched the state's physician discipline list (`ebmi-8ctw`). It doesn't cover therapists, dentists or nurses.
 
 - New York food places: the city's restaurant inspection list (`43nn-pn8j`) shows only active ones. A working website alone doesn't prove a place is open: Seasoned Vegan Real Quick still has a site but closed in May 2025, so it was left out.
 - "Online Only" goes on a Page only when the business sells by mail or online. Coaches, print shops, workshops and foods sold in stores show just their town.

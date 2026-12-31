@@ -215,7 +215,7 @@ export interface Checked extends Lead {
   already: string | null
   site: SiteFacts | null
   /** Only for a business no government list names: what proves it instead. */
-  proof?: { owned_url: string; owned_by: 'site' | 'news'; active_url: string; active_year: string; npi: boolean }
+  proof?: { owned_url: string; owned_by: 'site' | 'news' | 'owner'; active_url: string; active_year: string; npi: boolean }
 }
 
 /** Reads a business's home, contact and about pages, if its robots file allows. */

@@ -56,8 +56,8 @@ async function check(f: Finding, today: string, pages: ReturnType<typeof knownPa
   ])
   const problems = proofProblems(f, { owned, owner, active }, npi)
   const proof = {
-    owned_url: f.owned_url, owned_by: siteKey(f.owned_url) === siteKey(website) ? ('site' as const) : ('news' as const),
-    active_url: f.active_url, active_year: f.active_quote.match(/\b202[56]\b/)?.[0] ?? '', npi,
+    owned_url: f.owned_url, owned_by: siteKey(f.owned_url) === siteKey(website) ? ('site' as const) : f.own_words ? ('owner' as const) : ('news' as const),
+    active_url: f.active_url, active_year: f.active_quote.match(/\b202[567]\b/)?.[0] ?? '', npi,
   }
   return problems.length > 0 ? { ...base, ...site, proof, verdict: 'out', why: problems.join('; ') } : { ...base, ...site, proof }
 }

@@ -211,6 +211,8 @@ describe('a business no government list names', () => {
 
   it('passes when every quote is on its page', () => {
     expect(proofProblems(finding, pages, true)).toEqual([])
+    const short = { ...finding, active_quote: 'May 3, 2026' }
+    expect(proofProblems(short, { ...pages, active: 'Posted May 3, 2026.' }, true)).toEqual([])
   })
   it('fails when the words are missing, too short or on a page we could not read', () => {
     expect(proofProblems(finding, { ...pages, owned: 'A dental office.' }, true)).toHaveLength(1)
@@ -222,7 +224,9 @@ describe('a business no government list names', () => {
     const minority = { ...finding, owned_quote: 'a minority-owned dental office' }
     expect(proofProblems(minority, { ...pages, owned: minority.owned_quote }, true)).toEqual(['nothing says Black-owned in words'])
     const old = { ...finding, active_quote: 'Published March 3, 2024' }
-    expect(proofProblems(old, { ...pages, active: old.active_quote }, true)).toEqual(['no 2025 or 2026 date'])
+    expect(proofProblems(old, { ...pages, active: old.active_quote }, true)).toEqual(['no 2025, 2026 or 2027 date'])
+    const next = { ...finding, active_quote: 'Published January 3, 2027' }
+    expect(proofProblems(next, { ...pages, active: next.active_quote }, true)).toEqual([])
     expect(proofProblems(finding, pages, false)).toEqual(['the owner is not active in the clinician registry'])
     expect(proofProblems({ ...finding, medical: false }, pages, false)).toEqual([])
   })
@@ -231,6 +235,8 @@ describe('a business no government list names', () => {
     const row = toRow(checked({ source: 'web', record_id: 'sunnyside.example', proof }), copy, new Set())
     expect(row._verified.sources).toEqual(['https://news.example/a', expect.stringContaining('sunnyside.example')])
     expect(row._verified.note).toMatch(/a news article says so\. Active in 2026/)
+    const told = toRow(checked({ source: 'web', record_id: 'sunnyside.example', proof: { ...proof, owned_by: 'owner' } }), copy, new Set())
+    expect(told._verified.note).toMatch(/the owner says so in an interview/)
     expect(JSON.stringify(row)).not.toMatch(/quillfeather/i)
   })
 })

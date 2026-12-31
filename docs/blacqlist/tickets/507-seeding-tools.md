@@ -1,4 +1,4 @@
-# 507: Seeding Tools and the First Two Batches
+# 507: Seeding Tools and the First Three Batches
 
 **Founder, December 31, 2026:** approved the national seeding plan. Proof picked: a government record says Black-owned, any certification is current, and the business's own website works and matches.
 
@@ -16,12 +16,15 @@ Scripts only, in `scripts/seeding/`.
 - **Seeder:** now saves the map pin when a batch gives one.
 - **Pilot** (`scripts/data/national/nyc-1.json`): 100 New York businesses.
 - **Batch 2** (`scripts/data/national/shoppers-2.json`): 175 shopper-facing businesses from the New York City, Delaware, Cincinnati and Norfolk lists.
+- **Batch 3** (`scripts/data/national/pros-3.json`): 208 lawyers, health practices, artists and more. 160 come from the New York City, Delaware and Norfolk lists, and 48 from web research.
+- **Web research** (`web.ts`, `proof.ts`): for businesses no list names. It opens each proof page again and looks for the exact words.
 
 ## Rules the Build Enforces
 - The website works, carries the business's name, and matches its town, phone or line of work.
 - A phone, street or founding year goes in only if the business shows it on its own site.
 - Owner names, legal names and filed addresses from the list are never carried over. A founder is named only where the business's own website names them.
 - Not already on the site, and certification not expired.
+- A web find needs words saying Black-owned (or that the owner is Black), its owner named, and activity in 2025 or later. Medical and dental owners must be active in the federal clinician registry.
 - Every button opens the business's own website, or calls it if the button says Call Us.
 - Every button is one the site allows.
 
@@ -33,6 +36,8 @@ npx tsx scripts/seeding/collect.ts --source=nyc-sbs --shoppers --in-cities
 npx tsx scripts/seeding/pins.ts --batch=nyc-1
 npx tsx scripts/seeding/build.ts --source=nyc-sbs --batch=nyc-1
 npx tsx scripts/seeding/build.ts --source=nyc-sbs,delaware,cincinnati,norfolk --batch=shoppers-2
+npx tsx scripts/seeding/web.ts --batch=pros-3
+npx tsx scripts/seeding/build.ts --source=nyc-sbs,delaware,norfolk,web --batch=pros-3
 npx tsx scripts/seed-launch-listings.ts --yes --file=scripts/data/national/nyc-1.json --manifest=<list.jsonl>
 npx tsx scripts/seeding/undo.ts --manifest=<list.jsonl> --yes
 ```
