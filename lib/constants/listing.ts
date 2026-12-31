@@ -85,6 +85,15 @@ export function shownOwnershipLabel(
     : null
 }
 
+/**
+ * Whether a page may show this highlight. Someone may have ticked "Black-Owned"
+ * on a museum years ago; beside "Black Institution" it would contradict the
+ * label, so the label wins. Nothing is deleted.
+ */
+export function showsHighlight(slug: string, label: string | null | undefined): boolean {
+  return !(slug === 'black-owned' && label === 'black_institution')
+}
+
 /** What a shown label means, in the approved words; null when none is shown. */
 export function ownershipOneLiner(label: string | null | undefined): string | null {
   if (label === 'ally') return ALLY_ONE_LINER

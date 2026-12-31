@@ -15,6 +15,7 @@ import {
   ownershipLabelText,
   ownershipOneLiner,
   shownOwnershipLabel,
+  showsHighlight,
 } from '@/lib/constants/listing'
 
 describe('ownershipLabelText', () => {
@@ -49,6 +50,12 @@ describe('shownOwnershipLabel and ownershipOneLiner', () => {
     expect(shownOwnershipLabel('black_institution', 'business')).toBe('Black Institution')
     expect(ownershipOneLiner('ally')).toBe(ALLY_ONE_LINER)
     expect(ownershipOneLiner('black_institution')).toBe(BLACK_INSTITUTION_ONE_LINER)
+  })
+
+  it('hides a Black-Owned highlight only beside the Black Institution label', () => {
+    expect(showsHighlight('black-owned', 'black_institution')).toBe(false)
+    expect(showsHighlight('black-owned', 'black_owned')).toBe(true)
+    expect(showsHighlight('woman-owned', 'black_institution')).toBe(true)
   })
 
   it('does not offer Black Institution to someone adding their own page', () => {
