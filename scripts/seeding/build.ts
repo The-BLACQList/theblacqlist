@@ -10,20 +10,19 @@
  * row has a problem. Touches no database.
  */
 
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { CATEGORY_KEYWORDS } from '../../lib/search/categoryKeywords'
 import { SEED_CITIES } from '../data/cities'
 import { batchProblems } from '../lib/seed-batch'
 import { flagValue } from '../lib/seed-guards'
-import type { Checked } from './collect'
-import { matchKey, type Existing } from './leads'
+import { matchKey } from './leads'
+import { knownPages, national as out, readJson as read, work } from './pages'
 import { reviewCsv, rowProblems, toRow, type Copy, type SeedRow } from './rows'
+import type { Checked } from './site'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const data = join(here, '..', 'data')
-const read = <T>(...path: string[]) => JSON.parse(readFileSync(join(...path), 'utf8')) as T
 
 function main() {
   const sources = flagValue(process.argv, '--source')?.split(',') ?? []
@@ -32,18 +31,14 @@ function main() {
 
   const leads = new Map(
     sources.flatMap((source) =>
-      read<Checked[]>(here, '.work', `${source}.checked.json`).map(
+      read<Checked[]>(work, `${source}.checked.json`).map(
         (c) => [sources.length > 1 ? `${source}:${c.record_id}` : c.record_id, c] as const
       )
     )
   )
   const copy = Object.entries(read<Record<string, Copy>>(here, 'copy', `${batch}.json`))
-  const pages = read<{ rows: Existing[] }>(here, '.work', 'existing-prod.json').rows
-  for (const c of SEED_CITIES) pages.push(...read<Existing[]>(data, c.file))
-  const out = join(data, 'national')
+  const pages = knownPages(batch)
   mkdirSync(out, { recursive: true })
-  for (const f of readdirSync(out))
-    if (f.endsWith('.json') && f !== `${batch}.json`) pages.push(...read<Existing[]>(out, f))
   const taken = new Set(pages.map((p) => p.slug))
 
   const today = new Date().toISOString().slice(0, 10)

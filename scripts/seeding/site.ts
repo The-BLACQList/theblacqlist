@@ -205,3 +205,40 @@ export function verdict(f: SiteFacts): { verdict: 'ready' | 'unsure' | 'out'; wh
   if (f.has_town || f.has_phone) return { verdict: 'ready', why: f.has_town ? 'name and town match' : 'name and phone match' }
   return { verdict: 'unsure', why: 'name matches; town and phone do not show' }
 }
+
+export interface Checked extends Lead {
+  city_slug: string | null
+  source_page: string
+  checked_on: string
+  verdict: 'ready' | 'unsure' | 'out'
+  why: string
+  already: string | null
+  site: SiteFacts | null
+  /** Only for a business no government list names: what proves it instead. */
+  proof?: { owned_url: string; owned_by: 'site' | 'news'; active_url: string; active_year: string; npi: boolean }
+}
+
+/** Reads a business's home, contact and about pages, if its robots file allows. */
+export async function checkSite(lead: Lead): Promise<Pick<Checked, 'verdict' | 'why' | 'site'>> {
+  const out = (why: string) => ({ verdict: 'out' as const, why, site: null })
+  const start = new URL(lead.website!)
+  const robots = await getPage(new URL('/robots.txt', start).toString(), 'text/plain')
+  const rules = robots.ok && !/<html/i.test(robots.body) ? robots.body : ''
+  if (!robotsAllows(rules, start.pathname)) return { verdict: 'unsure', why: 'the site asks not to be read', site: null }
+  let home = await getPage(start.toString())
+  if (!home.ok && start.protocol === 'https:' && !home.why.startsWith('answered'))
+    home = await getPage(start.toString().replace('https:', 'http:'))
+  // These say "no robots" or "not now", not "closed". A person looks.
+  if (!home.ok && /answered (401|403|429|5\d\d)|too slow/.test(home.why))
+    return { verdict: 'unsure', why: `website ${home.why}`, site: null }
+  if (!home.ok) return out(`website ${home.why}`)
+  const pages = [home]
+  for (const url of furtherPages(home.body, home.url)) {
+    if (!robotsAllows(rules, new URL(url).pathname)) continue
+    await new Promise((r) => setTimeout(r, 1000))
+    const more = await getPage(url)
+    if (more.ok) pages.push(more)
+  }
+  const site = readFacts(lead, pages)
+  return { ...verdict(site), site }
+}

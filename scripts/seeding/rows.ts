@@ -6,8 +6,8 @@
  */
 
 import { nameKey } from '../../lib/admin/pageMarks'
-import type { Checked } from './collect'
 import { cityFor, phoneKey, slugFor, SOURCES } from './leads'
+import type { Checked } from './site'
 
 /** What a person writes for one business, after reading its site. */
 export interface Copy {
@@ -62,9 +62,13 @@ export function rowProblems(lead: Checked, copy: Copy, today: string): string[] 
   return problems
 }
 
+const proofNote = (p: NonNullable<Checked['proof']>) =>
+  `Black-owned: ${p.owned_by === 'site' ? 'its own site' : 'a news article'} says so. Active in ${p.active_year}${p.npi ? '. The owner is active in the federal clinician registry' : ''}`
+
 export function toRow(lead: Checked, copy: Copy, taken: ReadonlySet<string>) {
   const source = SOURCES.find((s) => s.key === lead.source)
-  if (!source || !lead.site) throw new Error(`${lead.record_id}: no source or no website check`)
+  const proof = lead.proof
+  if (!(source || proof) || !lead.site) throw new Error(`${lead.record_id}: no source or no website check`)
   const url = new URL(lead.site.url)
   const website = `${url.origin}${url.pathname === '/' ? '' : url.pathname}`
   const state = copy.state ?? lead.state
@@ -100,9 +104,9 @@ export function toRow(lead: Checked, copy: Copy, taken: ReadonlySet<string>) {
     _verified: {
       on: lead.checked_on,
       verdict: 'open',
-      sources: [source.page, website],
+      sources: proof ? [...new Set([proof.owned_url, proof.active_url, website])] : [source!.page, website],
       record: `${lead.source}:${lead.record_id}`,
-      note: `Black-owned: ${source.label}${lead.certified_until ? `, certified through ${lead.certified_until}` : ''}. Open: its own website works, ${copy.match?.trim() || lead.why}.`,
+      note: `${proof ? proofNote(proof) : `Black-owned: ${source!.label}${lead.certified_until ? `, certified through ${lead.certified_until}` : ''}`}. Open: its own website works, ${copy.match?.trim() || lead.why}.`,
     },
   }
 }

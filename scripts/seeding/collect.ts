@@ -13,50 +13,15 @@
  * Writes scripts/seeding/.work/<source>.checked.json. Touches no database.
  */
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flagValue } from '../lib/seed-guards'
-import { SEED_CITIES } from '../data/cities'
-import { cityFor, dropRepeats, findExisting, isShopperFacing, ownWebsite, SOURCES, type Existing, type Lead } from './leads'
-import { furtherPages, getPage, readFacts, robotsAllows, verdict, type SiteFacts } from './site'
+import { cityFor, dropRepeats, findExisting, isShopperFacing, ownWebsite, SOURCES, type Lead } from './leads'
+import { knownPages, work } from './pages'
+import { checkSite, type Checked } from './site'
 
 const here = dirname(fileURLToPath(import.meta.url))
-const work = join(here, '.work')
-
-export interface Checked extends Lead {
-  city_slug: string | null
-  source_page: string
-  checked_on: string
-  verdict: 'ready' | 'unsure' | 'out'
-  why: string
-  already: string | null
-  site: SiteFacts | null
-}
-
-async function checkSite(lead: Lead): Promise<Pick<Checked, 'verdict' | 'why' | 'site'>> {
-  const out = (why: string) => ({ verdict: 'out' as const, why, site: null })
-  const start = new URL(lead.website!)
-  const robots = await getPage(new URL('/robots.txt', start).toString(), 'text/plain')
-  const rules = robots.ok && !/<html/i.test(robots.body) ? robots.body : ''
-  if (!robotsAllows(rules, start.pathname)) return { verdict: 'unsure', why: 'the site asks not to be read', site: null }
-  let home = await getPage(start.toString())
-  if (!home.ok && start.protocol === 'https:' && !home.why.startsWith('answered'))
-    home = await getPage(start.toString().replace('https:', 'http:'))
-  // These say "no robots" or "not now", not "closed". A person looks.
-  if (!home.ok && /answered (401|403|429|5\d\d)|too slow/.test(home.why))
-    return { verdict: 'unsure', why: `website ${home.why}`, site: null }
-  if (!home.ok) return out(`website ${home.why}`)
-  const pages = [home]
-  for (const url of furtherPages(home.body, home.url)) {
-    if (!robotsAllows(rules, new URL(url).pathname)) continue
-    await new Promise((r) => setTimeout(r, 1000))
-    const more = await getPage(url)
-    if (more.ok) pages.push(more)
-  }
-  const site = readFacts(lead, pages)
-  return { ...verdict(site), site }
-}
 
 async function main() {
   const source = SOURCES.find((s) => s.key === flagValue(process.argv, '--source'))
@@ -73,12 +38,7 @@ async function main() {
     writeFileSync(rawPath, await res.text())
   }
   const raw = JSON.parse(readFileSync(rawPath, 'utf8')) as Record<string, string>[]
-  const pages = (JSON.parse(readFileSync(join(work, 'existing-prod.json'), 'utf8')) as { rows: Existing[] }).rows
-  for (const c of SEED_CITIES)
-    pages.push(...(JSON.parse(readFileSync(join(here, '..', 'data', c.file), 'utf8')) as Existing[]))
-  const national = join(here, '..', 'data', 'national')
-  for (const f of readdirSync(national).filter((f) => f.endsWith('.json')))
-    pages.push(...(JSON.parse(readFileSync(join(national, f), 'utf8')) as Existing[]))
+  const pages = knownPages()
 
   const picked = flagValue(process.argv, '--picks')
   const picks = picked

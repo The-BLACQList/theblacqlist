@@ -3,10 +3,10 @@ import { readFileSync } from 'node:fs'
 import { batchProblems } from '@/scripts/lib/seed-batch'
 import { CATEGORY_KEYWORDS } from '@/lib/search/categoryKeywords'
 import { SEED_CITIES } from '@/scripts/data/cities'
-import type { Checked } from '@/scripts/seeding/collect'
 import { certifiedUntil, cityFor, dropRepeats, emailSite, findExisting, ownWebsite, slugFor, SOURCES, townLabel, type Lead } from '@/scripts/seeding/leads'
 import { keepReason, pinFrom, reviewCsv, rowProblems, toRow, type Copy, type SeedRow } from '@/scripts/seeding/rows'
-import { isPrivateAddress, looksParked, readFacts, robotsAllows, verdict } from '@/scripts/seeding/site'
+import { proofProblems, type Finding } from '@/scripts/seeding/proof'
+import { isPrivateAddress, looksParked, readFacts, robotsAllows, verdict, type Checked } from '@/scripts/seeding/site'
 
 // National seeding tools (ticket 507): what may go live, and what never leaves
 // the source file.
@@ -196,5 +196,41 @@ describe("the shoppers' picks file", () => {
     expect(rows.filter((r) => !r.city_text || !/^[A-Z]{2}$/.test(r.state ?? '')).map((r) => r.name)).toEqual([])
     expect(rows.filter((r) => (r.cta_type === 'call' ? !r.phone : r.cta_url !== r.website_url)).map((r) => r.name)).toEqual([])
     expect(rows.filter((r) => r.address_line_1 && r.location_type !== 'physical').map((r) => r.name)).toEqual([])
+  })
+})
+
+describe('a business no government list names', () => {
+  const finding: Finding = {
+    name: 'Sunny Side Dental', kind: 'dentist', town: 'Brooklyn', state: 'NY', zip: '11216', website: 'https://sunnyside.example',
+    owned_url: 'https://news.example/a', owned_quote: 'the Black-owned dental office on Fulton Street',
+    owner_url: 'https://sunnyside.example/about', owner_quote: 'Dr. Zebulina Quillfeather opened Sunny Side Dental',
+    active_url: 'https://news.example/a', active_quote: 'Published March 3, 2026', npi: '1234567890', medical: true,
+  }
+  const news = 'Published March 3, 2026. Meet the Black\u2011owned dental office on Fulton Street.'
+  const pages = { owned: news, owner: 'Dr. Zebulina Quillfeather opened Sunny Side Dental in 2015.', active: news }
+
+  it('passes when every quote is on its page', () => {
+    expect(proofProblems(finding, pages, true)).toEqual([])
+  })
+  it('fails when the words are missing, too short or on a page we could not read', () => {
+    expect(proofProblems(finding, { ...pages, owned: 'A dental office.' }, true)).toHaveLength(1)
+    expect(proofProblems({ ...finding, owner_quote: 'Dr.' }, pages, true)).toHaveLength(1)
+    expect(proofProblems(finding, { ...pages, owner: null }, true)).toEqual(['could not read the owner page'])
+    expect(proofProblems({ ...finding, read_by_hand: ['owner'] }, { ...pages, owner: null }, true)).toEqual([])
+  })
+  it('does not take minority-owned, an old date or an inactive clinician', () => {
+    const minority = { ...finding, owned_quote: 'a minority-owned dental office' }
+    expect(proofProblems(minority, { ...pages, owned: minority.owned_quote }, true)).toEqual(['nothing says Black-owned in words'])
+    const old = { ...finding, active_quote: 'Published March 3, 2024' }
+    expect(proofProblems(old, { ...pages, active: old.active_quote }, true)).toEqual(['no 2025 or 2026 date'])
+    expect(proofProblems(finding, pages, false)).toEqual(['the owner is not active in the clinician registry'])
+    expect(proofProblems({ ...finding, medical: false }, pages, false)).toEqual([])
+  })
+  it('says where the proof is without naming the owner', () => {
+    const proof = { owned_url: finding.owned_url, owned_by: 'news' as const, active_url: finding.active_url, active_year: '2026', npi: true }
+    const row = toRow(checked({ source: 'web', record_id: 'sunnyside.example', proof }), copy, new Set())
+    expect(row._verified.sources).toEqual(['https://news.example/a', expect.stringContaining('sunnyside.example')])
+    expect(row._verified.note).toMatch(/a news article says so\. Active in 2026/)
+    expect(JSON.stringify(row)).not.toMatch(/quillfeather/i)
   })
 })
