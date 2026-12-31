@@ -8,7 +8,7 @@ import { resolveMediaPath } from '@/lib/listings/coverImage'
 import { canAccess, socialLinksShowOnPage, teamMemberLimit } from '@/lib/stripe/features'
 import { capDescription, capList, shownLimits } from '@/lib/stripe/downgrade'
 import { countsTowardPlan } from '@/lib/listings/creatorAttributes'
-import { ownTown } from '@/lib/listings/place'
+import { ownTown, stateSpellings } from '@/lib/listings/place'
 import { mergeRelated, RELATED_LIMIT } from '@/lib/listings/related'
 import { listingVideoPublicUrl } from '@/lib/video/listingVideo'
 import { resolvePageButtons, toExtraButtons } from '@/lib/listings/pageButtons'
@@ -287,7 +287,7 @@ async function loadEntityPage(slug: string): Promise<EntityPageData | null> {
   const relatedLocalQuery = raw.city_id
     ? relatedBase().eq('city_id', raw.city_id)
     : ownState
-      ? relatedBase(SAME_STATE_SELECT).eq('listing_details_business.state', ownState)
+      ? relatedBase(SAME_STATE_SELECT).in('listing_details_business.state', stateSpellings(ownState))
       : relatedBase().is('city_id', null)
 
   // The Shop section (ticket 186): Growth+ with the marketplace open. Started

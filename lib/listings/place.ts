@@ -1,3 +1,4 @@
+import { US_STATES } from '@/lib/search/usStates'
 import type { LocationType } from '@/types'
 
 /**
@@ -19,6 +20,18 @@ export interface PlaceName {
 
 const NO_TOWN = new Set<string>(['virtual', 'national'] satisfies LocationType[])
 
+/** A state as owners type it ("ny", "New York", "N.Y.") by its two-letter code. Anything else is kept as typed. */
+function stateCode(typed: string): string {
+  const key = typed.replace(/\./g, '').trim().toLowerCase()
+  return US_STATES.find((s) => s.code.toLowerCase() === key || s.name.toLowerCase() === key)?.code ?? typed.trim()
+}
+
+/** The common ways one state is stored, for matching rows on it. */
+export function stateSpellings(state: string): string[] {
+  const name = US_STATES.find((s) => s.code === state)?.name
+  return name ? [state, state.toLowerCase(), name, name.toLowerCase()] : [state]
+}
+
 export function ownTown(
   locationType: string,
   cityText: string | null | undefined,
@@ -26,7 +39,7 @@ export function ownTown(
 ): PlaceName | null {
   if (NO_TOWN.has(locationType)) return null
   const name = cityText?.trim()
-  return name ? { name, state_abbr: state?.trim() ?? '' } : null
+  return name ? { name, state_abbr: stateCode(state ?? '') } : null
 }
 
 interface Placed {
