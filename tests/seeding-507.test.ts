@@ -4,7 +4,7 @@ import { batchProblems } from '@/scripts/lib/seed-batch'
 import { CATEGORY_KEYWORDS } from '@/lib/search/categoryKeywords'
 import { SEED_CITIES } from '@/scripts/data/cities'
 import type { Checked } from '@/scripts/seeding/collect'
-import { certifiedUntil, cityFor, dropRepeats, findExisting, ownWebsite, slugFor, SOURCES, townLabel, type Lead } from '@/scripts/seeding/leads'
+import { certifiedUntil, cityFor, dropRepeats, emailSite, findExisting, ownWebsite, slugFor, SOURCES, townLabel, type Lead } from '@/scripts/seeding/leads'
 import { keepReason, pinFrom, reviewCsv, rowProblems, toRow, type Copy, type SeedRow } from '@/scripts/seeding/rows'
 import { isPrivateAddress, looksParked, readFacts, robotsAllows, verdict } from '@/scripts/seeding/site'
 
@@ -53,7 +53,40 @@ describe('private details stay in the source file', () => {
   })
 })
 
+describe('the other government lists', () => {
+  const from = (key: string, r: Record<string, string>): Lead => {
+    const list = SOURCES.find((x) => x.key === key)!
+    return { source: key, ...list.toLead(r) }
+  }
+  it('keeps contact names, emails and filed addresses out of a lead', () => {
+    const leads = [
+      from('delaware', { certificatenumber: 'DE1', name: 'Quill LLC dba Sunny Side', city: 'DOVER', state: 'Delaware', zipcode: '19901', email: 'zebulina@sunnyside.example', contactname: 'Zebulina Fox', address: '77 Hidden Home Lane' }),
+      from('cincinnati', { business_name: 'Sunny Side', city: 'Cincinnati', state: 'OH', website: 'sunnyside.example', contact_name: 'Zebulina Fox', email: 'zebulina@sunnyside.example', address: '77 Hidden Home Lane' }),
+      from('norfolk', { certification_number: '7', company_name: 'Quill LLC', dba: 'Sunny Side', city: 'NORFOLK', state: 'VA', business_website: 'sunnyside.example', contact_name: 'Zebulina Fox', address_line_1: '77 Hidden Home Lane', certification_expiration_date: '2028-02-01T00:00:00.000' }),
+    ]
+    expect(JSON.stringify(leads)).not.toMatch(/zebulina|hidden home/i)
+    expect(leads.map((l) => [l.name, l.state])).toEqual([['Sunny Side', 'DE'], ['Sunny Side', 'OH'], ['Sunny Side', 'VA']])
+    expect(leads[2]!.certified_until).toBe('2028-02-01')
+  })
+  it('reads a website from a business email, never from a mail service', () => {
+    expect(emailSite('hi@sunnyside.example')).toContain('sunnyside.example')
+    for (const mail of ['a@gmail.com', 'a@yahoo.com', '', undefined]) expect(emailSite(mail)).toBeNull()
+  })
+})
+
 describe('what may go live', () => {
+  it('lets a person match a site by hand, but never a parked one', () => {
+    const unsure = checked({ verdict: 'unsure', why: 'thin' })
+    const seen = { ...copy, match: 'it carries the listed name and bread' }
+    expect(rowProblems(unsure, seen, '2026-12-31')).toEqual([])
+    expect(rowProblems(unsure, { ...copy, match: '  ' }, '2026-12-31')).toHaveLength(1)
+    expect(rowProblems({ ...unsure, site: { ...unsure.site!, parked: true } }, seen, '2026-12-31')).not.toEqual([])
+    expect(toRow(unsure, seen, new Set())._verified.note).toContain('it carries the listed name and bread.')
+  })
+  it('uses the state of the public address when it differs from the record', () => {
+    const row = toRow(checked({ state: 'NJ', city_slug: null }), { ...copy, town: 'New York', state: 'NY' }, new Set())
+    expect([row.state, row.city_slug]).toEqual(['NY', 'new-york-ny'])
+  })
   it('stops expired, unchecked and possibly listed businesses', () => {
     expect(rowProblems(checked({ certified_until: '2026-12-30' }), copy, '2026-12-31')).toHaveLength(1)
     expect(rowProblems(checked({ verdict: 'unsure', why: 'thin' }), copy, '2026-12-31')).toHaveLength(1)
@@ -137,6 +170,31 @@ describe('the New York pilot file', () => {
     expect(pins.filter((r) => r.lat! < 40.49 || r.lat! > 40.92 || r.lng! < -74.26 || r.lng! > -73.7).map((r) => r.name)).toEqual([])
   })
   it('shows a street only for places people can walk into', () => {
+    expect(rows.filter((r) => r.address_line_1 && r.location_type !== 'physical').map((r) => r.name)).toEqual([])
+  })
+})
+
+describe("the shoppers' picks file", () => {
+  const read = (f: string) => JSON.parse(readFileSync(`scripts/data/national/${f}.json`, 'utf8')) as SeedRow[]
+  const rows = read('shoppers-2')
+  it('passes the seeder checks and stays under 250 Pages', () => {
+    const own = (slugs: string[]) => Object.fromEntries(slugs.map((s) => [s, s]))
+    expect(batchProblems(rows, { cities: own(SEED_CITIES.map((c) => c.slug)), categories: own(Object.keys(CATEGORY_KEYWORDS)) })).toEqual([])
+    expect(rows.length).toBeLessThanOrEqual(250)
+  })
+  it('refuses a button the database does not take', () => {
+    const wrong = [{ ...rows[0]!, cta_type: 'reserve' }]
+    const all = { cities: {}, categories: { [rows[0]!.category_slug]: 'x' } }
+    expect(batchProblems(wrong, all)).toEqual([expect.stringContaining('unknown button reserve')])
+  })
+  it('shares no link or website with the pilot', () => {
+    const pilot = read('nyc-1')
+    const seen = new Set(pilot.flatMap((r) => [r.slug, r.website_url]))
+    expect(rows.filter((r) => seen.has(r.slug) || seen.has(r.website_url)).map((r) => r.name)).toEqual([])
+  })
+  it('gives every Page a town, a state and a button that works', () => {
+    expect(rows.filter((r) => !r.city_text || !/^[A-Z]{2}$/.test(r.state ?? '')).map((r) => r.name)).toEqual([])
+    expect(rows.filter((r) => (r.cta_type === 'call' ? !r.phone : r.cta_url !== r.website_url)).map((r) => r.name)).toEqual([])
     expect(rows.filter((r) => r.address_line_1 && r.location_type !== 'physical').map((r) => r.name)).toEqual([])
   })
 })

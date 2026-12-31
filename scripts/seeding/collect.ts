@@ -3,17 +3,22 @@
  * the ones we have, then read each business's own website.
  *
  *   npx tsx scripts/seeding/collect.ts --source=nyc-sbs --shoppers --limit=400
+ *   npx tsx scripts/seeding/collect.ts --source=delaware --picks=shoppers-2
+ *
+ * A list without industry codes or websites takes picks/<name>.json instead of
+ * --shoppers: the record ids a person chose, each with a website when the list
+ * has none ("" when it has).
  *
  * Needs scripts/seeding/.work/existing-prod.json, a read-only dump of our Pages.
  * Writes scripts/seeding/.work/<source>.checked.json. Touches no database.
  */
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flagValue } from '../lib/seed-guards'
 import { SEED_CITIES } from '../data/cities'
-import { cityFor, dropRepeats, findExisting, isShopperFacing, SOURCES, type Existing, type Lead } from './leads'
+import { cityFor, dropRepeats, findExisting, isShopperFacing, ownWebsite, SOURCES, type Existing, type Lead } from './leads'
 import { furtherPages, getPage, readFacts, robotsAllows, verdict, type SiteFacts } from './site'
 
 const here = dirname(fileURLToPath(import.meta.url))
@@ -71,11 +76,26 @@ async function main() {
   const pages = (JSON.parse(readFileSync(join(work, 'existing-prod.json'), 'utf8')) as { rows: Existing[] }).rows
   for (const c of SEED_CITIES)
     pages.push(...(JSON.parse(readFileSync(join(here, '..', 'data', c.file), 'utf8')) as Existing[]))
+  const national = join(here, '..', 'data', 'national')
+  for (const f of readdirSync(national).filter((f) => f.endsWith('.json')))
+    pages.push(...(JSON.parse(readFileSync(join(national, f), 'utf8')) as Existing[]))
 
-  const all = raw.map((r) => ({ source: source.key, ...source.toLead(r) }))
+  const picked = flagValue(process.argv, '--picks')
+  const picks = picked
+    ? ((JSON.parse(readFileSync(join(here, 'picks', `${picked}.json`), 'utf8')) as Record<string, Record<string, string>>)[source.key] ?? {})
+    : null
+  const all: Lead[] = raw.map((r) => {
+    const lead = { source: source.key, ...source.toLead(r) }
+    return { ...lead, website: ownWebsite(picks?.[lead.record_id]) ?? lead.website }
+  })
   const current = all.filter((l) => l.certified_until === null || l.certified_until >= today)
   const unique = dropRepeats(current)
-  let leads = unique.filter((l) => l.website)
+  if (picks) {
+    const ids = new Set(unique.map((l) => l.record_id))
+    const lost = Object.keys(picks).filter((id) => !ids.has(id))
+    if (lost.length > 0) console.log(`Picked but expired, repeated or not on the list: ${lost.join(', ')}`)
+  }
+  let leads = unique.filter((l) => l.website && (!picks || l.record_id in picks))
   if (process.argv.includes('--shoppers')) leads = leads.filter((l) => isShopperFacing(l.naics))
   if (process.argv.includes('--in-cities')) leads = leads.filter((l) => cityFor(l.town, l.state, l.zip))
   console.log(

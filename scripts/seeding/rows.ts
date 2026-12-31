@@ -16,6 +16,8 @@ export interface Copy {
   location: string
   cta: string
   town: string
+  /** Only when its public address is in another state than the record's. */
+  state?: string
   street?: string
   zip?: string
   /** [lat, lng], written by pins.ts. */
@@ -24,6 +26,8 @@ export interface Copy {
   founded?: number
   /** Set to null when the site links to somebody else's Instagram. */
   instagram?: null
+  /** What a person saw that ties the site to the record, when the check was unsure. */
+  match?: string
   tagline: string
   description: string
 }
@@ -34,12 +38,13 @@ const digits = (s: string) => s.replace(/\D/g, '')
 export function rowProblems(lead: Checked, copy: Copy, today: string): string[] {
   const problems: string[] = []
   const site = lead.site
-  if (lead.verdict !== 'ready' || !site) problems.push(`website check says ${lead.verdict}: ${lead.why}`)
+  const seen = lead.verdict === 'unsure' && site && !site.parked && copy.match?.trim()
+  if (!site || (lead.verdict !== 'ready' && !seen)) problems.push(`website check says ${lead.verdict}: ${lead.why}`)
   if (lead.already) problems.push(`may already be listed: ${lead.already}`)
   if (lead.certified_until && lead.certified_until < today) problems.push(`certification ended ${lead.certified_until}`)
   if (!site) return problems
 
-  const shown = `${site.text} ${site.addresses.join(' ')}`
+  const shown = `${site.about ?? ''} ${site.text} ${site.addresses.join(' ')}`
   if (copy.phone) {
     const key = phoneKey(copy.phone)
     if (!key || !(site.phones.some((p) => phoneKey(p) === key) || digits(shown).includes(key)))
@@ -62,6 +67,7 @@ export function toRow(lead: Checked, copy: Copy, taken: ReadonlySet<string>) {
   if (!source || !lead.site) throw new Error(`${lead.record_id}: no source or no website check`)
   const url = new URL(lead.site.url)
   const website = `${url.origin}${url.pathname === '/' ? '' : url.pathname}`
+  const state = copy.state ?? lead.state
   const handle = copy.instagram === null ? null : lead.site.instagram
   return {
     name: copy.name,
@@ -69,7 +75,7 @@ export function toRow(lead: Checked, copy: Copy, taken: ReadonlySet<string>) {
     tagline: copy.tagline,
     description: copy.description,
     listing_type: 'business',
-    city_slug: cityFor(copy.town, lead.state, copy.zip ?? lead.zip),
+    city_slug: cityFor(copy.town, state, copy.zip ?? lead.zip),
     category_slug: copy.category,
     location_type: copy.location,
     status: 'published',
@@ -77,7 +83,7 @@ export function toRow(lead: Checked, copy: Copy, taken: ReadonlySet<string>) {
     ownership_label: 'black_owned',
     address_line_1: copy.street ?? null,
     city_text: copy.town,
-    state: lead.state,
+    state,
     zip: copy.zip ?? null,
     lat: copy.street && copy.pin ? copy.pin[0] : null,
     lng: copy.street && copy.pin ? copy.pin[1] : null,
@@ -96,7 +102,7 @@ export function toRow(lead: Checked, copy: Copy, taken: ReadonlySet<string>) {
       verdict: 'open',
       sources: [source.page, website],
       record: `${lead.source}:${lead.record_id}`,
-      note: `Black-owned: ${source.label}${lead.certified_until ? `, certified through ${lead.certified_until}` : ''}. Open: its own website works, ${lead.why}.`,
+      note: `Black-owned: ${source.label}${lead.certified_until ? `, certified through ${lead.certified_until}` : ''}. Open: its own website works, ${copy.match?.trim() || lead.why}.`,
     },
   }
 }

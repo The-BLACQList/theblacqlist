@@ -126,6 +126,20 @@ export function townLabel(town: string, state: string, zip: string | null): stri
 
 const str = (v: string | undefined) => v?.trim() || null
 
+const STATES: Record<string, string> = {
+  Delaware: 'DE', Pennsylvania: 'PA', Maryland: 'MD', 'New Jersey': 'NJ', Virginia: 'VA', 'New York': 'NY',
+  Illinois: 'IL', Ohio: 'OH', Indiana: 'IN', Michigan: 'MI', Texas: 'TX', Georgia: 'GA', Tennessee: 'TN',
+  Missouri: 'MO', Nevada: 'NV', DC: 'DC', WashingtonDC: 'DC',
+}
+
+const MAIL =
+  /(^|\.)(gmail|googlemail|yahoo|ymail|rocketmail|hotmail|outlook|live|msn|aol|icloud|me|mac|comcast|verizon|att|bellsouth|proton(mail)?|mail|cox|earthlink|juno)\.(com|net|me)$/i
+/** A business that writes from its own domain has a site there to check. The address itself goes no further. */
+export function emailSite(email: string | undefined): string | null {
+  const domain = (email ?? '').trim().split('@')[1] ?? ''
+  return MAIL.test(domain) ? null : ownWebsite(domain)
+}
+
 export const SOURCES: Source[] = [
   {
     key: 'nyc-sbs',
@@ -152,10 +166,64 @@ export const SOURCES: Source[] = [
     label: 'City of Cincinnati certified business list',
     page: 'https://data.cincinnati-oh.gov/d/2iq3-bugw',
     api: 'https://data.cincinnati-oh.gov/resource/2iq3-bugw.json',
-    where: "ethnicity='BLACK'",
-    toLead: () => {
-      throw new Error('cincinnati: map its columns before using it (batch 2)')
+    where: "ethnicity='BLACK' AND cert_status='ACTIVE'",
+    toLead: (r) => ({
+      // The list has no record number, and one row per certificate.
+      record_id: matchKey(r['business_name'] ?? ''),
+      name: publicName(r['business_name'] ?? ''),
+      legal_name: null,
+      town: publicName(r['city'] ?? ''),
+      state: r['state'] ?? '',
+      zip: str(r['zip']),
+      website: ownWebsite(r['website']),
+      phone_key: null,
+      naics: null,
+      line_of_work: null,
+      certified_until: null,
+    }),
+  },
+  {
+    key: 'delaware',
+    label: 'Delaware Office of Supplier Diversity, certified business list',
+    page: 'https://data.delaware.gov/d/8dxf-6ahp',
+    api: 'https://data.delaware.gov/resource/8dxf-6ahp.json',
+    where: "ddd_baa='YES'",
+    toLead: (r) => {
+      const [legal = '', dba] = (r['name'] ?? '').split(/\s+d\/?b\/?a\s+/i)
+      return {
+        record_id: r['certificatenumber'] ?? '',
+        name: publicName(dba ?? legal),
+        legal_name: str(legal),
+        town: publicName(r['city'] ?? ''),
+        state: STATES[r['state'] ?? ''] ?? '',
+        zip: str(r['zipcode']),
+        website: emailSite(r['email']),
+        phone_key: phoneKey(r['phonenumber']),
+        naics: str(r['naicscode1']),
+        line_of_work: null,
+        certified_until: null,
+      }
     },
+  },
+  {
+    key: 'norfolk',
+    label: 'City of Norfolk list of Virginia-certified businesses',
+    page: 'https://data.norfolk.gov/d/393b-ph9i',
+    api: 'https://data.norfolk.gov/resource/393b-ph9i.json',
+    where: "ethnicity='Black or African American'",
+    toLead: (r) => ({
+      record_id: r['certification_number'] ?? '',
+      name: publicName(str(r['dba']) ?? str(r['business_name']) ?? r['company_name'] ?? ''),
+      legal_name: str(r['company_name']) ?? str(r['business_name']),
+      town: publicName(r['city'] ?? ''),
+      state: r['state'] ?? '',
+      zip: str(r['zip_code']),
+      website: ownWebsite(r['business_website']),
+      phone_key: null,
+      naics: null,
+      line_of_work: null,
+      certified_until: certifiedUntil(r['certification_expiration_date']),
+    }),
   },
 ]
 
