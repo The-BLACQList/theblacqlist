@@ -16,9 +16,23 @@
  * words that each start with a capital or are an ordinal (5th, 125th), and a
  * street suffix. Common quantity words (years, hours, stars, locations) and
  * small connecting words (of, in, the) can never be a street-name word, which
- * is what keeps "Over 20 Years On The Square" intact. A lowercase form is also
- * caught ("123 main st"), but only with one or two words and an unambiguous
- * suffix. P.O. boxes are always caught.
+ * is what keeps "Over 20 Years On The Square" intact. P.O. boxes are always
+ * caught.
+ *
+ * Most people type to Cue in lowercase, so ticket 505 added two more passes:
+ *
+ * - TYPED_ADDRESS: any capitals, one to five words, a suffix that is rarely
+ *   anything else ("22 mlk dr", "1420 ralph david abernathy blvd").
+ * - CUED_ADDRESS: suffixes that are everyday words ("55 park place", "18 cedar
+ *   court"). "10 minute drive" and "2 kids friendly place" look the same, so
+ *   this one also needs a sign that it is an address: a word like "at" or
+ *   "live" just before it, or nothing at all before it.
+ *
+ * Both skip the words people use around a count ("2 coffee shops near auburn
+ * ave"), so a request keeps its meaning.
+ *
+ * Known misses: a street with no suffix ("1619 broadway"), and numbers written
+ * as words. The Privacy Policy says the filter can miss things.
  *
  * ── Names: whole words, and never the business's own name ───────────────────
  * Owners often name the business after themselves. "Keisha's Kitchen" must
@@ -73,10 +87,24 @@ const STRONG_SUFFIXES = [
  */
 const SOFT_SUFFIXES = ['way', 'pike', 'row', 'loop', 'point', 'pt', 'crossing', 'xing'] as const
 
-/** Suffixes accepted after a lowercase street name ("123 main st"). */
-const LOWERCASE_SUFFIXES = [
-  'street', 'st', 'avenue', 'ave', 'boulevard', 'blvd', 'road', 'rd', 'lane', 'ln',
-  'parkway', 'pkwy', 'highway', 'hwy',
+/**
+ * Suffixes accepted after a street name typed in any capitals ("22 mlk dr").
+ * "plz" is left out: in chat it means please.
+ */
+const TYPED_SUFFIXES = [
+  'street',
+  // "4 of us in st louis" is a city
+  String.raw`st(?!\.?\s+(?:louis|paul|pete|petersburg|patrick|thomas|croix|john|lucia|kitts|simons)(?![a-z]))`,
+  'avenue', 'ave', 'av', 'boulevard', 'blvd', 'road', 'rd', 'lane', 'ln',
+  'parkway', 'pkwy', 'highway', 'hwy', 'dr', 'pl', 'ct', 'cir', 'ter', 'trl', 'aly', 'cres',
+  'expressway', 'expy', 'freeway', 'fwy', 'turnpike', 'tpke',
+] as const
+
+/** Suffixes that are everyday words in lowercase. They need an address cue. */
+const CUED_SUFFIXES = [
+  'drive', 'place', 'court', 'circle', 'terrace', 'square',
+  String.raw`sq(?!\.?\s*(?:ft|feet|foot|mi|miles?)(?![a-z]))`, 'trail', 'alley', 'plaza',
+  'crescent', 'way', 'row', 'loop', 'pike', 'point', 'crossing',
 ] as const
 
 const DIRECTIONALS = [
@@ -102,6 +130,29 @@ const NOT_STREET_WORDS = [
   'friend', 'friends', 'brother', 'brothers', 'sister', 'sisters', 'item', 'items',
 ] as const
 
+/**
+ * More words that show a number is a count, not a house. Only the typed passes
+ * use these: with no capitals to go on, "2 coffee shops near auburn ave" and "5
+ * star brunch place" have the shape of an address.
+ */
+const NOT_TYPED_STREET_WORDS = [
+  ...NOT_STREET_WORDS,
+  // where one thing is from another
+  'near', 'around', 'along', 'across', 'down', 'up', 'past', 'behind', 'between', 'beside',
+  'next', 'close', 'about', 'under', 'over', 'within', 'away', 'after', 'before', 'until',
+  // time, distance, amount
+  'am', 'pm', 'night', 'nights', 'mile', 'miles', 'block', 'blocks', 'acre', 'acres',
+  'more', 'other', 'different', 'good', 'nice', 'cute', 'cheap', 'fun', 'quiet', 'chill',
+  // what people ask for
+  'place', 'places', 'spot', 'spots', 'shop', 'shops', 'store', 'stores', 'restaurant',
+  'restaurants', 'bar', 'bars', 'cafe', 'cafes', 'salon', 'salons', 'barber', 'barbers',
+  'business', 'businesses', 'event', 'events', 'stop', 'stops', 'ticket', 'tickets', 'table',
+  'food', 'breakfast', 'brunch', 'lunch', 'dinner', 'coffee', 'drinks', 'date', 'party',
+  'guest', 'guests', 'adult', 'adults', 'girl', 'girls', 'guy', 'guys', 'woman', 'women',
+  'man', 'men', 'female', 'male', 'friend', 'friends', 'people', 'visiting', 'serving',
+  'need', 'want', 'find', 'see', 'looking', 'going', 'please', 'plz',
+] as const
+
 const HOUSE_NUMBER = String.raw`\d{1,6}(?:-\d{1,6})?[A-Za-z]?`
 const ORDINAL = String.raw`\d{1,4}(?:st|nd|rd|th|ST|ND|RD|TH)`
 const NOT_STREET = `(?!(?:${caseVariants(NOT_STREET_WORDS)})(?![A-Za-z]))`
@@ -114,8 +165,8 @@ const CITY_STATE_ZIP = String.raw`(?:,\s*(?:[A-Z][A-Za-z.'’-]*(?:\s+[A-Z][A-Za
 /** Word end. A hyphen plus a letter is still the same word ("Drive-In"). */
 const END = `(?![A-Za-z0-9]|-[A-Za-z])`
 
-function addressTail(suffixes: string): string {
-  return `(?:${suffixes})\\.?${END}(?:\\s+${DIRECTIONAL}${END})?${UNIT}?${CITY_STATE_ZIP}?`
+function addressTail(suffixes: string, cityStateZip = CITY_STATE_ZIP): string {
+  return `(?:${suffixes})\\.?${END}(?:\\s+${DIRECTIONAL}${END})?${UNIT}?${cityStateZip}?`
 }
 
 const CAPITALIZED_ADDRESS = new RegExp(
@@ -124,10 +175,41 @@ const CAPITALIZED_ADDRESS = new RegExp(
   'g'
 )
 
-const LOWERCASE_ADDRESS = new RegExp(
-  `(?<![A-Za-z0-9])${HOUSE_NUMBER}\\s+(?:${NOT_STREET}(?:${ORDINAL}|[a-z][a-z'’-]*)\\s+){1,2}?` +
-    addressTail(caseVariants(LOWERCASE_SUFFIXES)),
-  'g'
+const NOT_TYPED_STREET = `(?!(?:${NOT_TYPED_STREET_WORDS.join('|')})(?![A-Za-z]))`
+/**
+ * A street-name word in any capitals, an ordinal, or a short form with its
+ * period ("dr. martin luther king jr. dr"). No other word may end in a period,
+ * so a match never runs on into the next sentence.
+ */
+const TYPED_WORD = `${NOT_TYPED_STREET}(?:${ORDINAL}|(?:dr|jr|sr|st|rev|mt|ft|[a-z])\\.|(?:[a-z]\\.){2,}|[a-z][a-z'’-]*)`
+/** A price or the tail of another number is not a house number. */
+const NUMBER_START = String.raw`(?<![A-Za-z0-9$€£]|\d[.,:/-]|\b(?:since|est|est\.|established|founded|opened)\s)`
+/**
+ * City, state and ZIP after a typed street. These patterns ignore capitals, so
+ * "22 mlk dr, we want brunch" must not read "we" as a state: only real codes
+ * count, and ones that are also words (in, or, me, hi...) need a ZIP after them.
+ */
+const TYPED_CITY = `(?:${NOT_TYPED_STREET}[a-z][a-z.'’-]*,?\\s+){0,2}`
+const TYPED_CITY_STATE_ZIP =
+  `(?:,?\\s*${TYPED_CITY}(?:` +
+  String.raw`[a-z]{2},?\s+\d{5}(?:-\d{4})?(?!\d)` +
+  '|(?:ga|fl|nc|sc|tn|va|md|dc|ny|nj|ct|tx|ca|il|mi|mo|ms|ky|az|nv|wa|wi|mn|ar|ks|ia|ne|nm|ri|nh|vt|wv|wy|nd|sd|mt|ut|ak)(?![a-z])' +
+  '))'
+
+// Greedy on purpose: "100 old st augustine rd" must not stop at "old st".
+const TYPED_ADDRESS = new RegExp(
+  `${NUMBER_START}${HOUSE_NUMBER}\\s+(?:${TYPED_WORD}\\s+){1,5}` + addressTail(TYPED_SUFFIXES.join('|'), TYPED_CITY_STATE_ZIP),
+  'gi'
+)
+
+const CUED_ADDRESS = new RegExp(
+  // One digit only after a word that is nearly always followed by an address;
+  // "at 7" is a time, so "at" needs two.
+  `(?:(?<=\\b(?:address|address is|live at|lives at|living at|stay at|staying at):?\\s+)${HOUSE_NUMBER}` +
+    `|(?<=^|\\b(?:at|near|from|to|by|around|past|off|is|im|i'm|on|live|living|staying|located|house|home)\\s+|@\\s*)(?=\\d{2})${HOUSE_NUMBER})` +
+    `\\s+(?:${TYPED_WORD}\\s+){1,4}?` +
+    addressTail(CUED_SUFFIXES.join('|'), TYPED_CITY_STATE_ZIP),
+  'gi'
 )
 
 const PO_BOX = /(?<![A-Za-z0-9])(?:P\.?\s*O\.?|Post\s+Office)\s*Box\s*#?\s*\d+/gi
@@ -141,8 +223,9 @@ const PO_BOX = /(?<![A-Za-z0-9])(?:P\.?\s*O\.?|Post\s+Office)\s*Box\s*#?\s*\d+/g
 export function redactStreetAddresses(input: string): string {
   return input
     .replace(PO_BOX, REDACTED)
+    .replace(TYPED_ADDRESS, REDACTED)
     .replace(CAPITALIZED_ADDRESS, REDACTED)
-    .replace(LOWERCASE_ADDRESS, REDACTED)
+    .replace(CUED_ADDRESS, REDACTED)
 }
 
 // ── The owner's own name ──────────────────────────────────────────────────────

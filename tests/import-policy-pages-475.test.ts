@@ -123,8 +123,10 @@ describe('before the date', () => {
     corrected(live)
     corrected(text(UpcomingPrivacyPage()))
     expect(live).toContain(`Last updated: ${PRIVACY_PROVIDERS_UPDATE.postedOnLabel}`)
-    // Both are posted by the same merge.
-    expect(PRIVACY_PROVIDERS_UPDATE.postedOnLabel).toBe(IMPORT_UPDATE.postedOnLabel)
+    // Posted together; a later correction (ticket 505) may move this date on, never back.
+    expect(Date.parse(PRIVACY_PROVIDERS_UPDATE.postedOnLabel)).toBeGreaterThanOrEqual(
+      Date.parse(IMPORT_UPDATE.postedOnLabel)
+    )
   })
 
   it('holds every other wording change for the date', () => {
