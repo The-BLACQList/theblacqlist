@@ -1,4 +1,4 @@
-# 507: Seeding Tools and the First Three Batches
+# 507: Seeding Tools and the First Four Batches
 
 **Founder, December 31, 2026:** approved the national seeding plan. Proof picked: a government record says Black-owned, any certification is current, and the business's own website works and matches.
 
@@ -17,6 +17,7 @@ Scripts only, in `scripts/seeding/`.
 - **Pilot** (`scripts/data/national/nyc-1.json`): 100 New York businesses.
 - **Batch 2** (`scripts/data/national/shoppers-2.json`): 175 shopper-facing businesses from the New York City, Delaware, Cincinnati and Norfolk lists.
 - **Batch 3** (`scripts/data/national/pros-3.json`): 208 lawyers, health practices, artists and more. 160 come from the New York City, Delaware and Norfolk lists, and 48 from web research.
+- **Batch 4** (`scripts/data/national/places-4.json`): 209 bookstores, banks, inns, farms, wineries, and beauty, health and home businesses, all from web research.
 - **Web research** (`web.ts`, `proof.ts`): for businesses no list names. It opens each proof page again and looks for the exact words.
 
 ## Rules the Build Enforces
@@ -38,6 +39,8 @@ npx tsx scripts/seeding/build.ts --source=nyc-sbs --batch=nyc-1
 npx tsx scripts/seeding/build.ts --source=nyc-sbs,delaware,cincinnati,norfolk --batch=shoppers-2
 npx tsx scripts/seeding/web.ts --batch=pros-3
 npx tsx scripts/seeding/build.ts --source=nyc-sbs,delaware,norfolk,web --batch=pros-3
+npx tsx scripts/seeding/web.ts --batch=places-4
+npx tsx scripts/seeding/build.ts --source=web --batch=places-4
 npx tsx scripts/seed-launch-listings.ts --yes --file=scripts/data/national/nyc-1.json --manifest=<list.jsonl>
 npx tsx scripts/seeding/undo.ts --manifest=<list.jsonl> --yes
 ```
@@ -47,5 +50,5 @@ Raw downloads stay in `scripts/seeding/.work/`, which git ignores. They contain 
 Four lists are connected: New York City, Delaware, Cincinnati and Norfolk. Each new list needs its terms read first.
 
 ## Release
-Merging adds no businesses. Merge 506 first. Each batch goes to production only on the founder's OK.
+Merging adds no businesses. Merge 506 first. Each batch goes to production only on the founder's OK. New colleges, museums, credit unions and nonprofits wait for the founder's label choice.
 Sources and counts: [national-2027](../data/sourcing/national-2027.md).

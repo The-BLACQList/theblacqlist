@@ -9,10 +9,13 @@ Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-read
 | `nyc-1` (pilot) | New York City certified list | 100 | 25 of 25 right | December 31, 2026. A second run added nothing; undo tested | Waits for founder |
 | `shoppers-2` | New York City, Delaware, Cincinnati and Norfolk lists | 175 | 25 of 25 right | December 31, 2026. A second run added nothing | Waits for founder |
 | `pros-3` | New York City, Delaware and Norfolk lists (160), web research (48) | 208 | 49 of 50 right, in two draws; one description fixed | December 31, 2026. A second run added nothing | Waits for founder |
+| `places-4` | Web research | 209 | 25 of 25 right; all 209 sites also scanned for signs of closing or moving | December 31, 2026. A second run added nothing | Waits for founder |
 
 `shoppers-2` by state: New York 113 (89 in New York City), Delaware 22, Ohio 20, Virginia 11, New Jersey 4, Connecticut 2, and one each in Maryland, Michigan and North Carolina.
 
 `pros-3` by state: New York 140 (106 in New York City), Delaware 9, Virginia 8, Georgia 7, New Jersey 6, Florida and Texas 5 each, California 4, Indiana and Minnesota 3 each, two each in Maryland, DC, Ohio and North Carolina, and one each in ten more states. Mostly lawyers, therapists, home care, artists, galleries and film.
+
+`places-4` by state: Texas 32, Georgia 20, Illinois 19, California 18, North Carolina 16, New York 15, Maryland 14, Pennsylvania 13, Michigan 10, DC 7, Virginia 5, and 40 across 22 more states. 103 are in our 13 cities. By kind: bookstores 38, wine and spirits 19, hotels and inns 17, interior design 13, yoga and Pilates 11, banks 9, and 102 more.
 
 ## Right Before Each Batch Goes to Production
 
@@ -21,6 +24,7 @@ Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-read
   - `shoppers-2`: Gibbons Family Fitness and Jody D Health Coach (December 31, 2026), MeSee Cupcakes (January 26, 2027), Maliek Dance Theater (February 28), African Holistic Health Chapter of NY and Rosemerry Sparkle (March 31)
   - `pros-3`: HERShot! Productions (January 31, 2027), Transcendent Enterprise (February 28), Bryant Rabbino and Marous Law Group (March 31)
 - Check that 5 Points Art Gallery + Studios is still open. News reported a foreclosure case in late 2025 and new loan terms in March 2026.
+- `places-4` holds no certifications. Check that these are still open and at the same address: Third Eye Books (running a fundraiser), Prescription Shoppe (may move), Blk Girls Green House (thin recent proof), Literature & Libations (holiday trailer), Cleav's Family Market (shows two addresses).
 
 ## Used
 
@@ -53,6 +57,13 @@ Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-read
 - Who said Black-owned: a news article for 25, the owner in an interview, press release or sponsored post for 17, the business's own site for 6. The review sheet says which.
 - Medical and dental owners must be active in the federal clinician registry (`npiregistry.cms.hhs.gov`).
 
+**Web research** (`places-4`, December 31, 2026)
+
+- Same proof rules. Our 13 cities' thin categories, plus banks, bookstores, farms and inns nationwide.
+- Who said Black-owned: a news article for 97, the business's own site for 80, the owner in an interview, press release or sponsored post for 32. The review sheet says which.
+- Four sites show their words only in a browser, so we opened them by hand: Leak & Sons, Austen's Shelf, Black Garnet Books and Liz's Book Bar. Each Page shows just the town.
+- Therapists were checked for discipline by web search only, which is not an official clearance.
+
 **Extra checks**
 
 - Lawyers: official records in New York (`eqw2-r5nb`, current registration only), California and Pennsylvania. In other states we could only search the web, which is not an official clearance. Two firms were left out after this check.
@@ -67,6 +78,20 @@ Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-read
 - 3 franchises (All Dry of Norfolk, Oxi Fresh Chesapeake, Minuteman Press Norfolk), until the founder decides on franchises.
 - Business services wait for batch 5, and care and medical for batch 3.
 
+## Held Back from `places-4`
+
+- **New colleges, museums, credit unions and nonprofits:** wait for the founder's label choice. Facts are ready from the federal college list and the National Credit Union Administration's list of minority institutions (September 30, 2026).
+- **Proof unclear or location unclear:** Mosby Tax, Bliss Books & Wine, Deadstock Coffee, Brown Girl Farms, Jungalow, Banister Ford, Boheme Retreats, The Black Home.
+- **Confirm it's open first:** Black Kahawa, Harlem Doggie Day Spa, MaryMac's.
+- **Website problem:** ESRA Realty, Clyopatra Winery.
+- **Website blocks our checker:** Philly Cuts, OffBeat, A Small Place, Coleman Crest.
+- **State license not checked yet:** Infinite Growth, Back2Life, Regenerative Therapy.
+- **Shares a website with a listed inn:** Mansion at Noble Lane, Akwaaba Philadelphia.
+- **Ask first:** Corey Damen Jenkins.
+- **Leads to check:** All Things Inspiration (Georgia), The Book Cellar (Conyers, Georgia).
+
+**Still thin in our cities:** home services in New Orleans, Memphis and Baltimore; beauty in Los Angeles, New Orleans, Memphis and Atlanta; auto in Los Angeles, Dallas, Baltimore and Memphis; money in Detroit, Philadelphia, Baltimore, Memphis, Charlotte and DC. Painters, landscapers, cleaners, tutors, music schools and midwives are thin everywhere.
+
 ## Leads Only or Not Connected Yet
 
 | Source | Rows | Before use |
@@ -74,8 +99,9 @@ Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-read
 | Baton Rouge vendors (`6w2f-pxr9`) | 1,361 | Leads only. A vendor list, with no websites |
 | Austin certified (`94ap-hnnv`) | 778 | Leads only. Doesn't show whether a certification is current; no town or website |
 | blackdoctors.com | about 938 profiles | Leads only. Confirm license and who owns the practice elsewhere |
+| Boston certified | 973 | Leads only. Doesn't say which businesses are Black-owned |
 
-To look into: Philadelphia, Boston, Washington State.
+To look into: Philadelphia, Washington State.
 
 ## Not Used
 
@@ -91,3 +117,6 @@ To look into: Philadelphia, Boston, Washington State.
 | blackdoctors.org | No directory |
 | Texas HUB | Blocks access |
 | Baltimore, Detroit, DC, NYSDOT, NC DOT, Los Angeles, Connecticut, Rocky Mount, Little Rock, Charleston, Tallahassee | The list doesn't say which businesses are Black-owned |
+| Los Angeles "Black-Owned Businesses" (`vygi-vxyg`) | Copied from Yelp in 2020 |
+| New Jersey (`tfhb-8beb`), Maryland (`djj3-7sjc`) | No Black-owned field; only a link |
+| FDIC minority bank list | Blocks automated reading |

@@ -31,7 +31,7 @@ export interface Finding {
 const squash = (s: string) => s.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '')
 
 /** "Minority-owned" isn't enough, and neither is a street called Black. */
-const SAYS_BLACK = /\b(black|african[- ]american|afro[- ]\w+)\b/i
+const SAYS_BLACK = /\b(black|african[- ]americans?|afro[- ]\w+)\b/i
 
 /** What is missing from the proof, one line each. Page text is null when we couldn't read it. */
 export function proofProblems(

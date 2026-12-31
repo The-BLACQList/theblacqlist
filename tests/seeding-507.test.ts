@@ -220,6 +220,10 @@ describe('a business no government list names', () => {
     expect(proofProblems(finding, { ...pages, owner: null }, true)).toEqual(['could not read the owner page'])
     expect(proofProblems({ ...finding, read_by_hand: ['owner'] }, { ...pages, owner: null }, true)).toEqual([])
   })
+  it('takes "owned by African Americans"', () => {
+    const plural = { ...finding, owned_quote: 'predominantly owned by African Americans' }
+    expect(proofProblems(plural, { ...pages, owned: plural.owned_quote }, true)).toEqual([])
+  })
   it('does not take minority-owned, an old date or an inactive clinician', () => {
     const minority = { ...finding, owned_quote: 'a minority-owned dental office' }
     expect(proofProblems(minority, { ...pages, owned: minority.owned_quote }, true)).toEqual(['nothing says Black-owned in words'])
