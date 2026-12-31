@@ -5,7 +5,7 @@ import { CATEGORY_KEYWORDS } from '@/lib/search/categoryKeywords'
 import { SEED_CITIES } from '@/scripts/data/cities'
 import type { Checked } from '@/scripts/seeding/collect'
 import { certifiedUntil, cityFor, dropRepeats, findExisting, ownWebsite, slugFor, SOURCES, townLabel, type Lead } from '@/scripts/seeding/leads'
-import { reviewCsv, rowProblems, toRow, type Copy, type SeedRow } from '@/scripts/seeding/rows'
+import { keepReason, pinFrom, reviewCsv, rowProblems, toRow, type Copy, type SeedRow } from '@/scripts/seeding/rows'
 import { isPrivateAddress, looksParked, readFacts, robotsAllows, verdict } from '@/scripts/seeding/site'
 
 // National seeding tools (ticket 507): what may go live, and what never leaves
@@ -90,6 +90,15 @@ describe('places and links', () => {
     expect(slugFor("Mama's Kitchen", 'Bronx', new Set())).toBe('mamas-kitchen')
     expect(slugFor("Mama's Kitchen", 'Bronx', new Set(['mamas-kitchen', 'mamas-kitchen-bronx']))).toBe('mamas-kitchen-bronx-2')
   })
+  it('takes a map pin only when house number and ZIP match', () => {
+    const answer = { result: { addressMatches: [{ matchedAddress: '1214 FULTON ST, BROOKLYN, NY, 11216', coordinates: { x: -73.95, y: 40.68 } }] } }
+    expect(pinFrom(answer, copy)).toEqual([40.68, -73.95])
+    expect(pinFrom(answer, { ...copy, zip: '11238' })).toBeNull()
+    expect(pinFrom({ result: { addressMatches: [] } }, copy)).toBeNull()
+    const queens = { result: { addressMatches: [{ matchedAddress: '98-53 63RD RD, REGO PARK, NY, 11374', coordinates: { x: -73.85, y: 40.73 } }] } }
+    expect(pinFrom(queens, { street: '98-53 63rd Rd 2nd Fl', zip: '11374' })).toEqual([40.73, -73.85])
+    expect(pinFrom(queens, { street: '98-55 63rd Rd', zip: '11374' })).toBeNull()
+  })
   it('drops tracking from websites and will not take a social page as one', () => {
     expect(toRow(checked(), copy, new Set()).website_url).toBe('https://sunnyside.example')
     expect(ownWebsite('https://www.instagram.com/sunny')).toBeNull()
@@ -100,6 +109,17 @@ describe('places and links', () => {
   })
 })
 
+describe('undoing a batch', () => {
+  const page = { owner_user_id: null, claim_id: null, trust_tier: 'unclaimed', last_edited_by_owner_at: null, last_admin_updated_at: null, review_count: 0 }
+  it('leaves claimed, edited and reviewed pages alone', () => {
+    expect(keepReason(page, 0)).toBeNull()
+    expect(keepReason(page, 1)).toMatch(/claim/)
+    expect(keepReason({ ...page, owner_user_id: 'u' }, 0)).toBe('claimed')
+    expect(keepReason({ ...page, last_admin_updated_at: '2027-01-02' }, 0)).toBe('edited since')
+    expect(keepReason({ ...page, review_count: 1 }, 0)).toBe('has reviews')
+  })
+})
+
 describe('the New York pilot file', () => {
   const rows = JSON.parse(readFileSync('scripts/data/national/nyc-1.json', 'utf8')) as SeedRow[]
   it('passes the seeder checks', () => {
@@ -107,6 +127,14 @@ describe('the New York pilot file', () => {
     expect(batchProblems(rows, { cities: own(SEED_CITIES.map((c) => c.slug)), categories: own(Object.keys(CATEGORY_KEYWORDS)) })).toEqual([])
     expect(rows).toHaveLength(100)
     expect(rows.every((r) => r.city_slug === 'new-york-ny')).toBe(true)
+  })
+  it('gives every button a real place to go', () => {
+    expect(rows.filter((r) => (r.cta_type === 'call' ? !r.phone : r.cta_url !== r.website_url)).map((r) => r.name)).toEqual([])
+  })
+  it('puts every pin inside New York City', () => {
+    const pins = rows.filter((r) => r.lat !== null)
+    expect(pins.length).toBeGreaterThan(30)
+    expect(pins.filter((r) => r.lat! < 40.49 || r.lat! > 40.92 || r.lng! < -74.26 || r.lng! > -73.7).map((r) => r.name)).toEqual([])
   })
   it('shows a street only for places people can walk into', () => {
     expect(rows.filter((r) => r.address_line_1 && r.location_type !== 'physical').map((r) => r.name)).toEqual([])

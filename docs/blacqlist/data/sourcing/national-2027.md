@@ -6,7 +6,7 @@ Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-read
 
 | Batch | Source | Live | Hand-check | Staging | Production |
 |---|---|---|---|---|---|
-| `nyc-1` (pilot) | New York City certified list | 100 | 25 of 25 right | Not yet | Waits for founder |
+| `nyc-1` (pilot) | New York City certified list | 100 | 25 of 25 right | December 31, 2026. A second run added nothing; undo tested | Waits for founder |
 
 ## Used
 

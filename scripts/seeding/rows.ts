@@ -18,6 +18,8 @@ export interface Copy {
   town: string
   street?: string
   zip?: string
+  /** [lat, lng], written by pins.ts. */
+  pin?: [number, number]
   phone?: string
   founded?: number
   /** Set to null when the site links to somebody else's Instagram. */
@@ -77,11 +79,14 @@ export function toRow(lead: Checked, copy: Copy, taken: ReadonlySet<string>) {
     city_text: copy.town,
     state: lead.state,
     zip: copy.zip ?? null,
+    lat: copy.street && copy.pin ? copy.pin[0] : null,
+    lng: copy.street && copy.pin ? copy.pin[1] : null,
     phone: copy.phone ?? null,
     website_url: website,
     social_instagram: handle ? `https://www.instagram.com/${handle}` : null,
     cta_type: copy.cta,
-    cta_url: null,
+    // Without a link the site's button dials the phone, or only scrolls the page.
+    cta_url: copy.cta === 'call' ? null : website,
     price_range: null,
     founded_year: copy.founded ?? null,
     hours: [],
@@ -108,4 +113,31 @@ export function reviewCsv(rows: readonly SeedRow[]): string {
       .join(',')
   )
   return `${[head.map(cell).join(','), ...body].join('\n')}\n`
+}
+
+/** What undo.ts reads about a page before it touches it. */
+export interface PageState {
+  owner_user_id: string | null
+  claim_id: string | null
+  trust_tier: string
+  last_edited_by_owner_at: string | null
+  last_admin_updated_at: string | null
+  review_count: number
+}
+
+/** Why undoing a batch must leave this page alone, or null when it may go. */
+export function keepReason(page: PageState, claims: number): string | null {
+  if (page.owner_user_id || page.claim_id || page.trust_tier !== 'unclaimed') return 'claimed'
+  if (claims > 0) return 'has a claim waiting'
+  if (page.last_edited_by_owner_at || page.last_admin_updated_at) return 'edited since'
+  if (page.review_count > 0) return 'has reviews'
+  return null
+}
+
+/** The pin in a Census answer, only when house number and ZIP both match. */
+export function pinFrom(answer: unknown, copy: Pick<Copy, 'street' | 'zip'>): [number, number] | null {
+  const matches = (answer as { result?: { addressMatches?: { matchedAddress: string; coordinates: { x: number; y: number } }[] } })?.result?.addressMatches ?? []
+  const house = copy.street?.match(/^\d+(?:-\d+)?/)?.[0]
+  const hit = matches.find((m) => house && m.matchedAddress.startsWith(`${house} `) && m.matchedAddress.endsWith(` ${copy.zip}`))
+  return hit ? [Number(hit.coordinates.y.toFixed(6)), Number(hit.coordinates.x.toFixed(6))] : null
 }

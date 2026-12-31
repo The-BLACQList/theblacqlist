@@ -10,7 +10,10 @@ Scripts only, in `scripts/seeding/`.
 
 - **Collect** (`collect.ts`): reads a source, drops repeats and expired certifications, compares with every Page we have (drafts included), then visits each business's own website. It follows robots.txt, goes slowly and uses a plain client name.
 - **Write** (`copy/<batch>.json`): our own short words for each business, checked against its website.
+- **Pins** (`pins.ts`): finds the map pin for each street with the US Census address service. It keeps a pin only when house number and ZIP match.
 - **Build** (`build.ts`): makes the seed file and a review sheet. One problem stops the whole batch.
+- **Undo** (`undo.ts`): hides a batch by the list the seeder wrote. Pages claimed, edited or reviewed since are left alone.
+- **Seeder:** now saves the map pin when a batch gives one.
 - **Pilot** (`scripts/data/national/nyc-1.json`): 100 New York businesses.
 
 ## Rules the Build Enforces
@@ -18,14 +21,17 @@ Scripts only, in `scripts/seeding/`.
 - A phone, street or founding year goes in only if the business shows it on its own site.
 - Owner names, legal names and filed addresses from the list are never carried over. A founder is named only where the business's own website names them.
 - Not already on the site, and certification not expired.
+- Every button opens the business's own website, or calls it if the button says Call Us.
 
-By hand: a street goes in only where people can walk in. Shared kitchens and offices get their town only.
+By hand: a street goes in only where people can walk in. Shared kitchens and offices get their town only. "Comes to You" is only for businesses that deliver, cater or travel.
 
 ## Run
 ```
 npx tsx scripts/seeding/collect.ts --source=nyc-sbs --shoppers --in-cities
+npx tsx scripts/seeding/pins.ts --batch=nyc-1
 npx tsx scripts/seeding/build.ts --source=nyc-sbs --batch=nyc-1
 npx tsx scripts/seed-launch-listings.ts --yes --file=scripts/data/national/nyc-1.json --manifest=<list.jsonl>
+npx tsx scripts/seeding/undo.ts --manifest=<list.jsonl> --yes
 ```
 Raw downloads stay in `scripts/seeding/.work/`, which git ignores. They contain owners' names, so never commit them.
 
@@ -33,5 +39,5 @@ Raw downloads stay in `scripts/seeding/.work/`, which git ignores. They contain 
 Only the New York list is connected. Each new list needs its terms read first.
 
 ## Release
-Merging adds no businesses. The pilot goes to production only on the founder's OK.
+Merging adds no businesses. Merge 506 first. The pilot goes to production only on the founder's OK.
 Sources and counts: [national-2027](../data/sourcing/national-2027.md).
