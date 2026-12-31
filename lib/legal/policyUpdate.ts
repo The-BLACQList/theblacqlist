@@ -146,7 +146,8 @@ export const PRIVACY_PROVIDERS_UPDATE = {
   // Ticket 491 (second legal review, founder 2026-12-24): what the business sees on a
   // receipt, what Voyage and Anthropic get and keep, the two kinds of activity record,
   // and features this page didn't name. Same day as IMPORT_UPDATE.postedOnLabel.
-  postedOnLabel: 'December 26, 2026',
+  // Ticket 505 (founder 2026-12-30): the Cue filter can miss things. Set it to the merge day.
+  postedOnLabel: 'December 31, 2026',
 } as const
 
 /**

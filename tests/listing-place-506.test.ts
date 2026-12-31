@@ -3,7 +3,7 @@
 
 import { describe, expect, it } from 'vitest'
 import { getEntityHref, getLocationString } from '@/lib/listings/cardFacts'
-import { listingPlace, ownTown, placeLabel } from '@/lib/listings/place'
+import { listingPlace, ownTown, placeLabel, stateSpellings } from '@/lib/listings/place'
 import { mapRow, NESTED_SELECT, type RawRow } from '@/lib/listings/query'
 import type { DiscoveryEntity } from '@/types'
 
@@ -51,6 +51,15 @@ describe('the town on a page', () => {
   it('comes from the details when no city is linked', () => {
     expect(placeLabel(page)).toBe('Norfolk, VA')
     expect(listingPlace({ ...page, city: { name: 'Atlanta', state_abbr: 'GA' } })?.name).toBe('Atlanta')
+  })
+  it('shows a state by its code however the owner typed it', () => {
+    for (const typed of ['ny', 'NY', ' New York ', 'new york', 'N.Y.'])
+      expect(placeLabel({ ...page, details: { city_name: 'Buffalo', state_abbr: typed } })).toBe('Buffalo, NY')
+    expect(ownTown('physical', 'Toronto', 'Ontario')?.state_abbr).toBe('Ontario')
+  })
+  it('matches a state in the ways it is stored', () => {
+    expect(stateSpellings('NY')).toEqual(['NY', 'ny', 'New York', 'new york'])
+    expect(stateSpellings('Ontario')).toEqual(['Ontario'])
   })
   it('is empty when nobody typed a town', () => {
     expect(ownTown('physical', '  ', 'VA')).toBeNull()

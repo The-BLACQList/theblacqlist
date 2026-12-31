@@ -7,7 +7,7 @@ The site was built for pages in our 13 cities and for fewer than 1,000 of them. 
 
 ## Change
 - **Town on the Page:** a business outside our cities shows its own town ("Baton Rouge, LA") on its card, Page, search title, share card and in Ask Cue. Online-only and national businesses still show no town.
-- **Related listings:** a Page outside our cities suggests businesses in its own state first.
+- **Related listings:** a Page outside our cities suggests businesses in its own state first. A state typed as "ny" or "New York" shows and matches as NY.
 - **One address per Page:** the address search engines keep is built from the Page itself. When its city opens later, old links still work and point to the new one.
 - **Sitemap:** lists every published Page, however many there are. If the read fails it returns an error, not a list with Pages missing.
 - **City category pages:** read every published Page. They stopped at 500.

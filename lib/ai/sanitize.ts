@@ -69,6 +69,31 @@ const PHONE_PATTERN = /(?:\+?\d[\s().-]{0,2}){9,}\d/
 const EMAIL_PATTERN_ALL = new RegExp(EMAIL_PATTERN.source, 'gi')
 const PHONE_PATTERN_ALL = new RegExp(PHONE_PATTERN.source, 'g')
 
+// ── Phone numbers in what people type (ticket 505) ───────────────────────────
+// Only for text on its way in. PHONE_PATTERN also judges what the AI writes,
+// where a looser rule would throw away good drafts.
+const DASH = String.raw`[-\u2010-\u2015.]`
+/** Ten digits with room around the dashes: "404 - 555 - 0142". */
+const SPACED_PHONE = new RegExp(
+  String.raw`(?<!\d)\(?[2-9]\d{2}\)?\s*${DASH}\s*\d{3}\s*${DASH}\s*\d{4}(?!\d)`,
+  'g'
+)
+/**
+ * Seven digits with no area code: "555-0142". Prices ("$350-1200"), hours
+ * ("900-1730") and round ranges ("250-1200", "300-1500 guests") have the same
+ * shape and carry meaning in a website import, so those stay. So do long file ids.
+ */
+const LOCAL_PHONE = new RegExp(
+  String.raw`(?<![\w$€£]|[$€£]\s|\d[-.,/]|[a-z]-)` +
+    String.raw`(?!\d(?:00|30|50)\s*${DASH}\s*[1-9]\d(?:00|30|50)(?!\d))` +
+    String.raw`[2-9]\d{2}\s?${DASH}\s?\d{4}(?![\w$%]|[-.,]\w)` +
+    String.raw`(?!\s*(?:guests?|people|persons?|seats?|sq|square|feet|ft|calories|cal|usd|dollars)\b)`,
+  'gi'
+)
+/** Seven digits with a space, or none, only right after a word that means "phone". */
+const CUED_PHONE =
+  /(\b(?:call|text|txt|phone|cell|mobile|tel|telephone|fax|whatsapp|number|digits)(?:\s+(?:me|us|is|at|on|number|my|it's|its)){0,3}\s*[:#]?\s*)[2-9]\d{2}[\s.\u2010-\u2015-]{0,3}\d{4}(?!\d)/gi
+
 /**
  * Refusal phrases. Matched at the start only — a description that discusses what
  * a business cannot do is legitimate copy; a response that opens by declining is
@@ -102,7 +127,12 @@ export function stripHtml(input: string): string {
 }
 
 export function redactContactPatterns(input: string): string {
-  return input.replace(EMAIL_PATTERN_ALL, REDACTED).replace(PHONE_PATTERN_ALL, REDACTED)
+  return input
+    .replace(EMAIL_PATTERN_ALL, REDACTED)
+    .replace(PHONE_PATTERN_ALL, REDACTED)
+    .replace(SPACED_PHONE, REDACTED)
+    .replace(CUED_PHONE, `$1${REDACTED}`)
+    .replace(LOCAL_PHONE, REDACTED)
 }
 
 /** Per-request redaction settings for {@link sanitizeForPrompt}. */
