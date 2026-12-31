@@ -80,6 +80,8 @@ export interface DiscoveryEntity {
   description: string
   category: { name: string; slug: string }
   city: { name: string; slug: string; state_abbr: string } | null
+  /** The listing's own town, when it isn't in one of our cities. See lib/listings/place.ts. */
+  town?: { name: string; state_abbr: string } | null
   location_type: LocationType
   trust_tier: TrustTier
   tier: Tier

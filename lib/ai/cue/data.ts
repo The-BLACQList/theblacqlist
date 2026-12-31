@@ -28,8 +28,8 @@ const PLACE_UPSTREAM_LIMIT = 50
 
 /** The card select, plus weekly hours for follow-up questions. */
 const DETAIL_SELECT = NESTED_SELECT.replace(
-  'listing_details_business(description, lat, lng)',
-  'listing_details_business(description, lat, lng, hours)'
+  'listing_details_business(description, city_text, state, lat, lng)',
+  'listing_details_business(description, city_text, state, lat, lng, hours)'
 )
 
 async function loadByIds(ids: readonly string[]): Promise<DiscoveryEntity[]> {

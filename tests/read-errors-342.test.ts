@@ -122,7 +122,7 @@ describe('the listing page loader reports every read', () => {
       const clientAt = /^\s*\.(from|rpc)\(/.test(line) ? i - 1 : i
       const before = (lines[clientAt - 1] ?? '').trim()
       if (/^'[a-z_]+',$/.test(before)) continue
-      if (before === 'const relatedBase = () =>') continue
+      if (before.startsWith('const relatedBase = (')) continue
       bare.push(`${i + 1}: ${line.trim()}`)
     }
     expect(bare).toEqual([])

@@ -7,6 +7,7 @@ import { IS_PRODUCTION, isFeatureEnabled } from '@/lib/env'
 import { listingMark } from '@/lib/map/listingMark'
 import { getEntityPageFromDB } from '@/lib/listings/entityPage'
 import { buildEntityUrl } from '@/lib/listings/url'
+import { placeLabel } from '@/lib/listings/place'
 import { listingMetaText } from '@/lib/listings/seo'
 import { buildJobPostingJsonLd } from '@/lib/listings/jobPosting'
 import { buildJsonLd } from '@/lib/listings/jsonLd'
@@ -41,7 +42,7 @@ interface PageProps {
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { citySlug, entityType, listingSlug } = await params
+  const { listingSlug } = await params
   const entity = await getEntityPageFromDB(listingSlug)
 
   if (!entity) {
@@ -49,9 +50,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://theblacqlist.com'
-  const canonicalUrl = `${BASE_URL}${buildEntityUrl(entityType, citySlug, listingSlug)}`
+  // The listing's own address, not the one that was opened: a page loads by its
+  // slug alone, so an old /online/ link still works once its city opens, and
+  // both must name the same page to search engines (ticket 506).
+  const canonicalUrl = `${BASE_URL}${buildEntityUrl(entity.entity_type, entity.city?.slug, entity.slug)}`
 
-  const locationLabel = entity.city ? `${entity.city.name}, ${entity.city.state_abbr}` : null
+  const locationLabel = placeLabel(entity)
   // The owner's own search text wins when set (ticket 126).
   const { title, description } = listingMetaText({
     name: entity.name,

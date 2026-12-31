@@ -9,6 +9,7 @@ import {
   type Family,
   type MiddleChapter,
 } from '@/lib/entity-page/category-sections'
+import { placeLabel } from '@/lib/listings/place'
 
 /**
  * The Storefront preset for a real listing (ticket 231). The sample pages take
@@ -134,7 +135,7 @@ export function liveStorefrontPreset(
     chapters,
     aspect: {},
     glance: glanceFor(entity),
-    neighbourhood: [entity.city?.name, entity.city?.state_abbr].filter(Boolean).join(', '),
+    neighbourhood: placeLabel(entity) ?? '',
     cta: getEntityCtaLabel(entity),
     // The hero photo is decorative here: the name and story sit right on it.
     coverAlt: '',

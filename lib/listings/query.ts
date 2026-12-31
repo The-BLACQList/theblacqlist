@@ -1,3 +1,4 @@
+import { ownTown } from '@/lib/listings/place'
 import { isFeatureEnabled } from '@/lib/env'
 import { createClient } from '@/lib/supabase/server'
 import { attachLevels } from '@/lib/listings/levelRows'
@@ -123,6 +124,8 @@ export type RawRow = {
   cities: { name: string; slug: string; states: { code: string } | null } | null
   listing_details_business: {
     description: string | null
+    city_text?: string | null
+    state?: string | null
     lat?: number | null
     lng?: number | null
   } | null
@@ -135,7 +138,7 @@ export const NESTED_SELECT = `
   avg_rating, review_count, save_count,
   categories!listings_category_id_fkey(name, slug),
   cities!listings_city_id_fkey(name, slug, states!cities_state_id_fkey(code)),
-  listing_details_business(description, lat, lng)
+  listing_details_business(description, city_text, state, lat, lng)
 `
 
 const IDENTITY_GROUP_ID = 'a1000000-0000-0000-0000-000000000001'
@@ -168,6 +171,16 @@ export function mapRow(raw: RawRow): DiscoveryEntity {
           state_abbr: raw.cities.states?.code ?? '',
         }
       : null,
+    // Left out when a city is linked, so those cards keep their old shape.
+    ...(raw.cities
+      ? {}
+      : {
+          town: ownTown(
+            raw.location_type,
+            raw.listing_details_business?.city_text,
+            raw.listing_details_business?.state
+          ),
+        }),
     lat: raw.listing_details_business?.lat ?? null,
     lng: raw.listing_details_business?.lng ?? null,
   }

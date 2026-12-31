@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Phone, MapPin, MoreHorizontal } from 'lucide-react'
+import { listingPlace } from '@/lib/listings/place'
 import { cn } from '@/lib/utils'
 import { SaveButton } from '@/components/entity-page/SaveButton'
 import { ShareButton } from '@/components/entity-page/ShareButton'
@@ -135,7 +136,7 @@ export function EntityQuickActionBar({
             listingName={entity.name}
             listingId={entity.id}
             listingSlug={entity.slug}
-            cityName={entity.city?.name}
+            cityName={listingPlace(entity)?.name}
             categoryName={entity.category.name}
             tabIndex={visible ? 0 : -1}
             className="flex-shrink-0 size-11 bg-white/10 hover:bg-white/20 text-white"
@@ -241,7 +242,7 @@ export function EntityQuickActionBar({
             listingName={entity.name}
             listingId={entity.id}
             listingSlug={entity.slug}
-            cityName={entity.city?.name}
+            cityName={listingPlace(entity)?.name}
             categoryName={entity.category.name}
             tabIndex={topVisible ? 0 : -1}
             className="size-9 bg-white/10 hover:bg-white/20 text-white"

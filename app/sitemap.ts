@@ -1,5 +1,6 @@
 import type { MetadataRoute } from 'next'
 import { createClient } from '@/lib/supabase/server'
+import { readAllRows } from '@/lib/supabase/read-all'
 import { buildEntityUrl } from '@/lib/listings/url'
 import { isCovered } from '@/lib/features/covered'
 import { matchSoonFeature } from '@/lib/features/opening-soon'
@@ -8,17 +9,41 @@ const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://theblacqlist.com'
 
 export const revalidate = 3600
 
+type ListingRow = {
+  id: string
+  slug: string
+  entity_type: string
+  updated_at: string | null
+  cities: { slug: string } | null
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = await createClient()
 
-  // Fetch all published listing slugs + city slugs
-  const { data: listings } = await supabase
-    .from('listings')
-    .select('slug, entity_type, updated_at, cities!listings_city_id_fkey(slug)')
-    .eq('status', 'published')
-    .is('deleted_at', null)
-    // Owners can hide a page from search engines (ticket 126).
-    .eq('noindex', false)
+  // Every published listing's slug and city. Read page by page: one request
+  // stops at 1,000 rows and says nothing (ticket 506).
+  const { data: listings, error: listingsError } = await readAllRows<ListingRow>(
+    (afterId, limit) =>
+      supabase
+        .from('listings')
+        .select('id, slug, entity_type, updated_at, cities!listings_city_id_fkey(slug)', {
+          count: 'exact',
+        })
+        .eq('status', 'published')
+        .is('deleted_at', null)
+        // Owners can hide a page from search engines (ticket 126).
+        .eq('noindex', false)
+        .gt('id', afterId)
+        .order('id', { ascending: true })
+        .limit(limit) as unknown as PromiseLike<{
+        data: ListingRow[] | null
+        error: { message: string } | null
+        count: number | null
+      }>
+  )
+  // An error tells crawlers to come back. A sitemap without the listings would
+  // tell them every page is gone.
+  if (listingsError) throw new Error(`Sitemap listings read failed: ${listingsError.message}`)
 
   // Fetch all active cities
   const { data: cities } = await supabase
@@ -94,8 +119,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }))
 
   // Entity pages (all types)
-  const listingRoutes: MetadataRoute.Sitemap = (listings ?? []).map((l) => ({
-    url: `${BASE_URL}${buildEntityUrl(l.entity_type, (l.cities as { slug: string } | null)?.slug, l.slug)}`,
+  const listingRoutes: MetadataRoute.Sitemap = listings.map((l) => ({
+    url: `${BASE_URL}${buildEntityUrl(l.entity_type, l.cities?.slug, l.slug)}`,
     lastModified: l.updated_at ?? now,
     changeFrequency: 'weekly' as const,
     priority: 0.7,

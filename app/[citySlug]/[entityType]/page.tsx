@@ -5,6 +5,7 @@ import type { Metadata } from 'next'
 import { ChevronRight } from 'lucide-react'
 
 import { isRetiredCategorySlug, resolveCategorySlug } from '@/lib/categories/retired'
+import { readAllRows } from '@/lib/supabase/read-all'
 import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { queryListings, LISTINGS_PAGE_SIZE } from '@/lib/listings/query'
 import { pageOpenGraph, pageTwitter } from '@/lib/seo/share'
@@ -42,26 +43,38 @@ export async function generateStaticParams() {
   // createServiceClient is sync and doesn't need cookies — safe at build time
   const supabase = createServiceClient()
 
-  const { data } = await supabase
-    .from('listings')
-    .select(
-      `
-      cities!listings_city_id_fkey(slug),
-      categories!listings_category_id_fkey(slug)
-    `
-    )
-    .eq('status', 'published')
-    .is('deleted_at', null)
-    .limit(500)
-
-  if (!data) return []
+  // Every published page, not the first 500 (ticket 506). A failed read only
+  // means nothing is built ahead; the pages still open on request.
+  type PairRow = {
+    id: string
+    cities: { slug: string } | null
+    categories: { slug: string } | null
+  }
+  const { data } = await readAllRows<PairRow>(
+    (afterId, limit) =>
+      supabase
+        .from('listings')
+        .select(
+          'id, cities!listings_city_id_fkey(slug), categories!listings_category_id_fkey(slug)',
+          { count: 'exact' }
+        )
+        .eq('status', 'published')
+        .is('deleted_at', null)
+        .not('city_id', 'is', null)
+        .gt('id', afterId)
+        .order('id', { ascending: true })
+        .limit(limit) as unknown as PromiseLike<{
+        data: PairRow[] | null
+        error: { message: string } | null
+        count: number | null
+      }>
+  )
 
   const seen = new Set<string>()
   const pairs: { citySlug: string; entityType: string }[] = []
 
   for (const row of data) {
-    const city = row.cities as { slug: string } | null
-    const category = row.categories as { slug: string } | null
+    const { cities: city, categories: category } = row
     if (!city || !category) continue
     const key = `${city.slug}:${category.slug}`
     if (seen.has(key)) continue
