@@ -444,7 +444,8 @@ export function PrivacyPolicy({
                   page. With Cue, we also send your last few messages and Cue&apos;s replies, so a
                   follow-up like &ldquo;what about DJs?&rdquo; makes sense. Before we send anything,
                   we take out anything that looks like an email address, a phone number, a street
-                  address, or a link. Cue also knows which public page you&apos;re on. We send the
+                  address, or a link. Our filter can miss things, so leave out anything you
+                  don&apos;t want shared. Cue also knows which public page you&apos;re on. We send the
                   page&apos;s address, and we look up only what that page already shows anyone (for a
                   business page: its name, kind of business, city, rating, and which details it lists),
                   so Cue can help on that page. On a search results page, that includes the words you
