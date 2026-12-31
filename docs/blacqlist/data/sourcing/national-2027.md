@@ -74,7 +74,7 @@ Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-read
 - **Credit unions (23):** on the National Credit Union Administration's list of minority institutions as serving Black Americans (September 30, 2026).
 - **Nonprofits (125):** in the IRS nonprofit records (read through ProPublica's Nonprofit Explorer API), and their own site says in words that they are Black-led or devoted to Black communities, history or culture.
 - **Publicly run (10):** museums and centers run by a city, state or university whose own site says the same.
-- 16 sites don't show the name, town or phone the way our checker reads it. A person read each one, and the seed file says what matched.
+- 17 sites don't show the name, town or phone the way our checker reads it. A person read each one, and the seed file says what matched.
 - Founding years appear only where the site shows them. Instagram links were dropped where the site linked to a parent body or sports team.
 
 **Extra checks**
