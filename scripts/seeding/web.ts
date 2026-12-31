@@ -5,16 +5,17 @@
  *
  *   npx tsx scripts/seeding/web.ts --batch=pros-3
  *
- * Reads .work/web-<batch>.json, writes .work/web.checked.json. Both stay out of
+ * Reads .work/web-<batch>.json (and .work/federal.json for colleges and credit
+ * unions, ticket 509), writes .work/web.checked.json. Both stay out of
  * git, because the quotes name owners. Touches no database.
  */
 
 import { join } from 'node:path'
-import { writeFileSync } from 'node:fs'
+import { existsSync, writeFileSync } from 'node:fs'
 import { flagValue } from '../lib/seed-guards'
 import { cityFor, findExisting, ownWebsite, siteKey, type Lead } from './leads'
 import { knownPages, readJson, work } from './pages'
-import { proofProblems, type Finding } from './proof'
+import { proofProblems, settledParts, type Finding, type Institution } from './proof'
 import { checkSite, getPage, robotsAllows, toText, type Checked } from './site'
 
 const cache = new Map<string, Promise<string | null>>()
@@ -30,6 +31,10 @@ function pageText(url: string): Promise<string | null> {
   return cache.get(url)!
 }
 
+/** College and credit union numbers from the downloaded federal files, by kind. */
+const federal = (): Partial<Record<Institution, string[]>> =>
+  existsSync(join(work, 'federal.json')) ? readJson(work, 'federal.json') : {}
+
 /** Whether the federal registry lists this clinician as active. */
 async function clinicianActive(npi: string): Promise<boolean> {
   const res = await fetch(`https://npiregistry.cms.hhs.gov/api/?version=2.1&number=${encodeURIComponent(npi)}`)
@@ -38,7 +43,7 @@ async function clinicianActive(npi: string): Promise<boolean> {
   return body.results?.[0]?.basic?.status === 'A'
 }
 
-async function check(f: Finding, today: string, pages: ReturnType<typeof knownPages>): Promise<Checked> {
+async function check(f: Finding, today: string, pages: ReturnType<typeof knownPages>, lists: ReturnType<typeof federal>): Promise<Checked> {
   const website = ownWebsite(f.website)
   const lead: Lead = {
     source: 'web', record_id: siteKey(f.website) ?? f.name, name: f.name, legal_name: null, town: f.town, state: f.state,
@@ -51,13 +56,15 @@ async function check(f: Finding, today: string, pages: ReturnType<typeof knownPa
   }
   if (!website) return { ...base, verdict: 'out', why: 'no website of its own', site: null }
   if (match?.kind === 'same') return { ...base, verdict: 'out', why: 'already on the site', site: null }
+  const read = (part: 'owned' | 'owner' | 'active') => (settledParts(f).includes(part) ? null : pageText(f[`${part}_url`]))
   const [site, owned, owner, active, npi] = await Promise.all([
-    checkSite(lead), pageText(f.owned_url), pageText(f.owner_url), pageText(f.active_url), f.npi ? clinicianActive(f.npi) : false,
+    checkSite(lead), read('owned'), read('owner'), read('active'), f.npi ? clinicianActive(f.npi) : false,
   ])
-  const problems = proofProblems(f, { owned, owner, active }, npi)
+  const problems = proofProblems(f, { owned, owner, active }, npi, Boolean(f.institution && f.federal_id && lists[f.institution]?.includes(f.federal_id)))
   const proof = {
     owned_url: f.owned_url, owned_by: siteKey(f.owned_url) === siteKey(website) ? ('site' as const) : f.own_words ? ('owner' as const) : ('news' as const),
     active_url: f.active_url, active_year: f.active_quote.match(/\b202[567]\b/)?.[0] ?? '', npi,
+    ...(f.institution ? { institution: f.institution } : {}),
   }
   return problems.length > 0 ? { ...base, ...site, proof, verdict: 'out', why: problems.join('; ') } : { ...base, ...site, proof }
 }
@@ -67,11 +74,12 @@ async function main() {
   if (!batch) throw new Error('Name it: --batch=<batch>')
   const queue = readJson<Finding[]>(work, `web-${batch}.json`)
   const pages = knownPages(batch)
+  const lists = federal()
   const today = new Date().toISOString().slice(0, 10)
   const done: Checked[] = []
   await Promise.all(
     Array.from({ length: 12 }, async () => {
-      for (let f = queue.shift(); f; f = queue.shift()) done.push(await check(f, today, pages))
+      for (let f = queue.shift(); f; f = queue.shift()) done.push(await check(f, today, pages, lists))
     })
   )
   done.sort((a, b) => a.name.localeCompare(b.name))

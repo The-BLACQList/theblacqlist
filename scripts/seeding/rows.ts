@@ -7,6 +7,7 @@
 
 import { nameKey } from '../../lib/admin/pageMarks'
 import { cityFor, phoneKey, slugFor, SOURCES } from './leads'
+import type { Institution } from './proof'
 import type { Checked } from './site'
 
 /** What a person writes for one business, after reading its site. */
@@ -62,13 +63,25 @@ export function rowProblems(lead: Checked, copy: Copy, today: string): string[] 
   return problems
 }
 
+const institutionNote = (p: NonNullable<Checked['proof']>, kind: Institution) => {
+  const words = kind === 'nonprofit' || kind === 'public'
+  const led = words ? `, and ${p.owned_by === 'news' ? 'a news article or outside record says' : 'its own words say'} it is Black-led or devoted to Black communities, history or culture` : ''
+  return `Black Institution: ${NOT_OWNED[kind]}${led}.${p.active_year ? ` Active in ${p.active_year}` : ' On this year\'s list'}`
+}
+
 const SAID_BY = {
   site: 'its own site says so',
   news: 'a news article says so',
   owner: 'the owner says so in an interview, press release or sponsored post',
 }
+const NOT_OWNED: Record<Institution, string> = {
+  college: 'the federal college list names it a historically Black college or university',
+  credit_union: 'the federal credit union list names it a Black American credit union',
+  nonprofit: 'the IRS lists it as a nonprofit',
+  public: 'a city, county or state runs it',
+}
 const proofNote = (p: NonNullable<Checked['proof']>) =>
-  `Black-owned: ${SAID_BY[p.owned_by]}. Active in ${p.active_year}${p.npi ? '. The owner is active in the federal clinician registry' : ''}`
+  p.institution ? institutionNote(p, p.institution) : `Black-owned: ${SAID_BY[p.owned_by]}. Active in ${p.active_year}${p.npi ? '. The owner is active in the federal clinician registry' : ''}`
 
 export function toRow(lead: Checked, copy: Copy, taken: ReadonlySet<string>) {
   const source = SOURCES.find((s) => s.key === lead.source)
@@ -89,7 +102,7 @@ export function toRow(lead: Checked, copy: Copy, taken: ReadonlySet<string>) {
     location_type: copy.location,
     status: 'published',
     is_featured: false,
-    ownership_label: 'black_owned',
+    ownership_label: proof?.institution ? 'black_institution' : 'black_owned',
     address_line_1: copy.street ?? null,
     city_text: copy.town,
     state,

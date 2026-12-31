@@ -10,6 +10,7 @@ import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
 import { nameKey } from '../../lib/admin/pageMarks'
 import { matchKey, phoneKey, type Lead } from './leads'
+import type { Institution } from './proof'
 
 const AGENT = 'Mozilla/5.0 (compatible; site-check/1.0)'
 const MAX_BYTES = 1_500_000
@@ -215,7 +216,7 @@ export interface Checked extends Lead {
   already: string | null
   site: SiteFacts | null
   /** Only for a business no government list names: what proves it instead. */
-  proof?: { owned_url: string; owned_by: 'site' | 'news' | 'owner'; active_url: string; active_year: string; npi: boolean }
+  proof?: { owned_url: string; owned_by: 'site' | 'news' | 'owner'; active_url: string; active_year: string; npi: boolean; institution?: Institution }
 }
 
 /** Reads a business's home, contact and about pages, if its robots file allows. */
