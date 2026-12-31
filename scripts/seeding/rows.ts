@@ -1,0 +1,111 @@
+/**
+ * National seeding, step 2 (ticket 507): a checked business plus the words
+ * written for it becomes a seed row. Pure, so the privacy rules can be tested:
+ * no owner names or legal names, and a street or phone only when the business
+ * shows it on its own site.
+ */
+
+import { nameKey } from '../../lib/admin/pageMarks'
+import type { Checked } from './collect'
+import { cityFor, phoneKey, slugFor, SOURCES } from './leads'
+
+/** What a person writes for one business, after reading its site. */
+export interface Copy {
+  name: string
+  category: string
+  location: string
+  cta: string
+  town: string
+  street?: string
+  zip?: string
+  phone?: string
+  founded?: number
+  /** Set to null when the site links to somebody else's Instagram. */
+  instagram?: null
+  tagline: string
+  description: string
+}
+
+const digits = (s: string) => s.replace(/\D/g, '')
+
+/** What stops this business from going live, one line each. */
+export function rowProblems(lead: Checked, copy: Copy, today: string): string[] {
+  const problems: string[] = []
+  const site = lead.site
+  if (lead.verdict !== 'ready' || !site) problems.push(`website check says ${lead.verdict}: ${lead.why}`)
+  if (lead.already) problems.push(`may already be listed: ${lead.already}`)
+  if (lead.certified_until && lead.certified_until < today) problems.push(`certification ended ${lead.certified_until}`)
+  if (!site) return problems
+
+  const shown = `${site.text} ${site.addresses.join(' ')}`
+  if (copy.phone) {
+    const key = phoneKey(copy.phone)
+    if (!key || !(site.phones.some((p) => phoneKey(p) === key) || digits(shown).includes(key)))
+      problems.push(`phone ${copy.phone} is not on its site`)
+  }
+  if (copy.street) {
+    const [number = '', ...rest] = copy.street.split(' ')
+    const word = nameKey(rest.find((w) => w.length > 3) ?? rest[0])
+    const houses = [...shown.matchAll(/\d[\d-]*/g)].filter((m) => digits(m[0]) === digits(number))
+    if (!houses.some((m) => nameKey(shown.slice(m.index, m.index + 60)).includes(word)))
+      problems.push(`street ${copy.street} is not on its site`)
+  }
+  if (!copy.street && copy.zip) problems.push('has a zip but no street; show the town only')
+  if (copy.founded && !shown.includes(String(copy.founded))) problems.push(`year ${copy.founded} is not on its site`)
+  return problems
+}
+
+export function toRow(lead: Checked, copy: Copy, taken: ReadonlySet<string>) {
+  const source = SOURCES.find((s) => s.key === lead.source)
+  if (!source || !lead.site) throw new Error(`${lead.record_id}: no source or no website check`)
+  const url = new URL(lead.site.url)
+  const website = `${url.origin}${url.pathname === '/' ? '' : url.pathname}`
+  const handle = copy.instagram === null ? null : lead.site.instagram
+  return {
+    name: copy.name,
+    slug: slugFor(copy.name, copy.town, taken),
+    tagline: copy.tagline,
+    description: copy.description,
+    listing_type: 'business',
+    city_slug: cityFor(copy.town, lead.state, copy.zip ?? lead.zip),
+    category_slug: copy.category,
+    location_type: copy.location,
+    status: 'published',
+    is_featured: false,
+    ownership_label: 'black_owned',
+    address_line_1: copy.street ?? null,
+    city_text: copy.town,
+    state: lead.state,
+    zip: copy.zip ?? null,
+    phone: copy.phone ?? null,
+    website_url: website,
+    social_instagram: handle ? `https://www.instagram.com/${handle}` : null,
+    cta_type: copy.cta,
+    cta_url: null,
+    price_range: null,
+    founded_year: copy.founded ?? null,
+    hours: [],
+    links: [],
+    _verified: {
+      on: lead.checked_on,
+      verdict: 'open',
+      sources: [source.page, website],
+      record: `${lead.source}:${lead.record_id}`,
+      note: `Black-owned: ${source.label}${lead.certified_until ? `, certified through ${lead.certified_until}` : ''}. Open: its own website works, ${lead.why}.`,
+    },
+  }
+}
+export type SeedRow = ReturnType<typeof toRow>
+
+const cell = (v: unknown) => `"${String(v ?? '').replace(/^([=+\-@])/, "'$1").replace(/"/g, '""')}"`
+
+/** The founder's review sheet: one line per page, with the proof to click. */
+export function reviewCsv(rows: readonly SeedRow[]): string {
+  const head = ['Keep / Edit / Remove', 'Notes', 'Name', 'Town', 'State', 'Category', 'Tagline', 'Description', 'Website', 'Street', 'Phone', 'Instagram', 'Proof', 'Record', 'Slug']
+  const body = rows.map((r) =>
+    ['', '', r.name, r.city_text, r.state, r.category_slug, r.tagline, r.description, r.website_url, r.address_line_1, r.phone, r.social_instagram, r._verified.note, r._verified.record, r.slug]
+      .map(cell)
+      .join(',')
+  )
+  return `${[head.map(cell).join(','), ...body].join('\n')}\n`
+}

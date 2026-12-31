@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { batchProblems } from '@/scripts/lib/seed-batch'
+import { CATEGORY_KEYWORDS } from '@/lib/search/categoryKeywords'
+import { SEED_CITIES } from '@/scripts/data/cities'
+import type { Checked } from '@/scripts/seeding/collect'
+import { certifiedUntil, cityFor, dropRepeats, findExisting, ownWebsite, slugFor, SOURCES, townLabel, type Lead } from '@/scripts/seeding/leads'
+import { reviewCsv, rowProblems, toRow, type Copy, type SeedRow } from '@/scripts/seeding/rows'
+import { isPrivateAddress, looksParked, readFacts, robotsAllows, verdict } from '@/scripts/seeding/site'
+
+// National seeding tools (ticket 507): what may go live, and what never leaves
+// the source file.
+
+const nyc = SOURCES.find((s) => s.key === 'nyc-sbs')!
+const record = {
+  account_number: '42',
+  vendor_formal_name: 'QUILLFEATHER HOLDINGS LLC',
+  vendor_dba: 'Sunny Side Bakery',
+  first_name: 'Zebulina',
+  last_name: 'Quillfeather',
+  telephone: '718-555-0142',
+  cert_renewal_date: '2030-01-31T00:00:00.000',
+  address1: '77 Hidden Home Lane',
+  city: 'Brooklyn',
+  state: 'NY',
+  zip: '11216',
+  website: 'www.sunnyside.example',
+  id6_digit_naics_code: '311811',
+  naics_title: 'Retail Bakeries',
+}
+const lead: Lead = { source: 'nyc-sbs', ...nyc.toLead(record) }
+const html = '<title>Sunny Side Bakery</title><p>Sunny Side Bakery, 12-14 Fulton Street, Brooklyn NY 11216. Call (718) 555-0142. Baking since 2015.' + ' Fresh bread and cakes every morning.'.repeat(20) + '</p>'
+const checked = (over: Partial<Checked> = {}): Checked => {
+  const site = readFacts(lead, [{ url: 'https://sunnyside.example/?v=1', body: html }])
+  return { ...lead, city_slug: 'new-york-ny', source_page: nyc.page, checked_on: '2026-12-31', already: null, site, ...verdict(site), ...over }
+}
+const copy: Copy = {
+  name: 'Sunny Side Bakery', category: 'bakeries-pastry-shops', location: 'physical', cta: 'visit', town: 'Brooklyn',
+  street: '1214 Fulton St', zip: '11216', phone: '(718) 555-0142', founded: 2015,
+  tagline: 'Bread and cakes on Fulton Street.', description: 'A Brooklyn bakery.',
+}
+
+describe('private details stay in the source file', () => {
+  it('never carries the owner, the legal name or the filed address into a row or the sheet', () => {
+    expect(JSON.stringify(lead)).not.toMatch(/zebulina|hidden home/i)
+    const row = toRow(checked(), copy, new Set())
+    expect(`${JSON.stringify(row)}${reviewCsv([row])}`).not.toMatch(/zebulina|quillfeather|hidden home/i)
+  })
+  it('refuses a phone, street or year the business does not show', () => {
+    expect(rowProblems(checked(), copy, '2026-12-31')).toEqual([])
+    const wrong = { ...copy, phone: '718-555-0199', street: '77 Hidden Home Lane', founded: 1999 }
+    expect(rowProblems(checked(), wrong, '2026-12-31')).toHaveLength(3)
+  })
+})
+
+describe('what may go live', () => {
+  it('stops expired, unchecked and possibly listed businesses', () => {
+    expect(rowProblems(checked({ certified_until: '2026-12-30' }), copy, '2026-12-31')).toHaveLength(1)
+    expect(rowProblems(checked({ verdict: 'unsure', why: 'thin' }), copy, '2026-12-31')).toHaveLength(1)
+    expect(rowProblems(checked({ already: 'sunny (same phone, different name)' }), copy, '2026-12-31')).toHaveLength(1)
+  })
+  it('reads certification dates and drops repeats', () => {
+    expect(certifiedUntil('2030-01-31T00:00:00.000')).toBe('2030-01-31')
+    expect(dropRepeats([lead, { ...lead, record_id: '43' }])).toHaveLength(1)
+  })
+  it('spots a Page we already have by its website', () => {
+    const page = { slug: 'ssb', name: 'SSB', city_text: 'Queens', state: 'NY', website_url: 'http://sunnyside.example/home', phone: null }
+    expect(findExisting(lead, [page])?.kind).toBe('same')
+  })
+  it('turns away parked sites and sites that are not theirs', () => {
+    expect(looksParked('<title>sunnyside.example</title><p>This domain is for sale</p>')).toBe(true)
+    const other = readFacts(lead, [{ url: 'https://x.example/', body: `<p>${'Plumbing supplies in Ohio. '.repeat(40)}</p>` }])
+    expect(verdict(other).verdict).not.toBe('ready')
+  })
+  it('follows robots.txt and never calls private addresses', () => {
+    expect(robotsAllows('User-agent: *\nDisallow: /', '/')).toBe(false)
+    expect(robotsAllows('User-agent: *\nDisallow: /admin', '/')).toBe(true)
+    for (const ip of ['127.0.0.1', '10.0.0.4', '169.254.169.254', '192.168.1.1', '::1']) expect(isPrivateAddress(ip), ip).toBe(true)
+    expect(isPrivateAddress('8.8.8.8')).toBe(false)
+  })
+})
+
+describe('places and links', () => {
+  it('joins the boroughs to New York and leaves other towns alone', () => {
+    expect(townLabel('ST. ALBANS', 'NY', '11412')).toBe('Queens')
+    expect(cityFor('Queens', 'NY', '11412')).toBe('new-york-ny')
+    expect(cityFor('Norfolk', 'VA', '23510')).toBeNull()
+  })
+  it('adds the town, then a number, when a slug is taken', () => {
+    expect(slugFor("Mama's Kitchen", 'Bronx', new Set())).toBe('mamas-kitchen')
+    expect(slugFor("Mama's Kitchen", 'Bronx', new Set(['mamas-kitchen', 'mamas-kitchen-bronx']))).toBe('mamas-kitchen-bronx-2')
+  })
+  it('drops tracking from websites and will not take a social page as one', () => {
+    expect(toRow(checked(), copy, new Set()).website_url).toBe('https://sunnyside.example')
+    expect(ownWebsite('https://www.instagram.com/sunny')).toBeNull()
+  })
+  it('keeps spreadsheet formulas out of the sheet', () => {
+    const row = { ...toRow(checked(), copy, new Set()), name: '=HYPERLINK("x")' }
+    expect(reviewCsv([row])).toContain('"\'=HYPERLINK(""x"")"')
+  })
+})
+
+describe('the New York pilot file', () => {
+  const rows = JSON.parse(readFileSync('scripts/data/national/nyc-1.json', 'utf8')) as SeedRow[]
+  it('passes the seeder checks', () => {
+    const own = (slugs: string[]) => Object.fromEntries(slugs.map((s) => [s, s]))
+    expect(batchProblems(rows, { cities: own(SEED_CITIES.map((c) => c.slug)), categories: own(Object.keys(CATEGORY_KEYWORDS)) })).toEqual([])
+    expect(rows).toHaveLength(100)
+    expect(rows.every((r) => r.city_slug === 'new-york-ny')).toBe(true)
+  })
+  it('shows a street only for places people can walk into', () => {
+    expect(rows.filter((r) => r.address_line_1 && r.location_type !== 'physical').map((r) => r.name)).toEqual([])
+  })
+})

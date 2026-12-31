@@ -477,3 +477,4 @@
 | [502](502-receipt-photo-advice.md) | Add a Receipt says what to cover, and who can see it | V1.5 | P2 | 183 | In review | Founder 30 Dec: "build the receipt advice"; merge asked separately |
 | [503](503-plan-day-name-and-city.md) | Plan Your Day shares a name and city, not a street address | V1.5 | P1 | 414 | In review | Founder 30 Dec: "take out the street addresses"; merge asked separately |
 | [506](506-national-seeding-ready.md) | Get the site ready for national seeding: towns outside our cities, a full sitemap, and a batch seeder | V1.5 | P1 | 284, 313, 315 | In review | Founder 31 Dec: everywhere in the US, own town shown; merge asked separately |
+| [507](507-seeding-tools.md) | Seeding tools, and a pilot of 100 New York businesses | V1.5 | P1 | 506 | In review | Scripts and data file only; production seeding needs the founder's OK |
