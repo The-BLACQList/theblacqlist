@@ -1,5 +1,6 @@
 import { formatEventDay } from '@/lib/events/eventZone'
 import type { DiscoveryEntity, LocationType } from '@/types'
+import { placeLabel } from '@/lib/listings/place'
 import { buildEntityUrl } from '@/lib/listings/url'
 
 // What a card says about a listing, shared by EntityCard and DiscoverCard
@@ -36,14 +37,14 @@ const LOCATION_COPY: Record<LocationType, { standalone?: string; suffix?: string
 }
 
 export function getLocationString(entity: DiscoveryEntity, refresh: boolean): string {
-  const { location_type, city } = entity
+  const { location_type } = entity
   const copy =
     refresh && location_type === 'service_area'
       ? { ...LOCATION_COPY.service_area, suffix: 'Comes to You' }
       : LOCATION_COPY[location_type]
   if (copy?.standalone) return copy.standalone
-  if (city) {
-    const base = `${city.name}, ${city.state_abbr}`
+  const base = placeLabel(entity)
+  if (base) {
     return copy?.suffix ? `${base} · ${copy.suffix}` : base
   }
   return 'Multiple Locations'

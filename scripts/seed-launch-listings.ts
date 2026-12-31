@@ -5,6 +5,12 @@
  *   SUPABASE_URL=https://xxx.supabase.co \
  *   SUPABASE_SERVICE_ROLE_KEY=... \
  *   npx tsx scripts/seed-launch-listings.ts [--yes] [--only=<city,...>] [--categories=<slug,...>]
+ *   npx tsx scripts/seed-launch-listings.ts [--yes] --file=<batch.json> --manifest=<list.jsonl>
+ *
+ * --file seeds one national batch instead of the city files (ticket 506). Its
+ * rows may sit outside our cities: city_slug null, with city_text and state.
+ * The whole file is checked before the first write. --manifest gets one line
+ * per page added, as it is added, so the batch can be undone.
  *
  * Idempotent: re-running does not create duplicates (ON CONFLICT DO NOTHING).
  * Logs "Inserted: N, Skipped: N, Marked: N, Errors: N" per city after completion.
@@ -27,13 +33,14 @@
  */
 
 import { createClient } from '@supabase/supabase-js'
-import { readFileSync } from 'fs'
-import { join, dirname } from 'path'
+import { appendFileSync, readFileSync } from 'fs'
+import { basename, join, dirname, resolve } from 'path'
 import { fileURLToPath } from 'url'
 import { SEED_CITIES } from './data/cities'
 import { VALID_OWNERSHIP_LABELS, type OwnershipLabel } from '../lib/constants/listing'
 import { findPageMark, loadPageMarks, type PageMark } from '../lib/admin/pageMarks'
 import { resolveCategorySlug } from '../lib/categories/retired'
+import { batchProblems, manifestLine, resolveBatchFlags } from './lib/seed-batch'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
@@ -146,6 +153,24 @@ assertTargetConfirmed(SUPABASE_URL)
 const CITIES_TO_SEED = resolveCitiesToSeed()
 const CATEGORIES_TO_SEED = resolveCategoriesToSeed()
 
+function batchOrExit(): { file: string; manifest: string } | null {
+  try {
+    return resolveBatchFlags(process.argv)
+  } catch (err) {
+    console.error(`\n${(err as Error).message}`)
+    process.exit(1)
+  }
+}
+const BATCH = batchOrExit()
+
+interface SeedSource {
+  path: string
+  label: string
+}
+const SOURCES: SeedSource[] = BATCH
+  ? [{ path: resolve(BATCH.file), label: basename(BATCH.file, '.json') }]
+  : CITIES_TO_SEED.map((c) => ({ path: join(__dirname, 'data', c.file), label: c.label }))
+
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
 
 interface ListingHours {
@@ -194,7 +219,8 @@ interface ListingInput {
   tagline: string
   description: string
   listing_type: string
-  city_slug: string
+  /** Null for a business outside our cities; city_text and state then say where it is. */
+  city_slug: string | null
   category_slug: string
   // Mirrors the listings_location_type_check constraint added in migration
   // 20260524000001. The old union here read 'physical' | 'online' | 'hybrid',
@@ -249,13 +275,14 @@ async function resolveLookups(): Promise<{
   }
 }
 
-async function seedCity(
-  cityFile: string,
-  cityLabel: string,
+/** Rows that failed, across every file. Any of these ends the run as failed. */
+let totalErrors = 0
+
+async function seedFile(
+  { path: filePath, label: cityLabel }: SeedSource,
   lookups: { cities: Record<string, string>; categories: Record<string, string>; groups: Set<string> },
   marks: readonly PageMark[]
 ): Promise<void> {
-  const filePath = join(__dirname, 'data', cityFile)
   let listings: ListingInput[]
 
   try {
@@ -274,7 +301,8 @@ async function seedCity(
       }
     }
   } catch (err) {
-    console.error(`[${cityLabel}] Failed to read ${cityFile}:`, err)
+    console.error(`[${cityLabel}] Failed to read ${basename(filePath)}:`, err)
+    totalErrors++
     return
   }
 
@@ -290,12 +318,13 @@ async function seedCity(
   let onGroup = 0
 
   for (const listing of listings) {
-    const cityId = lookups.cities[listing.city_slug]
+    const outsideCities = !listing.city_slug && !!listing.city_text && !!listing.state
+    const cityId = listing.city_slug ? lookups.cities[listing.city_slug] : null
     // Ticket 313: a merged category's slug seeds onto the category it joined.
     const categorySlug = resolveCategorySlug(listing.category_slug)
     const categoryId = lookups.categories[categorySlug]
 
-    if (!cityId) {
+    if (!cityId && !outsideCities) {
       console.warn(`[${cityLabel}] Unknown city_slug: ${listing.city_slug} (${listing.name})`)
       errors++
       continue
@@ -340,7 +369,7 @@ async function seedCity(
           tagline: listing.tagline,
           entity_type: listing.listing_type,
           category_id: categoryId,
-          city_id: cityId,
+          city_id: cityId ?? null,
           location_type: listing.location_type,
           status: listing.status,
           tier: 'free',
@@ -393,8 +422,23 @@ async function seedCity(
     )
 
     if (detailErr) {
-      console.warn(`[${cityLabel}] Details insert warning for ${listing.name}:`, detailErr.message)
+      // Without its details the page is live with no description, town or
+      // website, and a re-run would skip it as already there. Take back the row
+      // this run just added so a re-run can add it whole.
+      console.error(`[${cityLabel}] Details failed for ${listing.name}:`, detailErr.message)
+      const { error: undoErr } = await supabase.from('listings').delete().eq('id', listingId)
+      if (undoErr) {
+        console.error(
+          `[${cityLabel}] STILL LIVE WITHOUT DETAILS, remove by hand: ${listing.slug} (${undoErr.message})`
+        )
+        if (BATCH) appendFileSync(BATCH.manifest, manifestLine(listing, listingId, SUPABASE_URL!))
+      }
+      errors++
+      continue
     }
+
+    // Written as each page goes in, so a run that dies part way can be undone.
+    if (BATCH) appendFileSync(BATCH.manifest, manifestLine(listing, listingId, SUPABASE_URL!))
 
     // Insert hours if provided
     // The columns are opens_at / closes_at, both NOT NULL. A closed day carries
@@ -412,7 +456,8 @@ async function seedCity(
         .from('listing_hours')
         .upsert(hoursRows, { onConflict: 'listing_id,day_of_week', ignoreDuplicates: true })
       if (hoursErr) {
-        console.warn(`[${cityLabel}] Hours warning for ${listing.name}:`, hoursErr.message)
+        console.error(`[${cityLabel}] Hours failed for ${listing.name}:`, hoursErr.message)
+        errors++
       }
     }
 
@@ -431,7 +476,8 @@ async function seedCity(
       if (linkRows.length > 0) {
         const { error: linksErr } = await supabase.from('listing_links').insert(linkRows)
         if (linksErr) {
-          console.warn(`[${cityLabel}] Links warning for ${listing.name}:`, linksErr.message)
+          console.error(`[${cityLabel}] Links failed for ${listing.name}:`, linksErr.message)
+          errors++
         }
       }
     }
@@ -441,25 +487,26 @@ async function seedCity(
 
     inserted++
   }
+  totalErrors += errors
 
   console.log(
     `[${cityLabel}] Done — Inserted: ${inserted}, Skipped: ${skipped}, Marked: ${markedSkipped}, Errors: ${errors}, Refused on a group: ${onGroup} (total in file: ${listings.length})`
   )
 }
 
-/** Every row in the given city files whose category resolves to a group. */
-function findGroupRows(cities: typeof SEED_CITIES, groups: Set<string>): string[] {
+/** Every row in the given files whose category resolves to a group. */
+function findGroupRows(sources: readonly SeedSource[], groups: Set<string>): string[] {
   const found: string[] = []
-  for (const city of cities) {
+  for (const source of sources) {
     let rows: ListingInput[]
     try {
-      rows = JSON.parse(readFileSync(join(__dirname, 'data', city.file), 'utf8')) as ListingInput[]
+      rows = JSON.parse(readFileSync(source.path, 'utf8')) as ListingInput[]
     } catch {
-      continue // seedCity reports an unreadable file itself.
+      continue // seedFile reports an unreadable file itself.
     }
     for (const l of rows) {
       const slug = resolveCategorySlug(l.category_slug)
-      if (groups.has(slug)) found.push(`${city.file}: ${l.name} (${l.slug}) on ${slug}`)
+      if (groups.has(slug)) found.push(`${basename(source.path)}: ${l.name} (${l.slug}) on ${slug}`)
     }
   }
   return found
@@ -482,7 +529,7 @@ async function main() {
 
   // Ticket 315: every corpus row sits on a subcategory. One row on a group
   // stops the run before the first write, with every such row named.
-  const onGroup = findGroupRows(CITIES_TO_SEED, lookups.groups)
+  const onGroup = findGroupRows(SOURCES, lookups.groups)
   if (onGroup.length > 0) {
     console.error(`\nRefusing to seed: ${onGroup.length} row(s) are filed on a group, not a subcategory.`)
     for (const row of onGroup) console.error(`  ${row}`)
@@ -490,13 +537,30 @@ async function main() {
     process.exit(1)
   }
 
+  // A batch comes from collected data, so its whole file is checked first: one
+  // bad row stops the run before the first write.
+  if (BATCH) {
+    const rows = JSON.parse(readFileSync(SOURCES[0]!.path, 'utf8')) as ListingInput[]
+    const problems = batchProblems(rows, lookups)
+    if (problems.length > 0) {
+      console.error(`\nRefusing to seed: ${problems.length} problem(s) in ${BATCH.file}.`)
+      for (const p of problems) console.error(`  ${p}`)
+      process.exit(1)
+    }
+  }
+
   const marks = await loadPageMarks(supabase)
   console.log(`Found ${marks.length} do-not-re-add marks`)
 
-  for (const city of CITIES_TO_SEED) {
-    await seedCity(city.file, city.label, lookups, marks)
+  for (const source of SOURCES) {
+    await seedFile(source, lookups, marks)
   }
 
+  if (totalErrors > 0) {
+    console.error(`\n${totalErrors} error(s). Read them above before calling this run done.`)
+    process.exitCode = 1
+  }
+  if (BATCH) console.log(`\nPages added are listed in ${BATCH.manifest}`)
   console.log('\nSeed complete.')
   console.log(
     'NOTE: per-city launch thresholds live on SEED_CITIES in scripts/data/cities.ts',

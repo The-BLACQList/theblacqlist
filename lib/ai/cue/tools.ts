@@ -26,6 +26,7 @@
 import type Anthropic from '@anthropic-ai/sdk'
 import { z } from 'zod'
 
+import { placeLabel } from '@/lib/listings/place'
 import type { AssistantAction, AssistantCard } from '@/lib/ai/assistant-limits'
 import { nameWords, nearestCities, type AssistantCategory } from '@/lib/ai/assistant'
 import { sanitizeForPrompt } from '@/lib/ai/sanitize'
@@ -516,11 +517,6 @@ export function buildSearchQuery(args: {
 
 // ─── Shapes the model reads ──────────────────────────────────────────────────
 
-function cityLabel(e: DiscoveryEntity): string | null {
-  if (!e.city) return null
-  return e.city.state_abbr ? `${e.city.name}, ${e.city.state_abbr}` : e.city.name
-}
-
 /** Listing text is the owner's. It goes to the model as data, cleaned. */
 function snippet(e: DiscoveryEntity): string {
   return sanitizeForPrompt(e.tagline || e.description, SNIPPET_CHARS)
@@ -531,7 +527,7 @@ function resultFor(e: DiscoveryEntity) {
     id: e.id,
     name: e.name,
     category: e.category.name,
-    city: cityLabel(e),
+    city: placeLabel(e),
     ...(e.review_count > 0 ? { rating: e.avg_rating, reviews: e.review_count } : {}),
     about: snippet(e),
   }
@@ -553,7 +549,7 @@ export function toCard(e: DiscoveryEntity): AssistantCard {
     name: e.name,
     href: buildEntityUrl(e.entity_type, e.city?.slug, e.slug),
     categoryName: e.category.name,
-    cityLabel: cityLabel(e),
+    cityLabel: placeLabel(e),
     rating: e.avg_rating,
     reviewCount: e.review_count,
     imageSrc: resolveMediaPath(e.cover_image_path) ?? resolveMediaPath(e.logo_path),

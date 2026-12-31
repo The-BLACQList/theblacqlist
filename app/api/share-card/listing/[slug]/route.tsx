@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og'
 
+import { placeLabel } from '@/lib/listings/place'
 import { getEntityPageFromDB } from '@/lib/listings/entityPage'
 import { resolveCoverImage } from '@/lib/listings/coverImage'
 import { loadCardFonts, loadCoverDataUrl, loadMarkDataUrl } from '@/lib/share/cardAssets'
@@ -39,7 +40,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     loadCoverDataUrl(cover.src),
   ])
 
-  const cityLabel = entity.city ? `${entity.city.name}, ${entity.city.state_abbr}` : null
+  const cityLabel = placeLabel(entity)
 
   try {
     return new ImageResponse(

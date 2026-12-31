@@ -6,6 +6,7 @@ import { OwnershipBadge } from '@/components/ui/ownership-badge'
 import { SaveButton } from '@/components/entity-page/SaveButton'
 import { ShareButton } from '@/components/entity-page/ShareButton'
 import { CoverImage } from '@/components/media/CoverImage'
+import { listingPlace, placeLabel } from '@/lib/listings/place'
 import { cn } from '@/lib/utils'
 import { isFeatureEnabled } from '@/lib/env'
 import { ALLY_ONE_LINER } from '@/lib/constants/listing'
@@ -118,9 +119,10 @@ export function TemplateHero({ entity, initialSaved = false, variant, mode = 'li
     ? []
     : extraLevelLabels((entity.extra_levels ?? []).filter((l) => l !== 'local'))
   // When the chip shows the category, the line under the name keeps the city only.
+  const place = placeLabel(entity)
   const locationLine = [
     categoryHref ? null : entity.category?.name,
-    entity.city ? `${entity.city.name}, ${entity.city.state_abbr}` : null,
+    place,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -292,9 +294,9 @@ export function TemplateHero({ entity, initialSaved = false, variant, mode = 'li
             )}
           </p>
         )}
-        {isCreative && entity.city && (
+        {isCreative && place && (
           <p className="flex items-center gap-3 flex-wrap font-body text-sm md:text-[15px] text-off-white/90 mt-2">
-            {entity.city.name}, {entity.city.state_abbr}
+            {place}
             <OpenStatus
               hours={entity.details.hours}
               overrides={entity.hoursOverrides}
@@ -418,7 +420,7 @@ export function TemplateHero({ entity, initialSaved = false, variant, mode = 'li
               listingName={entity.name}
               listingId={entity.id}
               listingSlug={entity.slug}
-              cityName={entity.city?.name}
+              cityName={listingPlace(entity)?.name}
               categoryName={entity.category.name}
               className="size-12 bg-white/20 hover:bg-white/30 text-white backdrop-blur-sm"
               iconClassName="size-5"

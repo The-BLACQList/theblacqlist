@@ -25,6 +25,7 @@ import { locationPins, type LocationPin } from '@/lib/listings/locationPins'
 import type { ListingMark } from '@/lib/map/listingMark'
 import { resolveEntityCover } from '@/lib/listings/exampleAssets'
 import { normalizeSocialUrl, SOCIAL_PLATFORMS } from '@/lib/listings/social'
+import { listingPlace } from '@/lib/listings/place'
 
 /**
  * The chapters layout's view model (ticket 204). Pure and server-side: the
@@ -534,7 +535,7 @@ function liveView(entity: EntityPageData, viewer: LiveInput): LiveView {
     replyHelp: viewer.isOwner ? reviewReplyHelp(entity.tier) : null,
     listingSlug: entity.slug,
     listingName: entity.name,
-    cityName: entity.city?.name ?? null,
+    cityName: listingPlace(entity)?.name ?? null,
     categoryName: entity.category.name,
     initialSaved: viewer.initialSaved,
     cta: ctaHref ? { href: ctaHref, label: getEntityCtaLabel(entity) } : null,
@@ -646,7 +647,7 @@ export function buildChapterData(
   const cover = live
     ? resolveEntityCover(entity.cover_image_path, entity.entity_type, entity.id, 'live').src
     : entity.cover_image_path
-  const place = live ? (entity.city?.name ?? null) : (preset.place ?? 'Atlanta')
+  const place = live ? (listingPlace(entity)?.name ?? null) : (preset.place ?? 'Atlanta')
 
   // Black-owned is the default and goes unsaid; only Ally is named (founder
   // decision 2026-10-16, Terms §4). This layout caught up in ticket 472.

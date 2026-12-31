@@ -8,6 +8,7 @@ import { resolveMediaPath } from '@/lib/listings/coverImage'
 import { canAccess, socialLinksShowOnPage, teamMemberLimit } from '@/lib/stripe/features'
 import { capDescription, capList, shownLimits } from '@/lib/stripe/downgrade'
 import { countsTowardPlan } from '@/lib/listings/creatorAttributes'
+import { ownTown, stateSpellings } from '@/lib/listings/place'
 import { mergeRelated, RELATED_LIMIT } from '@/lib/listings/related'
 import { listingVideoPublicUrl } from '@/lib/video/listingVideo'
 import { resolvePageButtons, toExtraButtons } from '@/lib/listings/pageButtons'
@@ -180,6 +181,12 @@ const LISTING_SELECT = `
   )
 `
 
+/** The same read, kept to rows whose details match a filter. */
+const SAME_STATE_SELECT = LISTING_SELECT.replace(
+  'listing_details_business(',
+  'listing_details_business!inner('
+)
+
 function toDiscoveryEntity(raw: RawRow): DiscoveryEntity {
   return {
     id: raw.id,
@@ -203,6 +210,15 @@ function toDiscoveryEntity(raw: RawRow): DiscoveryEntity {
     city: raw.cities
       ? { name: raw.cities.name, slug: raw.cities.slug, state_abbr: raw.cities.states?.code ?? '' }
       : null,
+    ...(raw.cities
+      ? {}
+      : {
+          town: ownTown(
+            raw.location_type,
+            raw.listing_details_business?.city_text,
+            raw.listing_details_business?.state
+          ),
+        }),
   }
 }
 
@@ -247,12 +263,13 @@ async function loadEntityPage(slug: string): Promise<EntityPageData | null> {
   // restaurant should be a restaurant — and the first also pins the city, so a
   // local listing surfaces local neighbours before national ones.
   //
-  // A listing with no city row (national / online-only) matches other city-less
-  // listings instead: that is its actual cohort, not an arbitrary city's.
-  const relatedBase = () =>
+  // A national or online-only listing with no city row matches other city-less
+  // listings instead: that is its actual cohort, not an arbitrary city's. One
+  // with its own town outside our cities (ticket 506) matches its state.
+  const relatedBase = (select: string = LISTING_SELECT) =>
     supabase
       .from('listings')
-      .select(LISTING_SELECT)
+      .select(select)
       .eq('entity_type', raw.entity_type)
       .eq('category_id', raw.category_id)
       .eq('status', 'published')
@@ -261,9 +278,17 @@ async function loadEntityPage(slug: string): Promise<EntityPageData | null> {
       .order('save_count', { ascending: false })
       .limit(RELATED_LIMIT)
 
+  const ownState = ownTown(
+    raw.location_type,
+    raw.listing_details_business?.city_text,
+    raw.listing_details_business?.state
+  )?.state_abbr
+
   const relatedLocalQuery = raw.city_id
     ? relatedBase().eq('city_id', raw.city_id)
-    : relatedBase().is('city_id', null)
+    : ownState
+      ? relatedBase(SAME_STATE_SELECT).in('listing_details_business.state', stateSpellings(ownState))
+      : relatedBase().is('city_id', null)
 
   // The Shop section (ticket 186): Growth+ with the marketplace open. Started
   // now so it runs beside the reads below; it never fails the page.
