@@ -1,6 +1,6 @@
 # National Seeding: Source Log
 
-Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-ready.md) and [507](../../tickets/507-seeding-tools.md).
+Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-ready.md) [507](../../tickets/507-seeding-tools.md) and [509](../../tickets/509-institutions-batch.md).
 
 ## Batches
 
@@ -10,12 +10,15 @@ Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-read
 | `shoppers-2` | New York City, Delaware, Cincinnati and Norfolk lists | 175 | 25 of 25 right | December 31, 2026. A second run added nothing | Waits for founder |
 | `pros-3` | New York City, Delaware and Norfolk lists (160), web research (48) | 208 | 49 of 50 right, in two draws; one description fixed | December 31, 2026. A second run added nothing | Waits for founder |
 | `places-4` | Web research | 209 | 25 of 25 right; all 209 sites also scanned for signs of closing or moving | December 31, 2026. A second run added nothing | Waits for founder |
+| `institutions-5` | Federal college and credit union lists, web research | 247 | 25 of 25 right, with one tagline made more exact; every site also scanned for signs of closing or moving | December 31, 2026. A second run added nothing | Waits for founder, and for 508 to be live |
 
 `shoppers-2` by state: New York 113 (89 in New York City), Delaware 22, Ohio 20, Virginia 11, New Jersey 4, Connecticut 2, and one each in Maryland, Michigan and North Carolina.
 
 `pros-3` by state: New York 140 (106 in New York City), Delaware 9, Virginia 8, Georgia 7, New Jersey 6, Florida and Texas 5 each, California 4, Indiana and Minnesota 3 each, two each in Maryland, DC, Ohio and North Carolina, and one each in ten more states. Mostly lawyers, therapists, home care, artists, galleries and film.
 
 `places-4` by state: Texas 32, Georgia 20, Illinois 19, California 18, North Carolina 16, New York 15, Maryland 14, Pennsylvania 13, Michigan 10, DC 7, Virginia 5, and 40 across 22 more states. 103 are in our 13 cities. By kind: bookstores 38, wine and spirits 19, hotels and inns 17, interior design 13, yoga and Pilates 11, banks 9, and 102 more.
+
+`institutions-5` by kind: 89 colleges and universities, 58 museums and galleries, 31 nonprofits, 23 credit unions, 20 theaters, 18 cultural organizations and 8 dance companies. They are in 34 states, DC and the U.S. Virgin Islands; 65 are in our 13 cities. All carry the Black Institution label.
 
 ## Right Before Each Batch Goes to Production
 
@@ -25,6 +28,7 @@ Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-read
   - `pros-3`: HERShot! Productions (January 31, 2027), Transcendent Enterprise (February 28), Bryant Rabbino and Marous Law Group (March 31)
 - Check that 5 Points Art Gallery + Studios is still open. News reported a foreclosure case in late 2025 and new loan terms in March 2026.
 - `places-4` holds no certifications. Check that these are still open and at the same address: Third Eye Books (running a fundraiser), Prescription Shoppe (may move), Blk Girls Green House (thin recent proof), Literature & Libations (holiday trailer), Cleav's Family Market (shows two addresses).
+- `institutions-5`: check that Paine College is still teaching, that the African American Art & Culture Complex is still at its temporary address, and that the American Jazz Museum's hours haven't changed.
 
 ## Used
 
@@ -64,6 +68,15 @@ Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-read
 - Four sites show their words only in a browser, so we opened them by hand: Leak & Sons, Austen's Shelf, Black Garnet Books and Liz's Book Bar. Each Page shows just the town.
 - Therapists were checked for discipline by web search only, which is not an official clearance.
 
+**Institutions** (`institutions-5`, December 31, 2026)
+
+- **Colleges (89):** on the federal list of historically Black colleges (Integrated Postsecondary Education Data System, 2024), with dated 2026 or 2027 activity on the college's own site.
+- **Credit unions (23):** on the National Credit Union Administration's list of minority institutions as serving Black Americans (September 30, 2026).
+- **Nonprofits (125):** in the IRS nonprofit records (read through ProPublica's Nonprofit Explorer API), and their own site says in words that they are Black-led or devoted to Black communities, history or culture.
+- **Publicly run (10):** museums and centers run by a city, state or university whose own site says the same.
+- 16 sites don't show the name, town or phone the way our checker reads it. A person read each one, and the seed file says what matched.
+- Founding years appear only where the site shows them. Instagram links were dropped where the site linked to a parent body or sports team.
+
 **Extra checks**
 
 - Lawyers: official records in New York (`eqw2-r5nb`, current registration only), California and Pennsylvania. In other states we could only search the web, which is not an official clearance. Two firms were left out after this check.
@@ -80,7 +93,7 @@ Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-read
 
 ## Held Back from `places-4`
 
-- **New colleges, museums, credit unions and nonprofits:** wait for the founder's label choice. Facts are ready from the federal college list and the National Credit Union Administration's list of minority institutions (September 30, 2026).
+- **New colleges, museums, credit unions and nonprofits:** now in `institutions-5`.
 - **Proof unclear or location unclear:** Mosby Tax, Bliss Books & Wine, Deadstock Coffee, Brown Girl Farms, Jungalow, Banister Ford, Boheme Retreats, The Black Home.
 - **Confirm it's open first:** Black Kahawa, Harlem Doggie Day Spa, MaryMac's.
 - **Website problem:** ESRA Realty, Clyopatra Winery.
@@ -89,6 +102,18 @@ Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-read
 - **Shares a website with a listed inn:** Mansion at Noble Lane, Akwaaba Philadelphia.
 - **Ask first:** Corey Damen Jenkins.
 - **Leads to check:** All Things Inspiration (Georgia), The Book Cellar (Conyers, Georgia).
+
+## Held Back from `institutions-5`
+
+- **Closed for now, revisit when open:** Greenwood Cultural Center (early 2027), Mary & Eliza Freeman Center (February 2027), Buffalo Soldiers National Museum, South Side Community Art Center, SHAPE Community Center, Pullman Porter Museum (2027).
+- **Not open yet:** African American Museum of the Performing Arts.
+- **No fall 2026 classes:** Saint Augustine's University.
+- **Website asks automated visitors to stay out, or blocks our checker:** Meharry Medical College, Delaware State, Edward Waters, Interdenominational Theological Center, Morris Brown, Coppin State, Elizabeth City State. A person can check these by hand.
+- **Website wouldn't load or had no readable text:** Rust, Bennett, Livingstone, Wilberforce, Stillman.
+- **Location, name or website unclear:** National Black Doll Museum, Arise Community Credit Union, United Neighborhood Federal Credit Union, National Black Farmers Association.
+- **Confirm it's open first:** M Ensemble.
+- **Already on The BLACQList:** Hope Credit Union.
+- **No website found:** several small credit unions, among them Hill District, Greater Kinston, Edisto, Richmond Heritage, Pee Dee and Halifax.
 
 **Still thin in our cities:** home services in New Orleans, Memphis and Baltimore; beauty in Los Angeles, New Orleans, Memphis and Atlanta; auto in Los Angeles, Dallas, Baltimore and Memphis; money in Detroit, Philadelphia, Baltimore, Memphis, Charlotte and DC. Painters, landscapers, cleaners, tutors, music schools and midwives are thin everywhere.
 
