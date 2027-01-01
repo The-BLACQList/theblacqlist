@@ -19,18 +19,20 @@ Every Page is either Black-Owned or Ally. Nobody privately owns Howard Universit
 - Banks with shareholders stay Black-Owned, and so do privately owned galleries.
 - A creator is a person and never gets this label.
 
-## Decisions Needed From the Founder
+## Founder Decisions
+**January 1, 2027:** "yes, approve the label". That covers the three points below, the production migration, the merge, and the 18 live museum Pages named in PR #762. The other Pages on the second list still need their own OK.
+
 1. **The one line:** "Not privately owned. Black-led, or dedicated to Black communities, history or culture."
 2. **The Terms and About paragraphs.** Terms §15 promises registered users notice of material changes. Recommendation: this one is not material, because it adds a label we give and changes nobody's rights or duties. The founder decides.
 3. **Which live Pages change.** Each one is named and shown first.
 
 ## Release
-1. Run migration `20270124000000_black_institution_label.sql` on production (GATE-DATA). It is safe before the code: it only allows a new value and adds a category.
-2. Set `TERMS_PAID_PLANS.postedOnLabel` to the merge day, then merge.
-3. Relabel the approved Pages from the approved list.
+1. **Done January 1, 2027, and checked.** Run migration `20270124000000_black_institution_label.sql` on production (GATE-DATA). It is safe before the code: it only allows a new value and adds a category.
+2. **Done January 1, 2027.** Terms date set to January 1, 2027. PR #762 merged as `76ba5c50`, production deployment `dpl_8R9QGA5JudFthsPFhmxgYoJbjMvM`.
+3. **Done January 1, 2027.** The 18 approved museum Pages have the label. Checked live on a phone: all 18 open with the label and its line, no errors, sitemap still 779 Pages.
 
 ## Undo
-Run the relabel tool with `--undo`, go back to the previous deployment, then run the DOWN plan in the migration header. Older code does not know the label, so put the old labels back first.
+Run the relabel tool with `--undo`, go back to `dpl_9fyVDZFMH3RRdNJF1gkYkr51ZAfE` (never `dpl_DU9MiTpYURfY1tbi4efUkuHueEQQ`), then run the DOWN plan in the migration header. Older code does not know the label, so put the old labels back first.
 
 ## Tests
 `tests/migrations/black-institution-label.test.ts` (needs a local Postgres), `tests/relabel-508.test.ts`, `tests/ownership-label-text.test.ts`, `tests/full-layout-ally-label-472.test.ts`, `tests/card-category-chips.test.ts`, `tests/landmark-stories-461.test.ts`, `tests/create-listing-business.test.ts`, `tests/jsonld.test.ts`.

@@ -121,7 +121,7 @@ export const TERMS_PAID_PLANS = {
   // Then to the spend data wording and the section 5 typo (ticket 318, founder
   // review 2026-12-05, no notice email). Then to the Black Institution line in
   // section 4 (ticket 508). Set it to the merge day.
-  postedOnLabel: 'December 31, 2026',
+  postedOnLabel: 'January 1, 2027',
   anchor: 'paid-plans',
 } as const
 
