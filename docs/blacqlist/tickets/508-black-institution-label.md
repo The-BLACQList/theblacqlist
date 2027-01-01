@@ -28,11 +28,11 @@ Every Page is either Black-Owned or Ally. Nobody privately owns Howard Universit
 
 ## Release
 1. **Done January 1, 2027, and checked.** Run migration `20270124000000_black_institution_label.sql` on production (GATE-DATA). It is safe before the code: it only allows a new value and adds a category.
-2. Set `TERMS_PAID_PLANS.postedOnLabel` to the merge day, then merge.
-3. Relabel the approved Pages from the approved list.
+2. **Done January 1, 2027.** Terms date set to January 1, 2027. PR #762 merged as `76ba5c50`, production deployment `dpl_8R9QGA5JudFthsPFhmxgYoJbjMvM`.
+3. **Done January 1, 2027.** The 18 approved museum Pages have the label. Checked live on a phone: all 18 open with the label and its line, no errors, sitemap still 779 Pages.
 
 ## Undo
-Run the relabel tool with `--undo`, go back to the previous deployment, then run the DOWN plan in the migration header. Older code does not know the label, so put the old labels back first.
+Run the relabel tool with `--undo`, go back to `dpl_9fyVDZFMH3RRdNJF1gkYkr51ZAfE` (never `dpl_DU9MiTpYURfY1tbi4efUkuHueEQQ`), then run the DOWN plan in the migration header. Older code does not know the label, so put the old labels back first.
 
 ## Tests
 `tests/migrations/black-institution-label.test.ts` (needs a local Postgres), `tests/relabel-508.test.ts`, `tests/ownership-label-text.test.ts`, `tests/full-layout-ally-label-472.test.ts`, `tests/card-category-chips.test.ts`, `tests/landmark-stories-461.test.ts`, `tests/create-listing-business.test.ts`, `tests/jsonld.test.ts`.
