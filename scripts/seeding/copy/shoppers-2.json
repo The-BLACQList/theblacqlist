@@ -1,0 +1,1942 @@
+{
+  "delaware:DE24074802": {
+    "name": "Delaware Camera Systems",
+    "category": "smart-home-installation",
+    "location": "service_area",
+    "cta": "get-quote",
+    "town": "Wilmington",
+    "tagline": "Security cameras and home automation across Delaware.",
+    "description": "This Wilmington company installs and services security cameras and door access systems. It works on homes, apartment buildings and shops."
+  },
+  "delaware:DE2026035358": {
+    "name": "Hampton Carpet Cleaning",
+    "category": "cleaning-services",
+    "location": "service_area",
+    "cta": "get-quote",
+    "town": "Townsend",
+    "phone": "(302) 378-7365",
+    "tagline": "Carpet and floor cleaning around Middletown.",
+    "description": "This family-run company cleans carpets and floors in homes. It covers New Castle and Kent counties."
+  },
+  "delaware:DE24014642": {
+    "name": "Myles Comfort Foods",
+    "category": "meal-prep-delivery",
+    "location": "physical",
+    "cta": "shop",
+    "town": "McLean",
+    "tagline": "Frozen mac and cheese and other comfort meals.",
+    "description": "This Virginia brand makes frozen comfort food, including several kinds of mac and cheese. Check its site for a store near you."
+  },
+  "delaware:DE2025095174": {
+    "name": "NERDiT NOW",
+    "category": "it-support-managed-services",
+    "location": "physical",
+    "cta": "contact",
+    "street": "3030 Bowers St",
+    "zip": "19802",
+    "town": "Wilmington",
+    "phone": "302-283-9871",
+    "tagline": "Phone and computer repair in Wilmington.",
+    "description": "Bring in a cracked screen or slow computer, or mail it in for repair. The shop also buys and sells used devices.",
+    "pin": [
+      39.750622,
+      -75.523405
+    ]
+  },
+  "delaware:DE2025055037": {
+    "name": "Resh Salon and Spa",
+    "category": "braiding-extensions",
+    "location": "physical",
+    "cta": "visit",
+    "street": "206 Jestan Blvd",
+    "zip": "19720",
+    "town": "New Castle",
+    "phone": "302-543-5469",
+    "tagline": "Braids and natural hair care in New Castle.",
+    "description": "This salon offers braiding, thermal presses, natural hair care and color. Book your visit online.",
+    "pin": [
+      39.612688,
+      -75.656364
+    ]
+  },
+  "delaware:DE2025085140": {
+    "name": "Triple C",
+    "category": "shuttle-airport-transport",
+    "location": "service_area",
+    "cta": "get-quote",
+    "town": "Wilmington",
+    "phone": "866-376-5924",
+    "tagline": "Airport and event rides, booked ahead.",
+    "description": "This Wilmington company drives groups to airports and special events. Rides are by reservation in Delaware and nearby states."
+  },
+  "delaware:DE2026125650": {
+    "name": "Prominent Insurance Services",
+    "category": "insurance",
+    "location": "service_area",
+    "cta": "get-quote",
+    "town": "Wilmington",
+    "phone": "302-351-3368",
+    "tagline": "Auto, home, business and life insurance.",
+    "description": "This independent Wilmington agency compares policies from several insurers. It serves Delaware, Pennsylvania, New Jersey, Maryland and Virginia."
+  },
+  "delaware:DE24044725": {
+    "name": "ELM Properties",
+    "category": "real-estate",
+    "location": "physical",
+    "cta": "contact",
+    "street": "301 Old DuPont Rd Suite G",
+    "zip": "19804",
+    "town": "Wilmington",
+    "phone": "302-762-3757",
+    "tagline": "Homes bought, sold and managed in Delaware.",
+    "description": "This Wilmington brokerage helps people buy, sell and rent homes. It also manages rental properties for owners.",
+    "pin": [
+      39.736706,
+      -75.588095
+    ]
+  },
+  "delaware:DE2026025322": {
+    "name": "The Hive on Loockerman",
+    "category": "venue-rental",
+    "location": "physical",
+    "cta": "contact",
+    "town": "Dover",
+    "tagline": "A small event venue in downtown Dover.",
+    "description": "Rent the room by the hour for parties and gatherings. The team can also help with planning and decor."
+  },
+  "delaware:DE2026085487": {
+    "name": "Be HUEmane",
+    "category": "travel-agencies",
+    "location": "physical",
+    "cta": "contact",
+    "town": "Nassau",
+    "phone": "302-703-9829",
+    "tagline": "Group trips across the African diaspora.",
+    "description": "This Delaware travel company plans group trips built around history and culture. It also arranges destination weddings and birthday trips."
+  },
+  "delaware:DE24074836": {
+    "name": "Genuine Vacation",
+    "category": "travel-agencies",
+    "location": "physical",
+    "cta": "contact",
+    "town": "Grand Rapids",
+    "phone": "616-724-4008",
+    "tagline": "Private jets, yachts and custom trips.",
+    "description": "This Grand Rapids agency plans luxury travel. It arranges private flights, yacht trips and full vacations."
+  },
+  "delaware:DE2025085137": {
+    "name": "Grinnage Exterminating",
+    "category": "pest-control",
+    "location": "service_area",
+    "cta": "get-quote",
+    "town": "Newark",
+    "phone": "302-602-9239",
+    "instagram": null,
+    "tagline": "Pest control across Delaware.",
+    "description": "This family-run Newark company treats termites, bed bugs, rodents, roaches and mosquitoes. Quotes are free."
+  },
+  "delaware:DE2026045394": {
+    "name": "Integrity Family of Services",
+    "category": "cleaning-services",
+    "location": "service_area",
+    "cta": "get-quote",
+    "town": "Dover",
+    "phone": "215-326-9356",
+    "tagline": "Junk removal and cleanouts around Dover.",
+    "description": "This Dover company hauls away old appliances, furniture and clutter. It works for homes and businesses in Kent County."
+  },
+  "delaware:DE25024993": {
+    "name": "Exploration Nation",
+    "category": "academic-tutoring",
+    "location": "physical",
+    "cta": "contact",
+    "town": "Wilmington",
+    "phone": "202-924-8214",
+    "tagline": "Tutoring and enrichment for K–12 students.",
+    "description": "This Wilmington company offers tutoring and academic enrichment. Students also work on college readiness and starting a business."
+  },
+  "delaware:DE2026085493": {
+    "name": "iCare LAB",
+    "category": "holistic-integrative-health",
+    "location": "physical",
+    "cta": "shop",
+    "town": "Claymont",
+    "phone": "302-321-5358",
+    "tagline": "A self-care community with events and a shop.",
+    "description": "This Claymont community runs self-care workshops and events. Its online shop sells self-care items."
+  },
+  "delaware:DE24094855": {
+    "name": "The Vision Campus",
+    "category": "childcare-centers",
+    "location": "physical",
+    "cta": "visit",
+    "street": "2205 Lancaster Ave",
+    "zip": "19805",
+    "town": "Wilmington",
+    "tagline": "Childcare and family support in Wilmington.",
+    "description": "This Wilmington campus offers childcare and a place for teens to spend time. It also gives out food and clothing.",
+    "pin": [
+      39.748159,
+      -75.577671
+    ]
+  },
+  "delaware:DE24104884": {
+    "name": "Art Fitness",
+    "category": "personal-trainers",
+    "location": "physical",
+    "cta": "contact",
+    "town": "Wilmington",
+    "phone": "302-477-0123",
+    "tagline": "Personal training in a small Wilmington studio.",
+    "description": "This studio builds a training plan around each client. Coaching also covers nutrition."
+  },
+  "delaware:DE2026085495": {
+    "name": "Amazing Graze",
+    "category": "catering-events-food",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Smyrna",
+    "phone": "302-501-8975",
+    "tagline": "Charcuterie carts for parties and weddings.",
+    "description": "This Smyrna caterer brings a chilled grazing cart to your event. It serves weddings, showers, birthdays and office parties."
+  },
+  "cincinnati:d2landscapingandoutdoorservices": {
+    "name": "D2 Landscaping",
+    "category": "landscaping-outdoor",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Cincinnati",
+    "phone": "513-550-7782",
+    "tagline": "Yards and outdoor spaces, designed and built.",
+    "description": "This Cincinnati crew designs and builds yards, patios and other outdoor spaces. You can see a 3D plan before work starts."
+  },
+  "cincinnati:jtlelectric": {
+    "name": "JTL Electric",
+    "category": "electricians",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Cincinnati",
+    "phone": "513-608-4500",
+    "founded": 2005,
+    "tagline": "Electrical work for homes and businesses.",
+    "description": "This Cincinnati contractor wires new buildings and renovations. It also handles solar, car chargers and fire alarms."
+  },
+  "cincinnati:kplumbing": {
+    "name": "K-Plumbing",
+    "category": "plumbing",
+    "location": "service_area",
+    "cta": "get-quote",
+    "town": "Cincinnati",
+    "tagline": "Licensed plumbing in Cincinnati.",
+    "description": "This Cincinnati plumber has worked in the area for 25 years. It is licensed, bonded and insured, and tests backflow devices."
+  },
+  "cincinnati:lusheouscollection": {
+    "name": "Lusheous Collection",
+    "category": "clothing-boutiques",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Cincinnati",
+    "tagline": "Dresses, rompers and jeans, sold online.",
+    "description": "This Cincinnati boutique sells women's clothes for days and nights out. Shop dresses, rompers, jeans and more online."
+  },
+  "cincinnati:magnificentmorselscatering": {
+    "name": "Magnificent Morsels Catering",
+    "category": "catering-events-food",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Cincinnati",
+    "founded": 2018,
+    "tagline": "Southern and Midwestern catering for events.",
+    "description": "This Cincinnati caterer cooks for weddings, office events and private parties. It has served events since 2018."
+  },
+  "cincinnati:naileditcleaningservices": {
+    "name": "Nailed It Cleaning Services",
+    "category": "cleaning-services",
+    "location": "service_area",
+    "cta": "get-quote",
+    "town": "Cincinnati",
+    "phone": "513-328-1332",
+    "tagline": "Cleaning, junk removal and painting in Cincinnati.",
+    "description": "This Cincinnati crew cleans homes and offices. It also hauls junk, paints and lays flooring."
+  },
+  "cincinnati:pellconpaintingandinteriordesign": {
+    "name": "Pell-Con Painting",
+    "category": "painting-finishing",
+    "location": "service_area",
+    "cta": "get-quote",
+    "town": "Cincinnati",
+    "phone": "513-898-0753",
+    "founded": 2016,
+    "tagline": "House painting around Cincinnati since 2016.",
+    "description": "These painters work on traditional and modern homes. They also help with interior design."
+  },
+  "cincinnati:prestigehomeimprovementandroofing": {
+    "name": "Prestige Home Improvement & Roofing",
+    "category": "roofing",
+    "location": "service_area",
+    "cta": "get-quote",
+    "town": "Cincinnati",
+    "tagline": "Roofs, gutters and remodeling in Cincinnati.",
+    "description": "This Cincinnati contractor repairs and replaces roofs and gutters. It also remodels kitchens, bathrooms and basements."
+  },
+  "cincinnati:regalrhythmspoetry": {
+    "name": "Regal Rhythms Poetry",
+    "category": "poetry-spoken-word",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Cincinnati",
+    "phone": "513-344-0870",
+    "tagline": "Open mics and poetry workshops in Cincinnati.",
+    "description": "The team behind Hit the Mic Cincy hosts open mics and workshops for poets. It also helps writers publish their work."
+  },
+  "cincinnati:selfiecincy": {
+    "name": "Selfie Cincy",
+    "category": "photo-video-booths",
+    "location": "physical",
+    "cta": "visit",
+    "street": "1338 Main Street",
+    "zip": "45202",
+    "town": "Cincinnati",
+    "phone": "513-510-5417",
+    "tagline": "A selfie studio on Main Street.",
+    "description": "Take photos in a series of colorful, built sets. You can also book the studio for private parties, photo shoots and podcasts.",
+    "pin": [
+      39.110696,
+      -84.511959
+    ]
+  },
+  "cincinnati:tasteofboujie": {
+    "name": "Taste of Boujie",
+    "category": "catering-events-food",
+    "location": "service_area",
+    "cta": "order",
+    "town": "Cincinnati",
+    "phone": "513-497-5353",
+    "tagline": "Charcuterie platters for gifts and gatherings.",
+    "description": "This Cincinnati business builds platters of meats, cheeses, fruit and crackers. Order one for a gift, a party or the office."
+  },
+  "cincinnati:thatcherlynnsalonandwellness": {
+    "name": "Thatcher Lynn Salon & Wellness",
+    "category": "hair-salons",
+    "location": "physical",
+    "cta": "visit",
+    "town": "Cincinnati",
+    "tagline": "Hair care that makes room for menopause.",
+    "description": "This Cincinnati salon cares for hair and scalps as they change with age. New guests start with a consultation."
+  },
+  "cincinnati:timelessrecordings": {
+    "name": "Timeless Recording Studio",
+    "category": "music-recording",
+    "location": "physical",
+    "cta": "contact",
+    "street": "3437 Montgomery Road",
+    "zip": "45207",
+    "town": "Cincinnati",
+    "phone": "513-655-5665",
+    "tagline": "A recording studio in Evanston, Cincinnati.",
+    "description": "Record music, podcasts and voiceovers at this Montgomery Road studio. Mixing and mastering are available too.",
+    "pin": [
+      39.140928,
+      -84.47285
+    ]
+  },
+  "cincinnati:usandours": {
+    "name": "Us and Ours",
+    "category": "cleaning-services",
+    "location": "service_area",
+    "cta": "get-quote",
+    "town": "Cincinnati",
+    "phone": "800-778-8215",
+    "tagline": "Junk removal and construction cleanup.",
+    "description": "This Cincinnati company clears out junk and cleans up after construction. It recycles what it can."
+  },
+  "cincinnati:waterlilylearningcenter": {
+    "name": "Water Lily Learning Center",
+    "category": "childcare-centers",
+    "location": "physical",
+    "cta": "contact",
+    "town": "Cincinnati",
+    "phone": "513-808-9696",
+    "tagline": "Daycare and preschool in Cincinnati.",
+    "description": "Water Lily cares for children from infancy to pre-K. It has centers in Avondale and Over-the-Rhine."
+  },
+  "norfolk:809056": {
+    "name": "Affordable Pressure Washing 757",
+    "category": "cleaning-services",
+    "location": "service_area",
+    "cta": "get-quote",
+    "town": "Norfolk",
+    "phone": "757-753-0352",
+    "tagline": "Pressure washing for homes around Norfolk.",
+    "description": "This Norfolk company washes the outside of houses. Pick only the services your home needs."
+  },
+  "norfolk:802295": {
+    "name": "Kr8tions 4 U Balloons & More",
+    "category": "balloon-floral-design",
+    "location": "service_area",
+    "cta": "order",
+    "town": "Norfolk",
+    "phone": "757-550-1935",
+    "tagline": "Balloon arches, bouquets and gift baskets.",
+    "description": "This Norfolk shop makes balloon arches, columns and centerpieces. It also puts together gift baskets and personalized gifts."
+  },
+  "norfolk:821599": {
+    "name": "Majestic Majette Designs",
+    "category": "gift-shops",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Norfolk",
+    "phone": "757-270-7272",
+    "tagline": "Custom embroidery, shirts and party favors.",
+    "description": "This Norfolk maker embroiders and prints clothes, hats and gifts. You can add a name or photo to many of them."
+  },
+  "norfolk:822189": {
+    "name": "MeSee Cupcakes",
+    "category": "bakeries-pastry-shops",
+    "location": "virtual",
+    "cta": "order",
+    "town": "Norfolk",
+    "tagline": "Custom cakes and cupcakes from Norfolk.",
+    "description": "This Norfolk baker makes custom cakes and cupcakes. The online shop also sells packaged sweets and baking supplies."
+  },
+  "norfolk:705909": {
+    "name": "Music Theory Studios",
+    "category": "music-recording",
+    "location": "physical",
+    "cta": "contact",
+    "street": "4850 Brookside Court Suite 300",
+    "zip": "23502",
+    "town": "Norfolk",
+    "phone": "757-961-6202",
+    "tagline": "A recording studio that teaches music production.",
+    "description": "Book the Norfolk studio to record, or take a class in audio production. Students can earn a Pro Tools certification.",
+    "pin": [
+      36.864469,
+      -76.227519
+    ]
+  },
+  "norfolk:826150": {
+    "name": "Que Kreates",
+    "category": "event-planning",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Norfolk",
+    "phone": "757-324-9706",
+    "tagline": "Balloon decor and party styling in Norfolk.",
+    "description": "This Norfolk decorator styles parties with balloons and custom themes. It also makes gifts, cards and yard greetings."
+  },
+  "norfolk:823006": {
+    "name": "TaxGuru Financial & Public Services",
+    "category": "accounting-tax-preparation",
+    "location": "physical",
+    "cta": "contact",
+    "street": "201 E Berkley Ave Suite H",
+    "zip": "23523",
+    "town": "Norfolk",
+    "phone": "757-528-2166",
+    "instagram": null,
+    "tagline": "Tax help in person or online.",
+    "description": "This Norfolk office prepares taxes for people and small businesses. It also helps with back taxes, and has services in Spanish.",
+    "pin": [
+      36.832324,
+      -76.28241
+    ]
+  },
+  "norfolk:802184": {
+    "name": "The Master's Power Washing Company",
+    "category": "cleaning-services",
+    "location": "service_area",
+    "cta": "get-quote",
+    "town": "Norfolk",
+    "phone": "757-717-8995",
+    "founded": 2002,
+    "tagline": "Power washing around Norfolk since 2002.",
+    "description": "This Norfolk company cleans siding, brick and concrete at homes and businesses. Estimates are free."
+  },
+  "norfolk:694680": {
+    "name": "Ugplay Services",
+    "category": "cleaning-services",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Norfolk",
+    "phone": "757-627-0959",
+    "tagline": "Cleaning for Norfolk buildings.",
+    "description": "This Norfolk company cleans commercial buildings and construction sites. Its blog shares tips on what clean should look like."
+  },
+  "norfolk:810496": {
+    "name": "Vivid Expressions",
+    "category": "art-classes",
+    "location": "physical",
+    "cta": "contact",
+    "street": "3921 Granby Street Suite B",
+    "zip": "23504",
+    "town": "Norfolk",
+    "tagline": "Art workshops and an art studio in Norfolk.",
+    "description": "This Norfolk studio teaches hands-on art workshops and makes custom art. Visits are by appointment.",
+    "pin": [
+      36.88225,
+      -76.281973
+    ]
+  },
+  "nyc-sbs:391360": {
+    "name": "Everything 4 The Low",
+    "category": "clothing-boutiques",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "New York",
+    "tagline": "Workout clothes and everyday wear from New York.",
+    "description": "This New York label sells T-shirts, sweatshirts and outerwear for men and women. It also has lines for running and basketball."
+  },
+  "nyc-sbs:343634": {
+    "name": "F. Dynamo 1986",
+    "category": "printing-signage",
+    "location": "physical",
+    "cta": "contact",
+    "town": "West Hempstead",
+    "tagline": "Custom shirts, fliers and postcards.",
+    "description": "This Long Island print shop makes screen-printed clothes in small or large orders. It also prints fliers and postcards."
+  },
+  "nyc-sbs:14548": {
+    "name": "Mobile Tire Shop",
+    "category": "tire-wheel-services",
+    "location": "service_area",
+    "cta": "order",
+    "town": "Brooklyn",
+    "phone": "888-802-8473",
+    "tagline": "New tires, fitted where you park.",
+    "description": "Buy tires online and this Brooklyn company comes to you to put them on. It can also fit tires you already own."
+  },
+  "nyc-sbs:330299": {
+    "name": "Carpet Guys USA",
+    "category": "flooring-tile",
+    "location": "service_area",
+    "cta": "get-quote",
+    "town": "New Windsor",
+    "phone": "845-522-8537",
+    "tagline": "Floors for homes and businesses.",
+    "description": "This New Windsor company sells flooring for homes and businesses. It serves New York, New Jersey and Connecticut."
+  },
+  "nyc-sbs:10195": {
+    "name": "Absolutely Trophies",
+    "category": "gift-shops",
+    "location": "physical",
+    "cta": "contact",
+    "town": "Queens",
+    "phone": "718-279-4698",
+    "tagline": "Trophies and awards from Queens.",
+    "description": "This Queens business supplies trophies and awards. Call to talk through your order."
+  },
+  "nyc-sbs:1808": {
+    "name": "Awards Depot",
+    "category": "gift-shops",
+    "location": "physical",
+    "cta": "order",
+    "town": "Malverne",
+    "phone": "516-593-2278",
+    "founded": 2000,
+    "tagline": "Trophies, plaques and medals since 2000.",
+    "description": "This Long Island business makes awards for schools, teams and workplaces. It also engraves them."
+  },
+  "nyc-sbs:2246": {
+    "name": "Freeport Medical Supply",
+    "category": "health-wellness-products",
+    "location": "physical",
+    "cta": "shop",
+    "street": "75 S Main St",
+    "zip": "11520",
+    "town": "Freeport",
+    "phone": "516-208-7432",
+    "tagline": "Wheelchairs, scooters and home medical supplies.",
+    "description": "Buy or rent wheelchairs, hospital beds and scooters at this Main Street store. It delivers across Long Island.",
+    "pin": [
+      40.654905,
+      -73.580623
+    ]
+  },
+  "nyc-sbs:204544": {
+    "name": "Winston Oil",
+    "category": "hvac",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "New York",
+    "phone": "212-749-3054",
+    "tagline": "Heating oil and boiler repair in New York City.",
+    "description": "This company delivers heating oil in Manhattan, the Bronx, Queens and Brooklyn. It also repairs boilers, including in emergencies."
+  },
+  "nyc-sbs:395699": {
+    "name": "Chez Lãa Reine",
+    "category": "clothing-boutiques",
+    "location": "physical",
+    "cta": "visit",
+    "street": "1038 New York Avenue Suite G",
+    "zip": "11746",
+    "town": "Huntington Station",
+    "phone": "631-796-7798",
+    "tagline": "A Paris-inspired boutique on Long Island.",
+    "description": "This Huntington Station boutique sells elegant pieces by its own designer. You can book a visit ahead of time.",
+    "pin": [
+      40.856728,
+      -73.412378
+    ]
+  },
+  "nyc-sbs:359275": {
+    "name": "Culture Trees",
+    "category": "tailoring-alterations",
+    "location": "physical",
+    "cta": "contact",
+    "town": "Wheatley Heights",
+    "phone": "631-220-3721",
+    "tagline": "Custom clothes in bright, bold prints.",
+    "description": "This Long Island maker sews clothing to your size and style. Its pieces use rich colors and geometric patterns."
+  },
+  "nyc-sbs:328635": {
+    "name": "Jade Chi",
+    "category": "printing-signage",
+    "location": "physical",
+    "cta": "contact",
+    "town": "Brooklyn",
+    "phone": "718-701-6877",
+    "tagline": "Printed shirts and custom giveaways.",
+    "description": "This Brooklyn company prints shirts and other clothes. It also puts logos on water bottles, flash drives and more."
+  },
+  "nyc-sbs:396266": {
+    "name": "Oosha's Closet",
+    "category": "streetwear-urban-fashion",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Brooklyn",
+    "tagline": "Custom tees, hoodies and 1970s movie shirts.",
+    "description": "This small family shop in Brooklyn makes T-shirts and hoodies to order. Many of its designs nod to classic 1970s films."
+  },
+  "nyc-sbs:376957": {
+    "name": "Personali-Tees -N- More",
+    "category": "printing-signage",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Raleigh",
+    "phone": "984-379-7949",
+    "tagline": "Personalized T-shirts and gifts.",
+    "description": "This Raleigh shop makes custom T-shirts and other personalized items. Order through its online store."
+  },
+  "nyc-sbs:379179": {
+    "name": "A P Lee Product",
+    "category": "clothing-boutiques",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Bronx",
+    "phone": "917-578-7755",
+    "tagline": "Shirts and books with something to say.",
+    "description": "This Bronx shop sells T-shirts about where you come from and where you're going. It also sells a book."
+  },
+  "nyc-sbs:103112": {
+    "name": "EMY Custom Flowers",
+    "category": "balloon-floral-design",
+    "location": "physical",
+    "cta": "order",
+    "street": "15 Secor Rd Ste 2",
+    "zip": "10541",
+    "town": "Mahopac",
+    "phone": "845-531-9721",
+    "tagline": "Fresh flowers and gifts in Mahopac.",
+    "description": "This Mahopac florist arranges flowers for birthdays, anniversaries and funerals. Order online or call to arrange a pickup.",
+    "pin": [
+      41.372119,
+      -73.796033
+    ]
+  },
+  "nyc-sbs:363277": {
+    "name": "Tuma's Books",
+    "category": "bookstores",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Mount Vernon",
+    "phone": "347-470-0085",
+    "tagline": "Books by authors of color, sold online.",
+    "description": "This Mount Vernon bookseller picks stories that show many cultures. Each order is chosen, packed and shipped by hand."
+  },
+  "nyc-sbs:14498": {
+    "name": "Mimish",
+    "category": "furniture-decor",
+    "location": "physical",
+    "cta": "shop",
+    "street": "127 Main Street",
+    "zip": "13753",
+    "town": "Delhi",
+    "phone": "800-674-3201",
+    "tagline": "Sleep-n-Packs, bean bags and play tents.",
+    "description": "This Delhi, New York, maker sells sleeping bags that pack up into backpacks. It also makes bean bags, big pillows and play tents.",
+    "pin": [
+      42.278423,
+      -74.915319
+    ]
+  },
+  "nyc-sbs:10019": {
+    "name": "1982 Creative Studios",
+    "category": "portrait-photography",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Queens",
+    "tagline": "Headshots, events and product photos.",
+    "description": "This Queens photographer shoots portraits, events and products. The style borrows from documentary work."
+  },
+  "nyc-sbs:10111": {
+    "name": "A Delight Production",
+    "category": "event-photography",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "New York",
+    "phone": "212-787-7079",
+    "tagline": "Photos and video for events and auditions.",
+    "description": "This New York studio takes photos and shoots video for people and businesses. It also films auditions and acting reels."
+  },
+  "nyc-sbs:314056": {
+    "name": "Cathy Hobbs Design Recipes",
+    "category": "interior-design",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Brooklyn",
+    "phone": "800-961-5202",
+    "tagline": "Home staging and interior design in New York.",
+    "description": "This Brooklyn firm stages homes for sale and styles rooms. It also offers design help online."
+  },
+  "nyc-sbs:379033": {
+    "name": "Asia B. Designs",
+    "category": "interior-design",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "New York",
+    "phone": "646-866-3670",
+    "tagline": "Interior design shaped around how you live.",
+    "description": "This New York studio designs rooms with its clients, step by step. It works by appointment."
+  },
+  "nyc-sbs:375058": {
+    "name": "Empire HKZ",
+    "category": "accounting-tax-preparation",
+    "location": "physical",
+    "cta": "contact",
+    "street": "2825 3rd Avenue",
+    "zip": "10455",
+    "town": "Bronx",
+    "phone": "832-488-7603",
+    "tagline": "Tax preparation and ITIN help in the Bronx.",
+    "description": "This Third Avenue office prepares tax returns and helps people apply for an ITIN. A notary is on hand too.",
+    "pin": [
+      40.81569,
+      -73.918434
+    ]
+  },
+  "nyc-sbs:359718": {
+    "name": "Hilton & Co",
+    "category": "accounting-tax-preparation",
+    "location": "physical",
+    "cta": "contact",
+    "street": "1154 Nostrand Avenue",
+    "zip": "11225",
+    "town": "Brooklyn",
+    "phone": "518-406-7475",
+    "tagline": "Tax filing and small-business accounting.",
+    "description": "This Brooklyn office files taxes and keeps the books for small businesses. Many clients run restaurants or are just starting out.",
+    "pin": [
+      40.659343,
+      -73.950562
+    ]
+  },
+  "nyc-sbs:363530": {
+    "name": "Pictorial Crew",
+    "category": "photography",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Seaford",
+    "phone": "516-221-0535",
+    "tagline": "School pictures and sports photos on Long Island.",
+    "description": "This Seaford company runs picture days for schools, teams and churches. Families order their photos online."
+  },
+  "nyc-sbs:101613": {
+    "name": "Picture That",
+    "category": "visual-art-illustration",
+    "location": "physical",
+    "cta": "contact",
+    "street": "1266 East Main Street Suite 700R",
+    "zip": "06902",
+    "town": "Stamford",
+    "phone": "203-253-0294",
+    "founded": 2002,
+    "tagline": "Art advice from a Stamford firm.",
+    "description": "This firm helps clients choose fine art. It opened in 2002.",
+    "pin": [
+      41.060175,
+      -73.509203
+    ]
+  },
+  "nyc-sbs:370904": {
+    "name": "T&T Tax and Advisory Services",
+    "category": "accounting-tax-preparation",
+    "location": "physical",
+    "cta": "contact",
+    "town": "Stony Point",
+    "phone": "646-829-9828",
+    "tagline": "Taxes and bookkeeping for people and businesses.",
+    "description": "This Stony Point firm files taxes and keeps books. It also helps business owners plan ahead."
+  },
+  "nyc-sbs:17199": {
+    "name": "Uniglobe Travel Designers",
+    "category": "travel-agencies",
+    "location": "physical",
+    "cta": "contact",
+    "street": "1890 E Main Street Suite 700",
+    "zip": "43205",
+    "town": "Columbus",
+    "phone": "800-966-6512",
+    "tagline": "Trips planned from Columbus for over 42 years.",
+    "description": "This Columbus agency plans vacations and business travel. Its team builds each trip around the traveler.",
+    "pin": [
+      39.957474,
+      -82.948393
+    ]
+  },
+  "nyc-sbs:386912": {
+    "name": "Kaffa",
+    "category": "martial-arts-boxing",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Bronx",
+    "phone": "725-218-8811",
+    "tagline": "Karate and fitness classes for every ability.",
+    "description": "This Bronx program teaches karate and fitness to children and adults. Lessons can be adapted for each learner."
+  },
+  "nyc-sbs:13759": {
+    "name": "Kiskeya Sport",
+    "category": "youth-sports-activities",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Brooklyn",
+    "phone": "646-696-4657",
+    "tagline": "Youth sports programs in Brooklyn.",
+    "description": "Kiskeya Sport coaches children and young adults who want to learn or improve. It also runs programs in schools."
+  },
+  "nyc-sbs:370899": {
+    "name": "No Goodbyes Program",
+    "category": "music-lessons",
+    "location": "service_area",
+    "cta": "register",
+    "town": "Queens",
+    "phone": "732-835-2385",
+    "tagline": "Music lessons with a focus on personal growth.",
+    "description": "This program teaches music at a studio in Astoria and in New York City parks. Its lessons follow a course written in-house."
+  },
+  "nyc-sbs:367751": {
+    "name": "Around the Clock Tots",
+    "category": "nannies-au-pairs",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Brooklyn",
+    "phone": "347-541-7378",
+    "tagline": "Childcare outside the usual 9 to 5.",
+    "description": "This Brooklyn company sends caregivers to homes and events. It also supports children with special needs."
+  },
+  "nyc-sbs:389608": {
+    "name": "KradleKare",
+    "category": "doulas-midwives",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Mount Vernon",
+    "phone": "347-920-6901",
+    "tagline": "Newborn care and doula support.",
+    "description": "This Mount Vernon doula helps parents before, during and after a birth. Overnight baby care is available too."
+  },
+  "nyc-sbs:14597": {
+    "name": "The Jewel of Harlem Centers",
+    "category": "childcare-centers",
+    "location": "physical",
+    "cta": "contact",
+    "town": "New York",
+    "phone": "212-234-8190",
+    "tagline": "Preschool and daycare in Harlem.",
+    "description": "This Harlem center cares for young children and gets them ready for school. It also offers pre-K."
+  },
+  "nyc-sbs:12080": {
+    "name": "Earthquake Entertainment",
+    "category": "djs-live-music",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "New York",
+    "tagline": "Sound systems, music and after-school programs.",
+    "description": "This New York company provides sound for concerts and school shows. It also makes music videos and runs after-school programs."
+  },
+  "nyc-sbs:12907": {
+    "name": "Hamit Up Productions",
+    "category": "music-recording",
+    "location": "physical",
+    "cta": "contact",
+    "town": "New City",
+    "phone": "914-720-4034",
+    "founded": 1988,
+    "tagline": "A private recording studio, in music since 1988.",
+    "description": "This New City studio records and mixes music. It works with singers and musicians by arrangement."
+  },
+  "nyc-sbs:331983": {
+    "name": "Maliek Dance Theater",
+    "category": "dance-studios",
+    "location": "physical",
+    "cta": "contact",
+    "town": "Brooklyn",
+    "phone": "718-500-4118",
+    "tagline": "A Brooklyn dance school and performing company.",
+    "description": "This Brooklyn school teaches dance and puts on shows. Dancers can also audition for its company."
+  },
+  "nyc-sbs:15236": {
+    "name": "Poetic Motivations",
+    "category": "poetry-spoken-word",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Queens",
+    "phone": "646-898-7907",
+    "tagline": "Poetry workshops for young people and adults.",
+    "description": "This Queens company uses poetry to teach confidence and life skills. It visits schools and leads adult workshops."
+  },
+  "nyc-sbs:403745": {
+    "name": "SHU Studio",
+    "category": "music-recording",
+    "location": "physical",
+    "cta": "contact",
+    "town": "Brooklyn",
+    "founded": 2012,
+    "tagline": "A Brooklyn studio and label since 2012.",
+    "description": "This Brooklyn studio works with independent artists on recording and production. It also offers mentoring."
+  },
+  "nyc-sbs:379516": {
+    "name": "The Music Team",
+    "category": "music-lessons",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Stamford",
+    "phone": "646-924-6449",
+    "tagline": "DJ classes for young music lovers.",
+    "description": "This Stamford program teaches kids to mix songs and make beats. Classes blend music, art and technology."
+  },
+  "nyc-sbs:379003": {
+    "name": "Davis Athletics Development",
+    "category": "youth-sports-activities",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Bronx",
+    "tagline": "Basketball coaching in the Bronx.",
+    "description": "This Bronx program coaches children and young adults in basketball. It also teaches life skills and offers mentoring."
+  },
+  "nyc-sbs:12681": {
+    "name": "Gibbons Family Fitness",
+    "category": "fitness-studios",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Mount Vernon",
+    "phone": "914-620-2297",
+    "tagline": "Fitness classes for families and groups.",
+    "description": "This Mount Vernon business leads exercise and nutrition classes, in person and online. It works with families, schools and senior centers."
+  },
+  "nyc-sbs:359780": {
+    "name": "Branch Patty",
+    "category": "bakeries-pastry-shops",
+    "location": "virtual",
+    "cta": "order",
+    "town": "Queens",
+    "phone": "917-300-1597",
+    "tagline": "Handmade Jamaican patties, meat or vegan.",
+    "description": "This New York maker sells frozen Jamaican patties and coco bread. Orders ship across the country."
+  },
+  "nyc-sbs:365131": {
+    "name": "Carolynn's Kitchen",
+    "category": "catering-events-food",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Brentwood",
+    "phone": "717-473-7007",
+    "tagline": "Soul food and Southern cooking on Long Island.",
+    "description": "This Brentwood kitchen caters events with fried chicken, mac and cheese and more. You can also order food to go."
+  },
+  "nyc-sbs:360376": {
+    "name": "Chervitality",
+    "category": "health-wellness-products",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Brooklyn",
+    "phone": "917-727-4631",
+    "tagline": "Teas and sea moss from Brooklyn.",
+    "description": "This Brooklyn shop sells moringa tea, soursop and sea moss. A registered dietitian runs it."
+  },
+  "nyc-sbs:100302": {
+    "name": "Feed Me More",
+    "category": "catering-events-food",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Queens",
+    "tagline": "Catering and private chefs for events.",
+    "description": "This Queens caterer cooks for weddings, office events and dinners at home. It uses local ingredients."
+  },
+  "nyc-sbs:14636": {
+    "name": "Ms. Geneva's 50/50",
+    "category": "cooking-classes",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Bronx",
+    "tagline": "Hands-on nutrition workshops in the Bronx.",
+    "description": "This Bronx chef teaches people to cook and taste healthy food. Small catering jobs are welcome too."
+  },
+  "nyc-sbs:246050": {
+    "name": "Munch Hours",
+    "category": "catering-events-food",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Brooklyn",
+    "phone": "917-500-1103",
+    "tagline": "Organic catering with less food waste.",
+    "description": "This Brooklyn caterer cooks with organic food from local farms. It aims to send no food to the trash."
+  },
+  "nyc-sbs:14867": {
+    "name": "Not Jus Southern",
+    "category": "catering-events-food",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Queens",
+    "phone": "631-343-5606",
+    "tagline": "Catering for homes, parties and offices.",
+    "description": "This Queens caterer brings Southern food and more to your event. It can also cook meals at your home for you to heat later."
+  },
+  "nyc-sbs:15434": {
+    "name": "Quilla's Catering",
+    "category": "catering-events-food",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Hempstead",
+    "phone": "516-481-9362",
+    "tagline": "Caribbean food with a touch of soul.",
+    "description": "This Hempstead caterer has cooked for homes, churches and schools for over 20 years. It also serves museums and hotels."
+  },
+  "nyc-sbs:340496": {
+    "name": "S.G.S Catering",
+    "category": "catering-events-food",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Bronx",
+    "phone": "347-363-9217",
+    "tagline": "Private chef dinners and party catering.",
+    "description": "This Bronx caterer cooks for weddings, birthdays and cookouts. A chef can also cook at your home."
+  },
+  "nyc-sbs:367493": {
+    "name": "The Gentleman's Kitchen",
+    "category": "catering-events-food",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Brooklyn",
+    "phone": "347-551-9608",
+    "founded": 2018,
+    "tagline": "A private chef who comes to you.",
+    "description": "This traveling Brooklyn chef cooks dinners across the New York area. The business began in 2018."
+  },
+  "nyc-sbs:16609": {
+    "name": "The Kitchen Sink",
+    "category": "catering-events-food",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Brooklyn",
+    "phone": "646-694-9305",
+    "tagline": "Catering for offices, parties and photo shoots.",
+    "description": "This Brooklyn company caters office lunches, launches and family get-togethers. It can also send a private chef."
+  },
+  "nyc-sbs:365029": {
+    "name": "Voilà Afrique",
+    "category": "restaurants",
+    "location": "physical",
+    "cta": "order",
+    "street": "324 Main Street",
+    "zip": "07601",
+    "town": "Hackensack",
+    "phone": "917-327-3510",
+    "state": "NJ",
+    "tagline": "African food on Main Street in Hackensack.",
+    "description": "Come for jollof rice, fufu, suya and halal oxtails. The restaurant also caters parties.",
+    "pin": [
+      40.888613,
+      -74.04033
+    ]
+  },
+  "nyc-sbs:339008": {
+    "name": "African Holistic Health Chapter of NY",
+    "category": "holistic-integrative-health",
+    "location": "service_area",
+    "cta": "register",
+    "town": "Queens",
+    "phone": "844-829-2296",
+    "tagline": "African-centered wellness classes in New York.",
+    "description": "This Queens group teaches courses such as reflexology and iridology. Beginners are welcome."
+  },
+  "nyc-sbs:394688": {
+    "name": "Hair to Be Different",
+    "category": "beauty-supply",
+    "location": "physical",
+    "cta": "shop",
+    "town": "Brooklyn",
+    "phone": "917-979-5487",
+    "tagline": "Hair bundles, closures and sew-ins.",
+    "description": "This Brooklyn shop sells hair bundles, frontals and closures. It also offers custom color and sew-in extensions."
+  },
+  "nyc-sbs:277256": {
+    "name": "Mahogany Earth",
+    "category": "massage-therapy",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "New York",
+    "tagline": "Massage and meditation at work or events.",
+    "description": "This New York company brings massage and meditation to offices and events. It travels across the city and nearby areas."
+  },
+  "nyc-sbs:396338": {
+    "name": "R L Hair Studio",
+    "category": "hair-salons",
+    "location": "physical",
+    "cta": "contact",
+    "town": "New York",
+    "phone": "757-462-6491",
+    "tagline": "Custom wigs and care for thinning hair.",
+    "description": "This New York studio makes custom wigs and works with people whose hair is thinning. Visits are private and one-on-one."
+  },
+  "nyc-sbs:359214": {
+    "name": "The Wellness Hub NYC",
+    "category": "holistic-integrative-health",
+    "location": "physical",
+    "cta": "contact",
+    "town": "New York",
+    "phone": "347-292-8527",
+    "tagline": "Wellness coaching for women in midlife.",
+    "description": "This New York coach helps women manage stress and build new habits. The company also gives talks at workplaces."
+  },
+  "delaware:DE24034700": {
+    "name": "First State Nannies",
+    "category": "nannies-au-pairs",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Dover",
+    "match": "it carries the listed name and the listed line of work, nanny placement",
+    "tagline": "Nannies and sitters for families and businesses.",
+    "description": "This Dover agency matches families with nannies and sitters. It also arranges childcare for businesses."
+  },
+  "delaware:DE2025105190": {
+    "name": "Pretty Moody",
+    "category": "health-wellness-products",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "New Castle",
+    "match": "it carries the listed name and shows a Delaware address in New Castle County",
+    "tagline": "A frank, friendly place to talk about menopause.",
+    "description": "This Delaware company shares guides about menopause and runs an online shop. Its tone is open and easygoing."
+  },
+  "delaware:DE2025125252": {
+    "name": "Total Radiance Coaching",
+    "category": "career-coaching",
+    "location": "physical",
+    "cta": "contact",
+    "town": "Bear",
+    "match": "it carries the listed name and the listed line of work, coaching",
+    "tagline": "Coaching for people who do too much.",
+    "description": "This Delaware coach helps busy people win back time and energy. The shop also sells a journal about rest."
+  },
+  "delaware:DE2026015293": {
+    "name": "OWIG Apparel",
+    "category": "streetwear-urban-fashion",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Seaford",
+    "match": "it carries the listed name and the listed line of work, apparel",
+    "tagline": "Tees, hoodies and jerseys for risk takers.",
+    "description": "This Seaford brand designs T-shirts, hoodies and jerseys. Its main collection is called Risktaker."
+  },
+  "delaware:DE2026125654": {
+    "name": "Plates & Platters",
+    "category": "catering-events-food",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Middletown",
+    "match": "it carries the listed name, and says it caters across Delaware",
+    "tagline": "Catering and small bites across Delaware.",
+    "description": "This Middletown caterer serves small bites and full meals at private events. It also plans creative gatherings around food."
+  },
+  "delaware:DE2026095558": {
+    "name": "Shell's Early Learning Center",
+    "category": "childcare-centers",
+    "location": "physical",
+    "cta": "contact",
+    "street": "225 Milton Ellendale Hwy",
+    "zip": "19968",
+    "town": "Milton",
+    "phone": "302-684-3201",
+    "match": "it shows the listed town, Milton, and the same Shell's early learning center",
+    "tagline": "Early learning and pre-K in Milton.",
+    "description": "This center helps young children get ready for kindergarten. It also has locations in Harrington, Dover and Camden.",
+    "pin": [
+      38.787681,
+      -75.319862
+    ]
+  },
+  "cincinnati:enasjerkmania": {
+    "name": "Just Jerks",
+    "category": "food-trucks",
+    "location": "service_area",
+    "cta": "visit",
+    "town": "Cincinnati",
+    "match": "it tells the story of Ena's Jerkmania, the listed name, and serves Cincinnati",
+    "tagline": "Jamaican jerk chicken from a food truck.",
+    "description": "This truck serves jerk chicken over rice and beans in Cincinnati and Dayton. It uses Ena's own jerk rub, and it caters too."
+  },
+  "cincinnati:aruthcreations": {
+    "name": "A. Ruth Creations",
+    "category": "visual-art-illustration",
+    "location": "physical",
+    "cta": "contact",
+    "town": "Cincinnati",
+    "match": "it carries the listed name and is run by the same Cincinnati artist",
+    "tagline": "Art, poetry and school programs from Cincinnati.",
+    "description": "Annie Ruth is a Cincinnati painter, poet and author. Ask about buying art or bringing a program to your school."
+  },
+  "cincinnati:breakthroughlens": {
+    "name": "Breakthrough Lens",
+    "category": "photography",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Cincinnati",
+    "phone": "513-299-8216",
+    "match": "it carries the listed name and a Cincinnati phone number",
+    "tagline": "Photos and video in Cincinnati.",
+    "description": "This Cincinnati studio takes photos and films video for life's big moments. You can book a session online."
+  },
+  "cincinnati:alisttransportationagency": {
+    "name": "A-List Transportation",
+    "category": "shuttle-airport-transport",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Cincinnati",
+    "phone": "513-276-9949",
+    "match": "it is A-List Transportation in Cincinnati, the listed name and town",
+    "tagline": "Rides for seniors, students and travelers.",
+    "description": "This Cincinnati company drives people to school, medical visits and the airport. Families can follow a student's ride live."
+  },
+  "nyc-sbs:327741": {
+    "name": "A Tee Shop",
+    "category": "printing-signage",
+    "location": "physical",
+    "cta": "order",
+    "street": "34-18 Northern Blvd",
+    "zip": "11101",
+    "town": "Long Island City",
+    "phone": "516-386-4177",
+    "match": "it carries the listed name and a Queens address",
+    "tagline": "Custom T-shirts, sometimes the same day.",
+    "description": "This Long Island City shop prints shirts and hoodies with no minimum on many orders. It delivers to all five boroughs.",
+    "pin": [
+      40.75196,
+      -73.929922
+    ]
+  },
+  "nyc-sbs:367506": {
+    "name": "B.Brave by SK WiLBUR",
+    "category": "accessories-jewelry",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Brooklyn",
+    "match": "it carries the listed name and the listed line of work, clothing and accessories",
+    "tagline": "Backpacks and tees with Black heroes on them.",
+    "description": "This Brooklyn brand draws Black leaders as comic book heroes. Find them on backpacks, T-shirts, totes and caps."
+  },
+  "nyc-sbs:346367": {
+    "name": "Awomi Naturals",
+    "category": "bath-body",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Staten Island",
+    "phone": "201-858-0088",
+    "match": "it carries the listed name and the listed line of work, beauty products",
+    "tagline": "Raw shea butter and body care from West Africa.",
+    "description": "This Staten Island brand sells unrefined shea butter and other body care. Sales support women's businesses in West Africa."
+  },
+  "nyc-sbs:359640": {
+    "name": "Pears Lane Publishing",
+    "category": "independent-publishers",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Brooklyn",
+    "match": "it carries the listed name, New York City and the listed line of work, book publishing",
+    "tagline": "Picture books told from a child's point of view.",
+    "description": "This New York publisher makes storybooks and learning books for ages 3 through third grade. They come in hardcover and paperback."
+  },
+  "nyc-sbs:11138": {
+    "name": "Brooklyn Barn",
+    "category": "streetwear-urban-fashion",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Queens",
+    "match": "it carries the listed name and the listed line of work, and says it is Black-owned",
+    "tagline": "Clothes covered in bold, original Black art.",
+    "description": "This Queens brand puts its own artwork on tees, sweatshirts and accessories. The designs celebrate Black life."
+  },
+  "nyc-sbs:374689": {
+    "name": "Catering Geekz",
+    "category": "catering-events-food",
+    "location": "service_area",
+    "cta": "get-quote",
+    "town": "New York",
+    "match": "it carries the listed name and the listed line of work, catering",
+    "tagline": "Charcuterie tables and party pans.",
+    "description": "This New York caterer sets up charcuterie tables for weddings and parties. You can also order pans of food to pick up."
+  },
+  "nyc-sbs:378204": {
+    "name": "Care Filled Essentials",
+    "category": "bath-body",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "New York",
+    "match": "it carries the listed name and the listed line of work, personal care products",
+    "tagline": "Body care made for your self-care time.",
+    "description": "This New York shop sells products for a calmer self-care routine. Shop online."
+  },
+  "nyc-sbs:341656": {
+    "name": "Chloe Pitterson",
+    "category": "photography",
+    "location": "physical",
+    "cta": "contact",
+    "town": "New York",
+    "match": "it carries the listed name and the listed line of work, photography",
+    "tagline": "Limited-edition photo prints for homes and offices.",
+    "description": "This New York photographer sells fine art prints in small editions. Commercial shoots are available too."
+  },
+  "nyc-sbs:388170": {
+    "name": "Coffee of Grace",
+    "category": "cafes-coffee",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "New York",
+    "match": "it carries the listed name, coffee, and says it is city-certified",
+    "tagline": "Coffee bought straight from women-led farms.",
+    "description": "This New York coffee company works directly with farms led by women. Buy the coffee online."
+  },
+  "nyc-sbs:359831": {
+    "name": "Cutz By Yannie Mobile Suite",
+    "category": "barber-shops",
+    "location": "service_area",
+    "cta": "book",
+    "town": "Bronx",
+    "match": "it carries the listed name, the Bronx and barbering, and says it is Black-owned",
+    "tagline": "A barber shop on wheels in the Bronx.",
+    "description": "This mobile barber suite brings the full shop to you. Its site says it is the first Black-owned, woman-owned one in the Bronx."
+  },
+  "nyc-sbs:11635": {
+    "name": "Cornel's Catering Company",
+    "category": "catering-events-food",
+    "location": "service_area",
+    "cta": "book",
+    "town": "New York",
+    "match": "it carries the listed name and New York, and says it is city-certified",
+    "tagline": "Catering for weddings, parties and busy families.",
+    "description": "This New York caterer cooks for weddings and family gatherings. The menu runs from butter chicken to fruit platters."
+  },
+  "nyc-sbs:342766": {
+    "name": "Creole Soul",
+    "category": "food-trucks",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "New York",
+    "phone": "646-926-0757",
+    "match": "it carries the listed name, New York City and the listed line of work, a food truck",
+    "tagline": "Soul food and Belizean dishes from a truck.",
+    "description": "This New York food truck cooks soul food and Belizean dishes with Cajun-Creole flavor. It also caters events."
+  },
+  "nyc-sbs:392419": {
+    "name": "Cuddy's Cuisine",
+    "category": "catering-events-food",
+    "location": "service_area",
+    "cta": "order",
+    "town": "Brooklyn",
+    "phone": "718-938-8648",
+    "match": "it carries the listed name, Brooklyn and restaurant food",
+    "tagline": "Caribbean cooking for delivery and events.",
+    "description": "This Brooklyn business makes Caribbean food for delivery, takeout and catering. It also runs a food truck."
+  },
+  "nyc-sbs:309370": {
+    "name": "Dadapt",
+    "category": "interior-design",
+    "location": "service_area",
+    "cta": "book",
+    "town": "Brooklyn",
+    "founded": 2013,
+    "instagram": null,
+    "match": "it carries the listed name, New York City and the listed line of work, interior design",
+    "tagline": "Interior design and renovation since 2013.",
+    "description": "This Brooklyn studio designs homes, businesses and senior living spaces. It handles renovations from plan to finish."
+  },
+  "nyc-sbs:378643": {
+    "name": "DeAndra Craigman Studios",
+    "category": "candles-home-fragrance",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Queens",
+    "match": "it carries the listed name and the listed line of work, gifts",
+    "tagline": "Candles and home goods made like art.",
+    "description": "This Queens studio mixes art and scent in its candles. The shop also carries handmade gifts."
+  },
+  "nyc-sbs:376211": {
+    "name": "Eat With Siri",
+    "category": "catering-events-food",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Queens",
+    "match": "it carries the listed name and the listed line of work, catering",
+    "tagline": "Private dining and bar carts for events.",
+    "description": "This New York caterer plans full dinners for private parties and brand events. It also offers a bar cart and a cookbook."
+  },
+  "nyc-sbs:356990": {
+    "name": "Elephant Jungle",
+    "category": "yoga-pilates",
+    "location": "physical",
+    "cta": "book",
+    "town": "Brooklyn",
+    "phone": "716-359-1357",
+    "match": "it carries the listed name and the listed line of work, fitness",
+    "tagline": "Live yoga classes and Reiki.",
+    "description": "This Brooklyn wellness company teaches yoga in live and private classes. Reiki sessions are available too."
+  },
+  "nyc-sbs:346793": {
+    "name": "Formula Scrubs",
+    "category": "clothing-boutiques",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Bronx",
+    "match": "it carries the listed name and the listed line of work, clothing",
+    "tagline": "Scrubs for less, maternity sizes included.",
+    "description": "This Bronx shop sells scrub tops, pants, joggers and jackets. It has maternity styles too."
+  },
+  "nyc-sbs:230285": {
+    "name": "Fusion East",
+    "category": "restaurants",
+    "location": "physical",
+    "cta": "visit",
+    "street": "1179 Elton Street",
+    "zip": "11239",
+    "town": "Brooklyn",
+    "phone": "718-975-5065",
+    "match": "it carries the listed name, Brooklyn and restaurant food",
+    "tagline": "Soul food meets Caribbean cooking in East New York.",
+    "description": "This Brooklyn restaurant serves soul food and Caribbean dishes side by side. It also caters and runs a food truck.",
+    "pin": [
+      40.655972,
+      -73.87359
+    ]
+  },
+  "nyc-sbs:389755": {
+    "name": "Gissy Salon Suites",
+    "category": "hair-salons",
+    "location": "physical",
+    "cta": "book",
+    "street": "475 St.Marks Pl",
+    "zip": "10301",
+    "town": "Staten Island",
+    "phone": "718-524-7165",
+    "match": "it carries the listed name, Staten Island and salon services",
+    "tagline": "Private salon suites on Staten Island.",
+    "description": "This Staten Island salon offers hair and beauty services in private suites. It also sells its own hair and beard oils.",
+    "pin": [
+      40.638763,
+      -74.07714
+    ]
+  },
+  "nyc-sbs:333054": {
+    "name": "I.T.A. Movement",
+    "category": "personal-trainers",
+    "location": "service_area",
+    "cta": "book",
+    "town": "Brooklyn",
+    "match": "it carries the listed name, New York City and fitness training",
+    "tagline": "Personal training from a former pro athlete.",
+    "description": "Train one on one or in a group, in New York City or online. The team also runs wellness programs for companies."
+  },
+  "nyc-sbs:392951": {
+    "name": "Herplum",
+    "category": "health-wellness-products",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Brooklyn",
+    "match": "it carries the listed name and the listed line of work, personal care",
+    "tagline": "Reusable cloth pads, made softer.",
+    "description": "This Brooklyn brand makes washable period pads from cotton and bamboo. Its site also shares care tips."
+  },
+  "nyc-sbs:102437": {
+    "name": "Jacques Louis",
+    "category": "clothing-boutiques",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Brooklyn",
+    "match": "it carries the listed name, New York City and clothing, and says it is certified",
+    "tagline": "Fashion shaped by Haitian history.",
+    "description": "This New York label designs and makes its clothes in the city. Its collection The Remembering draws on Haitian farming and family memory."
+  },
+  "nyc-sbs:338626": {
+    "name": "Yara Shea Beauty",
+    "category": "bath-body",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Bronx",
+    "match": "it carries the listed name and beauty products, and says it is Black-owned",
+    "tagline": "Shea butter body care made in New York.",
+    "description": "This Bronx brand makes shea body care and African black soap. Its site says it is Black-owned."
+  },
+  "nyc-sbs:392890": {
+    "name": "Josh's Soul Food",
+    "category": "catering-events-food",
+    "location": "service_area",
+    "cta": "book",
+    "town": "New York",
+    "match": "it carries the listed name and the listed line of work, catering",
+    "tagline": "Soul food catering, planned around you.",
+    "description": "This New York caterer cooks soul food for private events. Tell Josh what you like and the menu follows."
+  },
+  "nyc-sbs:370370": {
+    "name": "Joyful Aya",
+    "category": "holistic-integrative-health",
+    "location": "physical",
+    "cta": "contact",
+    "town": "Brooklyn",
+    "match": "it carries the listed name and wellness services",
+    "tagline": "Wellness workshops for young adults.",
+    "description": "This Brooklyn group offers workshops and self-care tools made with young adults of color in mind. Its programs are not medical care."
+  },
+  "nyc-sbs:330711": {
+    "name": "Custom Me Up by KC",
+    "category": "printing-signage",
+    "location": "virtual",
+    "cta": "order",
+    "town": "Brooklyn",
+    "match": "its Instagram account uses the listed name, Kromxys Closet, and it sells clothing",
+    "tagline": "Design your own tees, hats and hoodies.",
+    "description": "This Brooklyn shop prints your design on shirts, sweatpants and hats. Groups and businesses can order too."
+  },
+  "nyc-sbs:363996": {
+    "name": "Lene's Unlimited Wines & Liquors",
+    "category": "wine-beer-spirits",
+    "location": "physical",
+    "cta": "visit",
+    "street": "112 Macon Street",
+    "zip": "11216",
+    "town": "Brooklyn",
+    "phone": "718-676-6530",
+    "match": "it carries the listed name, Brooklyn and wine sales",
+    "tagline": "A Bed-Stuy wine shop with a wine club.",
+    "description": "This Macon Street shop sells wine and spirits and hosts tastings. Its shelves highlight minority-led wine brands.",
+    "pin": [
+      40.681384,
+      -73.946501
+    ]
+  },
+  "nyc-sbs:3772": {
+    "name": "The Brownstone",
+    "category": "clothing-boutiques",
+    "location": "physical",
+    "cta": "shop",
+    "street": "24 East 125th Street",
+    "zip": "10035",
+    "town": "New York",
+    "phone": "212-996-7980",
+    "match": "it carries the listed name, Harlem and women's clothing",
+    "tagline": "Designer womenswear in Harlem.",
+    "description": "This Harlem boutique carries dresses, coats and statement jewelry, with plus sizes. Personal styling is available.",
+    "pin": [
+      40.80604,
+      -73.941523
+    ]
+  },
+  "nyc-sbs:310057": {
+    "name": "MoSneaks Shop",
+    "category": "shoe-stores",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "New York",
+    "match": "it carries the listed name and the listed line of work, shoes",
+    "tagline": "Sneakers with a love for the 80s.",
+    "description": "This New York shop sells sneakers and clothes for the whole family. It also has vintage toys and magazines."
+  },
+  "nyc-sbs:14481": {
+    "name": "Lisa McFadden Millinery",
+    "category": "accessories-jewelry",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Bronx",
+    "match": "it says it is a Black-owned hat maker in the Bronx, and the public listing at foundedbyher.org ties it to the listed name, Mijiza Enterprises",
+    "tagline": "Handmade hats with a vintage twist.",
+    "description": "This Bronx hat maker sells caps and hats in sizes XS to XL. Many of them are made to travel."
+  },
+  "nyc-sbs:391008": {
+    "name": "Orishas Playground",
+    "category": "holistic-integrative-health",
+    "location": "physical",
+    "cta": "book",
+    "town": "Queens",
+    "match": "it carries the listed name and personal care services",
+    "tagline": "Spiritual guidance and Reiki.",
+    "description": "This Queens practice offers spiritual teaching and Reiki sessions. Book a session through its site."
+  },
+  "nyc-sbs:343713": {
+    "name": "Paid By Many",
+    "category": "streetwear-urban-fashion",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Brooklyn",
+    "match": "it carries the listed name and the listed line of work, clothing",
+    "tagline": "Graphic tees and matching sets.",
+    "description": "This Brooklyn brand makes graphic tees, hoodies and sets for men and women. Shop online."
+  },
+  "nyc-sbs:304026": {
+    "name": "Rustik Tavern",
+    "category": "restaurants",
+    "location": "physical",
+    "cta": "book",
+    "street": "471 DeKalb Ave",
+    "zip": "11205",
+    "town": "Brooklyn",
+    "founded": 2008,
+    "match": "it carries the listed name, Brooklyn and restaurant food",
+    "tagline": "Comfort food and cocktails on DeKalb Avenue.",
+    "description": "This Brooklyn tavern has served comfort food and weekend brunch since 2008. There is a second spot in the Brooklyn Navy Yard.",
+    "pin": [
+      40.690639,
+      -73.958267
+    ]
+  },
+  "nyc-sbs:361916": {
+    "name": "Shari's Tea",
+    "category": "grocery-markets",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Queens",
+    "match": "it carries the listed name and food and drink",
+    "tagline": "Tea blends with names like Last Mango in Jamaica.",
+    "description": "This Queens tea company sells black, green and herbal blends. Try the caramel black or the lychee jasmine."
+  },
+  "nyc-sbs:378540": {
+    "name": "Sheila Gray Collections",
+    "category": "clothing-boutiques",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "New York",
+    "match": "it carries the listed name and the listed line of work, clothing",
+    "tagline": "Couture pieces, tote bags and chocolate bars.",
+    "description": "This New York designer sells couture fashion and gifts online. Its designs have been worn by actors."
+  },
+  "nyc-sbs:378206": {
+    "name": "Sew Brooklyn",
+    "category": "braiding-extensions",
+    "location": "physical",
+    "cta": "book",
+    "street": "567 Nostrand Ave",
+    "zip": "11216",
+    "town": "Brooklyn",
+    "phone": "718-484-8989",
+    "match": "it carries the listed name, Brooklyn and salon services",
+    "tagline": "A hair extension lounge on Nostrand Avenue.",
+    "description": "This Brooklyn salon specializes in hair extensions and blowouts. Its stylists are trained in house.",
+    "pin": [
+      40.677883,
+      -73.94967
+    ]
+  },
+  "nyc-sbs:16362": {
+    "name": "Sula NYC",
+    "category": "bath-body",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Queens",
+    "match": "it carries the listed name, New York and beauty products",
+    "tagline": "Argan oil care for skin and body, made in New York.",
+    "description": "This Queens brand makes dry body oils and face care with argan oil. Shop online."
+  },
+  "nyc-sbs:16453": {
+    "name": "Cooking With Corey",
+    "category": "catering-events-food",
+    "location": "service_area",
+    "cta": "order",
+    "town": "Queens",
+    "match": "it carries the listed name and the listed line of work, catering",
+    "tagline": "Home-style catering and meal prep.",
+    "description": "This Queens kitchen cooks for events and for the week ahead. It also sells frozen meals and runs cooking workshops."
+  },
+  "nyc-sbs:345764": {
+    "name": "Soulkofa",
+    "category": "meal-prep-delivery",
+    "location": "physical",
+    "cta": "order",
+    "town": "Brooklyn",
+    "phone": "917-966-2476",
+    "match": "it carries the listed name, New York City and prepared food",
+    "tagline": "Vegan soul food you can order or find in stores.",
+    "description": "This New York company makes vegan prepared foods like barbecue tofu. Order online or look for them in city markets."
+  },
+  "nyc-sbs:360952": {
+    "name": "TERRA Visuals",
+    "category": "videography-film",
+    "location": "physical",
+    "cta": "contact",
+    "town": "Brooklyn",
+    "match": "it carries the listed name and the listed line of work, production",
+    "tagline": "Films and series with something to say.",
+    "description": "This Brooklyn production company makes work for film, TV and digital. Its projects center stories that often go untold."
+  },
+  "nyc-sbs:16350": {
+    "name": "Style Is Freedom",
+    "category": "streetwear-urban-fashion",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Brooklyn",
+    "match": "it carries the listed name and the listed line of work, clothing",
+    "tagline": "Streetwear made for tomboi style.",
+    "description": "This Brooklyn brand celebrates tomboi culture with tees, hoodies and jerseys. Shop online."
+  },
+  "nyc-sbs:377550": {
+    "name": "Talitha Dance",
+    "category": "dance-studios",
+    "location": "service_area",
+    "cta": "book",
+    "town": "Bronx",
+    "match": "it carries the listed name, New York City and fitness classes",
+    "tagline": "Dance fitness and wellness for every body.",
+    "description": "This New York company teaches dance fitness and strength training. It also hosts crochet, art and book club meetups."
+  },
+  "nyc-sbs:377422": {
+    "name": "Sweet Fingers Catering",
+    "category": "catering-events-food",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Queens",
+    "phone": "347-772-7862",
+    "match": "it carries the listed name and the listed line of work, catering",
+    "tagline": "Catering for weddings, parties and work meetings.",
+    "description": "This Queens caterer cooks for events large and small. See the menus on its site."
+  },
+  "nyc-sbs:379573": {
+    "name": "To Be Designed",
+    "category": "interior-design",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Brooklyn",
+    "match": "it carries the same name, spelled To Be Designed, plus New York and interior design",
+    "tagline": "Interior design with a soft spot for kitchens and baths.",
+    "description": "This New York studio designs, renovates and furnishes homes. It works in the city and nearby New Jersey and Connecticut."
+  },
+  "nyc-sbs:100874": {
+    "name": "Tsion Cafe",
+    "category": "venue-rental",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "New York",
+    "phone": "212-234-2070",
+    "match": "it carries the listed name, Harlem and food service",
+    "tagline": "A Harlem event space with catering.",
+    "description": "This Sugar Hill space now hosts events and special dinners. It no longer runs daily table service."
+  },
+  "nyc-sbs:358456": {
+    "name": "Vavvoune",
+    "category": "accessories-jewelry",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Brooklyn",
+    "match": "it carries the listed name and the listed line of work, leather goods",
+    "tagline": "Sculptural leather handbags.",
+    "description": "This Brooklyn brand designs leather bags with clean, modern lines. It also makes small leather goods."
+  },
+  "nyc-sbs:345726": {
+    "name": "Uncle Yankey's",
+    "category": "grocery-markets",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Queens",
+    "phone": "917-482-5780",
+    "match": "it carries the listed name and food products",
+    "tagline": "Pepper sauce with real flavor and heat.",
+    "description": "This New York brand bottles its own pepper sauce. Order online."
+  },
+  "nyc-sbs:390318": {
+    "name": "Yara Dauphin",
+    "category": "candles-home-fragrance",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Brooklyn",
+    "match": "it carries the listed name and body care products",
+    "tagline": "Soy candles, lotions and body scrubs.",
+    "description": "This Brooklyn brand makes soy wax candles and scented body care. Shop online."
+  },
+  "nyc-sbs:256741": {
+    "name": "Rosemerry Sparkle",
+    "category": "handmade-artisan-goods",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Brooklyn",
+    "instagram": null,
+    "match": "it names Visual Reminiscence, the listed name, as the company behind the shop",
+    "tagline": "Handmade jewelry, totes and tees.",
+    "description": "This Brooklyn maker creates jewelry and tote bags by hand. Many pieces are one of a kind."
+  },
+  "nyc-sbs:370347": {
+    "name": "Vontélle Eyewear",
+    "category": "accessories-jewelry",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Brooklyn",
+    "match": "it carries the listed name and the listed line of work, eyewear",
+    "tagline": "Bright frames with a better fit.",
+    "description": "This Brooklyn brand designs colorful glasses that draw on culture. You can add your prescription to any pair."
+  },
+  "nyc-sbs:104278": {
+    "name": "Youma's Beauty",
+    "category": "beauty-supply",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "New York",
+    "match": "it carries the listed name and beauty products",
+    "tagline": "Natural hair care for women of African descent.",
+    "description": "This New York brand sells hair oil and other natural hair products. Its site is in English and French."
+  },
+  "nyc-sbs:371815": {
+    "name": "Ava Ava",
+    "category": "restaurants",
+    "location": "physical",
+    "cta": "book",
+    "street": "13 Division Street",
+    "zip": "10801",
+    "town": "New Rochelle",
+    "phone": "914-235-2070",
+    "match": "it carries the listed name, New Rochelle and restaurant food",
+    "tagline": "Latin fusion dinners, cocktails and nightlife.",
+    "description": "This New Rochelle restaurant serves Latin fusion dishes and cocktails. Come for dinner and stay for the lounge.",
+    "pin": [
+      40.90849,
+      -73.782921
+    ]
+  },
+  "nyc-sbs:326383": {
+    "name": "Morgan Taylor Scrubs",
+    "category": "clothing-boutiques",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Landover",
+    "match": "it carries the listed name and online sales",
+    "tagline": "Scrubs for all bodies.",
+    "description": "This Maryland shop sells scrubs for women and men, on their own or in bundles. Teams can place group orders."
+  },
+  "nyc-sbs:337860": {
+    "name": "Jody D Health Coach",
+    "category": "holistic-integrative-health",
+    "location": "physical",
+    "cta": "book",
+    "town": "Yonkers",
+    "match": "it carries the listed name and personal care services",
+    "tagline": "Health coaching for busy professional women.",
+    "description": "This Yonkers coach helps women manage stress and build better habits. Start with a single session on one issue."
+  },
+  "nyc-sbs:392042": {
+    "name": "So Jazzed Esthetics",
+    "category": "estheticians-skincare",
+    "location": "physical",
+    "cta": "book",
+    "street": "277 Martine Ave., Ste. 102",
+    "zip": "10601",
+    "town": "White Plains",
+    "match": "it carries White Plains, skincare and the owner's first name from the listed name",
+    "tagline": "Facials and skincare in White Plains.",
+    "description": "This White Plains studio plans each facial around your skin. Video consultations are available too.",
+    "pin": [
+      41.03212,
+      -73.763578
+    ]
+  },
+  "nyc-sbs:13134": {
+    "name": "IAM.ECCENTRIC",
+    "category": "streetwear-urban-fashion",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Elmont",
+    "match": "it carries the listed name and says it is city-certified",
+    "tagline": "Statement streetwear for women.",
+    "description": "This New York brand makes bold tees and accessories for women. Its Black Princess tee is one to see."
+  },
+  "nyc-sbs:368988": {
+    "name": "Music Paint Sip",
+    "category": "art-classes",
+    "location": "service_area",
+    "cta": "book",
+    "town": "Farmingdale",
+    "match": "it carries the listed name, Long Island and art parties",
+    "tagline": "Paint parties that come to you.",
+    "description": "This Long Island company brings paint parties, a DJ and a photo booth to your event. It also rents out a private backyard."
+  },
+  "nyc-sbs:103750": {
+    "name": "Hey Girlie Travel",
+    "category": "accessories-jewelry",
+    "location": "virtual",
+    "cta": "shop",
+    "town": "Bergenfield",
+    "match": "it carries the listed name and retail sales",
+    "tagline": "Travel accessories for women and pets.",
+    "description": "This New Jersey shop sells things that make packing easier. There are travel pieces for pets too."
+  },
+  "nyc-sbs:102236": {
+    "name": "Kidz World Early Childhood Center",
+    "category": "childcare-centers",
+    "location": "physical",
+    "cta": "contact",
+    "street": "217-21 Merrick Blvd.",
+    "zip": "11413",
+    "town": "Queens",
+    "phone": "718-276-7649",
+    "match": "it carries the listed name and the listed line of work, child care",
+    "tagline": "Day care and free pre-K in Queens.",
+    "description": "This day care runs two centers, in Springfield Gardens and Jamaica. Free pre-K is offered for four-year-olds.",
+    "pin": [
+      40.679757,
+      -73.751375
+    ]
+  },
+  "nyc-sbs:376889": {
+    "name": "Olander Wilson Acting Studio",
+    "category": "theater-performing-arts",
+    "location": "service_area",
+    "cta": "book",
+    "town": "New York",
+    "state": "NY",
+    "match": "it carries the listed name and performing arts, and says it is Black-owned",
+    "tagline": "Acting classes for film and TV.",
+    "description": "This New York City studio teaches film acting, scene study and audition skills. Its site says it is Black-owned."
+  },
+  "nyc-sbs:15712": {
+    "name": "Rock Collage",
+    "category": "holistic-integrative-health",
+    "location": "service_area",
+    "cta": "visit",
+    "town": "Teaneck",
+    "match": "it carries the listed name and Teaneck, the listed town",
+    "tagline": "Crystals, Reiki and a salt room.",
+    "description": "This Teaneck shop sells ethically sourced crystals. You can also book Reiki, sound healing or time in the salt room."
+  },
+  "nyc-sbs:369213": {
+    "name": "School Scents",
+    "category": "candles-home-fragrance",
+    "location": "physical",
+    "cta": "shop",
+    "town": "Paramus",
+    "match": "it carries the listed name and the listed line of work, gifts",
+    "tagline": "Candles that smell like the good old school days.",
+    "description": "This New Jersey family business pours candles and room sprays in small batches. It also hosts candle-making events."
+  },
+  "nyc-sbs:367415": {
+    "name": "Stay Fit Culture",
+    "category": "fitness-studios",
+    "location": "service_area",
+    "cta": "contact",
+    "town": "Valley Stream",
+    "phone": "917-932-2653",
+    "match": "it carries the listed name and the listed line of work, fitness",
+    "tagline": "Fitness classes on Long Island.",
+    "description": "This Long Island company teaches fitness classes and healthy habits. See the class list on its site."
+  }
+}

@@ -5,6 +5,7 @@
  */
 
 import { resolveCategorySlug } from '../../lib/categories/retired'
+import { VALID_CTA_TYPES } from '../../lib/constants/listing'
 import { SEED_CITIES } from '../data/cities'
 import { describeTarget, flagValue } from './seed-guards'
 
@@ -36,6 +37,7 @@ export interface BatchRow {
   category_slug: string
   website_url: string | null
   status: string
+  cta_type?: string
   _verified?: { on?: string; sources?: unknown[] } | null
 }
 
@@ -58,6 +60,7 @@ export function batchProblems(
     if (!row.tagline?.trim() || !row.description?.trim()) say('needs a tagline and a description')
     if (!lookups.categories[resolveCategorySlug(row.category_slug)])
       say(`unknown category ${row.category_slug}`)
+    if (row.cta_type && !VALID_CTA_TYPES.some((c) => c === row.cta_type)) say(`unknown button ${row.cta_type}`)
     if (row.status !== 'published' && row.status !== 'draft') say(`unknown status ${row.status}`)
 
     const town = row.city_text?.trim()

@@ -243,6 +243,9 @@ interface ListingInput {
   city_text: string
   state: string
   zip: string | null
+  /** Map pin, when the batch gives one (ticket 507). */
+  lat?: number | null
+  lng?: number | null
   phone: string | null
   website_url: string | null
   social_instagram: string | null
@@ -410,6 +413,8 @@ async function seedFile(
         city_text: listing.city_text,
         state: listing.state,
         zip: listing.zip,
+        lat: listing.lat ?? null,
+        lng: listing.lng ?? null,
         phone: listing.phone,
         website_url: listing.website_url,
         social_instagram: listing.social_instagram,
