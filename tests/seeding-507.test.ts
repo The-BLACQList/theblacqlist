@@ -243,4 +243,33 @@ describe('a business no government list names', () => {
     expect(told._verified.note).toMatch(/the owner says so in an interview/)
     expect(JSON.stringify(row)).not.toMatch(/quillfeather/i)
   })
+
+  it('takes a college or credit union on the federal list, and only then (ticket 509)', () => {
+    const empty = { owned: null, owner: null, active: null }
+    const union: Finding = { ...finding, medical: false, npi: null, owned_quote: '', owner_quote: '', active_quote: '', institution: 'credit_union', federal_id: '24' }
+    expect(proofProblems(union, empty, false, true)).toEqual([])
+    expect(proofProblems(union, empty, false)).toEqual(['not on the federal list'])
+    const college: Finding = { ...union, institution: 'college' }
+    expect(proofProblems(college, empty, false, true)).toEqual(['could not read the active page', 'no 2025, 2026 or 2027 date'])
+    expect(proofProblems({ ...college, active_quote: 'Fall 2026 classes' }, { ...empty, active: 'Fall 2026 classes begin' }, false, true)).toEqual([])
+  })
+  it('makes a museum or nonprofit say Black in words, and prove it is run for the public', () => {
+    const museum: Finding = { ...finding, medical: false, npi: null, owned_quote: 'honors Black history on Fulton Street', owner_quote: '"name":"Sunny Side Museum"', institution: 'nonprofit' }
+    const read = { owned: 'It honors Black history on Fulton Street.', owner: '{"name":"Sunny Side Museum","subsection_code":3}', active: news }
+    expect(proofProblems(museum, read, false)).toEqual([])
+    expect(proofProblems({ ...museum, owned_quote: 'honors local history' }, { ...read, owned: 'It honors local history.' }, false)).toEqual(['nothing says Black in words'])
+    expect(proofProblems(museum, { ...read, owner: '{}' }, false)).toEqual(['the owner words are not on its page'])
+  })
+  it('labels an institution, says why, and leaves every other business Black-owned', () => {
+    const proof = { owned_url: finding.owned_url, owned_by: 'site' as const, active_url: finding.active_url, active_year: '2026', npi: false }
+    const make = (p: Checked['proof']) => toRow(checked({ source: 'web', record_id: 'sunnyside.example', proof: p }), copy, new Set())
+    expect(make(proof).ownership_label).toBe('black_owned')
+    const museum = make({ ...proof, institution: 'nonprofit' })
+    expect(museum.ownership_label).toBe('black_institution')
+    expect(museum._verified.note).toMatch(/IRS lists it as a nonprofit, and its own words say it is Black-led or devoted.*Active in 2026/)
+    const college = make({ ...proof, institution: 'college' })
+    expect(college._verified.note).toMatch(/historically Black college or university\. Active in 2026/)
+    expect(college._verified.note).not.toMatch(/own words/)
+    expect(make({ ...proof, institution: 'credit_union', active_year: '' })._verified.note).toMatch(/Black American credit union\. On this year's list/)
+  })
 })
