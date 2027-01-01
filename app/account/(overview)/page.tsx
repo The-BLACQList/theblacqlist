@@ -13,7 +13,7 @@ import { resolveCoverImage } from '@/lib/listings/coverImage'
 import { ImageFallback } from '@/components/media/ImageFallback'
 import { signOutAction } from '@/lib/actions/auth/signOut'
 import {
-  OWNERSHIP_LABEL_META,
+  shownOwnershipLabel,
   TRUST_TIER_META,
   type TrustTier,
 } from '@/lib/constants/listing'
@@ -140,11 +140,11 @@ const STAT_DIVIDERS = [
   'pl-4 border-l max-lg:mt-4 max-lg:border-t',
 ]
 
-/** "{Tier} · Ally". The tier shows only from Claimed up; only Ally is named. */
+/** "{Tier} · Ally". The tier shows only from Claimed up; a Black-owned page has no label. */
 function trustLine(trustTier: string | null, ownershipLabel: string | null): string {
   const tier =
     trustTier && trustTier !== 'unclaimed' ? TRUST_TIER_META[trustTier as TrustTier]?.label : null
-  const label = ownershipLabel === 'ally' ? OWNERSHIP_LABEL_META.ally.label : null
+  const label = shownOwnershipLabel(ownershipLabel)
   return [tier, label].filter(Boolean).join(' · ')
 }
 

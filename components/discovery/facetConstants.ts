@@ -69,4 +69,5 @@ export const TRUST_TIER_LABEL: Record<string, string> = Object.fromEntries(
 export const OWNERSHIP_LABEL_MAP: Record<string, string> = {
   black_owned: 'Black-Owned',
   ally: 'Ally',
+  black_institution: 'Black Institution',
 }

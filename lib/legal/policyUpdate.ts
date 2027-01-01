@@ -119,8 +119,9 @@ export const TERMS_PAID_PLANS = {
   // BLACQList, LLC (ticket 301, founder 2026-12-01). Then to the Community
   // Guidelines lines in sections 6, 8 and 12 (ticket 299, founder 2026-12-01).
   // Then to the spend data wording and the section 5 typo (ticket 318, founder
-  // review 2026-12-05, no notice email).
-  postedOnLabel: 'December 5, 2026',
+  // review 2026-12-05, no notice email). Then to the Black Institution line in
+  // section 4 (ticket 508). Set it to the merge day.
+  postedOnLabel: 'January 1, 2027',
   anchor: 'paid-plans',
 } as const
 

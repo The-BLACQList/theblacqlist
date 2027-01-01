@@ -130,6 +130,8 @@ export const CATEGORY_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   // No "act": it is an everyday word ("act now", "acting class").
   'test-preparation': ['sat', 'act prep', 'gre', 'gmat', 'lsat', 'test prep'],
   'college-prep-counseling': ['college', 'admissions', 'scholarship', 'fafsa'],
+  // "college" stays with College Prep; a college's own name already matches it.
+  'colleges-universities': ['university', 'hbcu', 'black college'],
   'stem-technology-education': ['coding', 'robotics', 'stem', 'code camp'],
   'cooking-classes': ['cooking class', 'cooking school', 'culinary class', 'learn to cook'],
   'music-lessons': ['piano', 'guitar', 'drums', 'voice lessons', 'singing'],

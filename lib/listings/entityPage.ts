@@ -8,6 +8,7 @@ import { resolveMediaPath } from '@/lib/listings/coverImage'
 import { canAccess, socialLinksShowOnPage, teamMemberLimit } from '@/lib/stripe/features'
 import { capDescription, capList, shownLimits } from '@/lib/stripe/downgrade'
 import { countsTowardPlan } from '@/lib/listings/creatorAttributes'
+import { showsHighlight } from '@/lib/constants/listing'
 import { ownTown, stateSpellings } from '@/lib/listings/place'
 import { mergeRelated, RELATED_LIMIT } from '@/lib/listings/related'
 import { listingVideoPublicUrl } from '@/lib/video/listingVideo'
@@ -668,7 +669,7 @@ async function loadEntityPage(slug: string): Promise<EntityPageData | null> {
   for (const row of (attrData as AttrRow[] | null) ?? []) {
     const v = row.attribute_values
     const g = v?.attribute_groups
-    if (!v || !g) continue
+    if (!v || !g || !showsHighlight(v.slug, raw.ownership_label)) continue
     if (!attrGroupMap.has(g.slug)) {
       attrGroupMap.set(g.slug, { name: g.name, slug: g.slug, order: g.display_order, values: [] })
     }

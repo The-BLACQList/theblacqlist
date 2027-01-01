@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { TrustTierLabel } from '@/components/entity-page/TrustTierLabel'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { isFeatureEnabled } from '@/lib/env'
-import { ALLY_ONE_LINER } from '@/lib/constants/listing'
+import { ownershipOneLiner, shownOwnershipLabel } from '@/lib/constants/listing'
 import type { EntityPageData } from '@/types'
 
 const TIER_DESCRIPTIONS: Record<EntityPageData['trust_tier'], string> = {
@@ -28,6 +28,7 @@ export function TemplateTrustPanel({ entity }: Props) {
   // One Quiet Pill (ticket 435): no owner, no mark. The words and the claim link stay.
   const quiet = isFeatureEnabled('discoverRefresh')
   const isCreator = entity.entity_type === 'creator'
+  const shownLabel = shownOwnershipLabel(entity.ownership_label, entity.entity_type)
 
   return (
     <div className="bg-pale-lavender border-t-[3px] border-gold rounded-b-xl p-5 md:p-6">
@@ -50,13 +51,13 @@ export function TemplateTrustPanel({ entity }: Props) {
 
       <div className="divide-y divide-charcoal/10 font-body text-[13.5px] text-charcoal">
         <p className="py-2.5">{TIER_DESCRIPTIONS[entity.trust_tier]}</p>
-        {/* Black-owned is the default and goes unsaid; only Ally is named
-            (founder decision 2026-10-16, creators too 2026-10-19). */}
-        {entity.ownership_label === 'ally' && (
+        {/* Black-owned is the default and goes unsaid; Ally and Black Institution
+            are named (founder 2026-10-16, creators too 2026-10-19, 2026-12-31). */}
+        {shownLabel && (
           <p className="py-2.5">
-            Listed as an{' '}
-            <strong className="text-brand-black">{isCreator ? 'Ally Creator' : 'Ally'}</strong>.{' '}
-            {ALLY_ONE_LINER}
+            Listed as {entity.ownership_label === 'ally' ? 'an' : 'a'}{' '}
+            <strong className="text-brand-black">{shownLabel}</strong>.{' '}
+            {ownershipOneLiner(entity.ownership_label)}
           </p>
         )}
         {entity.review_count > 0 && (

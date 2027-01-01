@@ -13,6 +13,7 @@ import { PageMarkWarning } from '@/components/admin/PageMarkWarning'
 import { loadMarkMatch, loadPageHide, loadPlanNotice } from '@/lib/admin/pageVisibility'
 import { TrustTierActions } from '@/components/admin/TrustTierActions'
 import { AdminRow, storedWord } from '@/components/admin/AdminKit'
+import { OWNERSHIP_LABEL_META, shownOwnershipLabel } from '@/lib/constants/listing'
 import {
   ADMIN_SECONDARY,
   DETAIL_TITLE,
@@ -137,7 +138,7 @@ export default async function AdminEntityDetailPage({ params }: PageProps) {
               />
               <AdminRow
                 label="Ownership Label"
-                value={listing.ownership_label === 'ally' ? 'Ally' : 'Black-Owned'}
+                value={shownOwnershipLabel(listing.ownership_label) ?? OWNERSHIP_LABEL_META.black_owned.label}
               />
               <AdminRow
                 label="Ownership Attested"

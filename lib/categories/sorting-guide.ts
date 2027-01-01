@@ -331,6 +331,7 @@ export const GUIDE_ANSWERS: readonly GuideAnswer[] = [
       c('nannies-au-pairs', 'come_to_them'),
       c('youth-sports-activities', 'visit'),
       c('college-prep-counseling', 'online'),
+      c('colleges-universities', 'visit'),
       c('career-coaching', 'online'),
     ],
   },
