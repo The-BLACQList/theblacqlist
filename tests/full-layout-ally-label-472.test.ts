@@ -12,7 +12,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { buildChapterData } from '@/components/entity-page/chapters/model'
 import { liveStorefrontPreset } from '@/components/entity-page/chapters/live'
 import { Facts } from '@/components/entity-page/chapters/parts'
-import { ALLY_ONE_LINER } from '@/lib/constants/listing'
+import { ALLY_ONE_LINER, BLACK_INSTITUTION_ONE_LINER } from '@/lib/constants/listing'
 import { storefrontEntity } from '@/lib/example/fixtures/storefront'
 import type { EntityPageData } from '@/types'
 
@@ -34,7 +34,7 @@ describe('the full layout’s ownership label', () => {
     const d = data({ ownership_label: 'black_owned' })
     expect(d.badges.map((b) => b.label)).not.toContain('Black-Owned')
     expect(d.badges.filter((b) => b.tier === null)).toEqual([])
-    expect(d.allyNote).toBeNull()
+    expect(d.labelNote).toBeNull()
     const html = renderToStaticMarkup(createElement(Facts, { data: d }))
     expect(html).not.toContain('Black-Owned')
     expect(html).not.toContain('Ally')
@@ -49,10 +49,20 @@ describe('the full layout’s ownership label', () => {
     expect(html).toContain('href="/about#who-we-feature"')
   })
 
+  it('names a Black Institution and never calls it Black-Owned (ticket 508)', () => {
+    const d = data({ ownership_label: 'black_institution' })
+    expect(d.badges[0]).toEqual({ label: 'Black Institution', tier: null })
+    const html = renderToStaticMarkup(createElement(Facts, { data: d }))
+    expect(html).toContain('<span class="badge">Black Institution</span>')
+    expect(html).toContain(BLACK_INSTITUTION_ONE_LINER)
+    expect(html).not.toContain('Black-Owned')
+    expect(html).not.toContain('Ally')
+  })
+
   it('calls a creator an Ally Creator', () => {
     const d = data({ ownership_label: 'ally', entity_type: 'creator' })
     expect(d.badges[0]).toEqual({ label: 'Ally Creator', tier: null })
-    expect(d.allyNote?.label).toBe('Ally Creator')
+    expect(d.labelNote?.label).toBe('Ally Creator')
   })
 
   it('keeps the trust badge beside it', () => {

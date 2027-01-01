@@ -32,6 +32,7 @@
 
 import { ANALYTICS_EVENTS } from '@/lib/analytics/constants'
 import { countListingEvents } from '@/lib/analytics/listingEvents'
+import { showsHighlight } from '@/lib/constants/listing'
 import { createClient } from '@/lib/supabase/server'
 import type { GenerateContext } from './provider'
 
@@ -55,7 +56,7 @@ export async function loadGenerateContext(listingId: string): Promise<GenerateCo
 
   const { data: listing } = await supabase
     .from('listings')
-    .select('id, name, tagline, categories ( name, parent_id ), cities ( name )')
+    .select('id, name, tagline, ownership_label, categories ( name, parent_id ), cities ( name )')
     .eq('id', listingId)
     .is('deleted_at', null)
     .maybeSingle()
@@ -85,7 +86,7 @@ export async function loadGenerateContext(listingId: string): Promise<GenerateCo
       .order('display_order', { ascending: true })
       .limit(15),
 
-    supabase.from('listing_attributes').select('attribute_values ( name )').eq('listing_id', listingId).limit(15),
+    supabase.from('listing_attributes').select('attribute_values ( name, slug )').eq('listing_id', listingId).limit(15),
 
     countListingEvents(listingId)
       .eq('event_name', ANALYTICS_EVENTS.PAGE_VIEW)
@@ -130,7 +131,8 @@ export async function loadGenerateContext(listingId: string): Promise<GenerateCo
     description: details.data?.description ?? null,
     parentCategoryName: parent.data?.name ?? null,
     serviceNames: (services.data ?? []).map((s) => s.name).filter((n): n is string => Boolean(n?.trim())),
-    attributeLabels: ((attributes.data ?? []) as { attribute_values: { name: string } | null }[])
+    attributeLabels: ((attributes.data ?? []) as { attribute_values: { name: string; slug: string } | null }[])
+      .filter((a) => a.attribute_values && showsHighlight(a.attribute_values.slug, listing.ownership_label))
       .map((a) => a.attribute_values?.name)
       .filter((n): n is string => Boolean(n?.trim())),
     pageViews30d: views30.count ?? 0,

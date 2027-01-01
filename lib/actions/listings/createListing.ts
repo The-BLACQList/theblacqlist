@@ -26,7 +26,7 @@ import {
   VALID_ENTITY_TYPES,
   VALID_LOCATION_TYPES,
   VALID_CTA_TYPES,
-  VALID_OWNERSHIP_LABELS,
+  SELF_SERVE_OWNERSHIP_LABELS,
   JOB_EMPLOYMENT_TYPES,
   JOB_WORKPLACE_TYPES,
   JOB_SALARY_PERIODS,
@@ -208,7 +208,8 @@ export async function createListingAction(
     fieldErrors.entity_type = 'Select a listing type.'
   }
 
-  if (!VALID_OWNERSHIP_LABELS.includes(ownershipLabel as (typeof VALID_OWNERSHIP_LABELS)[number])) {
+  // Black Institution is not a choice here: only The BLACQList gives it (508).
+  if (!(SELF_SERVE_OWNERSHIP_LABELS as readonly string[]).includes(ownershipLabel)) {
     fieldErrors.ownership_label = isCreator
       ? 'Confirm how you are listed.'
       : 'Select whether your business is Black-Owned or an Ally.'

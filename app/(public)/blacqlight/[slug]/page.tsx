@@ -19,7 +19,7 @@ import { editorialKind } from '@/lib/editorial/kind'
 import { readMinutes } from '@/lib/editorial/readTime'
 import { loadLinkedListings, type LinkedListing } from '@/lib/editorial/linkedListings'
 import {
-  OWNERSHIP_LABEL_META,
+  shownOwnershipLabel,
   TRUST_TIER_META,
   type TrustTier,
 } from '@/lib/constants/listing'
@@ -267,9 +267,10 @@ function tierLabel(tier: string): string {
   return TRUST_TIER_META[tier as TrustTier]?.label ?? tier
 }
 
-/** Only Ally is named; Black-owned is the default and goes unsaid (2026-10-16). */
-function allySuffix(label: string): string {
-  return label === 'ally' ? ` · ${OWNERSHIP_LABEL_META.ally.label}` : ''
+/** Black-owned is the default and goes unsaid (2026-10-16). */
+function labelSuffix(label: string): string {
+  const shown = shownOwnershipLabel(label)
+  return shown ? ` · ${shown}` : ''
 }
 
 /** One card per published listing the story links to (max 3). */
@@ -297,7 +298,7 @@ function FeaturedInStory({ listings }: { listings: LinkedListing[] }) {
               )}
               <p className="font-subhead text-xs font-semibold uppercase tracking-[0.1em] text-gold">
                 {tierLabel(l.trustTier)}
-                {allySuffix(l.ownershipLabel)}
+                {labelSuffix(l.ownershipLabel)}
               </p>
             </div>
             <Link

@@ -43,8 +43,9 @@ describe('categoryFilterHref', () => {
 describe('OwnershipBadge', () => {
   const badge = source('components/ui/ownership-badge.tsx')
 
-  it('renders nothing unless the label is ally', () => {
-    expect(badge).toMatch(/if \(label !== 'ally'\) return null/)
+  it('asks the one shared rule, and renders nothing without a shown label', () => {
+    expect(badge).toContain('const text = shownOwnershipLabel(label, entityType)')
+    expect(badge).toMatch(/if \(!text\) return null/)
   })
 })
 
@@ -85,10 +86,10 @@ describe('TemplateHero pill row', () => {
 })
 
 describe('Trust panel and other label surfaces', () => {
-  it('names Ally only in the trust panel', () => {
+  it('names a label in the trust panel only when one is shown', () => {
     const panel = source('components/entity-page/templates/TemplateTrustPanel.tsx')
     expect(panel).not.toContain('Ownership label:')
-    expect(panel).toMatch(/entity\.ownership_label === 'ally' &&/)
+    expect(panel).toMatch(/\{shownLabel && \(/)
   })
 
   it('drops Black-Owned from the map popup', () => {
@@ -102,6 +103,10 @@ describe('Ownership filter', () => {
   })
 
   it('still labels an old ?ownership= chip so it can be removed', () => {
-    expect(OWNERSHIP_LABEL_MAP).toEqual({ black_owned: 'Black-Owned', ally: 'Ally' })
+    expect(OWNERSHIP_LABEL_MAP).toEqual({
+      black_owned: 'Black-Owned',
+      ally: 'Ally',
+      black_institution: 'Black Institution',
+    })
   })
 })

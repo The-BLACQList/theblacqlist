@@ -117,6 +117,7 @@ const SCHEMA_TYPE_BY_CATEGORY: Record<string, string> = {
   'hotels-stays': 'LodgingBusiness',
   'travel-agencies': 'TravelAgency',
   'museums-galleries': 'ArtGallery',
+  'colleges-universities': 'CollegeOrUniversity',
   'hr-staffing': 'EmploymentAgency',
   'staffing-workforce': 'EmploymentAgency',
   'temp-contract-staffing': 'EmploymentAgency',
