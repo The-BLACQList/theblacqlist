@@ -481,3 +481,4 @@
 | [507](507-seeding-tools.md) | Seeding tools, and a pilot of 100 New York businesses | V1.5 | P1 | 506 | In review | Scripts and data file only; production seeding needs the founder's OK |
 | [508](508-black-institution-label.md) | Black Institution label for colleges, museums, nonprofits and credit unions that nobody owns privately | V1.5 | P1 | 472, 506 | Done | Founder 1 Jan: "yes, approve the label". Merged #762 `76ba5c50`, migration and 18 museum Pages live 2027-01-01 |
 | [509](509-institutions-batch.md) | Institutions batch: 247 historically Black colleges, museums, theaters, nonprofits and credit unions | V1.5 | P1 | 507, 508 | In review | Scripts and data file only; production seeding needs 508 live and the founder's OK |
+| [510](510-b2b-batch.md) | Business-to-business batch: 250 builders, trades, consultants, IT, staffing, security and more | V1.5 | P1 | 507 | In review | Data files only; production seeding needs the founder's OK |

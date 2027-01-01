@@ -1,6 +1,6 @@
 # National Seeding: Source Log
 
-Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-ready.md) [507](../../tickets/507-seeding-tools.md) and [509](../../tickets/509-institutions-batch.md).
+Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-ready.md) [507](../../tickets/507-seeding-tools.md), [509](../../tickets/509-institutions-batch.md) and [510](../../tickets/510-b2b-batch.md).
 
 ## Batches
 
@@ -10,7 +10,8 @@ Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-read
 | `shoppers-2` | New York City, Delaware, Cincinnati and Norfolk lists | 175 | 25 of 25 right | December 31, 2026. A second run added nothing | Waits for founder |
 | `pros-3` | New York City, Delaware and Norfolk lists (160), web research (48) | 208 | 49 of 50 right, in two draws; one description fixed | December 31, 2026. A second run added nothing | Waits for founder |
 | `places-4` | Web research | 209 | 25 of 25 right; all 209 sites also scanned for signs of closing or moving | December 31, 2026. A second run added nothing | Waits for founder |
-| `institutions-5` | Federal college and credit union lists, web research | 247 | 25 of 25 right, with one tagline made more exact; every site also scanned for signs of closing or moving | December 31, 2026. A second run added nothing | Waits for founder, and for 508 to be live |
+| `institutions-5` | Federal college and credit union lists, web research | 247 | 25 of 25 right, with one tagline made more exact; every site also scanned for signs of closing or moving | December 31, 2026. A second run added nothing | Waits for founder (508 went live January 1, 2027) |
+| `b2b-6` | New York City, Delaware, Cincinnati and Norfolk lists | 250 | 24 of 25 right; one description fixed, then every number and award or license claim in the batch checked against its source. All 250 sites also scanned for signs of closing or moving | January 1, 2027. A second run added nothing | Waits for founder |
 
 `shoppers-2` by state: New York 113 (89 in New York City), Delaware 22, Ohio 20, Virginia 11, New Jersey 4, Connecticut 2, and one each in Maryland, Michigan and North Carolina.
 
@@ -20,12 +21,15 @@ Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-read
 
 `institutions-5` by kind: 89 colleges and universities, 58 museums and galleries, 31 nonprofits, 23 credit unions, 20 theaters, 18 cultural organizations and 8 dance companies. They are in 34 states, DC and the U.S. Virgin Islands; 65 are in our 13 cities. All carry the Black Institution label.
 
+`b2b-6` by state: New York 141 (110 in New York City), Ohio 31, Delaware 21, Virginia 16, New Jersey 11, Pennsylvania 8, Maryland and DC 6 each, Georgia and Illinois 2 each, and one each in six more states. Mostly builders, trades, consulting, IT, real estate, cleaning, staffing, accounting and security.
+
 ## Right Before Each Batch Goes to Production
 
 - Check certification dates again and leave out any that ended and weren't renewed. Ending soon:
   - `nyc-1`: Wukkout and De L'or Cakery (February 28, 2027), Embroidery Place (March 31)
   - `shoppers-2`: Gibbons Family Fitness and Jody D Health Coach (December 31, 2026), MeSee Cupcakes (January 26, 2027), Maliek Dance Theater (February 28), African Holistic Health Chapter of NY and Rosemerry Sparkle (March 31)
   - `pros-3`: HERShot! Productions (January 31, 2027), Transcendent Enterprise (February 28), Bryant Rabbino and Marous Law Group (March 31)
+  - `b2b-6`: Creative Form Development, Jacobsen/Daniels, NOM Media and OGC Electrical Contractor (April 30, 2027), Spartan Demolition and Upgrade Security Solutions (May 31)
 - Check that 5 Points Art Gallery + Studios is still open. News reported a foreclosure case in late 2025 and new loan terms in March 2026.
 - `places-4` holds no certifications. Check that these are still open and at the same address: Third Eye Books (running a fundraiser), Prescription Shoppe (may move), Blk Girls Green House (thin recent proof), Literature & Libations (holiday trailer), Cleav's Family Market (shows two addresses).
 - `institutions-5`: check that Paine College is still teaching, that the African American Art & Culture Complex is still at its temporary address, and that the American Jazz Museum's hours haven't changed.
@@ -114,6 +118,14 @@ Started December 31, 2026. Tickets [506](../../tickets/506-national-seeding-read
 - **Confirm it's open first:** M Ensemble.
 - **Already on The BLACQList:** Hope Credit Union.
 - **No website found:** several small credit unions, among them Hill District, Greater Kinston, Edisto, Richmond Heritage, Pee Dee and Halifax.
+
+## Held Back from `b2b-6`
+
+- **No fitting category yet, until the founder decides:** 22 architects and engineers, and 9 suppliers and wholesalers.
+- **Franchises, until the founder decides:** Wow 1 Day Painting, Temporary Wall Systems, Pillar To Post and Snapology, along with the 3 held from `shoppers-2`.
+- **Sells to shoppers, for a later batch:** Crafty Cloth, Hairline Illusions, Fountain Pimento Oil, Sock Bag, Signed By McFly, Ariventures.
+- **Website is temporary, too thin, or doesn't show the name on the record:** about 20.
+- **No website listed:** 10 in Delaware and Norfolk. A person can look these up.
 
 **Still thin in our cities:** home services in New Orleans, Memphis and Baltimore; beauty in Los Angeles, New Orleans, Memphis and Atlanta; auto in Los Angeles, Dallas, Baltimore and Memphis; money in Detroit, Philadelphia, Baltimore, Memphis, Charlotte and DC. Painters, landscapers, cleaners, tutors, music schools and midwives are thin everywhere.
 
