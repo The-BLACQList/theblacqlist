@@ -19,13 +19,15 @@ Every Page is either Black-Owned or Ally. Nobody privately owns Howard Universit
 - Banks with shareholders stay Black-Owned, and so do privately owned galleries.
 - A creator is a person and never gets this label.
 
-## Decisions Needed From the Founder
+## Founder Decisions
+**January 1, 2027:** "yes, approve the label". That covers the three points below, the production migration, the merge, and the 18 live museum Pages named in PR #762. The other Pages on the second list still need their own OK.
+
 1. **The one line:** "Not privately owned. Black-led, or dedicated to Black communities, history or culture."
 2. **The Terms and About paragraphs.** Terms §15 promises registered users notice of material changes. Recommendation: this one is not material, because it adds a label we give and changes nobody's rights or duties. The founder decides.
 3. **Which live Pages change.** Each one is named and shown first.
 
 ## Release
-1. Run migration `20270124000000_black_institution_label.sql` on production (GATE-DATA). It is safe before the code: it only allows a new value and adds a category.
+1. **Done January 1, 2027, and checked.** Run migration `20270124000000_black_institution_label.sql` on production (GATE-DATA). It is safe before the code: it only allows a new value and adds a category.
 2. Set `TERMS_PAID_PLANS.postedOnLabel` to the merge day, then merge.
 3. Relabel the approved Pages from the approved list.
 

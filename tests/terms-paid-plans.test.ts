@@ -48,6 +48,6 @@ describe('Terms section 13, Paid Plans and Billing', () => {
     expect(terms).toContain('then the pages it')
     expect(terms).toContain('the pages your plan covered move to the free plan')
     // Moved by ticket 508 (Black Institution, section 4).
-    expect(TERMS_PAID_PLANS.postedOnLabel).toBe('December 31, 2026')
+    expect(TERMS_PAID_PLANS.postedOnLabel).toBe('January 1, 2027')
   })
 })
