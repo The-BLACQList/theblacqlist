@@ -114,6 +114,7 @@ const SCHEMA_TYPE_BY_CATEGORY: Record<string, string> = {
   'pet-supplies-accessories': 'PetStore',
   'beauty-supply': 'Store',
   'gift-shops': 'Store',
+  'business-supplies-wholesale': 'WholesaleStore',
   'hotels-stays': 'LodgingBusiness',
   'travel-agencies': 'TravelAgency',
   'museums-galleries': 'ArtGallery',

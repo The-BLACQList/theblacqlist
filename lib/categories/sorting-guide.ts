@@ -190,6 +190,9 @@ export const GUIDE_ANSWERS: readonly GuideAnswer[] = [
       c('estate-planning'),
       c('notary-document-services', 'come_to_them'),
       c('coworking-office-space', 'visit'),
+      // Ticket 511.
+      c('architects-engineers'),
+      c('business-supplies-wholesale', 'online'),
       c('temp-contract-staffing'),
       c('hr-staffing', 'online'),
       c('executive-search', 'online'),
@@ -493,11 +496,14 @@ export const GUIDE_SEARCH_WORDS: Readonly<Record<string, readonly string[]>> = {
   choreographer: ['dancers-choreographers'],
   // Not a lone "studio": dance, tattoo and yoga studios win on their names.
   'recording studio': ['music-recording'],
+  'sound engineer': ['music-recording'],
+  'audio engineer': ['music-recording'],
   podcast: ['content-creation-reels'],
   influencer: ['influencer-marketing', 'content-creation-reels'],
   marketing: ['brand-strategy', 'social-media-management'],
   website: ['web-app-design'],
   developer: ['software-development'],
+  'software engineer': ['software-development'],
   app: ['software-development'],
   it: ['it-support-managed-services'],
   computer: ['it-support-managed-services'],
@@ -609,6 +615,15 @@ export const GUIDE_SEARCH_WORDS: Readonly<Record<string, readonly string[]>> = {
   'security camera': ['locksmith-security'],
   coworking: ['coworking-office-space'],
   'shared office': ['coworking-office-space'],
+  // Ticket 511. Not a lone "engineer": sound and software engineers mean other
+  // work. "Engineers" still matches on the name.
+  architect: ['architects-engineers'],
+  architecture: ['architects-engineers'],
+  surveyor: ['architects-engineers'],
+  wholesale: ['business-supplies-wholesale'],
+  wholesaler: ['business-supplies-wholesale'],
+  distributor: ['business-supplies-wholesale'],
+  'office supplies': ['business-supplies-wholesale'],
   newspaper: ['news-media-outlets'],
   magazine: ['news-media-outlets'],
   radio: ['news-media-outlets'],
@@ -646,6 +661,8 @@ const STOP_WORDS = new Set([
   'business',
   'services',
   'service',
+  // "For the whole family" would match the start of "wholesale" (ticket 511).
+  'whole',
 ])
 
 function normalize(text: string): string[] {
