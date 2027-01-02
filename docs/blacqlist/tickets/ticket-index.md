@@ -483,3 +483,4 @@
 | [509](509-institutions-batch.md) | Institutions batch: 247 historically Black colleges, museums, theaters, nonprofits and credit unions | V1.5 | P1 | 507, 508 | In review | Scripts and data file only; production seeding needs 508 live and the founder's OK |
 | [510](510-b2b-batch.md) | Business-to-business batch: 250 builders, trades, consultants, IT, staffing, security and more | V1.5 | P1 | 507 | In review | Data files only; production seeding needs the founder's OK |
 | [511](511-two-business-categories.md) | Two new categories: Architects & Engineers, and Business Supplies & Wholesale | V1.5 | P2 | 506 | Built | Founder 1 Jan: "add the new categories". Merge and production migration wait for the founder |
+| [512](512-b2b-batch-2.md) | Second business-to-business batch: 250 architects, engineers, suppliers, security, builders, media and more | V1.5 | P1 | 510, 511 | In review | Data files only; production seeding needs 511 live and the founder's OK |
