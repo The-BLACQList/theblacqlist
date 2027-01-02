@@ -47,9 +47,9 @@ const RETIRED = Object.keys(RETIRED_CATEGORY_SLUGS)
 describe('the seed tree', () => {
   // 197 after ticket 313; ticket 326 adds Musicians & Singers and Dancers &
   // Choreographers.
-  it('is 26 groups and 200 subcategories, two levels deep', () => {
+  it('is 26 groups and 202 subcategories, two levels deep', () => {
     expect(GROUPS.size).toBe(26)
-    expect(ALL.length - GROUPS.size).toBe(200)
+    expect(ALL.length - GROUPS.size).toBe(202) // 200, plus two from ticket 511
     const ids = new Map(ALL.map((c) => [c.id, c]))
     for (const c of ALL) {
       if (c.parent_id) expect(ids.get(c.parent_id)?.parent_id, c.slug).toBeNull()

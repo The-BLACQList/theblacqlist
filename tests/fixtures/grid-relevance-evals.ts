@@ -60,6 +60,8 @@ export const GRID_RELEVANCE_EVALS: readonly GridRelevanceCase[] = [
   { query: 'tattoo', expect: ['tattoo-piercing'] },
   { query: 'roofing', expect: ['roofing'] },
   { query: 'coworking', expect: ['coworking-office-space'] },
+  { query: 'architect', expect: ['architects-engineers'] },
+  { query: 'wholesale', expect: ['business-supplies-wholesale'] },
 
   // ── More everyday words, a typo and an accent ─────────────────────────────
   { query: 'hair salon', expect: ['hair-salons'] },
