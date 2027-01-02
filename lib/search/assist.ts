@@ -294,8 +294,12 @@ export function editDistance(a: string, b: string, max: number): number {
   return prev[b.length]!
 }
 
+// A word of its own, not the start of "wholesale": "for the whole family", "whole
+// foods" (ticket 511).
+const NOT_A_WORD_START: ReadonlySet<string> = new Set(['whole'])
+
 function closeEnough(word: string, token: string): boolean {
-  if (word.length >= 4 && token.length >= 4) {
+  if (word.length >= 4 && token.length >= 4 && !NOT_A_WORD_START.has(word)) {
     if (token.startsWith(word) || word.startsWith(token)) return true
   }
   const allowed = Math.min(word.length, token.length) >= 8 ? 2 : Math.min(word.length, token.length) >= 5 ? 1 : 0

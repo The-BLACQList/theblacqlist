@@ -123,6 +123,10 @@ export const CATEGORY_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   'notary-document-services': ['notary', 'notarize', 'apostille'],
   'business-consulting': ['consultant', 'startup', 'business plan', 'small business help'],
   'business-formation-incorporation': ['llc', 'incorporate', 'start a business'],
+  // Ticket 511. No lone "supply" or "supplies": beauty, party and pet supplies
+  // have their own categories.
+  'architects-engineers': ['architect', 'architecture', 'architectural', 'engineering firm', 'civil engineer', 'structural engineer', 'mechanical engineer', 'surveyor', 'land survey', 'blueprints', 'drafting'],
+  'business-supplies-wholesale': ['wholesale', 'wholesaler', 'distributor', 'office supplies', 'medical supplies', 'janitorial supplies', 'building materials', 'packaging'],
   'coworking-office-space': ['coworking', 'co working', 'office space', 'shared office', 'desk rental', 'private office', 'meeting room'],
 
   // Education and family
@@ -182,7 +186,7 @@ export const CATEGORY_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   'videography-film': ['videographer', 'video', 'film', 'filmmaker'],
   'content-creation-reels': ['reels', 'ugc', 'content creator', 'content creation'],
   // No lone "studio": dance, tattoo, photo and yoga studios too.
-  'music-recording': ['recording studio', 'music studio', 'producer', 'beats', 'mixing'],
+  'music-recording': ['recording studio', 'music studio', 'producer', 'beats', 'mixing', 'sound engineer', 'audio engineer', 'sound', 'audio'],
   // Ticket 326. Their own names already answer "singer", "musician", "dancer"
   // and "choreographer" (lib/search/assist.ts reads the name first), and
   // those words stay with DJs & Live Music and Dance Studios here.
@@ -201,7 +205,7 @@ export const CATEGORY_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   'entertainment-booking': ['booking agent', 'talent agency', 'book a performer', 'comedian', 'host mc', 'emcee'],
 
   // Tech and marketing
-  'software-development': ['developer', 'programmer', 'software', 'app', 'app developer', 'mobile app', 'iphone app'],
+  'software-development': ['developer', 'programmer', 'software', 'app', 'app developer', 'mobile app', 'iphone app', 'software engineer'],
   'it-support-managed-services': ['computer repair', 'it support', 'tech support', 'laptop', 'network'],
   cybersecurity: ['cyber security', 'infosec', 'penetration testing', 'data breach', 'hacked'],
   'data-analytics': ['data analyst', 'dashboards', 'business intelligence', 'power bi', 'tableau', 'data science'],

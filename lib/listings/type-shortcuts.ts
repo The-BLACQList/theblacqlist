@@ -61,12 +61,14 @@ export const TYPE_CATEGORY_SLUGS: Readonly<Partial<Record<EntityType, readonly s
  * store, not a restaurant, and a coworking space is a place you rent, not a
  * professional. Staffing left Professional Services for its own Staffing &
  * Workforce group, so it leaves this chip too.
+ *
+ * Ticket 511: a wholesaler sells goods, so it stays out of Professionals.
  */
 export const TYPE_CATEGORY_EXCLUDED_SLUGS: Readonly<
   Partial<Record<EntityType, readonly string[]>>
 > = {
   restaurant: ['grocery-markets', 'wine-beer-spirits'],
-  professional: ['banks-credit-unions', 'coworking-office-space'],
+  professional: ['banks-credit-unions', 'coworking-office-space', 'business-supplies-wholesale'],
 }
 
 /**

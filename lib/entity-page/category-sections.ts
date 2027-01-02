@@ -219,6 +219,7 @@ export const SUBCATEGORY_FAMILY: Readonly<Record<string, FamilyKey>> = {
   'grocery-markets': 'shops',
   'wine-beer-spirits': 'shops',
   pharmacies: 'shops',
+  'business-supplies-wholesale': 'shops', // ticket 511
   // Services inside Shops groups.
   'composting-recycling': 'trades',
   'eco-friendly-services': 'trades',

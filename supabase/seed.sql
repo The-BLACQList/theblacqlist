@@ -272,7 +272,9 @@ ON CONFLICT (slug) DO NOTHING;
 INSERT INTO categories (id, name, slug, parent_id, display_order, is_active) VALUES
   ('c0000002-0005-0000-0000-000000000004', 'Business Consulting',             'business-consulting',          'c0000001-0000-0000-0000-000000000005', 4, true),
   ('c0000002-0005-0000-0000-000000000006', 'Notary & Document Services',      'notary-document-services',     'c0000001-0000-0000-0000-000000000005', 6, true),
-  ('c0000002-0005-0000-0000-000000000008', 'Real Estate',                     'real-estate',                  'c0000001-0000-0000-0000-000000000005', 8, true)
+  ('c0000002-0005-0000-0000-000000000008', 'Real Estate',                     'real-estate',                  'c0000001-0000-0000-0000-000000000005', 8, true),
+  ('c0000002-0005-0000-0000-000000000010', 'Architects & Engineers',          'architects-engineers',         'c0000001-0000-0000-0000-000000000005', 10, true), -- ticket 511
+  ('c0000002-0005-0000-0000-000000000011', 'Business Supplies & Wholesale',   'business-supplies-wholesale',  'c0000001-0000-0000-0000-000000000005', 11, true) -- ticket 511
 ON CONFLICT (slug) DO NOTHING;
 
 
